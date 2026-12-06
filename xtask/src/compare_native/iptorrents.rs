@@ -1,15 +1,15 @@
-//! IPTorrents: the model of its pages and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/IPTorrents.cs` speaks it (read as data, custom-code rule):
-//! no login; the user's browser cookie (a setting) and user agent (a setting) on every request;
-//! a search is `GET <base>t?<cat>=&..[&free=on][&o=<sort>][&q=+(<imdb>)&qf=all][&q=+(<term>)]
-//! [&p=<page>]`, answered with an HTML page whose `table#torrents` holds the rows. A page without
-//! `lout.php` (the logout link) is a refused cookie. Rows: the title link `a.hv`, the file link
+//! IPTorrents: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/IPTorrents.cs` speaks it: no login; the user's browser cookie (a setting)
+//! and user agent (a setting) on every request; a search is `GET
+//! <base>t?<cat>=&..[&free=on][&o=<sort>][&q=+(<imdb>)&qf=all][&q=+(<term>)][&p=<page>]`, answered
+//! with an HTML page whose `table#torrents` holds the rows. A page without `lout.php` (the logout
+//! link) is a refused cookie. Rows: the title link `a.hv`, the file link
 //! `a[href^="/download.php/"]`, `div.sub` (`<tags> | <time ago> by <uploader>`), the category
 //! icon's link `?<id>` in the first cell, size, files, snatches, seeders and leechers in cells
 //! found by the header's `Sort by ..` texts or by position. No account and no public page of the
 //! site: the markup beyond what Prowlarr's parser reads is assumed.
 //!
-//! The cookie is fake; its dashes keep it from looking like a secret to the pre-push check.
+//! The cookie is fake.
 
 use serde_json::{Value, json};
 
@@ -18,15 +18,12 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "iptorrents", implementation: "IPTorrents", groups, clocked, request_headers: &["cookie", "user-agent"], preset: None, api_host: false };
 
-/// The session cookie the site takes, and the cookie setting every group adds with.
 pub(super) const PASS: &str = "pass=dredgr-pass-fake-0000-0001";
 pub(super) const COOKIE: &str = "uid=1234567; pass=dredgr-pass-fake-0000-0001";
 pub(super) const AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0";
 
-/// The path every search asks.
 pub(super) const SEARCH: &str = "t";
 
-/// The settings every group adds with, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("cookie", json!(COOKIE)), ("userAgent", json!(AGENT))];
     s.extend(extra.iter().cloned());
@@ -134,7 +131,6 @@ pub(super) fn page_with(head: Option<&[&str]>, rows: &[Row]) -> String {
     out
 }
 
-/// A page with every column.
 pub(super) fn page(rows: &[Row]) -> String {
     page_with(Some(HEAD), rows)
 }
@@ -179,12 +175,10 @@ pub(super) fn rows() -> Vec<Row> {
     r
 }
 
-/// The first three rows: what most groups are served.
 fn few() -> Vec<Row> {
     rows()[..3].to_vec()
 }
 
-/// The route of every search answered `status` with `body`.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
@@ -202,12 +196,10 @@ pub(super) fn site_for(pass: &str, search: Value) -> Value {
     })
 }
 
-/// The site with the default cookie and `search` the answer to every search.
 pub(super) fn site_with(search: Value) -> Value {
     site_for(PASS, search)
 }
 
-/// The site serving `rows` to every search.
 pub(super) fn site(rows: &[Row]) -> Value {
     site_with(search_route(200, "text/html; charset=utf-8", &page(rows)))
 }
@@ -219,7 +211,7 @@ fn refused() -> Value {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -284,7 +276,6 @@ fn groups() -> Vec<Group> {
                 search("tv-ep-text", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2a")]),
             ],
         },
-        // The term filter: which releases are kept for which term (every row served).
         Group {
             name: "filter-a",
             settings: creds(&[]),
@@ -314,7 +305,6 @@ fn groups() -> Vec<Group> {
                 search("cleaned", &[("t", "search"), ("q", "Lodz")]),
             ],
         },
-        // Categories: sent mapped to the site's; which a search answers.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -341,7 +331,6 @@ fn groups() -> Vec<Group> {
                 search("q-cat", &[("t", "search"), ("q", "film"), ("cat", "2000")]),
             ],
         },
-        // Paging: the site's `p`.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -356,7 +345,6 @@ fn groups() -> Vec<Group> {
                 search("offset-q", &[("t", "search"), ("q", "film"), ("limit", "50"), ("offset", "120")]),
             ],
         },
-        // Every row shape; grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -369,13 +357,11 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // Freeleech only: sent; whether the rest is dropped.
         Group {
             name: "freeleech",
             settings: creds(&[("freeLeechOnly", json!(true))]),
             steps: vec![Step::Site { site: site(&rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "film"), ("cat", "2000")])],
         },
-        // The cookie's shapes: spaces, one cookie, an `=` in a value, a trailing `;`, a repeat.
         Group {
             name: "cookie-spaces",
             settings: vec![("cookie", json!(format!("  uid=1234567 ;  {PASS} ; "))), ("userAgent", json!(format!(" {AGENT} ")))],
@@ -397,17 +383,15 @@ fn groups() -> Vec<Group> {
             settings: vec![("cookie", json!("uid=é1; pass=dredgr-pass-fake-0000-0001")), ("userAgent", json!(AGENT))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }],
         },
-        // A cookie or user agent beyond ASCII: Prowlarr's add fails on it (observed: "Request
-        // headers must contain only ASCII characters", "The format of value .. is invalid").
+        // Prowlarr's add fails on a cookie or user agent beyond ASCII ("Request headers must
+        // contain only ASCII characters", "The format of value .. is invalid").
         Group { name: "agent-wide", settings: vec![("cookie", json!(COOKIE)), ("userAgent", json!("Agént/1"))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        // An add whose test the site refuses (a stale cookie), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The cookie turned away after the add, and the test action.
         Group { name: "cookie-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "film")]), Step::Test] },
     ];
-    // The sort setting: sent on searches, not on RSS.
+    // The sort setting is sent on searches, not on RSS.
     for (name, sort) in [("sort-1", 1), ("sort-2", 2), ("sort-3", 3), ("sort-4", 4), ("sort-5", 5)] {
         g.push(Group {
             name,
@@ -425,7 +409,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 7] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -447,8 +430,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let html = "text/html; charset=utf-8";
     let lout = |body: &str| format!("<html><body><a href=\"/lout.php\">Log out</a>{body}</body></html>");
     let failing: Vec<(&'static str, Value)> = vec![
@@ -493,8 +474,6 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Pages of other shapes: no header (the cells by position, with and without a files cell),
-    // a header in another order, a header without files.
     let nine = |rows: Vec<Row>| rows.into_iter().map(|mut r| { r.files = None; r }).collect::<Vec<_>>();
     let moved: &[&str] = &["Type", "Name", "DL", "Comments", "Bookmark", "Sort by seeders", "Sort by leechers", "Sort by snatches", "Sort by size", "Sort by files"];
     let shapes: Vec<(&'static str, String)> = vec![
@@ -511,8 +490,7 @@ fn groups() -> Vec<Group> {
     for (name, body) in shapes {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_with(search_route(200, html, &body)) }, search(name, &[("t", "search")])] });
     }
-    // Row 3203 (the first) in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with two others after it: which fail the search, which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     type Change = fn(&mut Row);
     let variants: Vec<(&'static str, Change)> = vec![
         ("cat-text", |r| r.cat = None),

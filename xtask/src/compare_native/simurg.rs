@@ -10,9 +10,6 @@
 //! public API page here: Gazelle's usual answers are assumed (a request without a valid key
 //! answered `401` with `{"status": "failure", "error": "bad credentials"}`; numbers as numbers,
 //! the time `yyyy-MM-dd HH:mm:ss`); the recording shows only what Jackett does with them.
-//!
-//! The key is fake, 116 characters as Jackett wants; its dashes keep it from looking like a
-//! secret to the pre-push check.
 
 use serde_json::{Value, json};
 
@@ -30,7 +27,8 @@ const NO_TOKENS: &str = "<html><body><p>You do not have any freeleech tokens lef
 /// The site's answer to a request without a valid key (assumed, see above).
 const BAD_CREDS: &str = r#"{"status":"failure","error":"bad credentials"}"#;
 
-/// A fake key `n` of `len` characters.
+/// A key `n` of `len` characters, fake; its dashes keep it from looking like a secret to the
+/// pre-push check.
 fn key_of(n: u32, len: usize) -> String {
     let mut k = format!("dredgr-simurg-key-fake-{n:04}");
     while k.len() < len {
@@ -40,19 +38,17 @@ fn key_of(n: u32, len: usize) -> String {
     k
 }
 
-/// The key every group adds with.
+/// 116 characters, as Jackett wants.
 fn key() -> String {
     key_of(1, 116)
 }
 
-/// The settings of the key and `extra`.
 fn settings(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("apikey", json!(key()))];
     s.extend(extra.iter().cloned());
     s
 }
 
-/// A torrent of a group as the API sends it.
 fn torrent(id: u32, format: &str, category: Option<&str>, time: &str) -> Value {
     json!({
         "torrentId": id, "editionId": 1, "remastered": false, "remasterYear": 0, "remasterTitle": "", "media": "", "encoding": "", "format": format,
@@ -62,7 +58,6 @@ fn torrent(id: u32, format: &str, category: Option<&str>, time: &str) -> Value {
     })
 }
 
-/// A group as the API sends it.
 fn group(id: u32, artist: &str, name: &str, year: u32, category: Option<&str>, torrents: Vec<Value>) -> Value {
     json!({
         "groupId": id, "groupName": name, "artist": artist, "cover": format!("https://img.test/cover/{id}.jpg"), "tags": ["fiction", "classic"],
@@ -97,13 +92,11 @@ fn groups_full() -> Vec<Value> {
         torrent(7024, "CBR", None, "2026-11-08 13:00:00"),
         torrent(7025, "MP3", None, "2026-11-09 14:00:00"),
     ];
-    // Free flags: free, neutral, personal, freeload; tokens not usable.
     a[0]["isFreeleech"] = json!(true);
     a[1]["isNeutralLeech"] = json!(true);
     a[2]["isPersonalFreeleech"] = json!(true);
     b[0]["isFreeload"] = json!(true);
     b[1]["canUseToken"] = json!(false);
-    // A remaster, a log and a cue, a language, the medium, counts as text and of 0.
     a[2]["remastered"] = json!(true);
     a[2]["remasterYear"] = json!(2020);
     a[2]["remasterTitle"] = json!("Anniversary &amp; Edition");
@@ -130,7 +123,6 @@ fn groups_full() -> Vec<Value> {
     groups
 }
 
-/// The ids of every torrent of `gs`, grouped and flat.
 fn ids(gs: &[Value]) -> Vec<u64> {
     gs.iter()
         .flat_map(|g| match g["torrents"].as_array() {
@@ -140,7 +132,6 @@ fn ids(gs: &[Value]) -> Vec<u64> {
         .collect()
 }
 
-/// The site's answer to a search: `groups`.
 fn answer(groups: &[Value]) -> String {
     json!({"status": "success", "response": {"currentPage": 1, "pages": 1, "results": groups}}).to_string()
 }
@@ -161,7 +152,6 @@ fn file_route(id: u64, token: bool, route: &Value) -> Value {
     r
 }
 
-/// The torrent file's answer.
 fn file_ok() -> Value {
     json!({"status": 200, "content_type": "application/x-bittorrent", "body": TORRENT})
 }
@@ -181,17 +171,14 @@ fn site_full(gs: &[Value], search: Value, files: Vec<Value>) -> Value {
             "logged_out": {"status": 401, "content_type": "application/json", "body": BAD_CREDS}}})
 }
 
-/// The site serving `groups` to every search.
 fn site(groups: &[Value]) -> Value {
     site_full(groups, search_route(200, "application/json", &answer(groups)), Vec::new())
 }
 
-/// The site answering every search with `search` (files for the first group).
 fn site_with(search: Value) -> Value {
     site_full(&few(), search, Vec::new())
 }
 
-/// The first group: what most groups are served.
 fn few() -> Vec<Value> {
     groups_full()[..1].to_vec()
 }
@@ -206,7 +193,6 @@ fn many(n: u32) -> Vec<Value> {
         .collect()
 }
 
-/// A group of its own: the site serving `gs`, an add, then `steps`.
 fn variant(name: &'static str, extra: &[(&'static str, Value)], site: Value, steps: Vec<Step>) -> Group {
     let mut all = vec![Step::Site { site }, Step::Add { force: false }];
     all.extend(steps);
@@ -224,7 +210,6 @@ fn groups() -> Vec<Group> {
     let one = |case: &'static str| search(case, &[("t", "search"), ("q", "Dune")]);
     let tokens = [("useFreeleechToken", json!(true))];
     vec![
-        // The search modes.
         variant(
             "modes-a",
             &[],
@@ -251,7 +236,6 @@ fn groups() -> Vec<Group> {
                 search("tv-q", &[("t", "tvsearch"), ("q", "Dune")]),
             ],
         ),
-        // Categories: each of the site's four, the parents, custom ones, others.
         variant(
             "cats",
             &[],
@@ -267,32 +251,24 @@ fn groups() -> Vec<Group> {
                 search("part-mapped", &[("t", "search"), ("cat", "7020,5000")]),
             ],
         ),
-        // Paging: no page asked of the site; an RSS fetch cut to 50.
         variant(
             "paging",
             &[],
             site(&many(40)),
             vec![search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "Many Book")]), search("offset", &[("t", "search"), ("q", "Many Book"), ("offset", "50")])],
         ),
-        // Every row shape; grabs (tokens off).
         variant("rows", &[], site(&groups_full()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }, one("keyword")]),
-        // Tokens on: a torrent that can use one (the newest), one that cannot, one that is free.
         variant("tokens", &tokens, site(&tokens_groups()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 1 }, Step::Grab { item: 2 }]),
-        // Tokens on, none left: the file asked again without one.
         variant("tokens-none", &tokens, tokens_refused(), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }]),
-        // A torrent whose category neither its name nor its format tells.
         variant("unknown-kind", &[], site(&unknown_kind()), vec![one("keyword")]),
-        // A torrent that cannot be read beside one that can (the site turned after the add,
-        // which Jackett tests with a search).
+        // Turned after the add: Jackett's add tests with a search.
         turned("row-bad", site(&row_bad()), vec![one("keyword")]),
-        // The site's failures, after the add.
         turned("e401", site_with(search_route(401, "application/json", BAD_CREDS)), vec![one("keyword")]),
         turned("failure", site_with(search_route(200, "application/json", BAD_CREDS)), vec![one("keyword")]),
         turned("html", site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Maintenance</body></html>")), vec![one("keyword")]),
         turned("no-results", site_with(search_route(200, "application/json", r#"{"status":"success","response":{}}"#)), vec![one("keyword")]),
         turned("e500", site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")), vec![one("keyword")]),
         turned("redirect", site_with(json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "body": "", "headers": [["Location", "login.php"]], "needs_session": true})), vec![one("keyword")]),
-        // Adds: a key the site turns away, a key of another length, a site with nothing yet.
         Group { name: "add-bad-key", settings: vec![("apikey", json!(key_of(2, 116)))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
         Group { name: "add-short-key", settings: vec![("apikey", json!(key_of(1, 40)))], steps: vec![Step::Site { site: short_key_site() }, Step::Add { force: false }] },
         variant("add-empty", &[], site(&[]), Vec::new()),
@@ -320,14 +296,12 @@ fn unknown_kind() -> Vec<Value> {
     vec![group(720, "Some Author", "Some Notes", 2024, None, vec![torrent(7201, "TXT", Some("Podcasts"), "2026-11-15 10:00:00")])]
 }
 
-/// A torrent without its id beside one that can be read.
 fn row_bad() -> Vec<Value> {
     let mut bad = torrent(7302, "EPUB", Some("E-Books"), "2026-11-15 11:00:00");
     bad["torrentId"] = json!("not a number");
     vec![group(730, "Some Author", "Some Book", 2024, Some("E-Books"), vec![torrent(7301, "EPUB", Some("E-Books"), "2026-11-15 10:00:00"), bad])]
 }
 
-/// The site taking the 40-character key.
 fn short_key_site() -> Value {
     let mut s = site(&few());
     s["session"]["header"] = json!(["authorization", format!("token {}", key_of(1, 40))]);

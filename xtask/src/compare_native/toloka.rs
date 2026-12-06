@@ -13,9 +13,6 @@
 //! `<base>download.php?id=<n>` with the session. No account and no page of the site was read:
 //! the markup beyond what Prowlarr's parser reads is assumed (a login answered `302` to
 //! `index.php` with the session cookie; pages without a session are the guest page).
-//!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
 
 use serde_json::{Value, json};
 
@@ -25,6 +22,8 @@ use super::{Group, Step, Tracker};
 pub const TRACKER: Tracker = Tracker { name: "toloka", implementation: "Toloka", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 const USER: &str = "dredgr-user";
+/// Fake, like the cookies; their dashes keep them from looking like secrets to the pre-push
+/// check.
 const PASS: &str = "dredgr-pass-fake-0000-0008";
 
 const SESSION: &str = "toloka_sid=dredgr-session-fake-0031";
@@ -37,14 +36,12 @@ const DL: &str = "download.php";
 
 const HTML: &str = "text/html; charset=utf-8";
 
-/// The settings of every group, and `extra`.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
     s
 }
 
-/// A page route.
 fn page(method: &str, path: &str, status: u16, body: &str, needs_session: bool) -> Value {
     json!({"method": method, "path": path, "status": status, "content_type": HTML, "body": body, "needs_session": needs_session})
 }
@@ -172,7 +169,6 @@ fn rows() -> Vec<Row> {
         ("117", "Фільм ( / Режисер) [2001] ( ) [ ] Ukr", "2024-04-22"),
         ("117", "Фільм / Film (x / ) WEB-DL, + + Bonus", "2024-04-21"),
         ("117", "ʼКіноʼ / `Movie` ; (2020) Ukr;", "2024-04-20"),
-        // Tags at the start.
         ("124", "[Ukr] Серіал / Show (Сезон 1) (2020)", "2024-04-19"),
         ("117", "(2020) [Ukr] Фільм / Movie (Режисер) [Extended]", "2024-04-18"),
         ("117", "  [A] [B] Movie (x) [A] (y)", "2024-04-17"),
@@ -233,17 +229,14 @@ fn site_full(login: Value, cookie: &str, tracker: Value, extra: Vec<Value>) -> V
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": guest_page(None)}}})
 }
 
-/// The site whose search answers `rows`, with `extra` routes first.
 fn site_of(rows: &[Row], extra: Vec<Value>) -> Value {
     site_full(login_ok(), SESSION, tracker_route(200, &tracker_page(rows)), extra)
 }
 
-/// The site serving `rows`.
 fn site(rows: &[Row]) -> Value {
     site_of(rows, Vec::new())
 }
 
-/// The site whose search answers `route` (instead of `few()`).
 fn site_searching(route: Value) -> Value {
     site_full(login_ok(), SESSION, route, Vec::new())
 }
@@ -252,7 +245,7 @@ fn groups() -> Vec<Group> {
     let kw = |case: &'static str| search(case, &[("t", "search"), ("q", "Breaking Bad")]);
     let rss = |case: &'static str| search(case, &[("t", "search")]);
     let mut g = vec![
-        // The search modes and terms, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -323,8 +316,7 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Breaking Bad"), ("limit", "1")]),
             ],
         },
-        // Categories: which ids a search sends (`f[]`, 137 mapped twice), and which rows it
-        // answers.
+        // Prowlarr maps forum 137 twice.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -352,7 +344,6 @@ fn groups() -> Vec<Group> {
                 search("movies", &[("t", "movie"), ("q", "x"), ("cat", "2000")]),
             ],
         },
-        // Every row's title through the parser, with each setting.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -365,7 +356,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&rows()) }, Step::Add { force: false }, rss("rss"), kw("keyword"), search("cats", &[("t", "search"), ("q", "x"), ("cat", "2000")])],
         },
     ];
-    // The login, the session kept and renewed.
     g.extend([
         Group {
             name: "login",
@@ -429,7 +419,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let login = |status: u16, body: &str| page("POST", LOGIN, status, body, false);
     let logins: Vec<(&'static str, Value)> = vec![
         ("login-no-message", login(200, &guest_page(None))),
@@ -447,7 +436,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, tracker_route(200, &tracker_page(&few())), vec![route]);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, rss("rss")] });
     }
-    // A grab answered otherwise; a search after it: whether the grab backed the indexer off.
     let file = |v: Value| {
         let mut v = v;
         v["method"] = json!("GET");
@@ -471,8 +459,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, rss("rss"), Step::Site { site: site_of(&few(), extra) }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether the
-    // failure backed the indexer off (and, without the logout link, whether it logs in).
     let redirect = |to: &str| json!({"method": "GET", "path": TRACKER_PHP, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let failing: Vec<(&'static str, Value)> = vec![
         ("e400", tracker_route(400, "<html>Bad request</html>")),
@@ -500,7 +486,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A row of another shape (the first of `few()`; the second as it is).
     let one = |f: &dyn Fn(&mut Row)| {
         let mut rows = few();
         f(&mut rows[0]);

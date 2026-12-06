@@ -14,8 +14,6 @@ use crate::stats::Run;
 
 pub fn run(iterations: Option<usize>) -> bool {
     let root = rig::root();
-    // `FLOOR_BIN=<path>`: a saved build of the example instead (a profile-guided one),
-    // named in the run's version.
     let saved = std::env::var("FLOOR_BIN").ok();
     if saved.is_none() {
         let status = std::process::Command::new("cargo")
@@ -59,7 +57,6 @@ pub fn run(iterations: Option<usize>) -> bool {
             continue;
         }
         let kind = if page.ends_with("html") { "HTML" } else { "JSON" };
-        // The bench pages keep their ids from before the training pages came.
         let (prefix, what) = match page {
             "dredgrbenchhtml" | "dredgrbenchjson" => (kind.to_lowercase(), format!("{kind} bench page")),
             other => (other.trim_start_matches("dredgr").to_string(), format!("UNIT3D-style {kind} training page")),
@@ -78,9 +75,8 @@ pub fn run(iterations: Option<usize>) -> bool {
 
 /// `cargo xtask floor-ab <a> <b> [rounds] [iterations]`: two saved builds of the `floor` example
 /// run in turn (`a b`, then `b a`, ...), and per stage the median over rounds of each run's p50,
-/// with the change from `a` to `b`. A single run moves by 5 to 7% with the machine's load,
-/// and code layout moved untouched stages by up to 15% before loops were aligned, so a change of
-/// a few percent needs this; both builds must come from the configured profile (loop alignment).
+/// with the change from `a` to `b`. Both builds must come from the configured profile (its loop
+/// alignment).
 /// Save a build with `cp target/release/examples/floor <path>` after
 /// `cargo build --release -p dredgr-server --example floor`. Appends nothing.
 pub fn ab(args: &[String]) -> bool {
@@ -91,7 +87,6 @@ pub fn ab(args: &[String]) -> bool {
     let rounds: usize = args.get(2).and_then(|r| r.parse().ok()).unwrap_or(4);
     let iters = args.get(3).cloned().unwrap_or_else(|| "1500".into());
     let root = rig::root();
-    // (page, stage) in first-seen order, then the per-run p50s of each build.
     let mut order: Vec<(String, String)> = Vec::new();
     let mut p50s: std::collections::HashMap<(String, String), [Vec<f64>; 2]> = std::collections::HashMap::new();
     for r in 0..rounds {

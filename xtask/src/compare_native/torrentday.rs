@@ -7,8 +7,6 @@
 //! `download.php/<t>/<t>.torrent`, fetched with the cookie. No account and no public page of the
 //! site: the refusal of a stale cookie (a redirect to `login.php`, which Prowlarr's parser names)
 //! and the fields Prowlarr does not read are assumed.
-//!
-//! The cookie is fake; its dashes keep it from looking like a secret to the pre-push check.
 
 use serde_json::{Value, json};
 
@@ -17,14 +15,13 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "torrentday", implementation: "TorrentDay", groups, clocked, request_headers: &["cookie"], preset: None, api_host: false };
 
-/// The session cookie the site takes, and the cookie setting every group adds with.
+/// The session cookie the site takes, and the cookie setting every group adds with. Fake; the
+/// dashes keep them from looking like secrets to the pre-push check.
 pub(super) const PASS: &str = "pass=dredgr-pass-fake-0000-0001";
 pub(super) const COOKIE: &str = "uid=1234567; pass=dredgr-pass-fake-0000-0001";
 
-/// The path every search asks.
 pub(super) const SEARCH: &str = "t.json";
 
-/// The settings every group adds with, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("cookie", json!(COOKIE))];
     s.extend(extra.iter().cloned());
@@ -60,13 +57,11 @@ pub(super) fn torrents() -> Vec<Value> {
         torrent(3850, "Some Album 2019 FLAC", 27, 1_794_423_600),
         torrent(3900, "Two Shows S03 Pack", 34, 1_794_427_200),
     ];
-    // The factor's shapes.
     t[1]["download-multiplier"] = json!(0);
     t[3]["download-multiplier"] = json!(0.5);
     t[4].as_object_mut().expect("torrent").remove("download-multiplier");
     t[5]["download-multiplier"] = Value::Null;
     t[11]["download-multiplier"] = json!(0.0);
-    // The IMDb id's shapes.
     t[1]["imdb-id"] = json!("tt0320037");
     t[3]["imdb-id"] = json!("0111161");
     t[4]["imdb-id"] = json!("");
@@ -74,24 +69,20 @@ pub(super) fn torrents() -> Vec<Value> {
     t[6].as_object_mut().expect("torrent").remove("imdb-id");
     t[7]["imdb-id"] = json!("TT0111161");
     t[8]["imdb-id"] = json!("tt0111161x");
-    // Counts of 0.
     for k in ["seeders", "leechers", "completed", "files", "size"] {
         t[10][k] = json!(0);
     }
     t
 }
 
-/// The site's answer to a search: `torrents` as a list.
 pub(super) fn answer(torrents: &[Value]) -> String {
     Value::Array(torrents.to_vec()).to_string()
 }
 
-/// The first three torrents: what most groups are served.
 fn few() -> Vec<Value> {
     torrents()[..3].to_vec()
 }
 
-/// The route of every search answered `status` with `body`.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
@@ -99,8 +90,7 @@ pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value
 /// The site's login page, where a stale cookie is sent.
 pub(super) const LOGIN_PAGE: &str = "<!DOCTYPE html><html><head><title>TorrentDay :: Login</title></head><body><form action=\"/tak3login.php\" method=\"post\"><input name=\"username\"><input name=\"password\" type=\"password\"></form></body></html>";
 
-/// The site taking the session cookie `pass`, with `search` the answer to every search, a file
-/// at any `download.php/<t>/<t>.torrent` the rows link, and a stale cookie sent to `login.php`.
+/// A stale cookie is sent to `login.php`, as Prowlarr's parser expects of the site.
 pub(super) fn site_for(pass: &str, search: Value) -> Value {
     let mut routes = vec![search];
     for r in torrents() {
@@ -114,24 +104,21 @@ pub(super) fn site_for(pass: &str, search: Value) -> Value {
     })
 }
 
-/// The site with the default cookie and `search` the answer to every search.
 pub(super) fn site_with(search: Value) -> Value {
     site_for(PASS, search)
 }
 
-/// The site serving `torrents` to every search.
 pub(super) fn site(torrents: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(torrents)))
 }
 
-/// The site taking another cookie than the indexer has: every request sent to `login.php`.
 fn refused() -> Value {
     site_for("pass=dredgr-pass-fake-0000-0002", search_route(200, "application/json", &answer(&few())))
 }
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -196,7 +183,6 @@ fn groups() -> Vec<Group> {
                 search("tv-ep-text", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2a")]),
             ],
         },
-        // The term filter: which releases are kept for which term (every row served).
         Group {
             name: "filter-a",
             settings: creds(&[]),
@@ -226,7 +212,6 @@ fn groups() -> Vec<Group> {
                 search("cleaned", &[("t", "search"), ("q", "Lodz")]),
             ],
         },
-        // Categories: sent mapped to the site's; which a search answers.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -253,7 +238,7 @@ fn groups() -> Vec<Group> {
                 search("q-cat", &[("t", "search"), ("q", "film"), ("cat", "2000")]),
             ],
         },
-        // Paging: none of the site's.
+        // The site has no paging.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -267,7 +252,6 @@ fn groups() -> Vec<Group> {
                 search("offset-small", &[("t", "tvsearch"), ("limit", "100"), ("offset", "1")]),
             ],
         },
-        // Every row shape; grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -280,13 +264,11 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // Freeleech only: sent; whether the rest is dropped.
         Group {
             name: "freeleech",
             settings: creds(&[("freeLeechOnly", json!(true))]),
             steps: vec![Step::Site { site: site(&torrents()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "film"), ("cat", "2000")])],
         },
-        // The cookie's shapes: spaces, one cookie, an `=` in a value, a trailing `;`, a repeat.
         Group {
             name: "cookie-spaces",
             settings: vec![("cookie", json!(format!("  uid=1234567 ;  {PASS} ; ")))],
@@ -304,17 +286,14 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
         Group { name: "cookie-wide", settings: vec![("cookie", json!("uid=é1; pass=dredgr-pass-fake-0000-0001"))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        // An add whose test the site refuses (a stale cookie), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The cookie turned away after the add, and the test action.
         Group { name: "cookie-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "film")]), Step::Test] },
     ];
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("cookie", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -337,8 +316,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let html = "text/html; charset=utf-8";
     let js = "application/json";
     let failing: Vec<(&'static str, Value)> = vec![
@@ -393,8 +370,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Torrent 3203 (the first) in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("name-missing", |v| drop(v.as_object_mut().map(|o| o.remove("name")))),
@@ -463,7 +439,6 @@ fn groups() -> Vec<Group> {
         change(&mut rows[0]);
         let mut body = answer(&rows);
         if case == "key-twice" {
-            // The name given twice, the first one first.
             body = body.replacen("{", "{\"name\":\"First Film 2019\",", 1);
         }
         g.push(Group {
@@ -561,8 +536,7 @@ mod tests {
         assert_eq!(step(&doc, "paging", "search", Some("offset-only"))["upstream"].as_array().map(Vec::len), Some(0));
         let grab = &step(&doc, "cookie-spaces", "grab", None)["upstream"][0];
         assert!(grab["headers"].as_array().expect("headers").iter().any(|h| h[0] == "cookie" && h[1] == super::COOKIE), "{grab}");
-        // No term filter: a show's search keeps the films.
-        assert_eq!(step(&doc, "filter-a", "search", Some("four"))["items"].as_array().map(Vec::len), Some(15));
+        assert_eq!(step(&doc, "filter-a", "search", Some("four"))["items"].as_array().map(Vec::len), Some(15), "no term filter: a show's search keeps the films");
     }
 
     /// Failures: a 401 asked again and its answer read; 403 and 404 read (HTML fails, JSON is

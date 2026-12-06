@@ -1,12 +1,11 @@
-//! Knaben: the model of its API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Knaben.cs` speaks it (read as data, custom-code rule): a
-//! public meta-search engine, no login. Every search is `POST https://api.knaben.org/v1`
-//! whatever address the indexer is added at (the harness's [`super::FIXED_API`]: the groups run
-//! one after another at that name), a JSON body (`order_by`, `order_direction`, `from`, `size`,
-//! `hide_unsafe`, then `search_type`, `search_field`, `query` for a term and `categories`),
-//! answered with `{"hits": [..]}`. The site was not visited (no traffic to a live tracker): the
-//! answer's fields beyond what Prowlarr's reader takes (`id`, `tracker`, `category`, `total`)
-//! and the dates' form are assumed.
+//! Knaben: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/Knaben.cs` speaks it: a public meta-search engine, no login. Every search
+//! is `POST https://api.knaben.org/v1` whatever address the indexer is added at (the harness's
+//! [`super::FIXED_API`]: the groups run one after another at that name), a JSON body
+//! (`order_by`, `order_direction`, `from`, `size`, `hide_unsafe`, then `search_type`,
+//! `search_field`, `query` for a term and `categories`), answered with `{"hits": [..]}`. The site
+//! was not visited: the answer's fields beyond what Prowlarr's reader takes (`id`, `tracker`,
+//! `category`, `total`) and the dates' form are assumed.
 
 use serde_json::{Value, json};
 
@@ -18,7 +17,6 @@ pub const TRACKER: Tracker = Tracker { name: "knaben", implementation: "Knaben",
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
 
-/// One hit of the API's answer.
 #[allow(clippy::too_many_arguments)]
 fn hit(id: u32, title: &str, cats: &[u64], bytes: u64, seeders: u32, peers: u32, date: &str, link: bool, magnet: bool) -> Value {
     let hash = format!("{:040X}", u64::from(id) * 0x9E37_79B9);
@@ -68,17 +66,14 @@ fn all() -> Vec<Value> {
     v
 }
 
-/// The API's answer holding `hits`.
 pub(super) fn body(hits: &[Value]) -> String {
     json!({"total": {"value": hits.len(), "relation": "eq"}, "max_score": 1.0, "hits": hits}).to_string()
 }
 
-/// The API's route answered `status` with `body`.
 fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     vec![json!({"method": "POST", "path": "v1", "status": status, "content_type": content_type, "body": body})]
 }
 
-/// The site with `api` the answer to every search: the API's root page, the torrent files.
 fn site_with(api: Vec<Value>) -> Value {
     let mut routes = api;
     routes.push(json!({"method": "GET", "path": "", "status": 200, "content_type": JSON, "body": "{\"status\":\"ok\"}"}));
@@ -173,7 +168,6 @@ fn groups() -> Vec<Group> {
     let plain = Vec::new;
     let few = hits;
     let mut g = vec![
-        // The search modes.
         Group {
             name: "modes-a",
             settings: plain(),
@@ -223,7 +217,6 @@ fn groups() -> Vec<Group> {
                 search("book-author", &[("t", "book"), ("author", "Someone")]),
             ],
         },
-        // Categories: what the API is asked for, which hits a search answers.
         Group {
             name: "cats",
             settings: plain(),
@@ -242,7 +235,6 @@ fn groups() -> Vec<Group> {
                 search("other", &[("t", "search"), ("cat", "8000")]),
             ],
         },
-        // Paging: the app's offset and limit (one page of 100 only).
         Group {
             name: "paging",
             settings: plain(),
@@ -254,7 +246,6 @@ fn groups() -> Vec<Group> {
                 search("offset-past", &[("t", "search"), ("offset", "100")]),
             ],
         },
-        // Every hit shape Prowlarr reads; grabs of a file and of a magnet.
         Group {
             name: "rows",
             settings: plain(),
@@ -279,8 +270,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&all()[3..4]) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])],
         },
     ];
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let one = || body(&hits()[..1]);
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":\"bad request\"}")),
@@ -334,8 +323,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first hit in other shapes, each in a group of its own (a failure backs the indexer
-    // off), with the two others after it: which fail the search, which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("seeders-null", |v| v["seeders"] = Value::Null),

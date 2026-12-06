@@ -1,17 +1,14 @@
 //! GazelleGames: the model of its JSON API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/GazelleGames.cs` speaks it (read as data, custom-code rule;
-//! not the Gazelle base): no login; every request carries the API key as `X-API-Key`; the test
-//! first asks `api.php?request=quick_user` for the user's passkey, which the file links carry
+//! 2.7.0.5723's `Indexers/Definitions/GazelleGames.cs` speaks it (not the Gazelle base): no login;
+//! every request carries the API key as `X-API-Key`; the test first asks
+//! `api.php?request=quick_user` for the user's passkey, which the file links carry
 //! (`torrents.php?action=download&id=<id>&authkey=prowlarr&torrent_pass=<passkey>`); a search is
 //! `GET <base>api.php?request=search&search_type=torrents&empty_groups=filled&order_by=time
 //! &order_way=desc[&searchstr=..|&groupname=..][&artistcheck[]=<platform>..][&freetorrent=1]
 //! [&sizesmall=..][&sizeslarge=..]`, answered `{"status": "success", "response": {<group id>:
-//! {"Artists": [..], "Torrents": {<torrent id>: {..}}, "Year": ..}}}` (`[]` for none). No
-//! account and no page of the site: its answer to a wrong key (401 with a failure object), the
-//! fields Prowlarr does not read and the time without a zone are assumed.
-//!
-//! The key and passkeys are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
+//! {"Artists": [..], "Torrents": {<torrent id>: {..}}, "Year": ..}}}` (`[]` for none). No account
+//! and no page of the site: its answer to a wrong key (401 with a failure object), the fields
+//! Prowlarr does not read and the time without a zone are assumed.
 
 use serde_json::{Value, json};
 
@@ -266,7 +263,6 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "group-names", settings: key(&[("searchGroupNames", json!(true))]), steps: with(add(site(&few())), vec![search("keyword", &[("t", "search"), ("q", "Some.Game")]), search("rss", &[("t", "search")])]) },
         Group { name: "freeleech", settings: key(&[("freeleechOnly", json!(true))]), steps: with(add(site(&groups_full())), vec![search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "Some Game"), ("cat", "4050")])]) },
-        // The key: as given in `X-API-Key`; a site wanting another key at a search, a grab, the test.
         Group {
             name: "key",
             settings: key(&[]),
@@ -289,7 +285,6 @@ fn groups() -> Vec<Group> {
             settings: key(&[]),
             steps: vec![Step::Site { site: site_full(KEY2, PASSKEY, &few(), search_route(200, "application/json", &answer(&few())), user_ok(PASSKEY), Vec::new()) }, Step::Add { force: true }, Step::Site { site: site(&few()) }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Test],
         },
-        // The passkey reset at the site, then the test: whether the links carry the new one.
         Group {
             name: "passkey-reset",
             settings: key(&[]),
@@ -308,8 +303,6 @@ fn groups() -> Vec<Group> {
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("apikey", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // The user's data answered otherwise at the add: whether the add is refused, what a forced
-    // add's links carry.
     let user = |body: &str| user_route(200, "application/json", body);
     let users: [(&'static str, Value); 14] = [
         ("user-401", user_route(401, "application/json", BAD_KEY)),
@@ -334,7 +327,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: key(&[]), steps: with(add(s), vec![Step::ForceIfRefused, search("rss", &[("t", "search")]), Step::Grab { item: 0 }]) });
     }
-    // A file answered otherwise; a search after it.
     let files: [(&'static str, Value); 8] = [
         ("grab-401", json!({"status": 401, "content_type": "application/json", "body": BAD_KEY})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -345,15 +337,14 @@ fn groups() -> Vec<Group> {
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""})),
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
     ];
+    let first_feed_item = 1002;
     for (name, route) in files {
-        // Item 0 of the first group's feed is 1002 (newest of the readable two).
-        let mut s = site_full(KEY, PASSKEY, &few(), search_route(200, "application/json", &answer(&few())), user_ok(PASSKEY), vec![file_route(1002, PASSKEY, &route)]);
+        let mut s = site_full(KEY, PASSKEY, &few(), search_route(200, "application/json", &answer(&few())), user_ok(PASSKEY), vec![file_route(first_feed_item, PASSKEY, &route)]);
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").insert(0, json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
         g.push(Group { name, settings: key(&[]), steps: with(add(site(&few())), vec![search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Game")])]) });
     }
-    // A search answered otherwise after a working add; a search after it.
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0].1).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": API, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
@@ -392,7 +383,6 @@ fn groups() -> Vec<Group> {
     for (name, route) in failing {
         g.push(Group { name, settings: key(&[]), steps: with(add(site(&few())), vec![Step::Site { site: site_with(route) }, search("keyword", &[("t", "search"), ("q", "Some Game")]), Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Game")])]) });
     }
-    // The first torrent of the first group in other shapes, each in a group of its own.
     let torrent_variants: [(&'static str, &'static str, Value); 47] = [
         ("time-null", "Time", Value::Null),
         ("time-text", "Time", json!("yesterday")),
@@ -456,7 +446,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(variant_group(case, &gs));
     }
-    // The first group in other shapes.
     let group_variants: [(&'static str, &'static str, Value); 15] = [
         ("year-text", "Year", json!("2010")),
         ("year-blank", "Year", json!("")),
@@ -484,7 +473,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(variant_group(case, &gs));
     }
-    // Groups around the first: a key that is no number, a null group, a list for a group.
     for (case, extra) in [("group-key-text", json!({"x1": few()[0].1.clone()})), ("group-null", json!({"099": null})), ("group-list", json!({"099": [1, 2]}))] {
         let mut o = extra.as_object().expect("object").clone();
         o.insert("101".into(), few()[0].1.clone());

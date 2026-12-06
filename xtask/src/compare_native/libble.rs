@@ -1,8 +1,8 @@
 //! Libble: the model of its site and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Libble.cs` speaks it (read as data, custom-code rule): a
-//! login by form, `POST <base>login.php` with `username`, `password`, `code` (the 2FA code, sent
-//! blank), `keeplogged=1` and `login=Login`, redirects followed; logged in when the page has
-//! `logout.php`, otherwise the text of `#loginform > .warning` is the error. Every search is
+//! 2.7.0.5723's `Indexers/Definitions/Libble.cs` speaks it: a login by form, `POST <base>login.php`
+//! with `username`, `password`, `code` (the 2FA code, sent blank), `keeplogged=1` and
+//! `login=Login`, redirects followed; logged in when the page has `logout.php`, otherwise the
+//! text of `#loginform > .warning` is the error. Every search is
 //! `GET <base>torrents.php?action=advanced&order_by=time&order_way=desc[&artistname=..]
 //! [&groupname=..][&recordlabel=..][&year=..][&taglist=..&tags_type=0][&searchstr=..]
 //! [&filter_cat[n]=1][&page=n]`, answered with an HTML page; a page without `logout.php` means
@@ -34,7 +34,6 @@ const SESSION2: &str = "session=dredgr-session-fake-0002";
 pub(super) const LOGIN: &str = "login.php";
 pub(super) const FILES: &str = "torrents.php";
 
-/// The settings every group adds with.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -250,7 +249,7 @@ fn site(groups: &[G]) -> Value {
 fn groups() -> Vec<Group> {
     let q = |case: &'static str, text: &'static str| search(case, &[("t", "search"), ("q", text)]);
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -310,7 +309,6 @@ fn groups() -> Vec<Group> {
                 search("music-year-text", &[("t", "music"), ("year", "abcd")]),
             ],
         },
-        // Categories: the three, the parent, a subcategory of none, custom ones.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -337,7 +335,6 @@ fn groups() -> Vec<Group> {
                 search("both", &[("t", "search"), ("cat", "3000,3020")]),
             ],
         },
-        // Paging: pages of 50 asked by `page`.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -352,7 +349,6 @@ fn groups() -> Vec<Group> {
                 search("limit-10", &[("t", "search"), ("limit", "10")]),
             ],
         },
-        // The rows as read, filtered by category.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -365,8 +361,6 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 1 },
             ],
         },
-        // The login: its form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -383,7 +377,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered 200 with the logged-in page and the cookie (no redirect).
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -396,7 +389,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Album")]),
             ],
         },
-        // The 2FA code sent as `code` (the login takes only that code).
         Group {
             name: "login-2fa",
             settings: creds(&[("twoFactorAuthCode", json!("123456"))]),
@@ -436,7 +428,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let post = |status: u16, body: String, headers: Value| json!({"method": "POST", "path": LOGIN, "status": status, "content_type": HTML, "headers": headers, "body": body});
     let logins: [(&'static str, Value); 9] = [
         ("login-500", post(500, "<html>Error</html>".into(), json!([]))),
@@ -452,7 +443,6 @@ fn groups() -> Vec<Group> {
     for (name, login) in logins {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, HTML, &page(&few())), &[], None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -470,8 +460,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Album")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off, and whether it logged in again first.
     let redirect = |to: &str| json!({"method": "GET", "path": FILES, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let table = |rows: &str| format!("<table id=\"torrent_table\"><tbody>{rows}</tbody></table>");
     let failing: [(&'static str, Value); 18] = [
@@ -508,8 +496,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The rows in other shapes, each in a group of its own (a failure backs the indexer off):
-    // the first torrent changed, the others after it.
+    // Each in a group of its own: a failure backs the indexer off.
     let torrent: Vec<Variant<T>> = vec![
         ("flag-free-bare", |t| t.flag = Some("freeleech")),
         ("flag-free-upper", |t| t.flag = Some(" FREELEECH!! ")),
@@ -602,20 +589,13 @@ fn groups() -> Vec<Group> {
         change(&mut gs[0]);
         g.push(variant_group(name, site(&gs)));
     }
-    // Rows out of their usual order or place.
     let full = groups_full();
     let shapes: [(&'static str, String); 6] = [
-        // The second group's torrents first, before their group row.
         ("torrents-first", format!("{}{}{}", full[1].torrents.iter().map(|t| torrent_row(full[1].id, t)).collect::<String>(), rows(&full[..1]), group_row(&full[1]))),
-        // A torrent of a group the page does not show.
         ("orphan", format!("{}{}", rows(&full[..1]), torrent_row(99, &t(990, "MP3 / 320 / WEB / ", "Nov 21 2026, 18:45")))),
-        // The first group twice: its torrents read twice?
         ("group-twice", format!("{}{}", rows(&full), group_row(&full[0]))),
-        // A group row without the album link: its torrents.
         ("group-no-album", format!("{}{}", rows(&full[1..2]), group_row(&G { artists: vec![], ..full[0].clone() }).replace("torrents.php?id=10\"", "collages.php?id=10\"") + &full[0].torrents.iter().map(|t| torrent_row(10, t)).collect::<String>())),
-        // Torrents without groups at all (a torrent page's layout).
         ("torrents-only", full[0].torrents.iter().map(|t| torrent_row(10, t)).collect()),
-        // A second table of the same id after the first.
         ("two-tables", format!("{}</tbody></table><table id=\"torrent_table\"><tbody>{}", rows(&full[..1]), rows(&full[2..]))),
     ];
     for (name, body) in shapes {

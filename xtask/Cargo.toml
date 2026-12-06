@@ -19,9 +19,7 @@ serde_json.workspace = true
 ureq = { version = "2", default-features = false }
 
 [dev-dependencies]
-# The native trackers' specs, checked against their goldens by the native replay.
 dredgr-native = { path = "../crates/dredgr-native" }
-# The server's routes called in-process by the Generic Torznab replay.
 http-body-util.workspace = true
 hyper.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "net", "io-util", "sync", "time"] }

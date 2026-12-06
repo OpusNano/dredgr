@@ -12,8 +12,8 @@
 //!    `target/pgo/startup.order`, which the linker lays out first ([`startup_order`]).
 //! 5. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
-//!    hash in every dependent crate's symbol names, so no function of dredgr's own crates found
-//!    its counts (this happened once). [`same_crates`] checks it.
+//!    hash in every dependent crate's symbol names, so no function of dredgr's own crates would
+//!    find its counts. [`same_crates`] checks it.
 //! 6. For the glibc build, start that build as in step 4 under `perf record` of its page faults,
 //!    add the functions where it fetched code outside the order (the standard library's, C, ones
 //!    merged in the final build), and link again, a few rounds ([`fault_order`]).
@@ -24,7 +24,7 @@
 //!
 //! The result of a clean tree is kept in `target/pgo/cache/<key>/dredgr` ([`cache_key`]: the
 //! commit, the training set, the target and the toolchain); a later build with the same key
-//! takes it from there in a second instead of 15 minutes (`--rebuild` builds anyway). A tree
+//! takes it from there instead of building (`--rebuild` builds anyway). A tree
 //! with uncommitted changes is never cached. `bench --ab --pgo` builds other commits from their
 //! worktrees through the same cache ([`build`]'s `src`), in `target/pgo/worktrees/`.
 //!
@@ -92,7 +92,6 @@ pub fn build(src: &Path, set: &str, target: Option<&str>, rebuild: bool) -> Opti
     }
     let bin = build_fresh(src, set, target)?;
     let Some(cached) = cached else { return Some(bin) };
-    // Copied under another name, then renamed: a build stopped halfway leaves no entry.
     let dir = cached.parent().expect("cache entry");
     std::fs::create_dir_all(dir).expect("target/pgo/cache");
     let part = dir.join("dredgr.part");
@@ -157,9 +156,8 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     // Another tree's builds go to target directories of their own. Cargo names a workspace
     // crate's build by its path within the workspace, not the checkout's, and finds it fresh
     // when its sources are older than the build: the checkout's sources, older than a build
-    // just made from a worktree of another commit, would be linked with that commit's crates.
-    // (It happened: the checkout's build ran a build script made in a removed worktree.) A new
-    // worktree's files are newer than any earlier build, so worktrees can share theirs.
+    // just made from a worktree of another commit, would be linked with that commit's crates. A
+    // new worktree's files are newer than any earlier build, so worktrees can share theirs.
     let dirs = if src == root { pgo.clone() } else { pgo.join("worktrees") };
     let (gen_target, use_target) = (dirs.join("gen"), dirs.join("use"));
     let raw = pgo.join("raw");
@@ -235,9 +233,6 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     let bin = out(&use_target).join("dredgr");
     if let Some(order) = &order {
-        // Each round adds the functions the start-up still faulted in outside the order; the
-        // build is linked again with them. The resident code at idle falls with each round and
-        // levels off after about seven; later ones add a dozen small functions each.
         for round in 1..=FAULT_ROUNDS {
             let added = fault_order(&root, &pgo, &exe, &bin, order)?;
             eprintln!("[pgo] fault round {round}: {added} functions added to the order");
@@ -262,9 +257,9 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
 
 /// The functions dredgr runs from its start to idle with the bench's 76 indexers (`pgo train
 /// startup`, the instrumented build `gen`), one symbol name a line, in `target/pgo/startup.order`
-/// for the linker to lay out first. Scattered among the rest, they kept about 3.8 MB of the
-/// binary's code resident at idle: a page stays mapped once any function on it has run, and a
-/// fault maps the pages around it too.
+/// for the linker to lay out first. Scattered among the rest, they keep pages of the binary's code
+/// resident at idle: a page stays mapped once any function on it has run, and a fault maps the
+/// pages around it too.
 fn startup_order(root: &Path, pgo: &Path, exe: &Path, instrumented: &Path, profdata: &Path) -> Option<PathBuf> {
     eprintln!("[pgo] tracing the start-up inside the rig...");
     let raw = pgo.join("raw-startup");
@@ -406,11 +401,13 @@ fn crate_hash(bin: &[u8], name: &str) -> Option<String> {
     (!hash.is_empty()).then(|| hash.to_string())
 }
 
+const FAT_LTO_JOBS_WITHIN_MEMORY: &str = "4";
+
 fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool {
     let mut cmd = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     // What `cargo xtask` (a `cargo run`) set for xtask itself is not passed on: a crate that
     // reads `CARGO_MANIFEST_DIR` (ring) is rebuilt when it differs, and the mock's build in
-    // target/release then made the next `cargo xtask` rebuild itself (3.5 minutes).
+    // target/release would make the next `cargo xtask` rebuild itself.
     for (key, _) in std::env::vars_os() {
         let key = key.to_string_lossy();
         if key.starts_with("CARGO_PKG_") || key.starts_with("CARGO_MANIFEST_") || matches!(&*key, "CARGO_CRATE_NAME" | "CARGO_BIN_NAME" | "CARGO_PRIMARY_PACKAGE") {
@@ -422,8 +419,7 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
         .args(args)
         .env("CARGO_TARGET_DIR", target_dir)
         .env("RUSTFLAGS", rustflags)
-        // Fat LTO in parallel runs out of memory past about 4 jobs.
-        .env("CARGO_BUILD_JOBS", std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| "4".into()))
+        .env("CARGO_BUILD_JOBS", std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| FAT_LTO_JOBS_WITHIN_MEMORY.into()))
         .status()
         .is_ok_and(|s| s.success())
 }
@@ -454,8 +450,7 @@ mod tests {
         let commit = "518d64b2e1a3c0ffee00518d64b2e1a3c0ffee00";
         assert_eq!(key_of(commit, "all", None, vv).as_deref(), Some("518d64b2e1a3-all-glibc-1.91.0-f8297e351"));
         assert_eq!(key_of(commit, "bench+shapes", Some(MUSL), vv).as_deref(), Some("518d64b2e1a3-bench+shapes-x86_64-unknown-linux-musl-1.91.0-f8297e351"));
-        // Another toolchain of the same release is another entry.
-        assert_ne!(key_of(commit, "all", None, vv), key_of(commit, "all", None, &vv.replace("f8297e351a", "0123456789")));
+        assert_ne!(key_of(commit, "all", None, vv), key_of(commit, "all", None, &vv.replace("f8297e351a", "0123456789")), "another toolchain of the same release is another entry");
         assert_eq!(key_of(commit, "all", None, "binary: rustc\n"), None, "no release: no key");
         assert_eq!(key_of("518d64b", "all", None, vv), None, "a short commit is no name");
     }

@@ -115,7 +115,6 @@ impl Items {
             .iter()
             .map(|(name, values)| {
                 let mut common: Vec<(&String, &u64)> = values.iter().collect();
-                // The commonest values first; ties in the values' order.
                 common.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
                 json!({"name": name, "present": values.values().sum::<u64>(), "distinct": values.len(),
                     "examples": common.iter().take(EXAMPLES).map(|(v, _)| v.as_str()).collect::<Vec<_>>()})
@@ -166,7 +165,6 @@ fn definition(root: &Path, dir: &Path) -> Value {
         let mut kinds = Kinds::default();
         let mut items = Items::default();
         for case in s["cases"].as_array().into_iter().flatten() {
-            // The level-3 cases (`l3-…`) are one kind apart from the planned ones.
             let kind = if case["case"].as_str().is_some_and(|c| c.starts_with("l3-")) { "l3 case" } else { "case" };
             kinds.add(kind, &case["status"]);
             if let Some(feed) = case["feed"].as_str() {

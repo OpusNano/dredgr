@@ -86,7 +86,6 @@ impl Run {
         let kept = match &answer {
             Value::Object(o) if o.contains_key("implementation") => json!({"id": o.get("id"), "name": o.get("name")}),
             Value::Object(o) if o.contains_key("message") => json!({"message": o["message"]}),
-            // Test all: each app's verdict.
             Value::Array(a) if a.iter().all(|v| v.get("isValid").is_some()) => Value::Array(
                 a.iter().map(|v| json!({"id": v["id"], "isValid": v["isValid"], "validationFailures": v["validationFailures"].as_array().map(|f| f.iter().map(|f| json!({"propertyName": f["propertyName"], "errorMessage": f["errorMessage"], "isWarning": f["isWarning"]})).collect::<Vec<_>>())})).collect(),
             ),
@@ -121,7 +120,6 @@ impl Run {
     fn set_down(&self, down: bool) {
         self.down.store(if down { self.mode.1 } else { UP }, Ordering::SeqCst);
         if !down {
-            // Listening again (the refused mode closed the listener).
             let since = Instant::now();
             while std::net::TcpStream::connect(("127.0.0.1", 18989)).is_err() {
                 assert!(since.elapsed() < Duration::from_secs(10), "Sonarr's proxy does not listen again");
@@ -149,7 +147,6 @@ impl Run {
         let from = self.log.lock().expect("log").len();
         let mut actions = Vec::new();
         act(self, &mut actions);
-        // After the step's own clock moves.
         let t = self.t();
         let settled = settle(&self.key, &self.log);
         let sent: Vec<Value> = self.log.lock().expect("log")[from..].to_vec();

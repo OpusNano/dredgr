@@ -22,7 +22,7 @@
 //! - **A file gone at the site** (EXPLAINED `grab-gone-404`): Prowlarr answers its 404 with 410,
 //!   dredgr with 404.
 //! - **Ids that are not numbers** ([`DIFFERENT`]): Prowlarr's API refuses them for every indexer
-//!   (400); dredgr's API takes them (After v1).
+//!   (400); dredgr's API takes them.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -1348,7 +1348,6 @@ pub(crate) struct Asked {
     pub headers: Vec<(String, String)>,
     pub body: String,
     pub status: u16,
-    /// The site's answer.
     answer: String,
 }
 
@@ -1431,7 +1430,6 @@ async fn listen(site: Arc<Site>, tunnel_to: Option<String>) -> Served {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
     let task = tokio::spawn(async move {
-        // The connections, ended with the listener.
         let mut conns = tokio::task::JoinSet::new();
         loop {
             let (s, _) = match listener.accept().await {
@@ -1798,7 +1796,6 @@ fn form_dance<'a>(form: &str, upstream: impl Iterator<Item = (&'a str, &'a str, 
     let mut skip = vec![false; all.len()];
     for n in (0..all.len()).filter(|&n| is_form(all[n].0, all[n].1)) {
         skip[n] = true;
-        // The redirects the login followed.
         let mut end = n + 1;
         while end < all.len() && (300..=399).contains(&all[end - 1].2) && all[end].0 == "GET" && !is_form(all[end].0, all[end].1) {
             skip[end] = true;
@@ -1954,8 +1951,8 @@ pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, St
 /// a finished search is shared, so an identical search waits out only this.
 const SPACING: Duration = Duration::from_millis(5);
 
-/// A data directory's store as a new one's, made once a phase and copied for each group: its
-/// migrations' syncs cost ~90 ms a group in a dev build. Named apart per call: both
+/// A data directory's store as a new one's, made once a phase and copied for each group, so no
+/// group waits on the migrations' syncs. Named apart per call: both
 /// phases' tests run at once in one `cargo test` process, and one's must not remove the other's.
 pub(crate) async fn template_store() -> std::path::PathBuf {
     static MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -2002,7 +1999,7 @@ impl Ours {
         let _ = std::fs::remove_dir_all(&dir);
         copy_store(template, &dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        // No syncs: nothing here must outlast a power cut, and 973 groups' syncs queue on one disk.
+        // No syncs: nothing here must outlast a power cut, and every group's syncs queue on one disk.
         store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
         let system = dredgr_server::api::System {
             store: Some(store.clone()),
@@ -2082,7 +2079,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let send = |method: &'static str, uri: String, body: Option<Value>| ours_server.send(method, uri, body);
     let ask = |uri: String| send("GET", uri, None);
     let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
-    // The clocked phase: dredgr's request-path clock held, moved only past a back-off.
     let clocked = phase == Phase::Clocked;
     if clocked {
         state.system.clock.set(dredgr_server::indexer::unix_now());
@@ -2090,7 +2086,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
     let site_zone = SITE_ZONE_DATES.iter().find(|(tr, ..)| *tr == t.name);
-    // Whether a date of this group was read apart by the site's zone, and one was seen at all.
     let (mut zone_moved, mut zone_dated) = (false, false);
     let mut last_query: Option<String> = None;
     // How far apart the `Retry-After`s may be: [`CLOCK_SLACK`], and the time Prowlarr's clock
@@ -2098,9 +2093,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     // 503s, a login and the request again, 29 s), dredgr's standing.
     let mut retry_slack = CLOCK_SLACK;
     let (mut their_logins, mut our_logins) = (0usize, 0usize);
-    // Prowlarr's indexer id and dredgr's, once added.
     let mut ids: Option<(u64, u64)> = None;
-    // dredgr refused the add on purpose where Prowlarr saved it (DIFFERENT_ADDS).
     let mut refused_on_purpose = false;
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
@@ -2309,7 +2302,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                         theirs.sort_by(by_guid);
                         ours.sort_by(by_guid);
                     }
-                    // Prowlarr's items dredgr leaves out on purpose.
                     if let Some((.., gone, why)) = FEWER_ITEMS.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
                         if gone.iter().any(|&n| n >= theirs.len()) || ours.len() + gone.len() != theirs.len() {
                             diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {} items", theirs.len(), ours.len()));
@@ -2455,7 +2447,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
         }
         let asked = site.asked.lock().unwrap().clone();
         let step_logins = asked.iter().filter(|a| a.method == "POST" && a.uri.trim_start_matches('/') == login_path).count();
-        // A grab's one login declared (GRAB_LOGINS) is not counted.
         let grab_login = matches!(step, Step::Grab { .. }) && GRAB_LOGINS.iter().any(|(tr, g, _)| *tr == t.name && *g == table.name);
         our_logins += if grab_login { step_logins.saturating_sub(1) } else { step_logins };
         // Whether the site's answer says the session is not its own: `"bad credentials"`, or a
@@ -2542,7 +2533,6 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                 diffs.push(format!("{label}: the requests' headers:\n    prowlarr {theirs_h:?}\n    dredgr   {ours_h:?}"));
             }
         }
-        // Every login dredgr sent is Prowlarr's form.
         let to_login = |method: &str, uri: &str| method == "POST" && uri.trim_start_matches('/') == login_path;
         for a in asked.iter().filter(|a| to_login(&a.method, &a.uri)) {
             let want = upstream.iter().chain(steps.iter().flat_map(|s| s["upstream"].as_array().into_iter().flatten())).find(|u| to_login(u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).map(|u| (u["body"].as_str().unwrap_or(""), u["headers"].clone()));
@@ -2605,7 +2595,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
     type Lane = Vec<(&'static Tracker, Group, Value, &'static str)>;
     let mut lanes: Vec<Lane> = Vec::new();
     let mut groups = 0;
-    // `REPLAY_ONLY=<tracker>` replays that tracker alone (a quicker turn while one is built).
+    // `REPLAY_ONLY=<tracker>` replays that tracker alone.
     let only = std::env::var("REPLAY_ONLY").ok();
     for t in super::TRACKERS.iter().filter(|t| !phase.groups(t).is_empty() && only.as_deref().is_none_or(|o| o == t.name)) {
         let doc = golden(t, phase);

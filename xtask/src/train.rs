@@ -10,9 +10,8 @@
 //! kinds of search, with downloads. `all` runs both. Training `shapes` alone and benching the
 //! result shows how much of the gain is specific to the bench pages.
 //!
-//! A third set, `corpus`, runs every corpus definition with an L3 page through the server.
-//! Measured, it is not in `all`: no gain on definitions it was not trained on, a larger binary.
-//! Sets combine with `+` (`shapes+bench+corpus`).
+//! A third set, `corpus`, runs every corpus definition with an L3 page through the server; it is
+//! not in `all`. Sets combine with `+` (`shapes+bench+corpus`).
 //!
 //! Failure paths are left out on purpose: what training never runs is laid out as cold code.
 
@@ -79,7 +78,6 @@ fn sites() -> Vec<Site> {
             });
         }
     }
-    // `compare`'s probe and feed definitions on their pages (not the forward-reference probes).
     out.push(Site { def: "dredgrprobejson", name: "trainprobejson".into(), site: json!({"kind": "json", "total": 12}), settings: vec![("mode", "main".into())], items: None, downloads: false });
     for def in ["dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare"] {
         out.push(Site { def, name: format!("train{}", def.trim_start_matches("dredgr")), site: json!({"kind": "json", "total": 12}), settings: Vec::new(), items: None, downloads: false });
@@ -119,7 +117,6 @@ pub fn shapes() {
                 "id": n + 1,
                 "name": s.name,
                 "definition": rig::root().join(format!("rig/defs/{}.yml", s.def)),
-                // One loopback address per site: requests to one host are spaced.
                 "base_url": format!("http://127.0.6.{}:{}/site/{}/", n + 1, rig::MOCK_PORT, s.name),
                 "settings": s.settings,
             })
@@ -171,9 +168,7 @@ pub fn shapes() {
                         let items = r.body.matches("<item>").count();
                         // Every training query reaches these sites, except kinds a definition
                         // does not take (answered empty without a request); asked for
-                        // categories, the rows of other categories are dropped. What `limit`
-                        // below the site's row count should give is not settled against Prowlarr
-                        // yet (dredgr keeps every row), so it is not checked here.
+                        // categories, the rows of other categories are dropped.
                         if let Some(want) = site.items
                             && items != 0
                             && !query.iter().any(|(k, _)| *k == "cat" || *k == "limit")
@@ -305,8 +300,6 @@ pub fn corpus() -> bool {
     let sut = rig::start_dredgr_at(&rig::dredgr_bin(), &path, "train-corpus.log");
 
     let start = Instant::now();
-    // The server's CPU over the searches alone (its start excluded): with `TRAIN_CORPUS=odd`
-    // against builds trained with and without the even half, a hold-out in the real server.
     let cpu_before = rig::cpu_us(sut.proc.pid());
     let failures = std::sync::Mutex::new(Vec::new());
     let searches = std::sync::atomic::AtomicUsize::new(0);

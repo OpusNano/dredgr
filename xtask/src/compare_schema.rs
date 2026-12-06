@@ -57,7 +57,6 @@ pub fn run() -> bool {
     println!("{} schema items, {cardigann} of {} definitions", items.len(), sources.len());
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/schema"));
     std::fs::create_dir_all(&dir).expect("golden dir");
-    // One item a line: the file stays readable and its diffs short.
     let lines: Vec<String> = items.iter().map(|i| serde_json::to_string(i).expect("json")).collect();
     let text = format!("{{\"prowlarr\": {},\n\"items\": [\n{}\n]}}\n", json!(version), lines.join(",\n"));
     std::fs::write(dir.join("schema.json"), text).expect("write golden");
@@ -103,7 +102,6 @@ mod tests {
         let default = s["default"].as_str();
         match s["type"].as_str().expect("type") {
             "checkbox" => Value::Bool(default == Some("true")),
-            // A number as a number (the showRSS preset's default release size, 512).
             "number" => default.and_then(|d| serde_json::from_str::<serde_json::Number>(d).ok()).map_or(Value::Null, Value::Number),
             "select" => default.map_or(Value::Null, label),
             "multi-select" => {
@@ -157,7 +155,7 @@ mod tests {
                 _ => {
                     let of: Vec<&dredgr_native::Spec> = dredgr_native::TRACKERS.iter().copied().filter(|s| s.implementation == implementation).collect();
                     // By name where one implementation serves several sites (SpeedApp's); the
-                    // only one otherwise, whatever dredgr names it (RevolutionTT, now RevoPeers).
+                    // only one otherwise, whatever dredgr names it (RevolutionTT's).
                     let spec = of.iter().find(|s| item["name"] == s.name).or_else(|| of.first().filter(|_| of.len() == 1));
                     spec.and_then(|s| ours.iter().find(|d| d["kind"] == "native" && d["id"] == s.id))
                 }

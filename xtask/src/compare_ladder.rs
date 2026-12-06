@@ -11,7 +11,7 @@
 //!   the back-off, two failures more, to see whether the ladder differs once Prowlarr has run a
 //!   while and whether a failing test escalates it.
 //!
-//! `cargo xtask compare ladder grace` (`ladder-grace.json`, about 16 minutes): six indexers, each
+//! `cargo xtask compare ladder grace` (`ladder-grace.json`): six indexers, each
 //! failing twice, the second time at 300, 600, 840, 880, 910 and 960 s after the start: where the
 //! window without escalation ends.
 //!
@@ -22,12 +22,10 @@
 //! `disabledTill` less its `mostRecentFailure`. Nothing leaves loopback; the run happens inside
 //! the rig namespace.
 //!
-//! Prowlarr runs on the stepped clock (`rig::Clock`): the waits for a back-off to
-//! run out are clock steps, about 2 minutes a recording, written to `<stem>-stepped.json`. With
-//! `real` it waits in real time as the first recordings did (`ladder.json` about 45 minutes,
-//! `ladder-grace.json` about 16); the test
-//! `the_stepped_clock_records_the_ladder_as_real_time_does` holds the two kinds of recording
-//! equal.
+//! Prowlarr runs on the stepped clock (`rig::Clock`): the waits for a back-off to run out are
+//! clock steps, written to `<stem>-stepped.json`. With `real` it waits in real time (`ladder.json`,
+//! `ladder-grace.json`); the test `the_stepped_clock_records_the_ladder_as_real_time_does` holds
+//! the two kinds of recording equal.
 
 use std::time::{Duration, Instant};
 
@@ -242,7 +240,7 @@ impl Run<'_> {
         );
         lane.out.push(json!({
             "step": format!("{step:?}").to_lowercase(),
-            // After the step, as the real-time recordings have it; `sent_secs` when it was sent.
+            // After the step; `sent_secs` when it was sent.
             "secs_since_prowlarr_start": self.secs(),
             "sent_secs": sent_secs,
             "answer_status": r.status,
@@ -339,8 +337,6 @@ pub fn run() -> bool {
     } else {
         Mode::Ladder
     };
-    // Real time only when asked (as the first recordings, about 45 and 16 minutes); the
-    // stepped clock otherwise.
     let stepped = !has("real");
     if mode == Mode::Long && !stepped {
         eprintln!("compare ladder long: days of real time; only on the stepped clock");
@@ -508,7 +504,6 @@ pub(crate) mod replay {
             assert_eq!(golden(stepped)["clock"], "stepped", "{stepped}");
             assert_eq!(rungs(stepped), rungs(real), "{stepped} against {real}");
         }
-        // The rungs above 3600 s: observed only on the stepped clock.
         let long = rungs("ladder-long-stepped.json");
         let backoffs: Vec<_> = long[0].1.iter().map(|(_, _, b)| *b).collect();
         let ladder: Vec<_> = dredgr_server::indexer::LADDER[1..].iter().map(|&s| Some(s as i64)).collect();

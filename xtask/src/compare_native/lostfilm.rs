@@ -45,8 +45,6 @@ const fn ep(c: u32, path: &'static str, series: &'static str, season: u32, episo
     Ep { c, path, series, season, episode, title, date, out: true }
 }
 
-/// Prison Break's season 5 (ongoing, its whole season not out: episode 10 to come), season 4
-/// (whole); Breaking Bad's season 5.
 const EPISODES: &[Ep] = &[
     Ep { out: false, ..ep(119, PB, "Prison Break", 5, 10, "Behind the Eyes", "30.05.2017") },
     ep(119, PB, "Prison Break", 5, 9, "Ogygia", "23.05.2017"),
@@ -68,7 +66,6 @@ fn episode_path(e: &Ep) -> String {
     format!("series/{}/season_{}/episode_{}", e.path, e.season, e.episode)
 }
 
-/// A season's block on a series' page.
 fn block(c: u32, season: u32, out: bool) -> String {
     let rows: String = EPISODES
         .iter()
@@ -119,7 +116,6 @@ fn files(series: &str, title: &str, items: &[(&str, &str, String)]) -> String {
     page(&format!(r#"<div class="inner-box--subtitle">{series}, 5 сезон 9 серия</div><div class="inner-box--text">Название ({title})</div>{items}"#))
 }
 
-/// How the files pages answer.
 #[derive(Clone, Copy, PartialEq)]
 enum Files {
     Ok,
@@ -180,7 +176,6 @@ fn site_full(login: &str, new: &[String], cookie: &str, files_kind: Files) -> Va
 
 const OK_LOGIN: &str = r#"{"name":"dredgr","success":true,"result":"ok"}"#;
 
-/// The newest page's usual rows: two episodes of Prison Break's season 5, one of season 4.
 fn newest() -> Vec<String> {
     vec!["/series/Prison_Break/season_5/episode_9/".into(), "/series/Prison_Break/season_5/episode_8/".into(), "/series/Prison_Break/season_4/episode_2/".into()]
 }
@@ -229,30 +224,21 @@ fn groups() -> Vec<Group> {
                 search("cat-movies", &[("t", "search"), ("q", "Prison Break"), ("cat", "2000")]),
             ],
         ),
-        // Every row's files; grabs.
         variant("rows", site(), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }]),
-        // A files page blocked in Russia, one failing.
         turned("files-odd", site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0001", Files::Odd), vec![search("rss", &[("t", "search")])]),
-        // The session the site no longer takes: its login hands out another.
         turned("expired", site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0002", Files::Ok), vec![tv("tv-ep", &[("season", "5"), ("ep", "9")])]),
-        // The site's failures, after the add.
         turned("search-html", site_with_search("<html><body>Server in maintenance</body></html>"), vec![search("keyword", &[("t", "search"), ("q", "Prison Break")])]),
         turned("new-500", new_500(), vec![search("rss", &[("t", "search")])]),
-        // Adds: a wrong password, a captcha wanted, nothing new yet.
         variant("add-refused", site_full(r#"{"error":3,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
         variant("add-captcha", site_full(r#"{"error":1,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
         variant("add-empty", site_full(OK_LOGIN, &[], "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
-        // The captcha answered (Jackett: in its config form; dredgr: through its captcha flow),
-        // right and wrong.
         answered("captcha-answered", CAPTCHA_ANSWER, vec![search("rss", &[("t", "search")])]),
         answered("captcha-wrong", "dredgr-wrong", Vec::new()),
     ]
 }
 
-/// The captcha's answer the site takes.
 const CAPTCHA_ANSWER: &str = "dredgr7";
 
-/// The cookie the site's login page hands out with its captcha.
 const CAPTCHA_COOKIE: &str = "PHPSESSID=dredgr-captcha-0001";
 
 /// The site after failed logins: a login without the captcha's answer is refused with `error`
@@ -278,7 +264,6 @@ fn answered(name: &'static str, answer: &'static str, steps: Vec<Step>) -> Group
     g
 }
 
-/// The site whose series search answers this page.
 fn site_with_search(body: &str) -> Value {
     let mut s = site();
     let routes = s["routes"].as_array_mut().expect("routes");
@@ -287,7 +272,6 @@ fn site_with_search(body: &str) -> Value {
     s
 }
 
-/// The site whose newest page fails.
 fn new_500() -> Value {
     let mut s = site();
     let routes = s["routes"].as_array_mut().expect("routes");

@@ -31,8 +31,7 @@ const HOST_SPACING: Duration = Duration::from_millis(2100);
 /// How long the client of a hung indexer waits in the D2 scenarios. Only the healthy indexers are
 /// measured, so this only bounds the burst; it must end after the last healthy answer, or the
 /// clients giving up would land inside the measurement (each burst counts the healthy answers
-/// that came later, `healthy_after_hung_gave_up`). Prowlarr's healthy answers take up to about
-/// 1.2 s in D2, dredgr's about 0.22 s. (8 s until 2026-11-11, 3 s for both until 2026-11-12.)
+/// that came later, `healthy_after_hung_gave_up`).
 fn hung_client_s(system: &str) -> u64 {
     if system == "prowlarr" { 3 } else { 1 }
 }
@@ -41,7 +40,7 @@ fn hung_client_s(system: &str) -> u64 {
 /// in the "never answers" failure case, where it is the whole wait; that case checks that the
 /// deadline fires with the right signal, which a shorter deadline shows as well. It must stay
 /// above the hang limits the failure matrix checks (stall 30 s, connect 10 s), or the
-/// deadline would cut those cases first (it was 10 s until 2026-11-11).
+/// deadline would cut those cases first.
 const DREDGR_BENCH_DEADLINE_S: u64 = 35;
 
 /// The spare indexer (counted from 0) of the failure matrix's "connection never accepted" case:
@@ -93,7 +92,7 @@ pub(crate) struct Profile {
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
 const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
-/// `cargo xtask bench`: the baseline's indexers, now that dredgr runs HTML definitions too.
+/// `cargo xtask bench`: the baseline's indexers.
 const BENCH: Profile = BASELINE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -105,7 +104,6 @@ enum System {
 #[derive(Clone)]
 struct Indexer {
     id: u64,
-    /// Its mock site.
     site: String,
     kind: &'static str,
     /// The site whose pages it serves (a second build's sites serve the first build's pages).
@@ -592,8 +590,8 @@ impl Ctx {
             }
             System::Dredgr => {
                 let b = build.expect("a dredgr build");
-                // BENCH_OLD_CONFIG=<part of a binary's path>: that build predates `definitions_url`
-                // (added by 9289856b), so its configuration leaves it out.
+                // BENCH_OLD_CONFIG=<part of a binary's path>: that build predates `definitions_url`,
+                // so its configuration leaves it out.
                 let old = std::env::var("BENCH_OLD_CONFIG").is_ok_and(|v| !v.is_empty() && b.bin.to_string_lossy().contains(&v));
                 let config = write_dredgr_config(&all, profile, b.tag, old);
                 let log = if b.tag.is_empty() { "dredgr.log".to_string() } else { format!("dredgr-{}.log", b.tag) };
@@ -714,8 +712,7 @@ fn entry_for<'a>(log: &'a [Value], token: &str) -> &'a Value {
 /// fetches a body of B1's answer size (150 kB) from the mock's hyper server, in rounds like B1's
 /// (30 back to back, a round every host spacing), so it is B1's floor. It moves with the machine,
 /// not with the system under test. Measured once per run, also in an A/B run (recorded
-/// with the first build). Until 2026-11-12 it was spaced evenly 70 ms apart, which is not how B1
-/// runs.
+/// with the first build).
 fn rig_floor(ctx: &mut Ctx, samples: usize) {
     let per_round = ctx.json.len().max(1);
     let url = rig::mock_url("/__mock/blob/149530");
@@ -761,9 +758,7 @@ fn rounds_split_by(samples: &[f64], firsts: &[bool]) -> Value {
 /// B: client-observed time minus upstream time, for searches that do not queue. The searches
 /// go in rounds: one per indexer of the kind (30), back to back, and a round every host spacing.
 /// So the first search of a round meets a machine that idled about 2 s, the other 29 a warm one.
-/// That is how the bench has always measured these rows (it followed from waiting for each
-/// indexer's turn, and was taken for one search every 70 ms until 2026-11-12); spacing
-/// every search 70 ms apart doubles B1. With two systems their rounds alternate, each one half a
+/// With two systems their rounds alternate, each one half a
 /// host spacing after the other's, and which goes first changes every round (`turns`).
 fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
     // `BENCH_PROBE=1`: the system's exact CPU, minor faults and thread wake-ups per search, read
@@ -794,8 +789,7 @@ enum Interleave {
 /// B rows measured together (`overhead`'s rounds): with one row, every search belongs to it; with
 /// k rows, the search at place i of round r belongs to row (i + r) mod k, so the rows share every
 /// round, the machine's state and its drift over the run, and each takes the first place of a
-/// round in turn (one row after another, the later ones met an engine stage some 12%
-/// slower than the first). `by` says how the rows differ (`Interleave`). Each row gets `samples`
+/// round in turn. `by` says how the rows differ (`Interleave`). Each row gets `samples`
 /// searches. With more than one row the CPU per search comes from the probe, which must be on.
 fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usize, probe: bool, by: Option<Interleave>) {
     let k = rows.len();
@@ -865,11 +859,8 @@ fn overhead_rows(cs: &mut [Ctx], rows: &[(&str, &str)], kind: &str, samples: usi
             }
             let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _, _)| r.header("server-timing")).collect();
             stage_times(&mut extra, &timings, &splits, false);
-            // The first search of each round met a machine idle for about 2 s.
             let split_rounds = rounds_split_by(&overheads, &firsts);
             extra["first_of_round"] = split_rounds["first_of_round"].clone();
-            // Where the first search of a round spends its extra time: the same split and stage
-            // medians over those searches alone.
             let first_at: Vec<usize> = (0..splits.len()).filter(|&i| firsts[i]).collect();
             let first_splits: Vec<Split> = first_at.iter().map(|&i| splits[i]).collect();
             let first_timings: Vec<Option<&str>> = first_at.iter().map(|&i| timings[i]).collect();
@@ -1065,11 +1056,10 @@ struct Economy {
 }
 
 /// C1, C3, F1 and C5 in one loop of 10 cycles of the host spacing. Each system has two slots per
-/// cycle, spread evenly over it: C1 and C3 search in the first (one after the other, as before),
+/// cycle, spread evenly over it: C1 and C3 search in the first, one after the other,
 /// an F1 round in the second (cycles 0 to 4), and C5 starts in the second slot of cycle 5, while
 /// its 3 s answers run past slots that do not search. Each search so meets a machine that has
-/// been idle for at least about 150 ms, like the B rows' searches. Until 2026-11-12 the four ran
-/// one after the other (32 s instead of 21).
+/// been idle for at least about 150 ms, like the B rows' searches.
 fn upstream_economy(cs: &mut [Ctx]) {
     const CYCLES: usize = 10;
     const F1_ROUNDS: usize = 5;
@@ -1226,9 +1216,9 @@ fn flat_200(_: usize) -> (u64, u64) {
 
 /// D: one request per indexer, all at once, as an app's RSS sync or search issues them. Every
 /// burst starts at least one host spacing divided by the number of systems after the previous
-/// burst ended (2.1 s with one system, as before; with two the bursts alternate between them).
+/// burst ended (2.1 s with one system; with two the bursts alternate between them).
 /// The first `warmup` bursts are measured apart (`warmup` in the row's extras), not in the row.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "each a separate knob of the scenario")]
 fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>, latency: Latency, hang_every: Option<usize>, warmup: usize, bursts: usize) {
     let mut fans: Vec<FanOut> = cs
         .iter()
@@ -1239,8 +1229,8 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                 let (latency_ms, jitter_ms) = latency(i);
                 configure(ix, json!({"total": 100, "latency_ms": latency_ms, "jitter_ms": jitter_ms, "fault": if is_hung { "hang" } else { "none" }, "encoding": c.coding_of.and_then(|f| f(i))}));
             }
-            // One client thread per indexer for all bursts: spawning 50 threads per burst cost the
-            // bench CPU on the cores the system under test uses (measured).
+            // One client thread per indexer for all bursts: threads spawned per burst would cost
+            // the bench CPU on the cores the system under test uses.
             let fleet = Fleet::new(indexers.len());
             FanOut {
                 indexers,
@@ -1328,8 +1318,8 @@ fn fan_out(cs: &mut [Ctx], id: &str, label: &str, pick: fn(&Ctx) -> Vec<Indexer>
                     *f.hung_outcomes.entry(outcome).or_default() += 1;
                     continue;
                 }
-                // A healthy indexer that fails is a result (it happened to Prowlarr on 2026-11-11),
-                // counted and kept out of the overhead distribution.
+                // A healthy indexer that fails is a result, counted and kept out of the overhead
+                // distribution.
                 let when = if warm { "warm-up: " } else { "" };
                 let reply = match reply {
                     Ok(r) if r.status == 200 && items(&r.body) == 100 => r,
@@ -1588,9 +1578,8 @@ struct Probe {
 
 /// Start the failure matrix's long or short cases on every system, each case on its own spare
 /// indexer and host, all side by side. The long ones run in the background from right after the
-/// idle memory (G1) on, through B0 and part of B1 (from 2026-11-12; until then the whole matrix
-/// ran at the end, 35 s): they only wait, on idle connections, so the rows measured meanwhile do
-/// not see them beyond a timer firing and one answer each.
+/// idle memory (G1) on, through B0 and part of B1: they only wait, on idle connections, so the
+/// rows measured meanwhile do not see them beyond a timer firing and one answer each.
 fn start_probes(cs: &mut [Ctx], long: bool) -> Vec<Probe> {
     let mut probes = Vec::new();
     for (k, c) in cs.iter_mut().enumerate() {
@@ -1609,7 +1598,6 @@ fn start_probes(cs: &mut [Ctx], long: bool) -> Vec<Probe> {
             let key = c.sut.key.clone();
             let outcome = std::thread::spawn(move || {
                 let first = http::get(&first, timeout);
-                // Prowlarr's own status API; dredgr has none yet.
                 let status = if is_prowlarr {
                     http::request("GET", &rig::prowlarr_url("/api/v1/indexerstatus"), &[("X-Api-Key", &key)], None, 30).map(|r| r.json()).unwrap_or(Value::Null)
                 } else {
@@ -1939,8 +1927,7 @@ pub fn run() {
     }
 }
 
-/// The bench's note; the machine's core count read at run time (the machine of the older rows
-/// had 4 until 2026-11-30, 8 since).
+/// The bench's note; the machine's core count read at run time.
 fn bench_note() -> String {
     format!(
         "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
@@ -2108,7 +2095,6 @@ pub fn bench(which: &str) -> bool {
             if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
                 eprintln!("BENCH_NO_LOG=1: {} {} rows not appended", run.rows.len(), run.system);
                 for r in &run.rows {
-                    // The measure itself too (the arm64 sanity run's summary).
                     eprintln!("  {} {}: p50 {} p90 {} p99 {} {} (n {}) {}", r.id, r.scenario, r.p50, r.p90, r.p99, r.unit, r.n, r.extra);
                 }
                 continue;
@@ -2353,12 +2339,7 @@ pub fn train() {
     drop(cs);
     // The other kinds of indexer the apps search through: Generic Torznab (B3's site)
     // and a native tracker (B6's PassThePopcorn), each on a start of its own, whose counts are
-    // merged with the first's. Without them their code was laid out as cold: B6's engine stage
-    // 133 us against 107 in a build without a profile for dredgr's crates.
-    // Not B7's AvistaZ searches: they took B7 p50 0.33 to 0.32 ms but HTML searches' (B2)
-    // engine stage +15 us (+3%) in two A/B runs. Nor B8's TorrentDay searches: B8 p50 -4%,
-    // B1's engine stage -6 us, but idle memory (G1) +0.24 to +0.72 MB in three A/B runs, all of
-    // it the binary's own code pages resident at idle (the heap equal).
+    // merged with the first's; without them their code is laid out as cold.
     for (profile, id, kind) in [(B3, "B3", "torznab"), (B6, "B6", "ptp")] {
         let mut cs = vec![Ctx::setup(System::Dredgr, profile, Some(&build), &chrono_free_date())];
         cs[0].run.load = None;
@@ -2656,7 +2637,6 @@ fn grabs_dl(c: &mut Ctx, rounds: usize) {
     let mut apart: Vec<Vec<f64>> = Vec::new();
     let mut per_grab: BTreeMap<usize, usize> = BTreeMap::new();
     let mut sequence: Vec<String> = Vec::new();
-    // The slowest grab by overhead: where its time went.
     let mut slowest = (f64::MIN, Value::Null);
     for (site, id, reply) in &replies {
         let reqs = grab_requests(&log, site, *id);
@@ -2909,7 +2889,6 @@ fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
         "paged search on a Generic Torznab site that pages itself: {B3_PAGED_ROWS} items at the site, offset=0 then offset={APP_PAGE} (limit={APP_PAGE}) 2 s later: upstream requests per paged search"
     );
     paged_searches(&mut cs, cases, B3_PAGED_ROWS, F2_ROUNDS, "B", "B3-paged", &label);
-    // The first search after a restart, on indexers the paged case did not reconfigure.
     for c in cs.iter_mut() {
         c.sut.proc.stop();
         c.sut = (c.restart)();
@@ -3286,7 +3265,6 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             per_indexer.push(s.per_indexer);
             guids.push(s.distinct_guids);
         }
-        // One reply's first release, to see the shape the search page gets.
         let sample = serde_json::from_str::<Value>(&first_body).ok().and_then(|v| match v.as_array() {
             Some(a) => a.first().cloned(),
             None => v["indexers"].as_array()?.iter().find_map(|p| p["releases"].get(0).cloned()),
@@ -3319,7 +3297,6 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             streamed_rows(c, &ixs);
         }
 
-        // E1-hang: every fifth site never answers.
         let hung: Vec<bool> = (0..ixs.len()).map(|i| i % 5 == 0).collect();
         for (i, (ix, &h)) in ixs.iter().zip(&hung).enumerate() {
             let (latency_ms, jitter_ms) = d6_latency(i);
@@ -3629,14 +3606,12 @@ fn login_economy(cs: &mut [Ctx]) {
         handles.into_iter().map(|(a, b, e)| (a.join().expect("thread"), b.join().expect("thread"), e.join().expect("thread"))).collect()
     });
     let log = mock_log_since(mark);
-    // Every request the login sites saw, for reading what happened (not committed).
     for (c, s) in cs.iter().zip(&systems) {
         let mine: Vec<&Value> = log.iter().filter(|e| [&s.steady.site, &s.empty.site, &s.expiry.site].iter().any(|site| e["site"] == site.as_str())).collect();
         let path = rig::run_dir().join(format!("c2-{}{}.json", c.sut.name, if one_login_definition() { "-one-definition" } else { "" }));
         let _ = std::fs::write(&path, serde_json::to_string_pretty(&mine).unwrap_or_default());
         eprintln!("  C2's upstream requests: {}", path.display());
     }
-    // The session after a restart: one more search on the steady indexer.
     let mut after_restart: Vec<Value> = Vec::new();
     for (c, s) in cs.iter_mut().zip(&systems) {
         configure(&s.expiry, login_site(LOGIN_COOKIE, 100));
@@ -3697,7 +3672,6 @@ fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
-// The default deadline: the burst's last turns come after 38 s, past the bench's 35 s.
 const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
 
 /// D5's burst: 20 different searches to one indexer at once.
@@ -4517,8 +4491,7 @@ fn z_site(ix: &Indexer, row: usize) {
 /// compressed whatever the request asked (the mock's `encoding`):
 /// - `B1-plain`, `B1-gz`, `B1-br` and `B2-plain`, `B2-gz`, `B2-br`: B1 and B2 (local overhead,
 ///   rounds of 30, the per-search probe on: CPU per search exact), the three codings interleaved
-///   in every round (`overhead_rows`: measured one after another, the later rows met a slower
-///   engine stage), after one unmeasured search per indexer.
+///   in every round (`overhead_rows`), after one unmeasured search per indexer.
 /// - `D1-z`: D1's fan-out (25 JSON and 25 HTML indexers at 200 ms, ten bursts), the sites plain,
 ///   gzip and br by turns (place mod 3), so every burst decodes 33 answers at once; overheads and
 ///   stage medians by coding in `overhead_by_coding`. For memory (a brotli decoder's ring buffer
@@ -4713,13 +4686,13 @@ fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as on
-/// four cores), without the failure probes' spares.
+/// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as in
+/// the main start), without the failure probes' spares.
 const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
 
 /// D7, the slow machine: each system started again on one core of its own
 /// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
-/// the mock on the others), then B2 and D1 as on four cores, as rows `D7-B2`, `D7-D1` and
+/// the mock on the others), then B2 and D1 as in the main start, as rows `D7-B2`, `D7-D1` and
 /// `D7-D1w`. Each row records the busy time of that core not charged to the system (other
 /// processes, interrupts), the system's allowed cores, and for dredgr its runtime's worker
 /// threads, which it sizes from the cores it may use.
@@ -4775,8 +4748,9 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// The main runs with the rows of their own starts after their own: D5 (429 sites), D6 (200
-/// indexers), D7 (one core) and A2 (500 indexers). Not C2 (login sites): its 100 searches 2.1 s apart take 3.5 min,
-/// more than the rest of the bench, for a row about behaviour, not speed (`bench c2`).
+/// indexers), D7 (one core) and A2 (500 indexers). Not C2 (login sites): its 100 searches 2.1 s
+/// apart take longer than the rest of the bench, for a row about behaviour, not speed
+/// (`bench c2`).
 fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
     let date = runs[0].date.clone();
     for (run, d5) in runs.iter_mut().zip(retry_burst(systems, &date)) {
@@ -4799,8 +4773,7 @@ fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> 
 enum Part {
     All,
     /// The main start's rows through D2, X and D4 and G2, without the restarts (A0, A1, A3) and
-    /// the rows of their own starts (`cargo xtask bench d1`: D1 and B1 in their usual places,
-    /// about 4 min).
+    /// the rows of their own starts (`cargo xtask bench d1`: D1 and B1 in their usual places).
     Main,
     /// G1 and the B rows.
     B,

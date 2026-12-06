@@ -1,4 +1,4 @@
-//! `cargo xt compare webhookgrab` (~2 min): what the pinned Prowlarr's Webhook notification
+//! `cargo xt compare webhookgrab`: what the pinned Prowlarr's Webhook notification
 //! sends when an app grabs a release through Prowlarr's download link (`Grab` events): which
 //! grabs send one (a file, a failure, a magnet the site redirects to, an indexer that hands out
 //! the site's link, a grab Prowlarr's own UI makes),
@@ -226,7 +226,6 @@ pub fn run() -> bool {
     }
     run.step("indexers added", json!({"ids": ids}));
 
-    // Each indexer's feed, as an app reads it: the links it hands out.
     let mut links: Vec<Vec<String>> = Vec::new();
     let mut feeds = Vec::new();
     for (i, id) in ids.iter().enumerate() {
@@ -263,7 +262,6 @@ pub fn run() -> bool {
         let g = run.grab(link, headers);
         run.step(label, json!({"grab": g, "headers": headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>()}));
     }
-    // The same link without its `file` (an app that drops it).
     let bare: String = links[0][0].split('&').filter(|p| !p.starts_with("file=")).collect::<Vec<_>>().join("&");
     let g = run.grab(&bare, &[("User-Agent", SONARR)]);
     run.step("file, no title", json!({"grab": g}));

@@ -2,20 +2,20 @@
 //! pinned Lidarr and Whisparr, recorded as golden data for dredgr's sync of those
 //! two apps, as `cargo xt compare sync` records it for Sonarr and Radarr.
 //!
-//! SY-a settled the rules that do not depend on the app (levels, tags, adoption, names); this
-//! run records what does: each app's API root (Lidarr's is v1), its entries' fields (Lidarr's
-//! discography seed time, Whisparr's own), the categories each syncs, the app test, and that the
-//! rules hold the same. The mock serves Generic Torznab and Newznab sites whose caps cover audio,
-//! XXX, TV only (neither app's), all of them, and Usenet with audio and XXX. Prowlarr gets an
-//! indexer for each (seed settings on the audio site, one added disabled); Lidarr already holds
-//! two Torznab entries a user made (one at Prowlarr's feed URL, one straight at a site). Then:
-//! the apps added; an indexer renamed, disabled and enabled, given a sync profile, new seed
-//! settings, deleted; an entry edited and one deleted in the app followed by a full sync; a full
-//! sync with nothing changed; "add and remove only" with an indexer added; app tags; narrower
-//! sync categories; an app removed.
+//! `cargo xt compare sync` settled the rules that do not depend on the app (levels, tags, adoption,
+//! names); this run records what does: each app's API root (Lidarr's is v1), its entries' fields
+//! (Lidarr's discography seed time, Whisparr's own), the categories each syncs, the app test, and
+//! that the rules hold the same. The mock serves Generic Torznab and Newznab sites whose caps cover
+//! audio, XXX, TV only (neither app's), all of them, and Usenet with audio and XXX. Prowlarr gets
+//! an indexer for each (seed settings on the audio site, one added disabled); Lidarr already holds
+//! two Torznab entries a user made (one at Prowlarr's feed URL, one straight at a site). Then: the
+//! apps added; an indexer renamed, disabled and enabled, given a sync profile, new seed settings,
+//! deleted; an entry edited and one deleted in the app followed by a full sync; a full sync with
+//! nothing changed; "add and remove only" with an indexer added; app tags; narrower sync
+//! categories; an app removed.
 //!
-//! Prowlarr reaches each app through SY-a's logging proxy, so every request it sends an app is
-//! recorded with its body; each step settles as SY-a's do. Written to
+//! Prowlarr reaches each app through `compare sync`'s logging proxy, so every request it sends an
+//! app is recorded with its body; each step settles as that recording's do. Written to
 //! `verify/golden/<prowlarr>/sync/syncmore.json`, API keys replaced by `{PROWLARR_KEY}`,
 //! `{LIDARR_KEY}` and `{WHISPARR_KEY}`. Nothing leaves loopback; the run happens inside the rig
 //! namespace.
@@ -29,8 +29,9 @@ use crate::baseline::{log_mark, mock_log_since, set_site};
 use crate::compare_sync::{Category, Generic, Log, PROWLARR_URL, Proxy, SITE_KEY, caps_from, entry, layout, set_field, settle, user_entry};
 use crate::rig::{self, Arr};
 
-/// The two apps, in the order the steps use them: the first plays Sonarr's part in SY-a (the
-/// user's own entries, tags), the second Radarr's (add and remove only, narrower categories).
+/// The two apps, in the order the steps use them: the first plays Sonarr's part in
+/// `compare sync` (the user's own entries, tags), the second Radarr's (add and remove only,
+/// narrower categories).
 pub(crate) const APPS: [&str; 2] = ["lidarr", "whisparr"];
 
 /// Prowlarr's implementation name of an app.
@@ -52,8 +53,8 @@ pub(crate) fn ports(app: &str) -> (u16, u16) {
 }
 
 /// The Generic sites, Prowlarr's ids 3 on in this order: 3 syncmusic (seed settings, priority
-/// 10), 4 syncxxx (seed settings), 5 synctvonly (neither app's categories), 6 syncnzb (Usenet, audio and XXX),
-/// 7 syncall, 8 syncoff (added disabled), 9 syncnew (a later step).
+/// 10), 4 syncxxx (seed settings), 5 synctvonly (neither app's categories), 6 syncnzb (Usenet,
+/// audio and XXX), 7 syncall, 8 syncoff (added disabled), 9 syncnew (a later step).
 pub(crate) fn sites() -> Vec<Generic> {
     let audio: Category = (3000, "Audio", &[(3010, "MP3"), (3040, "Lossless")]);
     let xxx: Category = (6000, "XXX", &[(6010, "DVD"), (6040, "x264")]);
@@ -85,7 +86,8 @@ fn title(cat: u32, n: usize) -> String {
 
 /// The site's feed: one release in each category of its caps (its parents and subcategories).
 /// Lidarr and Whisparr refuse an entry whose test search finds nothing in the entry's
-/// categories, `forceSave` or not (Sonarr and Radarr took SY-a's TV and movie feed for any).
+/// categories, `forceSave` or not (Sonarr and Radarr took `compare sync`'s TV and movie feed for
+/// any).
 pub(crate) fn feed(g: &Generic) -> String {
     let usenet = g.implementation == "Newznab";
     let ns = if usenet { "newznab" } else { "torznab" };
@@ -129,7 +131,6 @@ pub(crate) fn mock_site(g: &Generic) -> Value {
 }
 
 pub(crate) fn site_url(n: usize, name: &str) -> String {
-    // Own loopback addresses: no other xtask uses 127.0.24.x.
     format!("http://127.0.24.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
 }
 
@@ -160,7 +161,7 @@ impl Run {
         Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
     }
 
-    /// One step, recorded as SY-a's are (`compare_sync::Run::step`).
+    /// One step, recorded as `compare sync`'s are (`compare_sync::Run::step`).
     fn step(&mut self, label: &str, act: impl FnOnce(&mut Run, &mut Vec<Value>)) {
         let from = self.log.lock().expect("log").len();
         let mark = log_mark();
@@ -390,8 +391,8 @@ pub fn run() -> bool {
     });
     run.step("a full sync with nothing changed", |run, actions| full_sync(run, actions));
     run.step(&format!("{second} set to add and remove only"), |run, actions| edit_app(run, actions, 2, |a| a["syncLevel"] = json!("addOnly")));
-    // Apart, as in SY-a: the two in one step make Prowlarr run two syncs at once, and one wrote
-    // indexer 9's feed URL into indexer 7's entry in Lidarr.
+    // Apart, as in `compare sync`: the two in one step make Prowlarr run two syncs at once, and
+    // one wrote indexer 9's feed URL into indexer 7's entry in Lidarr.
     run.step("add and remove only: indexer 7 renamed", |run, actions| edit_indexer(run, actions, 7, |i| i["name"] = json!("syncall renamed")));
     run.step("add and remove only: indexer 9 added", |run, actions| add_generic(run, actions, 6));
     run.step(&format!("{first} tagged"), |run, actions| {
@@ -451,7 +452,7 @@ pub fn run() -> bool {
 }
 
 /// Prowlarr's recorded sync to Lidarr and Whisparr (the golden of [`run`]) replayed through
-/// dredgr's planner as SY-a's is (`compare_sync::replay`, the same rules and declared
+/// dredgr's planner as `compare sync`'s is (`compare_sync::replay`, the same rules and declared
 /// differences), each app's entries built from its own recorded indexer schema.
 #[cfg(test)]
 mod replay {
@@ -464,7 +465,6 @@ mod replay {
         let golden = golden("syncmore.json", "syncmore");
         let schema = |app: &str| golden["app_indexer_schema"][app].as_array().unwrap_or_else(|| panic!("{app}'s indexer schema")).clone();
         let schemas = [schema("lidarr"), schema("whisparr")];
-        // As `run` adds them.
         let added = |ix: &mut Indexer| match ix.name.as_str() {
             "syncmusic" => {
                 ix.priority = 10;

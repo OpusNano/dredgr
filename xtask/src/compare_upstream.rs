@@ -1,6 +1,5 @@
 //! `cargo xt compare upstream`: how the pinned Prowlarr refreshes its definitions from
-//! upstream, recorded as golden data for dredgr's refresh (`dredgr_server::upstream`, DF-a1 and
-//! DF-a2b).
+//! upstream, recorded as golden data for dredgr's refresh (`dredgr_server::upstream`).
 //!
 //! The mock plays `indexers.prowlarr.com`: Prowlarr reaches it through its global proxy (the
 //! mock's HTTP proxy at 127.0.21.1, `CONNECT`, TLS from the rig's CA, trusted through
@@ -12,10 +11,10 @@
 //! `dfc` (their search sends `v=2`), drops `dfb` from both and adds `dfe`.
 //!
 //! Prowlarr runs on the stepped clock. Steps: a start with the proxy set (what is asked
-//! at start); the definition list twice; indexers added on `dfa`, `dfb`, `dfd`; a search of
-//! each; version 2 and the `IndexerDefinitionUpdate` command (Prowlarr's "refresh now"); a search
-//! of each at once, 1, 3, 5, 7 and 10 min later (when does a running indexer take the changed
-//! definition?), and 2 h later; the clock past 24 h (the scheduled refresh); the source failing (500) and the
+//! at start); the definition list twice; indexers added on `dfa`, `dfb`, `dfd`; a search of each;
+//! version 2 and the `IndexerDefinitionUpdate` command (Prowlarr's "refresh now"); a search of each
+//! at once, 1, 3, 5, 7 and 10 min later (when does a running indexer take the changed definition?),
+//! and 2 h later; the clock past 24 h (the scheduled refresh); the source failing (500) and the
 //! command again; a restart with the source back. After each step: every request Prowlarr sent
 //! upstream (path, headers but the agent and trace, the proxy), the sites' requests, the files of
 //! Prowlarr's `Definitions` folder (git blob SHA-1, modification time), the definitions its list
@@ -165,7 +164,6 @@ fn upstream_site(v: u32, status: u16) -> Value {
             routes.push(json!({"method": "GET", "path": format!("master/12/{path}"), "status": status, "content_type": "text/plain; charset=utf-8", "headers": [["Last-Modified", lm]], "body": text}));
         }
     }
-    // Anything else upstream: 404, logged.
     json!({"host": HOST, "record": true, "routes": routes, "fallback": {"status": 404, "content_type": "text/plain", "body": "not found"}})
 }
 
@@ -278,7 +276,6 @@ impl Run {
     fn step(&mut self, label: &str, list: bool, act: impl FnOnce(&mut Run) -> Value) {
         let from = mock_seq();
         let did = act(self);
-        // The list is asked within the step: what it sends upstream is the step's.
         let listed = if list { json!(self.listed()) } else { Value::Null };
         let log = settle(from, Duration::from_secs(4), Duration::from_secs(60));
         let t = self.clock.now() - self.start;
@@ -354,7 +351,6 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up on the stepped clock with the mock as its global proxy", prowlarr.version);
     let mut run = Run { key: prowlarr.key.clone(), data: data.clone(), clock, start, ids: Vec::new(), steps: Vec::new() };
 
-    // The start: what Prowlarr asked before and just after it answered.
     {
         let log = settle(before, Duration::from_secs(6), Duration::from_secs(60));
         let upstream: Vec<Value> = log.iter().filter(|e| e["site"] == UPSTREAM).map(kept).collect();
@@ -382,8 +378,6 @@ pub fn run() -> bool {
     set_upstream(2, 200);
     run.step("version 2, update command", true, |r| r.command("IndexerDefinitionUpdate"));
     run.step("search after the update", false, |r| json!(r.search_all("two")));
-    // When does a running indexer take the changed file? Searches at these minutes after the
-    // update.
     let updated = run.clock.now() - run.start;
     for min in [1, 3, 5, 7, 10] {
         run.step(&format!("search {min} min after the update"), false, |r| {
@@ -431,8 +425,7 @@ pub fn run() -> bool {
     true
 }
 
-/// Prowlarr's refresh as recorded (`cargo xt compare upstream`), and dredgr's against it where
-/// the two are compared yet (the folder; DF-a2b adds the running indexers and dropped files).
+/// Prowlarr's refresh as recorded (`cargo xt compare upstream`), and dredgr's against it.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -475,10 +468,9 @@ mod tests {
             }
         }
         assert_eq!(step(&g, "the clock past 24 h")["did"]["scheduled_refresh_seen"], true);
-        // At start the package and the index (in either order: recorded both ways).
         let mut start = uris(step(&g, "start"));
         start.sort_unstable();
-        assert_eq!(start, ["/master/12", "/master/12/package.zip"]);
+        assert_eq!(start, ["/master/12", "/master/12/package.zip"], "at start the package and the index, in either order");
     }
 
     /// The folder: changed files overwritten, new ones added, a dropped one kept; a failing
@@ -493,8 +485,7 @@ mod tests {
         assert_eq!(folder(step(&g, "version 2, update command")), after);
         assert_eq!(folder(step(&g, "source failing, update command")), after);
         assert_eq!(folder(step(&g, "search after the restart")), after);
-        // The index-only definition is never written to the folder.
-        assert!(g["steps"].as_array().unwrap().iter().all(|s| s["files"].get("dfd.yml").is_none()));
+        assert!(g["steps"].as_array().unwrap().iter().all(|s| s["files"].get("dfd.yml").is_none()), "the index-only definition is never written to the folder");
     }
 
     /// The list offers what the index lists (a dropped definition no more, the index-only one
@@ -518,9 +509,8 @@ mod tests {
 
     /// A running indexer keeps the definition it was made with while it is used (searches 1 to
     /// 3 min apart kept it 10 min past the update) and takes the file after an idle spell (2 h
-    /// here; 608 s in the first recording) or a restart; a dropped definition's
-    /// indexer keeps working from its file, a restart included; an index-only one is fetched
-    /// alone.
+    /// here) or a restart; a dropped definition's indexer keeps working from its file, a restart
+    /// included; an index-only one is fetched alone.
     #[test]
     fn running_indexers_keep_the_old_definition_while_used() {
         let g = golden();
@@ -696,7 +686,6 @@ mod replay {
     async fn listed(state: &Arc<State>) -> Vec<String> {
         let (status, all) = native(state, "GET", "/definitions", None).await;
         assert_eq!(status, 200);
-        // The files: the native trackers (`kind` native) come from no package.
         all.as_array().expect("list").iter().filter(|d| d["kind"] == "definition").map(|d| d["id"].as_str().expect("id").to_string()).collect()
     }
 
@@ -778,20 +767,18 @@ mod replay {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("data dir");
 
-        // The start: the package downloaded (Prowlarr's folder after its start).
         let state = start(&dir, &url).await;
         let s = &dredgr_server::upstream::once(&state, &url, true).await[0].1;
         assert_eq!((s.failures, s.last_done.map(|d| matches!(d, dredgr_server::upstream::Done::Installed(_)))), (0, Some(true)));
         assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "start")));
         assert_eq!(listed(&state).await, golden_list(&g, "list"));
 
-        // Indexers on dfa and dfb; dfd, which only the index offered, cannot be added here.
         let mut ids = Vec::new();
         for def in ["dfa", "dfb", "dfd"] {
             let base = &sites.iter().find(|(d, _, _)| *d == def).unwrap().2;
             let (status, ix) = native(&state, "POST", "/indexers", Some(json!({"name": def, "kind": "definition", "definition": def, "baseUrl": base}))).await;
             if def == "dfd" {
-                assert_eq!(status, 400, "{ix}");
+                assert_eq!(status, 400, "dfd, only in the index, cannot be added: {ix}");
                 continue;
             }
             assert_eq!(status, 201, "{ix}");
@@ -800,8 +787,6 @@ mod replay {
         let first = search(&state, &site_list, &ids, "one").await;
         assert_eq!(first, [("dfa".to_string(), 3, 1), ("dfb".to_string(), 3, 0)]);
 
-        // Version 2 and "refresh now": the folder as Prowlarr's (dfb kept: its indexer uses
-        // it); the list as Prowlarr's index's; dfb shown dropped.
         *source.version.lock().unwrap() = (2, 200);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
@@ -812,12 +797,11 @@ mod replay {
         assert_eq!(listed(&state).await, golden_list(&g, "version 2, update command"));
         let (_, files) = native(&state, "GET", "/definition-files", None).await;
         let dropped: Vec<&str> = files.as_array().unwrap().iter().filter(|f| f["state"] == "dropped").map(|f| f["id"].as_str().unwrap()).collect();
-        assert_eq!(dropped, ["dfb"]);
+        assert_eq!(dropped, ["dfb"], "kept while its indexer uses it");
         assert_eq!(native(&state, "GET", "/definitions/dfb", None).await.0, 404, "not offered");
-        // dfb's indexer stays changeable (its own definition).
         let dfb = ids[1].1;
         let (status, ix) = native(&state, "PUT", &format!("/indexers/{dfb}"), Some(json!({"name": "dfb", "kind": "definition", "definition": "dfb", "baseUrl": sites[1].2, "priority": 20}))).await;
-        assert_eq!(status, 200, "{ix}");
+        assert_eq!(status, 200, "dfb's indexer stays changeable: {ix}");
 
         // Searches right after: dfa runs version 2 at once (Prowlarr: version 1 until an idle
         // spell or a restart; EXPLAINED `definitions-changed-taken-at-once`); dfb still works.
@@ -825,7 +809,6 @@ mod replay {
         assert_eq!(theirs("search after the update"), [("dfa".to_string(), 200), ("dfb".to_string(), 200)]);
         assert_eq!(search(&state, &site_list, &ids, "two").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
 
-        // The source failing: nothing changes; counted.
         *source.version.lock().unwrap() = (2, 500);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
@@ -837,8 +820,6 @@ mod replay {
         assert_eq!(listed(&state).await, ["dfa", "dfc", "dfe"]);
         assert_eq!(search(&state, &site_list, &ids, "six").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
 
-        // A restart with the source back: nothing asked (checked within the day); the list as
-        // Prowlarr's; both indexers search as before (Prowlarr's too: version 2, dfb working).
         *source.version.lock().unwrap() = (2, 200);
         let asked = source.asked.lock().unwrap().len();
         drop(state);
@@ -849,7 +830,6 @@ mod replay {
         assert_eq!(listed(&state).await, golden_list(&g, "restart"));
         assert_eq!(search(&state, &site_list, &ids, "seven").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
 
-        // dfb's indexer deleted: the next ask (unchanged: 304) removes the file.
         assert_eq!(native(&state, "DELETE", &format!("/indexers/{dfb}"), None).await.0, 204);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
@@ -857,7 +837,7 @@ mod replay {
         assert!(source.asked.lock().unwrap().len() > asked);
         let mut names: Vec<String> = std::fs::read_dir(dredgr_server::upstream::dir(&dir, &url)).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         names.sort();
-        assert_eq!(names, ["dfa.yml", "dfc.yml", "dfe.yml"]);
+        assert_eq!(names, ["dfa.yml", "dfc.yml", "dfe.yml"], "the dropped file removed once no indexer uses it");
         let index: Vec<String> = index_files(2).into_iter().map(|(f, _)| f).filter(|f| f != "dfd").collect();
         assert_eq!(listed(&state).await, index);
         drop(state);

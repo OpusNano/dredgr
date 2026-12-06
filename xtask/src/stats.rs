@@ -168,8 +168,7 @@ mod tests {
         let k = "ac19a4e56b6e4e7790b4b196f128d01e";
         assert_eq!(scrub_api_keys(&format!("x/api?t=search&apikey={k}: timed out")), "x/api?t=search&apikey=(key): timed out");
         assert_eq!(scrub_api_keys(&format!("apikey={k}&apikey={k}")), "apikey=(key)&apikey=(key)");
-        // Not a 32-digit hex key: kept (the bench's fake keys, other text).
-        assert_eq!(scrub_api_keys("apikey=benchkey0123456789abcdef"), "apikey=benchkey0123456789abcdef");
+        assert_eq!(scrub_api_keys("apikey=benchkey0123456789abcdef"), "apikey=benchkey0123456789abcdef", "not a 32-digit hex key: kept");
         assert_eq!(scrub_api_keys("apikey="), "apikey=");
     }
 

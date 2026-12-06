@@ -1,17 +1,17 @@
 //! AnimeBytes: the model of its scrape API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/AnimeBytes.cs` speaks it (read as data, custom-code rule):
-//! no login; every search is `GET <base>scrape.php?username=..&torrent_pass=..&sort=grouptime&
+//! 2.7.0.5723's `Indexers/Definitions/AnimeBytes.cs` speaks it: no login; every search is `GET
+//! <base>scrape.php?username=..&torrent_pass=..&sort=grouptime&
 //! way=desc&type=anime|music&searchstr=..&limit=50|20[&year=..][&artistnames=..][&groupname=..]
 //! [&<category>=1..][&freeleech=1][&hentai=0]`, answered with a JSON object (`Matches`, `Groups`,
-//! `Error`) read by System.Text.Json; a release title is built from a group's names and a
-//! torrent's properties, one release per title and, for a single file, one by its file name.
-//! Prowlarr keeps each answer for 3 minutes (the same address is not asked again meanwhile), so
-//! every case below that must reach the site asks an address of its own. A file is the torrent's
-//! `Link`, fetched as linked. No account and no public API page: the refusal of a wrong passkey
-//! (`{"error": ..}`), the fields Prowlarr does not read and the values' kinds (`Year` a text, as
-//! Prowlarr's reader allows) are assumed.
+//! `Error`) read by System.Text.Json; a release title is built from a group's names and a torrent's
+//! properties, one release per title and, for a single file, one by its file name. Prowlarr keeps
+//! each answer for 3 minutes (the same address is not asked again meanwhile), so every case below
+//! that must reach the site asks an address of its own. A file is the torrent's `Link`, fetched as
+//! linked. No account and no public API page: the refusal of a wrong passkey (`{"error": ..}`), the
+//! fields Prowlarr does not read and the values' kinds (`Year` a text, as Prowlarr's reader allows)
+//! are assumed.
 //!
-//! The passkey is fake; its dashes keep it from looking like a secret to the pre-push check.
+//! The passkey is fake.
 
 use serde_json::{Value, json};
 
@@ -24,10 +24,8 @@ pub(super) const USER: &str = "dredgruser";
 /// 32 characters, as Prowlarr's validator wants (32, 48 or 56).
 pub(super) const PASSKEY: &str = "dredgr-passkey-fake-0000-0000-01";
 
-/// The path every search asks.
 pub(super) const SCRAPE: &str = "scrape.php";
 
-/// The settings every group adds with, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("passkey", json!(PASSKEY))];
     s.extend(extra.iter().cloned());
@@ -145,12 +143,10 @@ pub(super) fn groups_all() -> Vec<Value> {
     vec![show, film, season_two, ova, special, manga, novel, game, vn, album, live, entities]
 }
 
-/// The site's answer to a search: `groups` with their count.
 pub(super) fn answer(groups: &[Value]) -> String {
     json!({"Matches": groups.len(), "Limit": 50, "Results": groups.len().to_string(), "Groups": groups}).to_string()
 }
 
-/// The route of every search answered `status` with `body`.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SCRAPE, "status": status, "content_type": content_type, "body": body})
 }
@@ -163,17 +159,14 @@ pub(super) fn site_with(search: Value) -> Value {
     json!({"kind": "json", "total": 0, "routes": routes})
 }
 
-/// The site serving `groups` to every search.
 pub(super) fn site(groups: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(groups)))
 }
 
-/// The site turning the passkey away: every search answered with its error.
 fn refused() -> Value {
     site_with(search_route(200, "application/json", r#"{"error":"Invalid passkey"}"#))
 }
 
-/// The first two groups: what most groups are served.
 fn few() -> Vec<Value> {
     groups_all()[..2].to_vec()
 }
@@ -185,7 +178,7 @@ fn many(from: u64, n: u64, date: &str) -> Vec<Value> {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (4 s between requests).
+        // Split so they run at once: Prowlarr waits 4 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -246,7 +239,6 @@ fn groups() -> Vec<Group> {
                 search("blank", &[("t", "search"), ("q", "   "), ("cat", "5070")]),
             ],
         },
-        // The term as the site is sent it: the episode, a number, `The Movie` taken off its end.
         Group {
             name: "terms-a",
             settings: creds(&[]),
@@ -279,7 +271,6 @@ fn groups() -> Vec<Group> {
                 search("tv-term-ep", &[("t", "tvsearch"), ("q", "Term Show 3"), ("season", "1"), ("ep", "3")]),
             ],
         },
-        // Search by year: the term's year as its own parameter (anime only).
         Group {
             name: "by-year",
             settings: creds(&[("searchByYear", json!(true))]),
@@ -295,7 +286,6 @@ fn groups() -> Vec<Group> {
                 search("inside", &[("t", "search"), ("q", "Year 2019 Film")]),
             ],
         },
-        // Categories: sent as the site's `<cat>=1`; a season search drops the specials.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -334,7 +324,6 @@ fn groups() -> Vec<Group> {
                 search("mixed", &[("t", "search"), ("q", "Cat N"), ("cat", "7030,5070,2000")]),
             ],
         },
-        // Paging: none at the site; the limit by whether there is a term.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -347,7 +336,6 @@ fn groups() -> Vec<Group> {
                 search("offset-small", &[("t", "search"), ("q", "Page D"), ("limit", "100"), ("offset", "1")]),
             ],
         },
-        // Every group and torrent shape; grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -360,7 +348,6 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "Rows Show"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // The 3-minute keeping of an answer: the same address again, another, the first again.
         Group {
             name: "kept",
             settings: creds(&[]),
@@ -377,8 +364,8 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Kept Film"), ("limit", "1")]),
             ],
         },
-        // The RSS trim: a search without a term keeps the first 20 releases or those of the
-        // last day, whichever are more; with a term every one.
+        // A search without a term keeps the first 20 releases or those of the last day, whichever
+        // are more; with a term every one.
         Group {
             name: "rss-trim-old",
             settings: creds(&[]),
@@ -404,7 +391,6 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book")]),
             ],
         },
-        // Settings that change the query or the releases.
         Group {
             name: "freeleech",
             settings: creds(&[("freeleechOnly", json!(true))]),
@@ -440,7 +426,6 @@ fn groups() -> Vec<Group> {
             settings: creds(&[("addJapaneseTitle", json!(false)), ("addRomajiTitle", json!(false)), ("enableSonarrCompatibility", json!(false)), ("useFilenameForSingleEpisodes", json!(false))]),
             steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // The credentials' spaces and characters beyond ASCII (escaped in the query?).
         Group {
             name: "creds-spaces",
             settings: vec![("username", json!(format!(" {USER} "))), ("passkey", json!("dredgr-passkey-fake-0000-0000-0 "))],
@@ -451,11 +436,9 @@ fn groups() -> Vec<Group> {
             settings: vec![("username", json!("dredgr usér&=+")), ("passkey", json!("dredgr-passkey-fake-é&=+ 0000-01"))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // An add whose test the site refuses, then right; with `forceSave`; empty.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The passkey turned away after the add, and the test action (its answer kept?).
         Group { name: "key-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "Revoked")]), Step::Test] },
     ];
     for (name, settings, force) in [
@@ -471,7 +454,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 6] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -492,8 +474,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "Grab After")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let ok = |body: String| search_route(200, "application/json", &body);
     let few_json = || answer(&few());
     let failing: [(&'static str, Value); 32] = [
@@ -544,9 +524,8 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first group (Some Show) or its first torrent in other shapes, each in a group of its
-    // own (a failure backs the indexer off), with the film after it: which fail the search,
-    // which are read and how. `@` marks a group's field, the rest a torrent's.
+    // Each in a group of its own: a failure backs the indexer off. `@` marks a group's field,
+    // the rest a torrent's.
     let variants: [(&'static str, &'static str, Value); 66] = [
         ("year-number", "@Year", json!(2019)),
         ("year-null", "@Year", Value::Null),

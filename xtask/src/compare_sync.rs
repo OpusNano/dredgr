@@ -86,7 +86,6 @@ impl Proxy {
         std::thread::spawn(move || {
             loop {
                 if down.load(std::sync::atomic::Ordering::SeqCst) == REFUSED {
-                    // Nothing listening: connections are refused.
                     listener = None;
                     std::thread::sleep(Duration::from_millis(10));
                     continue;
@@ -163,7 +162,6 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version
     while let Some((method, target, headers, body)) = read_request(&mut reader)? {
         match down.load(std::sync::atomic::Ordering::SeqCst) {
             CLOSED => {
-                // Recorded, no answer: the connection is closed.
                 log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": null, "status": 0, "answer_id": null, "refusal": "down: closed without an answer", "user_agent": null}));
                 let _ = out.shutdown(std::net::Shutdown::Both);
                 return Ok(());
@@ -193,13 +191,9 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version
             Ok((r, bytes)) => (r.status, r.headers, bytes),
             Err(e) => (502, vec![("Content-Type".to_string(), "text/plain".to_string())], e.into_bytes()),
         };
-        // An indexer body with its fields as name and value (the rest of a field is the app's
-        // schema, which Prowlarr echoes).
         let request = (!text.is_empty()).then(|| serde_json::from_str::<Value>(&text).map_or_else(|_| Value::String(text.clone()), |v| if v.get("fields").is_some() { entry(&v) } else { v }));
         let parsed = serde_json::from_slice::<Value>(&answer).ok();
         let answer_id = parsed.as_ref().and_then(|v| v.get("id").cloned());
-        // A refusal's reasons (validation failures: property, message), to see what Prowlarr
-        // does about them.
         let refusal = (status >= 400).then(|| match &parsed {
             Some(Value::Array(a)) => Value::Array(a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"], "isWarning": e["isWarning"]})).collect()),
             Some(Value::Object(o)) => json!({"message": o.get("message")}),
@@ -277,7 +271,6 @@ pub(crate) fn generic_sites() -> Vec<Generic> {
 }
 
 pub(crate) fn site_url(n: usize, name: &str) -> String {
-    // Own loopback addresses: no other xtask uses 127.0.14.x.
     format!("http://127.0.14.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
 }
 
@@ -520,8 +513,6 @@ pub fn run() -> bool {
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/sync"));
 
-    // The Cardigann bench sites of `cargo xt arr` (Prowlarr's indexers 1 and 2), then the
-    // generic ones (3 on).
     let cardigann = arr::sites();
     for s in &cardigann {
         set_site(&s.name, json!({"kind": s.kind, "total": 100}));
@@ -552,9 +543,9 @@ pub fn run() -> bool {
     let mut run = Run { key: key.clone(), sonarr, radarr, log, steps: Vec::new(), last: [Value::Null, Value::Null] };
 
 
-    // Prowlarr's generic indexers, in `generic_sites` order: 3 synctv (seed settings, priority
-    // 10), 4 syncmovies, 5 syncaudio, 6 syncnzb, 7 syncall, 8 syncoff (added disabled); syncnew
-    // (9) and syncnew2 (10) come in later steps.
+    // Prowlarr numbers indexers in the order added: 1 and 2 the Cardigann bench sites, then in
+    // `generic_sites` order 3 synctv, 4 syncmovies, 5 syncaudio, 6 syncnzb, 7 syncall, 8 syncoff;
+    // syncnew (9) and syncnew2 (10) come in later steps.
     let add_generic = |run: &Run, actions: &mut Vec<Value>, n: usize| {
         let g = &generic[n];
         let key = (g.implementation == "Newznab").then_some(SITE_KEY);
@@ -577,13 +568,9 @@ pub fn run() -> bool {
             add_generic(run, actions, n);
         }
     });
-    // A user's own entries in Sonarr, made before Prowlarr knows the app: one at Prowlarr's feed
-    // URL for indexer 7 (does the sync adopt it, or add its own beside it?), one straight at a
-    // site (must stay untouched).
     run.step("the user's own entries in Sonarr", |run, actions| {
-        // The third at the feed of indexer 8, which Prowlarr has but does not sync (disabled): is
-        // it adopted, removed or left alone? (An id Prowlarr does not have cannot be saved: the
-        // app's caps request fails.)
+        // Indexer 8 is disabled: an id Prowlarr does not have at all cannot be saved, the app's
+        // caps request fails.
         let entries = [
             ("Mine (Prowlarr)", format!("{PROWLARR_URL}/7/"), run.key.clone(), vec![5000, 5040]),
             ("Direct", site_url(4, "syncall"), String::new(), vec![5000]),
@@ -686,7 +673,6 @@ pub fn run() -> bool {
         act(run, actions, "DELETE", "/api/v1/applications/2", None);
     });
 
-    // Scrub the keys and write.
     let kept_schema: Vec<Value> = app_schema
         .as_array()
         .map(|a| {
@@ -960,7 +946,6 @@ pub(crate) mod replay {
             world.add(id);
         }
         let steps = golden["steps"].as_array().expect("steps");
-        // Each app's entries after the last step, in Prowlarr's world.
         let mut lists: [Vec<Value>; 2] = [vec![], vec![]];
         let mut kept: Vec<(&str, u64, String)> = Vec::new();
         let (mut compared, mut targets) = (0, 0);
@@ -969,8 +954,6 @@ pub(crate) mod replay {
             let tags_before: [Vec<u64>; 2] = [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
             change(label, &mut world);
             for (a, name) in names.into_iter().enumerate() {
-                // The app's entries before the sync: after the last step, with this step's own
-                // edits in the app.
                 let mut actual = lists[a].clone();
                 for act in step["actions"].as_array().expect("actions").iter().filter(|x| x["via"] == name) {
                     let (method, path) = (act["method"].as_str().expect("method"), act["path"].as_str().expect("path"));
@@ -989,7 +972,6 @@ pub(crate) mod replay {
                     lists[a] = after.clone();
                 }
                 if label.starts_with("the user's own entries in ") && a == 0 {
-                    // The user's own entries: their names are theirs.
                     kept.extend(lists[a].iter().map(|e| (name, e["id"].as_u64().expect("id"), e["name"].as_str().expect("name").to_string())));
                 }
                 let Some(app) = world.apps[a].as_ref() else { continue };
@@ -1006,7 +988,8 @@ pub(crate) mod replay {
                 // of indexers without them are deleted at once, where Prowlarr deletes them at
                 // its next full sync. (There the entries are Prowlarr's, still there, and dredgr
                 // plans the same deletes again.)
-                if tags_before[a].is_empty() && !app.tags.is_empty() {
+                let tags_just_set = tags_before[a].is_empty() && !app.tags.is_empty();
+                if tags_just_set {
                     for e in &actual {
                         let Some(ix) = sync::field(e, "baseUrl").and_then(Value::as_str).and_then(|u| u.strip_prefix(&format!("{url}/"))).and_then(|r| r.trim_end_matches('/').parse::<u64>().ok()) else { continue };
                         let untagged = world.indexers.iter().find(|i| i.id == ix).is_none_or(|i| !i.tags.iter().any(|t| app.tags.contains(t)));
@@ -1016,13 +999,9 @@ pub(crate) mod replay {
                         }
                     }
                 }
-                // A PUT that changes nothing in dredgr's world (a name dredgr keeps where Prowlarr
-                // renamed) is not sent.
-                want.retain(|(m, id, body)| m != "PUT" || actual.iter().find(|e| e["id"] == *id).is_none_or(|e| !differences(body, e).is_empty()));
-                // Where each indexer goes (`/sync/targets`): the enabled indexers
-                // whose entry Prowlarr's app holds after the step; the app's tags lag a step
-                // there (declared above).
-                if app.level != Level::Disabled && !(tags_before[a].is_empty() && !app.tags.is_empty()) {
+                let changes_nothing_here = |id: &u64, body: &Value| actual.iter().find(|e| e["id"] == *id).is_some_and(|e| differences(body, e).is_empty());
+                want.retain(|(m, id, body)| m != "PUT" || !changes_nothing_here(id, body));
+                if app.level != Level::Disabled && !tags_just_set {
                     let held = |ix: &Indexer| lists[a].iter().any(|e| sync::field(e, "baseUrl").and_then(Value::as_str).is_some_and(|u| u.trim_end_matches('/') == format!("{url}/{}", ix.id)));
                     let want: Vec<u64> = world.indexers.iter().filter(|ix| ix.enabled && held(ix)).map(|ix| ix.id).collect();
                     let got: Vec<u64> = world.indexers.iter().filter(|ix| app.sends(ix)).map(|ix| ix.id).collect();
@@ -1063,7 +1042,6 @@ pub(crate) mod replay {
     fn prowlarrs_sync_steps_plan_the_same_writes() {
         let golden = golden("sync.json", "sync");
         let schemas = [first_adds(&golden, "sonarr"), first_adds(&golden, "radarr")];
-        // As `run` adds them.
         let added = |ix: &mut Indexer| match ix.name.as_str() {
             "synctv" => {
                 ix.priority = 10;

@@ -287,8 +287,8 @@ mod replay {
     /// dredgr's presets are Prowlarr's, in its order: name, kind, base URL, API path,
     /// description, language; every one private. The schema's own fields are only those dredgr
     /// takes (base URL, API path, key, additional parameters), the limits and options it has
-    /// elsewhere, and the VIP expiry it leaves for later (FEATURES V1.x). Its categories are
-    /// left out: an added indexer has the site's.
+    /// elsewhere, and the VIP expiry it does not take. Its categories are left out: an added
+    /// indexer has the site's.
     #[test]
     fn the_presets_are_prowlarrs() {
         let (_, doc) = golden();
@@ -308,9 +308,8 @@ mod replay {
                 assert!(known.contains(&name) || (kind == Kind::Torznab && torrent.contains(&name)), "{}: field {name}", ours.name);
             }
         }
-        // Besides the presets, the schema's Newznab and Torznab items are the two generic ones.
         let generic: Vec<&str> = doc["generic"].as_array().expect("generic").iter().filter_map(|g| g["name"].as_str()).collect();
-        assert_eq!(generic, ["Generic Newznab", "Generic Torznab"]);
+        assert_eq!(generic, ["Generic Newznab", "Generic Torznab"], "besides the presets, the schema's Newznab and Torznab items are the two generic ones");
     }
 
     /// Prowlarr's key rule: every add it refused for its API key, and only those, is
@@ -382,7 +381,6 @@ mod replay {
                 }
             };
 
-            // Caps: asked as Prowlarr asked, the document equal.
             let (status, ours) = ask(format!("/{id}/api?t=caps&apikey=k")).await;
             assert_eq!(status, add["caps"]["status"].as_u64().expect("status") as u16, "{name}: caps");
             assert_eq!(site.asked.lock().unwrap().first().map(String::as_str), add["upstream"][0]["uri"].as_str(), "{name}: the caps request");

@@ -10,7 +10,7 @@
 //! ones the mock's generated JSON pages (`dredgrbenchjson`, public; `dredgrlogincookie`, its
 //! pages and files only with the session cookie). Written to
 //! `verify/golden/<prowlarr>/redirect/redirect.json`, replayed by `cargo test -p xtask
-//! compare_redirect`. Loopback only, inside the rig namespace (~2 min).
+//! compare_redirect`. Loopback only, inside the rig namespace.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -60,7 +60,6 @@ pub fn nz_page(base: &str) -> String {
 fn site_config(site: &str, kind: &str) -> Value {
     let base = site_url(site);
     match kind {
-        // `tz-magnets.xml` on `base`, its files, caps.
         "torznab" => crate::compare_limits::site_config(&base, false),
         "newznab" => {
             let mut routes = vec![json!({"path": "api", "query": format!("t=caps&apikey={SITE_KEY}"), "content_type": "application/xml", "body": page("nzcaps-main.xml")})];
@@ -247,7 +246,6 @@ pub fn run() -> bool {
         run.put(&format!("{site}: redirect {}", if first { "off" } else { "on" }), id, |i| i["redirect"] = json!(!first));
         run.search(&format!("{site}: search, redirect {}", if first { "off" } else { "on" }), site, id, grabs);
         if !first {
-            // Back to the schema's default, after redirect on.
             run.put(&format!("{site}: redirect off again"), id, |i| i["redirect"] = json!(false));
         }
         if kind == "torznab" {
@@ -259,7 +257,6 @@ pub fn run() -> bool {
         }
     }
 
-    // Grabs that are only redirected, against a grab limit of 2 an hour.
     let mut item = item_for(LIMIT_SITE, "torznab", "Torznab");
     item["redirect"] = json!(true);
     set_field(&mut item, "baseSettings.grabLimit", json!(GRAB_LIMIT));
@@ -350,7 +347,6 @@ mod tests {
     fn prowlarrs_rule_predicts_every_grab() {
         let g = golden();
         let steps = g["steps"].as_array().expect("steps");
-        // The schema: which kinds honour redirect, which have it on by default.
         let kinds = steps[0]["kinds"].as_array().expect("kinds");
         let supports: Vec<&str> = kinds.iter().filter(|k| k["supportsRedirect"] == "true").map(|k| k["implementation"].as_str().expect("implementation")).collect();
         assert_eq!(supports, SUPPORTS_REDIRECT);
@@ -359,7 +355,6 @@ mod tests {
 
         let (mut site_supports, mut redirect, mut usenet) = (false, false, false);
         let mut limit = None;
-        // Per site and release: the file fetched (redirect off) and the link redirected to (on).
         let mut fetched: std::collections::BTreeMap<(String, u64), String> = Default::default();
         let mut redirected: std::collections::BTreeMap<(String, u64), String> = Default::default();
         let (mut grabs, mut checked) = (0, 0);
@@ -376,8 +371,8 @@ mod tests {
                 }
                 continue;
             }
-            if step.get("answer").is_none() {
-                // A change of the option.
+            let option_change = step.get("answer").is_none();
+            if option_change {
                 let wanted = label.contains("redirect on") || label.contains("redirect and prefer magnet on");
                 if usenet && !wanted {
                     assert_eq!(step["status"], 400, "{label}");
@@ -395,13 +390,11 @@ mod tests {
                 let n = grab["item"].as_u64().expect("item");
                 let got = &grab["grab"];
                 let location = got["location"].as_str().unwrap_or("");
-                // Whether the release's link is a magnet: told by the page (in the feed's order,
-                // `tz-magnets.xml`'s release 04 left out: the second is a magnet only; the
-                // first and fifth have one besides the file, taken with prefer magnet), checked
-                // by the answer.
                 let magnet = location.starts_with("magnet:");
                 if site == "rdtz" || site == "rdlim" {
-                    let has_magnet = n == 1 || (prefer_magnet && [0, 4].contains(&n));
+                    let magnet_only = n == 1;
+                    let magnet_beside_file = [0, 4].contains(&n);
+                    let has_magnet = magnet_only || (prefer_magnet && magnet_beside_file);
                     assert_eq!(magnet, has_magnet, "{label}: release {n}");
                 }
                 let want = rule(site_supports, redirect, magnet, grabs, limit);
@@ -410,9 +403,8 @@ mod tests {
                 if want != Grab::Limit {
                     grabs += 1;
                 }
-                // The session goes with a fetch from a login site.
                 if want == Grab::Fetch {
-                    assert_eq!(got["upstream"][0]["cookie"], site == "rdlogin", "{label}: release {n}");
+                    assert_eq!(got["upstream"][0]["cookie"], site == "rdlogin", "{label}: release {n}: the session goes only with a login site's fetch");
                     let uri = got["upstream"][0]["uri"].as_str().expect("uri");
                     fetched.insert((site.to_string(), n), uri.trim_start_matches(&format!("/site/{site}/")).to_string());
                 }
@@ -426,7 +418,7 @@ mod tests {
         let both: Vec<_> = redirected.iter().filter_map(|(k, v)| fetched.get(k).map(|f| (k, f, v))).collect();
         assert_eq!(both.len(), 4, "Torznab releases grabbed both ways");
         for (k, f, v) in both {
-            assert_eq!(f, v, "{k:?}");
+            assert_eq!(f, v, "{k:?}: a redirect leads where Prowlarr fetched from");
         }
     }
 }
@@ -584,8 +576,6 @@ mod replay {
             system: Default::default(),
         });
         let mut cfgs: BTreeMap<u32, IndexerConfig> = BTreeMap::new();
-        // As the API's change does (`native::indexers::build`): the new indexer continues the
-        // old one (its uses counted against the limits).
         let put = |cfgs: &BTreeMap<u32, IndexerConfig>| {
             let indexers = cfgs
                 .iter()
@@ -602,8 +592,7 @@ mod replay {
         };
         let (mut found, mut grabs, mut changes) = (BTreeSet::new(), 0, 0);
         let mut current: Option<u32> = None;
-        // Whether the indexer searched next was built since its last search.
-        let mut rebuilt = true;
+        let mut built_since_last_search = true;
         for step in &g["steps"].as_array().expect("steps")[1..] {
             let label = step["step"].as_str().expect("step");
             if label.starts_with("add") {
@@ -615,7 +604,7 @@ mod replay {
                 }
                 cfgs.insert(id, cfg);
                 put(&cfgs);
-                rebuilt = true;
+                built_since_last_search = true;
                 let ix = s.indexer(id).expect("indexer");
                 assert_eq!(ix.cfg.options.redirect_on(ix.is_usenet()), step["redirect"].as_bool().expect("redirect"), "{label}: the default");
                 if let Some(supports) = step["supportsRedirect"].as_bool() {
@@ -640,7 +629,7 @@ mod replay {
                         assert_eq!(step["status"], 202, "{label}: accepted, Prowlarr refused");
                         cfgs.insert(id, cfg);
                         put(&cfgs);
-                        rebuilt = true;
+                        built_since_last_search = true;
                     }
                 }
                 let ix = s.indexer(id).expect("indexer");
@@ -648,7 +637,6 @@ mod replay {
                 changes += 1;
                 continue;
             }
-            // A search, then grabs of its releases.
             let site = step["site"].as_str().expect("site");
             let answer = &step["answer"];
             let their_items = answer["feed_items"].as_array().expect("feed_items");
@@ -656,10 +644,10 @@ mod replay {
             sites.asked(site);
             // The recording waited `SETTLE` between steps: an equal search on an indexer that did
             // not change since is past the time it would share the one before.
-            if !rebuilt {
+            if !built_since_last_search {
                 tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;
             }
-            rebuilt = false;
+            built_since_last_search = false;
             let path = step["path"].as_str().expect("path");
             let got = ask(&s, &format!("{path}&apikey=k")).await;
             assert_eq!(got.status as u64, answer["status"].as_u64().expect("status"), "{label}: {}", got.body);
@@ -681,7 +669,6 @@ mod replay {
             for grab in answer["grabs"].as_array().expect("grabs") {
                 let n = grab["item"].as_u64().expect("item") as usize;
                 let theirs = &grab["grab"];
-                // The release Prowlarr's n-th item is, in dredgr's feed.
                 let at = ours.iter().position(|t| *t == theirs_titles[n]).unwrap_or_else(|| panic!("{label}: release {n} missing"));
                 let link = links[at].as_deref().expect("a link");
                 let got = ask(&s, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;

@@ -1,24 +1,24 @@
-//! DICMusic: the model of its site and the case table, the second tracker on the
-//! Gazelle base itself and the first read by the base's own `GazelleParser` (BrokenStones shares
-//! both). The protocol as Prowlarr 2.7.0.5723's `DICMusic.cs` and
-//! `Indexers/Definitions/Gazelle/*.cs` speak it (read as data, custom-code rule): a login by
-//! form, `POST <base>login.php` with `username`, `password` and `keeplogged=1`, whose cookies are
-//! the session, or, for an account with two-factor login, a `cookie` setting sent as given and
-//! never logged in again (`GazelleUserPassOrCookieSettings`, GreatPosterWall's); every search is
-//! `GET <base>ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
+//! DICMusic: the model of its site and the case table, read by the Gazelle base's own
+//! `GazelleParser` (BrokenStones shares both). The protocol as Prowlarr 2.7.0.5723's `DICMusic.cs`
+//! and `Indexers/Definitions/Gazelle/*.cs` speak it: a login by form, `POST <base>login.php` with
+//! `username`, `password` and `keeplogged=1`, whose cookies are the session, or, for an account
+//! with two-factor login, a `cookie` setting sent as given and never logged in again
+//! (`GazelleUserPassOrCookieSettings`, GreatPosterWall's); every search is `GET
+//! <base>ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
 //! [&filter_cat[n]=1][&cataloguenumber=tt..][&artistname=..][&groupname=..][&recordlabel=..]`,
-//! redirects not followed (a redirect, `"bad credentials"` or a group named `wrong-creds` means
-//! the session ended, unless a cookie is set); the answer `{"status": "success", "response":
+//! redirects not followed (a redirect, `"bad credentials"` or a group named `wrong-creds` means the
+//! session ended, unless a cookie is set); the answer `{"status": "success", "response":
 //! {"results": [..]}}` in `GazelleApi.cs`'s types read by Newtonsoft: a group with `torrents`, or
 //! one row a group. Categories `1` Music (Audio) and `2` Applications (PC), by name in the rows;
 //! caps for music searches only. A torrent's title is `Artist - Album (Year) [Format Encoding]
 //! [Media]` HTML-decoded whole, its poster the group's `cover`; its link is
 //! `torrents.php?action=download&id=<id>` with `&usetoken=1` when tokens are preferred or required
 //! and the torrent can use one and is not free (Prowlarr's retry without it, for an HTML refusal
-//! with tokens preferred, comes after the file is checked and never runs); with tokens required
-//! a torrent that can use none and is not free is left out. No account and no public API page here: Gazelle's usual answers
-//! are assumed (GreatPosterWall's model of the login and session; numbers as numbers, the time
-//! `yyyy-MM-dd HH:mm:ss`); the recording shows only what Prowlarr does with them.
+//! with tokens preferred, comes after the file is checked and never runs); with tokens required a
+//! torrent that can use none and is not free is left out. No account and no public API page here:
+//! Gazelle's usual answers are assumed (GreatPosterWall's model of the login and session; numbers
+//! as numbers, the time `yyyy-MM-dd HH:mm:ss`); the recording shows only what Prowlarr does with
+//! them.
 //!
 //! The credentials and cookies are GreatPosterWall's fakes. The model and table are shared with
 //! BrokenStones ([`Site`]: its category names, no cookie setting, its category searches).
@@ -116,12 +116,10 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
         torrent(s, 9207, "Blu-Ray", "FLAC", "24bit Lossless", "2026-11-05 16:00:00"),
     ];
     let mut c = vec![torrent(s, 9301, "", "", "", "2026-11-03 15:00:00"), torrent(s, 9302, "", "", "", "2026-11-04 16:00:00")];
-    // Cues, a release name (unused by the base's parser).
     a[0]["hasCue"] = json!(true);
+    // The base's parser does not read `releaseName`.
     a[2]["releaseName"] = json!("Some.Artist-Some.Album-2024-FLAC");
     b[5]["hasCue"] = json!(true);
-    // Categories: "Select Category", the first in another case, others by name, an unknown name,
-    // one containing "Select Category", none.
     b[1]["category"] = json!("Select Category");
     b[2]["category"] = json!(s.other_case);
     b[3]["category"] = json!(s.named[0]);
@@ -130,7 +128,6 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
     b[6].as_object_mut().expect("torrent").remove("category");
     c[0]["category"] = json!(s.named[1]);
     c[1]["category"] = json!(s.named[2]);
-    // Free flags: free, neutral, personal, freeload; tokens not usable, on a free torrent too.
     a[1]["isFreeleech"] = json!(true);
     a[2]["isNeutralLeech"] = json!(true);
     a[3]["isPersonalFreeleech"] = json!(true);
@@ -139,7 +136,6 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
     b[2]["canUseToken"] = json!(false);
     b[2]["isFreeleech"] = json!(true);
     c[1]["canUseToken"] = json!(false);
-    // Scene, counts of 0, no snatches.
     a[0]["scene"] = json!(true);
     b[1]["seeders"] = json!(0);
     b[1]["leechers"] = json!(0);
@@ -150,7 +146,6 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
         group(902, "Simon &amp; Garfunkel", "Caf&eacute; &lt;Live&gt; &quot;Quoted&quot;", 2022, b),
         group(903, "Some Vendor", "Some App 2.0", 2025, c),
     ];
-    // Covers: relative, empty; a year as text.
     groups[1]["cover"] = json!("static/covers/902.jpg");
     groups[1]["groupYear"] = json!("2022");
     groups[2]["cover"] = json!("");
@@ -174,7 +169,6 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
     groups
 }
 
-/// The ids of every torrent of `gs`, in groups and one-row groups.
 fn ids(gs: &[Value]) -> Vec<u64> {
     gs.iter()
         .flat_map(|g| match g["torrents"].as_array() {
@@ -184,17 +178,14 @@ fn ids(gs: &[Value]) -> Vec<u64> {
         .collect()
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(login_ok(), SESSION, search, None)
 }
 
-/// The site serving `groups` to every search.
 pub(super) fn site(groups: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(groups)))
 }
 
-/// The site whose session is a cookie setting's, serving `groups`.
 fn site_cookie(groups: &[Value]) -> Value {
     site_full(login_ok(), COOKIE_SESSION, search_route(200, "application/json", &answer(groups)), None)
 }
@@ -204,7 +195,6 @@ fn site_file(groups: &[Value], file: Value) -> Value {
     site_full(login_ok(), SESSION, search_route(200, "application/json", &answer(groups)), Some(file))
 }
 
-/// The first group: what most groups are served.
 pub(super) fn few(s: &Site) -> Vec<Value> {
     groups_full(s)[..1].to_vec()
 }
@@ -232,7 +222,7 @@ fn tokens_refused(gs: &[Value], refusal: &str) -> Value {
 
 pub(super) fn table(s: &Site) -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -248,7 +238,7 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 search("short", &[("t", "search"), ("q", "a")]),
             ],
         },
-        // Music searches (in DICMusic's caps; not in BrokenStones', which lists only `q`).
+        // Music searches are in DICMusic's caps, not in BrokenStones', which lists only `q`.
         Group {
             name: "modes-b",
             settings: creds(&[]),
@@ -265,7 +255,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 search("music-year", &[("t", "music"), ("year", "2024")]),
             ],
         },
-        // The modes its caps do not list (movies, TV, books; BrokenStones' music too).
         Group {
             name: "modes-c",
             settings: creds(&[]),
@@ -284,7 +273,7 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
     ];
     g.extend((s.cats)(s));
     g.extend([
-        // Paging: no page asked of the site; the app's offset and limit.
+        // No page is asked of the site.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -300,7 +289,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 search("limit-big", &[("t", "search"), ("limit", "500")]),
             ],
         },
-        // Every torrent shape; grabs (tokens off here).
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -313,7 +301,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 search("music", &[("t", "music"), ("q", "Some Album")]),
             ],
         },
-        // The term filter: whether releases without the term's words are dropped.
         Group {
             name: "filter",
             settings: creds(&[]),
@@ -391,8 +378,8 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 ],
             },
             Group {
-                // The cookie wins over the credentials: no login, the add refused on this site whose
-                // session is the login's; saved anyway, its search still not logging in.
+                // The cookie wins over the credentials: no login, the add refused on this site
+                // whose session is the login's; saved anyway, its search still not logging in.
                 name: "cookie-and-creds",
                 settings: creds(&[("cookie", json!(COOKIE))]),
                 steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])],
@@ -405,8 +392,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         ]);
     }
     g.extend([
-        // The login: its form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -423,7 +408,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered 200 with the cookie (no redirect); a session ended at the grab.
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -435,13 +419,11 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
-        // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" dredgr user&=+é ")), ("password", json!("p@ss w&rd=+%;é"))],
             steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // Wrong credentials at the add, then right; with `forceSave`; after the add.
         Group {
             name: "login-wrong",
             settings: creds(&[]),
@@ -528,7 +510,6 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
     {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let logins: [(&'static str, Value); 5] = [
         ("login-500", json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("login-403", json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
@@ -852,7 +833,6 @@ pub(super) mod tests {
         group(doc, g)["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Every step of kind `kind` in group `g`, in order.
     fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
         group(doc, g)["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
     }
@@ -864,7 +844,6 @@ pub(super) mod tests {
         s["upstream"].as_array().map(|u| u.iter().map(|x| (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())).collect()).unwrap_or_default()
     }
 
-    /// The `cookie` header of each request of a step.
     fn cookies(s: &Value) -> Vec<String> {
         s["upstream"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|u| u["headers"].as_array().and_then(|h| h.iter().find(|p| p[0] == "cookie")).and_then(|p| p[1].as_str()).unwrap_or("").to_string()).collect()
     }
@@ -873,12 +852,10 @@ pub(super) mod tests {
         s["items"].as_array().map_or(&[], Vec::as_slice)
     }
 
-    /// The item of torrent `id`.
     pub(in super::super) fn item(s: &Value, id: i64) -> &Value {
         items(s).iter().find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}")))).unwrap_or_else(|| panic!("no torrent {id}"))
     }
 
-    /// The torrent ids of a feed, in its order.
     fn order(s: &Value) -> Vec<i64> {
         items(s).iter().map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(0)).collect()
     }
@@ -960,10 +937,9 @@ pub(super) mod tests {
             assert_eq!(upstream(step(&doc, g, "search", Some(case))), expected, "{g} {case}");
         }
         assert_eq!(upstream(step(&doc, "cats-a", "search", Some("audio"))), relogged("&filter_cat[1]=1"));
-        // A cookie setting: sent as given (spaces too), no login, an ended session not renewed.
         for (g, kind, case) in [("cookie", "add", None), ("cookie", "search", Some("rss")), ("cookie", "grab", None), ("cookie-spaces", "search", Some("rss")), ("cookie-and-creds", "add", None)] {
             let s = step(&doc, g, kind, case);
-            assert_eq!(cookies(s), ["session=dredgr-session-fake-0009; other=x"], "{g} {kind}");
+            assert_eq!(cookies(s), ["session=dredgr-session-fake-0009; other=x"], "{g} {kind}: a cookie setting sent as given, spaces too");
             assert!(upstream(s).iter().all(|(m, _)| m == "GET"), "{g} {kind}: no login");
         }
         assert_eq!((step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(), upstream(step(&doc, "cookie", "search", Some("ended"))).len()), (Some(429), 1));
@@ -1093,9 +1069,8 @@ pub(super) mod tests {
             let s = step(clock, g, "search", Some("limited"));
             assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), upstream(s).len()), (Some(backoff), asks), "{g}");
         }
-        // A failure the parser sees (401, 403) drops the session: the next search logs in.
         for (g, asks) in [("c-401", 3), ("c-403", 3), ("c-429", 1), ("c-503", 1)] {
-            assert_eq!(upstream(step(clock, g, "search", Some("after"))).len(), asks, "{g}");
+            assert_eq!(upstream(step(clock, g, "search", Some("after"))).len(), asks, "{g}: a failure the parser sees (401, 403) drops the session");
         }
     }
 

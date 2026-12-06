@@ -263,7 +263,6 @@ fn site_of(topics: &[Topic], home: &[Topic], overrides: Vec<Value>) -> Value {
     json!({"kind": "json", "total": 0, "routes": routes, "fallback": {"status": 404, "content_type": HTML, "body": NOT_FOUND}})
 }
 
-/// The forum: every topic on the home page and in the search's answers.
 fn site(topics: &[Topic]) -> Value {
     site_of(topics, topics, Vec::new())
 }
@@ -290,15 +289,14 @@ fn groups() -> Vec<Group> {
     let keyword = || search("keyword", &[("t", "search"), ("q", "Kaathal Kottai")]);
     let all = topics();
     let error = || "<html><body>Internal Server Error</body></html>".to_string();
-    // A topic the home page does not show (Jackett keeps a topic's releases a day once read:
-    // its add reads the home page's).
+    // Off the home page: Jackett keeps a topic's releases a day once read, and its add reads the
+    // home page's.
     let (home, search_only) = (all[..5].to_vec(), all[5].clone());
     let failing = |status: u16| {
         let body = if status == 404 { NOT_FOUND.to_string() } else { error() };
         site_of(&all, &home, vec![route("index.php", Some(&topic_query(&search_only)), status, HTML, body)])
     };
     vec![
-        // The search modes and terms.
         variant(
             "modes",
             site(&all),
@@ -318,9 +316,7 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Kaathal Kottai"), ("limit", "2")]),
             ],
         ),
-        // The newest topics of the home page.
         variant("newest", site(&all), vec![latest(), search("tv-rss", &[("t", "tvsearch")]), search("movie-rss", &[("t", "movie")])]),
-        // Categories, of the newest topics.
         variant(
             "cats",
             site(&all),
@@ -333,18 +329,12 @@ fn groups() -> Vec<Group> {
                 search("lossless", &[("t", "search"), ("cat", "3020")]),
             ],
         ),
-        // The prefix kept and the samples too.
         Group { settings: settings(false, false), ..variant("settings-off", site(&all), vec![latest(), keyword()]) },
-        // A season's episodes named `S01E03`.
         variant("episodes", site(&[episodes_topic()]), vec![latest(), search("tv", &[("t", "tvsearch"), ("cat", "5000")]), search("tv-ep", &[("t", "tvsearch"), ("q", "Inspector Rishi"), ("season", "1"), ("ep", "3")])]),
-        // More attachments than magnets.
         variant("magnets", site(&[magnets_topic()]), vec![latest()]),
-        // More topics than are read: the home page's and a search's.
         variant("many", site(&many_topics(24)), vec![latest(), search("keyword", &[("t", "search"), ("q", "Tamil 1080p")])]),
-        // Grabs of attachments.
         variant("grabs", site(&all), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 4 }]),
         turned("grab-404", site_of(&all, &all, vec![route(ATTACHMENT, Some("id=90011"), 404, HTML, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        // A topic's page failing, moved, gone.
         variant("topic-500", failing(500), vec![search("keyword", &[("t", "search"), ("q", "Tamil")])]),
         variant("topic-404", failing(404), vec![search("keyword", &[("t", "search"), ("q", "Tamil")])]),
         variant(
@@ -352,12 +342,10 @@ fn groups() -> Vec<Group> {
             site_of(&all, &home, vec![json!({"method": "GET", "path": "index.php", "query": topic_query(&search_only), "status": 301, "content_type": HTML, "headers": [["Location", "/index.php?/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"]], "body": ""}), route("index.php", Some("/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"), 200, HTML, topic_page(&search_only))]),
             vec![search("keyword", &[("t", "search"), ("q", "Mazhavil")])],
         ),
-        // The site's failures, after the add.
         turned("search-500", site_of(&all, &all, vec![route(API, None, 500, HTML, error())]), vec![keyword()]),
         turned("search-other", site_of(&all, &all, vec![route(API, None, 200, HTML, "<!DOCTYPE html>\n<html><body><p>Maintenance</p></body></html>\n".into())]), vec![keyword()]),
         turned("home-500", site_of(&all, &all, vec![route("", None, 500, HTML, error())]), vec![latest()]),
         turned("search-none", site_of(&[], &all, Vec::new()), vec![keyword()]),
-        // An add while the site has nothing.
         variant("add-empty", site(&[]), Vec::new()),
     ]
 }

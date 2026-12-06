@@ -2,16 +2,15 @@
 //! Prowlarr golden of the same tracker where there is one (the harness's check: what Jackett's
 //! recording says must be what Prowlarr's says, but for the declared differences).
 //!
-//! Jackett's feeds differ from Prowlarr's and dredgr's in shape by design, so the comparison is
-//! of what the user gets, step by step ([`Outcome`]): whether the indexer was saved and its test
-//! passed; a search's releases, or that it failed; the search modes and parameters the caps
-//! offer; a grabbed file's bytes and the requests its download made to the site; the search's
-//! request to the site where both asked it (labelled `<case> asked`: not one dredgr leaves out
-//! in a back-off). A release is
-//! compared as [`view`] reads it: its title (without white space at its end), size, date (as an instant), seeders, peers
-//! (but what Jackett makes up, [`made_up`]), grabs,
-//! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
-//! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
+//! Jackett's feeds differ from Prowlarr's and dredgr's in shape by design, so the comparison is of
+//! what the user gets, step by step ([`Outcome`]): whether the indexer was saved and its test
+//! passed; a search's releases, or that it failed; the search modes and parameters the caps offer;
+//! a grabbed file's bytes and the requests its download made to the site; the search's request to
+//! the site where both asked it (labelled `<case> asked`: not one dredgr leaves out in a back-off).
+//! A release is compared as [`view`] reads it: its title (without white space at its end), size,
+//! date (as an instant), seeders, peers (but what Jackett makes up, [`made_up`]), grabs, volume
+//! factors, info hash, standard categories, details link (decoded), and the magnet's info hash. Not
+//! compared: the guid, each manager's own elements and attributes (`jackettindexer`,
 //! `prowlarrindexer`, `type`, tags, an empty genre), the order of elements, the trackers Jackett
 //! adds to magnets, categories past the standard range (each manager's own ids).
 //!

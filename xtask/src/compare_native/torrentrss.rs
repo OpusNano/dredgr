@@ -6,11 +6,6 @@
 //! asks nothing); the feed's shape is guessed from one fetch of it (EZRSS's namespace, an
 //! enclosure, a `size` or `Size` element, sizes in the description, seeders in the description)
 //! and kept for 7 days per settings; every release is in category Other (8000).
-//!
-//! The groups are feeds of the shapes that guess tells apart, the feeds it refuses (no size,
-//! sizes under 2 MiB, repeated guids, an item without a date or title, no items, HTML), the
-//! fields' edges (dates, sizes, entities, relative links, magnets) and the settings (cookie,
-//! allow zero size, default size); the clocked ones a feed failing after the add.
 
 use serde_json::{Value, json};
 
@@ -19,9 +14,7 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "torrentrss", implementation: "TorrentRssIndexer", groups, clocked, request_headers: &["cookie"], preset: Some("Torrent RSS Feed"), api_host: false };
 
-/// A group's settings: the feed at `path` of the group's site, the cookie, Allow Zero Size and
-/// Default Release Size (MB). All four are set on every add: the schema item's own values are
-/// not relied on.
+/// `default_mb`: Default Release Size, in MB.
 fn settings(path: &str, cookie: &str, zero: bool, default_mb: Option<f64>) -> Vec<(&'static str, Value)> {
     vec![("baseUrl", json!(format!("{{BASE}}{path}"))), ("cookie", json!(cookie)), ("allowZeroSize", json!(zero)), ("defaultReleaseSize", default_mb.map_or(Value::Null, |m| json!(m)))]
 }
@@ -40,7 +33,6 @@ fn bytes(i: usize) -> u64 {
     1_468_006_400 + i as u64 * 1_048_577
 }
 
-/// An item of the given raw XML parts.
 fn item(parts: &[String]) -> String {
     format!("<item>{}</item>", parts.concat())
 }
@@ -69,22 +61,18 @@ fn enclosure(url: &str, kind: &str, length: u64) -> String {
     format!(r#"<enclosure url="{url}" type="{kind}" length="{length}"/>"#)
 }
 
-/// Item `i` with a torrent enclosure of its size, its page as the link, comments: the common
-/// shape.
 fn enclosed(i: usize, extra: &[String]) -> String {
     let mut p = vec![title(i), guid(i), pub_date(i), el("link", &format!("{{BASE}}details.php?id={}", i + 1)), el("comments", &format!("{{BASE}}details.php?id={}#comments", i + 1)), enclosure(&file(i), "application/x-bittorrent", bytes(i))];
     p.extend_from_slice(extra);
     item(&p)
 }
 
-/// Item `i` without an enclosure, its file as the link.
 fn linked(i: usize, extra: &[String]) -> String {
     let mut p = vec![title(i), guid(i), pub_date(i), el("link", &file(i))];
     p.extend_from_slice(extra);
     item(&p)
 }
 
-/// An RSS 2.0 document of `items`, `ns` added to the root's attributes.
 fn feed_ns(items: &[String], ns: &str) -> String {
     format!(r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"{ns}><channel><title>Some Feed</title><link>{{BASE}}</link><description>Torrents</description>{}</channel></rss>"#, items.concat())
 }
@@ -93,29 +81,24 @@ fn feed(items: &[String]) -> String {
     feed_ns(items, "")
 }
 
-/// A route at `path` answering every query.
 fn route(path: &str, status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": path, "status": status, "content_type": content_type, "body": body})
 }
 
-/// The site: the feed's route and a file at `dl/<n>.torrent` for the first 130 items.
 fn site_with(feed_route: Value) -> Value {
     let mut routes: Vec<Value> = (1..=130).map(|n| route(&format!("dl/{n}.torrent"), 200, "application/x-bittorrent", TORRENT)).collect();
     routes.push(feed_route);
     json!({"kind": "json", "total": 0, "routes": routes})
 }
 
-/// The site serving `body` as RSS at `feed.rss`.
 fn site(body: &str) -> Value {
     site_with(route("feed.rss", 200, "application/rss+xml; charset=utf-8", body))
 }
 
-/// The common feed: `n` enclosed items.
 fn common(n: usize) -> String {
     feed(&(0..n).map(|i| enclosed(i, &[])).collect::<Vec<_>>())
 }
 
-/// A group of `steps` after the site and the add.
 fn group(name: &'static str, settings: Vec<(&'static str, Value)>, site: Value, steps: Vec<Step>) -> Group {
     let mut all = vec![Step::Site { site }, Step::Add { force: false }, Step::ForceIfRefused];
     all.extend(steps);
@@ -126,15 +109,12 @@ fn rss() -> Step {
     search("rss", &[("t", "search")])
 }
 
-/// A feed of `body` whose add is refused or saved, then an RSS search either way (forced in if
-/// refused, to see what a search does with it) and the first file.
 fn shape(name: &'static str, settings: Vec<(&'static str, Value)>, body: String) -> Group {
     Group { name, settings, steps: vec![Step::Site { site: site(&body) }, Step::Add { force: false }, Step::ForceIfRefused, rss(), Step::Grab { item: 0 }] }
 }
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes and paging on the common shape.
         group(
             "modes-a",
             plain(),
@@ -169,7 +149,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         ),
-        // Paging over a long feed.
         group(
             "paging",
             plain(),
@@ -182,17 +161,12 @@ fn groups() -> Vec<Group> {
                 search("maxage", &[("t", "search"), ("maxage", "1")]),
             ],
         ),
-        // The file as the link, no enclosure, the size in the description.
         shape("link-desc", plain(), feed(&[linked(0, &[el("description", "Size: 1.37 GB")]), linked(1, &[el("description", "Size: 700 MB")]), linked(2, &[el("description", "Size: 2.5 GiB")]), linked(3, &[el("description", "Size: 1,234.5 MB")])])),
-        // The size in a `size` element, then in a `Size` one, as text.
         shape("size-el", plain(), feed(&(0..4).map(|i| linked(i, &[el("size", &bytes(i).to_string())])).collect::<Vec<_>>())),
         shape("size-el-cap", plain(), feed(&[linked(0, &[el("Size", "1.4 GB")]), linked(1, &[el("Size", "700 MiB")]), linked(2, &[el("Size", "3,000 MB")]), linked(3, &[el("Size", &bytes(3).to_string())])])),
-        // Both an enclosure under 2 MiB (the .torrent file's own length, as many sites write it)
-        // and a size element.
+        // An enclosure's length under 2 MiB: the .torrent file's own, as many sites write it.
         shape("small-enc-size", plain(), feed(&(0..4).map(|i| item(&[title(i), guid(i), pub_date(i), enclosure(&file(i), "application/x-bittorrent", 15_000 + i as u64), el("size", &bytes(i).to_string())])).collect::<Vec<_>>())),
-        // An enclosure under 2 MiB and the size in the description.
         shape("small-enc-desc", plain(), feed(&(0..4).map(|i| item(&[title(i), guid(i), pub_date(i), enclosure(&file(i), "application/x-bittorrent", 15_000), el("description", &format!("Category: TV&lt;br/&gt;Size: {}.5 GB", i + 1))])).collect::<Vec<_>>())),
-        // Sizes written every way the description reader might meet.
         shape(
             "size-formats",
             plain(),
@@ -207,10 +181,8 @@ fn groups() -> Vec<Group> {
                 .collect::<Vec<_>>(),
             ),
         ),
-        // Sizes in the description for most items: more than half is enough.
         shape("desc-most", plain(), feed(&(0..5).map(|i| linked(i, &[el("description", if i < 3 { "Size: 1.5 GB" } else { "no size here" })])).collect::<Vec<_>>())),
         shape("desc-half", plain(), feed(&(0..4).map(|i| linked(i, &[el("description", if i < 2 { "Size: 1.5 GB" } else { "no size here" })])).collect::<Vec<_>>())),
-        // Seeders and peers in the description, every pattern.
         shape(
             "seeders-desc",
             plain(),
@@ -222,9 +194,7 @@ fn groups() -> Vec<Group> {
                     .collect::<Vec<_>>(),
             ),
         ),
-        // No seeders anywhere: the feed's releases get Prowlarr's default.
         shape("seeders-none", plain(), common(3)),
-        // Magnets: as the link (size in the description), and as a magnet enclosure.
         shape(
             "magnet-link",
             plain(),
@@ -249,24 +219,19 @@ fn groups() -> Vec<Group> {
                     .collect::<Vec<_>>(),
             ),
         ),
-        // An enclosure of another type, and a file enclosure beside one of another type.
         shape("wrong-type", plain(), feed(&(0..3).map(|i| item(&[title(i), guid(i), pub_date(i), enclosure(&file(i), "application/octet-stream", bytes(i))])).collect::<Vec<_>>())),
         shape("two-enc", plain(), feed(&(0..3).map(|i| item(&[title(i), guid(i), pub_date(i), enclosure(&format!("{{BASE}}img/{i}.jpg"), "image/jpeg", 30_000), enclosure(&file(i), "application/x-bittorrent", bytes(i))])).collect::<Vec<_>>())),
-        // EZRSS: its namespace, its own elements.
         shape("ezrss", plain(), ezrss(0)),
         shape("ezrss-small", plain(), ezrss(1_000)),
         shape("ezrss-dtd", plain(), ezrss_dtd()),
         shape("ezrss-no-items", plain(), feed_ns(&[item(&[el("title", "No items exist - Try again later"), guid(0), pub_date(0), enclosure(&file(0), "application/x-bittorrent", bytes(0))])], r#" xmlns:torrent="http://xmlns.ezrss.it/0.1/""#)),
-        // No size anywhere: refused unless zero sizes are allowed; a default size.
         shape("no-size", plain(), feed(&(0..3).map(|i| linked(i, &[])).collect::<Vec<_>>())),
         shape("no-size-zero", settings("feed.rss", "", true, None), feed(&(0..3).map(|i| linked(i, &[])).collect::<Vec<_>>())),
         shape("no-size-default", settings("feed.rss", "", true, Some(512.0)), feed(&(0..3).map(|i| linked(i, &[])).collect::<Vec<_>>())),
         shape("default-only", settings("feed.rss", "", false, Some(512.0)), feed(&(0..3).map(|i| linked(i, &[])).collect::<Vec<_>>())),
         shape("default-frac", settings("feed.rss", "", true, Some(0.5)), feed(&(0..3).map(|i| linked(i, &[])).collect::<Vec<_>>())),
         shape("default-with-sizes", settings("feed.rss", "", false, Some(512.0)), common(3)),
-        // Sizes under 2 MiB everywhere.
         shape("small-desc", plain(), feed(&(0..3).map(|i| linked(i, &[el("description", "Size: 1.5 MB")])).collect::<Vec<_>>())),
-        // Malformed feeds.
         shape("dup-guid", plain(), feed(&(0..3).map(|i| item(&[title(i), guid(0), pub_date(i), enclosure(&file(i), "application/x-bittorrent", bytes(i))])).collect::<Vec<_>>())),
         shape("no-guid", plain(), feed(&(0..3).map(|i| item(&[title(i), pub_date(i), enclosure(&file(i), "application/x-bittorrent", bytes(i))])).collect::<Vec<_>>())),
         shape("no-pubdate", plain(), feed(&[enclosed(0, &[]), item(&[title(1), guid(1), enclosure(&file(1), "application/x-bittorrent", bytes(1))]), enclosed(2, &[])])),
@@ -289,7 +254,6 @@ fn groups() -> Vec<Group> {
         shape("empty", plain(), feed(&[])),
         shape("no-channel", plain(), r#"<?xml version="1.0"?><rss version="2.0"></rss>"#.to_string()),
         shape("atom", plain(), r#"<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>x</title><entry><title>Some.Show.S01E01</title><link href="{BASE}dl/1.torrent"/><updated>2025-11-10T12:00:00Z</updated></entry></feed>"#.to_string()),
-        // Text and links.
         shape(
             "entities",
             plain(),
@@ -312,19 +276,16 @@ fn groups() -> Vec<Group> {
             ]),
         ),
         shape("bom", plain(), format!("\u{feff}{}", common(2))),
-        // Answers that are not a feed.
         Group { name: "html", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 200, "text/html; charset=utf-8", "<html><body>Login</body></html>")) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
         Group { name: "rss-as-html", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 200, "text/html", &common(3))) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
         Group { name: "rss-as-text", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 200, "text/plain", &common(3))) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
         Group { name: "garbage", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 200, "application/rss+xml", "this is not xml")) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
         Group { name: "http-404", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 404, "text/html", "<html>Not Found</html>")) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
         Group { name: "http-500", settings: plain(), steps: vec![Step::Site { site: site_with(route("feed.rss", 500, "text/html", "<html>Error</html>")) }, Step::Add { force: false }, Step::ForceIfRefused, rss()] },
-        // The settings: a cookie and a feed URL with a query, a trailing slash.
         group("cookie", settings("rss.php?passkey=dredgrpass&cat=1,2", "uid=1; pass=dredgrcookie", false, None), site_with(route("rss.php", 200, "application/rss+xml", &common(3))), vec![rss(), Step::Grab { item: 0 }, Step::Test]),
         group("cookie-bad", settings("feed.rss", "garbage", false, None), site(&common(2)), vec![rss()]),
         group("slash", settings("feed/", "", false, None), site_with(route("feed", 200, "application/rss+xml", &common(2))), vec![rss()]),
         group("spaces", settings(" feed.rss  ", "", false, None), site(&common(2)), vec![rss()]),
-        // The shape is guessed once: a feed that changes it after the add.
         Group {
             name: "shape-change",
             settings: plain(),
@@ -338,7 +299,6 @@ fn groups() -> Vec<Group> {
                 search("after-test", &[("t", "search")]),
             ],
         },
-        // A feed empty at the add (forced), then with items, added again.
         Group { name: "empty-then", settings: plain(), steps: vec![Step::Site { site: site(&feed(&[])) }, Step::Add { force: true }, Step::Site { site: site(&common(2)) }, Step::Retry, rss(), search("rss-again", &[("t", "search")])] },
     ];
     g.sort_by_key(|g| g.name);
@@ -371,7 +331,6 @@ fn ezrss_dtd() -> String {
     body.replacen("<rss", r#"<!DOCTYPE torrent PUBLIC "-//bitTorrent//DTD torrent 0.1//EN" "http://xmlns.ezrss.it/0.1/dtd/"><rss"#, 1)
 }
 
-/// The clocked groups: a feed that fails after the add, held, then back.
 fn clocked() -> Vec<Group> {
     let failing = |status: u16, content_type: &str, body: &str, retry_after: Option<&str>| {
         let mut r = route("feed.rss", status, content_type, body);
@@ -437,7 +396,6 @@ mod tests {
         step(doc, g, "search", Some(case))["items"].as_array().unwrap_or_else(|| panic!("{g} {case}: no feed"))
     }
 
-    /// One attribute of every item.
     fn col<'a>(items: &'a [Value], key: &str) -> Vec<&'a str> {
         items.iter().map(|i| i[key].as_str().unwrap_or("-")).collect()
     }
@@ -517,10 +475,9 @@ mod tests {
             let msg = step(&doc, g, "add", None)["errors"][0]["errorMessage"].as_str().expect("message").to_string();
             assert!(msg.starts_with(&format!("{not_supported}Could not parse feed from http://")), "{g}: {msg}");
         }
-        // Not XML, a byte order mark, a cookie without `=`: .NET's own errors.
         for (g, end) in [("garbage", "Data at the root level is invalid. Line 1, position 1."), ("bom", "Data at the root level is invalid. Line 1, position 1."), ("cookie-bad", "Index was outside the bounds of the array.")] {
             let msg = step(&doc, g, "force", None)["errors"][0]["errorMessage"].as_str().expect("message").to_string();
-            assert!(msg.starts_with("Unable to connect to indexer") && msg.ends_with(end), "{g}: {msg}");
+            assert!(msg.starts_with("Unable to connect to indexer") && msg.ends_with(end), "{g}, .NET's own error: {msg}");
         }
         assert_eq!(step(&doc, "empty-then", "retry", None)["status"], 201);
     }
@@ -563,8 +520,7 @@ mod tests {
         assert_eq!(col(items(&doc, "no-title", "rss"), "title"), ["Some.Show.S01E01.720p.HDTV.x264-GRP", "Unknown"]);
         assert_eq!(col(items(&doc, "entities", "rss"), "title"), ["Café & <Spécial> \"Quoted\"\u{a0}S01E01", "CData & <Raw> S01E02", "CtrlCharS01E03 &amp; Dash – ü", "  Spaced   Title  S01E04  ", "Undefined & Entity S01E05"]);
         assert!(items(&doc, "modes-a", "rss").iter().all(|i| i["category"] == "8000"));
-        // The shape guessed at the add is kept: a feed that changes it reads with the old one.
-        assert_eq!(col(items(&doc, "shape-change", "changed"), "size"), ["0"; 3]);
+        assert_eq!(col(items(&doc, "shape-change", "changed"), "size"), ["0"; 3], "a feed that changes its shape is read with the one guessed at the add");
         assert_eq!(uris(step(&doc, "shape-change", "test", None)), ["/feed.rss"]);
     }
 

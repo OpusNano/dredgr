@@ -141,8 +141,7 @@ pub fn get(url: &str, timeout_s: u64) -> Result<Reply, String> {
     lean::get(url, Duration::from_secs(timeout_s), true).map(|(reply, _)| reply)
 }
 
-/// The same for a body of bytes (a torrent file, H1): the reply, its `body` left empty, and the
-/// body.
+/// The same for a body of bytes (a torrent file): the reply, its `body` left empty, and the body.
 pub fn get_bytes(url: &str, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> {
     lean::get(url, Duration::from_secs(timeout_s), false)
 }
@@ -159,8 +158,7 @@ pub fn get_pieces(url: &str, accept: &str, timeout_s: u64) -> Result<(Reply, Vec
 
 /// A small HTTP/1.1 client for the measured requests: kept-alive
 /// plain sockets, one large read per available chunk, the body read straight into its final
-/// buffer. `ureq` cost the bench 10 to 16 ms of CPU per 50-search burst on the same 4 cores the
-/// systems under test use; the bench should measure them, not itself.
+/// buffer, so that the bench measures the systems under test, not itself.
 mod lean {
     use std::collections::HashMap;
     use std::io::{Read as _, Write as _};
@@ -189,8 +187,8 @@ mod lean {
         IDLE.lock().expect("idle lock").get_or_insert_with(HashMap::new).entry(authority.to_string()).or_default().push(s);
     }
 
-    /// With `text` the body is checked as UTF-8 and returned in the reply (inside the timed span,
-    /// as it always was); without, the reply's `body` stays empty and the bytes come beside it.
+    /// With `text` the body is checked as UTF-8 and returned in the reply (inside the timed span);
+    /// without, the reply's `body` stays empty and the bytes come beside it.
     pub fn get(url: &str, timeout: Duration, text: bool) -> Result<(Reply, Vec<u8>), String> {
         request(url, "*/*", timeout, text, None)
     }
@@ -301,7 +299,6 @@ mod lean {
             a.push((body.len(), now_us()));
         }
         let (body, bytes) = if text { (String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?, Vec::new()) } else { (String::new(), body) };
-        // Header names as the server sent them are not needed: lookups ignore case.
         Ok(((Reply { status, headers, body, sent_us, done_us: now_us() }, bytes), keep))
     }
 
@@ -410,7 +407,6 @@ mod lean {
                 let n = s.read(&mut buf).expect("read");
                 assert!(String::from_utf8_lossy(&buf[..n]).contains("\r\nAccept: text/event-stream\r\n"));
                 s.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n").expect("write");
-                // Half of the second chunk, then the rest with the end.
                 std::thread::sleep(std::time::Duration::from_millis(100));
                 s.write_all(b"5\r\nde").expect("write");
                 std::thread::sleep(std::time::Duration::from_millis(100));
@@ -429,10 +425,8 @@ mod lean {
             let addr = serve(vec![b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"]);
             let t = std::time::Duration::from_secs(5);
             assert_eq!(super::get(&format!("http://{addr}/"), t, false).expect("first").1, b"ok");
-            // The server thread ended and closed its side; the listener is gone too.
             std::thread::sleep(std::time::Duration::from_millis(50));
             assert!(super::get(&format!("http://{addr}/"), t, true).is_err(), "no server any more");
-            // A server that never answers: the deadline.
             let l = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
             let addr = l.local_addr().expect("addr").to_string();
             let started = std::time::Instant::now();

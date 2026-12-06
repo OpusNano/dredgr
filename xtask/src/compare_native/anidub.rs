@@ -1,21 +1,19 @@
-//! Anidub: the model of its pages and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Anidub.cs` speaks it (read as data, custom-code rule): a
-//! login by form, `GET <base>` for the site's cookies, then `POST <base>index.php` with
-//! `login_name`, `login_password` and `login=submit`; a page without `index.php?action=logout`
-//! means the session is gone. The latest releases are `GET <base>` (`#dle-content > .story >
-//! .story_h > .lcol > h2 > a`), a search `POST <base>index.php?do=search` with DLE's search form
-//! (`.searchitem > h3 > a`); every link's page is then fetched (no cookies, `Referer` the base)
-//! and holds one release per tab: `#news-title`, `.story_inf > li:nth-child(2)`'s last text
-//! (`d-MM-yyyy, HH:mm` Moscow time, `Сегодня`, `Вчера`), `#tabs .torrent_c > div` (the block's id
-//! the quality, the tab's `torrent_<id>_info`), `.list.down > .red` (size), `.li_distribute_m`,
-//! `.li_swing_m`, `.li_download_m`; the category from the page's path. The file is
-//! `<base>engine/download.php?id=<id>` with the session. No account and no page of the site was
-//! read: the markup beyond what Prowlarr's parser reads is assumed (a login answered `200` with
-//! the logged-in page and the session cookie; pages without a session are the guest page, which
-//! sets the site's first cookie).
+//! Anidub: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/Anidub.cs` speaks it: a login by form, `GET <base>` for the site's
+//! cookies, then `POST <base>index.php` with `login_name`, `login_password` and `login=submit`; a
+//! page without `index.php?action=logout` means the session is gone. The latest releases are `GET
+//! <base>` (`#dle-content > .story > .story_h > .lcol > h2 > a`), a search `POST
+//! <base>index.php?do=search` with DLE's search form (`.searchitem > h3 > a`); every link's page is
+//! then fetched (no cookies, `Referer` the base) and holds one release per tab: `#news-title`,
+//! `.story_inf > li:nth-child(2)`'s last text (`d-MM-yyyy, HH:mm` Moscow time, `Сегодня`, `Вчера`),
+//! `#tabs .torrent_c > div` (the block's id the quality, the tab's `torrent_<id>_info`),
+//! `.list.down > .red` (size), `.li_distribute_m`, `.li_swing_m`, `.li_download_m`; the category
+//! from the page's path. The file is `<base>engine/download.php?id=<id>` with the session. No
+//! account and no page of the site was read: the markup beyond what Prowlarr's parser reads is
+//! assumed (a login answered `200` with the logged-in page and the session cookie; pages without a
+//! session are the guest page, which sets the site's first cookie).
 //!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
+//! The credentials and cookies are fake.
 
 use serde_json::{Value, json};
 
@@ -32,13 +30,11 @@ pub(super) const PRE: &str = "PHPSESSID=dredgr-pre-fake-0002";
 pub(super) const SESSION: &str = "dle_password=dredgr-session-fake-0011";
 pub(super) const SESSION2: &str = "dle_password=dredgr-session-fake-0012";
 
-/// The paths.
 pub(super) const INDEX: &str = "index.php";
 pub(super) const DOWNLOAD: &str = "engine/download.php";
 
 const HTML: &str = "text/html; charset=utf-8";
 
-/// The settings of every group, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -120,7 +116,6 @@ pub(super) fn main_page(stories: &[Story]) -> String {
     logged_in(&items)
 }
 
-/// A search's answer.
 pub(super) fn search_page(stories: &[Story]) -> String {
     let items: String = stories.iter().map(|s| format!("<div class=\"searchitem\"><h3><a href=\"{{BASE}}{}\">{}</a></h3><div class=\"searchtext\">…</div></div>\n", s.path, s.title)).collect();
     logged_in(&format!("<div class=\"search_result\">Найдено {} ответов</div>\n{items}", stories.len()))
@@ -205,7 +200,6 @@ pub(super) fn site_of(stories: &[Story], extra: Vec<Value>) -> Value {
     site_full(login_ok(), SESSION, root_route(200, &main_page(stories)), search_route(200, HTML, &search_page(stories)), extra)
 }
 
-/// The site serving `stories`.
 pub(super) fn site(stories: &[Story]) -> Value {
     site_of(stories, Vec::new())
 }
@@ -218,7 +212,7 @@ fn site_searching(search: Value) -> Value {
 fn groups() -> Vec<Group> {
     let kw = |case: &'static str| search(case, &[("t", "search"), ("q", "Attack on Titan")]);
     let mut g = vec![
-        // The search modes and terms, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -302,7 +296,6 @@ fn groups() -> Vec<Group> {
                 search("tv-season0", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "0"), ("ep", "3")]),
             ],
         },
-        // Every story's shape, the term filter, grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -326,7 +319,7 @@ fn groups() -> Vec<Group> {
                 search("movie", &[("t", "movie"), ("q", "zzz")]),
             ],
         },
-        // Categories: none sent; which a search answers.
+        // No categories are sent.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -349,7 +342,7 @@ fn groups() -> Vec<Group> {
                 search("audio-books", &[("t", "search"), ("cat", "3000,7030")]),
             ],
         },
-        // Paging: the app's offset and limit (the site has no pages).
+        // The site has no paging.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -361,8 +354,6 @@ fn groups() -> Vec<Group> {
                 search("limit-0", &[("t", "search"), ("limit", "0")]),
             ],
         },
-        // The login: the guest page's cookie, the form, the session kept, a session ended
-        // logged in again, what is stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -379,7 +370,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The session ended at a grab: the file is the guest page.
         Group {
             name: "login-grab",
             settings: creds(&[]),
@@ -393,7 +383,6 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
-        // The login redirected (`302` to the front page, the cookie set on the way).
         Group {
             name: "login-302",
             settings: creds(&[]),
@@ -403,7 +392,6 @@ fn groups() -> Vec<Group> {
                 kw("keyword"),
             ],
         },
-        // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" dredgr user&=+é ")), ("password", json!("p@ss w&rd=+%;é*(!)~"))],
@@ -413,7 +401,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // Wrong credentials at the add, then right; with `forceSave`; after the add.
         Group {
             name: "login-wrong",
             settings: creds(&[]),
@@ -438,7 +425,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add (and the guest page that comes before it).
     let logins: Vec<(&'static str, Vec<Value>)> = vec![
         ("login-500", vec![json!({"method": "POST", "path": INDEX, "query": "", "status": 500, "content_type": HTML, "body": "<html>Error</html>"})]),
         ("login-403", vec![json!({"method": "POST", "path": INDEX, "query": "", "status": 403, "content_type": HTML, "body": "<html>Forbidden</html>"})]),
@@ -454,7 +440,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, root_route(200, &main_page(&few())), search_route(200, HTML, &search_page(&few())), extra);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A grab answered otherwise; a search after it: whether the grab backed the indexer off.
     let file = |v: Value| {
         let mut v = v;
         v["method"] = json!("GET");
@@ -478,8 +463,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, root_route(200, &main_page(&few())), search_route(200, HTML, &search_page(&few())), extra);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off (and, without the logout link, whether it logs in).
     let failing: Vec<(&'static str, Value)> = vec![
         ("e400", search_route(400, HTML, "<html>Bad request</html>")),
         ("e403", search_route(403, HTML, "<html>Forbidden</html>")),
@@ -502,12 +485,10 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // The front page answered otherwise.
     for (name, route) in [("root-500", root_route(500, "<html>Error</html>")), ("root-guest", root_route(200, &guest_page(None)))] {
         let s = site_full(login_ok(), SESSION, route, search_route(200, HTML, &search_page(&few())), Vec::new());
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, search("rss", &[("t", "search")]), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A release's page answered otherwise: the search with it.
     let stories = few();
     let first = &stories[0];
     let page_route = |status: u16, body: &str| json!({"method": "GET", "path": first.path, "status": status, "content_type": HTML, "body": body});
@@ -524,7 +505,6 @@ fn groups() -> Vec<Group> {
         let s = site_of(&few(), extra);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A release's page of another shape (served for the first story; the second as it is).
     let one = |f: &dyn Fn(&mut Story)| {
         let mut s = few()[0].clone();
         f(&mut s);
@@ -584,8 +564,6 @@ fn groups() -> Vec<Group> {
         let s = site_of(&few(), vec![json!({"method": "GET", "path": first.path, "status": 200, "content_type": HTML, "body": body})]);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, search(name, &[("t", "search")])] });
     }
-    // Lists of other shapes: links of both kinds, relative or empty links, a link twice, a
-    // path of another case, a link to a page with a query, links elsewhere on the page.
     let second = &stories[1];
     let link = |href: &str| format!("<div class=\"searchitem\"><h3><a href=\"{href}\">x</a></h3></div>\n");
     let lists: Vec<(&'static str, String, Vec<Value>)> = vec![

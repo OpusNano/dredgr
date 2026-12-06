@@ -19,7 +19,6 @@ pub const TRACKER: Tracker = Tracker { name: "mejortorrent", implementation: "Me
 const HTML: &str = "text/html; charset=UTF-8";
 const TORRENT: &str = "application/x-bittorrent";
 
-/// What a row is: its kind decides its page.
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
     Movie,
@@ -28,7 +27,6 @@ enum Kind {
     Documentary,
 }
 
-/// A row of the lists, and its page.
 #[derive(Clone)]
 struct Row {
     kind: Kind,
@@ -38,7 +36,6 @@ struct Row {
     quality: &'static str,
     /// The newest list's date.
     date: &'static str,
-    /// A movie's year.
     year: &'static str,
     /// A series' episodes: the episode cell and its date.
     episodes: &'static [(&'static str, &'static str)],
@@ -70,7 +67,6 @@ fn torrent_path(r: &Row, n: usize) -> String {
     }
 }
 
-/// A fake torrent file (bencoded) of `name`.
 fn torrent_body(name: &str) -> String {
     let announce = "http://tracker.test/announce";
     format!("d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "a".repeat(20))
@@ -122,7 +118,6 @@ fn search_page(rows: &[Row], next: Option<u32>) -> String {
     format!("<!DOCTYPE html>\n<html><head><title>MejorTorrent - Búsqueda</title></head><body>\n<div class=\"w-11/12 mx-auto\">\n{list}</div>\n{nav}</body></html>\n")
 }
 
-/// A row's own page.
 fn details_page(r: &Row) -> String {
     let head = format!("<!DOCTYPE html>\n<html><head><title>{}</title></head><body>\n<div class=\"container\">", r.title);
     match r.kind {
@@ -201,8 +196,8 @@ fn groups() -> Vec<Group> {
     let latest = || search("rss", &[("t", "search")]);
     let keyword = || search("keyword", &[("t", "search"), ("q", "Dune")]);
     let all = rows();
+    let (movie, episode, music_linking_its_page, rooted_episode) = (0, 1, 5, 9);
     vec![
-        // The search modes and terms, over two pages of a search.
         variant(
             "modes",
             site(&all),
@@ -227,9 +222,7 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "The Mandalorian"), ("limit", "2")]),
             ],
         ),
-        // The newest torrents: every kind, a repeated row, a documentary (no category).
         variant("newest", site(&all), vec![latest(), search("tv-rss", &[("t", "tvsearch")])]),
-        // Categories, of the newest torrents.
         variant(
             "cats",
             site(&all),
@@ -242,22 +235,16 @@ fn groups() -> Vec<Group> {
                 search("books", &[("t", "search"), ("cat", "7000")]),
             ],
         ),
-        // Without matching the term's words: every row of the search.
         Group { settings: match_words(false), ..variant("words-off", site(&all), vec![keyword()]) },
-        // Grabs: a movie, a series' episode, one whose link is from the site's root; the music,
-        // whose link is its page.
-        variant("grabs", site(&all), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 1 }, Step::Grab { item: 9 }]),
-        variant("music-grab", site(&all), vec![latest(), Step::Grab { item: 5 }]),
-        // A row's page failing: a server error, gone; a torrent gone.
+        variant("grabs", site(&all), vec![latest(), Step::Grab { item: movie }, Step::Grab { item: episode }, Step::Grab { item: rooted_episode }]),
+        variant("music-grab", site(&all), vec![latest(), Step::Grab { item: music_linking_its_page }]),
         turned("details-500", site_of(&all, vec![route(&all[0].path, 500, HTML, "<html><body>Error</body></html>".into())]), vec![latest()]),
         turned("details-404", site_of(&all, vec![route(&all[3].path, 404, HTML, NOT_FOUND.into())]), vec![latest()]),
         turned("grab-404", site_of(&all, vec![route(&torrent_path(&all[0], 0), 404, HTML, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        // The site's failures, after the add.
         turned("search-500", site_of(&all, vec![route("busqueda/page/1", 500, HTML, "<html><body>Internal Server Error</body></html>".into())]), vec![keyword()]),
         turned("newest-500", site_of(&all, vec![route("torrents", 500, HTML, "<html><body>Internal Server Error</body></html>".into())]), vec![latest()]),
         turned("newest-other", site_of(&all, vec![route("torrents", 200, HTML, "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into())]), vec![latest()]),
         turned("search-none", site_of(&all, vec![route("busqueda/page/1", 200, HTML, search_page(&[], None))]), vec![keyword()]),
-        // An episode written with a dash after it, and with a name.
         variant(
             "episode-text",
             site(&[Row {
@@ -266,7 +253,6 @@ fn groups() -> Vec<Group> {
             }]),
             vec![latest()],
         ),
-        // An add while the site has nothing.
         variant("add-empty", site(&[]), Vec::new()),
     ]
 }

@@ -1,4 +1,4 @@
-//! `cargo xt compare api`: the pinned Prowlarr's REST API tier 2, recorded as
+//! `cargo xt compare api`: the pinned Prowlarr's REST API, recorded as
 //! golden data for dredgr's Prowlarr-shaped routes: `/ping`, `/api`, `/api/v1/system/status`,
 //! `/api/v1/health`, `/api/v1/indexer`, `/api/v1/indexerstatus`, `/api/v1/indexerstats`,
 //! `/api/v1/search` (GET, and POST's refusal without a download client), `/api/v1/indexer/testall`;
@@ -24,7 +24,7 @@ use crate::compare_options::TORRENT;
 use crate::http;
 use crate::rig;
 
-/// The sites: (name, what it does). Own loopback addresses 127.0.19.n (no other xtask uses them).
+/// The sites: (name, what it does).
 pub(crate) const SITES: [(&str, &str); 3] = [("apiok", "works"), ("apifail", "searches fail"), ("apioff", "disabled, tagged")];
 
 pub(crate) const CAPS: &str = "tzcaps-all.xml";
@@ -146,7 +146,6 @@ pub fn run() -> bool {
     call("search, unknown type", "GET", &format!("/api/v1/search?query=release&type=nonsense&indexerIds={ok}"), "header", None);
     call("search, no key", "GET", "/api/v1/search?query=release", "none", None);
 
-    // The grabs through the links the search gave: release 1 is a torrent, release 2 a 404.
     let releases = all["body"].as_array().cloned().unwrap_or_default();
     let mut grabs = Vec::new();
     for title in ["Release 1", "Release 2"] {
@@ -363,7 +362,6 @@ mod replay {
         let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
         let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), limits, ..System::default() };
         let sites = serve_sites().await;
-        // Prowlarr's sites are the mock's; dredgr's this test's.
         let site = |n: usize| super::site_url(n).trim_end_matches('/').to_string();
         let local = |n: usize| format!("http://{sites}/site/{}", super::SITES[n].0);
         let golden: Value = serde_json::from_str(&(0..super::SITES.len()).fold(golden.to_string(), |t, n| t.replace(&site(n), &local(n)))).expect("json");
@@ -384,7 +382,6 @@ mod replay {
             let (want_status, want_ct) = (want["status"].as_u64().expect("status") as u16, want["contentType"].as_str().map(|v| v.split(';').next().unwrap_or("").trim().to_string()));
             let (status, ct, body) = ask(&state, method, path, auth).await;
             let route = path.split('?').next().unwrap_or(path);
-            // What Prowlarr's routes dredgr does not serve did, done through dredgr's own API.
             if name == "add a tag" {
                 assert_eq!(native(&state, "POST", "/dredgr/v1/tags", &serde_json::json!({"label": "dash"})).await.0, 201, "{name}");
             } else if let Some(site) = name.strip_prefix("add ") {
@@ -394,7 +391,6 @@ mod replay {
                 let (s, b) = native(&state, "POST", "/dredgr/v1/indexers", &input).await;
                 assert_eq!((s, b["id"].as_u64()), (201, step["answer"]["body"]["id"].as_u64()), "{name}: {b}");
             } else if name == "search, every indexer" {
-                // The grabs, as the recorder: through the links this search gave, as its agent.
                 for grab in golden["grabs"].as_array().expect("grabs") {
                     let title = grab["title"].as_str().expect("title");
                     let link = body.as_array().and_then(|b| b.iter().find(|r| r["title"] == title)).and_then(|r| r["downloadUrl"].as_str()).unwrap_or_else(|| panic!("{name}: {title} in {body}"));
@@ -407,8 +403,7 @@ mod replay {
             }
             let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall" | "/api/v1/health" | "/api/v1/indexerstats" | "/api/v1/search") | ("GET", "/api/v1/indexer"));
             if !served {
-                // Prowlarr's tier 3, not served: tags, indexers' editing, commands
-                // (`prowlarr-api-tier-3`).
+                // Not served: tags, indexers' editing, commands (`prowlarr-api-tier-3`).
                 not_served += 1;
                 if auth == "none" {
                     assert_eq!((status, ct, body), (401, None, Value::String(String::new())), "{name}");

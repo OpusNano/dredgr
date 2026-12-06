@@ -42,7 +42,6 @@ use crate::corpus_search::{self, Job, Page};
 use crate::http;
 use crate::rig;
 
-/// One upstream definition file.
 pub(crate) struct Source {
     pub id: String,
     /// Path under `vendor/indexers/definitions/`, such as `v11/abtorrents.yml`; for one of
@@ -96,7 +95,6 @@ pub(crate) fn corpus_sources() -> Vec<Source> {
     all
 }
 
-/// The file a [`Source::file`] names.
 pub(crate) fn source_path(file: &str) -> PathBuf {
     match file.strip_prefix("jackett/") {
         Some(name) => rig::root().join(format!("vendor/jackett/{}/Jackett/Definitions/{name}", rig::pin("JACKETT_VERSION"))),
@@ -120,7 +118,6 @@ pub(crate) fn rewrite_links(text: &str, url: &str) -> Option<String> {
         if done || line.trim_end() != "links:" {
             continue;
         }
-        // The block lasts until the next line that starts a top-level key.
         while let Some(next) = lines.peek() {
             let top = next.starts_with(|c: char| !c.is_whitespace() && c != '#' && c != '-');
             if top {
@@ -240,7 +237,6 @@ fn run_inputs() -> String {
     i.digest()
 }
 
-/// Elapsed time per phase of a run, printed at its end.
 struct Phases {
     last: Instant,
     done: Vec<(&'static str, f64)>,
@@ -266,7 +262,6 @@ enum Ask {
     L3,
 }
 
-/// One definition's way through the run.
 struct Entry {
     src: Source,
     host: String,
@@ -460,7 +455,6 @@ pub fn run() -> bool {
     let reask: Vec<String> = std::env::var("CORPUS_REASK").ok().map(|v| v.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default();
     let spot_count: usize = std::env::var("CORPUS_SPOT").ok().map(|v| v.parse().expect("CORPUS_SPOT is a number")).unwrap_or(8);
     let mut phases = Phases { last: Instant::now(), done: Vec::new(), cpu: Vec::new() };
-    // The mock runs from the start: the records are checked against its answers.
     let mock = rig::start_mock();
     let run_inputs = run_inputs();
     let golden = golden_dir();
@@ -480,7 +474,6 @@ pub fn run() -> bool {
         })
         .collect();
 
-    // L0, and the copies Prowlarr loads.
     for e in &mut entries {
         let loaded = load(&rewrite_hosts(&e.src.text, &e.url));
         if let Some(d) = loaded.diagnostics.iter().find(|d| d.severity == Severity::Error) {
@@ -492,8 +485,6 @@ pub fn run() -> bool {
             e.load_error = Some("no top-level `links` list to point at the mock".into());
             continue;
         };
-        // The copy must differ from the original in its links only (and in the hosts of paths,
-        // which dredgr's side reads rewritten too).
         let copy = load(&text).definition.expect("the rewritten copy loads");
         assert_eq!(copy.links, vec![e.url.clone()], "{}: links not rewritten", e.src.id);
         assert_eq!(Definition { links: def.links.clone(), ..copy }, def, "{}: the copy differs beyond its links", e.src.id);
@@ -507,8 +498,6 @@ pub fn run() -> bool {
     eprintln!("corpus: {} definitions, {} load in dredgr", entries.len(), entries.iter().filter(|e| e.compiled.is_some()).count());
     phases.done("L0");
 
-    // What the records answer: caps, L2 and L3 wherever this run would send what they were
-    // asked with.
     for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
         if !fresh && !reask.contains(&e.src.id) {
             e.recorded = read_record(&golden, &e.src.id);
@@ -520,8 +509,6 @@ pub fn run() -> bool {
     eprintln!("corpus: {} reused whole, {l3_only} with L3 to ask again, {whole} to ask whole", entries.iter().filter(|e| e.ask == Ask::Nothing && e.caps.is_some()).count());
     phases.done("reuse");
 
-    // Prowlarr, for what the records do not answer; then also for a few reused definitions, to
-    // check that it still answers them as recorded.
     let mut spot_failures: Vec<String> = Vec::new();
     if whole + l3_only > 0 {
         let state = std::collections::hash_map::RandomState::new();
@@ -735,9 +722,8 @@ fn without_l3(mut g: Value) -> (Value, Option<RecordedL3>) {
 
 /// Everything the records did not answer, through Prowlarr: `Whole` definitions from the caps
 /// on, `L3` ones their L3 case alone.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the run's state, passed as it is held")]
 fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64, zone: &dyn Zone, mock_pid: u32, phases: &mut Phases) {
-    // Each asked site's log from here on must be the record's requests, none other.
     let mut logged_before: BTreeMap<String, usize> = BTreeMap::new();
     for e in entries.iter_mut().filter(|e| e.ask != Ask::Nothing) {
         if e.ask == Ask::Whole {
@@ -796,7 +782,6 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     eprintln!("corpus: {} indexers added to Prowlarr", ids.len());
     phases.done("adding indexers");
 
-    // L1: caps.
     for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
         let Some(id) = e.prowlarr_id else { continue };
         let url = rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={}", prowlarr.key));
@@ -805,8 +790,6 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     }
     phases.done("L1");
 
-    // L2: the requests. Sites of definitions with a `get`, `post` or `form` login get a session
-    // and the login's routes first.
     for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole) {
         prepare_l2(e, now, zone);
         if e.sent.len() > 1 {
@@ -815,7 +798,6 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     }
     phases.done("login sites");
     let mut in_l2: Vec<usize> = (0..entries.len()).filter(|&i| entries[i].ask == Ask::Whole && l2_scope(&entries[i])).collect();
-    // Longest chains first: the run ends when its longest definition does.
     let golden = golden_dir();
     let chains: Vec<usize> = in_l2.iter().map(|&i| l2_chain(&entries[i], &golden)).collect();
     let order = longest_first(&chains);
@@ -848,8 +830,6 @@ fn ask_prowlarr(entries: &mut [Entry], version: &str, run_inputs: &str, now: i64
     }
     phases.done("L2 replay");
 
-    // L3 (definitions whose requests are equal): a page generated from the definition's
-    // selectors, checked against dredgr's engine, then served to Prowlarr for the `rss` case.
     for e in entries.iter_mut().filter(|e| e.ask == Ask::Whole && matches!(e.l2, Some(Ok(true)))) {
         generate_l3(e, zone);
     }
@@ -1021,7 +1001,6 @@ fn generate_l3(e: &mut Entry, zone: &dyn Zone) {
     };
     if let Ok(p) = &generated {
         let login = e.login_site.as_ref().and_then(|l| l.as_ref().ok());
-        // The grab's answers go with the L3 site, so its digest covers them.
         e.grab = c.definition.download.is_some().then(|| plan_grab(g, c, &p.page, e.now, zone));
         let routes = match &e.grab {
             Some(Ok(plan)) => plan.routes.clone(),
@@ -1193,12 +1172,10 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
         .iter()
         .map(|e| {
             let def = e.compiled.as_ref().map(|c| &c.definition);
-            // A page on which dredgr keeps no row: equal items say only that Prowlarr kept none
-            // either, so it does not count as L3.
-            let empty = matches!(&e.l3_page, Some(Ok(p)) if p.rows == 0);
+            let no_row_to_compare = matches!(&e.l3_page, Some(Ok(p)) if p.rows == 0);
             let level = match (&e.compiled, &e.l1, &e.l2) {
                 (None, _, _) => "none",
-                (Some(_), Some(Ok(_)), Some(Ok(true))) if matches!(e.l3, Some(Ok(true))) && !empty => "L3",
+                (Some(_), Some(Ok(_)), Some(Ok(true))) if matches!(e.l3, Some(Ok(true))) && !no_row_to_compare => "L3",
                 (Some(_), Some(Ok(_)), Some(Ok(true))) => "L2",
                 (Some(_), Some(Ok(_)), _) => "L1",
                 (Some(_), _, _) => "L0",
@@ -1211,7 +1188,7 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
                     (Some(Err(why)), _) => Some(format!("L3 page not generated: {why}")),
                     (_, Some(Err(d))) => Some(format!("items differ: {}", d[0])),
                     (_, Some(Ok(false))) => Some(format!("Prowlarr failed: {}", prowlarr_failure(e.l2_golden.as_ref().unwrap()))),
-                    (_, Some(Ok(true))) if empty => Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it".into()),
+                    (_, Some(Ok(true))) if no_row_to_compare => Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it".into()),
                     _ => None,
                 },
                 (_, None) if matches!(e.login_site, Some(Err(_))) => Some(format!("login site not generated: {}", e.login_site.as_ref().unwrap().as_ref().unwrap_err())),
@@ -1228,8 +1205,6 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
                 "privacy": def.and_then(|d| d.privacy).map(|p| format!("{p:?}").to_lowercase()),
                 "search_flow": e.compiled.as_ref().map(|c| c.unsupported().map_or(json!(true), |why| json!(why))),
                 "stopped_by": stopped,
-                // A download block's grab on the L3 page: `equal` when the record's grab
-                // case replays without a difference (the differences stop L3), else why none.
                 "grab": match &e.grab {
                     None if def.is_some_and(|d| d.download.is_some()) => json!("no L3 page to grab from"),
                     None => Value::Null,
@@ -1311,8 +1286,7 @@ fn render(record: &Value) -> String {
 
 /// Definitions asked at once in L2 and L3 (`CORPUS_THREADS` to change it): each
 /// definition's chain is bound by Prowlarr's 2 s spacing of requests to one indexer, not by its
-/// CPU: at 96, the 96 longest took 181 to 187 s (their spacing alone ~170 s) with Prowlarr at
-/// 0.44 cores, at most 1.34 in a 10 s window, of the rig's 4 (the machine's then; 8 since).
+/// CPU.
 const THREADS: usize = 96;
 
 /// How long a definition holds a thread in L2, in requests to its site (each one spaced 2 s by
@@ -1437,7 +1411,6 @@ mod replay {
             let octets: Vec<u32> = host.split('.').map(|o| o.parse().expect("octet")).collect();
             assert!(octets[..2] == [127, 10] && octets[2] <= 255 && (1..=254).contains(&octets[3]), "{host}");
         }
-        // One definition more or less moves no other one.
         let more = hosts(ids.iter().copied().chain(["aaa-a-new-one", "zzz-another"]));
         let fewer = hosts(ids.iter().copied().skip(1));
         for id in &ids {
@@ -1446,7 +1419,6 @@ mod replay {
         for id in &ids[1..] {
             assert_eq!(fewer[*id], h[*id], "{id} moved when a definition was removed");
         }
-        // Two ids on one address: the later one in id order takes the next one.
         let slot = |id: &str| {
             let d = dredgr_engine::sha1::sha1(id.as_bytes());
             u32::from_be_bytes([d[0], d[1], d[2], d[3]]) % HOST_SLOTS
@@ -1458,7 +1430,7 @@ mod replay {
             o[2] * 254 + o[3] - 1
         };
         assert_eq!(as_slot(&pair[&a]), slot(&a));
-        assert_eq!(as_slot(&pair[&b]), (slot(&a) + 1) % HOST_SLOTS);
+        assert_eq!(as_slot(&pair[&b]), (slot(&a) + 1) % HOST_SLOTS, "the later id of two on one address takes the next one");
     }
 
     /// L2 runs the longest chains first: a record's chain is its L2 cases' requests,
@@ -1623,7 +1595,6 @@ mod replay {
             let src = &sources[id];
             let url = g["url"].as_str().expect("url");
             let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, url)).expect("loads");
-            // HTML runs every definition that is neither JSON nor XML (mixed ones too).
             let own = match kind_of(&compiled.definition) {
                 k @ ("json" | "xml") => k,
                 _ => "html",

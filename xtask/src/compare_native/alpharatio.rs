@@ -1,18 +1,15 @@
-//! AlphaRatio: the model of its site and the case table, the third tracker on the Gazelle base
-//! read by the base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`]).
-//! The protocol as Prowlarr 2.7.0.5723's `AlphaRatio.cs` and `Indexers/Definitions/Gazelle/*.cs`
-//! speak it (read as data, custom-code rule): BrokenStones' in all but these. Its address
-//! `https://alpharatio.cc/`, no legacy ones. Its settings are `GazelleSettings` (a username and
-//! a password, both required, the freeleech token choice) and two checkboxes, `freeleechOnly`
-//! (`freetorrent=1`) and `excludeScene` (`scene=0`). It pages (`page`, from the offset and the
-//! limit; pages of 50), its caps list TV searches with `q`, `season` and `ep` and movie searches
-//! with `q`, and, where an IMDb id is asked, its generator puts it in `taglist`, not
-//! `cataloguenumber` (the caps list none, so the recording shows whether it is ever asked). Its
-//! 30 categories, several on one standard category, read by name in the rows (`TvSD` the
-//! first). No account and no public API page here: Gazelle's usual answers are assumed, as for
-//! DICMusic.
-//!
-//! The credentials are GreatPosterWall's fakes.
+//! AlphaRatio: the model of its site and the case table, a tracker on the Gazelle base read by the
+//! base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`]). The protocol
+//! as Prowlarr 2.7.0.5723's `AlphaRatio.cs` and `Indexers/Definitions/Gazelle/*.cs` speak it:
+//! BrokenStones' in all but these. Its address `https://alpharatio.cc/`, no legacy ones. Its
+//! settings are `GazelleSettings` (a username and a password, both required, the freeleech token
+//! choice) and two checkboxes, `freeleechOnly` (`freetorrent=1`) and `excludeScene` (`scene=0`). It
+//! pages (`page`, from the offset and the limit; pages of 50), its caps list TV searches with `q`,
+//! `season` and `ep` and movie searches with `q`, and, where an IMDb id is asked, its generator
+//! puts it in `taglist`, not `cataloguenumber` (the caps list none, so the recording shows whether
+//! it is ever asked). Its 30 categories, several on one standard category, read by name in the rows
+//! (`TvSD` the first). No account and no public API page here: Gazelle's usual answers are assumed,
+//! as for DICMusic.
 
 use serde_json::json;
 
@@ -23,7 +20,6 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "alpharatio", implementation: "AlphaRatio", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
-/// AlphaRatio's category names in the rows; no cookie setting.
 const SITE: Site = Site {
     first: "TvSD",
     other_case: "tvsd",
@@ -74,7 +70,6 @@ fn cats(s: &Site) -> Vec<Group> {
         with("ar-free", &[("freeleechOnly", json!(true))]),
         with("ar-scene", &[("excludeScene", json!(true))]),
         with("ar-both", &[("freeleechOnly", json!(true)), ("excludeScene", json!(true)), ("useFreeleechToken", json!(1))]),
-        // Pages: `page` from the offset and the limit (a limit past the caps' 50 too).
         Group {
             name: "ar-paging",
             settings: creds(&[]),
@@ -91,8 +86,6 @@ fn cats(s: &Site) -> Vec<Group> {
                 search("cat-paged", &[("t", "search"), ("cat", "5030"), ("offset", "200")]),
             ],
         },
-        // TV and movie searches: season and episode, dots, a daily episode, IMDb ids (not in
-        // the caps), a search's year.
         Group {
             name: "ar-modes",
             settings: creds(&[]),

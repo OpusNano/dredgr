@@ -1,18 +1,17 @@
-//! BrokenStones: the model of its site and the case table, the second tracker on the Gazelle
-//! base read by the base's own `GazelleParser` (DICMusic's model and table, shared through
-//! [`Site`]). The protocol as Prowlarr 2.7.0.5723's `BrokenStones.cs` and
-//! `Indexers/Definitions/Gazelle/*.cs` speak it (read as data, custom-code rule): DICMusic's in
-//! all but these. Its address `https://brokenstones.is/`, no legacy ones. Its settings are
-//! `GazelleSettings` (SecretCinema's): a username and a password, both required, and the
-//! freeleech token choice; no `cookie` setting, so DICMusic's cookie groups and blank cookie add
-//! are not here. Its caps are `new IndexerCapabilities()`: only `q` of a basic search, no music
-//! search (so music searches, like movie, TV and book ones, are modes its caps do not list).
-//! Its eight categories, several on one standard category: `1` MacOS Apps and `2` MacOS Games
-//! (PC/Mac 4030), `3` iOS Apps and `4` iOS Games (PC/Mobile-iOS 4060), `5` Graphics, `7`
-//! Tutorials and `8` Other (Other 8000), `6` Audio (Audio 3000); asked as `filter_cat[n]=1`,
-//! read by name in the rows (the fixture's rows carry these names, one in another case, an
-//! unknown one, none, one containing "Select Category"). No account and no public API page
-//! here: Gazelle's usual answers are assumed, as for DICMusic.
+//! BrokenStones: the model of its site and the case table, a tracker on the Gazelle base read by
+//! the base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`]). The
+//! protocol as Prowlarr 2.7.0.5723's `BrokenStones.cs` and `Indexers/Definitions/Gazelle/*.cs`
+//! speak it: DICMusic's in all but these. Its address `https://brokenstones.is/`, no legacy ones.
+//! Its settings are `GazelleSettings` (SecretCinema's): a username and a password, both required,
+//! and the freeleech token choice; no `cookie` setting, so DICMusic's cookie groups and blank
+//! cookie add are not here. Its caps are `new IndexerCapabilities()`: only `q` of a basic search,
+//! no music search (so music searches, like movie, TV and book ones, are modes its caps do not
+//! list). Its eight categories, several on one standard category: `1` MacOS Apps and `2` MacOS
+//! Games (PC/Mac 4030), `3` iOS Apps and `4` iOS Games (PC/Mobile-iOS 4060), `5` Graphics, `7`
+//! Tutorials and `8` Other (Other 8000), `6` Audio (Audio 3000); asked as `filter_cat[n]=1`, read
+//! by name in the rows (the fixture's rows carry these names, one in another case, an unknown one,
+//! none, one containing "Select Category"). No account and no public API page here: Gazelle's usual
+//! answers are assumed, as for DICMusic.
 //!
 //! The credentials are GreatPosterWall's fakes.
 
@@ -23,7 +22,6 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "brokenstones", implementation: "BrokenStones", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
-/// BrokenStones' category names in the rows; no cookie setting.
 const SITE: Site = Site {
     first: "MacOS Apps",
     other_case: "macos apps",
@@ -42,8 +40,6 @@ fn clocked() -> Vec<Group> {
     clock(&SITE)
 }
 
-/// The category searches: each standard category its sites share, the parent of two, a
-/// subcategory of none, others, custom ones (`100000 + n`), mixes.
 fn cats(s: &Site) -> Vec<Group> {
     let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
         name,

@@ -30,7 +30,7 @@ pub(crate) enum Step {
     Search(&'static str),
     /// Prowlarr's "Test" button (`POST /api/v1/indexer/test`).
     Test,
-    /// Replace the mock site's configuration, for example to end the session.
+    /// Replace the mock site's configuration.
     Site(Value),
     /// What Prowlarr's settings form does for a `cardigannCaptcha` field: `POST
     /// /api/v1/indexer/action/checkCaptcha` with the indexer as it stands (the image comes back).
@@ -63,7 +63,6 @@ const LOGIN_FORM: &str = "<html><body><div id=\"news\">Welcome</div>\
 <textarea name=\"note\">hi</textarea>\
 <input type=\"submit\" name=\"submit\" value=\"Log in\">\
 </form></body></html>";
-/// [`LOGIN_FORM`] with fields whose names are not plain ASCII words.
 const LOGIN_FORM_NAMES: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
 <input type=\"hidden\" name=\"поле\" value=\"значение\">\
 <input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\">\
@@ -72,7 +71,7 @@ const LOGIN_FORM_NAMES: &str = "<html><body><form id=\"loginform\" action=\"take
 </form></body></html>";
 /// A results page of `dredgrloginhtml`'s shape with two rows and no logout link (the login
 /// test's selector), and one without rows that has it: which of the two makes Prowlarr log in
-/// again (found by `cargo xtask corpus`, L3: pages with rows and no logout link were asked twice).
+/// again (`cargo xtask corpus` found pages with rows and no logout link asked twice).
 const ROWS_NO_LOGOUT: &str = "<html><body><a href=\"login.php\">Login</a><table id=\"torrents\"><tbody>\
 <tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
 <td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
@@ -112,19 +111,16 @@ fn takelogin_error() -> Value {
     json!({"method": "POST", "path": "takelogin.php", "status": 200, "body": ERROR_PAGE})
 }
 
-/// The site's answer to a request without a session.
 fn with_logged_out(mut site: Value, answer: Value) -> Value {
     site["session"]["logged_out"] = answer;
     site
 }
 
-/// The same site with `total` results.
 fn with_total(mut site: Value, total: u64) -> Value {
     site["total"] = json!(total);
     site
 }
 
-/// Replace the route for `path`.
 fn with_route(mut site: Value, path: &str, route: Value) -> Value {
     let routes = site["routes"].as_array_mut().expect("routes");
     routes.retain(|r| r["path"] != path);
@@ -339,7 +335,6 @@ macro_rules! ru_browse {
     };
 }
 const RU_BROWSE: &str = ru_browse!("<a href=\"logout.php\">Выход</a>");
-/// The same rows with a login link where the test's `Выход` link was.
 const RU_BROWSE_NOLOGOUT: &str = ru_browse!("<a href=\"login.php\">Вход</a>");
 const RU_ERROR: &str = "<html><body><div class=\"error\"><b>Неверный пароль:</b> <span class=\"reason\">Пользователь «Иван» не найден</span></div></body></html>";
 const RU_WARN: &str = "<html><body><p class=\"warn\">Доступ запрещён — 3 попытки</p></body></html>";
@@ -403,7 +398,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             vec![Add],
         ),
         post("post-error", cookie_site("sid=good1", takelogin_error()), vec![Add]),
-        // A login POST the site answers 500: asked again, as a GET is, or not.
         post("post-500", cookie_site("sid=good1", json!({"method": "POST", "path": "takelogin.php", "status": 500, "body": "oops"})), vec![Add]),
         post(
             "post-testfail",
@@ -444,7 +438,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
         html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
         relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
-        // Grabs from a login site.
         grab_relogin("grab-relogin-302", false, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload.php"]]}), takelogin_ok()),
         grab_relogin("grab-relogin-200-loginpage", false, json!({"status": 200, "body": LOGIN_FORM}), takelogin_ok()),
         grab_relogin("grab-relogin-403", false, json!({"status": 403, "body": "no"}), takelogin_ok()),
@@ -459,11 +452,9 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         ),
         grab_answered("grab-200-html", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "body": "<html><body><p>Torrent not found</p></body></html>"})]),
         grab_answered("grab-404", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 404, "body": "no such torrent"})]),
-        // XML paths: what turns a search away there.
         relogin_xml("xml-relogin-302", json!({"status": 302, "headers": [["Location", "/login"]]})),
         relogin_xml("xml-relogin-401", json!({"status": 401, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
         relogin_xml("xml-relogin-200-error", json!({"status": 200, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
-        // An HTML page that is well-formed XML (no rows in it), and one that is not.
         relogin_xml("xml-relogin-200-html-wellformed", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html><body><p>Down for maintenance</p></body></html>"})),
         relogin_xml("xml-relogin-200-loginpage", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": LOGIN_FORM})),
         relogin_xml("xml-relogin-200-loginpage-as-xml", json!({"status": 200, "content_type": "application/rss+xml", "body": LOGIN_FORM})),
@@ -475,8 +466,8 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: api_site("KEY123"),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(api_site("KEY456")), Search("after revoke"), Search("again")],
         },
-        // A login path with a query of its own, and inputs (abnormal-api's login path
-        // with a query and no inputs went out with a trailing `?`).
+        // Prowlarr sent abnormal-api's login path, which has a query and no inputs, with a
+        // trailing `?`.
         Scenario {
             name: "getq-inputs",
             def: "dredgrlogingetq",
@@ -506,7 +497,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
-        // Field names from the page that are not plain ASCII words.
         Scenario {
             name: "form-names",
             def: "dredgrloginform",
@@ -528,10 +518,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
         },
-        // Legacy encodings: a `form` login in windows-1251 and a `post` login in
-        // ISO-8859-2, with user names, passwords, fixed inputs and the form's own fields holding
-        // characters inside and outside the encoding; pages sent with their charset, with
-        // another one and with none.
         enc_form("enc-form-ok", enc_site(&RU, CT_1251, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search(""), Search("тест"), Site(enc_site(&RU, CT_1251, "sid=good2", takelogin_ok(), RU.browse)), Search("после")]),
         enc_form("enc-form-hdrutf8", enc_site(&RU, CT_UTF8, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search("тест")]),
         enc_form("enc-form-nocharset", enc_site(&RU, "text/html", "sid=good1", takelogin_ok(), RU.browse), vec![Add]),
@@ -549,9 +535,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add],
         },
-        // `login.cookies` (fixed cookies of the definition, `JAVA=OK` upstream): which requests
-        // carry them, in which order beside the site's own cookies, what a site cookie of the
-        // same name does, and on each login method.
+        // `login.cookies`: fixed cookies of the definition, `JAVA=OK` upstream.
         Scenario {
             name: "cookies-form-ok",
             def: "dredgrlogincookies",
@@ -587,7 +571,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: html_cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search("x")],
         },
-        // Entries of shapes no upstream definition has: how Prowlarr reads one.
         Scenario {
             name: "cookies-odd",
             def: "dredgrlogincookiesodd",
@@ -609,8 +592,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: api_cookie_site("{\"data\":[]}", true),
             steps: vec![Add, Search("x"), Search("again")],
         },
-        // A login block without a method (upstream on postman, a public site): on a site that
-        // answers without a session, and on one that wants a session for its searches.
+        // A login block without a method is upstream on postman, a public site.
         Scenario { name: "nomethod-open", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(false), steps: vec![Add, Search(""), Search("x"), Test] },
         Scenario { name: "nomethod-closed", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(true), steps: vec![Add, Search("x"), Test] },
         Scenario {
@@ -620,10 +602,8 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cookie_site("sid=good1", takelogin_ok()),
             steps: vec![Add, Search("x"), Test],
         },
-        // `login.selectors` (the keys of `inputs` are CSS selectors, upstream on speedmasterhd,
-        // spiritofrevolution and extremebits): which field a selector names and in which place,
-        // and what happens when the element it finds is outside the form, has no name, is missing,
-        // is not an `input`, or is an unchecked checkbox.
+        // `login.selectors` (the keys of `inputs` are CSS selectors) is upstream on
+        // speedmasterhd, spiritofrevolution and extremebits.
         sel("sel-ok", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\">", SEL_EXTRA, ""), takelogin_ok(), true),
         sel("sel-keep-checked", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\" checked>", SEL_EXTRA, ""), takelogin_ok(), false),
         sel("sel-outside", sel_page(SEL_KEEP, "", "<form id=\"other\"><input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"></form>"), takelogin_ok(), false),
@@ -633,17 +613,14 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         sel("sel-samename", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"csrf\" value=\"orig\">", ""), takelogin_ok(), false),
         sel("sel-multi", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex1\" value=\"o1\"><input type=\"hidden\" id=\"extra\" name=\"ex2\" value=\"o2\">", ""), takelogin_ok(), false),
         sel("sel-error", sel_page(SEL_KEEP, SEL_EXTRA, ""), takelogin_error(), false),
-        // Two fields of one name in the form, neither named by an input: how the form is read.
         sel("sel-dupfield", sel_page(SEL_KEEP, "<input type=\"hidden\" name=\"dup\" value=\"d1\">\
 <input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"><input type=\"hidden\" name=\"dup\" value=\"d2\">", ""), takelogin_ok(), false),
         sel("sel-emptyname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"\" value=\"orig\">", ""), takelogin_ok(), false),
-        // Kinds of form field no other scenario has: which of them a login sends.
         sel("sel-formkinds", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">\
 <input type=\"text\" name=\"dis\" value=\"dv\" disabled><button name=\"btn\" value=\"bv\">B</button>\
 <input type=\"checkbox\" name=\"cbnv\" checked><input type=\"radio\" name=\"r\" value=\"r1\" checked>\
 <input type=\"radio\" name=\"r\" value=\"r2\"><input type=\"image\" name=\"img\" src=\"x.png\">", ""), takelogin_ok(), false),
-        // Inputs without a name and with an empty one, no selector naming them (last of this
-        // definition: if Prowlarr fails on them, the failure would stay with it).
+        // Last of this definition: if Prowlarr fails on these inputs, the failure stays with it.
         sel("sel-unnamed", sel_page(SEL_KEEP, "<input type=\"submit\" value=\"Go\"><input type=\"hidden\" name=\"\" value=\"e1\">\
 <input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">", ""), takelogin_ok(), false),
         Scenario { def: "dredgrloginselmiss", ..sel("sel-missing", sel_page(SEL_KEEP, "", ""), takelogin_ok(), false) },
@@ -658,9 +635,7 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         // indexer of it fails the same way before asking for the login page. Each has its own.
         Scenario { def: "dredgrloginselnoname", ..sel("sel-noname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" value=\"orig\">", ""), takelogin_ok(), false) },
         // `preprocessingfilters` (upstream amigosshare): the login's test selector finds the
-        // search page's `<script data-page="app">`, which the filters cut away. Whether Prowlarr
-        // checks it on the page as it came (one request per search) or as filtered (a login and
-        // a second request every time).
+        // search page's `<script data-page="app">`, which the filters cut away.
         Scenario {
             name: "pre-cookie-test",
             def: "dredgrloginpre",
@@ -668,8 +643,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: pre_site(false),
             steps: vec![Add, Search("x"), Search("again")],
         },
-        // The same with a search page whose own text fails the test (`"user":null`) while the
-        // filters still make rows of it: does Prowlarr check a `cookie` login's test at all.
         Scenario {
             name: "pre-cookie-nouser",
             def: "dredgrloginpre",
@@ -677,9 +650,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: pre_site(true),
             steps: vec![Add, Search("x")],
         },
-        // `login.captcha` (43 upstream definitions): what Prowlarr's API offers (the schema's
-        // `cardigannCaptcha` field, `checkCaptcha`), which requests fetch the image and the login
-        // page, where the answer goes, and what happens without one and when the session ends.
         Scenario {
             name: "cap-ok",
             def: "dredgrlogincaptcha",
@@ -687,20 +657,13 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cap_site("sid=good1", CAP_FORM, takelogin_ok()),
             steps: vec![Captcha, Answer("XK7P2"), Add, Search("x")],
         },
-        // No captcha fetched, no answer: the add's login meets the captcha itself.
         Scenario { name: "cap-none", steps: vec![Add], ..cap("cap-none", CAP_FORM) },
-        // An answer typed without a captcha fetched first.
         Scenario { name: "cap-blind", steps: vec![Answer("XK7P2"), Add], ..cap("cap-blind", CAP_FORM) },
-        // The add's login meets the captcha; the answer typed then: does the next login use the
-        // login page and cookies that failed login fetched.
         Scenario { name: "cap-retry", steps: vec![Add, Answer("XK7P2"), Add], ..cap("cap-retry", CAP_FORM) },
-        // The site shows no captcha this time (NexusPHP sites show it only sometimes).
+        // NexusPHP sites show their captcha only sometimes.
         Scenario { name: "cap-noimg", steps: vec![Captcha, Add, Search("x")], ..cap("cap-noimg", &CAP_FORM.replace(CAP_IMG, "")) },
-        // Neither the image nor the answer's field: is the field sent anyway.
         Scenario { name: "cap-noimg-noinput", steps: vec![Add], ..cap("cap-noimg-noinput", &CAP_FORM.replace(CAP_IMG, "").replace(CAP_INPUT, "")) },
-        // The image but no field for the answer in the form.
         Scenario { name: "cap-noinput", steps: vec![Captcha, Answer("XK7P2"), Add], ..cap("cap-noinput", &CAP_FORM.replace(CAP_INPUT, "")) },
-        // A wrong answer, then the same settings saved again.
         Scenario {
             name: "cap-error",
             def: "dredgrlogincaptcha",
@@ -710,8 +673,8 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
         },
         Scenario { name: "cap-test", steps: vec![Captcha, Answer("XK7P2"), Add, Test], ..cap("cap-test", CAP_FORM) },
         Scenario { name: "cap-twice", steps: vec![Captcha, Captcha, Answer("XK7P2"), Add], ..cap("cap-twice", CAP_FORM) },
-        // hellashut and pornolab: `login.selectors`, the captcha's input a selector, the image
-        // under a path of its own.
+        // As upstream on hellashut and pornolab: `login.selectors`, the captcha's input a
+        // selector, the image under a path of its own.
         Scenario {
             name: "cap-sel",
             def: "dredgrlogincaptchasel",
@@ -719,9 +682,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
             site: cap_site("sid=good1", CAP_FORM_SEL, takelogin_ok()),
             steps: vec![Captcha, Answer("XK7P2"), Add],
         },
-        // The test action and the back-off: whether "Test" asks a site that is in
-        // back-off, whether its success ends the back-off, whether its failure starts one, and
-        // what it answers for a site with no results.
         post(
             "test-backoff",
             cookie_site("sid=good1", takelogin_ok()),
@@ -757,7 +717,6 @@ pub(crate) fn scenarios() -> Vec<Scenario> {
     .collect()
 }
 
-/// A details page of the download-block probes: `body` inside.
 fn dl_page(body: &str) -> String {
     format!("<html><head><title>Details</title></head><body>{body}</body></html>")
 }
@@ -773,7 +732,6 @@ fn dl_site(routes: Vec<Value>) -> Value {
     json!({"kind": "html", "total": 3, "routes": routes})
 }
 
-/// A route answering a page.
 fn dl_route(method: Option<&str>, path: &str, status: u16, content_type: &str, body: &str) -> Value {
     let mut r = json!({"path": path, "status": status, "content_type": content_type, "body": body});
     if let Some(m) = method {
@@ -934,7 +892,6 @@ fn dl_scenarios() -> Vec<Scenario> {
     ]
 }
 
-/// A 1x1 GIF, the captcha image the mock serves.
 const CAP_GIF: &[u8] = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b";
 const CAP_IMG: &str = "<img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\">";
 const CAP_INPUT: &str = "<input type=\"text\" name=\"code\" value=\"\">";
@@ -987,7 +944,6 @@ fn pre_site(no_user: bool) -> Value {
     with_route(s, "browse.php", json!({"method": "GET", "path": "browse.php", "needs_session": true, "body": search}))
 }
 
-/// The `keep` checkbox of [`sel_page`], unchecked, and its `#extra` field.
 const SEL_KEEP: &str = "<input type=\"checkbox\" name=\"keep\" value=\"1\">";
 const SEL_EXTRA: &str = "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">";
 
@@ -1030,8 +986,7 @@ fn site_name(s: &Scenario) -> String {
 }
 
 /// Every scenario's site address: a hash of its name in `127.5.0.0/16` (`corpus::hosts_in`), the
-/// same whichever scenarios run (by index it moved with `cargo xt login <prefix>` and ran out
-/// past 254 scenarios).
+/// same whichever scenarios run.
 fn site_urls() -> std::collections::BTreeMap<String, String> {
     let all = scenarios();
     crate::corpus::hosts_in("127.5", all.iter().map(|s| s.name)).into_iter().map(|(name, host)| {
@@ -1048,7 +1003,6 @@ fn installed_name(s: &Scenario) -> String {
     format!("{}{}", s.def, site_name(s))
 }
 
-/// Install the scenario's own copy of its definition, pointing at its site.
 fn install_copy(data: &std::path::Path, s: &Scenario, url: &str) {
     let name = installed_name(s);
     let text = crate::compare::definition_text(s.def);
@@ -1159,8 +1113,6 @@ pub fn run() -> bool {
     }
     std::fs::create_dir_all(&golden_dir).expect("golden dir");
 
-    // Every scenario has its own site, host, definition copy and indexer, and reads only its own
-    // site's log: they run side by side in one Prowlarr (`SERIAL=1` one at a time).
     let started = std::time::Instant::now();
     let pairs: Vec<(&Scenario, &String)> = scenarios.iter().zip(&urls).collect();
     let threads = rig::record_threads(pairs.len());
@@ -1173,7 +1125,6 @@ pub fn run() -> bool {
     });
     println!("\n{} scenarios in {:.0} s ({threads} at once); Prowlarr's answers are in {}", scenarios.len(), started.elapsed().as_secs_f64(), golden_dir.display());
 
-    // dredgr against the same answers.
     let mut differences = 0;
     for s in &scenarios {
         let g: Value = serde_json::from_str(&std::fs::read_to_string(golden_dir.join(format!("{}.json", s.name))).expect("golden")).expect("json");
@@ -1198,8 +1149,6 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
     let mut steps_out = Vec::new();
     let mut text = String::new();
     let _ = writeln!(text, "\n=== {} ({})", s.name, s.def);
-    // LOGIN_DEBUG=1: what Prowlarr sent this site before the scenario's first step (how the
-    // captcha scenarios found that Prowlarr keeps a captcha's login page with the definition).
     if std::env::var_os("LOGIN_DEBUG").is_some() {
         for e in upstream(&site, 0) {
             let _ = writeln!(text, "    (before the first step) {} {} {}", e["method"], e["uri"], e["headers"]);
@@ -1328,7 +1277,6 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
     // keeps it with the definition, not with the indexer's session.
     let mut kept = Session::new();
     let mut diffs = Vec::new();
-    // The first download link of the last search, for a grab.
     let mut link: Option<String> = None;
     for (n, step) in g["steps"].as_array().expect("steps").iter().enumerate() {
         let label = format!("{name} step {n} ({})", step["step"].as_str().unwrap_or("?"));
@@ -1385,7 +1333,7 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         if what == "captcha" {
             continue;
         }
-        // Outcomes. Prowlarr's add-time test also fails a search with no results; that rule is
+        // Prowlarr's add-time test also fails a search with no results; that rule is
         // the server's, so it is checked here, not in the engine.
         let prowlarr_ok = match what {
             "add" => status == 201,
@@ -1441,7 +1389,7 @@ fn is_429_with_session(req: &Value) -> bool {
 /// was answered. Where Prowlarr gave up and dredgr logs in instead (`verify/EXPLAINED.toml`)
 /// the replay stops at that login: the requests up to it and the decision are compared, the rest
 /// has no recording. A grab Prowlarr answered from its back-off, unasked, is skipped.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "one recorded step's parts, as each replay holds them apart")]
 pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, clock: Clock<'_>, session: &mut Session, link: Option<&str>, upstream: &[Value], answer: &Value, diffs: &mut Vec<String>) {
     if upstream.is_empty() && answer["status"] == 429 {
         return;
@@ -1662,7 +1610,6 @@ mod tests {
         }
     }
 
-    /// Replays Prowlarr's recorded logins (`verify/golden/<version>/login/`) through the engine.
     #[test]
     fn recorded_logins_replay_without_differences() {
         let version = rig::pin("PROWLARR_VERSION");

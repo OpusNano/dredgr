@@ -106,7 +106,6 @@ pub(crate) fn empty_page(def: &Definition) -> Page {
 }
 
 fn empty_json(selector: &str) -> String {
-    // Template actions out, then the path up to the first pseudo-class.
     let mut plain = String::new();
     let mut rest = selector;
     while let Some(i) = rest.find("{{") {
@@ -136,9 +135,6 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
     add("punctuation", s(&[("t", "search"), ("q", "Hello, World! (2024) - Ünïcode & more's")]));
     add("limit", s(&[("t", "search"), ("q", "x"), ("limit", "50"), ("offset", "0")]));
 
-    // Categories: a child category that is mapped, its parent, a standard category mapped to a
-    // parent asked for by a child of it, a custom one, two in the reverse of the mappings' order,
-    // and one the definition does not map.
     let cat = |name: &str, ids: String| (name.to_string(), s(&[("t", "search"), ("q", "x"), ("cat", &ids)]));
     let m = &cats.mappings;
     let mut cat_cases = Vec::new();
@@ -147,7 +143,6 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
         cat_cases.push(cat("cat-parent", parent(child.standard).to_string()));
     }
     if let Some(top) = m.iter().find(|m| m.standard % 1000 == 0) {
-        // A child of a parent that is mapped as a whole (`Movies`, asked for as `Movies/HD`).
         cat_cases.push(cat("cat-child-of-mapped-parent", (top.standard + 40).to_string()));
     }
     if let Some(custom) = m.iter().find_map(|m| m.custom) {
@@ -199,7 +194,7 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
 /// given the answer the site gave Prowlarr's request at the same place (`upstream`), the page
 /// where the record holds no other answer, and the page with status 200 past its end. The
 /// session is the indexer's, kept from case to case as Prowlarr keeps it.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the case, its site and the session it carries are separate inputs")]
 pub(crate) fn dredgr_case(
     compiled: &CompiledDefinition,
     url: &str,
@@ -377,7 +372,6 @@ pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<V
         }
     });
     let mut results = results.into_inner().unwrap();
-    // The slowest definitions bound a run that asks few of them.
     let mut slowest: Vec<(f64, usize, &str)> = results.iter().map(|(&i, (a, took))| (*took, a.len(), jobs[i].site.as_str())).collect();
     slowest.sort_by(|a, b| b.0.total_cmp(&a.0));
     let shown: Vec<String> = slowest.iter().take(3).map(|(took, n, site)| format!("{site} {took:.0} s for {n} cases")).collect();
@@ -415,7 +409,7 @@ pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params:
 
 /// [`ask`] through the feed at `base` (`http://host:port` and the URL base): Prowlarr's or
 /// dredgr's.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the case and where it is asked are separate inputs")]
 pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
     let page = crate::compare::golden_body(page);
     let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -446,8 +440,6 @@ pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>)
         .map(|e| {
             let mut entry = request_of(e);
             entry["status"] = e["status"].clone();
-            // Answers other than the page (logged out, the login's pages) are kept, with the
-            // headers a client acts on.
             if e["status"] != 200 || page.is_none_or(|p| crate::compare::logged_body(e, "resp_body") != *p) {
                 let kept: Vec<Value> = e["resp_headers"]
                     .as_array()
@@ -602,24 +594,21 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
     let mut failures = Vec::new();
     let cases = g["cases"].as_array().expect("cases");
     let mut session = Session::new();
-    // The last search's releases, for a grab case (Prowlarr's item `item` is dredgr's
-    // release of that place, as L3 compares them in order).
-    let mut last: Option<Outcome> = None;
+    let mut last_search: Option<Outcome> = None;
     for c in cases {
         let case = c["case"].as_str().expect("case");
         let upstream = c["upstream"].as_array().expect("upstream");
         if case == "grab" {
             let item = c["item"].as_u64().expect("item") as usize;
-            let link = last.as_ref().and_then(|o| o.releases.get(item)).and_then(|r| r.download()).map(str::to_string);
+            let link = last_search.as_ref().and_then(|o| o.releases.get(item)).and_then(|r| r.download()).map(str::to_string);
             let clock = Clock { now: Timestamp(c["now"].as_i64().unwrap_or(now)), zone };
             crate::login::replay_grab("grab", compiled, &config_of(g, compiled), clock, &mut session, link.as_deref(), upstream, &c["answer"], &mut failures);
             continue;
         }
-        // An L3 case carries its own page and clock, and Prowlarr's feed.
         let case_page = c.get("page").map(Page::from_json);
         let case_now = c["now"].as_i64().unwrap_or(now);
         let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&page), case_now, zone, &mut session, upstream);
-        last = outcome.as_ref().ok().cloned();
+        last_search = outcome.as_ref().ok().cloned();
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));
         }

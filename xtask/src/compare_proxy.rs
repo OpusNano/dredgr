@@ -11,8 +11,7 @@
 //! requests it carries next to the indexer proxies, its bypass list and "bypass local addresses",
 //! its types, and when it is down; last, a Sonarr entry's test under it.
 //! Written to `verify/golden/<prowlarr>/proxy/proxy.json`; the rule it shows is replayed by
-//! `cargo test -p xtask compare_proxy`. Loopback only, inside the rig namespace (~3.2 min;
-//! `SERIAL=1` ~5.5 min).
+//! `cargo test -p xtask compare_proxy`. Loopback only, inside the rig namespace.
 //!
 //! Steps whose order decides ids (the proxies' and indexers' adds) or that change what every
 //! request takes (the global proxy, health checks) run alone; the rest run side by side, one
@@ -349,7 +348,6 @@ impl Run {
         Scope::Site { name: site.into(), authority: self.authority.get(site).cloned().unwrap_or_else(|| panic!("no site {site}")) }
     }
 
-    /// A search, alone.
     fn search_alone(&mut self, label: &str, id: u64, grab: bool) {
         let (steps, _) = search(&self.key, label, &Scope::All, id, grab, mark());
         self.steps.extend(steps);
@@ -518,9 +516,8 @@ pub fn run() -> bool {
     let ischema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
     run.steps.push(Pending::plain("proxy schema", json!({"kinds": pschema.iter().map(|s| json!({"implementation": s["implementation"], "fields": s["fields"].as_array().map(|f| f.iter().map(|f| json!([f["name"], f["value"]])).collect::<Vec<_>>())})).collect::<Vec<_>>()})));
 
-    // The proxies, each with a tag of its name: added as a user would (Prowlarr tests first),
-    // then with `forceSave` where that failed; then tested. One after another: their ids and
-    // the tags' decide which proxy carries what.
+    // One after another: Prowlarr picks the proxy that carries a request by their ids and the
+    // tags'.
     let mut tags = std::collections::BTreeMap::new();
     let mut proxy_ids = Vec::new();
     tags.insert(LATE.0, add_tag(&key, LATE.0));
@@ -574,8 +571,6 @@ pub fn run() -> bool {
     eprintln!("Prowlarr restarted with the SOCKS4 proxies");
     run.steps.push(Pending::plain("ids", json!({"proxies": proxy_ids.iter().map(|(n, id)| json!([n, id])).collect::<Vec<_>>(), "tags": tags})));
 
-    // The indexers: added as a user would (Prowlarr tests first), one after another (their
-    // ids as before); then searched and grabbed, the sites side by side.
     let mut ids = std::collections::BTreeMap::new();
     let phase_from = mark();
     let mut adds = std::collections::BTreeMap::new();
@@ -603,8 +598,7 @@ pub fn run() -> bool {
     std::thread::sleep(SETTLE);
     run.side_by_side("indexers", phase_from, &actions, adds);
 
-    // The failing proxies made to fail (their indexers were added while they worked: Prowlarr
-    // tests an indexer through its proxy before adding it); a proxy moved to a port nothing listens on.
+    // Only now: Prowlarr tests an indexer through its proxy before adding it.
     for p in PROXIES {
         if let Some(cfg) = p.5 {
             assert_eq!(mock("PUT", &format!("/__mock/proxies/{}", p.2), Some(cfg)).status, 200);
@@ -616,8 +610,6 @@ pub fn run() -> bool {
     let from = mark();
     let r = api(&key, "PUT", &format!("/api/v1/indexerproxy/{down}?forceSave=true"), Some(&item.to_string()));
     run.alone("pdown moved to a port nothing listens on", json!({"status": r.status, "body": short(&r.body)}), from);
-    // Each proxy tested, side by side: each step reads the test page fetched through its proxy
-    // and that proxy's entries.
     let from = mark();
     let addr_of = |name: &str| PROXIES.iter().find(|p| p.0 == name).map(|p| p.2).or((name == LATE.0).then_some(LATE.1)).expect("proxy address");
     let tests = crate::corpus_search::par_map(&proxy_ids, rig::record_threads(proxy_ids.len()), |&(name, id)| {
@@ -630,7 +622,6 @@ pub fn run() -> bool {
     run.steps.extend(tests);
     run.phases.push(Phase { name: "proxy tests".into(), from, to: mark(), after: run.steps.len() });
 
-    // A failing proxy's indexer searched twice: the answer, then whether it backed off.
     let actions: Vec<Action> = ["pdown", "prefuse", "pbadauth"]
         .iter()
         .flat_map(|p| {
@@ -641,7 +632,6 @@ pub fn run() -> bool {
     run.side_by_side("failing proxies", mark(), &actions, Default::default());
     run.status("failing proxies");
 
-    // The login site behind SOCKS5 with credentials: login, test, search, grab.
     let mut item = ischema.iter().find(|s| s["definitionName"] == "dredgrloginpost").expect("dredgrloginpost in the schema").clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -658,7 +648,6 @@ pub fn run() -> bool {
     run.alone("add login site", json!({"status": r.status, "id": login_id}), from);
     run.search_alone("login site", login_id, true);
 
-    // A proxy without tags: does it carry the indexers without tags, or all, or none?
     let item = proxy_item(&pschema, UNTAGGED.0, "Http", UNTAGGED.1, rig::MOCK_PROXY_PORT, ("", ""), &[]);
     let from = mark();
     let r = api(&key, "POST", "/api/v1/indexerproxy?forceSave=true", Some(&item.to_string()));
@@ -669,7 +658,6 @@ pub fn run() -> bool {
     let r = api(&key, "DELETE", &format!("/api/v1/indexerproxy/{untagged_id}"), None);
     assert!(r.status / 100 == 2, "delete: {}", r.status);
 
-    // The global proxy.
     let set = |run: &mut Run, label: &str, proxy, bypass: &str, local: bool| {
         let host = host_config(&key, proxy, bypass, local);
         let from = mark();
@@ -709,10 +697,8 @@ pub fn run() -> bool {
     set(&mut run, "off", None, "", true);
     both(&mut run, "global off", &["tdirect", "tdirect2"], &[]);
 
-    // The apps under the global proxy: does Prowlarr's traffic to an app (its test,
-    // the same client as its syncs) go through it, and does the bypass apply? A Sonarr entry
-    // tested, not saved, at a loopback address and at a dotted name (the mock serves it by its
-    // host; it can be reached only through a proxy, the namespace has no DNS).
+    // Prowlarr's app test uses the same client as its syncs. The dotted name can be reached only
+    // through a proxy: the namespace has no DNS.
     let aschema = api(&key, "GET", "/api/v1/applications/schema", None).json().as_array().cloned().expect("application schema");
     let app_test = |run: &mut Run, label: &str, base: &str| {
         let mut item = aschema.iter().find(|i| i["implementation"] == "Sonarr").expect("Sonarr in Prowlarr's schema").clone();
@@ -771,7 +757,6 @@ mod tests {
         bypass_local: bool,
     }
 
-    /// A proxy that may carry an indexer's requests: its id, address and tags.
     #[derive(Clone, Debug)]
     struct Proxy {
         id: u64,
@@ -910,7 +895,6 @@ mod tests {
             }
             if label.starts_with("global: ") {
                 global = global_of(s);
-                // The proxy without tags was deleted before the global steps.
                 proxies.retain(|p| p.addr != UNTAGGED.1);
             }
             for r in s["traffic"]["sites"].as_array().into_iter().flatten() {
@@ -942,10 +926,10 @@ mod tests {
         }
     }
 
-    /// PX-a3b: the proxies Prowlarr's health check named failing are those dredgr
-    /// names (its own failures: no connection, credentials refused) and the declared
-    /// differences: a proxy refusing the site (EXPLAINED `proxies-failing-from-use`) and the
-    /// SOCKS4 proxies, failing Prowlarr's ping only in the rig.
+    /// The proxies Prowlarr's health check named failing are those dredgr names (its own
+    /// failures: no connection, credentials refused) and the declared differences: a proxy
+    /// refusing the site (EXPLAINED `proxies-failing-from-use`) and the SOCKS4 proxies, failing
+    /// Prowlarr's ping only in the rig.
     #[test]
     fn the_proxies_failing_differ_only_as_explained() {
         let doc = golden();
@@ -953,8 +937,6 @@ mod tests {
         let message = status["health"].as_array().expect("health").iter().find(|h| h["source"] == "IndexerProxyStatusCheck").and_then(|h| h["message"].as_str()).expect("the proxies' check");
         let mut recorded: Vec<&str> = message.strip_prefix("Indexer proxies unavailable due to failures: ").expect("the message").split(", ").collect();
         recorded.sort_unstable();
-        // The mock's faults: credentials it wants and is not given, a port nothing listens on
-        // (pdown, moved), or the site refused.
         let own = |p: &&super::ProxyCase| p.5.is_some_and(|f| !f.contains("refuse"));
         let explained = |p: &&super::ProxyCase| p.5.is_some_and(|f| f.contains("refuse")) || p.1 == "Socks4";
         let mut want: Vec<&str> = PROXIES.iter().filter(|p| own(p) || explained(p)).map(|p| p.0).collect();
@@ -964,11 +946,11 @@ mod tests {
         assert_eq!(dredgr, ["pdown", "pbadauth"]);
     }
 
-    /// PX-a3b: Prowlarr's requests to an app go through the global proxy, under the
+    /// Prowlarr's requests to an app go through the global proxy, under the
     /// same bypass list and local rule as an indexer's (recorded: an app's test at a loopback
     /// address and at a dotted name, the local rule off and on, the name on the list, the proxy
     /// off; a bypassed name the rig cannot resolve sent nothing). dredgr's apps transport
-    /// (`System::apps`) routes each the same; going straight, as before, would not.
+    /// (`System::apps`) routes each the same.
     #[test]
     fn the_apps_go_through_the_global_proxy_as_recorded() {
         let doc = golden();
@@ -1012,7 +994,7 @@ mod tests {
         }
     }
 
-    /// RH-a2: steps run side by side read one shared log; each claims only its own site's
+    /// Steps run side by side read one shared log; each claims only its own site's
     /// requests, the tunnels that carried them (by inner connection), the HTTP-proxy requests
     /// for its site's URIs and the tunnels to its site that were never granted; a proxy test
     /// only its proxy's entries for the test page.
@@ -1128,14 +1110,12 @@ mod tests {
                 if imp == "Socks4" && creds {
                     assert_eq!(e["username"], "pu", "{e}");
                 }
-                // HTTP with credentials: sent only after the proxy's 407 for that very request.
                 if (kind == "http" || kind == "connect") && e["username"].is_string() {
                     let before = i.checked_sub(1).map(|j| &entries[j]);
                     assert!(before.is_some_and(|b| b["outcome"] == "auth required" && b["target"] == e["target"] && b["proxy"] == e["proxy"]), "credentials without a 407 first: {e}");
                 }
-                // Credentials never sent unasked, so an open proxy never sees them.
                 if (kind == "http" || kind == "connect") && outcome == "ok" && i == 0 {
-                    assert!(!e["username"].is_string(), "{e}");
+                    assert!(!e["username"].is_string(), "credentials sent unasked: {e}");
                 }
             }
         }
@@ -1185,7 +1165,6 @@ mod tests {
         let proxies = status["health"].as_array().expect("health").iter().find(|h| h["source"] == "IndexerProxyStatusCheck").expect("the proxies' health check");
         assert_eq!(proxies["type"], "warning");
         assert!(proxies["message"].as_str().is_some_and(|m| m.starts_with("Indexer proxies unavailable due to failures: ") && ["pdown", "prefuse", "pbadauth"].iter().all(|p| m.contains(p))), "{proxies}");
-        // The global proxy down: its indexers' searches fail and back off the same way.
         let down = step(&doc, "tdirect, global down: search");
         assert_eq!((down["status"].as_u64(), down["retry_after"].as_str()), (Some(429), Some("60")), "{down}");
     }

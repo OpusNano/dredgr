@@ -1,9 +1,9 @@
-//! `cargo xt compare vip` (~4 min, stepped clock): the pinned Prowlarr's VIP expiry (FEATURES
-//! V1.x): which indexer kinds carry `vipExpiration` (its schema), which values an add
-//! takes (refused, a warning, saved as written), and its health issues for dates around today
-//! and a week ahead: with every value (one its checks cannot read breaks them), after
-//! deleting those one by one, then at points of its stepped clock (half past noon, the last
-//! minute of the day, the first of the next, its noon, a week later).
+//! `cargo xt compare vip` (stepped clock): the pinned Prowlarr's VIP expiry: which indexer
+//! kinds carry `vipExpiration` (its schema), which values an add takes (refused, a warning,
+//! saved as written), and its health issues for dates around today and a week ahead: with every
+//! value (one its checks cannot read breaks them), after deleting those one by one, then at
+//! points of its stepped clock (half past noon, the last minute of the day, the first of the
+//! next, its noon, a week later).
 //!
 //! Written to `verify/golden/<prowlarr>/vip/vip.json`, each date as an offset in days from the
 //! recording's first day (`{D+7}`), so the replay can put it on any day. Nothing leaves
@@ -118,11 +118,12 @@ pub fn run() -> bool {
     let key = _prowlarr.key.clone();
     eprintln!("Prowlarr {} is up on the stepped clock", _prowlarr.version);
 
-    // Day 0 is the first local day whose half past noon is at least 20 minutes ahead.
     let now = clock.now();
     let offset = local_offset(now);
+    let half_past_noon = 12 * 3600 + 1800;
+    let lead_s = 20 * 60;
     let mut day0 = (now + offset).div_euclid(86_400);
-    while day0 * 86_400 + 12 * 3600 + 1800 - offset < now + 20 * 60 {
+    while day0 * 86_400 + half_past_noon - offset < now + lead_s {
         day0 += 1;
     }
     let at = |day: i64, s: i64| (day0 + day) * 86_400 + s - local_offset((day0 + day) * 86_400 + s - offset);
@@ -199,7 +200,7 @@ pub fn run() -> bool {
     };
     let noon = at(0, 12 * 3600 + 1800);
     // A value its checks cannot read throws in both, for every indexer: the answer
-    // stays as the last run that worked. Those indexers deleted one by one.
+    // stays as the last run that worked.
     health("every value", noon);
     let mut deleted = Vec::new();
     for name in ["vip words", "vip dots", "vip slashes", "nz slashes"] {

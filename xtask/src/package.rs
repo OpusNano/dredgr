@@ -23,7 +23,7 @@
 //! binary is started in the rig (`package smoke`): `/ping`, the API key asked, the version in the
 //! log, a clean stop on SIGTERM.
 //!
-//! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`, ~10 min);
+//! `cargo xtask package` builds from a clean tree (the PGO build with `DREDGR_COMMIT`);
 //! `cargo xtask package musl` the same for the static build; `cargo xt package <binary>`
 //! packages a build already made (its own `--version` names it).
 //!
@@ -31,7 +31,7 @@
 //! containers) is packaged the same way as `...-x86_64-linux-musl`, told apart by
 //! the binary itself ([`Link`]): no interpreter and no library needed, and none of glibc's
 //! name-service loader in it (a static glibc build loads the system's modules at its first name
-//! lookup and died of that); the glibc floor does not apply to it.
+//! lookup); the glibc floor does not apply to it.
 //!
 //! An arm64 build (`--target aarch64-unknown-linux-gnu` or `-musl`) is packaged as
 //! `...-aarch64-linux-gnu` or `...-aarch64-linux-musl`, its processor also read from the binary
@@ -214,7 +214,6 @@ pub fn run(args: &[String]) -> bool {
             root.join("target").join(target).join(exe)
         }
         Some(given) if given != "musl" => PathBuf::from(given),
-        // The profile-guided build of a clean tree: glibc's, or the static one.
         musl => {
             if !committed(&root) {
                 return false;
@@ -274,8 +273,6 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     mkdir(&dir)?;
     mkdir(&debug_dir)?;
 
-    // The debug file first, from the binary as built; then the binary stripped of everything
-    // not loaded, then the link to the debug file (its name and CRC) added.
     let shipped = dir.join("dredgr");
     let debug = debug_dir.join("dredgr.debug");
     run_tool(arch.tool("objcopy").args(["--only-keep-debug", "--compress-debug-sections=zlib"]).arg(bin).arg(&debug))?;
@@ -289,7 +286,6 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     }
 
     let (link, mut lines) = check(arch, &shipped, &debug, &version_line)?;
-    // The packaged binary started in the rig.
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
         return Err("could not bring the rig namespace up".into());
@@ -400,7 +396,6 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
     }
     lines.push(format!("stripped; debug file linked, build id {id}"));
 
-    // The line tables answer for the shipped binary's addresses: `main` read back to main.rs.
     let symbols = output(arch.tool("nm").arg(debug))?;
     let main = symbols.lines().find_map(|l| {
         let mut f = l.split_whitespace();
@@ -449,7 +444,7 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
 /// The binary's kind from its program headers (`readelf -l`), the libraries it needs and its
 /// bytes: an interpreter means linked against glibc at start; none and no library needed means
 /// static, and then musl unless glibc's name-service loader is inside (its `libnss_` module
-/// names): such a build loads the system's modules into itself and died of it.
+/// names): such a build loads the system's modules into itself.
 fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, String> {
     if headers.contains("Requesting program interpreter") {
         return Ok(Link::Glibc);
@@ -743,8 +738,7 @@ mod tests {
                 "dredgr-0.1.0-4c196789-x86_64-windows.zip",
             ]
         );
-        // A build without a commit is labelled by its version alone; a commit's are not its.
-        assert_eq!(of_release(names.iter().map(|n| n.to_string()), "0.1.0"), Vec::<String>::new());
+        assert_eq!(of_release(names.iter().map(|n| n.to_string()), "0.1.0"), Vec::<String>::new(), "a build without a commit is labelled by its version alone");
     }
 
     /// The processor from `readelf -h -A`: the three dredgr is built for, anything else refused;

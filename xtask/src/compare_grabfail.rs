@@ -1,20 +1,20 @@
 //! `cargo xt compare grabfail`: what the pinned Prowlarr answers when a grab fails, and whether
 //! the failure puts the indexer into back-off.
 //!
-//! One mock site per case, each on its own loopback address (127.0.18.x, no other xtask uses it,
-//! so Prowlarr's per-host spacing never makes one case wait for another). The indexers are added
-//! in the cases' order, then the cases run side by side (`SERIAL=1` one at a time), each
-//! reading its own site's log; cases reaching the same helper site run one after another. A Generic Torznab site
-//! serves a feed of two releases; a public Cardigann site (`dredgrbenchjson`) a JSON page of two.
+//! One mock site per case, each on its own loopback address (127.0.18.x, so Prowlarr's per-host
+//! spacing never makes one case wait for another). The indexers are added in the cases' order,
+//! then the cases run side by side (`SERIAL=1` one at a time), each reading its own site's log;
+//! cases reaching the same helper site run one after another. A Generic Torznab site serves a
+//! feed of two releases; a public Cardigann site (`dredgrbenchjson`) a JSON page of two.
 //! The first release's link answers the case (a status, a redirect, a page that is not a torrent,
 //! a connection closed or refused), the second a torrent. For every case: the indexer added, a
 //! search, the first release grabbed (Prowlarr's answer, the site's requests), Prowlarr's
 //! `/api/v1/indexerstatus` for it, the second release grabbed and a search again (what a back-off
-//! does to both). Prowlarr is inside its first 15 minutes, where every failure backs off 60 s
-//! the back-off is there or not, its length is not the question.
+//! does to both). Prowlarr is inside its first 15 minutes, where every failure backs off 60 s:
+//! whether the back-off is there is the question, not its length.
 //!
 //! Written to `verify/golden/<prowlarr>/grab/grabfail.json`, checked against the rule by `cargo
-//! test -p xtask compare_grabfail`. Loopback only, inside the rig namespace (~5 min serially).
+//! test -p xtask compare_grabfail`. Loopback only, inside the rig namespace.
 
 use std::time::Duration;
 
@@ -586,7 +586,6 @@ mod replay {
         let site = c["site"].as_str().expect("site").to_string();
         let kind = c["kind"].as_str().expect("kind").to_string();
         let log = Arc::new(Mutex::new(Vec::new()));
-        // Each recorded host on a port of its own; a refused link on a port nothing listens on.
         let mut text = c["config"].to_string();
         let mut url = c["url"].as_str().expect("url").to_string();
         let mut configs = vec![(site.clone(), c["config"].clone())];

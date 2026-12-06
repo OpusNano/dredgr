@@ -22,14 +22,12 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "pixelhd", implementation: "PixelHD", groups, clocked, request_headers: &["cookie", "user-agent"], preset: None, api_host: false };
 
-/// The session cookie the site takes, the cookie setting every group adds with, its agent.
 pub(super) const PASS: &str = "session=dredgr-sess-fake-0000-0011";
 pub(super) const COOKIE: &str = "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011";
 pub(super) const AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0";
 
 pub(super) const SEARCH: &str = "torrents.php";
 
-/// A download link's query (the passkey fake).
 fn file_query(id: u32) -> String {
     format!("action=download&id={id}&authkey=dredgr-auth-fake-0011&torrent_pass=dredgr-pass-fake-0000-0011")
 }
@@ -38,7 +36,6 @@ fn creds() -> Vec<(&'static str, Value)> {
     vec![("cookie", json!(COOKIE)), ("userAgent", json!(AGENT))]
 }
 
-/// A torrent row: its cells' contents as the site writes them.
 #[derive(Clone)]
 struct R {
     id: u32,
@@ -55,7 +52,6 @@ struct R {
     leechers: &'static str,
 }
 
-/// A group (a film): its poster's heading and IMDb link, its rows.
 #[derive(Clone)]
 struct G {
     gid: u32,
@@ -117,7 +113,6 @@ fn few() -> Vec<G> {
     full().into_iter().take(1).collect()
 }
 
-/// `n` groups of one torrent each.
 fn many(n: u32) -> Vec<G> {
     (0..n).map(|i| film(2000 + i, "Many Film", "2020", "tt0111161", vec![r(2000 + i, 3000 + i, "1080p / MP4 / BluRay", "Nov 18 2026, 12:00")])).collect()
 }
@@ -148,7 +143,6 @@ fn group(g: &G) -> String {
     )
 }
 
-/// A logged-in page (the menu's logout link), `content` below it.
 fn logged_in(content: &str) -> String {
     format!("<!DOCTYPE html><html><head><title>Browse Torrents :: PiXELHD</title></head><body><div id=\"menu\"><a href=\"index.php\">Home</a> <a href=\"torrents.php\">Torrents</a> <a href=\"logout.php?auth=x\">Logout</a></div><div id=\"content\"><form class=\"search_form\" action=\"torrents.php\" method=\"get\"><input type=\"text\" name=\"groupname\"></form>{content}</div></body></html>")
 }
@@ -166,14 +160,10 @@ const HTML: &str = "text/html; charset=utf-8";
 /// The page every request without the cookie gets: Gazelle's login form.
 const LOGIN_PAGE: &str = "<!DOCTYPE html><html><head><title>Login :: PiXELHD</title></head><body><form class=\"auth_form\" name=\"login\" id=\"loginform\" method=\"post\" action=\"login.php\"><table><tr><td>Username</td><td><input type=\"text\" name=\"username\" id=\"username\"></td></tr><tr><td>Password</td><td><input type=\"password\" name=\"password\" id=\"password\"></td></tr></table><input type=\"submit\" name=\"login\" value=\"Log in\"></form></body></html>";
 
-/// The route of every search answered `status` with `body`, needing the cookie.
 fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
 
-/// The site taking the session cookie `pass`, `search` the answer to every search, a file for
-/// every row of `gs` and of the full groups (`file`: those routes' answer, the cookie needed),
-/// `login.php` and `index.php`, pages without the cookie the login page.
 fn site_all(pass: &str, search: Value, gs: &[G], file: Option<Value>) -> Value {
     let mut routes = Vec::new();
     let mut ids: Vec<u32> = gs.iter().chain(&full()).flat_map(|g| g.rows.iter().map(|r| r.id)).collect();
@@ -202,7 +192,6 @@ fn site(gs: &[G]) -> Value {
     site_all(PASS, search_route(200, HTML, &page(gs)), gs, None)
 }
 
-/// The site taking another cookie than the indexer has: every request is sent to the login page.
 fn refused() -> Value {
     site_all("session=dredgr-sess-fake-0000-0012", search_route(200, HTML, &page(&few())), &few(), None)
 }
@@ -258,7 +247,6 @@ fn groups() -> Vec<Group> {
                 search("movie-tmdb", &[("t", "movie"), ("tmdbid", "278"), ("q", "Some Film")]),
             ],
         },
-        // Categories: none sent; the releases are Movies and Movies/HD.
         Group {
             name: "cats",
             settings: creds(),
@@ -301,7 +289,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The settings in other shapes.
         Group {
             name: "cookie-spaces",
             settings: vec![("cookie", json!(format!("  PHPSESSID=x ;  {PASS} ; "))), ("userAgent", json!(format!(" {AGENT} ")))],
@@ -344,7 +331,6 @@ fn groups() -> Vec<Group> {
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", blank, false), ("add-no-agent", no_agent, false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -362,7 +348,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it.
     let redirect = |to: &str| json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let latin1 = {
         let mut route = search_route(200, "text/html; charset=iso-8859-1", &page(&[film(301, "Caf\u{e9} Cr\u{e8}me", "2020", "tt0111161", vec![r(301, 3001, "1080p / MP4", "Nov 18 2026, 12:00")])]));
@@ -404,8 +389,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The rows in other shapes, each in a group of its own (a failure backs the indexer off):
-    // the first row changed, the others after it.
+    // A group each: Prowlarr backs an indexer off after a failure.
     let variants: Vec<Variant> = vec![
         ("title-entities", |r| r.name = download_link(r.id) + &title_link(101, r.id, "Rock &amp; Roll &quot;Live&quot; “Quotes” ’n 1080p")),
         ("title-spaces", |r| r.name = download_link(r.id) + &title_link(101, r.id, "  1080p   /  MP4  ")),
@@ -467,7 +451,6 @@ fn groups() -> Vec<Group> {
         change(&mut gs[0].rows[0]);
         g.push(variant_group(name, site(&gs)));
     }
-    // The groups in other shapes: the heading, the IMDb link.
     let heads: Vec<GroupVariant> = vec![
         ("head-none", |g| g.head = "Some Film [2020]".into()),
         ("head-no-year", |g| g.head = "<a href=\"torrents.php?id=101\" title=\"View Torrent\">Some Film</a>".into()),
@@ -491,7 +474,6 @@ fn groups() -> Vec<Group> {
         change(&mut gs[0]);
         g.push(variant_group(name, site(&gs)));
     }
-    // The page in other shapes: which groups and rows are read.
     let all = full();
     let stray = format!("<table>{}</table>", row(&r(105, 1050, "Stray 1080p", "Nov 01 2026, 00:00")));
     let shapes: [(&'static str, String); 8] = [
@@ -523,13 +505,10 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// A case's name and its change to the first row.
 type Variant = (&'static str, fn(&mut R));
 
-/// A case's name and its change to the first group.
 type GroupVariant = (&'static str, fn(&mut G));
 
-/// A group whose search gets `site` (the add on a working site first).
 fn variant_group(case: &'static str, site_then: Value) -> Group {
     Group { name: case, settings: creds(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_then }, search(case, &[("t", "search")])] }
 }

@@ -120,7 +120,6 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
     if (path.as_str(), q.as_str()) == (search_path.as_str(), search_q.as_str()) && m == method_name(&sent[0]) {
         return Err(format!("the login request is the search request ({m} /{path}?{q})"));
     }
-    // Pages in the definition's encoding, sent with its charset.
     let with_page = |mut route: Value, text: &str| {
         for (k, v) in Page::html(def, text).to_mock().as_object().expect("mock route") {
             route[k] = v.clone();
@@ -137,7 +136,6 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         routes.push(json!({"method": m, "path": path, "query": q, "login": true, "status": 302, "headers": [["Location", format!("/{WELCOME}")]]}));
     }
     routes.push(with_page(json!({"method": "GET", "path": WELCOME, "needs_session": true}), &welcome));
-    // Last, so that a login page at the same address comes first.
     routes.push(with_page(json!({"method": "GET", "path": &LOGGED_OUT_TO[1..], "query": ""}), LOGGED_OUT_PAGE));
     Ok(json!({
         "session": {"cookie": SESSION, "logged_out": {"status": 302, "headers": [["Location", LOGGED_OUT_TO]]}},

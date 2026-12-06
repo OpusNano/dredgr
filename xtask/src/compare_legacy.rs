@@ -11,8 +11,8 @@
 //! Cases, each its own indexer, in groups run at once (cases in a group share hosts, so they run
 //! in turn): [`DEF`], a definition with two `links` and four `legacylinks`, added at each of its
 //! addresses written in several ways (as listed, the slash added or dropped, another letter
-//! case, a path, an address in neither list); every native tracker of the v1 batch whose schema
-//! lists `legacyUrls`, added at each of them. Each case: the add as a user makes it (Prowlarr's
+//! case, a path, an address in neither list); every native tracker whose schema lists
+//! `legacyUrls`, added at each of them. Each case: the add as a user makes it (Prowlarr's
 //! test, `forceSave` when the test refuses), the indexer as the API shows it, a search, the
 //! details link of its first release. Then [`MOVE`]: an indexer at the definition's only link,
 //! searched; the file changed so that link becomes a legacy link of a new one; Prowlarr
@@ -226,7 +226,6 @@ pub fn run() -> bool {
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let item_of = |pick: &dyn Fn(&Value) -> bool, what: &str| schema.iter().find(|i| pick(i)).unwrap_or_else(|| panic!("{what} is not in Prowlarr's schema")).clone();
 
-    // The groups: the definition probe, and each native tracker with legacy addresses.
     struct Group {
         name: String,
         item: Value,
@@ -271,7 +270,6 @@ pub fn run() -> bool {
         }
         groups.push(Group { name: t.name.to_string(), item, hosts, cases, site: Some(site), search: "t=search" });
     }
-    // Every native group's sites at each host, the model's base that host's address.
     for g in &groups {
         match &g.site {
             None => def_sites(&g.name, &g.hosts),
@@ -293,7 +291,6 @@ pub fn run() -> bool {
     });
     eprintln!("{} groups in {:.0} s ({threads} at once)", docs.len(), started.elapsed().as_secs_f64());
 
-    // The moved definition: added at its link, searched; then the link made legacy.
     let move_hosts = vec![host(MOVE_BEFORE), host(MOVE_AFTER)];
     def_sites("move", &move_hosts);
     let move_item = item_of(&|i| i["definitionName"] == MOVE, MOVE);
@@ -329,7 +326,6 @@ pub fn run() -> bool {
     planted_doc["search"] = json!({"status": reply.status, "reached": reached("filelist", &filelist_hosts, seq), "details": details(&reply.body).into_iter().take(1).collect::<Vec<_>>()});
     let planted_doc = planted_doc;
 
-    // Every indexer after the restart: shown, and its row; then saved back as shown.
     let ids: Vec<(u64, String)> = api(&key, "GET", "/api/v1/indexer", None).json().as_array().expect("indexers").iter().map(|i| (i["id"].as_u64().expect("id"), i["name"].as_str().unwrap_or("").to_string())).collect();
     let rows_after_restart = rows(&data);
     let mut shown = Vec::new();

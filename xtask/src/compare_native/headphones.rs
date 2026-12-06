@@ -1,12 +1,12 @@
-//! Headphones VIP: the model of its API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Headphones/` speaks it (read as data, custom-code rule): a
-//! private Usenet indexer for music with a Newznab API behind HTTP Basic credentials (the user's
-//! username and password) and a fixed application key, Headphones' own (not the user's). A search
-//! is `GET <base>api?t=search&extended=1[&cat=..]&apikey=<app key>[&q=..][&limit=..][&offset=..]`
-//! answered with a Newznab RSS feed; a release's file is the item's enclosure, fetched with the
-//! credentials. The site was not visited (no traffic to a live indexer): its feed is assumed to
-//! be a Newznab server's (newznab-tmux's shape: `newznab:attr` size, category, usenetdate, grabs,
-//! files; the guid a permalink to its details page).
+//! Headphones VIP: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/Headphones/` speaks it: a private Usenet indexer for music with a Newznab
+//! API behind HTTP Basic credentials (the user's username and password) and a fixed application
+//! key, Headphones' own (not the user's). A search is `GET
+//! <base>api?t=search&extended=1[&cat=..]&apikey=<app key>[&q=..][&limit=..][&offset=..]` answered
+//! with a Newznab RSS feed; a release's file is the item's enclosure, fetched with the credentials.
+//! The site was not visited: its feed is assumed to be a Newznab server's (newznab-tmux's shape:
+//! `newznab:attr` size, category, usenetdate, grabs, files; the guid a permalink to its details
+//! page).
 
 use serde_json::{Value, json};
 
@@ -49,7 +49,6 @@ fn items() -> Vec<String> {
     ]
 }
 
-/// A feed of `items`.
 fn feed(items: &[String]) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><atom:link href=\"{{BASE}}api\" rel=\"self\" type=\"application/rss+xml\"/><title>Headphones VIP</title><description>Headphones VIP Feed</description><link>{{BASE}}</link><language>en-gb</language><newznab:response offset=\"0\" total=\"{}\"/>{}</channel></rss>\n",
@@ -58,7 +57,6 @@ fn feed(items: &[String]) -> String {
     )
 }
 
-/// A valid NZB of one file.
 fn nzb(subject: &str) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\">\n <head><meta type=\"title\">x</meta></head>\n <file poster=\"poster@example.invalid\" date=\"1711126883\" subject=\"{subject}\">\n  <groups><group>alt.binaries.sounds.flac</group></groups>\n  <segments><segment bytes=\"768000\" number=\"1\">part1of1.abc@news.example.invalid</segment></segments>\n </file>\n</nzb>\n"
@@ -70,7 +68,6 @@ fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     vec![json!({"method": "GET", "path": "api", "status": status, "content_type": content_type, "body": body})]
 }
 
-/// The file route of item `id`.
 fn file_route(id: u32, status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": format!("getnzb/{id}.nzb"), "status": status, "content_type": content_type, "body": body})
 }
@@ -112,12 +109,9 @@ fn shapes() -> Vec<String> {
         item(2011, "Cat None", d, 1, &[]),
         item(2012, "Cat Custom", d, 1, &["100001"]),
         item(2014, "Cat Padded", d, 1, &[" 3010 "]),
-        // No newznab size: the enclosure's length.
         plain(2015, "Size Enclosure").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "").replace("length=\"1000000\"", "length=\"5555\""),
-        // Neither.
         plain(2016, "Size None").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "").replace(" length=\"1000000\"", ""),
         plain(2017, "Size Text").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "<newznab:attr name=\"size\" value=\"big\"/>"),
-        // The usenet date before the pubDate.
         plain(2018, "Usenetdate Differs").replace("<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>", "<newznab:attr name=\"usenetdate\" value=\"Sat, 30 Mar 2024 08:00:00 +0000\"/>"),
         plain(2019, "Usenetdate Missing").replace("<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>", ""),
         plain(2021, "Guid Text").replace("<guid isPermaLink=\"true\">{BASE}details/2021</guid>", "<guid isPermaLink=\"false\">abc-2021</guid>"),
@@ -145,7 +139,6 @@ fn declared_shapes() -> Vec<(&'static str, Vec<String>)> {
     let d = "Mon, 01 Apr 2024 12:00:00 +0000";
     let plain = |id: u32, title: &str| item(id, title, d, 1_000_000, &["3000"]);
     vec![
-        // A character beyond the BMP in the title.
         ("title-astral", vec![plain(2003, "Caf\u{e9} \u{9032}\u{6483} \u{1f600}")]),
         // Standard categories Prowlarr does not map.
         ("cats-standard", vec![item(2008, "Cat Unmapped Audio", d, 1, &["3020"]), item(2009, "Cat Movies", d, 1, &["2000"])]),
@@ -164,7 +157,7 @@ fn declared_shapes() -> Vec<(&'static str, Vec<String>)> {
 fn groups() -> Vec<Group> {
     let few = items;
     let mut g = vec![
-        // The search modes: only a basic search and music's term are asked.
+        // Only a basic search and music's term are asked.
         Group {
             name: "modes-a",
             settings: creds(),
@@ -211,7 +204,7 @@ fn groups() -> Vec<Group> {
                 search("book-q", &[("t", "book"), ("q", "Some Book")]),
             ],
         },
-        // Categories: the three mapped ones asked as written, the others' answer.
+        // The three mapped categories are asked as written.
         Group {
             name: "cats",
             settings: creds(),
@@ -230,7 +223,7 @@ fn groups() -> Vec<Group> {
                 search("rss-cat", &[("t", "search"), ("cat", "3010")]),
             ],
         },
-        // Paging: the app's limit and offset passed on.
+        // The app's limit and offset are passed on.
         Group {
             name: "paging",
             settings: creds(),
@@ -246,8 +239,6 @@ fn groups() -> Vec<Group> {
                 search("rss-offset", &[("t", "search"), ("offset", "200")]),
             ],
         },
-        // Every item Prowlarr reads, in the site's order; its files fetched with the
-        // credentials; the test.
         Group {
             name: "rows",
             settings: creds(),
@@ -266,7 +257,6 @@ fn groups() -> Vec<Group> {
             settings: creds(),
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&shapes()) }, search("keyword", &[("t", "search"), ("q", "Album")])],
         },
-        // The credentials as written: spaces kept, characters beyond Latin-1, a colon.
         Group {
             name: "creds-odd",
             settings: vec![("username", json!(" dredgr user ")), ("password", json!("p\u{e4}ss:w\u{20ac}rd \u{65e5}"))],

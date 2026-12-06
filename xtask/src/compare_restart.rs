@@ -17,8 +17,8 @@
 //! after its back-off ran out: 60 s says the ladder was reset, 300 s that it was kept and the new
 //! process's window without climbing applies, 900 s that it was kept and no window applies.
 //!
-//! Written to `verify/golden/<prowlarr>/test/restart.json`. About 23 minutes, mostly waiting;
-//! nothing leaves loopback; the run happens inside the rig namespace.
+//! Written to `verify/golden/<prowlarr>/test/restart.json`. Nothing leaves loopback; the run
+//! happens inside the rig namespace.
 
 use std::time::{Duration, Instant};
 
@@ -154,7 +154,6 @@ pub fn run() -> bool {
     }
 
     let mut run = Run { key, started, restarted: None, ids, since: vec![0; SITES.len()], steps: Vec::new() };
-    // Each site's requests so far (the add's caps fetch and test) are not this run's steps.
     for n in 0..SITES.len() {
         run.since[n] = upstream(SITES[n], 0).0;
     }
@@ -257,7 +256,6 @@ mod replay {
     }
 
     fn failure(site: &str) -> Failure {
-        // restarta answers 429 with `Retry-After: 3600`; the others 500.
         let upstream_429 = (site == "restarta").then_some(Some(3600));
         Failure { message: format!("{site} failed"), upstream_429, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }
     }
@@ -287,8 +285,6 @@ mod replay {
             let asked = !step["upstream"].as_array().expect("upstream").is_empty();
             let failed = step["answer_status"] != 200;
             if let Some(since) = step["secs_since_restart"].as_i64().filter(|_| before.is_empty()) {
-                // The stop: what is pending written, the store closed; a new start on it, the
-                // window after start counted from the new process.
                 before = indexers.iter().map(|(s, ix)| (s.clone(), ix.status(UnixMs::from_s(START + stopped)))).collect();
                 drop(indexers);
                 saver.flush().await;
@@ -296,9 +292,8 @@ mod replay {
                 grace_at(secs - since);
                 let (store2, saver2, ix2) = start(&dir, &ids).await;
                 for (s, ix) in &ix2 {
-                    // All of it kept but the last success, which lives in memory only.
                     let kept = dredgr_server::indexer::Status { last_success: None, ..before[s].clone() };
-                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), kept, "{s}: the status after the restart");
+                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), kept, "{s}: the status after the restart, all but the last success (kept in memory only)");
                 }
                 indexers = ix2;
                 drop((store2, saver2));

@@ -15,8 +15,6 @@
 //! `302` to `index.php` with the `session` cookie, a wrong one the login page again; pages
 //! without a session `302` to `login.php`; numbers as numbers, the time `yyyy-MM-dd HH:mm:ss`,
 //! which Prowlarr reads as UTC+2); the recording shows only what Prowlarr does with them.
-//!
-//! The credentials and cookies are GreatPosterWall's fakes.
 
 use serde_json::{Value, json};
 
@@ -88,21 +86,17 @@ pub(super) fn groups_full() -> Vec<Value> {
         torrent(9207, "Other.Film.2023.sd", "SD", "2026-11-05 16:00:00"),
     ];
     let mut c = vec![track(9301, "CD", "FLAC", "Lossless", "2026-11-03 15:00:00"), track(9302, "WEB", "MP3", "320", "2026-11-04 16:00:00"), track(9303, "Vinyl", "FLAC &amp; x", "24bit", "2026-11-11 18:00:00")];
-    // Remasters, a release name that is null, a cue on a movie.
     a[1]["remasterTitle"] = json!(" Criterion &amp; Co ");
     a[3]["releaseName"] = Value::Null;
     a[6]["remasterTitle"] = json!("Director's Cut");
     a[7]["hasCue"] = json!(true);
     b[0]["remasterTitle"] = json!("SD Edition");
-    // Categories: "Select Category", Movies by name in two cases, unknown, Music on a movie, one
-    // containing "Select Category".
     b[1]["category"] = json!("Select Category");
     b[2]["category"] = json!("Movies");
     b[3]["category"] = json!("movies");
     b[4]["category"] = json!("Films");
     b[5]["category"] = json!("Music");
     b[6]["category"] = json!("Select Category Please");
-    // Free flags: free, neutral, personal, freeload; tokens not usable.
     a[1]["isFreeleech"] = json!(true);
     a[2]["isNeutralLeech"] = json!(true);
     a[3]["isPersonalFreeleech"] = json!(true);
@@ -110,7 +104,6 @@ pub(super) fn groups_full() -> Vec<Value> {
     a[7]["canUseToken"] = json!(false);
     b[2]["canUseToken"] = json!(false);
     b[2]["isFreeleech"] = json!(true);
-    // Scene, counts of 0, a cue and a release name on music.
     a[0]["scene"] = json!(true);
     b[1]["seeders"] = json!(0);
     b[1]["leechers"] = json!(0);
@@ -140,7 +133,6 @@ pub(super) fn groups_full() -> Vec<Value> {
     groups
 }
 
-/// The ids of every torrent of `gs`, in groups and one-row groups.
 fn ids(gs: &[Value]) -> Vec<u64> {
     gs.iter()
         .flat_map(|g| match g["torrents"].as_array() {
@@ -150,22 +142,18 @@ fn ids(gs: &[Value]) -> Vec<u64> {
         .collect()
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(login_ok(), SESSION, search, None)
 }
 
-/// The site serving `groups` to every search.
 fn site(groups: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(groups)))
 }
 
-/// The site whose file route is `file` (asked with the session).
 fn site_file(groups: &[Value], file: Value) -> Value {
     site_full(login_ok(), SESSION, search_route(200, "application/json", &answer(groups)), Some(file))
 }
 
-/// The first group: what most groups are served.
 fn few() -> Vec<Value> {
     groups_full()[..1].to_vec()
 }
@@ -193,7 +181,7 @@ fn tokens_refused(gs: &[Value], refusal: &str) -> Value {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -253,7 +241,6 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book"), ("q", "Some Book")]),
             ],
         },
-        // Categories: the site's two (`filter_cat[n]`), subcategories, others, custom ones.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -279,7 +266,6 @@ fn groups() -> Vec<Group> {
                 search("part-mapped", &[("t", "search"), ("cat", "3000,5040")]),
             ],
         },
-        // Paging: no page asked of the site; the app's offset and limit.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -295,7 +281,6 @@ fn groups() -> Vec<Group> {
                 search("limit-big", &[("t", "search"), ("limit", "500")]),
             ],
         },
-        // Every torrent shape; grabs (tokens off here).
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -309,7 +294,6 @@ fn groups() -> Vec<Group> {
                 search("music", &[("t", "music"), ("q", "Some Album")]),
             ],
         },
-        // The term filter: whether releases without the term's words are dropped.
         Group {
             name: "filter",
             settings: creds(&[]),
@@ -322,8 +306,7 @@ fn groups() -> Vec<Group> {
                 search("music", &[("t", "music"), ("artist", "zzz")]),
             ],
         },
-        // Tokens preferred: `useToken=1` on every link (free or not, usable or not); a file
-        // the site refuses with "no tokens" (Prowlarr looks for `usetoken=1`).
+        // Prowlarr tells a refused token by `usetoken=1` in the file's link.
         Group {
             name: "token-preferred",
             settings: creds(&[("useFreeleechToken", json!(1))]),
@@ -340,7 +323,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // Tokens required: whether what can use none is left out; a refused token.
         Group {
             name: "token-required",
             settings: creds(&[("useFreeleechToken", json!(2))]),
@@ -354,8 +336,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // The login: its form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -372,7 +352,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered 200 with the cookie (no redirect); a session ended at the grab.
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -384,13 +363,11 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
-        // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" dredgr user&=+é ")), ("password", json!("p@ss w&rd=+%;é"))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // Wrong credentials at the add, then right; with `forceSave`; after the add.
         Group {
             name: "login-wrong",
             settings: creds(&[]),
@@ -406,7 +383,6 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "login-wrong-force", settings: creds(&[]), steps: vec![Step::Site { site: site_full(login_wrong(), SESSION, search_route(200, "application/json", &answer(&few())), None) }, Step::Add { force: true }, search("rss", &[("t", "search")])] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The site's error object at the add (`bad credentials` in the answer: a login asked).
         Group {
             name: "bad-creds",
             settings: creds(&[]),
@@ -419,8 +395,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // A group named `wrong-creds` (Gazelle's other sign of an ended session): a login asked,
-        // then the same answer read.
         Group {
             name: "wrong-creds",
             settings: creds(&[]),
@@ -434,8 +408,7 @@ fn groups() -> Vec<Group> {
             ],
         },
     ];
-    // The same two signs of an ended session on a search after a first one (whose login the
-    // add's lost session costs): whether each alone logs in and asks again.
+    // The search "first" pays the login: Prowlarr does not keep the add's session.
     let wrong = || answer(&[group(990, "Some Director", "wrong-creds", 2024, vec![torrent(9901, "Wrong.2024.1080p", "WEB", "2026-11-10 12:00:00")])]);
     for (name, body) in [("bad-creds-warm", r#"{"status":"failure","error":"bad credentials"}"#.to_string()), ("wrong-creds-warm", wrong())] {
         g.push(Group {
@@ -460,7 +433,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let logins: [(&'static str, Value); 5] = [
         ("login-500", json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("login-403", json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
@@ -471,7 +443,6 @@ fn groups() -> Vec<Group> {
     for (name, login) in logins {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, "application/json", &answer(&few())), None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -493,8 +464,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off (and, for a login redirect, whether it logs in again).
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0]).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
@@ -547,9 +516,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first torrent in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with the group's other torrents after it: which fail the search, which are
-    // read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     let torrent_variants: [(&'static str, &'static str, Value); 64] = [
         ("id-text", "torrentId", json!("9101")),
         ("id-null", "torrentId", Value::Null),
@@ -631,13 +598,12 @@ fn groups() -> Vec<Group> {
         } else {
             t[field] = value;
         }
-        // The built title's parts show only without a release name to use.
+        // Prowlarr builds the title from its parts only without a release name to use.
         if case.starts_with("media-") || case.starts_with("remaster") {
             t["releaseName"] = json!("");
         }
         g.push(variant_group(case, &gs));
     }
-    // A music torrent's shapes (title from the group and its format, encoding, media).
     let music_variants: [(&'static str, &'static str, Value); 5] = [
         ("m-format-null", "format", Value::Null),
         ("m-encoding-entity", "encoding", json!("24bit &amp; x")),
@@ -672,7 +638,6 @@ fn groups() -> Vec<Group> {
         gs[0][field] = value;
         g.push(variant_group(case, &gs));
     }
-    // A one-row group's shapes; its `groupTime` read by `CoerceLong`.
     let single_variants: [(&'static str, &'static str, Value); 12] = [
         ("s-gt-null", "groupTime", Value::Null),
         ("s-gt-number", "groupTime", json!(1_762_900_000)),
@@ -695,7 +660,6 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// A group whose second site serves `gs`: one search after an add on a working site.
 fn variant_group(case: &'static str, gs: &[Value]) -> Group {
     Group {
         name: case,
@@ -762,7 +726,6 @@ mod tests {
         group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Every step of kind `kind` in group `g`, in order.
     fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
         let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
         group["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
@@ -779,12 +742,10 @@ mod tests {
         s["items"].as_array().map_or(&[], Vec::as_slice)
     }
 
-    /// The item of torrent `id`.
     fn item(s: &Value, id: i64) -> &Value {
         items(s).iter().find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}")))).unwrap_or_else(|| panic!("no torrent {id}"))
     }
 
-    /// The torrent ids of a feed, in its order.
     fn order(s: &Value) -> Vec<i64> {
         items(s).iter().map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(0)).collect()
     }
@@ -952,9 +913,8 @@ mod tests {
             let s = step(&clock, g, "search", Some("limited"));
             assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), upstream(s).len()), (Some(backoff), asks), "{g}");
         }
-        // A failure the parser sees (401, 403) drops the session: the next search logs in.
         for (g, asks) in [("c-401", 3), ("c-403", 3), ("c-429", 1), ("c-503", 1)] {
-            assert_eq!(upstream(step(&clock, g, "search", Some("after"))).len(), asks, "{g}");
+            assert_eq!(upstream(step(&clock, g, "search", Some("after"))).len(), asks, "{g}: a failure the parser sees (401, 403) drops the session, the next search logs in");
         }
     }
 }

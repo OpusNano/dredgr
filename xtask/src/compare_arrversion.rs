@@ -1,5 +1,5 @@
-//! `cargo xt compare arrversion` (Lidarr and Whisparr since AR-a3): which
-//! app versions the pinned Prowlarr syncs, and what it sends an app that says it is Sonarr v3.
+//! `cargo xt compare arrversion`: which app versions the pinned Prowlarr syncs, and what it
+//! sends an app that says it is Sonarr v3.
 //!
 //! Sonarr v3 runs on Mono only, which the rig does not have; its source (fetched as data)
 //! settles its API. What remains is Prowlarr's side: the app's version is read from the
@@ -23,7 +23,7 @@ use crate::rig;
 
 /// The versions each app is made to say, oldest first (the pinned version itself follows): the
 /// last release before `/api/v3`, releases of each major version since, and each side of every
-/// boundary the first run found (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4).
+/// boundary Prowlarr's test draws (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4).
 const VERSIONS: [(&str, &[&str]); 4] = [
     ("sonarr", &["2.0.0.5344", "3.0.0.4204", "3.0.4.994", "3.0.4.99999", "3.0.5.0", "3.0.5.1144", "3.0.6.1342", "3.0.10.1567", "4.0.0.0"]),
     ("radarr", &["0.2.0.1504", "3.0.0.4235", "3.1.0.99999", "3.1.1.0", "3.2.2.5080", "3.9.0.0", "4.0.0.5831", "4.0.3.99999", "4.0.4.0", "4.0.4.5922", "5.0.0.0"]),
@@ -100,7 +100,6 @@ pub fn run() -> bool {
         json!({"status": status, "answer": answer})
     };
 
-    // Prowlarr's app test, each app saying each version in turn.
     let mut tests = Vec::new();
     for app in &apps {
         let versions = VERSIONS.iter().find(|(n, _)| *n == app.name).map(|(_, v)| *v).unwrap_or_default();
@@ -116,8 +115,6 @@ pub fn run() -> bool {
         }
     }
 
-    // Sonarr saying it is the last v3: the app added, Prowlarr's writes recorded, the app removed
-    // and its entries deleted again.
     let sonarr = &apps[0];
     let mut adds = Vec::new();
     let mut add = |said: &str, path: &str| {
@@ -143,7 +140,6 @@ pub fn run() -> bool {
         }
     };
     add(SONARR_V3, "/api/v1/applications");
-    // The oldest version the test refused, if any: added with `forceSave`, does the sync run?
     let refused = tests.iter().find(|t| t["app"] == "sonarr" && t["test"]["status"].as_u64() != Some(200)).and_then(|t| t["version"].as_str()).map(str::to_string);
     if let Some(v) = refused.as_deref() {
         add(v, "/api/v1/applications?forceSave=true");

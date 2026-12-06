@@ -1,5 +1,5 @@
 //! `cargo xtask defs`: run the strict loader over the upstream definitions and report every
-//! diagnostic. This is coverage level L0 (structure only, so far) as `docs/COVERAGE.md` counts it.
+//! diagnostic. This is coverage level L0 as `docs/COVERAGE.md` counts it.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -25,12 +25,10 @@ pub fn run(dirs: Vec<String>) -> bool {
     files.sort();
 
     let (mut clean, mut with_errors, mut with_warnings_only) = (0usize, 0usize, 0usize);
-    // message (with the varying parts of the path removed) -> (count, example)
     let mut groups: BTreeMap<(String, String), (usize, String)> = BTreeMap::new();
     let mut bytes = 0usize;
     let mut totals = Totals::default();
     let mut date_formats: BTreeMap<String, usize> = BTreeMap::new();
-    // Why the search flow cannot run a definition yet -> count (the first reason only).
     let mut not_runnable: BTreeMap<String, usize> = BTreeMap::new();
     let mut runnable = 0usize;
     let started = Instant::now();
@@ -99,7 +97,6 @@ pub fn run(dirs: Vec<String>) -> bool {
 /// exercise one- and two-digit fields, both halves of the day and both ends of the year. The text
 /// is compared, so formats without a year or a time of day still check what they do contain.
 fn check_date_formats(formats: &BTreeMap<String, usize>) -> bool {
-    // 2017-09-08 07:05:00, 2024-12-31 23:59:59, 2001-02-28 12:00:00, 2049-07-04 00:30:09 (UTC).
     let instants = [1_504_854_300, 1_735_689_599, 983_361_600, 2_509_057_809].map(Timestamp);
     let mut failures = 0;
     for format in formats.keys() {
@@ -120,7 +117,6 @@ fn check_date_formats(formats: &BTreeMap<String, usize>) -> bool {
     failures == 0
 }
 
-/// Every filter list in a definition.
 fn all_filters(def: &Definition) -> Vec<&Filter> {
     let mut out: Vec<&Filter> = Vec::new();
     let search = &def.search;

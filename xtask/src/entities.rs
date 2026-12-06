@@ -18,7 +18,6 @@ pub fn run() -> bool {
         }
     };
     let doc: serde_json::Value = serde_json::from_str(&text).expect("namedEntities.test is JSON");
-    // Name (without `&`, with `;` if it has one) to its characters.
     let mut table: BTreeMap<String, String> = BTreeMap::new();
     for t in doc["tests"].as_array().expect("tests") {
         let input = t["input"].as_str().expect("input");

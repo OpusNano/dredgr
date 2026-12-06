@@ -1,5 +1,4 @@
-//! `cargo xtask arr`: real Sonarr and Radarr against dredgr and Prowlarr, inside the rig
-//! (the groundwork of row F3).
+//! `cargo xtask arr`: real Sonarr and Radarr against dredgr and Prowlarr, inside the rig.
 //!
 //! Starts the mock with one JSON and one HTML bench site, dredgr and Prowlarr with an indexer
 //! for each site, then the pinned Sonarr and Radarr on fresh data directories. Each app gets one
@@ -8,7 +7,7 @@
 //! passed and how long the add took, the requests each manager received from the app, and what
 //! the app made of the RSS answers (from its log). Nothing is written to the bench log or `verify/`.
 //!
-//! Then grabs: the apps start on F3's seeded databases (`arr_bench::start_seeded`), so
+//! Then grabs: the apps start on the seeded databases (`arr_bench::start_seeded`), so
 //! they have a series or movie to search, and get the built-in Torrent Blackhole download client,
 //! which writes each grabbed `.torrent` into a folder of the run directory. Per manager the app
 //! searches interactively and grabs one release of each indexer (`POST /api/v3/release`, as its
@@ -42,7 +41,6 @@ pub(crate) fn sites() -> Vec<Site> {
         .enumerate()
         .map(|(n, &kind)| {
             let name = format!("arr{kind}");
-            // Own loopback addresses: no other xtask uses 127.0.12.x.
             let url = format!("http://127.0.12.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT);
             Site { kind, name, url, id: n as u64 + 1 }
         })
@@ -73,7 +71,6 @@ pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "arrkey0123456789abcdef01",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -129,7 +126,6 @@ pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut
     sut
 }
 
-/// What one app made of one indexer.
 pub(crate) struct Added {
     pub manager: &'static str,
     pub status: u16,
@@ -239,7 +235,6 @@ pub(crate) fn indexer_failures(app: &Arr) -> Vec<String> {
         .expect("IndexerStatus row")
 }
 
-/// What an app's RSS sync over one manager's indexers came to.
 pub(crate) struct Sync {
     pub status: String,
     pub took: Duration,
@@ -299,8 +294,6 @@ pub(crate) fn release_id(info_url: &str) -> Option<u64> {
     tail.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }
 
-/// One grab through one manager: the site, the file the app wrote (name, bytes), and whether
-/// every check passed.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Grabbed {
     pub site: String,
@@ -480,7 +473,7 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
     problems.is_empty()
 }
 
-/// The size of every torrent the mock serves here (H1's "50 kB").
+/// The size of every torrent the mock serves here ("50 kB").
 pub(crate) const GRAB_BYTES: usize = 51_200;
 
 pub fn run() -> bool {
@@ -515,8 +508,6 @@ pub fn run() -> bool {
         for m in [&dredgr, &prowlarr] {
             let mut ids = Vec::new();
             let mut statuses = Vec::new();
-            // Each site with the indexer's categories, then the JSON site once more with the
-            // app's defaults (both managers must answer it alike, Test passed or not).
             for (s, cats) in sites.iter().map(|s| (s, Some(own))).chain(sites.first().map(|s| (s, None))) {
                 let mark = log_mark();
                 let a = add_to_app(&app, &schema, m, s, cats);
@@ -537,7 +528,6 @@ pub fn run() -> bool {
                     ok &= a.status == 201;
                     ids.extend(a.id);
                 } else if let Some(id) = a.id {
-                    // Kept out of the RSS sync: it would fetch the JSON site twice.
                     let r = api(&app.url(""), &app.key, "DELETE", &format!("/api/v3/indexer/{id}"), None);
                     assert_eq!(r.status, 200, "{name}: delete indexer {id}: {} {:.200}", r.status, r.body);
                 }
@@ -570,7 +560,6 @@ pub fn run() -> bool {
                 let r = api(&app.url(""), &app.key, "DELETE", &format!("/api/v3/indexer/{id}"), None);
                 assert_eq!(r.status, 200, "{name}: delete indexer {id}: {} {:.200}", r.status, r.body);
             }
-            // The requests with the manager's own address taken out, to compare between managers.
             let requests = sync.requests.iter().map(|u| u.replace(&m.base, "{manager}")).collect();
             outcomes.push((statuses[0], statuses[statuses.len() - 1], sync.found, requests));
         }

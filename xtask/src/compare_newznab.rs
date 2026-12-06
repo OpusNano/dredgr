@@ -1,5 +1,5 @@
 //! `cargo xtask compare newznab`: how the pinned Prowlarr runs its Generic Torznab and Generic
-//! Newznab indexers (row B3's substep B3a), recorded as golden data for dredgr's own.
+//! Newznab indexers, recorded as golden data for dredgr's own.
 //!
 //! Mock sites serve Torznab and Newznab APIs: the mock's generated Torznab feed (150 items, paged
 //! by `offset` and `limit`) and fixed caps and feeds from `rig/pages/` (`tzcaps-*`, `nzcaps-*`,
@@ -12,7 +12,7 @@
 //! the requests of adding it, Prowlarr's caps for it), `<site>-<case>.json` (the app's request,
 //! Prowlarr's status, headers and items, the upstream requests and their answers; answer bodies
 //! in `bodies/<sha1>`, shared between cases). `cargo test` replays the Torznab ones through
-//! dredgr's engine ([`replay`], substep B3b1). Nothing here leaves loopback; the run happens
+//! dredgr's engine ([`replay`]). Nothing here leaves loopback; the run happens
 //! inside the rig namespace.
 //!
 //! `COMPARE_ONLY=a,b`: only the sites whose names start with one of these, nothing written; the
@@ -134,10 +134,8 @@ fn sites() -> Vec<Site> {
     };
     let all_cases: Vec<&'static str> = matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
 
-    // The mock's generated Torznab site: its own caps, 150 items paged by offset and limit.
     add("tzfull", "Torznab", None, None, json!({"kind": "xml", "total": 150, "record": true}), None, None, all_cases);
 
-    // Caps variants, each with a small feed.
     let small = answer(200, RSS, &page("tz-small.xml"));
     for (name, caps, key, additional) in [
         ("tzcapsmin", "tzcaps-minimal.xml", None, None),
@@ -148,7 +146,6 @@ fn sites() -> Vec<Site> {
     ] {
         add(name, "Torznab", key, additional, fixed_mock(caps, key, &small), None, Some(caps), CAPS_CASES.to_vec());
     }
-    // Custom categories: caps and items.
     let custom = answer(200, RSS, &page("tz-customcats.xml"));
     add(
         "tzcustom",
@@ -160,12 +157,10 @@ fn sites() -> Vec<Site> {
         Some("tzcaps-custom.xml"),
         vec!["rss", "keyword", "cat-parent", "cat-child", "cat-two", "cat-anime", "cat-other", "cat-site-custom", "cat-custom", "cat-unmapped", "tv-episode", "movie-keyword"],
     );
-    // Items with every field and the edges of each, on the generated site's caps (fixed).
     let caps_default = "tzcaps-all.xml";
     let items = answer(200, RSS, &page("tz-items.xml"));
     add("tzitems", "Torznab", None, None, fixed_mock(caps_default, None, &items), None, Some(caps_default), vec!["rss", "keyword"]);
 
-    // Whole-feed modes and failures, each added while serving the small feed.
     let bom = format!("\u{feff}{}", page("tz-small.xml"));
     let tz_fail: Vec<(&str, Value, Option<&'static str>)> = vec![
         ("tznopubdate", answer(200, RSS, &page("tz-nopubdate.xml")), None),
@@ -192,12 +187,10 @@ fn sites() -> Vec<Site> {
     for (name, feed, key) in tz_fail {
         add(name, "Torznab", key, None, fixed_mock(caps_default, key, &feed), Some(fixed_mock(caps_default, key, &small)), Some(caps_default), FAIL_CASES.to_vec());
     }
-    // A 429 with Retry-After, as headers on a fixed answer.
     let mut limited = answer(429, "text/plain", "slow down");
     limited["headers"] = json!([["Retry-After", "120"]]);
     add("tzhttp429", "Torznab", None, None, fixed_mock(caps_default, None, &limited), Some(fixed_mock(caps_default, None, &small)), Some(caps_default), FAIL_CASES.to_vec());
 
-    // Generic Newznab.
     let nz_items = answer(200, RSS, &page("nz-items.xml"));
     add(
         "nzitems",
@@ -429,8 +422,8 @@ pub fn run() -> bool {
                 "upstream": upstream,
                 "items": items,
             });
-            // The generated site's feeds are large and alike: their items are enough.
-            if s.name != "tzfull" || reply.status != 200 {
+            let large_and_alike = s.name == "tzfull" && reply.status == 200;
+            if !large_and_alike {
                 doc["body"] = json!(body);
             }
             save(&format!("{}-{case}", s.name), &doc);
@@ -461,7 +454,7 @@ mod tests {
     use super::*;
 
     /// Every recorded case names its site and case, and every answer it refers to is kept: the
-    /// goldens must replay without the mock (dredgr's side, substep B3b).
+    /// goldens must replay without the mock (dredgr's side).
     #[test]
     fn goldens_are_complete() {
         let version = rig::pin("PROWLARR_VERSION");
@@ -482,7 +475,6 @@ mod tests {
             }
             docs += 1;
         }
-        // 36 sites added, 253 cases (2026-11-16).
         assert!(docs >= 289, "{docs} golden documents in {}", dir.display());
     }
 }
@@ -492,7 +484,7 @@ mod tests {
 /// request and the site's answer to it. The request dredgr would send must be Prowlarr's, the
 /// feed it writes must hold Prowlarr's items, and a failure must be one, of the same kind (an
 /// hour's back-off for a request limit). The answers Prowlarr gives from back-off (no request)
-/// are the server's part (B3b2). Where dredgr differs on purpose the difference is listed in
+/// are the server's part. Where dredgr differs on purpose the difference is listed in
 /// [`replay::DIFFERENT`], each with its entry in `verify/EXPLAINED.toml`; every listed one must
 /// occur and nothing else may differ.
 #[cfg(test)]
@@ -512,7 +504,7 @@ pub(crate) mod replay {
     /// reported as `<site>-<case>: <what>` for every case listed. Each has its entry in
     /// `verify/EXPLAINED.toml`.
     pub(crate) const DIFFERENT: &[(&str, &[&str], &str)] = &[
-        // (1) A search term the site cannot take (`search available="no"`, no id that makes it a
+        // A search term the site cannot take (`search available="no"`, no id that makes it a
         // mode search): answered empty without asking, where Prowlarr drops the term and answers
         // the latest releases as if they matched.
         ("tzcapsnosearch", &["cat-child"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&cat=5040 | dredgr none"),
@@ -522,36 +514,34 @@ pub(crate) mod replay {
         ("tzcapsnosearch", &["limit-above"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=500 | dredgr none"),
         ("tzcapsnosearch", &["page-2"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=100&offset=100 | dredgr none"),
         ("tzcapsnosearch", &["cat-parent", "cat-two", "keyword", "limit", "limit-above", "movie-keyword", "page-2"], "dredgr answers empty without asking, Prowlarr answered 1 items"),
-        // (2) A standard category the caps do not list is kept (Prowlarr drops the release; caps
+        // A standard category the caps do not list is kept (Prowlarr drops the release; caps
         // without categories answer nothing at all).
         ("tzcapsmin", Q_CASES, "only dredgr: Small One S01E02"),
         ("tzcapsmin", Q_CASES, "only dredgr: Small Two 2024"),
         ("tzcapsbig", Q_CASES, "only dredgr: Small Two 2024"),
         ("tzcapsbig", &["cat-two"], "only dredgr: Small Two 2024"),
         ("tzcapsnosearch", &["rss", "rss-limit-below", "tv-season", "tv-season0"], "only dredgr: Small Two 2024"),
-        // (3) An IMDb id with its `tt` is read (written as Prowlarr writes ids: `imdb`, 7 digits).
+        // An IMDb id with its `tt` is read (written as Prowlarr writes ids: `imdb`, 7 digits).
         ("tzitems", &["rss", "keyword"], "01 Every.Field.S01E02.1080p.WEB.h264-GRP: attr:imdb: prowlarr None | dredgr Some(\"0944947\")"),
         ("tzitems", &["rss", "keyword"], "01 Every.Field.S01E02.1080p.WEB.h264-GRP: order: prowlarr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\") | dredgr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:imdb attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\")"),
-        // (4) A `+` in the term is a space, not `%20` sent as text.
+        // A `+` in the term is a space, not `%20` sent as text.
         ("tzfull", &["plus"], "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a%2520b+c%26d | dredgr /site/tzfull/api?t=search&extended=1&q=a+b+c%26d"),
         ("tzfull", &["path-chars"], "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e%2520f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC | dredgr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e+f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC"),
-        // (5) Never an nzb as the torrent; an enclosure without a type is the torrent, with its
-        // length.
+        // Never an nzb as the torrent; an enclosure without a type is the torrent, with its length.
         ("tzitems", &["rss", "keyword"], "only prowlarr: 17 Usenet enclosure among torrents"),
         ("tzitems", &["rss", "keyword"], "19 Enclosure without a type: enclosure: prowlarr Some(\"length=0 type=application/x-bittorrent\") | dredgr Some(\"length=19000 type=application/x-bittorrent\")"),
         ("tzitems", &["rss", "keyword"], "19 Enclosure without a type: size: prowlarr Some(\"0\") | dredgr Some(\"19000\")"),
-        // (6) RFC 822's zone names: `EST` is -05:00.
+        // RFC 822's zone names: `EST` is -05:00.
         ("tzitems", &["rss", "keyword"], "11 Date named zone EST: pubDate: prowlarr Some(\"Tue, 10 Nov 2026 10:00:00 +0000\") (Some(1794304800)) | dredgr Some(\"Tue, 10 Nov 2026 16:00:00 +0100\") (Some(1794322800))"),
-        // (7) A magnet's info hash is kept.
+        // A magnet's info hash is kept.
         ("tzitems", &["rss", "keyword"], "04 Magnet only: attr:infohash: prowlarr Some(\"\") | dredgr Some(\"0123456789abcdef0123456789abcdef01234567\")"),
         // Newznab's `attr` elements in a Torznab feed are read (Prowlarr drops the item: its
         // category is in one).
         ("tzitems", &["rss", "keyword"], "only dredgr: 24 Newznab attributes in a Torznab feed"),
-        // Generic Newznab: the same decisions where they apply to Usenet items. (3) An
-        // IMDb id with its `tt` is read.
+        // Generic Newznab: an IMDb id with its `tt` is read.
         ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: newznab:attr:imdb: prowlarr None | dredgr Some(\"0133093\")"),
         ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: order: prowlarr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs\") | dredgr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:imdb newznab:attr:files newznab:attr:grabs\")"),
-        // (4) A `+` in the term is a space.
+        // A `+` in the term is a space.
         ("nzitems", &["plus"], "request: prowlarr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a%2520b+c%26d | dredgr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a+b+c%26d"),
         // Torznab's `attr` elements in a Newznab feed are read (Prowlarr drops the item: its
         // category is in one), as Newznab's are in a Torznab feed.
@@ -832,7 +822,6 @@ pub(crate) mod replay {
                 let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
                 let asked: Vec<String> = site.asked.lock().unwrap().iter().filter(|t| !t.contains("t=caps")).cloned().collect();
 
-                // The requests the site got.
                 let theirs: Vec<&str> = upstream.iter().filter_map(|u| u["uri"].as_str()).collect();
                 if theirs.first().copied() != asked.first().map(String::as_str) {
                     found.insert(format!("{label}: request: prowlarr {} | dredgr {}", theirs.first().unwrap_or(&"none"), asked.first().map_or("none", String::as_str)));
@@ -840,7 +829,6 @@ pub(crate) mod replay {
                     found.insert(format!("{label}: attempts: prowlarr {} | dredgr {}", theirs.len(), asked.len()));
                 }
 
-                // The answer.
                 let p_status = g["status"].as_u64().expect("status") as u16;
                 if p_status != status {
                     found.insert(format!("{label}: status: prowlarr {p_status} | dredgr {status}"));
@@ -894,8 +882,8 @@ pub(crate) mod replay {
             }
             assert_eq!(site.caps_asked.load(std::sync::atomic::Ordering::SeqCst), 1, "{name}: caps fetches");
         }
-        assert!(cases >= 252, "{cases} cases"); // 229 Torznab, 23 Newznab
-        assert!(backoffs >= 22, "{backoffs} back-off answers checked"); // 23 recorded (18 Torznab, 5 Newznab); tzbom's is a declared difference
+        assert!(cases >= 252, "{cases} cases");
+        assert!(backoffs >= 22, "{backoffs} back-off answers checked (tzbom's is a declared difference)");
         let whole = |what: &str| what.starts_with("Prowlarr failed") || what.starts_with("Prowlarr answered");
         let expected: BTreeSet<String> = DIFFERENT
             .iter()
@@ -912,7 +900,6 @@ pub(crate) mod replay {
     fn generic_goldens_replay() {
         let (dir, docs) = goldens();
 
-        // The indexers, from the add documents: settings, and caps as the site sent them.
         let mut indexers: BTreeMap<String, (Indexer, u64)> = BTreeMap::new();
         for (name, d) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             assert!(d["add_error"].is_null(), "{name}: Prowlarr refused it");
@@ -935,8 +922,9 @@ pub(crate) mod replay {
             let query = query_from(&params);
             let upstream = g["upstream"].as_array().expect("upstream");
             let status = g["status"].as_u64().expect("status");
-            if upstream.is_empty() && status != 200 {
-                continue; // Prowlarr's back-off answer: the server's part
+            let prowlarrs_backoff_answer = upstream.is_empty() && status != 200;
+            if prowlarrs_backoff_answer {
+                continue;
             }
             cases += 1;
             let ours = ix.request(&query);
@@ -958,7 +946,6 @@ pub(crate) mod replay {
                 }
             }
             let clock = Clock { now: Timestamp(g["now"].as_i64().unwrap_or(recorded)), zone: &CentralEurope };
-            // The reader, then what the server does to its releases (`maxage`).
             let outcome = ix.read(&query, &response(&dir, last), &req.url, &clock).map(|mut r| {
                 dredgr_server::indexer::after_search(&mut r, &query, clock.now);
                 r
@@ -999,7 +986,6 @@ pub(crate) mod replay {
                 }
             }
         }
-        // 230 of the 2026-11-16 recording: 212 Torznab, 18 Newznab (23 more are back-off answers).
         assert!(cases >= 230, "{cases} cases replayed");
         let expected: BTreeSet<String> = DIFFERENT.iter().flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}"))).collect();
         let unexpected: Vec<&String> = found.difference(&expected).collect();

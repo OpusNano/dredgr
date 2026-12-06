@@ -1,17 +1,16 @@
 //! BeyondHD: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
-//! `Indexers/Definitions/BeyondHD.cs` speaks it (read as data, custom-code rule): no login; every
-//! search is `POST <base>api/torrents/<api key>` with a JSON body holding `action`, the RSS key,
-//! the settings' filters (freeleech, limited, refund, rewind, types), the term, one id (IMDb, or
-//! TMDb as `movie/<id>`), the site's categories and `page`; the answer `{"status_code": 1,
-//! "results": [torrents]}`, a `status_code` of 0 a failure with its `status_message`; "Invalid API
-//! Key" anywhere in the answer a refused key. A file is the torrent's `download_url`, the RSS key
-//! in it, fetched as linked. Prowlarr drops releases whose title lacks the term's words
+//! `Indexers/Definitions/BeyondHD.cs` speaks it: no login; every search is `POST
+//! <base>api/torrents/<api key>` with a JSON body holding `action`, the RSS key, the settings'
+//! filters (freeleech, limited, refund, rewind, types), the term, one id (IMDb, or TMDb as
+//! `movie/<id>`), the site's categories and `page`; the answer `{"status_code": 1, "results":
+//! [torrents]}`, a `status_code` of 0 a failure with its `status_message`; "Invalid API Key"
+//! anywhere in the answer a refused key. A file is the torrent's `download_url`, the RSS key in it,
+//! fetched as linked. Prowlarr drops releases whose title lacks the term's words
 //! (`IndexerBase.FilterReleasesByQuery`, read for its rule) and sorts by date, newest first. The
 //! answer's shape (field names, the date as `yyyy-MM-dd HH:mm:ss`) from Prowlarr's classes; no
 //! account and no public API page: the values' kinds are assumed (booleans as JSON booleans).
 //!
-//! Keys are fake and of the 32 characters Prowlarr's validator wants; their dashes keep them
-//! from looking like secrets to the pre-push check.
+//! Keys are fake and of the 32 characters Prowlarr's validator wants.
 
 use serde_json::{Value, json};
 
@@ -23,7 +22,6 @@ pub const TRACKER: Tracker = Tracker { name: "beyondhd", implementation: "Beyond
 pub(super) const API_KEY: &str = "dredgr-api-key-fake-0000-0000-01";
 pub(super) const RSS_KEY: &str = "dredgr-rss-key-fake-0000-0000-01";
 
-/// The path every search is posted to.
 pub(super) fn torrents_path() -> String {
     format!("api/torrents/{API_KEY}")
 }
@@ -72,7 +70,6 @@ pub(super) fn torrents() -> Vec<Value> {
         torrent(2750, "Free Half Film 2020", "Movies", "2026-11-02 17:00:00"),
         torrent(2800, "Café & <Spécial> \"Quoted\" 2018", "Movies", "2026-11-11 18:00:00"),
     ];
-    // TV ids; a crazy TMDb value; none.
     t[1]["imdb_id"] = json!("tt0320037");
     t[1]["tmdb_id"] = json!("tv/1396");
     t[5]["tmdb_id"] = json!("tv/abc");
@@ -80,7 +77,6 @@ pub(super) fn torrents() -> Vec<Value> {
     t[8]["imdb_id"] = Value::Null;
     t[8]["tmdb_id"] = Value::Null;
     t[10]["tmdb_id"] = json!("1396");
-    // The factors.
     t[2]["freeleech"] = json!(true);
     t[3]["promo25"] = json!(true);
     t[4]["promo50"] = json!(true);
@@ -88,16 +84,13 @@ pub(super) fn torrents() -> Vec<Value> {
     t[6]["limited"] = json!(true);
     t[11]["freeleech"] = json!(true);
     t[11]["promo50"] = json!(true);
-    // Flags.
     t[7]["internal"] = json!(true);
     t[7]["exclusive"] = json!(true);
     t[9]["exclusive"] = json!(true);
-    // Languages: spaces and empty parts; none.
     t[3]["audios"] = json!(" English ,, French ,");
     t[3]["subtitles"] = json!("");
     t[4]["audios"] = Value::Null;
     t[4]["subtitles"] = Value::Null;
-    // Counts of 0; no info page; no hash.
     t[10]["seeders"] = json!(0);
     t[10]["leechers"] = json!(0);
     t[10]["times_completed"] = json!(0);
@@ -107,12 +100,10 @@ pub(super) fn torrents() -> Vec<Value> {
     t
 }
 
-/// The site's answer to a search: `torrents` as its results.
 pub(super) fn answer(torrents: &[Value]) -> String {
     json!({"status_code": 1, "status_message": "Success", "page": 1, "results": torrents, "total_pages": 1, "total_results": torrents.len(), "success": true}).to_string()
 }
 
-/// The route of every search answered `status` with `body`.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "POST", "path": torrents_path(), "status": status, "content_type": content_type, "body": body})
 }
@@ -127,7 +118,6 @@ pub(super) fn site_with(search: Value) -> Value {
     json!({"kind": "json", "total": 0, "routes": routes})
 }
 
-/// The site serving `torrents` to every search.
 pub(super) fn site(torrents: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(torrents)))
 }
@@ -138,7 +128,6 @@ fn refused() -> Value {
     site_with(search_route(200, "application/json", r#"{"status_code":0,"status_message":"Invalid API Key","success":false}"#))
 }
 
-/// The first three torrents: what most groups are served.
 fn few() -> Vec<Value> {
     torrents()[..3].to_vec()
 }
@@ -156,7 +145,7 @@ fn file_answer(id: u32, route: &Value) -> Value {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -220,7 +209,6 @@ fn groups() -> Vec<Group> {
                 search("tv-abs", &[("t", "tvsearch"), ("q", "Some Show 12")]),
             ],
         },
-        // The term filter: which releases are kept for which term (every torrent served).
         Group {
             name: "filter-a",
             settings: creds(&[]),
@@ -265,7 +253,6 @@ fn groups() -> Vec<Group> {
                 search("movie", &[("t", "movie"), ("q", "Some zzz")]),
             ],
         },
-        // Categories: sent mapped to the site's; which a search answers.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -291,7 +278,6 @@ fn groups() -> Vec<Group> {
                 search("part-mapped", &[("t", "search"), ("cat", "3000,5000")]),
             ],
         },
-        // Paging: the page sent.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -306,7 +292,6 @@ fn groups() -> Vec<Group> {
                 search("offset-small", &[("t", "tvsearch"), ("limit", "100"), ("offset", "1")]),
             ],
         },
-        // Every torrent shape; grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -319,8 +304,8 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // The filters of the settings: sent in the body; freeleech and limited only drop the
-        // rest (both at once leave no release: the add is refused, observed).
+        // The settings' filters are sent in the body; freeleech and limited only drop the rest
+        // (both at once leave no release: the add is refused, observed).
         Group {
             name: "filters",
             settings: creds(&[("freeleechOnly", json!(true)), ("refundOnly", json!(true)), ("rewindOnly", json!(true)), ("searchTypes", json!([8, 0, 17]))]),
@@ -336,14 +321,10 @@ fn groups() -> Vec<Group> {
             settings: creds(&[("limitedOnly", json!(true)), ("searchTypes", json!([3]))]),
             steps: vec![Step::Site { site: site(&torrents()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // The keys' spaces, and a key of 32 characters one of them not ASCII: what the site is
-        // asked (an add only: the site answers no such path).
         Group { name: "creds-spaces", settings: vec![("apiKey", json!(format!(" {} ", &API_KEY[..30]))), ("rssKey", json!(format!(" {} ", &RSS_KEY[..30])))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        // An add whose test the site refuses (a wrong key), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The key turned away after the add, and the test action.
         Group { name: "key-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "film")]), Step::Test] },
     ];
     for (name, settings, force) in [
@@ -369,9 +350,9 @@ fn groups() -> Vec<Group> {
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": ""})),
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
     ];
+    let grabbed = 2203;
     for (name, route) in files {
-        // Torrent 2203: the feed's first item of `few` (newest after 2101; the grab is item 1).
-        let mut s = file_answer(2203, &route);
+        let mut s = file_answer(grabbed, &route);
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
@@ -500,7 +481,6 @@ fn groups() -> Vec<Group> {
         } else if value == "__missing__" {
             t[0].as_object_mut().expect("torrent").remove(field);
         } else if value == "__upper__" {
-            // Keys in other cases: every key of the torrent upper-cased.
             let upper: serde_json::Map<String, Value> = t[0].as_object().expect("torrent").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect();
             t[0] = Value::Object(upper);
         } else {
@@ -625,9 +605,9 @@ mod tests {
             assert_eq!(bodies(s), expected.iter().map(|c| c.to_string()).collect::<Vec<_>>(), "{g} {case}");
             assert_eq!(s["status"], 200, "{g} {case}");
         }
-        // The key in the path: a leading space escaped, a trailing one gone; UTF-8 escaped.
-        assert_eq!(step(&doc, "creds-spaces", "add", None)["upstream"][0]["uri"], format!("/api/torrents/%20{}", &API_KEY[..30]));
-        assert_eq!(step(&doc, "add-key-wide", "add", None)["upstream"][0]["uri"], format!("/api/torrents/{}%C3%A9", &API_KEY[..31]));
+        let key_uri = |g: &str| step(&doc, g, "add", None)["upstream"][0]["uri"].clone();
+        assert_eq!(key_uri("creds-spaces"), format!("/api/torrents/%20{}", &API_KEY[..30]), "a leading space escaped, a trailing one gone");
+        assert_eq!(key_uri("add-key-wide"), format!("/api/torrents/{}%C3%A9", &API_KEY[..31]), "UTF-8 escaped");
         for g in ["add-key-short", "add-rss-long", "add-short-force"] {
             assert!(step(&doc, g, "add", None)["errors"][0]["errorMessage"].as_str().is_some_and(|m| m.contains("must be 32 characters in length")), "{g}");
         }

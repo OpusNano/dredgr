@@ -1,9 +1,8 @@
-//! `cargo xt compare webhook` (~5 min, stepped clock): what the pinned Prowlarr's Webhook
-//! notification sends (FEATURES V1.x "webhook for health events"): its schema, the test
-//! an add and `notification/test` send, health issues and their end (VIP checks, an indexer
-//! failing and working again), inside Prowlarr's start-up grace and after it, to three
-//! receivers: every event by POST, errors only by PUT with a user and password, one that
-//! answers 500.
+//! `cargo xt compare webhook` (stepped clock): what the pinned Prowlarr's Webhook
+//! notification sends for health events: its schema, the test an add and `notification/test`
+//! send, health issues and their end (VIP checks, an indexer failing and working again), inside
+//! Prowlarr's start-up grace and after it, to three receivers: every event by POST, errors only
+//! by PUT with a user and password, one that answers 500.
 //!
 //! Written to `verify/golden/<prowlarr>/webhook/webhook.json`: each step with what each
 //! receiver got (method, path, the headers a receiver reads, the body as JSON), dates as offsets
@@ -168,7 +167,6 @@ pub fn run() -> bool {
     let mut kept_schema = webhook.clone();
     kept_schema["infoLink"] = Value::Null;
 
-    // The receivers, each added with Prowlarr's test first (but the one answering 500).
     let mut ids = Vec::new();
     for r in RECEIVERS {
         let mut item = webhook.clone();
@@ -201,7 +199,6 @@ pub fn run() -> bool {
         run.step(&format!("add {r}"), SETTLE, extra);
     }
 
-    // The test button of each.
     for (r, saved) in &ids {
         let t = api(&key, "POST", "/api/v1/notification/test", Some(&saved.to_string()));
         run.step(&format!("test {r}"), SETTLE, json!({"status": t.status, "body": t.json()}));
@@ -218,15 +215,14 @@ pub fn run() -> bool {
         saved
     };
 
-    // Inside the start-up grace (Prowlarr's first minutes).
     let soon = add_indexer(&mut run, "vip soon", SITE, "{D+3}");
     let gone_early = add_indexer(&mut run, "vip gone early", SITE, "{D-1}");
     let r = api(&key, "DELETE", &format!("/api/v1/indexer/{}", gone_early["id"]), None);
     assert!(r.status < 300);
     run.step_h("vip gone early deleted", Value::Null);
 
-    // After it: 20 minutes on.
-    clock.advance_to(started + 20 * 60);
+    let after_startup_grace = started + 20 * 60;
+    clock.advance_to(after_startup_grace);
     let resave = |run: &mut Run, ix: &Value, label: &str| {
         let r = api(&key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", ix["id"]), Some(&ix.to_string()));
         assert!(r.status < 300, "{label}: {:.300}", r.body);
@@ -245,7 +241,6 @@ pub fn run() -> bool {
     set_field(&mut cleared, "vipExpiration", json!(""));
     resave(&mut run, &cleared, "vip soon cleared");
 
-    // An indexer failing, then working again.
     let plain = add_indexer(&mut run, "plain", FAIL_SITE, "");
     let s = fixed_mock("tzcaps-all.xml", None, &answer(500, "text/html", "<html>down</html>"));
     mock("PUT", &format!("/__mock/sites/{FAIL_SITE}"), Some(&s.to_string()));
@@ -261,7 +256,6 @@ pub fn run() -> bool {
     let st = feed(&format!("/{}/api?t=search&q=works", plain["id"]));
     run.step_h("3 h on, plain works again", json!({"feed": st}));
 
-    // Every indexer failing (an error).
     let s = fixed_mock("tzcaps-all.xml", None, &answer(500, "text/html", "<html>down</html>"));
     mock("PUT", &format!("/__mock/sites/{FAIL_SITE}"), Some(&s.to_string()));
     mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&s.to_string()));

@@ -1,14 +1,14 @@
 //! DesiGaane: the model of its site and the case table, a tracker on the Gazelle base read by the
 //! base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`], as
 //! BrokenStones'). The protocol as Prowlarr 2.7.0.5723's `DesiGaane.cs` and
-//! `Indexers/Definitions/Gazelle/*.cs` speak it (read as data, custom-code rule): DICMusic's in
-//! all but these. Its address `https://desigaane.rocks/`, no legacy ones. Its settings are
-//! `GazelleSettings` (BrokenStones'): a username and a password, both required, and the
-//! freeleech token choice; no `cookie` setting. Its caps are `new IndexerCapabilities()`: only `q`
-//! of a basic search, no music search. One category, `1` Music (Audio 3000), asked as
-//! `filter_cat[1]=1`, read by name in the rows (the fixture's rows carry it, in another case
-//! too, an unknown name, none, one containing "Select Category"). No account and no public API
-//! page here: Gazelle's usual answers are assumed, as for DICMusic.
+//! `Indexers/Definitions/Gazelle/*.cs` speak it: DICMusic's in all but these. Its address
+//! `https://desigaane.rocks/`, no legacy ones. Its settings are `GazelleSettings`
+//! (BrokenStones'): a username and a password, both required, and the freeleech token choice; no
+//! `cookie` setting. Its caps are `new IndexerCapabilities()`: only `q` of a basic search, no
+//! music search. One category, `1` Music (Audio 3000), asked as `filter_cat[1]=1`, read by name
+//! in the rows (the fixture's rows carry it, in another case too, an unknown name, none, one
+//! containing "Select Category"). No account and no public API page here: Gazelle's usual answers
+//! are assumed, as for DICMusic.
 //!
 //! The credentials are GreatPosterWall's fakes.
 

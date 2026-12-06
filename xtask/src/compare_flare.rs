@@ -92,9 +92,6 @@ pub const VARIANTS: &[Variant] = &[
     ("ddos403text", 403, &[("Server", "ddos-guard")], "Forbidden"),
     ("mit403", 403, &[("cf-mitigated", "challenge")], JUST_A_MOMENT),
     ("cf500", 500, &[("Server", "cloudflare")], JUST_A_MOMENT),
-    // A site's own rate limit, no `Retry-After`: with cf429 and `t429cf`, whether the
-    // page or the solver makes Prowlarr's back-off the ladder's first step, not the hour a
-    // Cardigann site's plain 429 got (bench row X).
     ("plain429", 429, &[], "slow down"),
 ];
 
@@ -150,11 +147,9 @@ pub fn cases() -> Vec<Case> {
         case("cnone", 9, Shape::Json, Some("cf403"), None, &[Search]),
         case("cpost", 10, Shape::JsonPost, Some("cf403"), Some("fs"), &[Search, Search]),
         case("clogin", 11, Shape::Login, Some("cf403"), Some("fs"), &[Search, Grab]),
-        // cf429's page on an indexer without a solver.
         case("t429cf", 12, Shape::Torznab, Some("cf429"), None, &[Search]),
     ];
-    // Which pages count as a challenge: each but cf403 (tsolve's) on a site of its own.
-    for (i, v) in VARIANTS.iter().enumerate().skip(1) {
+    for (i, v) in VARIANTS.iter().enumerate().filter(|(_, v)| v.0 != "cf403") {
         let name: &'static str = Box::leak(format!("v-{}", v.0).into_boxed_str());
         out.push(case(name, 19 + i as u8, Shape::Torznab, Some(v.0), Some("fs"), &[Search, Grab]));
     }
@@ -236,7 +231,6 @@ pub fn definition_copy(c: &Case, base: &str) -> Option<(String, String)> {
     Some((name, out))
 }
 
-/// Install a Cardigann case's own copy of its definition, pointing at its site.
 fn install_copy(data: &std::path::Path, c: &Case) {
     let Some((name, text)) = definition_copy(c, &c.base()) else { return };
     let dir = data.join("Definitions/Custom");
@@ -268,7 +262,6 @@ struct Pending {
     window: Option<(Option<String>, Mark, Mark)>,
 }
 
-/// The host a solver call's URL names.
 fn call_host(e: &Value) -> Option<String> {
     let body: Value = serde_json::from_str(e["body"].as_str()?).ok()?;
     let url = body["url"].as_str()?;
@@ -350,7 +343,6 @@ fn add_tag(key: &str, label: &str) -> u64 {
     r.json()["id"].as_u64().expect("tag id")
 }
 
-/// The indexer resource for a case.
 fn indexer_item(ischema: &[Value], c: &Case, tags: &std::collections::BTreeMap<&str, u64>) -> Value {
     let mut item = match c.def() {
         None => crate::compare_newznab::generic_item(ischema, "Torznab", c.site, c.base().trim_end_matches('/'), None, None),
@@ -416,7 +408,6 @@ fn add_case(key: &str, ischema: &[Value], tags: &std::collections::BTreeMap<&str
     (out, id)
 }
 
-/// A case's steps after its add (indexer `id`).
 fn run_steps(key: &str, c: &Case, id: u64) -> Vec<Pending> {
     let host = Some(c.host());
     let mut out = Vec::new();
@@ -509,7 +500,6 @@ pub const MIX_SOLVER_B: (&str, &str) = ("fsmixb", "127.0.22.5");
 pub const MIX_PROXY: (&str, &str) = ("pmix", "127.0.21.1");
 pub const MIX_SOLVER_A: (&str, &str) = ("fsmixa", "127.0.22.6");
 
-/// The mixed binding's two indexers, each behind the check on its own host.
 pub fn mixed_cases() -> [Case; 3] {
     [
         case("mixA", SHARED_N + 1, Shape::Torznab, Some("cf403"), Some("mixA"), &[Search, Grab]),
@@ -631,8 +621,6 @@ pub fn run() -> bool {
     let flare = pschema.iter().find(|s| s["implementation"] == "FlareSolverr").cloned().unwrap_or(Value::Null);
     steps.push(Pending { label: "solver schema".into(), value: json!({"fields": flare["fields"].as_array().map(|f| f.iter().map(|f| json!({"name": f["name"], "value": f["value"], "type": f["type"], "unit": f["unit"], "helpText": f["helpText"]})).collect::<Vec<_>>())}), window: None });
 
-    // The solvers, one after another, each with a tag of its name: added as a user would
-    // (Prowlarr tests first), with `forceSave` where that failed; then tested.
     let mut tags = std::collections::BTreeMap::new();
     let mut solver_ids = Vec::new();
     let add = |item: &Value, force: bool| api(&key, "POST", if force { "/api/v1/indexerproxy?forceSave=true" } else { "/api/v1/indexerproxy" }, Some(&item.to_string()));
@@ -665,14 +653,11 @@ pub fn run() -> bool {
         std::thread::sleep(SETTLE);
         steps.push(Pending { label: format!("test solver {name}"), value: json!({"status": r.status, "body": short(&r.body)}), window: Some((None, from, mark())) });
     }
-    // The failing solvers made to fail.
     for &(_, addr, fault) in SOLVERS {
         put_solver(addr, fault);
     }
     steps.push(Pending { label: "ids".into(), value: json!({"solvers": solver_ids.iter().map(|(n, id)| json!([n, id])).collect::<Vec<_>>(), "tags": tags}), window: None });
 
-    // The cases' adds one after another; then their steps side by side, each on its own host,
-    // one after another within a case.
     let t = std::time::Instant::now();
     let mut ids = Vec::new();
     for c in &cases {
@@ -740,7 +725,6 @@ mod tests {
         list(&doc["steps"]).iter().filter(|s| s["label"].as_str().is_some_and(|l| names.iter().any(|n| l.starts_with(n.as_str())))).collect()
     }
 
-    /// The case a step belongs to.
     fn case_of(s: &Value) -> Option<Case> {
         let label = s["label"].as_str()?;
         cases().into_iter().find(|c| label.starts_with(&format!("{}: ", c.site)))
@@ -973,8 +957,7 @@ mod tests {
                 via.insert(e["via"].as_str().map(str::to_string));
             }
             for c in list(&s["solver"]) {
-                // The call itself went straight to the solver (an absolute URI: through a proxy).
-                assert_eq!(c["uri"], "/v1", "{case}: {label}: {c}");
+                assert_eq!(c["uri"], "/v1", "{case}: {label}: the call itself must go straight to the solver, not as an absolute URI through a proxy: {c}");
                 solvers.insert(c["solver"].as_str().expect("solver").to_string());
             }
             assert_eq!(s["answer"]["status"], if label == "add" { 201 } else { 200 }, "{case}: {label}: {s}");
@@ -987,9 +970,7 @@ mod tests {
     /// An indexer sharing tags with an HTTP proxy and a FlareSolverr is carried by both,
     /// whichever id is lower: every request to the site through the proxy (the one sent again
     /// after the call too), the solver called for the challenge, the call itself straight to
-    /// the solver; of two solvers, the one of lower id. Refuted: one proxy or solver per
-    /// indexer, the lowest id whatever its kind (as first assumed): `mixA` would have had no
-    /// solver, `mixB` no proxy.
+    /// the solver; of two solvers, the one of lower id.
     #[test]
     fn a_proxy_and_a_solver_carry_an_indexer_together() {
         let doc = golden();
@@ -1159,8 +1140,6 @@ mod replay {
             if cmd["cmd"] == "sessions.list" {
                 return Some((200, Vec::new(), json!({"status": "ok", "message": "", "sessions": []}).to_string()));
             }
-            // Its browser opens the page as the mock's does: past the check with the clearance
-            // cookie, its form sent when a POST; the cookies the site then sets are returned too.
             let url = cmd["url"].as_str().unwrap_or("");
             let post = cmd["postData"].as_str();
             let mut jar = vec![self.site.clearance.lock().unwrap().to_string()];
@@ -1352,9 +1331,8 @@ mod replay {
                 out.push(format!("{label}: the first request's agent: prowlarr solver's {theirs_solver} | dredgr solver's {ours_solver}"));
             }
         }
-        if !calls.is_empty() || !their_calls.is_empty() {
-            // Not an agent of the solver's before it was ever asked for this host.
-        } else if hits.iter().any(|h| h.ua == SOLVER_UA) && theirs_own.iter().all(|e| e["user_agent"] != SOLVER_UA) {
+        let never_asked = calls.is_empty() && their_calls.is_empty();
+        if never_asked && hits.iter().any(|h| h.ua == SOLVER_UA) && theirs_own.iter().all(|e| e["user_agent"] != SOLVER_UA) {
             out.push(format!("{label}: the solver's agent sent where Prowlarr sent its own: {hits:?}"));
         }
         out
@@ -1389,7 +1367,6 @@ mod replay {
         }
     }
 
-    /// One case's steps through the server; its differences.
     async fn case(doc: Arc<Value>, c: Case) -> Vec<String> {
         let (site, base) = start_site(&c).await;
         let solver = start_solver(&c, &site).await;
@@ -1611,8 +1588,7 @@ mod replay {
             let theirs = if *st == Step::Grab { steps_labelled(&doc, &label)[grabs - 1] } else { step(&doc, &label) };
             let (hits, calls) = take();
             // The search's method as Prowlarr's (the POST variant's form sent as a form), where
-            // dredgr sent it (cnone's failed test backed it off: answered at once, as `same_answer`
-            // checks).
+            // dredgr sent it.
             let theirs_method = own(theirs).iter().find(|e| e["uri"].as_str().is_some_and(|u| u.contains("api/torrents"))).and_then(|e| e["method"].as_str());
             let ours_method = hits.iter().find(|h| h.target.contains("api/torrents")).map(|h| h.method.as_str());
             if *st == Step::Search && ours_method.is_some() && theirs_method != ours_method {
@@ -1636,8 +1612,6 @@ mod replay {
         let (state, store) = stored_state(&dir.join("data"), &defs);
         let all: Vec<Case> = cases().into_iter().filter(|c| c.shape != Shape::Torznab).collect();
         assert_eq!(all.iter().map(|c| c.site).collect::<Vec<_>>(), ["cjson", "cnone", "cpost", "clogin"]);
-        // Their sites and definitions first (the catalogue is read on first use), then side by
-        // side.
         let mut runs = Vec::new();
         let mut ready = Vec::new();
         for c in all {

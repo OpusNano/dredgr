@@ -1,20 +1,19 @@
-//! ImmortalSeed: the model of its pages and the case table. The protocol as
-//! Prowlarr 2.7.0.5723's `Indexers/Definitions/ImmortalSeed.cs` speaks it (read as data,
-//! custom-code rule): a login by form, `POST <base>takelogin.php` with `username` and `password`,
-//! redirects followed; logged in when the page holds `logout.php`, otherwise "ImmortalSeed Auth
-//! Failed". Every search is `GET <base>browse.php?category=0&include_dead_torrents=yes&sort=added
-//! &order=desc`, a term adding `do=search&keywords=<term>&search_type=t_name` (the term's runs of
-//! space to `.` and `_` one space), the site categories asked `selectedcats2=<id>,<id>`; a page
-//! without `logout.php` means the session ended (log in, ask once more). Rows:
-//! `table#sortabletable > tbody > tr` with a details link, cells by position: the category link
-//! (`browse.php?category=<id>`), the name cell (the details link in a `div`, the tooltip's first
-//! `div` the whole name and its second the genres, the free leech images, the date in the last
-//! `div`, `yyyy-MM-dd hh:mm tt`), the download link, comments, size, snatches, seeders and
-//! leechers; free leech, silver and x2 from images' `title`. No account and no public page here:
-//! the markup beyond what Prowlarr's parser reads is assumed.
+//! ImmortalSeed: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/ImmortalSeed.cs` speaks it: a login by form, `POST <base>takelogin.php`
+//! with `username` and `password`, redirects followed; logged in when the page holds `logout.php`,
+//! otherwise "ImmortalSeed Auth Failed". Every search is `GET
+//! <base>browse.php?category=0&include_dead_torrents=yes&sort=added &order=desc`, a term adding
+//! `do=search&keywords=<term>&search_type=t_name` (the term's runs of space to `.` and `_` one
+//! space), the site categories asked `selectedcats2=<id>,<id>`; a page without `logout.php` means
+//! the session ended (log in, ask once more). Rows: `table#sortabletable > tbody > tr` with a
+//! details link, cells by position: the category link (`browse.php?category=<id>`), the name cell
+//! (the details link in a `div`, the tooltip's first `div` the whole name and its second the
+//! genres, the free leech images, the date in the last `div`, `yyyy-MM-dd hh:mm tt`), the download
+//! link, comments, size, snatches, seeders and leechers; free leech, silver and x2 from images'
+//! `title`. No account and no public page here: the markup beyond what Prowlarr's parser reads is
+//! assumed.
 //!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
+//! The credentials and cookies are fake.
 
 use serde_json::{Value, json};
 
@@ -31,7 +30,6 @@ const SESSION2: &str = "tsue_member=dredgr-session-fake-0002";
 pub(super) const LOGIN: &str = "takelogin.php";
 pub(super) const SEARCH: &str = "browse.php";
 
-/// The settings every group adds with.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -67,7 +65,6 @@ fn details(id: u32, shown: &str) -> String {
     format!("<div style=\"float: left;\"><a href=\"{{BASE}}details.php?id={id}\" class=\"tooltip\">{shown}</a></div>")
 }
 
-/// The tooltip: the whole name, then the genres.
 fn tooltip(title: &str, genres: &str) -> String {
     format!("<div class=\"tooltip-content\"><div>{title}</div><div>{genres}</div></div>")
 }
@@ -79,12 +76,10 @@ fn img(title: &str) -> String {
 const FREE: &str = "Free Torrent";
 const DATE: &str = "2026-11-21 06:45 PM";
 
-/// The date's `div`, its uploader after it.
 fn date_div(date: &str) -> String {
     format!("<div>{date} by <a href=\"{{BASE}}userdetails.php?id=5\">uploader</a></div>")
 }
 
-/// The name cell: the details link, the tooltip, `extra` (images), the date last.
 fn name_full(id: u32, title: &str, genres: &str, extra: &str, date: &str) -> String {
     let shown: String = title.chars().take(30).collect();
     format!("{}{}<div style=\"float: right;\">{extra}</div>{}", details(id, &shown), tooltip(title, genres), date_div(date))
@@ -98,7 +93,6 @@ fn r(id: u32, cat: &str, title: &str, date: &str) -> R {
     R { id, cat: cat_link(cat), name: name_full(id, title, "Drama | Action", "", date), download: download_link(id), size: "8.74 GB", grabs: "40", seeders: "12", leechers: "3" }
 }
 
-/// Rows of every kind: films, TV, music, games, books, other; free, sitewide free, silver, x2.
 fn rows_full() -> Vec<R> {
     let mut v = vec![
         r(1001, "59", "Some Film 2020 2160p UHD BluRay HEVC DTS-HD MA 7.1-GRP", "2026-11-21 06:45 PM"),
@@ -123,7 +117,6 @@ fn few() -> Vec<R> {
     rows_full().into_iter().take(3).collect()
 }
 
-/// `n` plain rows.
 fn many(n: u32) -> Vec<R> {
     (0..n).map(|i| r(2000 + i, "16", "Many Film 2020 1080p BluRay x264-GRP", "2026-11-18 12:00 PM")).collect()
 }
@@ -153,7 +146,6 @@ fn logged_in(content: &str) -> String {
     format!("<!DOCTYPE html><html><head><title>ImmortalSeed :: Browse</title></head><body><div id=\"menu\"><a href=\"{{BASE}}index.php\">Home</a> <a href=\"{{BASE}}browse.php\">Browse</a> <a href=\"{{BASE}}usercp.php\">Control Panel</a> <a href=\"{{BASE}}logout.php\">Logout</a></div>{content}</body></html>")
 }
 
-/// The results table around `body` (the header first).
 fn table(body: &str) -> String {
     format!("<table id=\"sortabletable\" border=\"0\" cellspacing=\"0\" cellpadding=\"5\" width=\"100%\"><tbody>{HEADER}{body}</tbody></table>")
 }
@@ -164,7 +156,6 @@ fn page(rs: &[R]) -> String {
 
 const HTML: &str = "text/html; charset=utf-8";
 
-/// The login page, `error` above the form when set.
 fn login_page(error: Option<&str>) -> String {
     let e = error.map_or(String::new(), |e| format!("<div class=\"error\">{e}</div>"));
     format!("<!DOCTYPE html><html><head><title>ImmortalSeed :: Login</title></head><body>{e}<form method=\"post\" action=\"takelogin.php\"><input type=\"text\" name=\"username\"><input type=\"password\" name=\"password\"><input type=\"submit\" value=\"Login\"></form><a href=\"recover.php\">Recover</a></body></html>")
@@ -210,17 +201,14 @@ fn site_full(login: Value, cookie: &str, search: Value, rs: &[R], file: Option<V
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": login_page(None)}}})
 }
 
-/// The site with `login` as its login route.
 fn site_login(login: Value, cookie: &str) -> Value {
     site_full(login, cookie, search_route(200, HTML, &page(&few())), &[], None)
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(login_ok(), SESSION, search, &[], None)
 }
 
-/// The site serving `rs` to every search.
 fn site(rs: &[R]) -> Value {
     site_full(login_ok(), SESSION, search_route(200, HTML, &page(rs)), rs, None)
 }
@@ -228,7 +216,7 @@ fn site(rs: &[R]) -> Value {
 fn groups() -> Vec<Group> {
     let q = |case: &'static str, text: &'static str| search(case, &[("t", "search"), ("q", text)]);
     let mut g = vec![
-        // The search modes, split so they run at once (5 s between requests).
+        // Split so they run at once: Prowlarr waits 5 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -310,7 +298,7 @@ fn groups() -> Vec<Group> {
                 search("book-author", &[("t", "book"), ("author", "Some Author")]),
             ],
         },
-        // Categories: every site id asked (a parent's children too), `selectedcats2=<id>,<id>`.
+        // Every site id is asked, a parent's children too, as `selectedcats2=<id>,<id>`.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -353,7 +341,7 @@ fn groups() -> Vec<Group> {
                 search("movie-cat", &[("t", "movie"), ("q", "Some Film"), ("cat", "2030")]),
             ],
         },
-        // Paging: the site has none.
+        // The site has no paging.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -365,7 +353,6 @@ fn groups() -> Vec<Group> {
                 search("limit-10", &[("t", "search"), ("limit", "10")]),
             ],
         },
-        // The rows as read, filtered by category.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -378,7 +365,7 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 1 },
             ],
         },
-        // Free leech only: the rows that are not free left out (no filter asked of the site).
+        // Free leech only asks no filter of the site: the rows that are not free are left out.
         Group {
             name: "freeleech",
             settings: creds(&[("freeleechOnly", json!(true))]),
@@ -389,7 +376,6 @@ fn groups() -> Vec<Group> {
                 search("keyword", &[("t", "search"), ("q", "Some Film"), ("cat", "2000")]),
             ],
         },
-        // The login: the form, the session kept, a session ended logged in again, what is stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -406,7 +392,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered with the logged-in page itself (no redirect).
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -417,7 +402,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The logout link without a cookie: the search then the login page.
         Group {
             name: "login-no-cookie",
             settings: creds(&[]),
@@ -428,7 +412,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The form's values: what is sent for characters beyond ASCII.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" a&b=c d+e ")), ("password", json!("p%w&x=y ü é Ł日本😀"))],
@@ -458,7 +441,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let post = |status: u16, body: String, headers: Value| json!({"method": "POST", "path": LOGIN, "status": status, "content_type": HTML, "headers": headers, "body": body});
     let logins: [(&'static str, Value); 9] = [
         ("login-500", post(500, "<html>Error</html>".into(), json!([]))),
@@ -637,7 +619,6 @@ fn groups() -> Vec<Group> {
         change(&mut rs[0]);
         g.push(variant_group(name, site(&rs)));
     }
-    // The page in other shapes: the table's rows.
     let full = rows_full();
     let th_first = row(&full[0]).replacen("<tr>", "<tr><th>*</th>", 1);
     let shapes: [(&'static str, String); 10] = [
@@ -745,8 +726,11 @@ mod tests {
         assert_eq!(asked(step(&doc, "login", "search", Some("second"))), [s("&do=search&keywords=Some+Film&search_type=t_name")]);
         let post = &step(&doc, "login", "search", Some("first"))["upstream"][1];
         assert_eq!(post["body"].as_str(), Some(format!("username={USER}&password={PASS}").as_str()));
-        // (A group's first search logs in again: Prowlarr keeps no session from the add.)
-        assert_eq!(asked(step(&doc, "modes-b2", "search", Some("tv-date")))[0], s("&do=search&keywords=Some+Show+2026+11+28&search_type=t_name"));
+        assert_eq!(
+            asked(step(&doc, "modes-b2", "search", Some("tv-date")))[0],
+            s("&do=search&keywords=Some+Show+2026+11+28&search_type=t_name"),
+            "a group's first search logs in again: Prowlarr keeps no session from the add"
+        );
         assert_eq!(asked(step(&doc, "cats-a", "search", Some("movies-uhd"))), [s("&selectedcats2=59")]);
         for (g, case) in [("paging", "page-2"), ("modes-c", "movie-imdb"), ("modes-b2", "tv-tvdb")] {
             assert_eq!(asked(step(&doc, g, "search", Some(case))), Vec::<String>::new(), "{case}");

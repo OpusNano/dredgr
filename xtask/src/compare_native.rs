@@ -102,7 +102,6 @@ pub(crate) mod replay;
 /// again.
 const FORMAT: u32 = 2;
 
-/// A tracker's model and case table.
 pub struct Tracker {
     /// The golden's name and what `compare native <name>` picks (`avistaz`).
     pub name: &'static str,
@@ -150,7 +149,6 @@ impl Phase {
         }
     }
 
-    /// The network its groups' hosts are in.
     fn net(self) -> &'static str {
         match self {
             Phase::Cases => "127.11",
@@ -159,8 +157,6 @@ impl Phase {
     }
 }
 
-/// Every tracker the harness records, in the v1 batch's order, then the second
-/// batch's.
 pub const TRACKERS: &[Tracker] = &[
     gazellegames::TRACKER,
     myanonamouse::TRACKER,
@@ -220,7 +216,7 @@ pub const TRACKERS: &[Tracker] = &[
 
 /// Trackers recorded whose dredgr side is not built yet: `compare native` records them with the
 /// others; they move to [`TRACKERS`] (replayed, their settings checked) once `dredgr-native`
-/// has them (Torrent RSS was one for a while).
+/// has them.
 pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
@@ -235,12 +231,10 @@ pub const FIXED_API: &[(&str, &str, &str)] = &[
     ("knaben", "api.knaben.org", "https://knaben.org/"),
 ];
 
-/// The fixed API host of a tracker ([`FIXED_API`]).
 pub fn fixed_api(tracker: &str) -> Option<&'static str> {
     FIXED_API.iter().find(|f| f.0 == tracker).map(|f| f.1)
 }
 
-/// Every tracker `compare native` records.
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
     TRACKERS.iter().chain(RECORDED_ONLY)
 }
@@ -363,7 +357,6 @@ pub fn with_base(model: &str, base: &str) -> String {
     model.replace("{SBASE}", &base.replacen("http://", "https://", 1)).replace("{API}", &api_of(base)).replace("{BASE}", base)
 }
 
-/// The mock site's name of a group (the mock's log is read by it).
 pub(crate) fn site_name(tracker: &str, group: &str) -> String {
     format!("nt-{tracker}-{group}")
 }
@@ -413,7 +406,6 @@ pub(crate) fn upstream(log: &[Value], bodies: &Path, kept: &[&str]) -> Vec<Value
 /// same way.
 pub(crate) const APP_KEYS: &[(&str, &str)] = &[("{HEADPHONES_APP_KEY}", headphones::APP_KEY)];
 
-/// `text` with every public application key named.
 pub(crate) fn named_app_keys(text: &str) -> std::borrow::Cow<'_, str> {
     let mut out = std::borrow::Cow::Borrowed(text);
     for (name, key) in APP_KEYS {
@@ -490,7 +482,7 @@ fn status(key: &str, id: u64, clock: &rig::Clock) -> Value {
 const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 
 /// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "a group's run needs the phase's Prowlarr, schema, host, folders and clock")]
 fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, db: &Path, clock: Option<&rig::Clock>) -> Value {
     let tracker = t.name;
     let site = site_name(tracker, group.name);
@@ -498,8 +490,7 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
     let name = format!("{tracker}-{}", group.name);
     let item = item_for(schema, group, &name, &base);
     let mut id: Option<u64> = None;
-    // A forced add was refused: the steps that need the indexer are kept as skipped.
-    let mut unsaved = false;
+    let mut forced_add_refused = false;
     let mut last_feed = String::new();
     let mut steps = Vec::new();
     for step in &group.steps {
@@ -519,7 +510,7 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 steps.push(json!({"step": "force", "skipped": true}));
                 continue;
             }
-            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past | Step::Stored if id.is_none() && unsaved => {
+            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past | Step::Stored if id.is_none() && forced_add_refused => {
                 steps.push(json!({"step": match step { Step::Search { .. } => "search", Step::Test => "test", Step::Caps => "caps", Step::Grab { .. } => "grab", Step::Stored => "stored", _ => "past" }, "case": match step { Step::Search { case, .. } => json!(case), _ => Value::Null }, "skipped": true}));
                 continue;
             }
@@ -535,7 +526,7 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                     rec["stored"] = json!({"protocol": v["protocol"], "privacy": v["privacy"], "supportsRss": v["supportsRss"], "supportsSearch": v["supportsSearch"], "supportsRedirect": v["supportsRedirect"], "supportsPagination": v["supportsPagination"], "capabilities": v["capabilities"],
                         "fields": v["fields"].as_array().expect("fields").iter().map(|f| json!([f["name"], f.get("value").cloned().unwrap_or(Value::Null)])).collect::<Vec<_>>()});
                 } else {
-                    unsaved |= force;
+                    forced_add_refused |= force;
                     rec["errors"] = errors(&r.body);
                     eprintln!("{name}: add refused ({}): {}", r.status, rec["errors"]);
                 }
@@ -573,7 +564,6 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
             }
             Step::Grab { item: n } => {
                 let links = links(&last_feed);
-                // No such item (a feed Prowlarr answered empty or failed): kept as missing.
                 let Some(link) = links.get(*n) else {
                     steps.push(json!({"step": "grab", "item": n, "missing": true}));
                     continue;
@@ -605,8 +595,6 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         std::thread::sleep(SETTLE);
         rec["ms"] = json!(started.elapsed().as_millis() as u64);
         rec["upstream"] = json!(upstream(&mock_log(&site, seq), bodies, t.request_headers));
-        // A public application key the protocol sends (Headphones') kept out of the golden as
-        // a name.
         scrub_app_keys(&mut rec);
         if let (Some(clock), Some(id)) = (clock, id) {
             std::thread::sleep(CLOCK_SETTLE);
@@ -615,7 +603,6 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
         steps.push(rec);
     }
     if fixed_api(tracker).is_some() {
-        // The next group's site takes the same name.
         let r = mock("DELETE", &format!("/__mock/sites/{site}"), None);
         assert_eq!(r.status, 200, "mock kept the site of {name}: {}", r.body);
     }
@@ -661,7 +648,7 @@ pub fn run() -> bool {
 }
 
 /// The names Prowlarr stores a tracker's settings under (the `Settings` of its indexers in
-/// `prowlarr.db`, as a backup holds them; FORMAT 2): what the importer reads, which is not always
+/// `prowlarr.db`, as a backup holds them): what the importer reads, which is not always
 /// the schema's field name (PassThePopcorn's `apiUser` is `aPIUser` in the schema). Every
 /// indexer's names, the first's order first: an unset optional setting is not stored (Shazbat's
 /// `showPagesFetchLimit`), and which group's indexer is first is a race.
@@ -733,8 +720,8 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         })
         .collect();
     let started = Instant::now();
-    // The clocked groups share one clock: one after another.
-    let threads = if clock.is_some() || due.iter().any(|t| fixed_api(t.name).is_some()) { 1 } else { rig::record_threads(work.len()) };
+    let one_at_a_time = clock.is_some() || due.iter().any(|t| fixed_api(t.name).is_some());
+    let threads = if one_at_a_time { 1 } else { rig::record_threads(work.len()) };
     let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), &data.join("prowlarr.db"), clock);
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
@@ -769,19 +756,15 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
 mod tests {
     use super::*;
 
-    /// Every group of every tracker has its own host and its own mock site, so that groups at
-    /// once never read each other's requests; the clocked groups' names start `c-` and only
-    /// they move the clock.
     #[test]
     fn every_group_has_its_own_host_and_site() {
         let all: Vec<&Tracker> = recorded().collect();
         let mut sites = std::collections::BTreeSet::new();
         for phase in [Phase::Cases, Phase::Clocked] {
             let hosts = hosts(&all, phase);
-            // A tracker at a fixed API name ([`FIXED_API`]) runs its groups one after another.
-            let fixed = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_some()).count();
+            let at_fixed_api = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_some()).count();
             let distinct: std::collections::BTreeSet<&String> = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_none()).map(|(_, v)| v).collect();
-            assert_eq!(distinct.len() + fixed, hosts.len());
+            assert_eq!(distinct.len() + at_fixed_api, hosts.len(), "groups at once never read each other's requests");
             for t in &all {
                 for g in phase.groups(t) {
                     let h = &hosts[&format!("{}/{}", t.name, g.name)];
@@ -799,9 +782,6 @@ mod tests {
         }
     }
 
-    /// A tracker whose API is at another host: its group's address is a name whose API host is
-    /// the group's site (M-Team's rule: `api.` and the address past its first dot, port and
-    /// path kept); `{API}` in a model is that address.
     #[test]
     fn an_api_at_another_host_is_the_groups_site() {
         let t = &mteamtp::TRACKER;
@@ -813,12 +793,10 @@ mod tests {
         assert_eq!(with_base("{API}x {BASE}y", &base), "https://api.rows.mteamtp.test/x https://kp.rows.mteamtp.test/y");
         let plain = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");
         assert_eq!(site_at(plain, "127.11.0.1"), format!("http://127.11.0.1:{}/", rig::MOCK_PORT));
-        // A fixed API name (Knaben's): its groups added at the site's address.
         assert_eq!(site_at(&knaben::TRACKER, "api.knaben.org"), "https://knaben.org/");
         assert_eq!(api_of("https://knaben.org/"), "https://api.knaben.org/");
     }
 
-    /// The digest covers the model: a changed answer is a new digest; the phases differ.
     #[test]
     fn the_digest_follows_the_model() {
         let t = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");

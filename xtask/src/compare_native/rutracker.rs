@@ -28,11 +28,9 @@ pub const TRACKER: Tracker = Tracker { name: "rutracker", implementation: "RuTra
 
 pub(super) const USER: &str = "dredgr-user";
 pub(super) const PASS: &str = "dredgr-pass-fake-0000-0007";
-/// The session cookie the login hands out, another for a session renewed.
 pub(super) const SESSION: &str = "bb_session=dredgr-session-fake-0021";
 pub(super) const SESSION2: &str = "bb_session=dredgr-session-fake-0022";
 
-/// The paths.
 pub(super) const LOGIN: &str = "forum/login.php";
 pub(super) const INDEX: &str = "forum/index.php";
 pub(super) const TRACKER_PHP: &str = "forum/tracker.php";
@@ -41,7 +39,6 @@ pub(super) const TOPIC: &str = "forum/viewtopic.php";
 
 const HTML: &str = "text/html; charset=windows-1251";
 
-/// The settings of every group, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -61,12 +58,10 @@ pub(super) fn cp1251(text: &str) -> String {
         .collect()
 }
 
-/// A page route: `body` sent in windows-1251.
 pub(super) fn page(method: &str, path: &str, status: u16, body: &str, needs_session: bool) -> Value {
     json!({"method": method, "path": path, "status": status, "content_type": HTML, "body": cp1251(body), "body_latin1": true, "needs_session": needs_session})
 }
 
-/// A row of the tracker's table.
 #[derive(Clone)]
 pub(super) struct Row {
     pub id: u32,
@@ -146,7 +141,6 @@ pub(super) fn guest_page(error: Option<&str>) -> String {
     )
 }
 
-/// A topic's page with `magnet` its magnet link (`None`: none).
 pub(super) fn topic_page(magnet: Option<&str>) -> String {
     let link = magnet.map(|m| format!("<a href=\"{m}\" class=\"med magnet-link\" data-topic_id=\"1\">Скачать по magnet-ссылке</a>")).unwrap_or_default();
     logged_in(&format!("<div class=\"post_body\">Описание</div><table class=\"attach bordered med\"><tr><td>{link}<a href=\"dl.php?t=1\" class=\"dl-stub dl-link\">Скачать .torrent</a></td></tr></table>\n"))
@@ -214,29 +208,22 @@ fn tag_rows() -> Vec<Row> {
     titles.iter().enumerate().map(|(n, &(forum, title))| row(2001 + n as u32, forum, title, T0 - n as u64 * 600)).collect()
 }
 
-/// Two rows: the add and the searches of most groups.
 pub(super) fn few() -> Vec<Row> {
     rows()[..2].to_vec()
 }
 
-/// The search's route, answered `status` with `body`, needing the session.
 pub(super) fn tracker_route(status: u16, body: &str) -> Value {
     page("GET", TRACKER_PHP, status, body, true)
 }
 
-/// The login: `302` to `index.php` with the session cookie, when the credentials are right.
 pub(super) fn login_ok() -> Value {
     json!({"method": "POST", "path": LOGIN, "body_has": format!("login_username={USER}&login_password="), "status": 302, "content_type": HTML, "headers": [["Location", "index.php"]], "body": "", "login": true})
 }
 
-/// A login the site refuses: the login page with its message.
 pub(super) fn login_wrong() -> Value {
     page("POST", LOGIN, 200, &guest_page(Some("неверный пароль")), false)
 }
 
-/// The site with `login` its login, `cookie` its session, `tracker` its search, `extra` routes
-/// put first; the index page, the topics and the files need the session; pages without it are
-/// the guest page.
 pub(super) fn site_full(login: Value, cookie: &str, tracker: Value, extra: Vec<Value>) -> Value {
     let mut routes = extra;
     routes.extend([login, login_wrong(), page("GET", INDEX, 200, &logged_in("<div class=\"forums\">Форумы</div>\n"), true), page("GET", LOGIN, 200, &guest_page(None), false), tracker]);
@@ -247,17 +234,14 @@ pub(super) fn site_full(login: Value, cookie: &str, tracker: Value, extra: Vec<V
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": guest, "body_latin1": true}}})
 }
 
-/// The site whose search answers `rows`, with `extra` routes first.
 pub(super) fn site_of(rows: &[Row], extra: Vec<Value>) -> Value {
     site_full(login_ok(), SESSION, tracker_route(200, &tracker_page(rows)), extra)
 }
 
-/// The site serving `rows`.
 pub(super) fn site(rows: &[Row]) -> Value {
     site_of(rows, Vec::new())
 }
 
-/// The site whose search answers `route` (instead of `few()`).
 fn site_searching(route: Value) -> Value {
     site_full(login_ok(), SESSION, route, Vec::new())
 }
@@ -266,7 +250,7 @@ fn groups() -> Vec<Group> {
     let kw = |case: &'static str| search(case, &[("t", "search"), ("q", "Breaking Bad")]);
     let rss = |case: &'static str| search(case, &[("t", "search")]);
     let mut g = vec![
-        // The search modes and terms, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -337,7 +321,6 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Breaking Bad"), ("limit", "1")]),
             ],
         },
-        // Categories: which ids a search sends (in chunks of 200), and which rows it answers.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -363,7 +346,6 @@ fn groups() -> Vec<Group> {
                 search("tv-all", &[("t", "tvsearch"), ("q", "x"), ("cat", "5000")]),
             ],
         },
-        // Every row's title through the parser, with each setting.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -391,7 +373,6 @@ fn groups() -> Vec<Group> {
         };
         g.push(Group { name: tags, settings: creds(&extra), steps: vec![Step::Site { site: site(&tag_rows()) }, Step::Add { force: false }, rss("rss")] });
     }
-    // Magnet links: the topic's page read at the grab.
     g.push(Group {
         name: "magnet",
         settings: creds(&[("useMagnetLinks", json!(true))]),
@@ -410,7 +391,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, rss("rss"), Step::Site { site: site_of(&few(), vec![topic]) }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, kw("after")],
         });
     }
-    // The login, the session kept and renewed.
     g.extend([
         Group {
             name: "login",
@@ -474,7 +454,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let login = |status: u16, body: &str| page("POST", LOGIN, status, body, false);
     let logins: Vec<(&'static str, Value)> = vec![
         ("login-msg-main", login(200, &guest_page(None).replace("<div id=\"main_content\">", "<div id=\"main_content\"><div class=\"msg-main\"> Вы ввели неверный код </div>"))),
@@ -492,7 +471,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, tracker_route(200, &tracker_page(&few())), vec![route]);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, rss("rss")] });
     }
-    // A grab answered otherwise; a search after it: whether the grab backed the indexer off.
     let file = |v: Value| {
         let mut v = v;
         v["method"] = json!("GET");
@@ -516,8 +494,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, rss("rss"), Step::Site { site: site_of(&few(), extra) }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether the
-    // failure backed the indexer off (and, without the user's name, whether it logs in).
     let redirect = |to: &str| json!({"method": "GET", "path": TRACKER_PHP, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let failing: Vec<(&'static str, Value)> = vec![
         ("e400", tracker_route(400, "<html>Bad request</html>")),
@@ -546,7 +522,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A row of another shape (the first of `few()`; the second as it is).
     let one = |f: &dyn Fn(&mut Row)| {
         let mut rows = few();
         f(&mut rows[0]);

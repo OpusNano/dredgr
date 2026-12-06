@@ -1,11 +1,10 @@
-//! AvistaZ: the model of its site and the first case table. The protocol as
-//! Prowlarr 2.7.0.5723's `Indexers/Definitions/Avistaz/*.cs` and `AvistaZ.cs` speak it (read as
-//! data, custom-code rule): a form login (`POST api/v1/jackett/auth`: `username`, `password`,
-//! `pid`) answering `{"token": ...}`, then `GET api/v1/jackett/torrents?...` with
-//! `Authorization: Bearer <token>` answering `{"data": [rows]}`; 401 or 412 means log in again,
-//! 404 no releases, 429 the site's own limit. No public API documentation could be read without
-//! an account. The rest of the family (CinemaZ, PrivateHD, ExoticaZ, AnimeZ) is recorded apart
-//! (`family.rs`).
+//! AvistaZ: the model of its site and the first case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/Avistaz/*.cs` and `AvistaZ.cs` speak it: a form login (`POST
+//! api/v1/jackett/auth`: `username`, `password`, `pid`) answering `{"token": ...}`, then `GET
+//! api/v1/jackett/torrents?...` with `Authorization: Bearer <token>` answering `{"data": [rows]}`;
+//! 401 or 412 means log in again, 404 no releases, 429 the site's own limit. No public API
+//! documentation could be read without an account. The rest of the family (CinemaZ, PrivateHD,
+//! ExoticaZ, AnimeZ) is recorded apart (`family.rs`).
 
 use serde_json::{Value, json};
 
@@ -24,7 +23,6 @@ pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
 /// piece hashes cover the length).
 pub(super) const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
-/// The settings every group adds with (fake: the mock only checks that they are sent).
 pub(super) fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!("dredgrpid"))];
     s.extend(extra.iter().cloned());
@@ -64,32 +62,26 @@ pub(super) fn rows() -> Vec<Value> {
         row(111, "Movie", Some("1080p"), "Zero Size", "2026-11-01T01:01:01+00:00"),
         row(112, "TV-Show", None, "No Quality At All", "2026-10-31T00:00:00+00:00"),
     ];
-    // 102: an IMDb id without `tt`, a TVDb id, no TMDb id; freeleech, double upload; 60 GiB.
     r[1]["movie_tv"] = json!({"imdb": "1234567", "tvdb": "81189", "tmdb": ""});
     r[1]["download_multiply"] = json!(0);
     r[1]["upload_multiply"] = json!(2);
     r[1]["file_size"] = json!(64_424_509_440_u64);
-    // 103: no ids, no languages, nothing counted.
     r[2]["movie_tv"] = Value::Null;
     r[2]["audio"] = Value::Null;
     r[2]["subtitle"] = Value::Null;
     for k in ["file_size", "file_count", "seed", "leech", "completed"] {
         r[2][k] = Value::Null;
     }
-    // 104: half freeleech; ids that are not numbers.
     r[3]["download_multiply"] = json!(0.5);
     r[3]["movie_tv"] = json!({"imdb": "tt12345678", "tvdb": "abc", "tmdb": "12x"});
-    // 106: empty language lists.
     r[5]["audio"] = json!([]);
     r[5]["subtitle"] = json!([]);
-    // 109: 600 GiB (the seed time's large-size formula).
+    // 600 GiB: the seed time's formula for large sizes.
     r[8]["file_size"] = json!(644_245_094_400_u64);
-    // 110: factors and the hash missing.
     r[9]["download_multiply"] = Value::Null;
     r[9]["upload_multiply"] = Value::Null;
     r[9]["info_hash"] = Value::Null;
     r[9]["movie_tv"] = json!({"imdb": null, "tvdb": null, "tmdb": null});
-    // 111: a size of 0.
     r[10]["file_size"] = json!(0);
     r
 }
@@ -116,6 +108,9 @@ pub(super) fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
             "logged_out": {"status": logged_out, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string()}}})
 }
 
+/// Where [`site_with`] puts row 101's file among its routes: after the login and the search.
+const ROW_101_FILE: usize = 2;
+
 /// The site whose login answers `status` with `body` (`content_type`).
 pub(super) fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
     let mut s = site("tokgood", &rows()[..2]);
@@ -130,7 +125,7 @@ pub(super) fn search(case: &'static str, params: &[(&'static str, &'static str)]
 fn groups() -> Vec<Group> {
     let few = || rows()[..3].to_vec();
     let mut g = vec![
-        // The search modes, split in three groups that run at once (6.1 s between requests).
+        // Split in three groups so they run at once: Prowlarr waits 6.1 s between requests.
         Group {
             name: "modes-tv",
             settings: login(&[]),
@@ -181,21 +176,19 @@ fn groups() -> Vec<Group> {
                 search("q-special", &[("t", "search"), ("q", "Café & co +1 \"quoted\"")]),
             ],
         },
-        // Every row shape Prowlarr's parser has a branch for; two grabs.
         Group {
             name: "rows",
             settings: login(&[]),
             steps: vec![Step::Site { site: site("tok4", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }],
         },
-        // The site's file is not a torrent: the grab fails (and the indexer backs off).
         Group {
             name: "grab-bad",
             settings: login(&[]),
             steps: vec![
                 Step::Site { site: {
                     let mut s = site("tok11", &few());
-                    // Row 101's file (the feed's second item: 102 is newer).
-                    s["routes"][2]["body"] = json!(BAD_TORRENT);
+                    // Prowlarr's feed is newest first: row 101 is its second item.
+                    s["routes"][ROW_101_FILE]["body"] = json!(BAD_TORRENT);
                     s
                 } },
                 Step::Add { force: false },
@@ -204,9 +197,8 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 1 },
             ],
         },
-        // Row 101 with one field null at a time (row 103, with all of them null, is not in
-        // Prowlarr's feed): which one drops a release. Each search asks for the field's name, so
-        // no answer is shared.
+        // Row 103, with all of them null, is not in Prowlarr's feed. Each search asks for the
+        // field's name, so no answer is shared.
         Group {
             name: "nulls",
             settings: login(&[]),
@@ -221,7 +213,6 @@ fn groups() -> Vec<Group> {
                 s
             },
         },
-        // A row of a type Prowlarr does not know.
         Group {
             name: "row-type",
             settings: login(&[]),
@@ -246,7 +237,6 @@ fn groups() -> Vec<Group> {
             settings: vec![("username", json!(" spaced user ")), ("password", json!(" spaced pass ")), ("pid", json!("  pid123  "))],
             steps: vec![Step::Site { site: site("tok7", &few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // The token runs out (the site hands out a new one): 401, and 412.
         Group {
             name: "expired",
             settings: login(&[]),
@@ -270,8 +260,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "x")]),
             ],
         },
-        // What Prowlarr keeps of the session: after the add (its test's login), after a
-        // search's login, after the site's new token met by a test, and by a search.
         Group {
             name: "kept",
             settings: login(&[]),
@@ -288,7 +276,6 @@ fn groups() -> Vec<Group> {
                 Step::Stored,
             ],
         },
-        // An add whose test fails, then the same add on a site that works.
         Group {
             name: "test-fails",
             settings: login(&[]),
@@ -299,17 +286,13 @@ fn groups() -> Vec<Group> {
                 Step::Retry,
             ],
         },
-        // The same add saved with `forceSave`: whether the failing test still refuses it.
         Group {
             name: "force-fails",
             settings: login(&[]),
             steps: vec![Step::Site { site: site_with("tokff", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) }, Step::Add { force: true }],
         },
-        // An add whose test the site answers with no releases (freeleech only, none free now).
         Group { name: "add-empty", settings: login(&[("freeleechOnly", json!(true))]), steps: vec![Step::Site { site: site("tokae", &[]) }, Step::Add { force: false }] },
     ];
-    // Adds without the credentials the schema requires: none set, only spaces, the PID
-    // alone empty, and none set with `forceSave`. What Prowlarr refuses before asking the site.
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
         ("add-blank", vec![("username", json!("  ")), ("password", json!(" ")), ("pid", json!("   "))], false),
@@ -318,10 +301,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&format!("tok{name}"), &few()) }, Step::Add { force }] });
     }
-    // How Prowlarr cleans the term and reads the other parameters: every ASCII mark,
-    // letters and digits beyond ASCII, spaces around and inside, the limit, a daily episode, a
-    // season 0, the music and movie extras, ids that are not numbers. Two groups, so they run at
-    // once.
     g.push(Group {
         name: "terms-a",
         settings: login(&[]),
@@ -353,7 +332,6 @@ fn groups() -> Vec<Group> {
             search("tv-season-text", &[("t", "tvsearch"), ("q", "Show"), ("season", "one")]),
         ],
     });
-    // Marks beyond ASCII and controls in the term (`terms-a` showed which ASCII marks go).
     g.push(Group {
         name: "terms-c",
         settings: login(&[]),
@@ -364,8 +342,7 @@ fn groups() -> Vec<Group> {
             search("controls", &[("t", "search"), ("q", "a\tb\u{7f}c\u{a0}d")]),
         ],
     });
-    // Row 101's date (and type, quality, title) in other shapes, each in a group of its own (a
-    // failure backs the indexer off): which fail the search, which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     let variants: [(&'static str, &'static str, Value); 9] = [
         ("date-null", "created_at_iso", Value::Null),
         ("date-garbage", "created_at_iso", json!("yesterday-ish")),
@@ -387,7 +364,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&token, &few()) }, Step::Add { force: false }, Step::Site { site: site(&token, &[r, rows()[1].clone()]) }, search(case, &[("t", "search"), ("q", case)])],
         });
     }
-    // The login refused or broken, then right again.
     for (name, status, ctype, body) in [
         ("auth401", 401, "application/json", r#"{"message":"Invalid username or password."}"#),
         ("auth422", 422, "application/json", r#"{"message":"The pid field is required."}"#),
@@ -408,8 +384,6 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // A search answered with an error: each the last step of its group (the back-off that
-    // follows is recorded in the clocked phase, on the stepped clock).
     let failing: [(&'static str, Value); 8] = [
         ("e404", json_route(None, TORRENTS, 404, &json!({"message": "Not found"}), true)),
         ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
@@ -463,8 +437,6 @@ fn clocked() -> Vec<Group> {
     let few = || rows()[..3].to_vec();
     let q = |case: &'static str| search(case, &[("t", "search"), ("q", case)]);
     vec![
-        // The site's limit with `Retry-After: 120`: the back-off, the answers during it (a
-        // search, the caps, a grab), and the search once it ran out.
         Group {
             name: "c-429-after",
             settings: login(&[]),
@@ -482,20 +454,16 @@ fn clocked() -> Vec<Group> {
                 q("after"),
             ],
         },
-        // The site's limit without `Retry-After`.
         Group {
             name: "c-429-bare",
             settings: login(&[]),
             steps: vec![Step::Site { site: site("tokc2", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc2", None) }, q("limited"), Step::Site { site: site("tokc2", &few()) }, Step::Past, q("after")],
         },
-        // `Retry-After` between two rungs of the ladder (2 h).
         Group {
             name: "c-429-long",
             settings: login(&[]),
             steps: vec![Step::Site { site: site("tokc3", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc3", Some("7200")) }, q("limited"), Step::Site { site: site("tokc3", &few()) }, Step::Past, q("after")],
         },
-        // A server error in a row, each past the last back-off; a search that works; another
-        // failure: the ladder, and what a success does to it.
         Group {
             name: "c-500",
             settings: login(&[]),
@@ -515,7 +483,6 @@ fn clocked() -> Vec<Group> {
                 q("fail4"),
             ],
         },
-        // The token runs out and the login meets the site's limit (`Retry-After: 600`).
         Group {
             name: "c-login-429",
             settings: login(&[]),
@@ -530,7 +497,6 @@ fn clocked() -> Vec<Group> {
                 q("after"),
             ],
         },
-        // The token runs out and the login is refused (the password changed at the site).
         Group {
             name: "c-login-401",
             settings: login(&[]),
@@ -547,7 +513,6 @@ fn clocked() -> Vec<Group> {
                 q("after"),
             ],
         },
-        // The login works but its token never does (the site turns every search away).
         Group {
             name: "c-logged-out",
             settings: login(&[]),
@@ -564,8 +529,6 @@ fn clocked() -> Vec<Group> {
                 q("again"),
             ],
         },
-        // A grab meets the site's limit (`Retry-After: 300`): the back-off, a search and the
-        // grab during it, the grab once it ran out.
         Group {
             name: "c-grab-429",
             settings: login(&[]),
@@ -575,8 +538,8 @@ fn clocked() -> Vec<Group> {
                 q("first"),
                 Step::Site { site: {
                     let mut s = site("tokc8", &few());
-                    // Row 101's file (the feed's second item: 102 is newer).
-                    s["routes"][2] = json!({"path": "rss/download/101/fakerow101.torrent", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string()});
+                    // Prowlarr's feed is newest first: row 101 is its second item.
+                    s["routes"][ROW_101_FILE] = json!({"path": "rss/download/101/fakerow101.torrent", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string()});
                     s
                 } },
                 Step::Grab { item: 1 },
@@ -864,8 +827,7 @@ mod tests {
                 .collect();
             let want: Vec<(String, u64, usize, Option<i64>)> = steps.iter().map(|(c, st, n, b)| ((*c).to_string(), *st, *n, *b)).collect();
             assert_eq!(got, want, "{name}");
-            // Every step past a back-off found one to move past.
-            assert!(g["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == "past").all(|s| s["moved"] == true), "{name}");
+            assert!(g["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == "past").all(|s| s["moved"] == true), "{name}: a step past a back-off found none to move past");
         }
     }
 }

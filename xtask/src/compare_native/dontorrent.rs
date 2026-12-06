@@ -35,7 +35,6 @@ enum Kind {
     Documentary,
 }
 
-/// A row of the lists, and its page.
 #[derive(Clone)]
 struct Row {
     kind: Kind,
@@ -96,7 +95,6 @@ fn contents(rows: &[Row]) -> Vec<(Kind, u32)> {
     rows.iter().flat_map(|r| if r.kind == Kind::Movie { vec![(r.kind, r.id)] } else { r.episodes.iter().map(|e| (r.kind, e.2)).collect() }).collect()
 }
 
-/// A fake torrent file (bencoded) of `name`.
 fn torrent_body(name: &str) -> String {
     let announce = "http://tracker.test/announce";
     format!("d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "a".repeat(20))
@@ -129,7 +127,6 @@ fn search_page(rows: &[Row], total: usize) -> String {
     )
 }
 
-/// A row's own page.
 fn details_page(r: &Row) -> String {
     let head = format!("<!DOCTYPE html>\n<html><head><title>{}</title></head><body>\n<h1>{}</h1>\n", r.title, r.title);
     match r.kind {
@@ -226,8 +223,8 @@ fn groups() -> Vec<Group> {
     let keyword = || search("keyword", &[("t", "search"), ("q", "Dune")]);
     let all = rows();
     let error = || "<html><body>Internal Server Error</body></html>".to_string();
+    let (movie_item, episode_item, documentary_episode) = (0, 1, 6);
     vec![
-        // The search modes and terms, over two pages of a search.
         variant(
             "modes",
             site(&all),
@@ -250,9 +247,7 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "The Mandalorian"), ("limit", "2")]),
             ],
         ),
-        // The newest torrents: every kind, a repeated row.
         variant("newest", site(&all), vec![latest(), search("tv-rss", &[("t", "tvsearch")])]),
-        // Categories, of the newest torrents.
         variant(
             "cats",
             site(&all),
@@ -273,23 +268,17 @@ fn groups() -> Vec<Group> {
             ]),
             vec![latest()],
         ),
-        // Without matching the term's words: every row of the search.
         Group { settings: match_words(false), ..variant("words-off", site(&all), vec![keyword()]) },
-        // Grabs through the proof of work: a movie, a series' episode, a documentary's.
-        variant("grabs", site(&all), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 1 }, Step::Grab { item: 6 }]),
-        // The API refusing every validation; the torrent gone.
+        variant("grabs", site(&all), vec![latest(), Step::Grab { item: movie_item }, Step::Grab { item: episode_item }, Step::Grab { item: documentary_episode }]),
         turned("grab-refused", site_of(&all, vec![route("POST", API, Some("validate"), 200, JSON, REFUSED.into())]), vec![latest(), Step::Grab { item: 0 }]),
         turned("grab-404", site_of(&all, vec![get(&torrent_path(Kind::Movie, 6981), 404, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        // A row's page failing: a server error, gone.
         turned("details-500", site_of(&all, vec![get(all[0].path.trim_start_matches('/'), 500, error())]), vec![latest()]),
         turned("details-404", site_of(&all, vec![get(all[2].path.trim_start_matches('/'), 404, NOT_FOUND.into())]), vec![latest()]),
-        // The site's failures, after the add.
         turned("search-500", site_of(&all, vec![route("POST", "buscar", None, 500, HTML, error())]), vec![keyword()]),
         turned("search-503", site_of(&all, vec![route("POST", "buscar", None, 503, HTML, "<html><body><h1>Lo sentimos, estamos saturados</h1></body></html>".into())]), vec![keyword()]),
         turned("newest-500", site_of(&all, vec![get("ultimos", 500, error())]), vec![latest()]),
         turned("newest-other", site_of(&all, vec![get("ultimos", 200, "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into())]), vec![latest()]),
         turned("search-none", site_of(&all, vec![route("POST", "buscar", None, 200, HTML, search_page(&[], 0))]), vec![keyword()]),
-        // An add while the site has nothing.
         variant("add-empty", site(&[]), Vec::new()),
     ]
 }

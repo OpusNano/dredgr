@@ -13,9 +13,6 @@
 //! the site was read: the markup beyond what Prowlarr's parser reads is assumed (a login
 //! answered `200` with the logged-in page and the session cookie; a page without a session the
 //! login page, `Sign in now`; a search's answer sets the session cookie again).
-//!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
 
 use serde_json::{Value, json};
 
@@ -25,12 +22,13 @@ use super::{Group, Step, Tracker};
 pub const TRACKER: Tracker = Tracker { name: "shazbat", implementation: "Shazbat", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 pub(super) const USER: &str = "dredgr-user";
+/// Fake, like the cookies; their dashes keep them from looking like secrets to the pre-push
+/// check.
 pub(super) const PASS: &str = "dredgr-pass-fake-0000-0007";
 /// The session cookie the login hands out, another for a session renewed.
 pub(super) const SESSION: &str = "shazbat_session=dredgr-session-fake-0021";
 pub(super) const SESSION2: &str = "shazbat_session=dredgr-session-fake-0022";
 
-/// The paths.
 pub(super) const LOGIN: &str = "login";
 pub(super) const TORRENTS: &str = "torrents";
 pub(super) const SEARCH: &str = "search";
@@ -75,7 +73,6 @@ pub(super) fn ep(id: u32, title: &str, genres: &[&str], size: &str, bytes: u64, 
     }
 }
 
-/// A row's markup.
 pub(super) fn row_html(e: &Ep) -> String {
     let date = match &e.timestamp {
         Some(t) => format!("<span class=\"datetime\" data-timestamp=\"{t}\">3 hours ago</span>"),
@@ -97,7 +94,6 @@ fn table(id: bool, eps: &[Ep]) -> String {
     format!("<table class=\"table\"{id}><thead><tr><th></th><th>Added</th><th>Name</th><th>Info</th><th></th></tr></thead><tbody>\n{rows}</tbody></table>\n")
 }
 
-/// The logged-in page around `content`.
 fn logged_in(content: &str) -> String {
     format!("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Shazbat</title></head><body>\n<div class=\"navbar\">dredgr-user <a href=\"logout\">Log out</a></div>\n<div id=\"content\">\n{content}</div>\n</body></html>\n")
 }
@@ -105,12 +101,10 @@ fn logged_in(content: &str) -> String {
 /// The freeleech banner (every row free while it shows).
 pub(super) const FREELEECH: &str = "<div class=\"alert\"><span class=\"fl\">Freeleech until: <span class=\"datetime\" data-timestamp=\"1893456000\">2030-01-01</span></span></div>\n";
 
-/// The latest releases.
 pub(super) fn torrents_page(eps: &[Ep]) -> String {
     logged_in(&table(true, eps))
 }
 
-/// A show on a search's answer.
 #[derive(Clone)]
 pub(super) struct Show {
     pub id: String,
@@ -152,12 +146,10 @@ pub(super) fn rows() -> Vec<Ep> {
     ]
 }
 
-/// The latest releases of most groups.
 pub(super) fn few() -> Vec<Ep> {
     rows()[..2].to_vec()
 }
 
-/// The shows a search of most groups finds.
 pub(super) fn shows() -> Vec<Show> {
     vec![
         show("11", "Some Show", vec![ep(1101, "Some Show S01E03 1080p WEB-DL", &["Drama"], "1.30 GB", 1_395_864_371, (30, 4), Some(1_715_622_600))]),
@@ -177,7 +169,6 @@ pub(super) fn search_route(status: u16, content_type: &str, body: &str, cookie: 
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "headers": [["Set-Cookie", format!("{cookie}; path=/; HttpOnly")]], "body": body, "needs_session": true})
 }
 
-/// The route of show `id`'s tab.
 pub(super) fn show_route(id: &str, status: u16, body: &str) -> Value {
     json!({"method": "GET", "path": SHOW, "query": format!("id={id}&show_mode=torrents&portlet=true&tab=true"), "status": status, "content_type": HTML, "body": body, "needs_session": true})
 }
@@ -193,7 +184,6 @@ pub(super) fn login_wrong() -> Value {
     json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": login_page(Some("Invalid username or password."))})
 }
 
-/// The routes of `shows`' tabs.
 fn tabs(shows: &[Show]) -> Vec<Value> {
     shows.iter().map(|s| show_route(&s.id, 200, &show_page(&s.eps))).collect()
 }
@@ -212,24 +202,20 @@ pub(super) fn site_full(login: Value, cookie: &str, torrents: Value, search: Val
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": login_page(None)}}})
 }
 
-/// The site whose latest releases are `eps` and whose search finds `shows`.
 pub(super) fn site_of(eps: &[Ep], shows: &[Show], extra: Vec<Value>) -> Value {
     let mut extra = extra;
     extra.extend(tabs(shows));
     site_full(login_ok(), SESSION, torrents_route(200, &torrents_page(eps)), search_route(200, HTML, &search_page(shows), SESSION), extra)
 }
 
-/// The site serving `eps` and the usual shows.
 pub(super) fn site(eps: &[Ep]) -> Value {
     site_of(eps, &shows(), Vec::new())
 }
 
-/// The site whose search answers `search`.
 fn site_searching(search: Value) -> Value {
     site_full(login_ok(), SESSION, torrents_route(200, &torrents_page(&few())), search, Vec::new())
 }
 
-/// The site whose session ended answering `logged_out` (instead of the login page).
 fn ended_as(logged_out: Value) -> Value {
     let mut s = site_full(login_ok(), SESSION2, torrents_route(200, &torrents_page(&few())), search_route(200, HTML, &search_page(&shows()), SESSION2), Vec::new());
     s["session"]["logged_out"] = logged_out;
@@ -240,7 +226,7 @@ fn groups() -> Vec<Group> {
     let kw = |case: &'static str| search(case, &[("t", "search"), ("q", "Some Show")]);
     let rss = |case: &'static str| search(case, &[("t", "search")]);
     let mut g = vec![
-        // The search modes and terms, split so they run at once (5.1 s between requests).
+        // Split so they run at once: Prowlarr waits 5.1 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -330,7 +316,6 @@ fn groups() -> Vec<Group> {
                 search("music-rss", &[("t", "music")]),
             ],
         },
-        // Every row's shape, the term filter, grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -353,7 +338,6 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "zzz"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // Categories: none sent; which a search answers.
         Group {
             name: "cats",
             settings: creds(&[]),
@@ -377,8 +361,6 @@ fn groups() -> Vec<Group> {
                 search("offset-only", &[("t", "search"), ("offset", "50")]),
             ],
         },
-        // The shows: the setting's limit, more shows than it, rows on the search's own page,
-        // a show twice, a show's id of another shape.
         Group {
             name: "shows",
             settings: creds(&[]),
@@ -402,7 +384,6 @@ fn groups() -> Vec<Group> {
     for (name, limit, force) in [("limit-0", json!(0), false), ("limit-6", json!(6), false), ("limit-neg", json!(-1), false), ("limit-6-force", json!(6), true), ("limit-text", json!("3"), false)] {
         g.push(Group { name, settings: creds(&[("showPagesFetchLimit", limit)]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }, Step::ForceIfRefused, kw("keyword")] });
     }
-    // Freeleech: on the latest releases, on a search's page (for its shows), on one show's tab.
     let fl_shows = || {
         let mut s = shows();
         s.truncate(2);
@@ -424,8 +405,6 @@ fn groups() -> Vec<Group> {
         ],
     });
     g.extend([
-        // The login: the form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -442,9 +421,8 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The session ended at a grab: the file is the login page. (No grab in the back-off
-        // after it: Prowlarr's 5.1 s spacing puts its grab ~19 s past the search's time, which
-        // the step does not record; the clocked groups grab in a back-off.)
+        // No grab in the back-off here: Prowlarr's 5.1 s spacing puts it past the time the
+        // step records; the clocked groups grab in one.
         Group {
             name: "login-grab",
             settings: creds(&[]),
@@ -457,7 +435,6 @@ fn groups() -> Vec<Group> {
                 kw("after"),
             ],
         },
-        // The session ended answered otherwise: redirected to the login, a script's redirect.
         Group {
             name: "ended-302",
             settings: creds(&[]),
@@ -486,7 +463,6 @@ fn groups() -> Vec<Group> {
                 kw("upper"),
             ],
         },
-        // The login redirected (`302` to the front page, the cookie set on the way).
         Group {
             name: "login-302",
             settings: creds(&[]),
@@ -496,7 +472,6 @@ fn groups() -> Vec<Group> {
                 kw("keyword"),
             ],
         },
-        // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" dredgr user&=+é ")), ("password", json!("p@ss w&rd=+%;é*(!)~"))],
@@ -506,7 +481,6 @@ fn groups() -> Vec<Group> {
                 rss("rss"),
             ],
         },
-        // Wrong credentials at the add, then right; with `forceSave`; after the add.
         Group {
             name: "login-wrong",
             settings: creds(&[]),
@@ -531,7 +505,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let logins: Vec<(&'static str, Value)> = vec![
         ("login-500", json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": HTML, "body": "<html>Error</html>"})),
         ("login-403", json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": HTML, "body": "<html>Forbidden</html>"})),
@@ -546,7 +519,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, torrents_route(200, &torrents_page(&few())), search_route(200, HTML, &search_page(&shows()), SESSION), vec![login]);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, rss("rss")] });
     }
-    // A grab answered otherwise; a search after it: whether the grab backed the indexer off.
     let file = |v: Value| {
         let mut v = v;
         v["method"] = json!("GET");
@@ -571,7 +543,6 @@ fn groups() -> Vec<Group> {
         let s = site_full(login_ok(), SESSION, torrents_route(200, &torrents_page(&few())), search_route(200, HTML, &search_page(&shows()), SESSION), extra);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, rss("rss"), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it.
     let failing: Vec<(&'static str, Value)> = vec![
         ("e400", search_route(400, HTML, "<html>Bad request</html>", SESSION)),
         ("e403", search_route(403, HTML, "<html>Forbidden</html>", SESSION)),
@@ -593,12 +564,10 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // The latest releases answered otherwise.
     for (name, route) in [("torrents-500", torrents_route(500, "<html>Error</html>")), ("torrents-404", torrents_route(404, "<html>Not found</html>")), ("torrents-shows", torrents_route(200, &logged_in(&search_page(&shows()))))] {
         let s = site_full(login_ok(), SESSION, route, search_route(200, HTML, &search_page(&shows()), SESSION), Vec::new());
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, rss("rss"), Step::Site { site: site(&few()) }, rss("after")] });
     }
-    // A show's tab answered otherwise: the search with it.
     let tabs_failing: Vec<(&'static str, Value)> = vec![
         ("tab-404", show_route("11", 404, "<html>Not found</html>")),
         ("tab-403", show_route("11", 403, "<html>Forbidden</html>")),
@@ -618,7 +587,6 @@ fn groups() -> Vec<Group> {
         let s = site_of(&few(), &shows(), extra);
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, kw("keyword"), Step::Site { site: site(&few()) }, kw("after")] });
     }
-    // A row of another shape (on the latest releases, the second row as it is).
     let one = |f: &dyn Fn(&mut Ep)| {
         let mut e = few();
         f(&mut e[0]);

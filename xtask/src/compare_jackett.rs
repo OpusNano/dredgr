@@ -34,7 +34,7 @@ mod replay;
 /// Bumped when what a step records or how a group runs changes: every tracker is recorded again.
 const FORMAT: u32 = 1;
 
-/// The most Jacketts at once (each ~200 MB resident).
+/// The most Jacketts at once.
 const LANES: usize = 4;
 
 /// A native tracker as Jackett has it.
@@ -72,12 +72,10 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "tamilmv", id: "tamilmv", settings: &[("stripPrefix", "stripwebsiteprefixfromtorrenttitles"), ("filterSamples", "filterouttrailers,samples,andpromoreleases")] },
 ];
 
-/// The tracker's model and case table.
 pub fn tracker(r: &Reference) -> &'static Tracker {
     native::TRACKERS.iter().chain(native::RECORDED_ONLY).chain(native::JACKETT_ONLY).find(|t| t.name == r.tracker).unwrap_or_else(|| panic!("no native tracker {}", r.tracker))
 }
 
-/// The goldens' folder.
 pub fn golden_dir() -> std::path::PathBuf {
     rig::root().join(format!("verify/golden/jackett-{}/native", rig::pin("JACKETT_VERSION")))
 }
@@ -261,7 +259,6 @@ pub fn run() -> bool {
         return true;
     }
     for r in &due {
-        // Names reached through a proxy are not set up for Jackett yet.
         assert!(!tracker(r).api_host, "{}: a tracker whose API is at another host is not recorded against Jackett yet", r.tracker);
     }
     let _mock = rig::start_mock();

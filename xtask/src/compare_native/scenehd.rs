@@ -8,8 +8,6 @@
 //! No account and no public page of the site: the shapes of the site's values (texts or numbers)
 //! and its answer to a wrong passkey (a text naming it, which Prowlarr's parser looks for) are
 //! assumed.
-//!
-//! The passkey is fake; its dashes keep it from looking like a secret to the pre-push check.
 
 use serde_json::{Value, json};
 
@@ -18,17 +16,16 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "scenehd", implementation: "SceneHD", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
-/// The passkey every group adds with: 32 characters, as Prowlarr's validator asks.
+/// 32 characters, as Prowlarr's validator asks; fake, its dashes keep it from looking like a
+/// secret to the pre-push check.
 pub(super) const PASSKEY: &str = "dredgr-fake-scenehd-key-00000001";
 
-/// The path every search asks, and the files'.
 pub(super) const SEARCH: &str = "browse.php";
 const FILES: &str = "download.php";
 
 /// What the site answers a search with a wrong passkey (the text Prowlarr's parser looks for).
 pub(super) const REFUSED: &str = "User not found or passkey not set";
 
-/// The settings every group adds with.
 pub(super) fn creds() -> Vec<(&'static str, Value)> {
     vec![("passkey", json!(PASSKEY))]
 }
@@ -63,23 +60,19 @@ pub(super) fn torrents() -> Vec<Value> {
         torrent(4850, "Zero Counts 2020 1080p", "1", "2026-11-09 17:00:00"),
         torrent(4900, "Numbers Film 2020 1080p", "1", "2026-11-09 18:00:00"),
     ];
-    // The freeleech flag's shapes.
     t[1]["is_freeleech"] = json!("1");
     t[3]["is_freeleech"] = json!(1);
     t[4]["is_freeleech"] = json!(0);
     t[5].as_object_mut().expect("torrent").remove("is_freeleech");
-    // The IMDb id's shapes.
     t[1]["imdbid"] = json!("tt0320037");
     t[3]["imdbid"] = json!("0111161");
     t[4]["imdbid"] = json!("");
     t[5]["imdbid"] = Value::Null;
     t[6].as_object_mut().expect("torrent").remove("imdbid");
     t[7]["imdbid"] = json!("tt0");
-    // Counts of 0.
     for k in ["seeders", "leechers", "times_completed", "numfiles", "size"] {
         t[13][k] = json!("0");
     }
-    // Every value a number.
     for k in ["id", "size", "times_completed", "numfiles", "seeders", "leechers", "category", "is_freeleech"] {
         let n: i64 = t[14][k].as_str().expect("text").parse().expect("a number");
         t[14][k] = json!(n);
@@ -87,17 +80,14 @@ pub(super) fn torrents() -> Vec<Value> {
     t
 }
 
-/// The site's answer to a search: `torrents` as a list.
 pub(super) fn answer(torrents: &[Value]) -> String {
     Value::Array(torrents.to_vec()).to_string()
 }
 
-/// The first three torrents: what most groups are served.
 fn few() -> Vec<Value> {
     torrents()[..3].to_vec()
 }
 
-/// The route of every search answered `status` with `body`.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "body": body})
 }
@@ -105,7 +95,6 @@ pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value
 /// The site's login page (where a browser without a session is sent).
 pub(super) const LOGIN_PAGE: &str = "<!DOCTYPE html><html><head><title>SceneHD :: Login</title></head><body><form action=\"takelogin.php\" method=\"post\"><input name=\"username\"><input name=\"password\" type=\"password\"></form></body></html>";
 
-/// The site with `search` the answer to every search and a file for any `download.php`.
 pub(super) fn site_with(search: Value) -> Value {
     let routes = vec![
         search,
@@ -115,19 +104,17 @@ pub(super) fn site_with(search: Value) -> Value {
     json!({"kind": "json", "total": 0, "routes": routes})
 }
 
-/// The site serving `torrents` to every search.
 pub(super) fn site(torrents: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(torrents)))
 }
 
-/// The site refusing the passkey: its text instead of the list.
 fn refused() -> Value {
     site_with(search_route(200, "text/html; charset=utf-8", REFUSED))
 }
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(),
@@ -190,7 +177,6 @@ fn groups() -> Vec<Group> {
                 search("tv-ep-text", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2a")]),
             ],
         },
-        // The term filter: which releases are kept for which term (every row served).
         Group {
             name: "filter",
             settings: creds(),
@@ -205,7 +191,6 @@ fn groups() -> Vec<Group> {
                 search("cleaned", &[("t", "search"), ("q", "Lodz")]),
             ],
         },
-        // Categories: sent mapped to the site's; which a search answers.
         Group {
             name: "cats-a",
             settings: creds(),
@@ -233,7 +218,6 @@ fn groups() -> Vec<Group> {
                 search("q-cat", &[("t", "search"), ("q", "film"), ("cat", "2000")]),
             ],
         },
-        // Paging: none of the site's.
         Group {
             name: "paging",
             settings: creds(),
@@ -245,7 +229,6 @@ fn groups() -> Vec<Group> {
                 search("limit-small", &[("t", "search"), ("q", "film"), ("limit", "2")]),
             ],
         },
-        // Every row shape; what is stored; grabs; the test action.
         Group {
             name: "rows",
             settings: creds(),
@@ -259,7 +242,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The passkey in other shapes: spaces and characters a query escapes (still 32).
         Group {
             name: "passkey-odd",
             settings: vec![("passkey", json!("dredgr-fake-scenehd key+000/0=1&"))],
@@ -270,11 +252,9 @@ fn groups() -> Vec<Group> {
             settings: vec![("passkey", json!(" dredgr-fake-scenehd-key-000001 "))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }],
         },
-        // An add whose test the site refuses (a wrong passkey), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }, search("rss", &[("t", "search")])] },
         Group { name: "add-empty", settings: creds(), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The passkey turned away after the add, and the test action.
         Group { name: "passkey-revoked", settings: creds(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "film")]), Step::Test] },
     ];
     for (name, settings, force) in [
@@ -287,7 +267,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 7] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -309,8 +288,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let html = "text/html; charset=utf-8";
     let js = "application/json";
     let failing: Vec<(&'static str, Value)> = vec![
@@ -362,8 +339,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Torrent 4203 (the first) in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("name-missing", |v| drop(v.as_object_mut().map(|o| o.remove("name")))),
@@ -447,7 +423,6 @@ fn groups() -> Vec<Group> {
         change(&mut rows[0]);
         let mut body = answer(&rows);
         if case == "key-twice" {
-            // The name given twice, the first one first.
             body = body.replacen("{", "{\"name\":\"First Film 2019\",", 1);
         }
         g.push(Group {

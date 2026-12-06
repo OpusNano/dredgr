@@ -1,13 +1,12 @@
-//! `cargo xt compare backup`: a Prowlarr backup to read, for the importer. The
-//! pinned Prowlarr in the rig gets everything a user's Prowlarr holds: tags, sync profiles,
-//! indexer proxies of each kind, a download client (a blackhole folder) and a notification, indexers of every kind
+//! `cargo xt compare backup`: a Prowlarr backup to read, for the importer. The pinned Prowlarr in
+//! the rig gets everything a user's Prowlarr holds: tags, sync profiles, indexer proxies of each
+//! kind, a download client (a blackhole folder) and a notification, indexers of every kind
 //! (Cardigann public, form login, cookie and API key definitions rewritten to the mock; Generic
-//! Torznab and Newznab; two native trackers) with their options (disabled, priority, sync
-//! profile, tags, seeds, prefer magnet, limits, download client, redirect), real Sonarr 4 (full
-//! sync) and Radarr 6 (add and remove only) synced and Lidarr (sync off, never reached), the
-//! host settings (authentication, global proxy, certificate validation, URL base, instance name),
-//! a search that works and one that fails. Then its own backup command, the zip downloaded
-//! through its API.
+//! Torznab and Newznab; two native trackers) with their options (disabled, priority, sync profile,
+//! tags, seeds, prefer magnet, limits, download client, redirect), real Sonarr 4 (full sync) and
+//! Radarr 6 (add and remove only) synced and Lidarr (sync off, never reached), the host settings
+//! (authentication, global proxy, certificate validation, URL base, instance name), a search that
+//! works and one that fails. Then its own backup command, the zip downloaded through its API.
 //!
 //! Written to `verify/golden/<prowlarr>/import/`: `backup.zip` as Prowlarr made it and
 //! `api.json`, Prowlarr's API view of the same things, which the importer's tests check the
@@ -37,7 +36,6 @@ pub(crate) const TORZNAB_KEY: &str = "torznabkey1";
 pub(crate) const DEFINITIONS: [(&str, &str); 4] = [("1337x", "public"), ("torrentleech", "form login"), ("13city", "cookie"), ("0dayfiles-api", "API key")];
 
 pub(crate) fn mock_url(n: usize, name: &str) -> String {
-    // Own loopback addresses: no other xtask uses 127.0.16.x.
     format!("http://127.0.16.{}:{}/site/{name}/", n + 1, rig::MOCK_PORT)
 }
 
@@ -218,7 +216,6 @@ pub fn run() -> bool {
         a
     });
 
-    // Tags and sync profiles.
     let tag = |label: &str| add("/api/v1/tag", &json!({"label": label}), false);
     let (t_movies, t_tv, t_proxied, t_flare, t_anime, t_public) = (tag("movies"), tag("tv"), tag("proxied"), tag("flare"), tag("anime"), tag("public"));
     let interactive = add("/api/v1/appprofile", &json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7}), false);
@@ -273,7 +270,6 @@ pub fn run() -> bool {
     set(&mut notification, "url", json!(format!("http://127.0.0.1:{}/site/webhook/", rig::MOCK_PORT)));
     add("/api/v1/notification", &notification, true);
 
-    // Indexers, in Prowlarr's id order.
     let schema = get("/api/v1/indexer/schema");
     let mut ids = Vec::new();
     let mut enabled = Vec::new();
@@ -365,7 +361,6 @@ pub fn run() -> bool {
     assert_eq!(r.status / 100, 2, "enabling the indexers: {} {:.500}", r.status, r.body);
     eprintln!("indexers: {ids:?}");
 
-    // The apps: Sonarr synced in full, Radarr add and remove only, Lidarr sync off.
     let app_schema = get("/api/v1/applications/schema");
     for (a, level, tags) in [(&apps[0], "fullSync", vec![t_tv, t_anime]), (&apps[1], "addOnly", vec![t_movies])] {
         let implementation = if a.name == "sonarr" { "Sonarr" } else { "Radarr" };
@@ -387,11 +382,9 @@ pub fn run() -> bool {
     add("/api/v1/applications", &lidarr, true);
     idle();
 
-    // Searches that work and one that fails, a grab: history and an indexer's failure status.
     for id in [5, 9, 11] {
         let r = api(&rig::prowlarr_url(""), KEY, "GET", &format!("/api/v1/search?query=test&type=search&indexerIds={id}"), None);
         eprintln!("search through indexer {id}: {} ({} bytes)", r.status, r.body.len());
-        // A grab of the first release found on the grab site.
         if id != 11 {
             continue;
         }
@@ -435,7 +428,6 @@ pub fn run() -> bool {
     assert_eq!(r.status / 100, 2, "host config: {} {:.500}", r.status, r.body);
     idle();
 
-    // Prowlarr's API view of all of it.
     let mut view = serde_json::Map::new();
     for (name, path) in [
         ("indexers", "/api/v1/indexer"),
@@ -451,7 +443,6 @@ pub fn run() -> bool {
         view.insert(name.into(), get(path));
     }
 
-    // The backup: Prowlarr's own command, then the zip through its API.
     let r = api(&rig::prowlarr_url(""), KEY, "POST", "/api/v1/command", Some(&json!({"name": "Backup"}).to_string()));
     assert_eq!(r.status / 100, 2, "backup command: {} {:.300}", r.status, r.body);
     idle();
@@ -603,7 +594,6 @@ mod replay {
             }
             diffs.extend(fields(&format!("proxy {}", got.id), want, &got.settings));
         }
-        // Notifications: every flag and setting as the API shows them.
         let notifications = api["notifications"].as_array().expect("notifications");
         assert_eq!(b.notifications.len(), notifications.len());
         for want in notifications {
@@ -658,9 +648,8 @@ mod replay {
         let mut tests = kinds(3);
         tests.sort_unstable();
         assert_eq!(tests, [(5, true), (10, true), (11, true)], "the apps' tests");
-        // All within the recording's minutes, after every indexer was added.
         let first_added = b.indexers.iter().filter_map(|i| i.added).min().expect("added");
-        assert!(b.history.iter().all(|e| e.at >= first_added && e.at - first_added < 600));
+        assert!(b.history.iter().all(|e| e.at >= first_added && e.at - first_added < 600), "history within the recording's minutes, after every indexer was added");
         // Limits' unit: the database's 0 and 1 are the API's Day and Hour.
         let tl = doc["api"]["indexers"].as_array().unwrap().iter().find(|i| i["id"] == 2).expect("indexer 2");
         let unit = tl["fields"].as_array().unwrap().iter().find(|f| f["name"] == "baseSettings.limitsUnit").expect("limitsUnit");
@@ -692,7 +681,6 @@ pub(crate) mod plan_replay {
     pub(crate) fn planned() -> (dredgr_server::import::Backup, Value, Plan, Catalogue) {
         let (b, api) = recorded();
         let catalogue = Catalogue::new(vec![upstream()]);
-        // The backup was taken a minute after the recording's last request.
         let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
         let p = plan::plan(&b, |id| catalogue.find(id), now);
         (b, api, p, catalogue)
@@ -716,10 +704,8 @@ pub(crate) mod plan_replay {
         let (b, doc, p, _catalogue) = planned();
         let api = &doc["api"];
         let mut diffs = Vec::new();
-        // Indexers: all (the native trackers FileList, 7, and PassThePopcorn, 8, are dredgr's
-        // too), each on or off as in Prowlarr: the proxies that carried them are imported.
         let ids: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
-        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        assert_eq!(ids, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "every indexer, the native trackers FileList (7) and PassThePopcorn (8) too");
         let switched_off: [u32; 0] = [];
         for got in &p.indexers {
             let want = api["indexers"].as_array().unwrap().iter().find(|i| i["id"] == got.id).expect("in the API view");
@@ -803,8 +789,7 @@ pub(crate) mod plan_replay {
                 _ => panic!("{what}: two kinds"),
             }
         }
-        // Apps: Sonarr, Radarr and Lidarr, each value as Prowlarr's API shows it.
-        assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2, 3]);
+        assert_eq!(p.apps.iter().map(|a| a.id).collect::<Vec<_>>(), [1, 2, 3], "Sonarr, Radarr and Lidarr");
         for got in &p.apps {
             let want = api["applications"].as_array().unwrap().iter().find(|a| a["id"] == got.id).expect("in the API view");
             let raw = &b.apps.iter().find(|a| a.id == got.id).unwrap().settings;
@@ -822,27 +807,23 @@ pub(crate) mod plan_replay {
             ];
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("app {}: {n}", got.id)));
         }
-        // The apps' entries: Prowlarr's mappings, the key Prowlarr wrote into them its own.
         let key = dredgr_server::store::apps::key_digest(super::KEY);
         let mut pairs = Vec::new();
         for (app, entries) in &p.entries {
             for e in entries {
-                assert_eq!(e.key, key);
+                assert_eq!(e.key, key, "the key Prowlarr wrote into the app's entry");
                 let m = b.mappings.iter().find(|m| m.app_id == *app && m.indexer_id == e.indexer).expect("a mapping");
-                assert_eq!(e.entry, u64::from(m.remote_indexer_id));
+                assert_eq!(e.entry, u64::from(m.remote_indexer_id), "Prowlarr's mapping");
                 pairs.push((*app, e.indexer));
             }
         }
         pairs.sort_unstable();
         assert_eq!(pairs, [(1, 5), (1, 11), (2, 10)]);
-        // Every recorded request of an imported indexer counts against its limits.
         let counted = |grab: bool| p.uses.iter().filter(|u| (u.1 == dredgr_server::limits::Use::Grab) == grab).map(|u| u.0).collect::<Vec<_>>();
         let mut queries = counted(false);
         queries.sort_unstable();
-        assert_eq!((counted(true), queries), (vec![11], vec![5, 5, 9, 10, 11, 11]));
+        assert_eq!((counted(true), queries), (vec![11], vec![5, 5, 9, 10, 11, 11]), "every recorded request of an imported indexer counts against its limits");
         assert!(p.uses.windows(2).all(|w| w[0].2 <= w[1].2), "oldest first");
-        // Proxies and FlareSolverr: every value Prowlarr's API shows (the passwords it masks
-        // the backup's), with its id and tags.
         let shown_proxies = api["indexerProxies"].as_array().expect("proxies");
         assert_eq!(p.proxies.len(), shown_proxies.len());
         for want in shown_proxies {
@@ -864,9 +845,6 @@ pub(crate) mod plan_replay {
             }
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
         }
-        // Webhooks: each Webhook notification with its id, url, method, user,
-        // flags and tags; the recorded one wants grab events only, which dredgr sends too:
-        // nothing to report.
         let shown_hooks = api["notifications"].as_array().expect("notifications");
         assert_eq!(p.webhooks.len(), shown_hooks.iter().filter(|n| n["implementation"] == "Webhook").count());
         for want in shown_hooks {
@@ -885,9 +863,8 @@ pub(crate) mod plan_replay {
             ];
             diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("{what}: {n}: API {want}")));
             let notes: Vec<&str> = p.notes.iter().filter(|n| n.subject == format!("notification {} ({})", got.id, got.name)).map(|n| n.why.as_str()).collect();
-            assert!(notes.is_empty(), "{what}: {notes:?}");
+            assert!(notes.is_empty(), "{what} wants grab events only, which dredgr sends: nothing to report, yet {notes:?}");
         }
-        // The global proxy: Prowlarr's host settings.
         let host = &api["host"];
         let global = p.settings.iter().find(|(n, _)| *n == dredgr_server::settings::Name::GlobalProxy).map(|(_, v)| dredgr_server::proxy::Global::from_text(v).expect("a proxy")).expect("the global proxy imported");
         let g = &*global.proxy;
@@ -903,15 +880,12 @@ pub(crate) mod plan_replay {
             ("proxyBypassLocalAddresses", host["proxyBypassLocalAddresses"] == global.bypass_local),
         ];
         diffs.extend(checks.into_iter().filter(|(_, ok)| !ok).map(|(n, _)| format!("the global proxy: {n}: API {}", host[n])));
-        // Settings, tags, profiles.
         assert_eq!(p.api_key.as_deref(), Some(super::KEY));
         let settings: Vec<&str> = p.settings.iter().map(|(n, _)| n.key()).collect();
         assert_eq!(settings, ["listen", "urlBase", "authenticationMethod", "authenticationRequired", "certificateValidation", "historyDays", "backupIntervalDays", "backupRetentionDays", "globalProxy"]);
         let values: Vec<&str> = p.settings.iter().take(8).map(|(_, v)| v.as_str()).collect();
         assert_eq!(values, ["0.0.0.0:9696", "/prowlarr", "forms", "enabled", "disabledForLocalAddresses", "45", "3", "60"]);
-        // The sign-in as Prowlarr's API shows it: its user, and its hash (which
-        // Prowlarr's answer carries, dredgr's never) as the one imported; the password the
-        // recording set signs in, another does not.
+        // Prowlarr's API answer carries the user's password hash; dredgr's never does.
         assert_eq!((&host["authenticationMethod"], &host["authenticationRequired"], &host["allowedHosts"]), (&serde_json::json!("forms"), &serde_json::json!("enabled"), &serde_json::json!("")));
         let user = p.user.as_ref().expect("Prowlarr's user imported");
         assert_eq!(host["username"], user.username.as_str());
@@ -920,12 +894,10 @@ pub(crate) mod plan_replay {
         assert!(user.hash.verify(super::PASSWORD) && user.hash.outdated(), "the recording's password signs in, and is rehashed at the first sign-in");
         assert!(!user.hash.verify("rigpassword2") && !user.hash.verify(""), "another password does not");
         assert_eq!(host["historyCleanupDays"], 45, "the days of history kept, as Prowlarr's API shows them");
-        // The scheduled backups' settings, as Prowlarr's API shows them.
-        assert_eq!((&host["backupInterval"], &host["backupRetention"], &host["backupFolder"]), (&serde_json::json!(3), &serde_json::json!(60), &serde_json::json!("RigBackups")));
+        assert_eq!((&host["backupInterval"], &host["backupRetention"], &host["backupFolder"]), (&serde_json::json!(3), &serde_json::json!(60), &serde_json::json!("RigBackups")), "the scheduled backups' settings");
         assert_eq!(p.tags, b.tags);
         assert_eq!(p.profiles.iter().map(|q| (q.id, q.name.as_str(), q.profile.rss, q.profile.automatic, q.profile.interactive, q.profile.minimum_seeders)).collect::<Vec<_>>(), [(1, "Standard", true, true, true, 1), (2, "Interactive", false, false, true, 7), (3, "RSS only", true, false, false, 1)]);
         assert!(diffs.is_empty(), "the import differs from Prowlarr's view:\n{}", diffs.join("\n"));
-        // The report: what is not taken, and what changed.
         let mut report: Vec<(String, Outcome)> = p.notes.iter().map(|n| (n.subject.clone(), n.outcome)).collect();
         report.sort_by(|a, b| a.0.cmp(&b.0));
         let not = Outcome::NotImported;
@@ -942,7 +914,7 @@ pub(crate) mod plan_replay {
     }
 
     /// Prowlarr keeps a select as the option's place in its own order: the order every recorded
-    /// schema of the corpus run shows (916 selects of 584 definitions), predicted from the keys.
+    /// schema of the corpus run shows, predicted from the keys.
     #[test]
     fn selects_in_prowlarrs_order() {
         let version = rig::pin("PROWLARR_VERSION");
@@ -1019,7 +991,6 @@ mod apply_replay {
         }
         assert!(!report.contains(plan.api_key.as_deref().expect("Prowlarr's key")), "the report shows the API key");
 
-        // The store holds the plan.
         let st = Store::open(&data).expect("open");
         let apps = plan.apps.clone();
         let read = rt
@@ -1062,16 +1033,13 @@ mod apply_replay {
         let mut want_settings: Vec<(String, String)> = plan.settings.iter().map(|(n, v)| (n.key().to_string(), v.clone())).collect();
         want_settings.sort();
         assert_eq!(settings, want_settings);
-        // A start without api_key in the file takes Prowlarr's; the file's wins.
-        assert_eq!(dredgr_server::settings::api_key(config.api_key.as_deref(), key.clone()).ok(), plan.api_key);
-        assert_eq!(dredgr_server::settings::api_key(Some("mine"), key).ok().as_deref(), Some("mine"));
+        assert_eq!(dredgr_server::settings::api_key(config.api_key.as_deref(), key.clone()).ok(), plan.api_key, "a start without api_key in the file takes Prowlarr's");
+        assert_eq!(dredgr_server::settings::api_key(Some("mine"), key).ok().as_deref(), Some("mine"), "the file's api_key wins");
         assert!(dredgr_server::settings::Settings::resolve(&config.settings(), &settings).is_ok());
         rt.block_on(st.close());
 
-        // Again: refused, with what the store holds; nothing changes.
         let again = rt.block_on(apply::command(&config, &zip, now)).expect_err("a second import");
         assert!(again.contains("dredgr already holds indexers "), "{again}");
-        // A config file listing indexers is refused before anything is read.
         std::fs::write(&config_file, serde_json::json!({"data_dir": dir.join("other"), "indexers": [{"id": 1, "name": "x", "base_url": "http://x/", "torznab": {}}]}).to_string()).expect("config");
         let listing = ServiceConfig::load(&config_file).expect("config");
         assert!(rt.block_on(apply::command(&listing, &zip, now)).expect_err("indexers listed").starts_with("the config file lists indexers"));
@@ -1133,7 +1101,6 @@ mod api_replay {
         let (status, report) = post(&state, zip.clone()).await;
         assert_eq!(status, 200, "{report}");
 
-        // The answer is the plan's: its counts, every note in order, then the key's wait.
         let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
         assert_eq!((report["indexers"].as_u64(), report["apps"].as_u64(), report["appEntries"].as_u64(), report["uses"].as_u64()), (Some(plan.indexers.len() as u64), Some(plan.apps.len() as u64), Some(entries as u64), Some(plan.uses.len() as u64)));
         let notes: Vec<(String, String)> = report["notes"].as_array().expect("notes").iter().map(|n| (n["subject"].as_str().unwrap_or("").to_string(), n["why"].as_str().unwrap_or("").to_string())).collect();
@@ -1141,7 +1108,6 @@ mod api_replay {
         assert_eq!(notes[..want.len()], want[..]);
         assert_eq!(notes[want.len()..].iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["API key"]);
 
-        // The store holds the plan; the service serves it, definitions compiled.
         let stored = store.call(|c| dredgr_server::store::indexers::load(c)).await.expect("load");
         assert_eq!(stored, plan.indexers);
         let served: Vec<Arc<dredgr_server::indexer::Indexer>> = state.config.with(|c| {
@@ -1166,7 +1132,6 @@ mod api_replay {
         want_uses.sort_by_key(key);
         assert_eq!(counted, want_uses);
 
-        // Again: refused, nothing changes.
         let (status, again) = post(&state, zip).await;
         assert_eq!(status, 409, "{again}");
         assert_eq!(state.config.with(|c| c.indexers.len()), plan.indexers.len());

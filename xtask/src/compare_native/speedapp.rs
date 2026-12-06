@@ -23,7 +23,7 @@ pub const RETROFLIX: Tracker = Tracker { name: "retroflix", implementation: "Ret
 pub(super) const LOGIN: &str = "api/login";
 pub(super) const SEARCH: &str = "api/torrent";
 
-/// The settings every group adds with (fake: the mock only checks the token it handed out).
+/// Fake: the mock only checks the token it handed out.
 pub(super) fn creds() -> Vec<(&'static str, Value)> {
     vec![("email", json!("dredgr@example.test")), ("password", json!("dredgrpass"))]
 }
@@ -137,7 +137,7 @@ fn group(name: &'static str, steps: Vec<Step>) -> Group {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         group("modes-tv", {
             let mut s = add("tok1");
             s.extend([
@@ -206,10 +206,7 @@ fn groups() -> Vec<Group> {
             ]);
             s
         }),
-        // Every row shape Prowlarr's parser has a branch for; grabs.
         group("rows", vec![Step::Site { site: site("tok6", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }]),
-        // The term filter: on the title, on the short description, on both; common and short
-        // words; by mode.
         group("filter", {
             let mut t = vec![
                 torrent(301, "Alpha Beta Gamma 2019", 8, "2026-11-10T10:00:00+00:00"),
@@ -237,19 +234,16 @@ fn groups() -> Vec<Group> {
             ]);
             s
         }),
-        // The site's file is not a torrent: the grab fails.
         group("grab-bad", {
             let mut s = site("tok8", &few());
             s["routes"][2]["body"] = json!(BAD_TORRENT);
             vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 1 }]
         }),
-        // The site turns the grab's token away: no login, the grab fails.
         group("grab-401", {
             let mut s = site("tok9", &few());
             s["routes"][2] = json!({"method": "GET", "path": "api/torrent/4201/download", "status": 401, "content_type": "application/json", "body": "{\"code\":401,\"message\":\"Expired JWT Token\"}"});
             vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search")])]
         }),
-        // The token runs out: a search logs in again; a second 401 fails the search.
         group("expired", {
             let mut s = add("tok10a");
             s.extend([
@@ -266,8 +260,6 @@ fn groups() -> Vec<Group> {
             s.extend([Step::Site { site: site_with("tok11", search_route(401, "application/json", "{\"code\":401,\"message\":\"Invalid JWT Token\"}")) }, search("refused", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tok11", &few()) }, search("after", &[("t", "search"), ("q", "film")])]);
             s
         }),
-        // What Prowlarr keeps of the session: after the add, a search, the site's new
-        // token met by a test, and by a search.
         group("kept", {
             let mut s = add("tokk1");
             s.extend([
@@ -295,7 +287,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site("tokadd", &few()) }, Step::Add { force }] });
     }
-    // The login answered otherwise: on the add, then on a search once the token ran out.
     let html = "text/html; charset=utf-8";
     let js = "application/json";
     let logins: Vec<(&'static str, Value)> = vec![
@@ -318,8 +309,6 @@ fn groups() -> Vec<Group> {
     for (name, s) in logins {
         g.push(group(name, vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, search("search", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tokl", &few()) }, search("after", &[("t", "search"), ("q", "other")])]));
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let failing: Vec<(&'static str, Value)> = vec![
         ("e403", search_route(403, html, "<html>Forbidden</html>")),
         ("e403-json", search_route(403, js, &answer(&few()))),
@@ -347,8 +336,7 @@ fn groups() -> Vec<Group> {
         }
         g.push(group(name, vec![Step::Site { site: site("tokf", &few()) }, Step::Add { force: false }, Step::Site { site: s }, search("keyword", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tokf", &few()) }, search("after", &[("t", "search"), ("q", "film")])]));
     }
-    // Torrent 4201 (the first) in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("name-missing", |v| drop(v.as_object_mut().map(|o| o.remove("name")))),
@@ -426,7 +414,7 @@ fn groups() -> Vec<Group> {
         change(&mut rows[0]);
         g.push(group(case, vec![Step::Site { site: site("tokv", &few()) }, Step::Add { force: false }, Step::Site { site: site("tokv", &rows) }, search(case, &[("t", "search")])]));
     }
-    // The same torrent twice (the guid is its `url`), and two with the same link.
+    // Prowlarr's guid is the torrent's `url`.
     let mut twice = few();
     twice.push(twice[0].clone());
     let mut same_url = few();
@@ -470,7 +458,6 @@ fn clocked() -> Vec<Group> {
         held("c-503", "tokc3", failing("tokc3", 503, "{\"message\":\"Unavailable\"}", None)),
         held("c-403", "tokc4", failing("tokc4", 403, "{\"message\":\"Forbidden\"}", None)),
         held("c-row-bad", "tokc6", site("tokc6", &bad_row)),
-        // The token runs out and the login meets the site's limit.
         group("c-login-429", vec![
             Step::Site { site: site("tokc5", &few()) },
             Step::Add { force: false },
@@ -482,7 +469,6 @@ fn clocked() -> Vec<Group> {
             Step::Past,
             q("after"),
         ]),
-        // The token runs out and the login is refused.
         group("c-login-401", vec![
             Step::Site { site: site("tokc7", &few()) },
             Step::Add { force: false },
@@ -494,7 +480,6 @@ fn clocked() -> Vec<Group> {
             Step::Past,
             q("after"),
         ]),
-        // A grab the site limits.
         group("c-grab-429", {
             let mut s = site("tokc8", &few());
             s["routes"][2] = json!({"method": "GET", "path": "api/torrent/4201/download", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": "{\"message\":\"Too Many Attempts.\"}"});
@@ -553,7 +538,6 @@ mod tests {
         doc["groups"].as_array().expect("groups").iter().find(|g| g["name"] == name).unwrap_or_else(|| panic!("no group {name}"))
     }
 
-    /// The goldens were recorded from today's models and tables.
     #[test]
     fn the_goldens_are_of_these_models() {
         golden(&super::TRACKER, Phase::Cases);

@@ -8,8 +8,6 @@
 //! `publish_date`. No live provider was asked (no traffic to a live tracker): the dates'
 //! form (`yyyy-MM-dd HH:mm:ss`, CouchPotato's), the extra fields and the error's text are
 //! assumed; the recording shows what Prowlarr does with them.
-//!
-//! The user and passkey are fakes.
 
 use serde_json::{Value, json};
 
@@ -21,10 +19,9 @@ pub const TRACKER: Tracker = Tracker { name: "torrentpotato", implementation: "T
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
 
-/// The API's path below the group's base.
 const API: &str = "api/potato";
 
-/// The settings: the API URL, a user and a passkey (fakes).
+/// The user and passkey are fakes.
 fn creds() -> Vec<(&'static str, Value)> {
     vec![("baseUrl", json!(format!("{{BASE}}{API}"))), ("user", json!("dredgr-user")), ("passkey", json!("pk-fake-0001"))]
 }
@@ -77,17 +74,14 @@ fn all() -> Vec<Value> {
     v
 }
 
-/// The API's answer holding `results`.
 fn body(results: &[Value]) -> String {
     json!({"results": results, "total_results": results.len()}).to_string()
 }
 
-/// The API's route answered `status` with `body` (any query).
 fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     vec![json!({"method": "GET", "path": API, "status": status, "content_type": content_type, "body": body})]
 }
 
-/// The site with `api` the answer to every search, its files and a home page.
 fn site_with(api: Vec<Value>) -> Value {
     let mut routes = api;
     for id in [2, 4, 6] {
@@ -170,7 +164,6 @@ fn shapes() -> Vec<Value> {
 fn groups() -> Vec<Group> {
     let few = results;
     let mut g = vec![
-        // The search modes: the term as asked (a space when none), a movie's IMDb id.
         Group {
             name: "modes-a",
             settings: creds(),
@@ -215,8 +208,6 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book"), ("q", "Some Book")]),
             ],
         },
-        // The API URL as given: the site's root, a trailing slash, a query of its own; a user
-        // and key with characters to encode.
         Group { name: "url-root", settings: with(&[("baseUrl", json!("{BASE}"))]), steps: vec![Step::Site { site: root_site(&few()) }, Step::Add { force: false }, Step::ForceIfRefused, search("keyword", &[("t", "search"), ("q", "Dune")])] },
         Group {
             name: "url-slash",
@@ -229,10 +220,9 @@ fn groups() -> Vec<Group> {
             settings: with(&[("user", json!("me & you+1/é")), ("passkey", json!("pk=fake?&#1"))]),
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::ForceIfRefused, search("keyword", &[("t", "search"), ("q", "Dune")])],
         },
-        // The adds Prowlarr refuses unasked: no user, no key.
+        // Prowlarr refuses these adds without asking the API.
         Group { name: "add-no-user", settings: with(&[("user", json!(""))]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
         Group { name: "add-no-key", settings: with(&[("passkey", json!(""))]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        // Categories: every result is Movies.
         Group {
             name: "cats",
             settings: creds(),
@@ -248,7 +238,6 @@ fn groups() -> Vec<Group> {
                 search("movie-tv-cat", &[("t", "movie"), ("q", "thing"), ("cat", "5000")]),
             ],
         },
-        // Paging: the app's offset and limit (one page only).
         Group {
             name: "paging",
             settings: creds(),
@@ -260,7 +249,6 @@ fn groups() -> Vec<Group> {
                 search("offset-past", &[("t", "search"), ("q", "thing"), ("offset", "100")]),
             ],
         },
-        // Every result Prowlarr reads, newest first; its links (a file, a magnet); the test.
         Group {
             name: "rows",
             settings: creds(),
@@ -297,8 +285,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site_with(api_route(500, HTML, "<html>Server Error</html>")) }, Step::Add { force: false }, Step::ForceIfRefused, Step::Site { site: site(&few()) }, search("keyword", &[("t", "search"), ("q", "Dune")])],
         },
     ];
-    // A search answered otherwise, after an add on a working API; a search after it: whether
-    // the failure backed the indexer off.
     let one = || body(&results()[..1]);
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":\"bad request\"}")),
@@ -355,8 +341,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first result in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with the two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("seeders-text", |v| v["seeders"] = json!("50")),
@@ -422,14 +407,12 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// The site with the API also below a trailing slash (`api/potato/`, any query).
 fn slash_site(results: &[Value]) -> Value {
     let mut s = site(results);
     s["routes"].as_array_mut().expect("routes").insert(0, json!({"method": "GET", "path": format!("{API}/"), "status": 200, "content_type": JSON, "body": body(results)}));
     s
 }
 
-/// The site with the API at its root (any query), its files.
 fn root_site(results: &[Value]) -> Value {
     let mut s = site_with(Vec::new());
     let routes = s["routes"].as_array_mut().expect("routes");

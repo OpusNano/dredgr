@@ -10,7 +10,7 @@
 //! its database (Sonarr has no API for it). Written to
 //! `verify/golden/<prowlarr>/grab/apps.json` (the apps' versions in it), checked against
 //! [`EXPECTED`] here and by `cargo test -p xtask arr_grabfail`. Loopback only, inside the rig
-//! namespace (~2 min).
+//! namespace.
 //!
 //! `cargo xt arr grabfail dredgr`: the same sites as Generic Torznab indexers in
 //! dredgr (debug server: `DREDGR_BIN`), the apps' indexers on dredgr's feed; what dredgr makes of
@@ -47,8 +47,8 @@ fn site_url(site: &str) -> String {
 /// The site's feed: one TV release (category 5000) and one movie release (2000), both linking to
 /// `dl/1.torrent`, each with a magnet link: with the Torrent Blackhole (it prefers the file)
 /// the apps drop a failed file download without a word when the release has no magnet ("trying
-/// magnet" with none: the grab reported sent, nothing written, no failure recorded; seen in
-/// the first run, as their source reads); with one the failure reaches the indexer's status, as
+/// magnet" with none: the grab reported sent, nothing written, no failure recorded, as their
+/// source reads); with one the failure reaches the indexer's status, as
 /// it does with clients that take the link straight.
 fn feed(url: &str, site: &str) -> String {
     let item = |title: &str, cat: u32, n: u32| {

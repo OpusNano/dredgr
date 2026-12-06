@@ -1,14 +1,13 @@
-//! The rest of the AvistaZ family: CinemaZ, PrivateHD and ExoticaZ. Prowlarr
-//! 2.7.0.5723 builds each on the AvistaZ base (`Indexers/Definitions/Avistaz/*.cs`, read as
-//! data, custom-code rule): the same login, search request, failures and rate limit as AvistaZ's
-//! (`avistaz.rs`, its model reused here); what differs is the caps (CinemaZ: no TVDb or TMDb
-//! ids; ExoticaZ: keyword search only, eight categories with names), the episode term (AvistaZ
-//! alone overrides it to send `E<ep>` without a season) and, for ExoticaZ, the
-//! categories of a row (read from its `category` object's keys, not its type). So each table
-//! has the modes, categories and rows where they differ, and the base's handshake and failures
-//! once more to show they are AvistaZ's. No clocked groups: the back-off code is the base's,
-//! recorded for AvistaZ. AnimeZ (own query, parser and an authenticated download) has
-//! its own table (`animez.rs`), which takes [`base`] too.
+//! The rest of the AvistaZ family: CinemaZ, PrivateHD and ExoticaZ. Prowlarr 2.7.0.5723 builds each
+//! on the AvistaZ base (`Indexers/Definitions/Avistaz/*.cs`): the same login, search request,
+//! failures and rate limit as AvistaZ's (`avistaz.rs`, its model reused here); what differs is the
+//! caps (CinemaZ: no TVDb or TMDb ids; ExoticaZ: keyword search only, eight categories with names),
+//! the episode term (AvistaZ alone overrides it to send `E<ep>` without a season) and, for
+//! ExoticaZ, the categories of a row (read from its `category` object's keys, not its type). So
+//! each table has the modes, categories and rows where they differ, and the base's handshake and
+//! failures once more to show they are AvistaZ's. No clocked groups: the back-off code is the
+//! base's, recorded for AvistaZ. AnimeZ (own query, parser and an authenticated download) has its
+//! own table (`animez.rs`), which takes [`base`] too.
 
 use serde_json::{Value, json};
 
@@ -213,8 +212,6 @@ fn exoticaz() -> Vec<Group> {
                 search("limit-offset", &[("t", "search"), ("q", "x"), ("limit", "20"), ("offset", "40")]),
             ],
         },
-        // The rows read by category, then filtered by asked categories (a standard one, its
-        // parent, a custom one).
         Group {
             name: "rows-cats",
             settings: login(&[]),
@@ -227,8 +224,7 @@ fn exoticaz() -> Vec<Group> {
             ],
         },
     ];
-    // A row whose `category` is null, or not an object: each in a group of its own (a failure
-    // backs the indexer off).
+    // Each in a group of its own: a failure backs the indexer off.
     for (name, value) in [("cat-null", Value::Null), ("cat-list", json!(["1"])), ("cat-number-key", json!({"1": 5}))] {
         let token = format!("tok{name}");
         let mut r = exoticaz_rows()[0].clone();

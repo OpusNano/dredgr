@@ -1,5 +1,5 @@
-//! `cargo xtask arr bench`: row F3, the search and RSS wall time a real
-//! Sonarr and Radarr see, through dredgr and through Prowlarr, inside the rig.
+//! `cargo xtask arr bench`: the search and RSS wall time a real Sonarr and Radarr see, through
+//! dredgr and through Prowlarr, inside the rig.
 //!
 //! The mock serves 20 sites, JSON and HTML in turn, with latencies from 60 ms to 1.5 s (each with
 //! 10% jitter) and 5 to 90 releases each. dredgr and Prowlarr get an indexer for every site.
@@ -50,7 +50,6 @@ fn sites() -> Vec<(Site, Value)> {
         .map(|k| {
             let kind = if k % 2 == 0 { "json" } else { "html" };
             let name = format!("f3{kind}{k}");
-            // Own loopback addresses: no other xtask uses 127.0.13.x.
             let url = format!("http://127.0.13.{}:{}/site/{name}/", k + 1, rig::MOCK_PORT);
             let latency = LATENCY_MS[k / 2];
             let config = json!({"kind": kind, "total": TOTALS[k % 5], "latency_ms": latency, "jitter_ms": latency / 10});
@@ -59,7 +58,6 @@ fn sites() -> Vec<(Site, Value)> {
         .collect()
 }
 
-/// One manager as one app sees it: its tag, its indexers in the app, what it searches for.
 struct Side<'a> {
     sut: &'a Sut,
     tag: u64,
@@ -72,10 +70,10 @@ struct Side<'a> {
 /// 0002`, tag 1) and 2 (`... 0003`, tag 2), ten episodes of season 1 each; the mock's release
 /// `n` is called `Mock.Release.{n+1:04}.S01E{n+1:02}...` and is TV unless `n % 3 == 0`, so each
 /// searched episode (series 1 S01E02, series 2 S01E03) matches one TV release on every site
-/// (0001 would be a movie). Radarr: movies 1 and 2 alike, with the same titles. Ids are TVDB-, TMDB- and IMDb-like so the request could carry them. Nothing is
-/// monitored: an RSS sync then approves nothing, so no release is parked as pending (without a
-/// download client) and carried into the next sync's report count; interactive searches do not
-/// depend on it.
+/// (0001 would be a movie). Radarr: movies 1 and 2 alike, with the same titles. Ids are TVDB-,
+/// TMDB- and IMDb-like so the request could carry them. Nothing is monitored: an RSS sync then
+/// approves nothing, so no release is parked as pending (without a download client) and carried
+/// into the next sync's report count; interactive searches do not depend on it.
 fn seed_sql(app: &str) -> String {
     let now = "2026-11-14 00:00:00Z";
     let mut sql = String::from(
@@ -146,8 +144,7 @@ fn sqlite(db: &Path, sql: &str) {
 }
 
 /// A fresh app on `dir` with the rows of `seed_sql`: started once so that it migrates its
-/// database, stopped, seeded, started again on the same data directory. Also `cargo xtask arr`'s
-/// apps, whose grabs need a series or movie to search.
+/// database, stopped, seeded, started again on the same data directory.
 pub(crate) fn start_seeded(name: &'static str, dir: &Path) -> Arr {
     start_seeded_with(name, dir, "")
 }
@@ -421,7 +418,6 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
     let mut last_end: [Option<Instant>; 2] = [None, None];
     let mut searches: [Vec<Sample>; 2] = [Vec::new(), Vec::new()];
     let mut rejections: [Option<BTreeMap<String, usize>>; 2] = [None, None];
-    // Answers that missed releases, warm-up included: dredgr's fail the run, Prowlarr's are recorded.
     let mut incomplete: [Vec<Value>; 2] = [Vec::new(), Vec::new()];
     let want: usize = (0..sites.len()).map(|k| expected(name, TOTALS[k % 5])).sum();
     let started = rig::Load::now();
@@ -443,12 +439,11 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
                 if s.complete && rejections[i].is_none() {
                     let mut v = BTreeMap::new();
                     for r in &releases {
-                        // Digits as `#`: the two searches ask for different episodes (1x2, 1x3).
                         let key = r["rejections"].as_array().map_or(String::new(), |a| {
                             a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" | ")
                         });
-                        let key: String = key.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect();
-                        *v.entry(key).or_default() += 1;
+                        let same_for_either_episode: String = key.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect();
+                        *v.entry(same_for_either_episode).or_default() += 1;
                     }
                     rejections[i] = Some(v);
                 }
@@ -487,7 +482,6 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
         }
     }
 
-    // The app's verdicts on a complete answer: the same reasons, as often, through either manager.
     if rejections[0] != rejections[1] {
         eprintln!("  !! {name}: the app's verdicts differ: {:?} against {:?}", rejections[0], rejections[1]);
         ok = false;

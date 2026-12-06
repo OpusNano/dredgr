@@ -12,8 +12,8 @@
 //! directory `.scratch/ab/target`, the binary kept as `.scratch/ab/bin/<commit>/dredgr` so that
 //! a revision is built once. With `--pgo` each side is the profile-guided build of `cargo xtask
 //! pgo` (training set `all`, glibc), kept in its cache under `target/pgo/cache/`, which
-//! outlives `.scratch/`: a side built before is not built again. The rounds' rows and output go to `ab/<time>-<A>-<B>/` in the bench
-//! directory; nothing is appended to the bench log.
+//! outlives `.scratch/`: a side built before is not built again. The rounds' rows and output go
+//! to `ab/<time>-<A>-<B>/` in the bench directory; nothing is appended to the bench log.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -57,7 +57,6 @@ pub fn run(args: &[String]) -> bool {
         }
     };
     let (Some(a), Some(b)) = (commit_of(rev_a), commit_of(rev_b)) else { return false };
-    // Built outside the rig's namespace (the build is not timed), then measured inside it.
     if !rig::contained() {
         for (rev, commit) in [(rev_a, &a), (rev_b, &b)] {
             if !build(rev, commit, pgo) {
@@ -155,7 +154,6 @@ fn build(rev: &str, commit: &str, pgo: bool) -> bool {
     let wt = ab_dir().join(format!("wt-{}", &commit[..12]));
     let git = |args: &[&str]| Command::new("git").args(args).current_dir(&root).status().is_ok_and(|s| s.success());
     if wt.exists() {
-        // Left by a build that did not finish.
         git(&["worktree", "remove", "--force", &wt.to_string_lossy()]);
     }
     if !git(&["worktree", "add", "--detach", "--quiet", &wt.to_string_lossy(), commit]) {
@@ -256,7 +254,6 @@ impl std::fmt::Display for Verdict {
 
 /// Per row (in the bench's order) and side: the rounds' p50, and the work over the rounds.
 fn compare(out: &Path, rounds: usize) -> Vec<Value> {
-    // (id, scenario) -> side -> per-round values
     let mut order: Vec<(String, String)> = Vec::new();
     let mut by: BTreeMap<(String, String), [Side; 2]> = BTreeMap::new();
     for round in 1..=rounds {
@@ -364,14 +361,13 @@ mod tests {
     /// change against A; a single round gives no range to judge by.
     #[test]
     fn the_verdict_weighs_the_gap_against_the_rounds_spread() {
-        // Medians 10 and 10.4; A's rounds span 0.5: within.
-        assert_eq!(verdict(&[9.8, 10.0, 10.3], &[10.3, 10.4, 10.5]), Verdict::NoDifference);
-        // B's spread alone covers the gap.
-        assert_eq!(verdict(&[10.0, 10.0, 10.0], &[9.0, 11.0, 12.0]), Verdict::NoDifference);
-        // A gap exactly the range is still inside it.
-        assert_eq!(verdict(&[10.0, 11.0], &[11.5, 11.5]), Verdict::NoDifference);
-        // Medians 10 and 12, ranges 0.4 and 0.2: B 20% higher.
-        assert!(matches!(verdict(&[9.8, 10.0, 10.2], &[11.9, 12.0, 12.1]), Verdict::Differs(p) if (p - 20.0).abs() < 1e-9));
+        assert_eq!(verdict(&[9.8, 10.0, 10.3], &[10.3, 10.4, 10.5]), Verdict::NoDifference, "medians 10 and 10.4 within A's span of 0.5");
+        assert_eq!(verdict(&[10.0, 10.0, 10.0], &[9.0, 11.0, 12.0]), Verdict::NoDifference, "B's spread alone covers the gap");
+        assert_eq!(verdict(&[10.0, 11.0], &[11.5, 11.5]), Verdict::NoDifference, "a gap exactly the range is inside it");
+        assert!(
+            matches!(verdict(&[9.8, 10.0, 10.2], &[11.9, 12.0, 12.1]), Verdict::Differs(p) if (p - 20.0).abs() < 1e-9),
+            "medians 10 and 12, ranges 0.4 and 0.2: B 20% higher"
+        );
         assert_eq!(verdict(&[9.8, 10.0, 10.2], &[11.9, 12.0, 12.1]).to_string(), "B higher by 20.0%");
         assert_eq!(verdict(&[10.0, 10.1], &[8.0, 8.1]).to_string(), "B lower by 19.9%");
         assert_eq!(verdict(&[10.0], &[12.0]), Verdict::TooFew);

@@ -1,6 +1,6 @@
 //! BroadcasTheNet: the model of its API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/BroadcastheNet/*.cs` speaks it (read as data, custom-code
-//! rule), the answer's shape from the recorded answer in Sonarr 3's test files
+//! 2.7.0.5723's `Indexers/Definitions/BroadcastheNet/*.cs` speaks it, the answer's shape from the
+//! recorded answer in Sonarr 3's test files
 //! (`NzbDrone.Core.Test/Files/Indexers/BroadcastheNet/RecentFeed.json`): no login; every search
 //! is a JSON-RPC 2.0 call `POST <base URL>` of `getTorrents` with the API key, a filter object,
 //! the number of results and the offset as its `params`; the answer `{"id": "..", "result":
@@ -50,7 +50,6 @@ pub(super) fn torrents() -> Vec<(String, Value)> {
         torrent(1650, "Café & <Spécial> \"Quoted\" S01E01 H264", "1080p", "episode"),
         torrent(1700, "Zero.Show.S01E01.720p", "720p", "Episode"),
     ];
-    // Origin: internal, any case; none of the two.
     t[1]["Origin"] = json!("Internal");
     t[3]["Origin"] = json!("INTERNAL");
     t[4]["Origin"] = json!("P2P");
@@ -59,7 +58,6 @@ pub(super) fn torrents() -> Vec<(String, Value)> {
     t[4]["Container"] = json!("m2ts");
     t[7]["Container"] = json!("ISO");
     t[9]["Container"] = json!("M2TS");
-    // Ids: none, zero, empty, not IMDb's digits; counts and size of 0.
     t[2]["TvdbID"] = Value::Null;
     t[2]["TvrageID"] = json!("0");
     t[2]["ImdbID"] = json!("");
@@ -137,7 +135,7 @@ fn file_answer(id: &str, route: &Value) -> Value {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (5 s between requests).
+        // Split so they run at once: Prowlarr waits 5 s between requests.
         Group {
             name: "modes-a",
             settings: key("dredgrkey"),
@@ -199,7 +197,7 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book"), ("q", "Some Book")]),
             ],
         },
-        // Categories: none are sent; which a search answers.
+        // No category is sent to the site.
         Group {
             name: "modes-cats",
             settings: key("dredgrkey"),
@@ -214,7 +212,6 @@ fn groups() -> Vec<Group> {
                 search("keyword-uhd", &[("t", "search"), ("q", "x"), ("cat", "5045")]),
             ],
         },
-        // Paging: the count and offset sent.
         Group {
             name: "paging",
             settings: key("dredgrkey"),
@@ -229,7 +226,6 @@ fn groups() -> Vec<Group> {
                 search("tv-season-paged", &[("t", "tvsearch"), ("q", "x"), ("season", "2"), ("limit", "10"), ("offset", "30")]),
             ],
         },
-        // Every torrent shape; grabs.
         Group {
             name: "rows",
             settings: key("dredgrkey"),
@@ -242,19 +238,15 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]),
             ],
         },
-        // The key's spaces: whether they are sent.
         Group { name: "key-spaces", settings: key("  dredgrkey  "), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
-        // An add whose test the site refuses (a wrong key), then right; with `forceSave`.
         Group { name: "test-fails", settings: key("dredgrkey"), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: key("dredgrkey"), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: key("dredgrkey"), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The key turned away after the add, and the test action.
         Group { name: "key-revoked", settings: key("dredgrkey"), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "x")]), Step::Test] },
     ];
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", key("  "), false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 7] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -264,16 +256,14 @@ fn groups() -> Vec<Group> {
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": ""})),
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
     ];
+    let feeds_first_item = "1203";
     for (name, route) in files {
-        // Torrent 1203: the feed's first item.
-        let mut s = file_answer("1203", &route);
+        let mut s = file_answer(feeds_first_item, &route);
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
         g.push(Group { name, settings: key("dredgrkey"), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "after")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let rpc = |result: &str| search_route(200, "application/json", &format!(r#"{{"id":"9787693d","result":{result}}}"#));
     let failing: [(&'static str, Value); 22] = [
         ("e401", search_route(401, "application/json", "{}")),
@@ -313,8 +303,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Torrent 1203 (the first) in other shapes, each in a group of its own (a failure backs
-    // the indexer off), with two others after it: which fail the search, which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     let variants: [(&'static str, &'static str, Value); 30] = [
         ("id-number", "TorrentID", json!(1203)),
         ("id-text", "TorrentID", json!("x1203")),
@@ -362,7 +351,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&t) }, search(case, &[("t", "search"), ("q", case)])],
         });
     }
-    // Keys of the torrents' object: not a number; one key twice.
     let odd_keys: [(&'static str, String); 2] = [
         ("key-text", answer(&[("abc".to_string(), torrents()[0].1.clone()), few()[1].clone()])),
         ("key-twice", answer(&[few()[0].clone(), few()[1].clone(), (few()[0].0.clone(), few()[2].1.clone())])),

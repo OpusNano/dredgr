@@ -215,7 +215,6 @@ async fn replay_captcha(g: &Value) -> Vec<String> {
             typed = Some(serde_json::from_str(text).expect("answer text"));
             continue;
         }
-        // (Prowlarr's outcome, dredgr's, dredgr's answer to the add or test).
         let (prowlarr_ok, ours_ok, test) = match what {
             "captcha" => {
                 let (status, got) = call(&state, "POST", "/indexers/1/captcha", None).await;
@@ -261,8 +260,8 @@ async fn replay_captcha(g: &Value) -> Vec<String> {
         let sent = site.sent.lock().unwrap().clone();
         let ours: Vec<(String, String, String)> = sent.iter().map(|(m, u, b, _)| (m.clone(), u.clone(), b.clone())).collect();
         if sent.iter().any(|s| s.3) {
+            // Prowlarr logged in again there (and met the captcha unless the page showed none);
             // EXPLAINED `captcha-session-kept`.
-            // Prowlarr logged in again there (and met the captcha unless the page showed none).
             if ours.len() != 1 || theirs.len() < 2 || theirs.first().map(|t| (&t.0, &t.1)) != Some((&ours[0].0, &ours[0].1)) || !ours_ok {
                 diffs.push(format!("{label}: with the session kept: prowlarr {theirs:?} (works: {prowlarr_ok}) | dredgr {ours:?} (works: {ours_ok})"));
             }

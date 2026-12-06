@@ -1,18 +1,17 @@
-//! M-Team - TP: the model of its API and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/MTeamTp.cs` speaks it (read as data, custom-code rule):
-//! no login; the API at another host than the site, `https://api.<the address past its first
-//! dot>` ([`super::api_of`]); every search is `POST /api/torrent/search` with the API key in an
-//! `x-api-key` header, a fixed browser user agent and a JSON body (`mode` normal or adult,
-//! `categories`, `discount`, `imdb`, `keyword`, `pageNumber`, `pageSize`); a basic search asks
-//! twice, the normal torrents and the adult ones. The answer `{"code", "message", "data":
-//! {"data": [..]}}` read by System.Text.Json, every count and id a string; a message other
-//! than `SUCCESS` with no torrents a failure. A grab is a `POST /api/torrent/genDlToken?id=<id>`
-//! whose answer's `data` is the file's address, then that file. No account and no public API
-//! page here: the answer's shape (strings for numbers, `status` holding the counts and the
-//! date, `code` and `message` beside `data`) is assumed from Prowlarr's classes and the API's
-//! public clients' descriptions; the recording shows only what Prowlarr does with it.
+//! M-Team - TP: the model of its API and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/MTeamTp.cs` speaks it: no login; the API at another host than the site,
+//! `https://api.<the address past its first dot>` ([`super::api_of`]); every search is `POST
+//! /api/torrent/search` with the API key in an `x-api-key` header, a fixed browser user agent and a
+//! JSON body (`mode` normal or adult, `categories`, `discount`, `imdb`, `keyword`, `pageNumber`,
+//! `pageSize`); a basic search asks twice, the normal torrents and the adult ones. The answer
+//! `{"code", "message", "data": {"data": [..]}}` read by System.Text.Json, every count and id a
+//! string; a message other than `SUCCESS` with no torrents a failure. A grab is a `POST
+//! /api/torrent/genDlToken?id=<id>` whose answer's `data` is the file's address, then that file. No
+//! account and no public API page here: the answer's shape (strings for numbers, `status` holding
+//! the counts and the date, `code` and `message` beside `data`) is assumed from Prowlarr's classes
+//! and the API's public clients' descriptions; the recording shows only what Prowlarr does with it.
 //!
-//! The API key is fake; its dashes keep it from looking like a secret to the pre-push check.
+//! The API key is fake.
 
 use serde_json::{Value, json};
 
@@ -23,7 +22,6 @@ pub const TRACKER: Tracker = Tracker { name: "mteamtp", implementation: "MTeamTp
 
 pub(super) const KEY: &str = "dredgr-apikey-fake-0000-0002";
 
-/// The API's paths.
 pub(super) const SEARCH: &str = "api/torrent/search";
 pub(super) const TOKEN: &str = "api/torrent/genDlToken";
 pub(super) const FILE: &str = "api/rss/dlv2";
@@ -31,7 +29,6 @@ pub(super) const FILE: &str = "api/rss/dlv2";
 /// What tells an adult search's body from a normal one's (its `mode`).
 const ADULT: &str = "dult";
 
-/// The settings every group adds with, and `extra`.
 pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("apiKey", json!(KEY))];
     s.extend(extra.iter().cloned());
@@ -94,7 +91,6 @@ pub(super) fn torrents() -> Vec<Value> {
     for (i, d) in ["FREE", "_2X_FREE", "PERCENT_50", "_2X_PERCENT_50", "PERCENT_70", "_2X", "free", "_2x_free", "PERCENT_30", ""].iter().enumerate() {
         t[1 + i]["status"]["discount"] = json!(d);
     }
-    // Counts of 0.
     t[11]["status"]["seeders"] = json!("0");
     t[11]["status"]["leechers"] = json!("0");
     t[11]["status"]["timesCompleted"] = json!("0");
@@ -115,7 +111,6 @@ pub(super) fn adult() -> Vec<Value> {
         .collect()
 }
 
-/// The site's answer to a search: `torrents`, as the API wraps them.
 pub(super) fn answer(torrents: &[Value]) -> String {
     json!({"code": "0", "message": "SUCCESS", "data": {"pageNumber": "1", "pageSize": "100", "total": torrents.len().to_string(), "totalPages": "1", "data": torrents}}).to_string()
 }
@@ -126,12 +121,10 @@ pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value
     json!({"method": "POST", "path": SEARCH, "status": status, "content_type": content_type, "body": body})
 }
 
-/// The route of every adult search.
 fn adult_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "POST", "path": SEARCH, "body_has": ADULT, "status": status, "content_type": content_type, "body": body})
 }
 
-/// The token's answer, the file's address in it.
 pub(super) fn token_answer() -> String {
     json!({"code": "0", "message": "SUCCESS", "data": format!("{{API}}{FILE}?sign=dredgr-sign-fake&t=1&tid=5101&uid=1")}).to_string()
 }
@@ -146,17 +139,14 @@ pub(super) fn site_with(searches: &[Value]) -> Value {
     json!({"kind": "json", "total": 0, "routes": routes})
 }
 
-/// The site serving `normal` to normal searches and `adult` to adult ones.
 pub(super) fn site(normal: &[Value], adult: &[Value]) -> Value {
     site_with(&[adult_route(200, "application/json", &answer(adult)), search_route(200, "application/json", &answer(normal))])
 }
 
-/// The site turning the key away: every search answered with its error.
 fn refused() -> Value {
     site_with(&[search_route(200, "application/json", r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#)])
 }
 
-/// The first three torrents and one adult: what most groups are served.
 fn few() -> Vec<Value> {
     torrents()[..3].to_vec()
 }
@@ -169,7 +159,7 @@ fn served() -> Value {
     site(&few(), &few_adult())
 }
 
-/// A copy of `v` with the value at `path` (`status.seeders`) set, or removed for `None`.
+/// Sets the value at `path` (`status.seeders`) in `v`, or removes it for `None`.
 fn set_at(v: &mut Value, path: &str, value: Option<Value>) {
     let (parent, key) = match path.rsplit_once('.') {
         Some((p, k)) => (p.split('.').fold(&mut *v, |acc, part| &mut acc[part]), k),
@@ -188,7 +178,7 @@ fn set_at(v: &mut Value, path: &str, value: Option<Value>) {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (5 s between requests).
+        // Split so they run at once: Prowlarr waits 5 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -244,8 +234,6 @@ fn groups() -> Vec<Group> {
                 search("movie-tmdb", &[("t", "movie"), ("tmdbid", "278")]),
             ],
         },
-        // Categories: which the site is sent, normal and adult apart; which releases a search
-        // answers.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -271,7 +259,7 @@ fn groups() -> Vec<Group> {
                 search("movie-mixed", &[("t", "movie"), ("cat", "2040,6000")]),
             ],
         },
-        // Paging: always page 1 of 100.
+        // Prowlarr always asks page 1 of 100.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -284,7 +272,6 @@ fn groups() -> Vec<Group> {
                 search("limit-big", &[("t", "movie"), ("limit", "500")]),
             ],
         },
-        // Every torrent shape; grabs.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -297,7 +284,6 @@ fn groups() -> Vec<Group> {
                 search("movie", &[("t", "movie")]),
             ],
         },
-        // The term filter: whether releases without the term's words are dropped.
         Group {
             name: "filter",
             settings: creds(&[]),
@@ -308,22 +294,18 @@ fn groups() -> Vec<Group> {
                 search("tv", &[("t", "tvsearch"), ("q", "zzz"), ("season", "1")]),
             ],
         },
-        // Freeleech only: what the site is sent, whether others are dropped.
         Group {
             name: "freeleech",
             settings: creds(&[("freeleechOnly", json!(true))]),
             steps: vec![Step::Site { site: site(&torrents(), &adult()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("movie", &[("t", "movie"), ("q", "Some Film")])],
         },
-        // The key's spaces (trimmed in the header?), and characters outside ASCII.
         Group { name: "key-spaces", settings: vec![("apiKey", json!(format!(" {KEY} ")))], steps: vec![Step::Site { site: served() }, Step::Add { force: false }, search("rss", &[("t", "movie")]), Step::Grab { item: 0 }] },
-        // Refused by Prowlarr's test (a header of ASCII only), then saved anyway.
+        // Prowlarr's test refuses a header that is not ASCII; then saved anyway.
         Group { name: "key-wide", settings: vec![("apiKey", json!("dredgr-apikey-fake-é&=+ 1"))], steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "movie")])] },
-        // An add whose test the site refuses (a wrong key), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: served() }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[], &[]) }, Step::Add { force: false }] },
         Group { name: "add-adult-only", settings: creds(&[]), steps: vec![Step::Site { site: site(&[], &few_adult()) }, Step::Add { force: false }] },
-        // The key turned away after the add, and the test action.
         Group { name: "key-revoked", settings: creds(&[]), steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "movie"), ("q", "Some Film")]), Step::Test] },
     ];
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("apiKey", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
@@ -508,7 +490,6 @@ fn groups() -> Vec<Group> {
         let mut body = None;
         match value {
             Some(v) if v == "__upper__" => {
-                // Keys in other cases: every key of the torrent (or of its status) upper-cased.
                 let upper = |o: &Value| Value::Object(o.as_object().expect("object").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect());
                 if field.is_empty() {
                     t[0] = upper(&t[0]);
@@ -517,7 +498,6 @@ fn groups() -> Vec<Group> {
                 }
             }
             Some(v) if v == "__twice__" => {
-                // A key twice: which value is read.
                 let first = serde_json::to_string(&t[0]).expect("JSON");
                 let twice = format!("{{\"name\":\"First.Name.2024.720p-GRP\",{}", &first[1..]);
                 let rest: Vec<String> = t[1..].iter().map(Value::to_string).collect();
@@ -664,10 +644,9 @@ mod tests {
         let u = &upstream(step(&doc, "modes-a", "search", Some("rss")))[0];
         assert_eq!(u["headers"], json!([["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT], ["content-type", "application/json"]]));
         assert!(u["body"].as_str().expect("body").starts_with("{\n  \"mode\": \"normal\",\n  \"categories\": [],\n"));
-        // A grab: the token asked with the key and no body, then the file with the agent only.
         let grab = upstream(step(&doc, "rows", "grab", None));
-        assert_eq!(grab[0], json!({"method": "POST", "uri": format!("/{TOKEN}?id=5102"), "headers": [["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT]], "body": null, "status": 200, "content_type": "application/json", "response_headers": [], "body_file": grab[0]["body_file"]}));
-        assert_eq!((grab[1]["method"].as_str(), grab[1]["uri"].as_str(), &grab[1]["headers"]), (Some("GET"), Some(format!("/{FILE}?sign=dredgr-sign-fake&t=1&tid=5101&uid=1").as_str()), &json!([["user-agent", AGENT]])));
+        assert_eq!(grab[0], json!({"method": "POST", "uri": format!("/{TOKEN}?id=5102"), "headers": [["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT]], "body": null, "status": 200, "content_type": "application/json", "response_headers": [], "body_file": grab[0]["body_file"]}), "the token asked with the key and no body");
+        assert_eq!((grab[1]["method"].as_str(), grab[1]["uri"].as_str(), &grab[1]["headers"]), (Some("GET"), Some(format!("/{FILE}?sign=dredgr-sign-fake&t=1&tid=5101&uid=1").as_str()), &json!([["user-agent", AGENT]])), "the file asked with the agent only");
         assert_eq!(step(&doc, "modes-a", "add", None)["stored"]["supportsPagination"], false);
     }
 
@@ -691,15 +670,13 @@ mod tests {
         for (g, case, n) in [("filter", "none", 25), ("freeleech", "rss", 25), ("cats-a", "movies", 9), ("cats-b", "movie-mixed", 5), ("cats-a", "mixed", 20), ("paging", "limit-small", 3), ("name-blank", "name-blank", 2), ("cat-padded", "cat-padded", 2), ("message-error-rows", "keyword", 1), ("total-zero", "keyword", 1), ("message-error-empty-rows", "keyword", 0), ("null", "keyword", 0)] {
             assert_eq!(titles(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
-        // A torrent without a date it reads sorts last (as the oldest) but shows the search's time.
         let last = |g: &str| step(&doc, g, "search", Some(g))["items"].as_array().and_then(|i| i.last()).cloned().unwrap_or_default();
         for g in ["date-null", "date-iso", "date-digits", "date-spaces", "date-offset"] {
             let t = last(g);
-            assert!(t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")) && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Fri, 20 Nov 2026")), "{g}: {t}");
+            assert!(t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")) && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Fri, 20 Nov 2026")), "{g}: a torrent without a date it reads sorts last but shows the search's time: {t}");
         }
-        // A key twice: the last value read.
         let twice = step(&doc, "key-twice", "search", Some("key-twice"))["items"].as_array().expect("items").iter().find(|i| i["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101"))).cloned().unwrap_or_default();
-        assert_eq!(twice["title"], "Some.Film.2024.1080p.BluRay.x264-GRP");
+        assert_eq!(twice["title"], "Some.Film.2024.1080p.BluRay.x264-GRP", "a key twice: the last value read");
     }
 
     /// Failures: a status other than 200, an answer not of `application/json` (as written,

@@ -1,15 +1,11 @@
-//! MyAnonamouse: the model of its JSON search and the case table. The protocol as
-//! Prowlarr 2.7.0.5723's `Indexers/Definitions/MyAnonamouse.cs` speaks it (read as data,
-//! custom-code rule): no login; the user's `mam_id` (a setting) as a cookie on every request, a
-//! `mam_id` the site sets kept and sent in its place; a search is
-//! `GET <base>tor/js/loadSearchJSONbasic.php?tor[text]=..&tor[searchType]=..&..`, answered with
-//! `{"data": [..]}` read into Prowlarr's typed class (Newtonsoft); the user's class asked at
-//! `jsonLoad.php` (VIP freeleech). A file is `tor/download.php?tid=<id>[&fl=1]`. No account and
-//! no page of the site: the site's refusal of a stale `mam_id` (403), its `Set-Cookie` on every
-//! search and the fields Prowlarr does not read are assumed.
-//!
-//! The cookie values are fake; their dashes keep them from looking like secrets to the pre-push
-//! check.
+//! MyAnonamouse: the model of its JSON search and the case table. The protocol as Prowlarr
+//! 2.7.0.5723's `Indexers/Definitions/MyAnonamouse.cs` speaks it: no login; the user's `mam_id` (a
+//! setting) as a cookie on every request, a `mam_id` the site sets kept and sent in its place; a
+//! search is `GET <base>tor/js/loadSearchJSONbasic.php?tor[text]=..&tor[searchType]=..&..`,
+//! answered with `{"data": [..]}` read into Prowlarr's typed class (Newtonsoft); the user's class
+//! asked at `jsonLoad.php` (VIP freeleech). A file is `tor/download.php?tid=<id>[&fl=1]`. No
+//! account and no page of the site: the site's refusal of a stale `mam_id` (403), its `Set-Cookie`
+//! on every search and the fields Prowlarr does not read are assumed.
 
 use serde_json::{Value, json};
 
@@ -21,10 +17,8 @@ pub const TRACKER: Tracker = Tracker { name: "myanonamouse", implementation: "My
 /// The `mam_id` every group adds with, and the session cookie the site takes.
 pub(super) const MAM_ID: &str = "dredgr-mam-fake-0000-0001";
 
-/// The path every search asks.
 pub(super) const SEARCH: &str = "tor/js/loadSearchJSONbasic.php";
 
-/// The settings every group adds with, and `extra`.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("mamId", json!(MAM_ID))];
     s.extend(extra.iter().cloned());
@@ -70,7 +64,6 @@ fn torrents() -> Vec<Value> {
         torrent(4114, "VIP Free", &a(&["V Author"]), 42, "2026-11-08 12:00:00"),
         torrent(4115, "Strasse \u{141}\u{f3}d\u{17a} \u{2603}", &a(&["\u{141}ukasz"]), 16, "2026-11-07 12:00:00"),
     ];
-    // The flags' shapes.
     t[1]["lang_code"] = json!("");
     t[2]["filetype"] = json!("");
     t[3]["lang_code"] = Value::Null;
@@ -80,26 +73,22 @@ fn torrents() -> Vec<Value> {
     t[5]["filetype"] = json!("epub pdf");
     t[6]["lang_code"] = json!("ger");
     t[8].as_object_mut().expect("torrent").remove("filetype");
-    // Sizes.
     for (i, s) in [(1, "512.5 MiB"), (2, "1,024.25 KiB"), (3, "3 GB"), (4, "100 bytes"), (5, "2.5 TiB"), (6, "1 MB"), (7, "12345"), (8, "0.99 kB")] {
         t[i]["size"] = json!(s);
     }
-    // Counts of 0.
     for k in ["seeders", "leechers", "times_completed", "numfiles"] {
         t[9][k] = json!(0);
     }
     t[9]["size"] = json!("0 B");
-    // The factor's shapes: VIP, free, personal freeleech, VIP freeleech (free to a VIP only).
+    // A VIP freeleech is free to a VIP only.
     t[10]["vip"] = json!(1);
     t[11]["free"] = json!(1);
     t[12]["personal_freeleech"] = json!(true);
     t[13]["fl_vip"] = json!(1);
-    // Categories as texts.
     t[2]["category"] = json!("64");
     t
 }
 
-/// The site's answer to a search: `torrents` as its `data`.
 fn answer(torrents: &[Value]) -> String {
     if torrents.is_empty() {
         return json!({"error": "Nothing returned, out of 0"}).to_string();
@@ -107,7 +96,6 @@ fn answer(torrents: &[Value]) -> String {
     json!({"perpage": 100, "start": 0, "data": torrents, "total": torrents.len(), "found": torrents.len()}).to_string()
 }
 
-/// The first three torrents: what most groups are served.
 fn few() -> Vec<Value> {
     torrents()[..3].to_vec()
 }
@@ -121,12 +109,10 @@ fn search_route(status: u16, content_type: &str, body: &str) -> Value {
 /// The `mam_id` the site hands out in `cookie-rotated`.
 const ROTATED: &str = "dredgr-mam-fake-0000-0003";
 
-/// A search that takes any `mam_id` and hands out [`ROTATED`].
 fn rotating() -> Value {
     json!({"method": "GET", "path": SEARCH, "status": 200, "content_type": "application/json", "body": answer(&few()), "headers": [["Set-Cookie", format!("mam_id={ROTATED}; expires=Tue, 29-Dec-2026 00:00:00 GMT; path=/; HttpOnly")]]})
 }
 
-/// The user's data (`jsonLoad.php`) for a user of `class`.
 fn user_route(class: &str) -> Value {
     user_answer(200, "application/json", &json!({"uid": 1, "username": "dredgr", "classname": class, "ratio": 2.5}).to_string())
 }
@@ -138,7 +124,6 @@ fn user_answer(status: u16, content_type: &str, body: &str) -> Value {
 /// The site's answer to a stale `mam_id` (assumed: Prowlarr names a 403 so).
 const REFUSED: &str = "<html><body>Error, you are not signed in</body></html>";
 
-/// The site's login page.
 const LOGIN_PAGE: &str = "<!DOCTYPE html><html><head><title>MyAnonamouse :: Login</title></head><body><form action=\"/takelogin.php\" method=\"post\"><input name=\"email\"><input name=\"password\" type=\"password\"></form></body></html>";
 
 /// The site taking the session `mam_id`, with `search` the answer to every search, the user
@@ -162,12 +147,10 @@ fn site_with(search: Value) -> Value {
     site_full(MAM_ID, search, user_route("Power User"))
 }
 
-/// The site serving `torrents` to every search.
 fn site(torrents: &[Value]) -> Value {
     site_with(search_route(200, "application/json", &answer(torrents)))
 }
 
-/// The site serving `torrents` to a user of `class`.
 fn site_for_class(class: &str, torrents: &[Value]) -> Value {
     site_full(MAM_ID, search_route(200, "application/json", &answer(torrents)), user_route(class))
 }
@@ -179,7 +162,7 @@ fn refused() -> Value {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Prowlarr leaves 2 s between an indexer's requests: the modes are split to run at once.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -223,7 +206,6 @@ fn groups() -> Vec<Group> {
                 search("imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
             ],
         },
-        // Categories: a parent expanded, children, unknown and custom ones.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -267,7 +249,6 @@ fn groups() -> Vec<Group> {
             settings: creds(&[]),
             steps: vec![Step::Site { site: site(&torrents()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 2 }],
         },
-        // The settings that shape the search.
         Group {
             name: "search-in",
             settings: creds(&[("searchInDescription", json!(true)), ("searchInSeries", json!(true)), ("searchInFilenames", json!(true)), ("searchLanguages", json!([37, 1, 52]))]),
@@ -278,7 +259,7 @@ fn groups() -> Vec<Group> {
             settings: creds(&[("searchInSeries", json!(true)), ("searchLanguages", json!([1]))]),
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "Dune")])],
         },
-        // The wedge: asked for on the files of torrents not free to this user.
+        // The wedge is asked for on the files of torrents not free to this user.
         Group {
             name: "wedge",
             settings: creds(&[("useFreeleechWedge", json!(true))]),
@@ -289,7 +270,6 @@ fn groups() -> Vec<Group> {
             settings: creds(&[("useFreeleechWedge", json!(true))]),
             steps: vec![Step::Site { site: site_for_class("VIP", &torrents()[10..14]) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 3 }],
         },
-        // The session: a `mam_id` the site hands out, kept and sent from then on; the test.
         Group {
             name: "cookie-rotated",
             settings: creds(&[]),
@@ -306,7 +286,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // A search answered without `Set-Cookie`: what is kept, what the user's data is sent.
         Group {
             name: "cookie-none",
             settings: creds(&[]),
@@ -324,24 +303,20 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }],
         },
         Group { name: "cookie-named", settings: vec![("mamId", json!(format!("mam_id={MAM_ID}")))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        // An add whose test the site refuses (a stale `mam_id`), then right; with `forceSave`.
         Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
         Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The `mam_id` turned away after the add, and the test action.
         Group { name: "cookie-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "Dune")]), Step::Test] },
     ];
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("mamId", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // The search type setting, each value.
     let types: [(&'static str, i64); 6] = [("type-0", 0), ("type-1", 1), ("type-2", 2), ("type-3", 3), ("type-4", 4), ("type-5", 5)];
     for (name, v) in types {
         g.push(Group { name, settings: creds(&[("searchType", json!(v))]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] });
     }
-    // A search type none of the options (Prowlarr saves it and searches `all`).
+    // Prowlarr saves a search type none of the options and searches `all`.
     g.push(Group { name: "add-sort-bad", settings: creds(&[("searchType", json!(9))]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] });
-    // The user's class: which make a VIP freeleech free; the user's data failing.
     let vip_rows = || torrents()[10..14].to_vec();
     let classes: [(&'static str, Value); 10] = [
         ("class-vip", user_route("VIP")),
@@ -356,8 +331,8 @@ fn groups() -> Vec<Group> {
         ("class-list", user_answer(200, "application/json", "[]")),
     ];
     for (name, user) in classes {
-        // The add's test asks the user's data first (and keeps its class); one that fails it
-        // fails the add, even forced (Prowlarr's).
+        // Prowlarr's add test asks the user's data first and keeps its class; one that fails it
+        // fails the add, even forced.
         let s = site_full(MAM_ID, search_route(200, "application/json", &answer(&vip_rows())), user);
         let mut steps = vec![Step::Site { site: s }, Step::Add { force: false }];
         if !matches!(name, "class-403" | "class-500" | "class-html" | "class-list") {
@@ -365,7 +340,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -389,8 +363,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "Dune")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let html = "text/html; charset=utf-8";
     let js = "application/json";
     let data = |rows: &[Value]| json!({"data": rows}).to_string();
@@ -451,8 +423,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Torrent 4101 (the first) in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with two others after it: which fail the search, which are read and how.
+    // Each shape in a group of its own: a failure backs the indexer off.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("id-missing", |v| drop(v.as_object_mut().map(|o| o.remove("id")))),

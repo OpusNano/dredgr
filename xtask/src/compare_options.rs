@@ -8,7 +8,7 @@
 //! The site serves `rig/pages/tz-magnets.xml` (its `http://tracker.invalid/` made the mock's
 //! address) and a small torrent file at each `dl/<n>.torrent`. Written to
 //! `verify/golden/<prowlarr>/options/feed.json`, replayed by `cargo test -p xtask
-//! compare_options`. Loopback only, inside the rig namespace (~1 min).
+//! compare_options`. Loopback only, inside the rig namespace.
 
 use std::time::Duration;
 
@@ -217,7 +217,7 @@ pub fn run() -> bool {
     true
 }
 
-/// Replays `verify/golden/<prowlarr>/options/feed.json` through dredgr's server, in process
+/// Replays `verify/golden/<prowlarr>/options/feed.json` through dredgr's server, in process:
 /// the same steps against a local site serving the same page, the indexer's
 /// options changed as Prowlarr's were (the way the API's change does it: a new indexer taking
 /// over the old one's back-off).
@@ -273,7 +273,7 @@ pub(crate) mod replay {
         pub base: Mutex<String>,
         pub failing: Mutex<bool>,
         pub asked: Mutex<Vec<String>>,
-        #[allow(clippy::type_complexity)]
+        #[allow(clippy::type_complexity, reason = "a boxed callback, named nowhere else")]
         pub answered: Mutex<Option<Box<dyn Fn() + Send>>>,
     }
 

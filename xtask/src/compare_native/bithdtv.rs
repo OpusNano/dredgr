@@ -1,16 +1,16 @@
-//! BitHDTV: the model of its pages and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/BitHDTV.cs` speaks it (read as data, custom-code rule): no
-//! login, the user's browser cookie (a setting) on every request, never a check of being logged
-//! in; every search is `GET <base>torrents.php?cat=<one site id or 0>&search=<term>&options=0`, an
-//! IMDb id `search=<tt..>&options=4` instead; pages read as ISO-8859-1. Rows: the element rows of
-//! `table[align=center] + br + table > tbody` after the first, once every `#needseed` is
-//! removed; cells by position: the category link (`cat`) in the second, the title link (its
-//! `title`, an absolute details address) in the third, files, comments, the date
-//! (`yyyy-MM-ddHH:mm:ss` as its text runs together), size, snatches, seeders and leechers; a
-//! `download.php` link anywhere in the row; the row's `bgcolor` the volume factors. No account and
-//! no public page here: the markup beyond what Prowlarr's parser reads is assumed.
+//! BitHDTV: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/BitHDTV.cs` speaks it: no login, the user's browser cookie (a setting) on
+//! every request, never a check of being logged in; every search is `GET
+//! <base>torrents.php?cat=<one site id or 0>&search=<term>&options=0`, an IMDb id
+//! `search=<tt..>&options=4` instead; pages read as ISO-8859-1. Rows: the element rows of
+//! `table[align=center] + br + table > tbody` after the first, once every `#needseed` is removed;
+//! cells by position: the category link (`cat`) in the second, the title link (its `title`, an
+//! absolute details address) in the third, files, comments, the date (`yyyy-MM-ddHH:mm:ss` as its
+//! text runs together), size, snatches, seeders and leechers; a `download.php` link anywhere in the
+//! row; the row's `bgcolor` the volume factors. No account and no public page here: the markup
+//! beyond what Prowlarr's parser reads is assumed.
 //!
-//! The cookie is fake; its dashes keep it from looking like a secret to the pre-push check.
+//! The cookie is fake.
 
 use serde_json::{Value, json};
 
@@ -19,7 +19,6 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "bithdtv", implementation: "BitHDTV", groups, clocked, request_headers: &["cookie"], preset: None, api_host: false };
 
-/// The session cookie the site takes, and the cookie setting every group adds with.
 pub(super) const PASS: &str = "pass=dredgr-pass-fake-0000-0009";
 pub(super) const COOKIE: &str = "uid=4321; pass=dredgr-pass-fake-0000-0009";
 
@@ -35,7 +34,6 @@ fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
 #[derive(Clone)]
 struct R {
     id: u32,
-    /// The row's `bgcolor` (`None`: none).
     bg: Option<&'static str>,
     /// The second cell's inside (the category link).
     cat: String,
@@ -99,7 +97,6 @@ fn few() -> Vec<R> {
     rows_full().into_iter().take(3).collect()
 }
 
-/// `n` plain rows.
 fn many(n: u32) -> Vec<R> {
     (0..n).map(|i| r(2000 + i, "7", "Many Film 2020 1080p BluRay x264-GRP", "2026-11-18<br>12:00:00")).collect()
 }
@@ -171,7 +168,6 @@ fn site_all(pass: &str, search: Value, rs: &[R], file: Option<Value>) -> Value {
         f["needs_session"] = json!(true);
         routes.push(f);
     }
-    // The pages a redirect may lead to: the login form (no cookie needed) and the home page.
     routes.push(json!({"method": "GET", "path": "login.php", "status": 200, "content_type": HTML, "body": LOGIN_PAGE}));
     routes.push(json!({"method": "GET", "path": "index.php", "status": 200, "content_type": HTML, "body": logged_in("<p>News</p>"), "needs_session": true}));
     routes.push(search);
@@ -179,12 +175,10 @@ fn site_all(pass: &str, search: Value, rs: &[R], file: Option<Value>) -> Value {
         "session": {"cookie": pass, "logged_out": {"status": 200, "content_type": HTML, "body": LOGIN_PAGE}}})
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_all(PASS, search, &[], None)
 }
 
-/// The site serving `rs` to every search.
 fn site(rs: &[R]) -> Value {
     site_all(PASS, search_route(200, HTML, &page(rs)), rs, None)
 }
@@ -197,7 +191,7 @@ fn refused() -> Value {
 fn groups() -> Vec<Group> {
     let q = |case: &'static str, text: &'static str| search(case, &[("t", "search"), ("q", text)]);
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -273,7 +267,7 @@ fn groups() -> Vec<Group> {
                 search("search-imdb", &[("t", "search"), ("imdbid", "tt0111161")]),
             ],
         },
-        // Categories: one site id is sent, several are `0` (a child asks its parent too).
+        // One site id is sent, several are `0` (a child asks its parent too).
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -319,7 +313,7 @@ fn groups() -> Vec<Group> {
                 search("movie-cat", &[("t", "movie"), ("q", "Some Film"), ("cat", "2050")]),
             ],
         },
-        // Paging: the site has none.
+        // The site has no paging.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -332,7 +326,6 @@ fn groups() -> Vec<Group> {
                 search("limit-10", &[("t", "search"), ("limit", "10")]),
             ],
         },
-        // The rows as read, filtered by category.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -348,7 +341,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The cookie setting in other shapes.
         Group {
             name: "cookie-spaces",
             settings: vec![("cookie", json!(format!("  uid=4321 ;  {PASS} ; ")))],
@@ -370,13 +362,11 @@ fn groups() -> Vec<Group> {
             settings: vec![("cookie", json!(format!("pass=old; uid=1; {PASS}")))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // A cookie the site does not take: the login page answers everything.
         Group {
             name: "cookie-refused",
             settings: creds(&[]),
             steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")]), Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")]), Step::Test],
         },
-        // The cookie ended after the add.
         Group {
             name: "cookie-ended",
             settings: creds(&[]),
@@ -395,7 +385,6 @@ fn groups() -> Vec<Group> {
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("cookie", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -413,8 +402,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let redirect = |to: &str| json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let latin1 = {
         let mut route = search_route(200, "text/html", &page(&[r(3001, "7", "Caf\u{e9} Cr\u{e8}me 2020 1080p", "2026-11-18<br>12:00:00")]));
@@ -457,8 +444,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The rows in other shapes, each in a group of its own (a failure backs the indexer off):
-    // the first row changed, the others after it.
+    // Each in a group of its own: a failure backs the indexer off.
     let variants: Vec<Variant> = vec![
         ("bg-free", |r| r.bg = Some("#FFFF99")),
         ("bg-free-double", |r| r.bg = Some("#CCFF99")),
@@ -537,7 +523,6 @@ fn groups() -> Vec<Group> {
         change(&mut rs[0]);
         g.push(variant_group(name, site(&rs)));
     }
-    // The page in other shapes: where the table is found, which rows are read.
     let full = rows_full();
     let needseed_table = format!("<table id=\"needseed\" width=\"100%\"><tr><td>Needs seed</td></tr>{}</table>", row(&r(3101, "7", "Needs Seed 2019 1080p", "2026-11-01<br>00:00:00")));
     let shapes: [(&'static str, String); 14] = [
@@ -562,7 +547,6 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// A case's name and its change to the first row.
 type Variant = (&'static str, fn(&mut R));
 
 /// A group whose search gets `site` (the add on a working site first).

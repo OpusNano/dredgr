@@ -76,7 +76,6 @@ pub(crate) fn plan(c: &CompiledDefinition, config: &Config, site: &str, outcome:
     let page = Page::html(def, &details_page(def, config)?);
     let file = torrent_file();
     let link_method = if block.method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("post")) { Method::Post } else { Method::Get };
-    // Each request with what it was answered: the page or the file.
     let mut asked: Vec<(Method, String, bool)> = Vec::new();
     let mut seen_link = false;
     let mut session = session.clone();
@@ -136,8 +135,7 @@ fn details_page(def: &Definition, config: &Config) -> Result<String, String> {
         wanted.extend(ih.title.iter().map(|s| (Role::Title, s)));
     }
     let mut tree = Tree { nodes: vec![Node { tag: "body".into(), attrs: Vec::new(), kids: Vec::new(), parent: None }] };
-    // Elements already made, by selector text: two selectors of one text read one element.
-    let mut made: Vec<(String, usize)> = Vec::new();
+    let mut made_by_selector_text: Vec<(String, usize)> = Vec::new();
     for (role, ds) in wanted {
         let sel = ds.selector.as_ref().ok_or("a download selector without a selector")?;
         let text = sel.text.render(&Settings(config)).map_err(|e| format!("selector template: {e:?}"))?;
@@ -163,11 +161,11 @@ fn details_page(def: &Definition, config: &Config) -> Result<String, String> {
             None if magnetish => base,
             None => undo(&base, ds),
         };
-        let el = match made.iter().find(|(t, _)| *t == text) {
+        let el = match made_by_selector_text.iter().find(|(t, _)| *t == text) {
             Some(&(_, el)) => el,
             None => {
                 let el = tree.build(&complex, 0)?;
-                made.push((text.clone(), el));
+                made_by_selector_text.push((text.clone(), el));
                 el
             }
         };
@@ -291,7 +289,6 @@ impl Tree {
             let el = self.add_wrapped(parent, &tag);
             if let Some(n) = nth {
                 let host = self.nodes[el].parent.expect("a parent");
-                // The element moves behind its new siblings.
                 self.nodes[host].kids.pop();
                 for _ in 1..n {
                     self.add(host, &tag);

@@ -29,10 +29,10 @@
 //! Prowlarr's sign-in page and dredgr's `POST /dredgr/v1/auth/login` must take the recorded
 //! password (twice: dredgr rehashes it at the first) and refuse a wrong one.
 //!
-//! Written to `verify/golden/<prowlarr>/import/imported.json`: Prowlarr's side (caps, every case's
-//! answer and site requests with their proxy, the proxies' uses, the sign-ins); `cargo test` replays the
-//! definitions' cases through dredgr's engine with the settings the importer makes of the
-//! recorded backup ([`replay`]). Loopback only, inside the rig namespace.
+//! Written to `verify/golden/<prowlarr>/import/imported.json`: Prowlarr's side (caps, every
+//! case's answer and site requests with their proxy, the proxies' uses, the sign-ins); `cargo
+//! test` replays the definitions' cases through dredgr's engine with the settings the importer
+//! makes of the recorded backup ([`replay`]). Loopback only, inside the rig namespace.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -413,7 +413,6 @@ pub fn run() -> bool {
     let zip_path = derive(&golden.join("backup.zip"), &dir);
     let zip = std::fs::read(&zip_path).expect("derived backup");
 
-    // What the import makes of it: the indexers' settings and base URLs.
     let custom = dir.join("definitions");
     recording::write_definitions(&custom);
     let backup = import::read(&zip, &dir.join("scratch.db")).expect("the derived backup reads");
@@ -425,7 +424,6 @@ pub fn run() -> bool {
     let not_imported: Vec<String> = backup.indexers.iter().filter(|i| !planned.indexers.iter().any(|p| p.id == i.id)).map(|i| format!("{} {}", i.id, i.name)).collect();
     eprintln!("indexers compared: {:?}; not imported (reported by the import): {not_imported:?}", jobs.iter().map(|j| (j.id, j.name.as_str())).collect::<Vec<_>>());
 
-    // The sites.
     recording::generic_sites();
     for j in &jobs {
         if let Some(n) = j.definition {
@@ -439,7 +437,6 @@ pub fn run() -> bool {
     let sites: Vec<String> = jobs.iter().map(|j| j.site.clone()).collect();
     let marks = || sites.iter().map(|s| corpus_search::site_log(s).len()).collect::<Vec<_>>();
 
-    // Prowlarr on the derived backup.
     let data = dir.join("prowlarr");
     std::fs::create_dir_all(&data).expect("Prowlarr's data");
     for f in ["config.xml", "prowlarr.db"] {
@@ -464,7 +461,6 @@ pub fn run() -> bool {
         return false;
     }
 
-    // dredgr: the same backup through `dredgr import`, then served.
     let bin = rig::dredgr_bin();
     let config = dir.join("dredgr.json");
     let listen = format!("127.0.0.1:{}", rig::DREDGR_PORT);
@@ -482,7 +478,6 @@ pub fn run() -> bool {
     let p_after = proxy_mark();
     let plog = crate::compare::mock("GET", &format!("/__mock/proxylog?since={p_before}"), None).json().as_array().cloned().unwrap_or_default();
 
-    // The comparison.
     let mut failed = false;
     let mut docs = Vec::new();
     for (i, j) in jobs.iter().enumerate() {
@@ -528,8 +523,6 @@ pub fn run() -> bool {
         }
         docs.push(doc);
     }
-    // The web interface's user: signs in on both with the recorded password,
-    // again after dredgr rehashed it, and not with another.
     let sign_ins: Vec<Value> = SIGN_INS.iter().zip(&their_logins).map(|((what, _), ok)| json!({"password": what, "signedIn": ok})).collect();
     let same = their_logins == our_logins && their_logins == [true, false, true];
     println!("   sign-in        {} tries: {}", SIGN_INS.len(), if same { "equal".to_string() } else { format!("Prowlarr {their_logins:?} | dredgr {our_logins:?}") });

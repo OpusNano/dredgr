@@ -11,9 +11,6 @@
 //! the date (`yyyy-MM-ddHH:mm:ss` as its text runs together), time to live, size, snatches,
 //! seeders and leechers; a green `[FL]` free leech. No account and no public page here: the
 //! markup beyond what Prowlarr's parser reads is assumed.
-//!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
 
 use serde_json::{Value, json};
 
@@ -23,6 +20,8 @@ use super::{Group, Step, Tracker};
 pub const TRACKER: Tracker = Tracker { name: "torrentbytes", implementation: "TorrentBytes", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
 pub(super) const USER: &str = "dredgr-user";
+/// Fake, as are the session cookies; their dashes keep them from looking like secrets to the
+/// pre-push check.
 pub(super) const PASS: &str = "dredgr-pass-fake-0000-0011";
 const SESSION: &str = "tb_pass=dredgr-session-fake-0001";
 const SESSION2: &str = "tb_pass=dredgr-session-fake-0002";
@@ -30,7 +29,6 @@ const SESSION2: &str = "tb_pass=dredgr-session-fake-0002";
 pub(super) const LOGIN: &str = "takelogin.php";
 pub(super) const SEARCH: &str = "browse.php";
 
-/// The settings every group adds with.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -102,7 +100,6 @@ fn few() -> Vec<R> {
     rows_full().into_iter().take(3).collect()
 }
 
-/// `n` plain rows.
 fn many(n: u32) -> Vec<R> {
     (0..n).map(|i| r(2000 + i, "5", "Many Film 2020 1080p BluRay x264-GRP", "2026-11-18<br>12:00:00")).collect()
 }
@@ -138,7 +135,6 @@ fn logged_in(content: &str) -> String {
     format!("<!DOCTYPE html><html><head><title>TorrentBytes :: Browse</title></head><body><table class=\"mainouter\"><tbody><tr><td class=\"outer\"><div id=\"menu\"><a href=\"index.php\">Home</a> <a href=\"browse.php\">Browse</a> <a href=\"my.php\">Profile</a> <a href=\"logout.php\">Logout</a></div>{FORM}{content}</td></tr></tbody></table></body></html>")
 }
 
-/// The results table around `body` (the header first).
 fn table(body: &str) -> String {
     format!("<table border=\"1\" cellspacing=\"0\" cellpadding=\"5\"><tbody>{HEADER}{body}</tbody></table>")
 }
@@ -155,7 +151,6 @@ fn login_page(error: Option<&str>) -> String {
     format!("<!DOCTYPE html><html><head><title>TorrentBytes :: Login</title></head><body>{e}<form method=\"post\" action=\"takelogin.php\"><table><tr><td>Username:</td><td><input type=\"text\" name=\"username\"></td></tr><tr><td>Password:</td><td><input type=\"password\" name=\"password\"></td></tr></table><input type=\"hidden\" name=\"returnto\" value=\"/\"><input type=\"submit\" name=\"login\" value=\"Log in!\"></form></body></html>")
 }
 
-/// The route of every search answered `status` with `body`, needing the session.
 fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": SEARCH, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
@@ -170,10 +165,7 @@ fn login_wrong() -> Value {
     json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": login_page(Some("Username or password incorrect"))})
 }
 
-/// The site: `login` its login route, `cookie` its session, `search` the answer to every search,
-/// a file at `download.php?id=<id>` for every row of `rs` and the full rows (`file`: those routes'
-/// answer, the session needed), the home and login pages, pages without the session the login
-/// page.
+/// Pages asked without the session are answered with the login page, as the site does.
 fn site_full(login: Value, cookie: &str, search: Value, rs: &[R], file: Option<Value>) -> Value {
     let mut routes = vec![login];
     let mut ids: Vec<u32> = rs.iter().chain(&rows_full()).map(|r| r.id).collect();
@@ -195,12 +187,10 @@ fn site_full(login: Value, cookie: &str, search: Value, rs: &[R], file: Option<V
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": login_page(None)}}})
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(login_ok(), SESSION, search, &[], None)
 }
 
-/// The site serving `rs` to every search.
 fn site(rs: &[R]) -> Value {
     site_full(login_ok(), SESSION, search_route(200, HTML, &page(rs)), rs, None)
 }
@@ -208,7 +198,7 @@ fn site(rs: &[R]) -> Value {
 fn groups() -> Vec<Group> {
     let q = |case: &'static str, text: &'static str| search(case, &[("t", "search"), ("q", text)]);
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -274,7 +264,6 @@ fn groups() -> Vec<Group> {
                 search("book-author", &[("t", "book"), ("author", "Some Author")]),
             ],
         },
-        // Categories: every site id asked (a parent's children too), each as `c<id>=1`.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -322,7 +311,7 @@ fn groups() -> Vec<Group> {
                 search("music-cat", &[("t", "music"), ("q", "Some Album"), ("cat", "3010")]),
             ],
         },
-        // Paging: the site has none.
+        // The site has no paging.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -335,7 +324,6 @@ fn groups() -> Vec<Group> {
                 search("limit-10", &[("t", "search"), ("limit", "10")]),
             ],
         },
-        // The rows as read, filtered by category.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -349,7 +337,6 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 1 },
             ],
         },
-        // The login: the form, the session kept, a session ended logged in again, what is stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -366,7 +353,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered with the logged-in page itself (no redirect).
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -377,7 +363,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The profile link without a cookie: the search then the login page.
         Group {
             name: "login-no-cookie",
             settings: creds(&[]),
@@ -388,7 +373,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The form's values in ISO-8859-1: what is sent for characters it has and lacks.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" a&b=c d+e ")), ("password", json!("p%w&x=y ü é"))],
@@ -423,7 +407,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let post = |status: u16, body: String, headers: Value| json!({"method": "POST", "path": LOGIN, "status": status, "content_type": HTML, "headers": headers, "body": body});
     let logins: [(&'static str, Value); 12] = [
         ("login-500", post(500, "<html>Error</html>".into(), json!([]))),
@@ -446,7 +429,6 @@ fn groups() -> Vec<Group> {
     for (name, login) in logins {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, HTML, &page(&few())), &[], None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -464,8 +446,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off, and whether it logged in again first.
     let redirect = |to: &str| json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let latin1 = {
         let mut route = search_route(200, "text/html", &page(&[r(3001, "5", "Caf\u{e9} Cr\u{e8}me 2020 1080p", "2026-11-18<br>12:00:00")]));
@@ -510,8 +490,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The rows in other shapes, each in a group of its own (a failure backs the indexer off):
-    // the first row changed, the others after it.
+    // A group each: Prowlarr backs an indexer off after a failure.
     let variants: Vec<Variant> = vec![
         ("cat-none", |r| r.cat = String::new()),
         ("cat-text-only", |r| r.cat = "Movies".into()),
@@ -590,7 +569,6 @@ fn groups() -> Vec<Group> {
         change(&mut rs[0]);
         g.push(variant_group(name, site(&rs)));
     }
-    // The page in other shapes: the table's rows.
     let full = rows_full();
     let blank = R { name: format!("{} {}", download_link(9), details_link(9, "", None)), ..r(9, "5", "", "2026-11-18<br>12:00:00") };
     let shapes: [(&'static str, String); 13] = [
@@ -614,10 +592,8 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// A case's name and its change to the first row.
 type Variant = (&'static str, fn(&mut R));
 
-/// A group whose search gets `site` (the add on a working site first).
 fn variant_group(case: &'static str, site_then: Value) -> Group {
     Group {
         name: case,
@@ -690,7 +666,7 @@ mod tests {
         s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])).collect()
     }
 
-    /// Prowlarr's session (what dredgr's TorrentBytes is built on): a search without `my.php`
+    /// Prowlarr's session: a search without `my.php`
     /// posts the form, follows the redirect and asks once more; every site category as
     /// `c<id>=1`; one request per search, no paging.
     #[test]

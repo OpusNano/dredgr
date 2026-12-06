@@ -1,14 +1,13 @@
-//! Anidex: the model of its pages and the case table. The protocol as Prowlarr
-//! 2.7.0.5723's `Indexers/Definitions/Anidex.cs` speaks it (read as data, custom-code rule): a
-//! public site, no login. A search is `GET <base>?page=search&s=upload_timestamp&o=desc
-//! &group_id=0&q=<term>[&a=1][&id=<cats>][&lang_id=<langs>]`, answered with an HTML page whose
-//! `div#content table > tbody > tr` rows hold the torrents: the first cell's `a` (its `href`'s
-//! `id` the category) and `img[title]` (the language, added to the title), the third cell's `a`
-//! (the details page) and `span[title]` (the full name), a `/dl/` link and a magnet, then size,
-//! the date (`td[title]`, `yyyy-MM-dd HH:mm:ss UTC`), seeders, leechers and completed in cells
-//! 7 to 11. A grab fetches the `/dl/` link. The site was not visited (no traffic to a live
-//! tracker): the markup beyond what Prowlarr's parser reads is assumed (a header row in
-//! `thead`, cells 2, 4, 5 and 6 as below).
+//! Anidex: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/Anidex.cs` speaks it: a public site, no login. A search is
+//! `GET <base>?page=search&s=upload_timestamp&o=desc&group_id=0&q=<term>[&a=1][&id=<cats>]
+//! [&lang_id=<langs>]`, answered with an HTML page whose `div#content table > tbody > tr` rows
+//! hold the torrents: the first cell's `a` (its `href`'s `id` the category) and `img[title]`
+//! (the language, added to the title), the third cell's `a` (the details page) and
+//! `span[title]` (the full name), a `/dl/` link and a magnet, then size, the date (`td[title]`,
+//! `yyyy-MM-dd HH:mm:ss UTC`), seeders, leechers and completed in cells 7 to 11. A grab fetches
+//! the `/dl/` link. The site was not visited: the markup beyond what Prowlarr's parser reads is
+//! assumed (a header row in `thead`, cells 2, 4, 5 and 6 as below).
 
 use serde_json::{Value, json};
 
@@ -91,7 +90,6 @@ fn row_html(r: &Row) -> String {
     )
 }
 
-/// The search page holding `rows`.
 pub(super) fn page(rows: &[Row]) -> String {
     let body: String = rows.iter().map(row_html).collect();
     format!(
@@ -117,7 +115,6 @@ pub(super) fn rows() -> Vec<Row> {
     ]
 }
 
-/// The first three rows: what most groups are served.
 fn few() -> Vec<Row> {
     rows()[..3].to_vec()
 }
@@ -154,7 +151,7 @@ pub(super) fn site(rows: &[Row]) -> Value {
 fn groups() -> Vec<Group> {
     let plain = || Vec::new();
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: plain(),
@@ -203,7 +200,6 @@ fn groups() -> Vec<Group> {
                 search("book-author", &[("t", "book"), ("author", "Some Author")]),
             ],
         },
-        // Categories: which ids are sent, which releases a search answers (every row served).
         Group {
             name: "cats-a",
             settings: plain(),
@@ -234,7 +230,7 @@ fn groups() -> Vec<Group> {
                 search("cat-and-term", &[("t", "search"), ("q", "titan"), ("cat", "7000,5070")]),
             ],
         },
-        // Paging: the app's offset and limit (the site has no pages); the term filter.
+        // The site has no pages.
         Group {
             name: "paging",
             settings: plain(),
@@ -248,7 +244,6 @@ fn groups() -> Vec<Group> {
                 search("filter-one", &[("t", "search"), ("q", "titan")]),
             ],
         },
-        // Every row shape; grabs (the `/dl/` link; a row without one).
         Group {
             name: "rows",
             settings: plain(),
@@ -261,7 +256,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The settings: authorised only, languages.
         Group { name: "authorised", settings: vec![("authorisedOnly", json!(true))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "titan"), ("cat", "5070")])] },
         Group { name: "lang-one", settings: vec![("languagesOnly", json!([1]))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
         Group {
@@ -435,8 +429,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&rows) }, search(case, &[("t", "search")])],
         });
     }
-    // Pages of other shapes: no `tbody` written, a header row in `tbody`, rows outside
-    // `#content`, a second table, the table nested.
     let p = page(&few());
     let shapes: Vec<(&'static str, String)> = vec![
         ("no-tbody", p.replace("<tbody>", "").replace("</tbody>", "")),

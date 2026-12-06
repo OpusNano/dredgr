@@ -1,5 +1,5 @@
 //! AnimeZ: Prowlarr 2.7.0.5723's `AnimeZ.cs` on the AvistaZ base
-//! (`Indexers/Definitions/Avistaz/*.cs`, read as data, custom-code rule). The same login and
+//! (`Indexers/Definitions/Avistaz/*.cs`). The same login and
 //! failures as the base (AvistaZ's model reused); what AnimeZ does differently, and so what this
 //! table asks:
 //!
@@ -34,7 +34,6 @@ fn animez_rows() -> Vec<Value> {
     for (row, f) in r.iter_mut().zip(formats) {
         row["format"] = json!(f);
     }
-    // 103 has no size (dropped, as the base): its title rule shown on others.
     r[3]["release_title"] = Value::Null;
     r[4]["release_title"] = json!("");
     r[5]["release_title"] = json!("   ");
@@ -129,8 +128,6 @@ fn groups() -> Vec<Group> {
                 search("limit-big", &[("t", "search"), ("q", "x"), ("limit", "100")]),
             ],
         },
-        // Every row, then filtered by categories asked for (a standard one, a parent, a custom
-        // one); two grabs.
         Group {
             name: "rows-all",
             settings: login(&[]),
@@ -145,8 +142,6 @@ fn groups() -> Vec<Group> {
                 search("cat-custom", &[("t", "search"), ("q", "c"), ("cat", custom("NOVEL"))]),
             ],
         },
-        // The token runs out between the search and the grab: the file is turned away (401),
-        // AnimeZ logs in again and asks once more.
         Group {
             name: "grab-expired",
             settings: login(&[]),
@@ -159,8 +154,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "after")]),
             ],
         },
-        // The token runs out and the login is refused: the grab fails; then the login works
-        // again: whether the search after it is sent (the grab backed the indexer off or not).
         Group {
             name: "grab-login-fails",
             settings: login(&[]),
@@ -179,7 +172,6 @@ fn groups() -> Vec<Group> {
             ],
         },
     ];
-    // The file answered otherwise, with the token right: once more after a login on 401 only.
     let files: [(&'static str, Value); 9] = [
         ("grab-401", json!({"status": 401, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string(), "needs_session": true})),
         ("grab-412", json!({"status": 412, "content_type": "application/json", "body": json!({"message": "Precondition Failed."}).to_string(), "needs_session": true})),
@@ -189,7 +181,6 @@ fn groups() -> Vec<Group> {
         ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true})),
         ("grab-json", json!({"status": 200, "content_type": "application/json", "body": json!({"message": "No torrent."}).to_string(), "needs_session": true})),
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true})),
-        // To another of the site's paths, which needs the token too: whether it is sent there.
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true})),
     ];
     for (name, route) in files {
@@ -214,8 +205,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Row 102 (the newest) in other shapes, each in a group of its own (a failure backs the
-    // indexer off): which fail the search, which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     let variants: [(&'static str, &'static str, Value); 8] = [
         ("format-null", "format", Value::Null),
         ("format-unknown", "format", json!("MKV")),

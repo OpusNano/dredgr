@@ -1,9 +1,9 @@
-//! GreatPosterWall: the model of its site and the case table, the first of the Gazelle
-//! base's trackers. The protocol as Prowlarr 2.7.0.5723's `Indexers/Definitions/Gazelle/*.cs`
-//! and `GreatPosterWall.cs` speak it (read as data, custom-code rule): a login by form, `POST
-//! <base>login.php` with `username`, `password` and `keeplogged=1`, whose cookies are the
-//! session (or, for an account with two-factor login, a `cookie` setting sent as given); every
-//! search is `GET <base>ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
+//! GreatPosterWall: the model of its site and the case table, on the Gazelle base. The protocol
+//! as Prowlarr 2.7.0.5723's `Indexers/Definitions/Gazelle/*.cs` and `GreatPosterWall.cs` speak
+//! it: a login by form, `POST <base>login.php` with `username`, `password` and `keeplogged=1`,
+//! whose cookies are the session (or, for an account with two-factor login, a `cookie` setting
+//! sent as given); every search is
+//! `GET <base>ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
 //! [&filter_cat[1]=1][&freetorrent=1]`, redirects not followed (a redirect means the session
 //! ended); the answer `{"status": "success", "response": {"results": [{group.., "torrents":
 //! [..]}]}}` read by Newtonsoft. A torrent's link is `torrents.php?action=download&id=<id>`
@@ -33,7 +33,6 @@ pub(super) const SESSION2: &str = "session=dredgr-session-fake-0002";
 /// The cookie setting of an account with two-factor login.
 pub(super) const COOKIE: &str = "session=dredgr-session-fake-0009; other=x";
 
-/// The paths.
 pub(super) const LOGIN: &str = "login.php";
 pub(super) const AJAX: &str = "ajax.php";
 pub(super) const FILES: &str = "torrents.php";
@@ -98,11 +97,10 @@ pub(super) fn groups_full() -> Vec<Value> {
         torrent(9309, "Free.Film.2022.1080i-GRP", "1080i", "2026-11-11 23:00:00"),
         torrent(9310, "Free.Film.2022.Remux-GRP", "1080p", "2026-11-11 23:30:00"),
     ];
-    // Free types: 11, 12, 13 (fractions), 1 (free), 2 (free and neutral), an unknown one.
+    // Prowlarr's free types: 11, 12, 13 fractions, 1 free, 2 free and neutral.
     for (i, ft) in ["11", "12", "13", "1", "2", "7"].iter().enumerate() {
         c[3 + i]["freeType"] = json!(ft);
     }
-    // Flags: free, neutral, personal free; tokens not usable.
     a[1]["isFreeleech"] = json!(true);
     a[2]["isNeutralLeech"] = json!(true);
     a[3]["isPersonalFreeleech"] = json!(true);
@@ -111,17 +109,14 @@ pub(super) fn groups_full() -> Vec<Value> {
     b[1]["isFreeleech"] = json!(true);
     c[9]["isFreeleech"] = json!(true);
     c[9]["freeType"] = json!("12");
-    // Scene, counts of 0.
     a[0]["scene"] = json!(true);
     b[2]["seeders"] = json!(0);
     b[2]["leechers"] = json!(0);
     b[2]["snatches"] = json!(0);
     b[2]["fileCount"] = json!(0);
     let mut groups = vec![group(901, "Some Film", "tt0111161", a), group(902, "Other Film", "", b), group(903, "Café &amp; Film", "tt12345678", c)];
-    // Covers: relative, empty, none.
     groups[1]["cover"] = json!("static/covers/902.jpg");
     groups[2]["cover"] = json!("");
-    // IMDb: none, eight digits.
     groups[1]["imdbId"] = Value::Null;
     groups
 }
@@ -188,8 +183,9 @@ fn many(n: u32) -> Vec<Value> {
 }
 
 fn groups() -> Vec<Group> {
+    let (free_9102, token_spending_9309) = (0, 2);
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between requests.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -234,7 +230,6 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book"), ("q", "Some Book")]),
             ],
         },
-        // Categories: the site's one (`filter_cat[1]`), others, custom ones.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -258,7 +253,6 @@ fn groups() -> Vec<Group> {
                 search("movies-other", &[("t", "search"), ("cat", "2010")]),
             ],
         },
-        // Paging: no page asked of the site; the app's offset and limit.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -274,7 +268,6 @@ fn groups() -> Vec<Group> {
                 search("limit-big", &[("t", "search"), ("limit", "500")]),
             ],
         },
-        // Every torrent shape; grabs (a token spent where it can be: tokens off here).
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -287,7 +280,6 @@ fn groups() -> Vec<Group> {
                 search("movie", &[("t", "movie"), ("q", "Some Film")]),
             ],
         },
-        // The term filter: whether releases without the term's words are dropped.
         Group {
             name: "filter",
             settings: creds(&[]),
@@ -299,7 +291,6 @@ fn groups() -> Vec<Group> {
                 search("movie-imdb", &[("t", "movie"), ("q", "zzz"), ("imdbid", "tt0111161")]),
             ],
         },
-        // Freeleech only: `freetorrent=1`, and whether non-free rows are dropped.
         Group {
             name: "free-only",
             settings: creds(&[("freeleechOnly", json!(true))]),
@@ -310,10 +301,6 @@ fn groups() -> Vec<Group> {
                 search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
             ],
         },
-        // Tokens preferred: `usetoken=1` on the links of torrents that can use one and are not
-        // free; a file the site refuses with "no tokens" asked again without it. Newest first,
-        // the feed's item 0 is 9102 (free: no token), item 2 is 9309 (an unknown free type, no
-        // free flag: a token).
         Group {
             name: "token-preferred",
             settings: creds(&[("useFreeleechToken", json!(1))]),
@@ -321,17 +308,15 @@ fn groups() -> Vec<Group> {
                 Step::Site { site: site(&groups_full()) },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
-                Step::Grab { item: 0 },
-                Step::Grab { item: 2 },
+                Step::Grab { item: free_9102 },
+                Step::Grab { item: token_spending_9309 },
                 Step::Site { site: tokens_refused(&groups_full(), NO_TOKENS) },
-                Step::Grab { item: 2 },
+                Step::Grab { item: token_spending_9309 },
                 Step::Site { site: tokens_refused(&groups_full(), "<html><body>Your request is broken.</body></html>") },
-                Step::Grab { item: 2 },
+                Step::Grab { item: token_spending_9309 },
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // Tokens required: torrents that can use none and are not free left out; a refused
-        // token not asked again.
         Group {
             name: "token-required",
             settings: creds(&[("useFreeleechToken", json!(2))]),
@@ -339,14 +324,12 @@ fn groups() -> Vec<Group> {
                 Step::Site { site: site(&groups_full()) },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
-                Step::Grab { item: 2 },
+                Step::Grab { item: token_spending_9309 },
                 Step::Site { site: tokens_refused(&groups_full(), NO_TOKENS) },
-                Step::Grab { item: 2 },
+                Step::Grab { item: token_spending_9309 },
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // The cookie of a two-factor account: no login, the cookie sent as given; the session
-        // ended (a redirect to the login page) is not logged in again.
         Group {
             name: "cookie",
             settings: vec![("cookie", json!(COOKIE))],
@@ -362,8 +345,6 @@ fn groups() -> Vec<Group> {
             ],
         },
         Group {
-            // The cookie wins over the credentials: no login, the add refused on this site whose
-            // session is the login's; saved anyway, its search still not logging in.
             name: "cookie-and-creds",
             settings: creds(&[("cookie", json!(COOKIE))]),
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])],
@@ -373,8 +354,6 @@ fn groups() -> Vec<Group> {
             settings: vec![("cookie", json!(" session=dredgr-session-fake-0009 ;  other=x ; "))],
             steps: vec![Step::Site { site: site_full(login_ok(), "session=dredgr-session-fake-0009", search_route(200, "application/json", &answer(&few())), None) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // The login: its form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -391,7 +370,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered 200 with the cookie (no redirect); a session ended at the grab.
         Group {
             name: "login-200",
             settings: creds(&[]),
@@ -403,9 +381,6 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 0 },
             ],
         },
-        // The session ended between the search and the grab, the login Gazelle's: the
-        // file's link redirected to the login page; a search after it (whether the grab backed
-        // the indexer off).
         Group {
             name: "grab-session-ended",
             settings: creds(&[]),
@@ -418,13 +393,11 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Film")]),
             ],
         },
-        // Credentials with characters to escape, spaces around.
         Group {
             name: "creds-escape",
             settings: vec![("username", json!(" dredgr user&=+é ")), ("password", json!("p@ss w&rd=+%;é"))],
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
         },
-        // Wrong credentials at the add, then right; with `forceSave`; after the add.
         Group {
             name: "login-wrong",
             settings: creds(&[]),
@@ -440,7 +413,6 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "login-wrong-force", settings: creds(&[]), steps: vec![Step::Site { site: site_full(login_wrong(), SESSION, search_route(200, "application/json", &answer(&few())), None) }, Step::Add { force: true }, search("rss", &[("t", "search")])] },
         Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The site's error object at the add (`bad credentials` in the answer: a login asked).
         Group {
             name: "bad-creds",
             settings: creds(&[]),
@@ -463,7 +435,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let logins: [(&'static str, Value); 5] = [
         ("login-500", json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("login-403", json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
@@ -474,7 +445,6 @@ fn groups() -> Vec<Group> {
     for (name, login) in logins {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, "application/json", &answer(&few())), None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -496,8 +466,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off (and, for a login redirect, whether it logs in again).
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0]).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
@@ -550,9 +518,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first torrent (or its group) in other shapes, each in a group of its own (a failure
-    // backs the indexer off), with the group's other torrents after it: which fail the search,
-    // which are read and how.
+    // Each in a group of its own: a failure backs the indexer off.
     let torrent_variants: [(&'static str, &'static str, Value); 52] = [
         ("id-text", "torrentId", json!("9101")),
         ("id-null", "torrentId", Value::Null),
@@ -788,15 +754,13 @@ mod tests {
         assert_eq!(first["body"], format!("username={USER}&password={PASS}&keeplogged=1"));
         assert_eq!(step(&doc, "creds-escape", "add", None)["upstream"][1]["body"], "username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1");
         assert_eq!(upstream(step(&doc, "cookie-and-creds", "add", None)), one(""));
-        // A session the site ended is logged in again; with a cookie setting it fails the search.
-        assert_eq!(upstream(step(&doc, "login", "search", Some("renewed"))).len(), 3);
-        assert_eq!((step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(), upstream(step(&doc, "cookie", "search", Some("ended"))).len()), (Some(429), 1));
-        // Tokens: `usetoken=1` on a torrent that can use one and is not free (preferred and
-        // required); a refusal is not asked again without it, the grab fails.
+        assert_eq!(upstream(step(&doc, "login", "search", Some("renewed"))).len(), 3, "a session the site ended is logged in again");
+        assert_eq!((step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(), upstream(step(&doc, "cookie", "search", Some("ended"))).len()), (Some(429), 1), "with a cookie setting an ended session fails the search");
         let file = |q: &str| vec![("GET".to_string(), format!("/{FILES}?action=download&{q}"))];
         let grabs = |g: &str| all(&doc, g, "grab").into_iter().map(|s| (s["status"].as_u64().unwrap_or(0), upstream(s))).collect::<Vec<_>>();
-        assert_eq!(grabs("token-preferred"), [(200, file("id=9102")), (200, file("id=9309&usetoken=1")), (500, file("id=9309&usetoken=1")), (429, vec![])]);
-        assert_eq!(grabs("token-required"), [(200, file("id=9309&usetoken=1")), (500, file("id=9309&usetoken=1"))]);
+        let refusal_not_asked_again = "`usetoken=1` on what can use a token and is not free; a refusal not asked again without it";
+        assert_eq!(grabs("token-preferred"), [(200, file("id=9102")), (200, file("id=9309&usetoken=1")), (500, file("id=9309&usetoken=1")), (429, vec![])], "{refusal_not_asked_again}");
+        assert_eq!(grabs("token-required"), [(200, file("id=9309&usetoken=1")), (500, file("id=9309&usetoken=1"))], "{refusal_not_asked_again}");
         assert_eq!(grabs("rows"), [(200, file("id=9102")), (200, file("id=9308"))]);
     }
 
@@ -868,13 +832,11 @@ mod tests {
         for (g, status, after) in [("grab-403", 500, 429), ("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-html", 500, 429), ("grab-bad", 500, 429), ("grab-magnet", 301, 200), ("grab-redirect", 200, 200), ("grab-login", 500, 429), ("grab-session-ended", 500, 429)] {
             assert_eq!((step(&doc, g, "grab", None)["status"].as_u64(), step(&doc, g, "search", Some("after"))["status"].as_u64()), (Some(status), Some(after)), "{g}");
         }
-        // The add: what the validator refuses asks nothing; a login failing refuses the add,
-        // `forceSave` too.
         for g in ["add-none", "add-user-only", "add-blank", "add-cookie-blank", "add-none-force"] {
-            assert_eq!((step(&doc, g, "add", None)["status"].as_u64(), upstream(step(&doc, g, "add", None)).len()), (Some(400), 0), "{g}");
+            assert_eq!((step(&doc, g, "add", None)["status"].as_u64(), upstream(step(&doc, g, "add", None)).len()), (Some(400), 0), "{g}: what the validator refuses asks nothing");
         }
         for g in ["login-500", "login-403", "login-429", "login-json", "login-banned", "cookie-and-creds"] {
-            assert_eq!(step(&doc, g, "force", None)["status"], 400, "{g}");
+            assert_eq!(step(&doc, g, "force", None)["status"], 400, "{g}: a login failing refuses the add, `forceSave` too");
         }
         let clock = golden(Phase::Clocked);
         for (g, backoff, asks) in [("c-401", 60, 3), ("c-403", 60, 1), ("c-429", 3600, 1), ("c-429-after", 300, 1), ("c-503", 60, 3), ("c-login-wrong", 60, 3)] {

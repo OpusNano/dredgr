@@ -17,11 +17,8 @@ pub const TRACKER: Tracker = Tracker { name: "audiobookbay", implementation: "Au
 
 const HTML: &str = "text/html; charset=UTF-8";
 
-/// The posts a page shows.
 const PER_PAGE: usize = 9;
 
-/// A post: its slug, title, genres, date, format, bitrate, size (number and unit), whether the
-/// site hides it (base64).
 #[derive(Clone)]
 struct Post {
     slug: String,
@@ -31,6 +28,7 @@ struct Post {
     format: &'static str,
     bitrate: &'static str,
     size: &'static str,
+    /// The site hides the post from robots: its HTML in base64.
     hidden: bool,
 }
 
@@ -48,7 +46,6 @@ fn post(n: u32, title: &str) -> Post {
     }
 }
 
-/// The fake info hash of a post's page.
 fn hash(slug: &str) -> String {
     let sum = dredgr_engine::sha1::sha1(slug.as_bytes());
     sum.iter().map(|b| format!("{b:02X}")).collect()
@@ -81,14 +78,12 @@ fn post_html(p: &Post) -> String {
     }
 }
 
-/// A list page: `posts`, then the pagination when there is a next page.
 fn list_page(posts: &[Post], next: bool) -> String {
     let body: String = posts.iter().map(post_html).collect();
     let nav = if next { "<div class=\"wp-pagenavi\"><span class=\"pages\">Page 1 of 2</span><span class=\"current\">1</span><a class=\"page larger\" href=\"/page/2/\">2</a><a class=\"nextpostslink\" rel=\"next\" href=\"/page/2/\">&raquo;</a></div>\n" } else { "" };
     format!("<!DOCTYPE html>\n<html><head><title>AudioBook Bay - Download Unabridged Audiobooks For Free</title></head>\n<body><div id=\"content\">\n{body}{nav}</div></body></html>\n")
 }
 
-/// A post's own page: its title, then the torrent's table with the info hash.
 fn details_page(p: &Post) -> String {
     format!(
         "<!DOCTYPE html>\n<html><head><title>{title}</title></head><body><div id=\"content\"><div class=\"post\">\n<div class=\"postTitle\"><h1>{title}</h1></div>\n\
@@ -124,7 +119,6 @@ fn site(posts: &[Post]) -> Value {
     site_of(posts, Vec::new())
 }
 
-/// Twelve posts, two pages; the second and the eleventh hidden.
 fn clean() -> Vec<Post> {
     let titles = [
         "The Way of Kings - Brandon Sanderson",
@@ -151,7 +145,6 @@ fn clean() -> Vec<Post> {
         .collect()
 }
 
-/// Three posts: one page, no link to a second.
 fn few() -> Vec<Post> {
     clean().into_iter().take(3).collect()
 }
@@ -174,7 +167,6 @@ fn groups() -> Vec<Group> {
     let keyword = || search("keyword", &[("t", "search"), ("q", "Brandon Sanderson")]);
     let one = |p: Post| site(&[p]);
     vec![
-        // The search modes and terms, over two pages.
         variant(
             "modes",
             site(&clean()),
@@ -190,7 +182,6 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Dune"), ("limit", "4")]),
             ],
         ),
-        // Categories: Audio/Audiobook, its parent, another.
         variant(
             "cats",
             site(&clean()),
@@ -200,19 +191,15 @@ fn groups() -> Vec<Group> {
                 search("movies", &[("t", "search"), ("q", "Dune"), ("cat", "2000")]),
             ],
         ),
-        // One page only: no link to a second, which is a 404 page.
         variant("few", site(&few()), vec![keyword(), latest()]),
-        // Rows and grabs: a post, a hidden one, one on the second page.
         variant("rows", site(&clean()), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 1 }, Step::Grab { item: 11 }]),
-        // A title past Latin-1 (dashes, quotes, another script).
         variant("title-characters", one(post(0, "The Wise Man\u{2019}s Fear \u{2014} Patrick Rothfuss (\u{65e5}\u{672c}\u{8a9e})")), vec![latest()]),
-        // Format and bitrate unknown (`?`).
+        // The site writes `?` for a format and a bitrate it does not know.
         variant(
             "unknown-format",
             one(Post { format: "?", bitrate: "?", ..post(0, "Unknown Format - Someone") }),
             vec![latest()],
         ),
-        // A hidden post that is not base64, beside one that can be read.
         turned(
             "row-bad",
             {
@@ -226,7 +213,6 @@ fn groups() -> Vec<Group> {
             },
             vec![keyword()],
         ),
-        // A post's page gone, or without its info hash.
         turned(
             "grab-failures",
             site_of(
@@ -238,10 +224,8 @@ fn groups() -> Vec<Group> {
             ),
             vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 2 }],
         ),
-        // The site's failures, after the add.
         turned("search-500", site_of(&clean(), vec![route("", 500, "<html><body>Internal Server Error</body></html>".into())]), vec![keyword()]),
         turned("search-none", site(&[]), vec![keyword()]),
-        // An add while the site has nothing.
         variant("add-empty", site(&[]), Vec::new()),
     ]
 }

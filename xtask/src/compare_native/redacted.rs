@@ -11,8 +11,6 @@
 //! request without a valid key answered `401` with `{"status": "failure", "error": "bad
 //! credentials"}`; numbers as numbers, the time `yyyy-MM-dd HH:mm:ss`); the recording shows only
 //! what Prowlarr does with them.
-//!
-//! The key is fake; its dashes keep it from looking like a secret to the pre-push check.
 
 use serde_json::{Value, json};
 
@@ -21,11 +19,10 @@ use super::{Group, Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker { name: "redacted", implementation: "Redacted", groups, clocked, request_headers: &[], preset: None, api_host: false };
 
-/// The API key every group adds with, and another the site may want instead.
+/// Fake; the dashes keep them from looking like secrets to the pre-push check.
 pub(super) const KEY: &str = "dredgr-red-key-fake-0001";
 pub(super) const KEY2: &str = "dredgr-red-key-fake-0002";
 
-/// The one path of the API: searches and files.
 pub(super) const AJAX: &str = "ajax.php";
 
 /// What the site says on a file asked with a token it cannot spend (one of Prowlarr's four).
@@ -34,7 +31,6 @@ pub(super) const NO_TOKENS: &str = "<html><body><p>You do not have any freeleech
 /// The site's answer to a request without a valid key (assumed, see above).
 pub(super) const BAD_CREDS: &str = r#"{"status":"failure","error":"bad credentials"}"#;
 
-/// The settings of the key and `extra`.
 pub(super) fn key(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("apikey", json!(KEY))];
     s.extend(extra.iter().cloned());
@@ -52,7 +48,6 @@ pub(super) fn torrent(id: u32, media: &str, format: &str, encoding: &str, time: 
     })
 }
 
-/// A music group as the API sends it.
 pub(super) fn group(id: u32, artist: &str, name: &str, year: u32, release: &str, torrents: Vec<Value>) -> Value {
     json!({
         "groupId": id, "groupName": name, "artist": artist, "cover": format!("https://img.test/cover/{id}.jpg"), "tags": ["rock", "indie"],
@@ -93,7 +88,6 @@ pub(super) fn groups_full() -> Vec<Value> {
         torrent(9305, "WEB", "FLAC", "24bit Lossless", "2026-11-11 20:00:00"),
         torrent(9306, "Cassette", "MP3", "192", "2026-11-11 21:00:00"),
     ];
-    // Log and cue, remasters.
     a[0]["hasLog"] = json!(true);
     a[0]["logScore"] = json!(100);
     a[0]["hasCue"] = json!(true);
@@ -104,7 +98,6 @@ pub(super) fn groups_full() -> Vec<Value> {
     b[0]["remasterYear"] = json!(2015);
     b[1]["remasterTitle"] = json!("  Spaced &amp; Remaster ");
     b[2]["remasterYear"] = json!(1999);
-    // Free flags: free, neutral, freeload, personal; tokens not usable.
     a[1]["isFreeleech"] = json!(true);
     a[2]["isNeutralLeech"] = json!(true);
     a[3]["isPersonalFreeleech"] = json!(true);
@@ -114,7 +107,6 @@ pub(super) fn groups_full() -> Vec<Value> {
     b[0]["canUseToken"] = json!(false);
     b[1]["canUseToken"] = json!(false);
     b[1]["isFreeleech"] = json!(true);
-    // Scene, counts of 0, a category on a music torrent.
     a[0]["scene"] = json!(true);
     b[2]["seeders"] = json!(0);
     b[2]["leechers"] = json!(0);
@@ -145,7 +137,6 @@ pub(super) fn groups_full() -> Vec<Value> {
     groups
 }
 
-/// The ids of every torrent of `gs`, music and other.
 fn ids(gs: &[Value]) -> Vec<u64> {
     gs.iter()
         .flat_map(|g| match g["torrents"].as_array() {
@@ -155,18 +146,14 @@ fn ids(gs: &[Value]) -> Vec<u64> {
         .collect()
 }
 
-/// The site's answer to a search: `groups`.
 pub(super) fn answer(groups: &[Value]) -> String {
     json!({"status": "success", "response": {"currentPage": 1, "pages": 1, "results": groups}}).to_string()
 }
 
-/// The route of every search answered `status` with `body`, needing the key.
 pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": AJAX, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
 
-/// A file's route: `id`'s file, with a token or not, answered `route` (status, type, body,
-/// headers), the key needed.
 fn file_route(id: u64, token: bool, route: &Value) -> Value {
     let mut r = route.clone();
     r["method"] = json!("GET");
@@ -176,14 +163,10 @@ fn file_route(id: u64, token: bool, route: &Value) -> Value {
     r
 }
 
-/// The torrent file's answer.
 fn file_ok() -> Value {
     json!({"status": 200, "content_type": "application/x-bittorrent", "body": TORRENT})
 }
 
-/// The site taking `key`, with `search` the answer to every search and a file for each torrent
-/// of `gs` (with a token or not), the routes of `files` before them, and Gazelle's login page;
-/// requests without the key answered 401.
 pub(super) fn site_full(key: &str, gs: &[Value], search: Value, files: Vec<Value>) -> Value {
     let mut routes = files;
     routes.push(json!({"method": "GET", "path": "login.php", "status": 200, "content_type": "text/html; charset=UTF-8", "body": "<html><body><form action=\"login.php\" method=\"post\"></form></body></html>"}));
@@ -197,17 +180,14 @@ pub(super) fn site_full(key: &str, gs: &[Value], search: Value, files: Vec<Value
             "logged_out": {"status": 401, "content_type": "application/json", "body": BAD_CREDS}}})
 }
 
-/// The site answering every search with `search` (files for the first group).
 pub(super) fn site_with(search: Value) -> Value {
     site_full(KEY, &few(), search, Vec::new())
 }
 
-/// The site serving `groups` to every search.
 pub(super) fn site(groups: &[Value]) -> Value {
     site_full(KEY, groups, search_route(200, "application/json", &answer(groups)), Vec::new())
 }
 
-/// The first group: what most groups are served.
 fn few() -> Vec<Value> {
     groups_full()[..1].to_vec()
 }
@@ -224,7 +204,7 @@ fn many(n: u32) -> Vec<Value> {
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (3 s between requests).
+        // Split so they run at once: Prowlarr waits 3 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: key(&[]),
@@ -272,7 +252,6 @@ fn groups() -> Vec<Group> {
                 search("music-dots", &[("t", "music"), ("q", "Some.Album: 2024!"), ("artist", "A.B.")]),
             ],
         },
-        // Categories: each of the site's seven, parents and children, custom ones, others.
         Group {
             name: "cats-a",
             settings: key(&[]),
@@ -299,7 +278,6 @@ fn groups() -> Vec<Group> {
                 search("music-cat", &[("t", "music"), ("q", "Some Album"), ("cat", "3010")]),
             ],
         },
-        // Paging: no page asked of the site; the app's offset and limit.
         Group {
             name: "paging",
             settings: key(&[]),
@@ -315,7 +293,6 @@ fn groups() -> Vec<Group> {
                 search("limit-big", &[("t", "search"), ("limit", "500")]),
             ],
         },
-        // Every row shape; grabs (no token: tokens off here).
         Group {
             name: "rows",
             settings: key(&[]),
@@ -328,7 +305,6 @@ fn groups() -> Vec<Group> {
                 search("music", &[("t", "music"), ("q", "Some Album")]),
             ],
         },
-        // The term filter: whether releases without the term's words are dropped.
         Group {
             name: "filter",
             settings: key(&[]),
@@ -340,7 +316,6 @@ fn groups() -> Vec<Group> {
                 search("music-artist", &[("t", "music"), ("artist", "zzz")]),
             ],
         },
-        // Freeload only: `freetorrent=4`, non-freeload rows dropped.
         Group {
             name: "freeload",
             settings: key(&[("freeloadOnly", json!(true))]),
@@ -351,8 +326,6 @@ fn groups() -> Vec<Group> {
                 search("music-artist", &[("t", "music"), ("artist", "Some Artist")]),
             ],
         },
-        // Tokens preferred: `usetoken=1` on the links of torrents that can use one and are not
-        // free. Newest first, the feed's item 0 is 9102 (free: no token), item 1 9306 (a token).
         Group {
             name: "token-preferred",
             settings: key(&[("useFreeleechToken", json!(1))]),
@@ -365,8 +338,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Album")]),
             ],
         },
-        // Tokens required: torrents that can use none left out (free or not); a refused token
-        // not asked again.
         Group {
             name: "token-required",
             settings: key(&[("useFreeleechToken", json!(2))]),
@@ -380,8 +351,6 @@ fn groups() -> Vec<Group> {
                 search("after", &[("t", "search"), ("q", "Some Album")]),
             ],
         },
-        // The key: sent as given in `Authorization` (spaces around); a site wanting another key
-        // (a key changed on the site) at the add, a search, a grab and the test.
         Group {
             name: "key",
             settings: key(&[]),
@@ -414,7 +383,6 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "key-wrong-force", settings: key(&[]), steps: vec![Step::Site { site: site_full(KEY2, &few(), search_route(200, "application/json", &answer(&few())), Vec::new()) }, Step::Add { force: true }, search("rss", &[("t", "search")])] },
         Group { name: "add-empty", settings: key(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        // The site's error object at the add, as 200.
         Group {
             name: "bad-creds",
             settings: key(&[]),
@@ -426,9 +394,7 @@ fn groups() -> Vec<Group> {
             ],
         },
     ];
-    // Tokens preferred, the file asked with a token refused by the site as HTML: two of
-    // Prowlarr's four sentences (asked again without the token?) and another page; a group
-    // each, as a failed grab backs the indexer off.
+    // A group each: Prowlarr backs an indexer off after a failed grab.
     for (name, refusal) in [("token-none-left", NO_TOKENS), ("token-cannot", "<html><body>You cannot use tokens here.</body></html>"), ("token-other-page", "<html><body>Your request is broken.</body></html>")] {
         g.push(Group {
             name,
@@ -446,7 +412,6 @@ fn groups() -> Vec<Group> {
     for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("apikey", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 9] = [
         ("grab-401", json!({"status": 401, "content_type": "application/json", "body": BAD_CREDS})),
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
@@ -458,16 +423,14 @@ fn groups() -> Vec<Group> {
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""})),
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
     ];
+    let newest_free_torrent = 9102;
     for (name, route) in files {
-        // Item 0 of the first group's feed is 9102 (newest), free: no token.
-        let mut s = site_full(KEY, &few(), search_route(200, "application/json", &answer(&few())), vec![file_route(9102, false, &route)]);
+        let mut s = site_full(KEY, &few(), search_route(200, "application/json", &answer(&few())), vec![file_route(newest_free_torrent, false, &route)]);
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").insert(0, json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
         g.push(Group { name, settings: key(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Album")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0]).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
@@ -519,9 +482,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first torrent of the first group in other shapes, each in a group of its own (a
-    // failure backs the indexer off), the group's other torrents after it: which fail the
-    // search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     let torrent_variants: [(&'static str, &'static str, Value); 51] = [
         ("id-text", "torrentId", json!("9101")),
         ("id-null", "torrentId", Value::Null),
@@ -592,7 +553,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(variant_group(case, &gs));
     }
-    // The first group in other shapes.
     let group_variants: [(&'static str, &'static str, Value); 19] = [
         ("gid-text", "groupId", json!("901")),
         ("gid-null", "groupId", Value::Null),
@@ -619,7 +579,6 @@ fn groups() -> Vec<Group> {
         gs[0][field] = value;
         g.push(variant_group(case, &gs));
     }
-    // A group of another category in other shapes, before the first group.
     let single_variants: [(&'static str, &'static str, Value); 19] = [
         ("nm-id-null", "torrentId", Value::Null),
         ("nm-id-missing", "torrentId", json!("__missing__")),
@@ -655,8 +614,6 @@ fn groups() -> Vec<Group> {
     g
 }
 
-/// A group whose second site serves `gs`: one search of every kind after an add on a working
-/// site.
 fn variant_group(case: &'static str, gs: &[Value]) -> Group {
     Group {
         name: case,
@@ -665,8 +622,6 @@ fn variant_group(case: &'static str, gs: &[Value]) -> Group {
     }
 }
 
-/// The site serving `gs`, its files asked with a token answered `refusal` (HTML), without one
-/// the file.
 fn tokens_refused(gs: &[Value], refusal: &str) -> Value {
     let refused = json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": refusal});
     site_full(KEY, gs, search_route(200, "application/json", &answer(gs)), ids(gs).into_iter().map(|id| file_route(id, true, &refused)).collect())
@@ -730,7 +685,6 @@ mod tests {
         group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Every step of kind `kind` in group `g`, in order.
     fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
         let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
         group["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
@@ -747,12 +701,10 @@ mod tests {
         s["items"].as_array().map_or(&[], Vec::as_slice)
     }
 
-    /// The torrent ids of a feed's items, in order.
     fn order(s: &Value) -> Vec<i64> {
         items(s).iter().map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(i64::MIN)).collect()
     }
 
-    /// The item of torrent `id`.
     fn item(s: &Value, id: i64) -> &Value {
         items(s).iter().find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}")))).unwrap_or_else(|| panic!("no torrent {id}"))
     }
@@ -802,9 +754,8 @@ mod tests {
         assert_eq!(grabs("rows"), [(200, file("id=9102")), (200, file("id=9304"))]);
         assert_eq!(grabs("token-preferred"), [(200, file("id=9102")), (200, file("id=9306&usetoken=1"))]);
         assert_eq!(grabs("token-required"), [(200, file("id=9306&usetoken=1")), (500, file("id=9306&usetoken=1"))]);
-        // A refused token is never asked again without it, whatever the page says.
         for g in ["token-none-left", "token-cannot", "token-other-page"] {
-            assert_eq!(grabs(g), [(500, file("id=9306&usetoken=1"))], "{g}");
+            assert_eq!(grabs(g), [(500, file("id=9306&usetoken=1"))], "{g}: a refused token is never asked again without it");
         }
         let redirect = step(&doc, "grab-redirect", "grab", None);
         assert_eq!(redirect["upstream"][1]["headers"], serde_json::json!([["authorization", KEY]]));
@@ -854,10 +805,8 @@ mod tests {
         assert!(one("artist-null", 9101)["title"].as_str().is_some_and(|t| t.starts_with(" - Some Album (2024)")));
         assert_eq!(one("files-null", 9101)["attr:files"], "0");
         assert_eq!(one("id-null", 0)["title"], one("id-text", 9101)["title"]);
-        // Left out: a torrent whose category the site's names lack, a non-music row without a
-        // title or with an unknown category.
         for (g, n) in [("cat-unknown", 3), ("nm-name-null", 4), ("nm-cat-number", 4), ("nm-cat-spaced", 4), ("nm-cat-select", 5), ("nm-id-null", 5), ("torrents-empty", 0)] {
-            assert_eq!(items(step(&doc, g, "search", Some(g))).len(), n, "{g}");
+            assert_eq!(items(step(&doc, g, "search", Some(g))).len(), n, "{g}: rows left out");
         }
     }
 
@@ -879,9 +828,8 @@ mod tests {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), items(s).len()), (Some(200), 0), "{g}");
         }
-        // Duplicate keys: the last one read.
         for g in ["trailing-comma", "comment", "charset", "pages-text", "dup-keys"] {
-            assert_eq!(items(step(&doc, g, "search", Some("keyword"))).len(), 4, "{g}");
+            assert_eq!(items(step(&doc, g, "search", Some("keyword"))).len(), 4, "{g}: read (duplicate keys: the last)");
         }
         for case in ["id-big", "time-text", "time-number", "time-zero", "size-float", "size-null", "seed-null", "seed-float", "leech-big", "leech-null", "flag-text", "artists-text", "missing", "gid-null", "year-null", "year-float", "max-text", "torrents-null", "nm-gid-null", "nm-size-null", "nm-seed-null", "nm-leech-null", "nm-time-null", "nm-time-date", "nm-time-ms"] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
@@ -889,9 +837,8 @@ mod tests {
         for (g, status, after) in [("grab-401", 500, 429), ("grab-403", 500, 429), ("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-html", 500, 429), ("grab-json", 500, 429), ("grab-bad", 500, 429), ("grab-magnet", 301, 200), ("grab-redirect", 200, 200)] {
             assert_eq!((step(&doc, g, "grab", None)["status"].as_u64(), step(&doc, g, "search", Some("after"))["status"].as_u64()), (Some(status), Some(after)), "{g}");
         }
-        // The add: no key asks nothing; a refused key or no releases refuse it, `forceSave` too.
         for g in ["add-none", "add-blank", "add-none-force"] {
-            assert_eq!((step(&doc, g, "add", None)["status"].as_u64(), upstream(step(&doc, g, "add", None)).len()), (Some(400), 0), "{g}");
+            assert_eq!((step(&doc, g, "add", None)["status"].as_u64(), upstream(step(&doc, g, "add", None)).len()), (Some(400), 0), "{g}: no key asks nothing");
         }
         assert_eq!((step(&doc, "key-wrong", "add", None)["status"].as_u64(), upstream(step(&doc, "key-wrong", "add", None)).len()), (Some(400), 2));
         for (g, kind) in [("key-wrong-force", "add"), ("bad-creds", "force")] {

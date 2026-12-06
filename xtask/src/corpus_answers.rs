@@ -3,8 +3,8 @@
 //! has now, byte for byte, and reuses the record when the mock logs each of them as recorded
 //! and answers it byte-identically. Prowlarr's requests depend only on what it is sent and
 //! answered, so equal answers to its own requests mean it would ask and
-//! answer the same again. A change to the mock's source no longer re-asks every definition; a
-//! change to what it answers a definition re-asks that one.
+//! answer the same again. A change to the mock's source re-asks only the definitions whose
+//! answers it changes.
 
 use std::io::{Read as _, Write as _};
 use std::net::TcpStream;

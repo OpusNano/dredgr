@@ -1,7 +1,7 @@
 //! `cargo xtask compare test`: the pinned Prowlarr's indexer test action on a Generic Torznab
-//! indexer, and the feed it answers for indexer id 0 (FEATURES B), recorded as golden data for
-//! dredgr's own. The test action on definition indexers, where sessions and
-//! logins matter, is in `cargo xtask login test-`.
+//! indexer, and the feed it answers for indexer id 0, recorded as golden data for dredgr's own.
+//! The test action on definition indexers, where sessions and logins matter, is in
+//! `cargo xtask login test-`.
 //!
 //! Written to `verify/golden/<prowlarr>/test/`: `id0.json` (each request to `/0/api` and what
 //! Prowlarr answered, and what it sent upstream meanwhile: nothing is expected) and
@@ -87,8 +87,6 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
 
-    // Indexer id 0, before any indexer exists and after one does (written after the Torznab
-    // steps, so both are seen).
     let id0 = |when: &str| -> Vec<Value> {
         mock("DELETE", "/__mock/log", None);
         let mut out = Vec::new();
@@ -99,7 +97,6 @@ pub fn run() -> bool {
             println!("id 0 ({when}) {label}: {} {} items", r.status, items.len());
             out.push(json!({"label": label, "path": path, "apikey": keyed, "status": r.status, "headers": kept_headers(&r), "items": items.len(), "body": scrub_key(&r.body, &key)}));
         }
-        // The download links of the search answer, as an app would grab them.
         if let Some(search) = out.iter().find(|v| v["label"] == "search").cloned() {
             let body = search["body"].as_str().unwrap_or("").replace("{APIKEY}", &key);
             for link in body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).take(1) {

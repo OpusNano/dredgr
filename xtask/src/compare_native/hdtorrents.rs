@@ -1,22 +1,18 @@
-//! HD-Torrents: the model of its pages and the case table. The protocol as
-//! Prowlarr 2.7.0.5723's `Indexers/Definitions/HDTorrents.cs` speaks it (read as data,
-//! custom-code rule): a login by form, `POST <base>login.php` with `uid` and `pwd`; logged in
-//! when the answer holds `If your browser doesn't have javascript enabled` (any case), otherwise
-//! the text of `div > font[color="#FF0000"]` is the error. Every search is
-//! `GET <base>torrents.php?[category[]=<id>&..]search=<imdb> <term>&active=0&options=0`, answered
-//! with an HTML page; a page holding `Error:You're not authorized` means the session ended (log
-//! in, ask once more). Rows: `table.mainblockcontenttt tr:has(td.mainblockcontent)` but the
-//! first (the header), cells by position: the category link in the first, the details link
-//! (its `onmouseover` the poster) and the genre `span` in the third, the download link in the
-//! fifth, the date as the first element's attribute names in the seventh (`dd MMM yyyy
-//! HH:mm:ss`, the site's markup broken), the size in the eighth, seeders, leechers and snatches
-//! counted from the end (past an `Edit` cell, or four cells from `Edit` on). The user's rank in
-//! `table.navus` (VIP, Uploader and the staff ranks: everything free). No account and no public
-//! page here: the markup beyond what Prowlarr's parser reads is assumed (the Cardigann
-//! definition `hdtorrents.yml`'s selectors where it has them).
-//!
-//! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
+//! HD-Torrents: the model of its pages and the case table. The protocol as Prowlarr 2.7.0.5723's
+//! `Indexers/Definitions/HDTorrents.cs` speaks it: a login by form, `POST <base>login.php` with
+//! `uid` and `pwd`; logged in when the answer holds `If your browser doesn't have javascript
+//! enabled` (any case), otherwise the text of `div > font[color="#FF0000"]` is the error. Every
+//! search is `GET <base>torrents.php?[category[]=<id>&..]search=<imdb> <term>&active=0&options=0`,
+//! answered with an HTML page; a page holding `Error:You're not authorized` means the session ended
+//! (log in, ask once more). Rows: `table.mainblockcontenttt tr:has(td.mainblockcontent)` but the
+//! first (the header), cells by position: the category link in the first, the details link (its
+//! `onmouseover` the poster) and the genre `span` in the third, the download link in the fifth, the
+//! date as the first element's attribute names in the seventh (`dd MMM yyyy HH:mm:ss`, the site's
+//! markup broken), the size in the eighth, seeders, leechers and snatches counted from the end
+//! (past an `Edit` cell, or four cells from `Edit` on). The user's rank in `table.navus` (VIP,
+//! Uploader and the staff ranks: everything free). No account and no public page here: the markup
+//! beyond what Prowlarr's parser reads is assumed (the Cardigann definition `hdtorrents.yml`'s
+//! selectors where it has them).
 
 use serde_json::{Value, json};
 
@@ -38,7 +34,6 @@ pub(super) const WELCOME: &str = "If your browser doesn't have javascript enable
 /// The text of a page asked without the session.
 pub(super) const NOT_AUTHORIZED: &str = "Error:You're not authorized";
 
-/// The settings every group adds with.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
     s.extend(extra.iter().cloned());
@@ -98,7 +93,6 @@ fn r(id: u32, cat: &'static str, title: &'static str, date: &'static str) -> R {
     }
 }
 
-/// Rows of every kind: movies, TV, music, XXX, the icons and the columns' variants.
 fn rows_full() -> Vec<R> {
     let mut v = vec![
         r(1001, "torrents.php?category=70", "Some Film 2020 UHD BluRay 2160p HEVC DTS-HD MA 7.1-GRP", "<span 21 Nov 2026 18:45:12></span>"),
@@ -129,7 +123,6 @@ fn few() -> Vec<R> {
     rows_full().into_iter().take(3).collect()
 }
 
-/// `n` plain rows.
 fn many(n: u32) -> Vec<R> {
     (0..n).map(|i| r(2000 + i, "torrents.php?category=5", "Many Film 2020 1080p BluRay x264-GRP", "<span 18 Nov 2026 12:00:00></span>")).collect()
 }
@@ -199,12 +192,10 @@ fn login_page(error: Option<&str>) -> String {
     format!("<!DOCTYPE html><html><head><title>HD-Torrents.org - Login</title></head><body>{e}<form method=\"post\" action=\"login.php\"><table><tr><td>Username:</td><td><input type=\"text\" name=\"uid\"></td></tr><tr><td>Password:</td><td><input type=\"password\" name=\"pwd\"></td></tr></table><input type=\"submit\" value=\"Login!\"></form></body></html>")
 }
 
-/// The page the login answers when it took the credentials.
 fn welcome() -> String {
     format!("<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"0;url=index.php\"></head><body><p>Login successful. {WELCOME}, <a href=\"index.php\">click here</a>.</p></body></html>")
 }
 
-/// The page asked without the session.
 fn not_authorized() -> String {
     format!("<!DOCTYPE html><html><head><title>HD-Torrents.org</title></head><body><div align=\"center\"><b>{NOT_AUTHORIZED} to view this page. Please <a href=\"login.php\">login</a>.</b></div></body></html>")
 }
@@ -247,12 +238,10 @@ fn site_full(login: Value, cookie: &str, search: Value, rs: &[R], file: Option<V
         "session": {"cookie": cookie, "logged_out": {"status": 200, "content_type": HTML, "body": not_authorized()}}})
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(login_ok(), SESSION, search, &[], None)
 }
 
-/// The site serving `rs` to every search.
 fn site(rs: &[R]) -> Value {
     site_full(login_ok(), SESSION, search_route(200, HTML, &page(rs)), rs, None)
 }
@@ -260,7 +249,7 @@ fn site(rs: &[R]) -> Value {
 fn groups() -> Vec<Group> {
     let q = |case: &'static str, text: &'static str| search(case, &[("t", "search"), ("q", text)]);
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Prowlarr leaves 2 s between an indexer's requests: the modes are split to run at once.
         Group {
             name: "modes-a",
             settings: creds(&[]),
@@ -322,7 +311,6 @@ fn groups() -> Vec<Group> {
                 search("movie-imdb-bad", &[("t", "movie"), ("imdbid", "abc")]),
             ],
         },
-        // Categories: the parents, a child, several, custom ones, unmapped ones.
         Group {
             name: "cats-a",
             settings: creds(&[]),
@@ -364,7 +352,7 @@ fn groups() -> Vec<Group> {
                 search("movie-cat", &[("t", "movie"), ("imdbid", "tt0111161"), ("cat", "2040")]),
             ],
         },
-        // Paging: the site has none.
+        // The site has no pages.
         Group {
             name: "paging",
             settings: creds(&[]),
@@ -377,7 +365,6 @@ fn groups() -> Vec<Group> {
                 search("limit-10", &[("t", "search"), ("limit", "10")]),
             ],
         },
-        // The rows as read, filtered by category.
         Group {
             name: "rows",
             settings: creds(&[]),
@@ -390,8 +377,6 @@ fn groups() -> Vec<Group> {
                 Step::Grab { item: 1 },
             ],
         },
-        // The login: its form, the session kept, a session ended logged in again, what is
-        // stored.
         Group {
             name: "login",
             settings: creds(&[]),
@@ -408,7 +393,6 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        // The login answered with a redirect and the cookie (the page behind it a logged-in one).
         Group {
             name: "login-302",
             settings: creds(&[]),
@@ -419,7 +403,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The welcome text in capitals.
         Group {
             name: "login-upper",
             settings: creds(&[]),
@@ -429,7 +412,6 @@ fn groups() -> Vec<Group> {
                 search("rss", &[("t", "search")]),
             ],
         },
-        // The welcome page without a cookie: the search then not authorized.
         Group {
             name: "login-no-cookie",
             settings: creds(&[]),
@@ -469,7 +451,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
-    // A login answered otherwise at the add.
     let post = |status: u16, body: String, headers: Value| json!({"method": "POST", "path": LOGIN, "status": status, "content_type": HTML, "headers": headers, "body": body});
     let logins: [(&'static str, Value); 9] = [
         ("login-500", post(500, "<html>Error</html>".into(), json!([]))),
@@ -485,7 +466,6 @@ fn groups() -> Vec<Group> {
     for (name, login) in logins {
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, HTML, &page(&few())), &[], None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
@@ -503,8 +483,6 @@ fn groups() -> Vec<Group> {
         }
         g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Film")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off, and whether it logged in again first.
     let redirect = |to: &str| json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let failing: [(&'static str, Value); 19] = [
         ("e400", search_route(400, HTML, &page(&few()))),
@@ -541,8 +519,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The rows in other shapes, each in a group of its own (a failure backs the indexer off):
-    // the first row changed, the others after it.
+    // Each shape in a group of its own: a failure backs the indexer off.
     let variants: Vec<Variant> = vec![
         ("cat-none", |r| r.cat = None),
         ("cat-unknown", |r| r.cat = Some("torrents.php?category=99")),
@@ -625,7 +602,6 @@ fn groups() -> Vec<Group> {
         change(&mut rs[0]);
         g.push(variant_group(name, site(&rs)));
     }
-    // The page in other shapes: the user's rank, the table's rows.
     let full = rows_full();
     let td = "<td class=\"mainblockcontent\">";
     let shapes: [(&'static str, String); 14] = [

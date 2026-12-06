@@ -1,16 +1,16 @@
 //! Anilibria: the model of its JSON API (v1) and the case table, recorded against Jackett only
 //! (Prowlarr dropped it). The API as its OpenAPI document and py-aniliberty's recorded answers
 //! (2026-10-16) show it, read outside the site: `GET api/v1/anime/torrents?limit=..` the newest
-//! torrents as `{"data": [..], "meta": ..}`; `GET api/v1/anime/torrents/rss?limit=..` RSS 2.0
-//! whose items carry `torrentId`; `GET api/v1/anime/torrents/<id>` one torrent;
-//! `GET api/v1/app/search/releases?query=..` a bare list of releases;
-//! `GET api/v1/anime/torrents/release/<id>` a release's torrents; files at
-//! `api/v1/anime/torrents/<hash>/file`. Every torrent holds its release. Jackett asks the RSS
-//! feed and then each torrent, dredgr the list; both are served the same torrents.
+//! torrents as `{"data": [..], "meta": ..}`; `GET api/v1/anime/torrents/rss?limit=..` RSS 2.0 whose
+//! items carry `torrentId`; `GET api/v1/anime/torrents/<id>` one torrent; `GET
+//! api/v1/app/search/releases?query=..` a bare list of releases; `GET
+//! api/v1/anime/torrents/release/<id>` a release's torrents; files at
+//! `api/v1/anime/torrents/<hash>/file`. Every torrent holds its release. Jackett asks the RSS feed
+//! and then each torrent, dredgr the list; both are served the same torrents.
 //!
-//! Labels as the site writes them (`<name> - AniLiberty.TOP [<type> <quality>][<codec>][<episodes>]`,
-//! some without episodes); names as the site has them (`english` mostly romaji, a sequel's
-//! with `2nd Season`). Hashes are fake.
+//! Labels as the site writes them (`<name> - AniLiberty.TOP [<type>
+//! <quality>][<codec>][<episodes>]`, some without episodes); names as the site has them (`english`
+//! mostly romaji, a sequel's with `2nd Season`). Hashes are fake.
 
 use serde_json::{Value, json};
 
@@ -49,7 +49,6 @@ fn torrent(id: u64, release: &Value, label: &str, size: u64, updated: u64) -> Va
     })
 }
 
-/// The fake info hash of torrent `id`.
 fn hash(id: u64) -> String {
     format!("{:040x}", 0xa11b_0000_0000u64 + id)
 }
@@ -71,7 +70,6 @@ fn jiff_like(s: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}+00:00", secs / 3600, secs / 60 % 60, secs % 60)
 }
 
-/// A site: its releases, each with its torrents.
 struct Data {
     releases: Vec<(Value, Vec<Value>)>,
 }
@@ -169,7 +167,6 @@ fn titles(english: bool, season: bool, russian: bool) -> Vec<(&'static str, Valu
     vec![("englishTitleOnly", json!(english)), ("addSeasonToTitle", json!(season)), ("addRussianToTitle", json!(russian))]
 }
 
-/// dredgr's defaults.
 fn defaults() -> Vec<(&'static str, Value)> {
     titles(true, true, false)
 }
@@ -192,7 +189,6 @@ fn groups() -> Vec<Group> {
     let keyword = || search("keyword", &[("t", "search"), ("q", "Sousou no Frieren")]);
     let html = "text/html; charset=UTF-8";
     vec![
-        // The search modes and terms.
         variant(
             "modes",
             defaults(),
@@ -220,7 +216,6 @@ fn groups() -> Vec<Group> {
                 search("tv-rss", &[("t", "tvsearch")]),
             ],
         ),
-        // Categories: anime, TV (the dorama, and anime under it), one the site lacks.
         variant(
             "cats",
             defaults(),
@@ -232,25 +227,19 @@ fn groups() -> Vec<Group> {
                 search("movies", &[("t", "search"), ("cat", "2000")]),
             ],
         ),
-        // The title settings: Jackett's defaults (all off), each alone.
+        // Jackett's defaults are all off.
         variant("titles-off", titles(false, false, false), site(&clean()), vec![latest()]),
         variant("titles-english", titles(true, false, false), site(&clean()), vec![latest()]),
         variant("titles-season", titles(false, true, false), site(&clean()), vec![latest()]),
         variant("titles-russian", titles(true, true, true), site(&clean()), vec![latest()]),
-        // Rows and a grab.
         variant("rows", defaults(), site(&clean()), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 3 }]),
-        // What the readings differ on: a sequel's season, a label without episodes, a release
-        // without an English name, a kind the site's list lacks.
         variant("season", defaults(), site(&one("TV", Some("Sousou no Frieren 2nd Season"), "Sousou no Frieren 2nd Season - AniLiberty.TOP [WEBRip 1080p][HEVC][1-10]")), vec![latest()]),
         variant("no-episodes", defaults(), site(&one("MOVIE", Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]")), vec![latest()]),
         variant("no-english", defaults(), site(&one("TV", None, "Russkoe Nazvanie - AniLiberty.TOP [WEBRip 1080p][AVC][1-12]")), vec![latest()]),
         variant("unknown-type", defaults(), site(&one("CLIP", Some("Some Clip"), "Some Clip - AniLiberty.TOP [WEBRip 1080p][AVC][1]")), vec![latest()]),
-        // A release's torrents that cannot be read: gone (404), a server error, one torrent
-        // unreadable beside one that can be read.
         turned("release-404", site_of(&clean(), vec![("anime/torrents/release/9002".into(), 404, "application/json", r#"{"message":"No query results for model [App\\Modules\\Anime\\Releases\\Models\\Release] 9002"}"#.into())]), vec![keyword()]),
         turned("release-500", site_of(&clean(), vec![("anime/torrents/release/9002".into(), 500, "application/json", r#"{"message":"Server Error"}"#.into())]), vec![keyword()]),
         turned("row-bad", site_of(&clean(), vec![("anime/torrents/release/9001".into(), 200, "application/json", row_bad())]), vec![keyword()]),
-        // The site's failures, after the add.
         turned("search-500", site_of(&clean(), vec![("app/search/releases".into(), 500, "application/json", r#"{"message":"Server Error"}"#.into())]), vec![keyword()]),
         turned("search-html", site_of(&clean(), vec![("app/search/releases".into(), 200, html, "<html><body>Checking your browser</body></html>".into())]), vec![keyword()]),
         turned("search-none", site_of(&clean(), vec![("app/search/releases".into(), 200, "application/json", "[]".into())]), vec![keyword()]),
@@ -259,12 +248,10 @@ fn groups() -> Vec<Group> {
             site_of(&clean(), vec![("anime/torrents".into(), 503, html, "<html><body>Maintenance</body></html>".into()), ("anime/torrents/rss".into(), 503, html, "<html><body>Maintenance</body></html>".into())]),
             vec![latest()],
         ),
-        // An add while the site has nothing.
         variant("add-empty", defaults(), site(&Data { releases: Vec::new() }), Vec::new()),
     ]
 }
 
-/// Release 9001's torrents with one whose size is no number.
 fn row_bad() -> String {
     let data = clean();
     let mut torrents = data.releases[0].1.clone();

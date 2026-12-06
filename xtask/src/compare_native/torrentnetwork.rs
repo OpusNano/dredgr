@@ -12,9 +12,6 @@
 //! showed it), and a new login fixes it; a file without the passkey is the site's HTML 404
 //! (#2224). Assumed: the answer's other keys (DataTables'), a refused login's answer, the
 //! types of a torrent's values (numbers as numbers), what positions 12 to 14 hold.
-//!
-//! The token and passkey are fake; their dashes keep them from looking like secrets to the
-//! pre-push check.
 
 use serde_json::{Value, json};
 
@@ -30,14 +27,15 @@ const BROWSE: &str = "api/browse";
 /// The site's answer to a request with no token or one it no longer takes (Jackett #5414).
 const NO_ACCESS: &str = r#"{"error":"no access"}"#;
 
+/// Fake, as are the tokens; their dashes keep them from looking like secrets to the pre-push
+/// check.
 const PASSKEY: &str = "dredgr-tn-passkey-fake-0001";
 
-/// The fake token of login `n`.
 fn token(n: u32) -> String {
     format!("dredgr-tn-token-fake-{n:04}")
 }
 
-/// The settings every group adds with (fake: the mock only checks the token it handed out).
+/// Fake: the mock only checks the token it handed out.
 fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("username", json!("dredgruser")), ("password", json!("dredgr\"pass\\word"))];
     s.extend(extra.iter().cloned());
@@ -79,12 +77,10 @@ fn torrents_full() -> Vec<Value> {
     t
 }
 
-/// The first torrent: what most groups are served.
 fn few() -> Vec<Value> {
     torrents_full()[..1].to_vec()
 }
 
-/// `n` torrents a minute apart: more than one page of 100.
 fn many(n: u64) -> Vec<Value> {
     (0..n).map(|i| torrent(20_000 + i, 17, &format!("Many.Movie.{i}.2024.German.1080p.BluRay.x264-GRP"), 1_764_000_000 - i * 60)).collect()
 }
@@ -94,7 +90,6 @@ fn answer(torrents: &[Value]) -> String {
     json!({"draw": 0, "recordsTotal": torrents.len(), "recordsFiltered": torrents.len(), "data": torrents}).to_string()
 }
 
-/// The route of every search answered `status` with `body`, the token needed.
 fn search_route(status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": BROWSE, "status": status, "content_type": content_type, "body": body, "needs_session": true})
 }
@@ -108,9 +103,6 @@ fn curuser_route(passkey: &str) -> Value {
     json!({"method": "POST", "path": CURUSER, "status": 200, "content_type": "application/json", "body": user.to_string(), "needs_session": true})
 }
 
-/// The site whose login hands out token `n`, answering searches with `search` (a route), a
-/// request without that token `no access`; a file for every torrent of the case tables at its
-/// passkey's link.
 fn site_full(n: u32, auth: Value, search: Value) -> Value {
     let mut routes = vec![auth, curuser_route(PASSKEY), search];
     for id in (9001..=9008).chain(9101..=9103).chain(20_000..20_003) {
@@ -125,24 +117,20 @@ fn ok_auth(n: u32) -> Value {
     auth_route(200, "application/json", &json!({"token": token(n)}).to_string())
 }
 
-/// The site serving `torrents` to every search.
 fn site(torrents: &[Value]) -> Value {
     site_full(1, ok_auth(1), search_route(200, "application/json", &answer(torrents)))
 }
 
-/// The site answering every search with `search`.
 fn site_with(search: Value) -> Value {
     site_full(1, ok_auth(1), search)
 }
 
-/// A group of its own: the site serving `torrents`, an add, then `steps`.
 fn variant(name: &'static str, extra: &[(&'static str, Value)], site: Value, steps: Vec<Step>) -> Group {
     let mut all = vec![Step::Site { site }, Step::Add { force: false }];
     all.extend(steps);
     Group { name, settings: creds(extra), steps: all }
 }
 
-/// A group added while the site answers well, which then answers as `site` does.
 fn turned(name: &'static str, site: Value, steps: Vec<Step>) -> Group {
     let mut all = vec![Step::Site { site: self::site(&few()) }, Step::Add { force: false }, Step::Site { site }];
     all.extend(steps);
@@ -152,7 +140,6 @@ fn turned(name: &'static str, site: Value, steps: Vec<Step>) -> Group {
 fn groups() -> Vec<Group> {
     let one = |case: &'static str| search(case, &[("t", "search"), ("q", "Some Movie")]);
     vec![
-        // The search modes and terms.
         variant(
             "modes-a",
             &[],
@@ -194,7 +181,6 @@ fn groups() -> Vec<Group> {
                 search("music-genre", &[("t", "music"), ("genre", "Pop")]),
             ],
         ),
-        // Categories: the families, a parent, custom ones, ones the site lacks.
         variant(
             "cats",
             &[],
@@ -211,28 +197,22 @@ fn groups() -> Vec<Group> {
                 search("xxx", &[("t", "search"), ("cat", "6000")]),
             ],
         ),
-        // Paging: the site asked for its first 100 only.
+        // Jackett asks the site for its first 100 only.
         variant(
             "paging",
             &[],
             site(&many(120)),
             vec![search("rss", &[("t", "search")]), search("limit", &[("t", "search"), ("limit", "20")]), search("offset", &[("t", "search"), ("q", "Many Movie"), ("offset", "100")])],
         ),
-        // Every row shape; grabs.
         variant("rows", &[], site(&torrents_full()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }, one("keyword")]),
-        // Freeleech only.
         variant("freeleech", &[("freeleech", json!(true))], site(&torrents_full()), vec![search("rss", &[("t", "search")])]),
-        // The token the site no longer takes: its login hands out another.
         turned("expired", site_full(2, ok_auth(2), search_route(200, "application/json", &answer(&few()))), vec![one("keyword"), Step::Grab { item: 0 }]),
-        // A torrent that cannot be read beside one that can.
         turned("row-bad", site(&row_bad()), vec![one("keyword")]),
-        // The site's failures, after the add.
         turned("error", site_with(search_route(200, "application/json", r#"{"error":"Something went wrong"}"#)), vec![one("keyword")]),
         turned("html", site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Server in maintenance</body></html>")), vec![one("keyword")]),
         turned("no-data", site_with(search_route(200, "application/json", r#"{"draw":0}"#)), vec![one("keyword")]),
         turned("e500", site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")), vec![one("keyword")]),
         turned("e503-json", site_with(search_route(503, "application/json", r#"{"error":"maintenance"}"#)), vec![one("keyword")]),
-        // Adds: a login the site refuses, a user without a passkey, a site with nothing yet.
         variant("add-refused", &[], site_full(1, auth_route(200, "application/json", r#"{"error":"Wrong username or password"}"#), search_route(200, "application/json", &answer(&few()))), Vec::new()),
         variant("add-login-html", &[], site_full(1, auth_route(200, "text/html", "<html><body>Login</body></html>"), search_route(200, "application/json", &answer(&few()))), Vec::new()),
         variant("add-no-passkey", &[], no_passkey(), Vec::new()),
@@ -240,14 +220,12 @@ fn groups() -> Vec<Group> {
     ]
 }
 
-/// A torrent whose id is no number beside one that can be read.
 fn row_bad() -> Vec<Value> {
     let mut bad = torrent(9102, 17, "Bad.Movie.2024.German.1080p.BluRay.x264-GRP", 1_763_000_000);
     bad[2] = json!("not a number");
     vec![torrent(9101, 17, "Good.Movie.2024.German.1080p.BluRay.x264-GRP", 1_763_000_100), bad]
 }
 
-/// The site whose user has an empty passkey.
 fn no_passkey() -> Value {
     let mut s = site(&few());
     s["routes"][1] = curuser_route("");

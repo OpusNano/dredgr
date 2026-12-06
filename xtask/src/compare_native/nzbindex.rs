@@ -19,10 +19,9 @@ pub const TRACKER: Tracker = Tracker { name: "nzbindex", implementation: "NzbInd
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
 const NZB: &str = "application/x-nzb";
-/// An API key as a user would paste it: no real key (the site was never asked).
+/// Fake (the site was never asked).
 const KEY: &str = "nzbindexkey0123";
 
-/// One collection of the API's answer.
 fn row(id: u64, name: &str, posted: i64, size: u64, files: u32) -> Value {
     json!({
         "id": id,
@@ -57,30 +56,24 @@ fn all() -> Vec<Value> {
     v
 }
 
-/// The API's answer holding `content`.
 pub(super) fn body(content: &[Value]) -> String {
     json!({"data": {"content": content, "totalElements": content.len(), "page": 0}, "error": false}).to_string()
 }
 
-/// A valid NZB of one file.
 fn nzb(subject: &str) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\">\n <head><meta type=\"title\">x</meta></head>\n <file poster=\"poster@example.invalid\" date=\"1711126883\" subject=\"{subject}\">\n  <groups><group>alt.binaries.test</group></groups>\n  <segments><segment bytes=\"768000\" number=\"1\">part1of1.abc@news.example.invalid</segment></segments>\n </file>\n</nzb>\n"
     )
 }
 
-/// The API's search route answered `status` with `body` (any query).
 fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     vec![json!({"method": "GET", "path": "api/search", "status": status, "content_type": content_type, "body": body})]
 }
 
-/// The file route of collection `id`.
 fn file_route(id: u64, status: u16, content_type: &str, body: &str) -> Value {
     json!({"method": "GET", "path": format!("api/download/{id}.nzb"), "status": status, "content_type": content_type, "body": body})
 }
 
-/// The site with `api` the answer to every search, the files of `rows()` and `all()`, and its
-/// home page.
 fn site_with(api: Vec<Value>) -> Value {
     site_files(api, Vec::new())
 }
@@ -177,7 +170,6 @@ fn groups() -> Vec<Group> {
     let keyed = || vec![("apiKey", json!(KEY))];
     let few = rows;
     let mut g = vec![
-        // The search modes: the term as asked, TV's episode added; no term asks the latest.
         Group {
             name: "modes-a",
             settings: plain(),
@@ -234,7 +226,6 @@ fn groups() -> Vec<Group> {
                 search("book-author", &[("t", "book"), ("author", "Some Author"), ("title", "Some Title")]),
             ],
         },
-        // The API key: sent trimmed as `key` when set.
         Group {
             name: "keyed",
             settings: keyed(),
@@ -246,7 +237,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "Frieren")])],
         },
         Group { name: "key-blank", settings: vec![("apiKey", json!("   "))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "Frieren")])] },
-        // Categories: every collection is Other.
         Group {
             name: "cats",
             settings: plain(),
@@ -263,7 +253,6 @@ fn groups() -> Vec<Group> {
                 search("tv-tv", &[("t", "tvsearch"), ("q", "thing"), ("cat", "5000")]),
             ],
         },
-        // Paging: the app's limit as `max`, its offset as the page `p` (offset / limit).
         Group {
             name: "paging",
             settings: plain(),
@@ -280,14 +269,12 @@ fn groups() -> Vec<Group> {
                 search("rss-offset", &[("t", "search"), ("offset", "200")]),
             ],
         },
-        // A limit of 0 (Prowlarr divides the offset by it), the search after it.
+        // Prowlarr divides the offset by the limit.
         Group {
             name: "paging-zero",
             settings: plain(),
             steps: vec![Step::Site { site: site(&all()) }, Step::Add { force: false }, search("limit-zero", &[("t", "search"), ("q", "thing"), ("limit", "0")]), search("after", &[("t", "search"), ("q", "thing")])],
         },
-        // Every collection Prowlarr reads, in the site's order; its links (the app sent to the
-        // site's file); the test.
         Group {
             name: "rows",
             settings: plain(),
@@ -328,8 +315,6 @@ fn groups() -> Vec<Group> {
             ],
         },
     ];
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let one = || body(&rows()[..1]);
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":true,\"errorMessage\":\"bad request\"}")),
@@ -392,8 +377,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first collection in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with the two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("id-number-big", |v| v["id"] = json!(18_000_000_000_000_000_000u64)),
@@ -440,7 +424,7 @@ fn groups() -> Vec<Group> {
         change(&mut e[0]);
         let mut answer = body(&e);
         if case == "key-twice" {
-            // A key written twice (Newtonsoft keeps the last).
+            // Newtonsoft keeps the last of a key written twice.
             answer = answer.replacen("\"name\":\"\\\"Twice.First.mkv\\\"\"", "\"name\":\"\\\"Twice.First.mkv\\\"\",\"name\":\"\\\"Twice.Last.mkv\\\"\"", 1);
         }
         g.push(Group {
@@ -449,7 +433,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_with(api_route(200, JSON, &answer)) }, search(case, &[("t", "search"), ("q", "Frieren")])],
         });
     }
-    // The first release's file answered otherwise: what Prowlarr serves, whether it backs off.
     let grabs: Vec<(&'static str, Value)> = vec![
         ("grab-html", file_route(1001, 200, HTML, "<html><body>Please log in</body></html>")),
         ("grab-empty", file_route(1001, 200, NZB, "")),

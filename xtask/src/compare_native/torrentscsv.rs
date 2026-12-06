@@ -17,7 +17,6 @@ pub const TRACKER: Tracker = Tracker { name: "torrentscsv", implementation: "Tor
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
 
-/// One torrent of the API's answer.
 fn torrent(id: u32, name: &str, bytes: u64, created: i64, seeders: u32, leechers: u32, completed: u32) -> Value {
     json!({
         "rowid": 1000 + id,
@@ -52,17 +51,14 @@ fn all() -> Vec<Value> {
     v
 }
 
-/// The API's answer holding `torrents`.
 pub(super) fn body(torrents: &[Value]) -> String {
     json!({"torrents": torrents, "next": 1007}).to_string()
 }
 
-/// The API's route answered `status` with `body` (any query).
 fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     vec![json!({"method": "GET", "path": "service/search", "status": status, "content_type": content_type, "body": body})]
 }
 
-/// The site with `api` the answer to every search, and its home page.
 fn site_with(api: Vec<Value>) -> Value {
     let mut routes = api;
     routes.push(json!({"method": "GET", "path": "", "status": 200, "content_type": HTML, "body": "<html><body>Torrents.csv</body></html>"}));
@@ -168,7 +164,6 @@ fn groups() -> Vec<Group> {
     let plain = Vec::new;
     let few = torrents;
     let mut g = vec![
-        // The search modes: the term as asked (3 characters at least), TV's episode added.
         Group {
             name: "modes-a",
             settings: plain(),
@@ -226,7 +221,6 @@ fn groups() -> Vec<Group> {
                 search("book", &[("t", "book"), ("q", "Some Ebook")]),
             ],
         },
-        // Categories: every torrent is Other.
         Group {
             name: "cats",
             settings: plain(),
@@ -242,7 +236,6 @@ fn groups() -> Vec<Group> {
                 search("tv-other", &[("t", "tvsearch"), ("q", "thing"), ("cat", "8000")]),
             ],
         },
-        // Paging: the app's offset and limit (one page of 100 only).
         Group {
             name: "paging",
             settings: plain(),
@@ -254,8 +247,6 @@ fn groups() -> Vec<Group> {
                 search("offset-past", &[("t", "search"), ("q", "thing"), ("offset", "100")]),
             ],
         },
-        // Every torrent Prowlarr reads, newest first; what its links are (no file: a grab is the
-        // link as written); the test.
         Group {
             name: "rows",
             settings: plain(),
@@ -285,8 +276,6 @@ fn groups() -> Vec<Group> {
             steps: vec![Step::Site { site: site_with(api_route(500, HTML, "<html>Server Error</html>")) }, Step::Add { force: false }, Step::ForceIfRefused, Step::Site { site: site(&few()) }, search("keyword", &[("t", "search"), ("q", "Frieren")])],
         },
     ];
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let one = || body(&torrents()[..1]);
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":\"bad request\"}")),
@@ -339,8 +328,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first torrent in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with the two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("seeders-text", |v| v["seeders"] = json!("50")),
@@ -385,7 +373,7 @@ fn groups() -> Vec<Group> {
         change(&mut e[0]);
         let mut answer = body(&e);
         if case == "key-twice" {
-            // A key written twice (System.Text.Json keeps the last).
+            // System.Text.Json keeps the last of a key written twice.
             answer = answer.replacen("\"name\":\"Twice First\"", "\"name\":\"Twice First\",\"name\":\"Twice Last\"", 1);
         }
         g.push(Group {

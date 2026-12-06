@@ -110,8 +110,8 @@ fn a_change_to_what_a_crate_reads_tests_that_crate() {
                 if !tops.contains(p.split('/').next().expect("a name")) || p.starts_with(&format!("{}/", dir.display())) {
                     continue;
                 }
-                // A folder stands for a file in it.
-                let p = if tracked.iter().any(|f| f.starts_with(&format!("{p}/"))) { format!("{p}/x") } else { p };
+                let names_folder = tracked.iter().any(|f| f.starts_with(&format!("{p}/")));
+                let p = if names_folder { format!("{p}/x") } else { p };
                 readers.entry(p).or_default().insert(name.clone());
             }
         }

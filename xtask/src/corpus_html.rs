@@ -58,6 +58,7 @@ use crate::corpus_search::Page;
 const MIN_ROWS: usize = 4;
 const MAX_ROWS: usize = 8;
 const MAX_TRIES: usize = 60;
+const VALUE_BEFORE_CHOICE: &str = "value";
 /// The attribute that ties a rendered element to its node while the page is being built.
 const MARK: &str = "data-dredgr-node";
 
@@ -207,7 +208,6 @@ impl Model {
         !self.xml && VOID.contains(&tag)
     }
 
-    /// Whether text can go straight into an element of this name.
     fn holds_text(&self, tag: &str) -> bool {
         self.xml || holds_text(tag)
     }
@@ -259,8 +259,6 @@ impl Model {
             }
         }
     }
-
-    // --- rendering ---
 
     fn render(&self, marks: bool) -> String {
         let mut out = String::from(if self.xml { "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" } else { "<!DOCTYPE html>\n" });
@@ -384,9 +382,8 @@ impl Model {
 
     fn slot_value(&self, s: usize, row: usize) -> String {
         let slot = &self.slots[s];
-        // While the page is built, before values are chosen.
         let v = if slot.alt_candidates.is_empty() {
-            slot.candidates.get(slot.choice).map_or("value", |c| c[row].as_str())
+            slot.candidates.get(slot.choice).map_or(VALUE_BEFORE_CHOICE, |c| c[row].as_str())
         } else {
             let a = row % slot.alt_candidates.len();
             slot.alt_candidates[a].get(slot.alt_choice[a]).map_or("", |c| c[row].as_str())
@@ -621,7 +618,6 @@ pub(crate) fn wrapper_chain(parent: &str, child: &str) -> Vec<&'static str> {
     out
 }
 
-/// Whether text can go straight into an element of this name.
 fn holds_text(tag: &str) -> bool {
     !matches!(tag, "table" | "tbody" | "thead" | "tfoot" | "tr" | "colgroup" | "select" | "html" | "head") && !VOID.contains(&tag)
 }
@@ -1266,7 +1262,6 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
     // position does not take one a later field names), otherwise in the definition's order.
     let mut keyed: Vec<(usize, &Field)> = Vec::new();
     let mut slot_fields: Vec<Vec<&Field>> = Vec::new();
-    // The field selectors realized so far and the node each finds.
     let mut placed: Vec<(Selector, usize)> = Vec::new();
     // Optional fields told apart by `:contains(...)` alone: the selector without those, its
     // field's kind, the node, and the field's name.
@@ -1415,7 +1410,6 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         b.m.nodes[target].kids.push(Kid::Slot(b.m.slots.len() - 1));
         b.m.header = Some(h);
     }
-    // `case` keys below their field's element, one key per row.
     for (node, f) in keyed {
         let keys: Vec<&str> = f.selector.case().iter().map(|(k, _)| k.as_str()).collect();
         let star = keys.contains(&"*");
@@ -1478,7 +1472,6 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             }
         }
     }
-    // Values.
     for (i, fields) in slot_fields.iter().enumerate() {
         let attr = b.m.slots[i].attr.clone().unwrap_or_default();
         let alts = b.m.slots[i].alt.iter().max().map_or(1, |a| a + 1);
@@ -1608,7 +1601,7 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
 
 /// A slot's candidate values, per row: from what its fields are, shaped to pass their filters.
 /// `texts` (an alternative's `:contains(...)`) go before each value that lacks them.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the slot's inputs are independent")]
 fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &CategoryMap, site: &str, n: usize, k: usize, texts: &[String]) -> Vec<Vec<String>> {
     // The field whose values are the hardest to read decides (a date over a title).
     let mut fields: Vec<Field> = fields.iter().map(|f| (*f).clone()).collect();
@@ -1944,7 +1937,6 @@ fn put_back(pattern: &str, fill: &str, removed: &[&str]) -> Option<(String, bool
 /// groups) takes from the text.
 pub(crate) fn sample(pattern: &str, fill: &str) -> Option<(String, bool)> {
     let re = dredgr_engine::regex::Regex::new(pattern).ok()?;
-    // Whether the pattern's first group (or the whole match) takes `want` from `text`.
     let takes = |text: &str, want: &str| -> bool { re.captures(text).ok().flatten().is_some_and(|c| c.get(if re.group_count() > 0 { 1 } else { 0 }) == Some(want)) };
     if takes(fill, fill) {
         return Some((fill.to_string(), true));
@@ -2008,7 +2000,6 @@ fn emit(hir: &Hir, fill: &str, out: &mut String) {
     }
 }
 
-/// Whether the pattern's first group can hold `text` whole.
 fn first_group_takes(hir: &Hir, text: &str) -> bool {
     match hir.kind() {
         HirKind::Capture(c) if c.index == 1 => full_match(&c.sub, text),
@@ -2019,7 +2010,6 @@ fn first_group_takes(hir: &Hir, text: &str) -> bool {
     }
 }
 
-/// Whether `text` as a whole matches `hir`.
 fn full_match(hir: &Hir, text: &str) -> bool {
     let pattern = format!("^(?:{hir})$");
     dredgr_engine::regex::Regex::new(&pattern).ok().and_then(|re| re.is_match(text).ok()).unwrap_or(false)

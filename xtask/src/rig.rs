@@ -14,7 +14,7 @@ pub const MOCK_PROXY_PORT: u16 = 18200;
 
 /// The rig's throwaway CA (made by the first mock that starts, kept under `.rig/`, never
 /// committed): `ca.pem` is what dredgr and Prowlarr trust in the rig (`SSL_CERT_FILE`), in place
-/// of the system's store. Nothing in the namespace can reach a real site anyway.
+/// of the system's store.
 pub fn tls_dir() -> PathBuf {
     root().join(".rig/tls")
 }
@@ -29,8 +29,7 @@ pub fn root() -> PathBuf {
 }
 
 /// Where bench and soak results go: `$DREDGR_BENCH_DIR` (relative to the workspace when not
-/// absolute), else `bench/` in the workspace, which git ignores. Results measured on a particular
-/// machine are not part of the repo; a missing log only means no earlier run to compare with.
+/// absolute), else `bench/` in the workspace, which git ignores.
 pub fn bench_dir() -> PathBuf {
     match std::env::var_os("DREDGR_BENCH_DIR").filter(|d| !d.is_empty()) {
         Some(d) => root().join(d),
@@ -38,7 +37,6 @@ pub fn bench_dir() -> PathBuf {
     }
 }
 
-/// The bench log, `log.jsonl` in [`bench_dir`].
 pub fn bench_log() -> PathBuf {
     bench_dir().join("log.jsonl")
 }
@@ -100,7 +98,6 @@ pub fn hold_quiet() -> Option<std::fs::File> {
     Some(file)
 }
 
-/// Read `KEY=value` from `rig/pins.env`.
 pub fn pin(key: &str) -> String {
     let text = std::fs::read_to_string(root().join("rig/pins.env")).expect("rig/pins.env");
     text.lines()
@@ -133,7 +130,6 @@ impl Proc {
         if matches!(self.child.try_wait(), Ok(Some(_))) {
             return;
         }
-        // SIGTERM first so the process can flush; then make sure.
         let _ = Command::new("kill").arg(self.child.id().to_string()).status();
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline {
@@ -163,14 +159,13 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
     }
-    // The rig's zone, whatever the host's (often UTC): every golden's local dates are
-    // Europe/Amsterdam's (`compare::CentralEurope`).
+    // Every golden's local dates are Europe/Amsterdam's (`compare::CentralEurope`).
     if std::env::var_os("TZ").is_none() {
         cmd.env("TZ", "Europe/Amsterdam");
     }
     if matches!(name, "dredgr" | "prowlarr") {
         // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
-        // OpenSSL itself (measured). Only HTTPS connections read it.
+        // OpenSSL itself. Only HTTPS connections read it.
         cmd.env("SSL_CERT_FILE", rig_ca());
     }
     let child = cmd
@@ -186,10 +181,6 @@ fn wait_until(what: &str, timeout: Duration, ready: impl FnMut() -> bool) -> Dur
     wait_every(what, timeout, Duration::from_millis(5), ready)
 }
 
-/// [`wait_until`], polling every `every`. dredgr's start is timed by its first `/ping` (A0, A2's
-/// start): a 5 ms poll rounded a start of about 6 ms up to the 2nd or the 3rd poll, 6.x or 11.x ms
-/// by a few tenths of a ms either way (A2's "two modes"). A refused connection costs
-/// microseconds, so dredgr is polled every 0.25 ms; the others (starts of seconds) every 5 ms.
 fn wait_every(what: &str, timeout: Duration, every: Duration, mut ready: impl FnMut() -> bool) -> Duration {
     let start = Instant::now();
     while start.elapsed() < timeout {
@@ -202,7 +193,7 @@ fn wait_every(what: &str, timeout: Duration, every: Duration, mut ready: impl Fn
 }
 
 /// How many independent cases a recorder runs at once in one Prowlarr: every
-/// case, at most 32 (`RECORD_THREADS` to change it); `SERIAL=1` one at a time, as before.
+/// case, at most 32 (`RECORD_THREADS` to change it); `SERIAL=1` one at a time.
 pub fn record_threads(cases: usize) -> usize {
     if std::env::var_os("SERIAL").is_some_and(|v| v == "1") {
         return 1;
@@ -223,8 +214,6 @@ pub fn start_mock() -> Proc {
 /// Start this mock binary with its output in `log` and wait until it answers.
 pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     assert!(bin.exists(), "build the mock first: cargo build --release -p dredgr-mock");
-    // A mock left by an earlier run (its parent killed) keeps the port: the new one could not
-    // listen, and the run would measure the old binary's pages without a word (it happened).
     assert!(
         http::get(&mock_url("/__mock/health"), 1).is_err(),
         "a mock already answers on port {MOCK_PORT} in this namespace, likely left by an earlier run: `rig/in.sh pgrep -af dredgr-mock`, then stop it"
@@ -247,11 +236,12 @@ pub fn mock_pid() -> u32 {
     MOCK_PID.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// A system under test, as the bench harness drives it: Prowlarr or dredgr.
 pub struct Sut {
     pub name: &'static str,
     pub version: String,
     pub proc: Proc,
+    /// Empty for a dredgr whose configuration has no `api_key`: it uses the store's (an imported
+    /// Prowlarr key), which the caller knows.
     pub key: String,
     /// `http://host:port` of its feed routes.
     pub base: String,
@@ -284,13 +274,12 @@ pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     assert!(bin.exists(), "no dredgr binary at {}: cargo build --release -p dredgr-server", bin.display());
     let started = Instant::now();
     let proc = spawn("dredgr", Command::new(bin).arg("--config").arg(config), log);
-    // Read while the process starts, as before the first `/ping`.
     let text = std::fs::read_to_string(config).expect("dredgr config");
     let cfg = serde_json::from_str::<serde_json::Value>(&text).expect("config json");
-    // Without `api_key` the store's (an imported Prowlarr key): the caller knows it.
     let key = cfg["api_key"].as_str().unwrap_or_default().to_string();
     let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
-    wait_every("dredgr", Duration::from_secs(30), Duration::from_micros(250), || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
+    let poll_finer_than_its_start = Duration::from_micros(250);
+    wait_every("dredgr", Duration::from_secs(30), poll_finer_than_its_start, || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
     Sut { name: "dredgr", version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()), proc, key, base, ready_after }
 }
@@ -405,11 +394,10 @@ impl Clock {
     /// Move the clock forward so that the process reads at least `t` (unix seconds) once this
     /// returns; nothing when it already does. Waits out libfaketime's cache.
     pub fn advance_to(&self, t: i64) {
-        // The process reads the new offset at the latest `CLOCK_CACHE` from now.
-        let after = unix_now() + CLOCK_CACHE.as_secs() as i64 + 1;
-        let offset = t - after;
-        if offset <= self.offset() {
-            // Real time alone gets there: wait for it.
+        let offset_read_by = unix_now() + CLOCK_CACHE.as_secs() as i64 + 1;
+        let offset = t - offset_read_by;
+        let real_time_gets_there = offset <= self.offset();
+        if real_time_gets_there {
             let wait = t - self.now();
             if wait > 0 {
                 std::thread::sleep(Duration::from_secs(wait as u64));
@@ -537,8 +525,7 @@ pub fn cpu_ms(pid: u32) -> u64 {
 }
 
 /// Cumulative CPU time of a process in microseconds, exact: the kernel's per-process CPU clock
-/// (`clock_getcpuclockid`), where `/proc/<pid>/stat` counts in 10 ms ticks, as much as a third
-/// of a D burst. Falls back to the ticks if the clock cannot be read.
+/// (`clock_getcpuclockid`), where `/proc/<pid>/stat` counts in 10 ms ticks. Falls back to the ticks if the clock cannot be read.
 pub fn cpu_us(pid: u32) -> u64 {
     #[cfg(target_os = "linux")]
     {
@@ -592,8 +579,6 @@ impl CpuUse {
             .enumerate()
             .map(|(k, name)| {
                 let mean = cores(first, last, k);
-                // Each window from a sample to the first one at least WINDOW_S later; a span
-                // shorter than a window counts as one.
                 let mut most = 0.0f64;
                 let mut j = 0;
                 for i in 0..samples.len() {
@@ -730,7 +715,7 @@ pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
 
 /// CPU time of the whole machine and of the rig's own processes, to tell how much of a
 /// measurement's machine time went to something else (another build, another session): the rig
-/// shares the machine's cores with whatever else runs, and the B and D rows follow the CPU that is free.
+/// shares the machine's cores with whatever else runs.
 #[derive(Clone, Copy, Debug)]
 pub struct Load {
     /// Busy CPU of all cores since boot (user, nice, system, irq, softirq, steal), ms.
@@ -791,7 +776,6 @@ impl Load {
 pub struct Arr {
     pub name: &'static str,
     pub version: String,
-    /// Stopped when dropped.
     _proc: Proc,
     pub key: String,
     pub port: u16,
@@ -849,14 +833,11 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 
-/// The machine's cores as the bench notes give them (the older rows' machine: 4 until
-/// 2026-11-30, 8 since).
 pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
-/// The cores a thread (0: the calling one) may run on (Linux's affinity: the benches run there
-/// only; xtask builds elsewhere for `package`).
+/// The cores a thread (0: the calling one) may run on.
 #[cfg(target_os = "linux")]
 fn cores_of(tid: libc::pid_t) -> Vec<usize> {
     // SAFETY: an all-zero cpu_set_t is a valid empty set; the call only writes into it.
@@ -907,7 +888,7 @@ fn set_process_cores(pid: u32, cores: &[usize]) {
     }
 }
 
-/// The slow machine of row D7: while it lives, every system under test started (dredgr or
+/// While it lives, every system under test started (dredgr or
 /// Prowlarr) runs on one core from its first instruction, and the bench client (this process)
 /// and the mock run on the other cores only, so the system has that core to itself as far as
 /// the rig goes. Dropping it gives the client and the mock all their cores back.
@@ -1075,8 +1056,6 @@ pub fn storage_read_bytes(pid: u32) -> u64 {
 mod tests {
     use super::*;
 
-    /// The clock file holds the total offset, which only grows; a time real time reaches by itself
-    /// leaves it alone.
     #[test]
     fn the_stepped_clock_only_moves_forward() {
         let dir = std::env::temp_dir().join(format!("dredgr-clock-{}", std::process::id()));
@@ -1091,15 +1070,12 @@ mod tests {
         assert!(clock.now() >= target && clock.now() <= target + 2, "{} against {target}", clock.now());
         assert_eq!(std::fs::read_to_string(&file).expect("clock file"), format!("+{offset}\n"));
         clock.advance_to(target - 600);
-        assert_eq!(clock.offset(), offset, "never back");
+        assert_eq!(clock.offset(), offset, "a time real time reaches by itself leaves the offset alone");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Mean cores over the whole span; the most over any 10 s window, so a burst a mean hides
-    /// still shows.
     #[test]
     fn cpu_use_finds_the_mean_and_the_busiest_window() {
-        // One process: 1 core for 20 s, then 3 cores for 10 s, then idle for 30 s.
         let mut samples = Vec::new();
         let mut used = 0u64;
         for s in 0..=60u64 {
@@ -1112,10 +1088,9 @@ mod tests {
         }
         let u = CpuUse::from_samples(&["p"], &samples);
         assert_eq!(u.secs, 60.0);
-        assert_eq!(u.rows, vec![("p".to_string(), 0.83, 3.0)]);
-        // A span shorter than a window: its one window is the whole span.
+        assert_eq!(u.rows, vec![("p".to_string(), 0.83, 3.0)], "the mean, and a burst the mean hides");
         let short = CpuUse::from_samples(&["p"], &[(0.0, vec![0]), (2.0, vec![3_000_000])]);
-        assert_eq!(short.rows, vec![("p".to_string(), 1.5, 1.5)]);
+        assert_eq!(short.rows, vec![("p".to_string(), 1.5, 1.5)], "a span shorter than a window is its one window");
     }
 
     #[test]

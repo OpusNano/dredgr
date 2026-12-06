@@ -75,26 +75,24 @@ pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, s
     let case_rows = def.search.fields.iter().map(|f| f.selector.case().len() + 1).max().unwrap_or(0);
     let n = case_rows.clamp(MIN_ROWS, MAX_ROWS);
     let mut slots = slots(def, cats, site, n, &rows_contains)?;
-    // The last row leaves optional values out, until a failure of that row shows it cannot.
-    let mut omit = n >= 2;
+    let mut last_row_omits_optional = n >= 2;
 
     let mut last = String::new();
     for tries in 1..=MAX_TRIES {
-        let page = Page { content_type: "application/json; charset=utf-8".into(), body: build(&rows_path, attribute.as_deref(), multiple, count.as_deref(), &slots, n, omit).into_bytes() };
+        let page = Page { content_type: "application/json; charset=utf-8".into(), body: build(&rows_path, attribute.as_deref(), multiple, count.as_deref(), &slots, n, last_row_omits_optional).into_bytes() };
         let failed_field = match check(&page) {
             Ok(o) if o.releases.len() == n => return Ok(Generated { page, rows: n, planned: n, tries }),
             Ok(o) => {
-                // Rows the engine read but dropped (a row filter, a category no search wants):
-                // kept when some rows came through.
-                if !o.releases.is_empty() {
+                let some_rows_pass_the_filters = !o.releases.is_empty();
+                if some_rows_pass_the_filters {
                     return Ok(Generated { page, rows: o.releases.len(), planned: n, tries });
                 }
                 last = "no release came out".into();
                 None
             }
             Err(SearchError::Row(why)) => {
-                if omit && why.starts_with(&format!("row {}: ", n - 1)) {
-                    omit = false;
+                if last_row_omits_optional && why.starts_with(&format!("row {}: ", n - 1)) {
+                    last_row_omits_optional = false;
                     last = why;
                     continue;
                 }
@@ -103,11 +101,8 @@ pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, s
             }
             Err(e) => return Err(format!("dredgr's search on the generated page failed: {e}")),
         };
-        // The failing field's path moves on, or, for a release without a title, every path of a
-        // field with that role.
         let advanced = match failed_field.as_deref() {
             Some("no title") => advance(&mut slots, |s| s.fields.iter().any(|f| role(f, "").0 == Role::Title)),
-            // A field read from a template moves the paths of the fields its template reads.
             Some(field) => {
                 let reads = reads_of(def, field);
                 advance(&mut slots, |s| s.fields.iter().any(|f| f == field || reads.contains(f)))
@@ -205,7 +200,6 @@ fn path_of(selector: &str) -> Result<(bool, Vec<Step>, Contains), String> {
         path = &path[2..];
     }
     let steps = steps_of(path, selector)?;
-    // A stack of the open `:not(` (None) and `:has(` (Some(path)) groups.
     let mut open: Vec<Option<Vec<Step>>> = Vec::new();
     let mut contains = Vec::new();
     let mut i = 0;
@@ -276,7 +270,6 @@ impl Context for Settings<'_> {
 fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contains: &Contains) -> Result<Vec<Slot>, String> {
     let mut slots: Vec<Slot> = Vec::new();
     let mut readers: Vec<Vec<&Field>> = Vec::new();
-    // (parent, path, text) of every `:contains` a value must satisfy.
     let mut needs: Vec<(bool, Vec<Step>, String)> = rows_contains.iter().map(|(p, t)| (false, p.clone(), t.clone())).collect();
     for f in &def.search.fields {
         let sel = &f.selector;
@@ -310,7 +303,6 @@ fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contai
                 slots.len() - 1
             }
         };
-        // Every candidate gets a form holding the text, tried first.
         let c = std::mem::take(&mut slots[i].candidates);
         let mut with: Vec<Vec<Value>> = c.iter().map(|vals| vals.iter().map(|v| json!(format!("{text} {}", text_of(v)))).collect()).collect();
         with.extend(c);
@@ -407,7 +399,7 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
 
 /// The fourth title of a page: text in the site's own script, written in its encoding, and
 /// `Ünïcode`, which windows-1251, -1255, -1256 and -874 lack (written as character references
-/// there). UTF-8 sites keep the title they always had.
+/// there).
 fn local_title(encoding: &str) -> &'static str {
     match encoding.trim().to_ascii_lowercase().as_str() {
         "windows-1251" => "Шоу «Ёлки» Ünïcode & Co's S03 Complete 720p",
@@ -422,7 +414,7 @@ fn local_title(encoding: &str) -> &'static str {
 
 /// The candidates of one path: each a value per row, the likeliest first. `encoding` is the
 /// definition's (one title is written in its script).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "each argument is one fact about the path the values are for")]
 pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, encoding: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
     let per_row = |f: &dyn Fn(usize) -> Value| -> Vec<Value> { (0..n).map(f).collect() };
     let strings = |c: &Vec<Value>| -> Vec<Value> { c.iter().map(|v| json!(text_of(v))).collect() };
@@ -453,7 +445,6 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
         return if a == b { vec![a] } else { vec![a, b] };
     }
 
-    // The role the fields agree on, the first one decided by a name otherwise.
     let roles: Vec<(Role, bool)> = fields.iter().map(|f| role(&f.name, member)).collect();
     let role = roles.iter().find(|(_, by_name)| *by_name).or(roles.first()).map_or(Role::Other, |r| r.0);
     let layout = fields.iter().flat_map(|f| &f.selector.filters).find(|f| f.name == "dateparse").and_then(|f| f.args.first().cloned());
@@ -492,7 +483,6 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             }
         }
         Role::Count => {
-            // Paths differ from one another (seeders and leechers swapped would show).
             const V: [i64; 8] = [12, 0, 345, 3, 1, 27, 9999, 5];
             c.push(per_row(&|i| json!(V[(i + k) % V.len()])));
         }
@@ -737,7 +727,6 @@ fn build(rows: &[Step], attribute: Option<&[Step]>, multiple: bool, count: Optio
     let list: Vec<Value> = match attribute {
         None => (0..n).map(|i| row(i, false)).collect(),
         Some(attr) if multiple => {
-            // Two outer rows share the rows; each takes its outer values from its first row.
             let half = n.div_ceil(2);
             [(0, half), (half, n)]
                 .into_iter()
@@ -841,7 +830,6 @@ mod local_titles {
                 refs.push(char::from_u32(n).unwrap());
             }
             assert!(refs.iter().all(|c| "Üï€".contains(*c)), "{name}: {refs:?} written as references");
-            // Read back as a page is: the bytes decoded, then the references.
             let decoded = dredgr_engine::encoding::lookup(name).unwrap().decode(&bytes).into_owned();
             let mut read = String::new();
             let mut rest = decoded.as_str();

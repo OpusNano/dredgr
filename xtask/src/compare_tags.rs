@@ -80,7 +80,6 @@ pub fn run() -> bool {
     let list = call("list", "GET", "/api/v1/tag", None);
     let tv_id = list["body"].as_array().and_then(|a| a.iter().find(|t| t["label"] == "tv")).and_then(|t| t["id"].as_u64()).expect("tv");
 
-    // An indexer holding tags: an unknown id among them first, then two known ones.
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
     let mut item = crate::compare_newznab::generic_item(&schema, "Torznab", SITE, &url, None, None);
@@ -99,14 +98,12 @@ pub fn run() -> bool {
     call("the indexer after", "GET", &format!("/api/v1/indexer/{indexer}"), None);
     call("list after", "GET", "/api/v1/tag", None);
     call("delete missing", "DELETE", "/api/v1/tag/9999", None);
-    // The highest id deleted, then a new tag: is the id given again?
     let last = call("list before", "GET", "/api/v1/tag", None);
     let highest = last["body"].as_array().and_then(|a| a.iter().filter_map(|t| t["id"].as_u64()).max()).expect("a tag");
     call("delete the newest tag", "DELETE", &format!("/api/v1/tag/{highest}"), None);
     call("add after deleting the newest", "POST", "/api/v1/tag", Some(json!({"label": "after-delete"})));
     call("tag details at the end", "GET", "/api/v1/tag/detail", None);
 
-    // The indexer's own fields carry the API key in no field, but scrub it anyway.
     let doc = json!({"prowlarr": version, "site": SITE, "steps": steps});
     let text = serde_json::to_string_pretty(&doc).expect("json").replace(&key, "{APIKEY}");
     std::fs::write(dir.join("tags.json"), text + "\n").expect("write golden");
@@ -171,8 +168,7 @@ mod replay {
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
             system,
         });
-        // Prowlarr's indexer id to dredgr's.
-        let mut indexers: Vec<(u64, u64)> = Vec::new();
+        let mut prowlarr_to_dredgr_id: Vec<(u64, u64)> = Vec::new();
         let known = |v: &Value, tags: &[(u64, String, Value)]| -> Value { v.as_array().map_or(Value::Null, |a| a.iter().filter(|t| tags.iter().any(|k| Some(k.0) == t.as_u64())).cloned().collect()) };
         let mut steps = 0;
         for step in golden["steps"].as_array().expect("steps") {
@@ -189,8 +185,8 @@ mod replay {
                     ask(&state, method, &format!("/tags/{id}"), body.as_ref()).await
                 }
                 ("POST", ["indexer"]) => {
-                    // A stand-in at a closed port, saved untested: the steps are about tags.
-                    let mut body = json!({ "name": request["name"], "kind": "torznab", "baseUrl": "http://127.0.0.1:9/", "tags": request["tags"] });
+                    let closed_port = "http://127.0.0.1:9/";
+                    let mut body = json!({ "name": request["name"], "kind": "torznab", "baseUrl": closed_port, "tags": request["tags"] });
                     let mut got = ask(&state, "POST", "/indexers?forceSave=true", Some(&body)).await;
                     if name == "add an indexer with an unknown tag" {
                         // Declared: dredgr refuses a tag id no tag has, where Prowlarr keeps it.
@@ -199,12 +195,12 @@ mod replay {
                         got = ask(&state, "POST", "/indexers?forceSave=true", Some(&body)).await;
                     }
                     if let (Some(p), Some(d)) = (want["id"].as_u64(), got.1["id"].as_u64()) {
-                        indexers.push((p, d));
+                        prowlarr_to_dredgr_id.push((p, d));
                     }
                     got
                 }
                 ("GET", ["indexer", id]) => {
-                    let ours = indexers.iter().find(|(p, _)| p.to_string() == *id).map(|(_, d)| *d).expect("an indexer added before");
+                    let ours = prowlarr_to_dredgr_id.iter().find(|(p, _)| p.to_string() == *id).map(|(_, d)| *d).expect("an indexer added before");
                     ask(&state, "GET", &format!("/indexers/{ours}"), None).await
                 }
                 other => panic!("{name}: no dredgr request for {other:?}"),
@@ -233,7 +229,7 @@ mod replay {
             match segments.as_slice() {
                 ["indexer", ..] => assert_eq!(got["tags"], known(&want["tags"], &all_tags), "{name}: the tags it holds, those that exist"),
                 ["tag", "detail"] => {
-                    let map = |v: &Value| -> Value { v.as_array().map_or(Value::Null, |a| a.iter().map(|p| json!(indexers.iter().find(|(x, _)| Some(*x) == p.as_u64()).map_or(0, |(_, d)| *d))).collect()) };
+                    let map = |v: &Value| -> Value { v.as_array().map_or(Value::Null, |a| a.iter().map(|p| json!(prowlarr_to_dredgr_id.iter().find(|(x, _)| Some(*x) == p.as_u64()).map_or(0, |(_, d)| *d))).collect()) };
                     let want: Vec<_> = tags_of(want, "indexerIds").into_iter().map(|(i, l, h)| (i, l, map(&h))).collect();
                     assert_eq!(tags_of(&got, "indexerIds"), want, "{name}");
                 }

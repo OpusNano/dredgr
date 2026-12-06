@@ -74,10 +74,8 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::from(2);
     }
-    // Timed measurements keep the soak quiet while they run; `bench --ab` from its run in the
-    // rig's namespace on, after its builds.
-    let building = task == "bench" && sub == "--ab" && !rig::contained();
-    let _quiet = (!building && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl")))).then(rig::hold_quiet);
+    let ab_builds_before_entering_rig = task == "bench" && sub == "--ab" && !rig::contained();
+    let _soak_quiet = (!ab_builds_before_entering_rig && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl")))).then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -233,7 +231,6 @@ fn timed(task: &str, sub: &str) -> bool {
     match task {
         "baseline" | "bench" | "ab" | "floor" | "floor-ab" | "decode" => true,
         "pgo" => sub != "train",
-        // Without a binary it makes the PGO build (trained in the rig), glibc's or musl's.
         "package" => matches!(sub, "" | "musl"),
         "soak" => matches!(sub, "run" | "start" | "--short"),
         "arr" => sub == "bench",
@@ -249,8 +246,6 @@ fn release_build() -> bool {
 
 #[cfg(test)]
 mod tests {
-    /// The tasks that time something or copy this program for a timed run refuse the `tool` and
-    /// dev builds; `pgo train` (run by `pgo` itself) and the soak's reading tasks do not.
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
         let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "--ab"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("soak", "--short"), ("arr", "bench")];

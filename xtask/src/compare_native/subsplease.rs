@@ -73,18 +73,15 @@ fn all() -> Vec<Entry> {
     v
 }
 
-/// The first release only.
 fn one() -> Vec<Entry> {
     entries()[..1].to_vec()
 }
 
-/// The API's answer holding `entries`, keys in their order.
 pub(super) fn body(entries: &[Entry]) -> String {
     let parts: Vec<String> = entries.iter().map(|e| format!("{}:{}", Value::String(e.key.clone()), e.value)).collect();
     format!("{{{}}}", parts.join(","))
 }
 
-/// The API's route answered `status` with `body` (any query).
 pub(super) fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
     ["api/", "api"].iter().map(|p| json!({"method": "GET", "path": p, "status": status, "content_type": content_type, "body": body})).collect()
 }
@@ -110,7 +107,7 @@ fn groups() -> Vec<Group> {
     let plain = || Vec::new();
     let few = entries;
     let mut g = vec![
-        // The search modes, split so they run at once (2 s between requests).
+        // Split so they run at once: Prowlarr waits 2 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: plain(),
@@ -188,7 +185,6 @@ fn groups() -> Vec<Group> {
                 search("book-rss", &[("t", "book")]),
             ],
         },
-        // Categories: which releases a search answers (every release served).
         Group {
             name: "cats",
             settings: plain(),
@@ -205,7 +201,6 @@ fn groups() -> Vec<Group> {
                 search("tv-movies", &[("t", "tvsearch"), ("q", "Some Show"), ("cat", "2000")]),
             ],
         },
-        // Paging: the app's offset and limit (the API has no pages); the term filter.
         Group {
             name: "paging",
             settings: plain(),
@@ -219,7 +214,6 @@ fn groups() -> Vec<Group> {
                 search("filter-one", &[("t", "search"), ("q", "frieren")]),
             ],
         },
-        // Every release shape; grabs (magnets only).
         Group {
             name: "rows",
             settings: plain(),
@@ -234,8 +228,6 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "add-empty", settings: plain(), steps: vec![Step::Site { site: site_with(api_route(200, JSON, "[]")) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] },
     ];
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":\"bad request\"}")),
         ("e403", api_route(403, HTML, "<html>Forbidden</html>")),
@@ -299,8 +291,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // The first release in other shapes, each in a group of its own (a failure backs the
-    // indexer off), with the two others after it: which fail the search, which are read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("show-null", |v| v["show"] = Value::Null),

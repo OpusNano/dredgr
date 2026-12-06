@@ -18,7 +18,7 @@ pub const TRACKER: Tracker = Tracker { name: "ptp", implementation: "PassThePopc
 
 pub(super) const TORRENTS: &str = "torrents.php";
 
-/// The settings every group adds with (fake: the mock only checks the key is sent).
+/// Fake: the mock only checks the key is sent.
 pub(super) fn keys(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
     let mut s = vec![("aPIUser", json!("dredgruser")), ("aPIKey", json!("dredgrkey"))];
     s.extend(extra.iter().cloned());
@@ -36,7 +36,6 @@ pub(super) fn torrent(id: u32, release: &str, uploaded: &str) -> Value {
     })
 }
 
-/// A film group with its torrents.
 pub(super) fn film(group: u32, category: &str, title: &str, year: &str, imdb: Option<&str>, torrents: Vec<Value>) -> Value {
     json!({
         "GroupId": group.to_string(), "CategoryId": category, "Title": title, "Year": year,
@@ -64,7 +63,6 @@ pub(super) fn films() -> Vec<Value> {
     t105["FreeleechType"] = json!("freeleech");
     let mut t106 = torrent(106, "Mini.Series.2020.S01.720p", "2026-11-06 06:06:06");
     t106["FreeleechType"] = json!("Bonus");
-    // Flags with factors: their tags' order.
     let mut t107 = torrent(107, "Collection.Pack.1080p", "2026-11-05 14:30:00");
     t107["GoldenPopcorn"] = json!(true);
     t107["Scene"] = json!(true);
@@ -94,7 +92,6 @@ pub(super) fn films() -> Vec<Value> {
         film(1007, "5", "Café", "2018", Some("12345678"), vec![t109, t110]),
         film(1008, "1", "Zero", "2015", Some("1111111"), vec![t111, t112]),
     ];
-    // Covers: plain http, relative, another scheme, empty; tags: none, null.
     f[1]["Cover"] = json!("http://ptpimg.test/1002.png");
     f[2]["Cover"] = json!("/static/covers/1003.jpg");
     f[2]["Tags"] = Value::Null;
@@ -105,19 +102,15 @@ pub(super) fn films() -> Vec<Value> {
     f
 }
 
-/// The site's answer to a search, `films` its groups.
 pub(super) fn answer(films: &[Value]) -> Value {
     let total: usize = films.iter().map(|f| f["Torrents"].as_array().map_or(0, Vec::len)).sum();
     json!({"TotalResults": total.to_string(), "Page": "1", "Movies": films, "AuthKey": "authkeyunused", "PassKey": "passkeyunused"})
 }
 
-/// The route of a search answered `status` with `body` as JSON.
 pub(super) fn search_route(status: u16, body: &Value) -> Value {
     json!({"path": TORRENTS, "status": status, "content_type": "application/json", "body": body.to_string(), "needs_session": true})
 }
 
-/// The site with `key` the API key it takes, `search` the answer to every search, and a file at
-/// each torrent's download link (101 to 112).
 pub(super) fn site_with(key: &str, search: Value) -> Value {
     let mut routes = Vec::new();
     for n in 101..=112 {
@@ -129,12 +122,10 @@ pub(super) fn site_with(key: &str, search: Value) -> Value {
             "logged_out": {"status": 401, "content_type": "application/json", "body": json!({"Result": "Error", "Message": "Invalid API key."}).to_string()}}})
 }
 
-/// The site serving `films` to every search.
 pub(super) fn site(key: &str, films: &[Value]) -> Value {
     site_with(key, search_route(200, &answer(films)))
 }
 
-/// The site's file of torrent `n` answered by `route` instead (its path and query kept).
 fn file_answer(key: &str, n: u32, route: &Value) -> Value {
     let mut s = site(key, &films()[..2]);
     let r = &mut s["routes"][(n - 101) as usize];
@@ -146,14 +137,13 @@ fn file_answer(key: &str, n: u32, route: &Value) -> Value {
     s
 }
 
-/// The first two films (four torrents): what most groups are served.
 fn few() -> Vec<Value> {
     films()[..2].to_vec()
 }
 
 fn groups() -> Vec<Group> {
     let mut g = vec![
-        // The search modes, split so they run at once (4 s between requests).
+        // Split so they run at once: Prowlarr waits 4 s between an indexer's requests.
         Group {
             name: "modes-a",
             settings: keys(&[]),
@@ -189,7 +179,6 @@ fn groups() -> Vec<Group> {
                 search("movie-rss", &[("t", "movie")]),
             ],
         },
-        // Categories, in an RSS search (which sends them) and a keyword one (which does not).
         Group {
             name: "modes-cats",
             settings: keys(&[]),
@@ -206,7 +195,6 @@ fn groups() -> Vec<Group> {
                 search("movie-rss-cat", &[("t", "movie"), ("cat", "2000")]),
             ],
         },
-        // Paging: Prowlarr's page from offset and limit.
         Group {
             name: "paging",
             settings: keys(&[]),
@@ -223,7 +211,6 @@ fn groups() -> Vec<Group> {
                 search("rss-offset", &[("t", "search"), ("offset", "100")]),
             ],
         },
-        // Every film and torrent shape; grabs.
         Group {
             name: "rows",
             settings: keys(&[]),
@@ -244,9 +231,7 @@ fn groups() -> Vec<Group> {
             settings: keys(&[("freeleechOnly", json!(true)), ("goldenPopcornOnly", json!(true))]),
             steps: vec![Step::Site { site: site("dredgrkey", &films()) }, Step::Add { force: false }, search("rss-cat", &[("t", "search"), ("cat", "100001")])],
         },
-        // The key's spaces: whether they are sent.
         Group { name: "key-spaces", settings: vec![("aPIUser", json!(" spaced user ")), ("aPIKey", json!("  dredgrkey  "))], steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
-        // An add whose test the site refuses (a wrong key), then right; with `forceSave`.
         Group {
             name: "test-fails",
             settings: keys(&[]),
@@ -254,15 +239,12 @@ fn groups() -> Vec<Group> {
         },
         Group { name: "force-fails", settings: keys(&[]), steps: vec![Step::Site { site: site("otherkey", &few()) }, Step::Add { force: true }] },
         Group { name: "add-empty", settings: keys(&[]), steps: vec![Step::Site { site: site("dredgrkey", &[]) }, Step::Add { force: false }] },
-        // The key turned away after the add (a key changed at the site), and the test action.
         Group {
             name: "key-revoked",
             settings: keys(&[]),
             steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force: false }, Step::Site { site: site("newkey", &few()) }, search("after", &[("t", "search"), ("q", "x")]), Step::Test],
         },
     ];
-    // Adds without the credentials the schema requires: none, spaces only, the key alone missing,
-    // none with `forceSave`.
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
         ("add-blank", vec![("aPIUser", json!("  ")), ("aPIKey", json!(" "))], false),
@@ -271,7 +253,6 @@ fn groups() -> Vec<Group> {
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force }] });
     }
-    // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
         ("grab-401", json!({"status": 401, "content_type": "application/json", "body": json!({"Result": "Error"}).to_string(), "needs_session": true})),
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>", "needs_session": true})),
@@ -280,19 +261,16 @@ fn groups() -> Vec<Group> {
         ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true})),
         ("grab-bad", json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT, "needs_session": true})),
         ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true})),
-        // To another of the site's paths that needs the key too: whether it is sent there.
         ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true})),
     ];
     for (name, route) in files {
-        // Torrent 101: the feed's first item (Prowlarr keeps the site's order).
+        // Prowlarr keeps the site's order: torrent 101 is the feed's first item.
         let mut s = file_answer("dredgrkey", 101, &route);
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT, "needs_session": true}));
         }
         g.push(Group { name, settings: keys(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "after")])] });
     }
-    // A search answered otherwise, after an add on a working site; a search after it: whether
-    // the failure backed the indexer off.
     let html = |status: u16, body: &str| json!({"path": TORRENTS, "status": status, "content_type": "text/html; charset=utf-8", "body": body, "needs_session": true});
     let failing: [(&'static str, Value); 14] = [
         ("e401", search_route(401, &json!({"Result": "Error", "Message": "Invalid API key."}))),
@@ -336,9 +314,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    // Film 1001's torrent 101 (or the film) in other shapes, each in a group of its own (a
-    // failure backs the indexer off), with film 1002 after it: which fail the search, which are
-    // read and how.
+    // A group each: Prowlarr backs an indexer off after a failure.
     let variants: [(&'static str, bool, &'static str, Value); 22] = [
         ("year-null", false, "Year", Value::Null),
         ("year-empty", false, "Year", json!("")),
@@ -437,7 +413,6 @@ mod tests {
         group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// The query after the fixed part, per site request of a step.
     fn asked(s: &Value) -> Vec<String> {
         let fixed = "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&";
         s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()?.strip_prefix(fixed).map(str::to_string)).collect()

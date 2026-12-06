@@ -1,7 +1,6 @@
 //! `cargo xt compare limits`: what the pinned Prowlarr answers once an indexer's query limit or
 //! grab limit is reached, which requests count, and when the window lets them through again.
-//! Prowlarr runs on the stepped clock: the hours and days the
-//! windows take are clock steps, about 3.2 minutes a recording.
+//! Prowlarr runs on the stepped clock: the hours and days the windows take are clock steps.
 //!
 //! One Generic Torznab indexer (the site of `compare options`: `rig/pages/tz-magnets.xml`, torrent
 //! files at `dl/<n>.torrent`) with a query limit of 3 and a grab limit of 2 an hour; the first
@@ -291,7 +290,6 @@ pub fn run() -> bool {
     let q = |s: &str| format!("/{id}/api?t=search&q={s}");
     let caps = format!("/{id}/api?t=caps");
 
-    // The hour: queries until the limit, then each kind of request at it.
     run.feed("caps", &caps);
     let links = run.feed("search one", &q("one"));
     run.advance("+20 min", 20 * 60);
@@ -321,29 +319,24 @@ pub fn run() -> bool {
     run.health("health at both limits");
     run.history("history at both limits");
 
-    // A restart: does the count survive?
     prowlarr.proc.stop();
     let mut prowlarr = rig::start_prowlarr_clocked(&data, Some(&run.clock));
     run.push(json!({"step": "restarted"}));
     run.feed("search after the restart", &q("nine"));
     run.grab("grab after the restart", &link(4));
 
-    // Past the hour boundary (13:05), not past the first query's hour.
     run.advance("+35 min (past the hour boundary)", 35 * 60);
     run.feed("search past the hour boundary", &q("ten"));
     run.grab("grab past the hour boundary", &link(4));
-    // Past the first query's hour, not the others'.
     run.advance("+61 min (the first query an hour old)", 61 * 60);
     run.feed("search with the first query an hour old", &q("eleven"));
     run.feed("search after it", &q("twelve"));
     run.grab("grab with the first query an hour old", &link(4));
-    // Past every query's and grab's hour.
     run.advance("+85 min (every request an hour old)", 85 * 60);
     run.feed("search with every request an hour old", &q("thirteen"));
     run.grab("grab with every request an hour old", &link(4));
     run.history("history after the hour");
 
-    // A day: every request so far is in the last 24 h.
     run.put("unit a day", |i| set_field(i, "baseSettings.limitsUnit", json!(DAY)));
     run.feed("search, unit a day", &q("fourteen"));
     run.grab("grab, unit a day", &link(5));
@@ -357,7 +350,6 @@ pub fn run() -> bool {
     run.grab("grab with every request before midnight a day old", &link(5));
     run.history("history after the day");
 
-    // The limits raised, then lifted.
     run.put("query limit 20, grab limit 20", |i| {
         set_field(i, "baseSettings.queryLimit", json!(20));
         set_field(i, "baseSettings.grabLimit", json!(20));
@@ -696,7 +688,6 @@ mod replay {
                     *site.failing.lock().unwrap() = label == "site failing";
                     continue;
                 }
-                // The clock stepped (set above).
                 _ if step.get("to").is_some() => continue,
                 "add" => continue,
                 "restarted" => {
@@ -713,9 +704,8 @@ mod replay {
                 _ => {}
             }
             if let Some(events) = step["history"].as_array() {
-                // Prowlarr's counted events of the last day against dredgr's uses.
                 let theirs_counted = events.iter().filter(|e| (e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss") && e["at"].as_i64().is_some_and(|t| t > at - KEPT_S)).count();
-                assert_eq!(counted(at), theirs_counted, "{label}: counted");
+                assert_eq!(counted(at), theirs_counted, "{label}: counted as Prowlarr's events of the last day");
                 continue;
             }
             if step.get("health").is_some() {
@@ -742,9 +732,8 @@ mod replay {
             let path = step["path"].as_str().expect("path");
             let before = counted(at);
             if path.starts_with("/api/v1/indexer/test") {
-                // The indexer's test is never refused and never counted.
                 let ix = s.indexer(1).expect("indexer");
-                assert!(ix.test(&s, tokio::time::Instant::now() + std::time::Duration::from_secs(10)).await.is_ok(), "{label}");
+                assert!(ix.test(&s, tokio::time::Instant::now() + std::time::Duration::from_secs(10)).await.is_ok(), "{label}: the test is never refused");
                 assert_eq!(counted(at), before, "{label}: not counted");
                 let (ours, their) = (asked(&site), theirs(&answer["upstream"]));
                 if ours != their {
@@ -754,7 +743,6 @@ mod replay {
                 continue;
             }
             if path.starts_with("/api/v1/search") {
-                // The aggregate search is not built: it leaves the indexer out silently.
                 checked += 1;
                 continue;
             }
