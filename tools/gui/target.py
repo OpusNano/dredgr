@@ -74,8 +74,6 @@ def git(*args, check=True):
     return r
 
 
-# ---- the plan (pure: tested by tools/gui/target_test.py) ------------------------------------------
-
 def loads(path, text):
     """The GUI files (repo paths) a GUI module or stylesheet imports or loads by a quoted name."""
     base = pathlib.PurePosixPath(path).parent
@@ -232,7 +230,7 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
             if entries:
                 reasons.append(f"{f}: entries {', '.join(sorted(entries))}")
             hit_screens |= entries
-        elif f == FLOWS and not quick:  # quick: no flows
+        elif f == FLOWS and not quick:
             if base_flows_src is None:
                 all_flows = True
                 reasons.append(f"{f} new: every flow")
@@ -268,8 +266,6 @@ def plan(reg, changed, *, base_reg=None, flows_src="", base_flows_src=None, gui_
     return out
 
 
-# ---- the repository and the stamp ----------------------------------------------------------------
-
 def last_pass():
     """The commit of the last passing check, or None."""
     p = STATE / "last-pass"
@@ -290,7 +286,7 @@ def repo_plan(full, quick=False):
     reg = json.loads((ROOT / SCREENS).read_text())
     gui_files = {str(p.relative_to(ROOT)): p.read_text(errors="replace")
                  for p in sorted((ROOT / "gui").rglob("*")) if p.is_file() and p.suffix in (".js", ".css", ".html")}
-    for p in sorted((ROOT / "gui").rglob("*")):  # every file, for the "in no area" rule
+    for p in sorted((ROOT / "gui").rglob("*")):
         if p.is_file():
             gui_files.setdefault(str(p.relative_to(ROOT)), "")
     flows = (ROOT / FLOWS).read_text()
@@ -319,7 +315,7 @@ def key():
         return ""
     h = hashlib.sha256()
     h.update(git("rev-parse", "HEAD^{tree}").stdout.encode())
-    r = subprocess.run(["rustc", "-vV"], capture_output=True, text=True)  # builds dredgr and the mock
+    r = subprocess.run(["rustc", "-vV"], capture_output=True, text=True)
     h.update(r.stdout.encode())
     for p in sorted(PW.glob("lib/python*/site-packages/playwright-*.dist-info")):
         h.update(p.name.encode())
@@ -340,7 +336,7 @@ def state(plan_file):
     p = json.loads(pathlib.Path(plan_file).read_text())
     p.pop("base", None)
     h.update(json.dumps(p, sort_keys=True).encode())
-    h.update(key().encode())  # the toolchains (empty when the tree is not clean: then the diff above)
+    h.update(key().encode())
     return h.hexdigest()
 
 

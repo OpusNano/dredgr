@@ -118,7 +118,7 @@ class Flows(unittest.TestCase):
             raise unittest.SkipTest("run inside the rig namespace (RIG_NS=gui rig/in.sh ...)")
         from playwright.sync_api import sync_playwright
         fixture("up", "imported")
-        cls.base = "http://127.0.0.1:9696/"  # dredgr serves the GUI itself
+        cls.base = "http://127.0.0.1:9696/"
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch()
 
@@ -133,7 +133,7 @@ class Flows(unittest.TestCase):
         c.set_default_timeout(10_000)
         self.addCleanup(c.close)
         p = c.new_page()
-        self.errors = getattr(self, "errors", [])  # a test's every page (one instance a test)
+        self.errors = getattr(self, "errors", [])
         p.on("pageerror", lambda e: self.errors.append(str(e)))
         return p
 
@@ -152,27 +152,25 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_hidden(".conn"))
         fixture("down")
         try:
-            # The event stream, cut, cannot be opened again (2 s on): that is how the GUI learns it.
             p.wait_for_selector(".conn:not([hidden])")
             self.assertIn("not answering", p.text_content(".conn"))
             self.assertEqual(p.get_attribute(".conn", "role"), "alert")
-            self.assertEqual(p.get_attribute("#content", "data-state"), "ready")  # the screen stays
+            self.assertEqual(p.get_attribute("#content", "data-state"), "ready")
         finally:
             fixture("up", "imported")
         t = time.monotonic()
-        p.wait_for_selector(".conn", state="hidden", timeout=20_000)  # tried again with no click
+        p.wait_for_selector(".conn", state="hidden", timeout=20_000)
         self.assertLess(time.monotonic() - t, 20)
         self.assertEqual(self.errors, [])
 
     def test_down_at_load_then_back(self):
-        # dredgr serves the GUI: its API refused as a stopped dredgr's, once the files are in.
         p, api = self.page(), re.compile(r"/dredgr/v1/")
         p.route(api, lambda route: route.abort("connectionrefused"))
         p.goto(self.base + "#/system")
         p.wait_for_selector("#content[data-state=unreachable]")
         self.assertIn("Trying again in", p.text_content("#content"))
         p.unroute(api)
-        p.click("#content button")  # "Try now"
+        p.click("#content button")
         p.wait_for_selector(READY)
         self.assertEqual(self.errors, [])
 
@@ -180,10 +178,9 @@ class Flows(unittest.TestCase):
         p = self.page(color_scheme="light")
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
-        self.assertEqual(p.locator(".side-foot [data-theme-value]").count(), 0)  # not in the sidebar
+        self.assertEqual(p.locator(".side-foot [data-theme-value]").count(), 0)
         bg = "getComputedStyle(document.body).backgroundColor"
         light = p.evaluate(bg)
-        # The palette's command, on a screen without the Settings control.
         p.keyboard.press("Control+k")
         p.wait_for_selector(".palette[open] [role=option]")
         p.keyboard.type("theme dark")
@@ -194,7 +191,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("html", "data-theme"), "dark")
         dark = p.evaluate(bg)
         self.assertNotEqual(light, dark)
-        # Kept: dark before the first paint after a reload; Settings shows it chosen.
         p.goto(self.base + "#/settings")
         p.reload()
         self.assertEqual(p.evaluate("document.documentElement.dataset.theme"), "dark")
@@ -202,7 +198,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate(bg), dark)
         pressed = "[...document.querySelectorAll('#ap-theme-choice [aria-pressed=true]')].map(b => b.dataset.themeValue)"
         self.assertEqual(p.evaluate(pressed), ["dark"])
-        # Settings' control: at once, no unsaved change, nothing sent; leaving does not ask.
         sent = []
         p.on("request", lambda r: sent.append(r.url) if r.method != "GET" else None)
         p.click("#ap-theme-choice [data-theme-value=light]")
@@ -210,7 +205,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate(pressed), ["light"])
         self.assertEqual(p.evaluate("localStorage.getItem('dredgr.theme')"), "light")
         self.assertEqual(p.locator(".set-row.changed").count(), 0)
-        # The palette from Settings: the control follows.
         p.keyboard.press("Control+k")
         p.wait_for_selector(".palette[open] [role=option]")
         p.keyboard.type("theme system")
@@ -231,9 +225,9 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
         forget = ".side-foot .btn.quiet"
-        self.assertEqual(p.text_content(forget), "Sign out")  # the same words as with a login
+        self.assertEqual(p.text_content(forget), "Sign out")
         self.assertEqual(p.get_attribute(forget, "title"), "Forgets the API key on this browser")
-        p.click(forget)  # asks first; Cancel keeps the key
+        p.click(forget)
         p.click("dialog[open] button[value=cancel]")
         self.assertEqual(p.evaluate("localStorage.getItem('dredgr.apiKey')"), KEY)
         self.assertTrue(p.is_visible("#content[data-state=ready]"))
@@ -249,9 +243,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_login(self):
-        # No login set, so after the key "Set a login"; then signed in with the cookie
-        # (no key kept, changes with the CSRF token), out, in again, and back to the login screen
-        # with "Signed out" when the session ends.
         self.fresh()
         self.assertEqual(dredgr("PUT", "auth", {"method": "none"})[0], 200)
         p = self.page()
@@ -269,9 +260,8 @@ class Flows(unittest.TestCase):
         cookies = {c["name"]: c for c in p.context.cookies()}
         self.assertTrue(cookies["DredgrAuth"]["httpOnly"])
         self.assertEqual(cookies["DredgrAuth"]["sameSite"], "Strict")
-        self.assertEqual(cookies["DredgrAuth"]["expires"], -1)  # not "Stay signed in"
+        self.assertEqual(cookies["DredgrAuth"]["expires"], -1)
         self.assertEqual(dredgr("GET", "auth")[1]["username"], "owner")
-        # A change through the GUI's own client: the cookie and the CSRF token, no key.
         made = p.evaluate("""import(document.querySelector('script[type=module]').src.replace(/main\\.js$/, 'api.js'))
           .then(m => m.api('tags', {method: 'POST', body: {label: 'signedin'}})).then(t => t.label)""")
         self.assertEqual(made, "signedin")
@@ -288,7 +278,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY)
         self.assertGreater({c["name"]: c for c in p.context.cookies()}["DredgrAuth"]["expires"], time.time() + 6 * 86400)
         self.assertEqual(p.text_content(".side-foot #forget-key"), "Sign out")
-        # A password changed elsewhere ends the session: the next call's 401 shows the login screen.
         self.assertEqual(dredgr("PUT", "auth", {"password": "pw-two"})[0], 200)
         p.goto(self.base + "#/system")
         p.wait_for_selector("#login-user")
@@ -310,7 +299,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY)
         self.assertTrue(p.is_hidden(".nav-link"))
         self.assertEqual(p.get_attribute(".menu-button", "aria-expanded"), "false")
-        # A press on the dimmed page under the open menu closes it.
         p.click(".menu-button")
         self.assertTrue(p.evaluate("document.elementFromPoint(195, 800).matches('.side-body')"))
         p.mouse.click(195, 800)
@@ -329,7 +317,7 @@ class Flows(unittest.TestCase):
         p.keyboard.press("/")
         self.assertTrue(p.evaluate("document.activeElement.id === 'ix-filter'"))
         p.keyboard.type("feed")
-        p.wait_for_url("**q=feed")  # the list follows the keystroke's paint
+        p.wait_for_url("**q=feed")
         self.assertEqual(p.locator(rows).count(), 4)
         self.assertIn("q=feed", p.url)
         self.assertIn("4 of 11 indexers", p.text_content(".ix-count"))
@@ -338,10 +326,10 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("th[data-key=priority]", "aria-sort"), "descending")
         self.assertIn("sort=-priority", p.url)
         p.click(".segment[data-status=disabled]")
-        self.assertEqual(p.locator(".ix-none:not([hidden])").count(), 1)  # no disabled feed
-        p.click(".ix-none button")  # Clear filters
+        self.assertEqual(p.locator(".ix-none:not([hidden])").count(), 1)
+        p.click(".ix-none button")
         self.assertEqual(p.locator(rows).count(), 11)
-        self.assertEqual(p.evaluate("history.length"), depth)  # replaced, never pushed
+        self.assertEqual(p.evaluate("history.length"), depth)
         p.click(".segment[data-status=disabled]")
         p.reload()
         p.wait_for_selector(READY)
@@ -354,12 +342,12 @@ class Flows(unittest.TestCase):
         p = self.page()
         p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY)
-        p.click("tr[data-id='2'] td.c-kind")  # anywhere on the row
+        p.click("tr[data-id='2'] td.c-kind")
         p.wait_for_selector("#ix-detail:not([hidden])")
         self.assertTrue(p.url.endswith("#/indexers/2"))
         self.assertEqual(p.text_content("#ix-detail-title"), "TorrentLeech")
         self.assertTrue(p.evaluate("document.activeElement.id === 'ix-detail-title'"))
-        self.assertEqual(p.locator("#content tbody tr").count(), 11)  # the list stays
+        self.assertEqual(p.locator("#content tbody tr").count(), 11)
         self.assertIn("/2/api", p.input_value("#ix-feed"))
         p.keyboard.press("Escape")
         p.wait_for_selector("#ix-detail", state="hidden")
@@ -372,9 +360,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#ix-detail:not([hidden])")
         self.assertEqual(p.text_content("#ix-detail-title"), "Not found")
         self.assertEqual(self.errors, [])
-
-
-    # ---- indexer actions ----------------------------------------------------------------------
 
     def fresh(self):
         """A changing test leaves the scenario as it found it."""
@@ -391,7 +376,7 @@ class Flows(unittest.TestCase):
         self.assertEqual({ix["kind"] for ix in indexers}, {"definition", "torznab", "newznab", "native"})
         for ix in indexers:
             sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
-            self.assertEqual(set(sent), props, ix["name"])  # nothing left to its default by omission
+            self.assertEqual(set(sent), props, ix["name"])
             status, back = dredgr("PUT", f"indexers/{ix['id']}?forceSave=true", sent)
             self.assertEqual(status, 200, (ix["name"], back))
             self.assertEqual({k: v for k, v in back.items() if k != "status"},
@@ -402,30 +387,29 @@ class Flows(unittest.TestCase):
     def test_enable_switch_and_rollback(self):
         self.fresh()
         p = self.page()
-        p.goto(self.base + "#/indexers/9")  # Failing feed: its site answers 404
+        p.goto(self.base + "#/indexers/9")
         p.wait_for_selector("#ix-enable[aria-checked=true]")
         p.click("#ix-enable")
-        self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")  # at once
+        self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
         p.wait_for_selector("#ix-enable:not([aria-busy])")
         self.assertIn("Disabled", p.text_content("tr[data-id='9'] .c-status"))
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
-        p.click("#ix-enable")  # dredgr tests it first: refused, rolled back with its problem
+        p.click("#ix-enable")
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "true")
         self.assertIn("Enabling", p.text_content("tr[data-id='9'] .c-status"))
         p.wait_for_selector(".toast.tone-danger")
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
         self.assertEqual(p.get_attribute(".toast.tone-danger", "role"), "alert")
         self.assertIn("Failing feed was not enabled", p.text_content(".toast"))
-        # The reason alone: dredgr's advice to API clients (?forceSave) is the button here.
         self.assertEqual(p.text_content(".toast-detail"), "Site answered HTTP 404.")
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
-        self.assertIn("Not enabled", p.text_content(".test-result"))  # kept after the note goes
-        p.click(".toast-action")  # Enable anyway
+        self.assertIn("Not enabled", p.text_content(".test-result"))
+        p.click(".toast-action")
         p.wait_for_selector("#ix-enable[aria-checked=true]:not([aria-busy])")
         self.assertEqual(p.locator(".toast").count(), 0)
         self.assertEqual(p.evaluate("document.activeElement.id"), "ix-enable")
         self.assertTrue(dredgr("GET", "indexers/9")[1]["enable"])
-        self.assertEqual(p.text_content(".test-result"), "")  # the refusal is over
+        self.assertEqual(p.text_content(".test-result"), "")
         self.assertEqual(self.errors, [])
 
     def test_test_from_menu_and_detail(self):
@@ -433,25 +417,25 @@ class Flows(unittest.TestCase):
         p = self.page()
         p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY)
-        p.click("tr[data-id='5'] [data-part=menu]")  # TV feed works
+        p.click("tr[data-id='5'] [data-part=menu]")
         p.wait_for_selector("#ix-menu:popover-open")
         self.assertEqual(p.get_attribute("tr[data-id='5'] [data-part=menu]", "aria-expanded"), "true")
-        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")  # reads first
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Edit")
         p.keyboard.press("ArrowDown")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Test")
         p.keyboard.press("Enter")
         p.wait_for_selector(".toast.tone-ok")
         self.assertRegex(p.text_content(".toast"), r"TV feed works: \d+ releases?\.")
-        self.assertEqual(p.evaluate("document.activeElement.dataset.part"), "menu")  # back on its button
-        p.click("tr[data-id='9'] td.c-kind")  # Failing feed, from the detail
+        self.assertEqual(p.evaluate("document.activeElement.dataset.part"), "menu")
+        p.click("tr[data-id='9'] td.c-kind")
         p.wait_for_selector("#ix-detail:not([hidden])")
         p.click("#ix-test")
         p.wait_for_selector(".test-result .test-line.danger")
         self.assertIn("Test failed", p.text_content(".test-result"))
         self.assertIn("404", p.text_content(".test-result"))
-        self.assertIn("Back-off", p.text_content(".detail-status"))  # read again after the test
+        self.assertIn("Back-off", p.text_content(".detail-status"))
         self.assertIn("Back-off", p.text_content("tr[data-id='9'] .c-status"))
-        self.assertEqual(p.locator(".toast.tone-danger").count(), 0)  # the detail said it
+        self.assertEqual(p.locator(".toast.tone-danger").count(), 0)
         self.assertEqual(self.errors, [])
 
     def test_menu_by_keyboard(self):
@@ -461,9 +445,9 @@ class Flows(unittest.TestCase):
         p.focus("tr[data-id='2'] [data-part=menu]")
         p.keyboard.press("Enter")
         p.wait_for_selector("#ix-menu:popover-open")
-        for want in ("Test", "Search", "Enable"):  # Edit, Test, Search; the state's change after a line
+        for want in ("Test", "Search", "Enable"):
             p.keyboard.press("ArrowDown")
-            self.assertEqual(p.evaluate("document.activeElement.textContent"), want)  # TorrentLeech is off
+            self.assertEqual(p.evaluate("document.activeElement.textContent"), want)
         p.keyboard.press("End")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Delete…")
         p.keyboard.press("ArrowDown")
@@ -471,10 +455,10 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Escape")
         p.wait_for_selector("#ix-menu:not(:popover-open)", state="attached")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "2")
-        self.assertTrue(p.url.endswith("#/indexers"))  # Escape closed the menu only
+        self.assertTrue(p.url.endswith("#/indexers"))
         p.click("tr[data-id='2'] [data-part=menu]")
         p.wait_for_selector("#ix-menu:popover-open")
-        p.click("tr[data-id='2'] [data-part=menu]")  # its button again closes it
+        p.click("tr[data-id='2'] [data-part=menu]")
         p.wait_for_timeout(100)
         self.assertFalse(p.evaluate("document.querySelector('#ix-menu').matches(':popover-open')"))
         self.assertEqual(self.errors, [])
@@ -492,7 +476,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(dredgr("GET", "indexers/2")[1]["priority"], 5)
         p.fill("#ix-priority", "7")
         p.press("#ix-priority", "Enter")
-        self.assertEqual(p.text_content("tr[data-id='2'] .c-priority"), "7")  # at once
+        self.assertEqual(p.text_content("tr[data-id='2'] .c-priority"), "7")
         p.wait_for_selector("#ix-priority:not([aria-busy])")
         self.assertIsNone(p.get_attribute("#ix-priority", "aria-invalid"))
         self.assertEqual(p.text_content(".prio-state"), "Saved")
@@ -503,7 +487,7 @@ class Flows(unittest.TestCase):
     def test_delete(self):
         self.fresh()
         p = self.page()
-        p.goto(self.base + "#/indexers/10")  # Movies feed
+        p.goto(self.base + "#/indexers/10")
         p.wait_for_selector("#ix-delete")
         p.click("#ix-delete")
         p.wait_for_selector("dialog[open]")
@@ -535,12 +519,10 @@ class Flows(unittest.TestCase):
         sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
         self.assertEqual(dredgr("PUT", "indexers/5?forceSave=true", sent)[0], 200)
         self.assertEqual(p.text_content("tr[data-id='5'] .c-priority"), "25")
-        p.clock.run_for(1_000)  # announced at once; the read waits only for the page's timers
+        p.clock.run_for(1_000)
         p.wait_for_selector("tr[data-id='5'] .c-priority:text-is('3')")
-        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus kept
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")
         self.assertEqual(self.errors, [])
-
-    # ---- bulk actions -------------------------------------------------------------------------
 
     def ticks(self, p):
         return sorted(int(i) for i in p.evaluate(
@@ -552,7 +534,7 @@ class Flows(unittest.TestCase):
 
     def test_bulk_ticks(self):
         p = self.page()
-        p.goto(self.base + "#/indexers")  # sorted by name: 0DayFiles 4, 1337x 1, 13City 3, Failing feed 9, ...
+        p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY)
         self.assertTrue(p.is_hidden(".bulk"))
         order = [int(i) for i in p.evaluate("[...document.querySelectorAll('tbody tr')].map(tr => tr.dataset.id)")]
@@ -560,26 +542,26 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".bulk:not([hidden])")
         self.assertEqual(p.text_content(".bulk-count"), "1 selected")
         self.assertTrue(p.evaluate("document.querySelector('#ix-pick-page').indeterminate"))
-        self.tick(p, order[3], shift=True)  # the range from the last tick
+        self.tick(p, order[3], shift=True)
         self.assertEqual(self.ticks(p), sorted(order[:4]))
-        self.assertTrue(p.url.endswith("#/indexers"))  # a tick opens no detail
+        self.assertTrue(p.url.endswith("#/indexers"))
         p.focus(f"tr[data-id='{order[5]}'] .row-link")
         p.keyboard.press("x")
         self.assertEqual(self.ticks(p), sorted(order[:4] + [order[5]]))
-        p.click("#ix-pick-all")  # every match
+        p.click("#ix-pick-all")
         self.assertEqual(p.text_content(".bulk-count"), "11 selected")
         self.assertTrue(p.is_checked("#ix-pick-page"))
         self.assertTrue(p.is_hidden("#ix-pick-all"))
-        p.click("#ix-pick-page")  # the header's box: the page clear again
+        p.click("#ix-pick-page")
         self.assertTrue(p.is_hidden(".bulk"))
         p.click("#ix-pick-page")
         self.assertEqual(p.text_content(".bulk-count"), "11 selected")
-        p.fill("#ix-filter", "feed")  # the filter keeps only the ticks it shows
+        p.fill("#ix-filter", "feed")
         p.wait_for_url("**q=feed")
         self.assertEqual(p.text_content(".bulk-count"), "4 selected")
         p.fill("#ix-filter", "")
         p.wait_for_url("**/#/indexers")
-        self.assertEqual(p.text_content(".bulk-count"), "4 selected")  # not ticked again
+        self.assertEqual(p.text_content(".bulk-count"), "4 selected")
         p.focus("tr[data-id='5'] .row-link")
         p.keyboard.press("Escape")
         self.assertTrue(p.is_hidden(".bulk"))
@@ -591,14 +573,14 @@ class Flows(unittest.TestCase):
         p = self.page()
         p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY)
-        self.tick(p, 5, 9, 2)  # TV feed, Failing feed (its site answers 404), TorrentLeech (off)
+        self.tick(p, 5, 9, 2)
         p.click(".bulk [data-bulk=disable]")
         p.wait_for_selector(".toast.tone-ok")
         self.assertIn("Disabled 2 indexers.", p.text_content(".toast"))
         self.assertIn("1 indexer already disabled", p.text_content(".toast"))
         self.assertFalse(dredgr("GET", "indexers/5")[1]["enable"])
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
-        self.assertEqual(self.ticks(p), [2, 5, 9])  # kept for the next action
+        self.assertEqual(self.ticks(p), [2, 5, 9])
         p.click(".toast-close")
         p.click(".bulk [data-bulk=enable]")
         p.wait_for_selector(".toast.tone-danger")
@@ -619,11 +601,11 @@ class Flows(unittest.TestCase):
         p = self.page()
         p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY)
-        self.tick(p, 5, 11, 10)  # tags: tv, tv, movies
+        self.tick(p, 5, 11, 10)
         p.click(".bulk [data-bulk=priority]")
         p.wait_for_selector("dialog[open] #bulk-prio")
         self.assertEqual(p.evaluate("document.activeElement.id"), "bulk-prio")
-        self.assertEqual(p.input_value("#bulk-prio"), "25")  # all the same
+        self.assertEqual(p.input_value("#bulk-prio"), "25")
         p.fill("#bulk-prio", "51")
         p.keyboard.press("Enter")
         self.assertEqual(p.get_attribute("#bulk-prio", "aria-invalid"), "true")
@@ -640,16 +622,16 @@ class Flows(unittest.TestCase):
         boxes = {o.text_content().split("new")[0].split(" of ")[0].rstrip("0123456789 "): o
                  for o in p.locator("dialog[open] .tag-option").all()}
         tv = boxes["tv"].locator("input")
-        self.assertTrue(tv.evaluate("b => b.indeterminate"))  # 2 of 3 hold it
+        self.assertTrue(tv.evaluate("b => b.indeterminate"))
         self.assertIn("2 of 3", boxes["tv"].text_content())
-        tv.click()  # some -> all
-        boxes["movies"].locator("input").click()  # some -> all
-        boxes["movies"].locator("input").click()  # all -> none
+        tv.click()
+        boxes["movies"].locator("input").click()
+        boxes["movies"].locator("input").click()
         p.fill("#bulk-tag-new", "Bad tag!")
         p.press("#bulk-tag-new", "Enter")
         self.assertIn("A tag takes letters, digits", p.text_content("#bulk-tag-error"))
         p.fill("#bulk-tag-new", "Bulk-New")
-        p.press("#bulk-tag-new", "Enter")  # added to the list, ticked; the dialog stays
+        p.press("#bulk-tag-new", "Enter")
         self.assertTrue(p.is_visible("dialog[open]"))
         self.assertTrue(p.is_checked("dialog[open] .tag-option:has-text('bulk-new') input"))
         p.click("dialog[open] button[value=ok]")
@@ -672,7 +654,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".toast.tone-danger")
         self.assertIn("1 of 2 indexers failed its test", p.text_content(".toast-title"))
         self.assertIn("Failing feed:", p.text_content(".toast-detail"))
-        self.assertIn("Back-off", p.text_content("tr[data-id='9'] .c-status"))  # read again after
+        self.assertIn("Back-off", p.text_content("tr[data-id='9'] .c-status"))
         self.assertEqual(p.get_attribute(".bulk [data-bulk=test]", "aria-disabled"), "false")
         self.assertEqual(self.errors, [])
 
@@ -702,18 +684,15 @@ class Flows(unittest.TestCase):
 
     def test_verification_level(self):
         p = self.page()
-        p.goto(self.base + "#/indexers/1")  # 1337x, a definition
+        p.goto(self.base + "#/indexers/1")
         p.wait_for_selector(".fact:has-text('Verified') dd:not(:has-text('…'))")
         text = p.text_content(".fact:has-text('Verified') dd")
-        self.assertRegex(text, r"^[A-Z].* · level [0-3] of 3$")  # the words first
+        self.assertRegex(text, r"^[A-Z].* · level [0-3] of 3$")
         self.assertTrue(p.get_attribute(".fact:has-text('Verified') .level", "title"))
-        p.goto(self.base + "#/indexers/5")  # a Generic Torznab feed: no definition
+        p.goto(self.base + "#/indexers/5")
         p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
         self.assertEqual(p.locator(".fact:has-text('Verified')").count(), 0)
         self.assertEqual(self.errors, [])
-
-
-    # ---- the command palette -------------------------------------------------------------------
 
     def palette(self, p, key="Control+k"):
         p.keyboard.press(key)
@@ -732,20 +711,19 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#ix-detail-title:text-is('TV feed')")
         p.focus("tr[data-id='5'] .row-link")
         self.palette(p)
-        self.assertIn("Test TV feed", self.active_option(p))  # the detail's actions first
+        self.assertIn("Test TV feed", self.active_option(p))
         p.keyboard.press("ArrowDown")
         self.assertIn("TV feed", self.active_option(p))
         self.assertNotIn("Test", self.active_option(p))
         p.keyboard.press("ArrowUp")
-        p.keyboard.press("ArrowUp")  # wraps to the last
+        p.keyboard.press("ArrowUp")
         self.assertIn("Sign out", self.active_option(p))
         p.keyboard.press("Escape")
         p.wait_for_selector(".palette", state="hidden")
-        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")  # focus back
+        self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "5")
         self.palette(p)
-        p.keyboard.press("Control+k")  # again: closes
+        p.keyboard.press("Control+k")
         p.wait_for_selector(".palette", state="hidden")
-        # A screen by name.
         self.palette(p)
         p.keyboard.type("heal")
         self.assertEqual(self.active_option(p), "Health")
@@ -753,25 +731,22 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#content[data-screen=system][data-state=ready]")
         self.assertTrue(p.url.endswith("#/system"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "title")
-        # An indexer from another screen: its letters in order, its tag or definition find it too.
         self.palette(p)
         p.wait_for_selector(".palette-foot:has-text('11 indexers')")
         p.keyboard.type("ptp")
         self.assertIn("PassThePopcorn", self.active_option(p))
         p.fill(".palette-input", "torrentleech")
         p.wait_for_selector(".palette [role=option]:has-text('TorrentLeech')")
-        self.assertEqual(p.text_content(".palette-group-name"), "Indexers")  # the best match's group first
+        self.assertEqual(p.text_content(".palette-group-name"), "Indexers")
         p.keyboard.press("Enter")
         p.wait_for_selector("#ix-detail-title:text-is('TorrentLeech')")
         self.assertTrue(p.url.endswith("#/indexers/2"))
-        # Nothing matches: said, and Enter does nothing.
         self.palette(p)
         p.keyboard.type("zzzq")
         self.assertIn("Nothing matches", p.text_content(".palette-empty"))
         p.keyboard.press("Enter")
         self.assertTrue(p.is_visible(".palette"))
         p.keyboard.press("Escape")
-        # The pointer: a click on an option runs it.
         p.click("button:is(.go-button, .go-small):visible")
         p.wait_for_selector(".palette[open] [role=option]")
         p.click(".palette [role=option]:has-text('Theme: Dark')")
@@ -789,7 +764,6 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_selector("#ix-enable[aria-checked=false]:not([aria-busy])")
         self.assertFalse(dredgr("GET", "indexers/5")[1]["enable"])
-        # A filter, then the ticked rows' actions.
         self.palette(p)
         p.keyboard.type("show disabled")
         p.keyboard.press("Enter")
@@ -808,7 +782,6 @@ class Flows(unittest.TestCase):
         p.keyboard.type("enable")
         self.assertRegex(self.active_option(p), r"^Enable \d+ selected$")
         p.keyboard.press("Escape")
-        # Not over another dialog: a delete being confirmed keeps the key to itself.
         p.goto(self.base + "#/indexers/5")
         p.wait_for_selector("#ix-delete")
         p.click("#ix-delete")
@@ -828,12 +801,10 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#content[data-state=ready] .drop")
         self.assertTrue(p.url.endswith("#/import"))
         self.assertEqual(p.get_attribute(".nav-link[aria-current=page]", "href"), "#/indexers")
-        # Not a zip: refused here, nothing sent.
         p.set_input_files("#import-file", files=[{"name": "notes.txt", "mimeType": "text/plain", "buffer": b"hello"}])
         p.wait_for_selector(".import-problem:has-text('is not a .zip file')")
         self.assertEqual(posts, [])
         self.assertEqual(p.get_attribute(".import-problem", "role"), "alert")
-        # Dropped (anywhere on the page): a .zip dredgr cannot read, its 400 shown.
         dt = p.evaluate_handle("""() => { const d = new DataTransfer();
             d.items.add(new File(["not a zip"], "prowlarr_backup.zip", {type: "application/zip"})); return d; }""")
         p.dispatch_event(".import", "drop", {"dataTransfer": dt})
@@ -841,8 +812,6 @@ class Flows(unittest.TestCase):
         self.assertIn("could not be read", p.text_content(".problem-detail"))
         self.assertEqual(len(posts), 1)
         self.assertFalse(p.is_disabled(".drop button"))
-        # The backup, its answer held while the user goes elsewhere: the import goes on, a note
-        # says when it ends and leads to the report, kept.
         held = []
         p.route("**/dredgr/v1/import", lambda route: held.append(route))
         p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
@@ -850,7 +819,7 @@ class Flows(unittest.TestCase):
         self.assertIn("backup.zip", p.text_content(".import-status"))
         p.click(".nav-link[href='#/system']")
         p.wait_for_selector(READY)
-        p.goto(self.base + "#/import")  # back while it runs: still busy, nothing sent twice
+        p.goto(self.base + "#/import")
         p.wait_for_selector(".drop button[disabled]")
         p.click(".nav-link[href='#/system']")
         p.wait_for_selector(READY)
@@ -863,11 +832,8 @@ class Flows(unittest.TestCase):
         p.unroute("**/dredgr/v1/import")
         self.assertTrue(p.url.endswith("#/import/report"))
         self.assertEqual(p.text_content(".count-box:has(dt:text-is('Indexers')) dd"), "11")
-        # The backup's notes (folder, download clients, listen, log level, grabs, the key's override):
-        # 7 now that dredgr builds the trackers whose "not imported" notes made it 9.
         self.assertEqual(p.locator(".note").count(), 7)
         p.reload()
-        # The backup's sign-in came without a user dredgr can read: a login is set first.
         p.wait_for_selector("#set-user")
         p.fill("#set-user", "owner")
         p.fill("#set-password", "pw-import")
@@ -878,7 +844,6 @@ class Flows(unittest.TestCase):
         p.click(".report-actions a")
         p.wait_for_selector(READY + " tbody tr")
         self.assertEqual(p.locator("#content tbody tr").count(), 11)
-        # A second import: the picker links the last report; dredgr refuses, naming what it holds.
         p.goto(self.base + "#/import")
         p.wait_for_selector(".import-last a[href='#/import/report']")
         self.assertIn("already has 11 indexers", p.text_content(".import-notice"))
@@ -918,18 +883,16 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_selector(READY + " #add-save")
         self.assertTrue(p.url.endswith("#/add/torznab"))
-        # A taken name, said when the field is left; a bad address, said on Save: nothing sent.
         p.fill("#add-name", "movies FEED")
         p.focus("#add-url")
         p.wait_for_selector("#add-name-error:has-text('Another indexer is called')")
         p.fill("#add-name", "Added feed")
-        self.assertEqual(p.text_content("#add-name-error"), "")  # corrected as typed
+        self.assertEqual(p.text_content("#add-name-error"), "")
         p.fill("#add-url", "http://127.0.14.5:18100/site/syncall/?x=1")
         p.click("#add-save")
         p.wait_for_selector("#add-url-error:has-text('Leave the query')")
         self.assertEqual(p.evaluate("document.activeElement.id"), "add-url")
         self.assertEqual(posts, [])
-        # A working site: tested before saving (Test saves nothing), then saved, its detail shown.
         p.fill("#add-url", "http://127.0.14.5:18100/site/syncall/")
         tests = []
         p.on("request", lambda r: tests.append(json.loads(r.post_data or "null")) if r.method == "POST" and r.url.endswith("/indexer-test") else None)
@@ -950,7 +913,6 @@ class Flows(unittest.TestCase):
         new = [ix for ix in made if ix["name"] == "Added feed"][0]
         self.assertEqual((new["kind"], new["baseUrl"], new["enable"], new["generic"]["apiPath"], new["generic"]["apiKeySet"]),
                          ("torznab", "http://127.0.14.5:18100/site/syncall/", True, "/api", False))
-        # A site that is down: dredgr's reason, then saved untested on request.
         p.goto(self.base + "#/add/newznab")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-name", "Down site")
@@ -971,7 +933,6 @@ class Flows(unittest.TestCase):
         _, made = dredgr("GET", "indexers")
         down = [ix for ix in made if ix["name"] == "Down site"][0]
         self.assertEqual((down["kind"], down["generic"]["apiKeySet"]), ("newznab", True))
-        # A preset that needs a key: refused here without one.
         n = len(posts)
         p.goto(self.base + "#/add?q=dog")
         p.wait_for_selector(READY + " #add-rows tr")
@@ -981,12 +942,10 @@ class Flows(unittest.TestCase):
         p.click("#add-save")
         p.wait_for_selector("#add-key-error:has-text('needs your API key')")
         self.assertEqual(len(posts), n)
-        # Back to the picker as it was.
         p.click(".back-link.always")
         p.wait_for_selector(READY + " #add-rows tr")
         self.assertTrue(p.url.endswith("#/add?q=dog"))
         self.assertEqual(p.input_value("#add-filter"), "dog")
-        # The palette, from another screen.
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY)
         p.keyboard.press("Control+k")
@@ -1009,9 +968,8 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Enter")
         p.wait_for_selector(READY + " #add-save")
         self.assertTrue(p.url.endswith("#/add/definition/1337x"), p.url)
-        self.assertEqual(p.input_value("#add-name"), "1337x (2)")  # the user has a 1337x
+        self.assertEqual(p.input_value("#add-name"), "1337x (2)")
         self.assertIn("Same releases as Prowlarr", p.text_content(".add-facts"))
-        # The definition's text: tags dropped, its <br> a line break; dredgr's own for FlareSolverr.
         info = p.locator(".setting-info .info-text").first.inner_text()
         self.assertIn("all results.\nNote:", info)
         self.assertNotIn("<", p.text_content(".add-settings"))
@@ -1020,7 +978,6 @@ class Flows(unittest.TestCase):
             'Go to <a href="https://site.example/x" target="_blank">your <b>profile</b></a>:<ol><li>Copy &lt;it&gt;</li>'
             + '<li>Paste &amp; save&#33;</li></ol>Then\\n  wait.<script>alert(1)</script><img src=x onerror=y>'))""")
         self.assertEqual(text, "Go to your profile (https://site.example/x):\n• Copy <it>\n• Paste & save!\nThen wait.alert(1)")
-        # The address: the definition's links, or another one (a bad one said on Save, nothing sent).
         self.assertEqual(p.input_value("#add-site"), "https://1337x.to/")
         self.assertEqual(p.locator("#add-site option").count(), 6)
         self.assertFalse(p.is_visible("#add-url"))
@@ -1050,7 +1007,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(new["baseUrl"], "http://127.0.14.9:18100/site/none/")
         self.assertEqual({x["name"]: x["value"] if not x["secret"] else x["set"] for x in new["settings"]},
                          {"uploader": True, "fallbackdownloadlink": "magnet:", "disablesort": "true"})
-        # A native tracker: its required settings refused empty, nothing sent; a multi-select joined.
         p.goto(self.base + "#/add/native/hdbits")
         p.wait_for_selector(READY + " #add-save")
         self.assertIn("Built into dredgr", p.text_content(".add-facts"))
@@ -1060,7 +1016,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "add-set-0")
         self.assertEqual(len(posts), 2)
         p.fill("#add-set-0", "me")
-        p.fill("#add-set-1", "pass key ")  # a secret is sent as typed
+        p.fill("#add-set-1", "pass key ")
         self.assertEqual(p.get_attribute("#add-set-1", "type"), "password")
         p.click("button[aria-label='Show the passkey as typed']")
         self.assertEqual(p.get_attribute("#add-set-1", "type"), "text")
@@ -1077,7 +1033,6 @@ class Flows(unittest.TestCase):
                                         "baseUrl": "http://127.0.0.1:9/", "settings": [
                                             {"name": "username", "value": "me"}, {"name": "apiKey", "value": "pass key "},
                                             {"name": "codecs", "value": "1,5"}, {"name": "useFilenames", "value": "false"}]})
-        # A select whose definition gives no default: chosen before anything is sent.
         n = len(posts)
         p.goto(self.base + "#/add/definition/korsar")
         p.wait_for_selector(READY + " #add-save")
@@ -1087,10 +1042,9 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#add-set-4-error:has-text('Choose')")
         self.assertEqual(len(posts), n)
         p.select_option("#add-set-4", "sz")
-        self.assertEqual(p.text_content("#add-set-4-error"), "")  # corrected as chosen
-        # A feed's address keeps its query.
+        self.assertEqual(p.text_content("#add-set-4-error"), "")
         p.goto(self.base + "#/add/native/torrentrss")
-        p.click("dialog[open] button[value=leave]")  # the choice made above, not saved: asked first
+        p.click("dialog[open] button[value=leave]")
         p.wait_for_selector(READY + " #add-url")
         self.assertEqual(p.locator("#add-site").count(), 0)
         p.fill("#add-url", "http://127.0.14.9:18100/rss?passkey=x&cat=1")
@@ -1116,7 +1070,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/add/native/torrentscsv")
         p.wait_for_selector(READY + " #add-save")
         self.assertEqual([p.input_value("#opt-query"), p.input_value("#opt-unit")], ["", "day"])
-        self.assertFalse(p.is_visible("#opt-query"))  # "More options" closed
+        self.assertFalse(p.is_visible("#opt-query"))
         p.goto(self.base + "#/add/native/ptp")
         p.wait_for_selector(READY + " #add-title:has-text('PassThePopcorn')")
         self.assertEqual([p.input_value("#opt-query"), p.input_value("#opt-grab"), p.input_value("#opt-unit")], ["150", "", "hour"])
@@ -1125,7 +1079,7 @@ class Flows(unittest.TestCase):
         settings = p.locator(".add-settings input:not([type=checkbox])")
         settings.nth(0).fill("flowuser")
         settings.nth(1).fill("flowkey")
-        p.uncheck("#add-enable")  # saved untested: the mock has no PassThePopcorn
+        p.uncheck("#add-enable")
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('PassThePopcorn')")
         self.assertEqual([posts[-1].get("queryLimit"), posts[-1].get("limitsUnit"), "grabLimit" in posts[-1]], [150, "hour", False])
@@ -1144,9 +1098,9 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-name", "With options")
         p.fill("#add-url", "http://127.0.0.1:9")
-        p.uncheck("#add-enable")  # saved untested: the site is down
+        p.uncheck("#add-enable")
         self.assertEqual(p.input_value("#opt-priority"), "25")
-        self.assertFalse(p.is_visible("#opt-ratio"))  # under "More options", closed
+        self.assertFalse(p.is_visible("#opt-ratio"))
         p.fill("#opt-priority", "0")
         p.click("#add-save")
         p.wait_for_selector("#opt-priority-error:has-text('1 to 50')")
@@ -1154,13 +1108,12 @@ class Flows(unittest.TestCase):
         p.fill("#opt-priority", "7")
         p.click("#content .opt-more summary")
         p.fill("#opt-ratio", "0")
-        p.click("#content .opt-more summary")  # closed again
+        p.click("#content .opt-more summary")
         p.click("#add-save")
         p.wait_for_selector("#opt-ratio-error:has-text('above 0')")
         self.assertTrue(p.is_visible("#opt-ratio"), "the invalid field's group opened")
         self.assertEqual(p.evaluate("document.activeElement.id"), "opt-ratio")
         self.assertEqual(sent, [])
-        # A new tag: refused in place when it is no tag; Enter in the field adds it, not the form's submit.
         p.fill("#opt-tag-new", "4k uhd")
         p.press("#opt-tag-new", "Enter")
         p.wait_for_selector("#opt-tag-new-error:has-text('no spaces: 4k-uhd')")
@@ -1169,12 +1122,12 @@ class Flows(unittest.TestCase):
         p.press("#opt-tag-new", "Enter")
         p.wait_for_selector(".tag-pick:has-text('fresh-one') input:checked")
         self.assertEqual(p.input_value("#opt-tag-new"), "")
-        p.fill("#opt-tag-new", "later")  # typed, not added: made with the save
+        p.fill("#opt-tag-new", "later")
         p.check(".tag-pick:has-text('tv') input")
         p.select_option("#opt-profile", label="Interactive")
         self.assertIn("needs 7 seeders", p.text_content("#opt-profile-hint"))
         self.assertIn("profile's (7)", p.text_content("#opt-seeders-hint"))
-        p.fill("#opt-ratio", "1,5")  # a decimal comma read as the dot it means, never as 15
+        p.fill("#opt-ratio", "1,5")
         p.fill("#opt-query", "100")
         p.select_option("#opt-unit", "hour")
         p.fill("#opt-timeout", "30")
@@ -1204,16 +1157,14 @@ class Flows(unittest.TestCase):
                          (7, sorted([tid["tv"], tid["fresh-one"], tid["later"]]), 2, 30, 100, None, "hour", True, "2027-03-01",
                           {"minimumSeeders": 0, "seedRatio": 1.5, "seedTimeMinutes": None, "packSeedTimeMinutes": 90,
                            "preferMagnetUrl": True}))
-        # Newznab: no seeding, no redirect (always on); the profile's words without seeders.
         p.goto(self.base + "#/add/newznab")
         p.wait_for_selector(READY + " #add-save")
         self.assertEqual(p.locator("#opt-seeders, #opt-ratio, #opt-magnet, #opt-redirect").count(), 0)
         self.assertNotIn("seeder", p.text_content("#opt-profile-hint"))
-        # A definition: its options sent beside its settings.
         n = len(sent)
         p.goto(self.base + "#/add/definition/1337x")
         p.wait_for_selector(READY + " #add-save")
-        self.assertEqual(p.locator("#opt-redirect").count(), 0)  # a definition's grabs go through dredgr
+        self.assertEqual(p.locator("#opt-redirect").count(), 0)
         p.fill("#opt-priority", "3")
         p.uncheck("#add-enable")
         p.click("#add-save")
@@ -1221,7 +1172,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(sent[n:], [("indexers", {"name": "1337x (2)", "kind": "definition", "definition": "1337x",
                                                   "baseUrl": "https://1337x.to/", "settings": [], "priority": 3, "enable": False})])
         self.assertEqual(self.errors, [])
-
 
     def test_edit_indexer(self):
         """Editing. The form filled from the indexer, secrets shown as set (empty keeps,
@@ -1235,8 +1185,7 @@ class Flows(unittest.TestCase):
              if r.method in ("PUT", "PATCH", "POST") else None)
         put = lambda: [x[2] for x in sent if x[0] == "PATCH"]  # noqa: E731
 
-        # A Generic site, from its detail: filled, the key set and not shown; unchanged, nothing sent.
-        p.goto(self.base + "#/indexers/5")  # TV feed
+        p.goto(self.base + "#/indexers/5")
         p.click("#ix-edit")
         p.wait_for_selector(READY + " #add-save")
         self.assertTrue(p.url.endswith("#/edit/5"))
@@ -1251,7 +1200,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".toast:has-text('Nothing changed in TV feed.')")
         self.assertEqual(sent, [])
 
-        # A change: only what changed (the parameters removed: null); the key kept (not sent).
         p.goto(self.base + "#/edit/5")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#opt-priority", "9")
@@ -1267,7 +1215,6 @@ class Flows(unittest.TestCase):
         self.assertEqual((now["priority"], now["tags"], now["enable"], now["generic"]),
                          (9, [], False, {"apiPath": "/api", "apiKeySet": True, "additionalParameters": None}))
 
-        # Remove: the key sent empty; typing again keeps it from going.
         p.goto(self.base + "#/edit/5")
         p.wait_for_selector(READY + " #add-save")
         p.click("#add-key ~ button:has-text('Remove')")
@@ -1282,16 +1229,15 @@ class Flows(unittest.TestCase):
         self.assertEqual(put()[-1], {"generic": {"apiKey": ""}})
         self.assertFalse(dredgr("GET", "indexers/5")[1]["generic"]["apiKeySet"])
 
-        # A definition: only the select changed is sent, the other settings kept by dredgr.
-        _, city = dredgr("GET", "indexers/3")  # 13City
+        _, city = dredgr("GET", "indexers/3")
         p.goto(self.base + "#/edit/3")
         p.wait_for_selector(READY + " #add-save")
-        self.assertEqual(p.input_value("#add-site"), "")  # an address the definition does not list
+        self.assertEqual(p.input_value("#add-site"), "")
         self.assertEqual(p.input_value("#add-url"), city["baseUrl"])
         sort = p.locator("#add-settings-title ~ .field select").first
         self.assertEqual(sort.input_value(), "4")
         sort.select_option("7")
-        self.assertTrue(p.is_visible("details.opt-more[open]"))  # its seeding options set: shown
+        self.assertTrue(p.is_visible("details.opt-more[open]"))
         p.uncheck("#add-enable")
         p.click("#add-save")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('13City')")
@@ -1299,8 +1245,7 @@ class Flows(unittest.TestCase):
         self.assertEqual([(x["name"], x["set"], x["value"]) for x in dredgr("GET", "indexers/3")[1]["settings"]],
                          [("cookie", True, None), ("freeleech", True, "false"), ("sort", True, "7"), ("type", True, "desc")])
 
-        # A native: its user shown, its required key set and kept, never removable.
-        p.goto(self.base + "#/edit/8")  # PassThePopcorn
+        p.goto(self.base + "#/edit/8")
         p.wait_for_selector(READY + " #add-save")
         user = p.locator(".field:has(label:has-text('API User')) input")
         self.assertEqual(user.input_value(), "riguser")
@@ -1314,9 +1259,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(put()[-1], {"enable": False, "settings": [{"name": "apiUser", "value": "otheruser"}]})
         self.assertTrue([x for x in dredgr("GET", "indexers/8")[1]["settings"] if x["name"] == "apiKey"][0]["set"])
 
-        # A taken name refused in place, nothing sent; leaving with a change asks.
         n = len(sent)
-        p.goto(self.base + "#/edit/6")  # Usenet
+        p.goto(self.base + "#/edit/6")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-name", "tv FEED")
         p.click("#add-save")
@@ -1333,7 +1277,6 @@ class Flows(unittest.TestCase):
         p.click("dialog[open] button[value=leave]")
         p.wait_for_selector(READY + " #ix-filter")
         self.assertTrue(p.url.endswith("#/indexers"))
-        # Back with a change: asked; Stay keeps the form. Unchanged: Back leaves at once.
         p.goto(self.base + "#/edit/6")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-name", "Usenet two")
@@ -1342,16 +1285,14 @@ class Flows(unittest.TestCase):
         p.click("dialog[open] button[value=stay]")
         self.assertTrue(p.url.endswith("#/edit/6"))
         self.assertEqual(p.input_value("#add-name"), "Usenet two")
-        p.fill("#add-name", "Usenet")  # as it was: nothing to lose
+        p.fill("#add-name", "Usenet")
         p.click(".form-actions a:has-text('Cancel')")
         p.wait_for_selector(READY + " #ix-detail-title:has-text('Usenet')")
         self.assertEqual(p.locator("dialog[open]").count(), 0)
-        # Two tags, listed by label (anime, flare) but held by id (4, 5): saved unchanged, nothing sent.
         p.click("#ix-edit")
         p.wait_for_selector(READY + " #add-save")
         p.click("#add-save")
         p.wait_for_selector(".toast:has-text('Nothing changed in Usenet.')")
-        # The Add forms ask too ("Choose another").
         p.goto(self.base + "#/add/torznab")
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-name", "Half done")
@@ -1362,7 +1303,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #add-rows tr")
         self.assertEqual(len(sent), n)
 
-        # From the row menu and the palette.
         p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY + " tr[data-id='11']")
         p.click("tr[data-id='11'] [data-part=menu]")
@@ -1378,7 +1318,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #add-name")
         self.assertTrue(p.url.endswith("#/edit/10"))
 
-        # A config-file indexer: every field read only, no Save, where it is changed.
         p.route("**/dredgr/v1/indexers/10", lambda r: r.fulfill(json={**dredgr("GET", "indexers/10")[1], "source": "file"})
                 if r.request.method == "GET" else r.continue_())
         p.goto(self.base + "#/edit/10")
@@ -1386,9 +1325,9 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #add-file")
         self.assertIn("config file", p.text_content("#add-file"))
         self.assertTrue(p.is_disabled("#add-name"))
-        self.assertTrue(p.is_visible("#opt-query"))  # "More options" open: everything in view
+        self.assertTrue(p.is_visible("#opt-query"))
         self.assertEqual(p.locator("#add-save").count(), 0)
-        p.goto(self.base + "#/indexers")  # nothing to lose: no question
+        p.goto(self.base + "#/indexers")
         p.wait_for_selector(READY + " #ix-filter")
         self.assertEqual(p.locator("dialog[open]").count(), 0)
         self.assertEqual(len(sent), n)
@@ -1411,20 +1350,18 @@ class Flows(unittest.TestCase):
         answers = lambda: [a for a in asked if a[1].endswith("/answer")]  # noqa: E731
         fetched = lambda: [a for a in asked if a == ("POST", "indexers/9/captcha")]  # noqa: E731
 
-        # A failing site that is no definition is not asked; the captcha site is, and offers it.
-        p.goto(self.base + "#/indexers/4")  # Server error site
+        p.goto(self.base + "#/indexers/4")
         p.wait_for_selector(READY + " #ix-detail-title")
-        with p.expect_request(lambda r: r.method == "GET" and r.url.endswith("/indexers/9/captcha")):  # asked after the paint
+        with p.expect_request(lambda r: r.method == "GET" and r.url.endswith("/indexers/9/captcha")):
             p.click("tr[data-id='9'] .row-link")
             p.wait_for_selector("#ix-captcha")
         self.assertEqual(asked, [("GET", "indexers/9/captcha")])
         self.assertIn("Captcha waiting", p.text_content(".detail-status"))
-        self.assertIn("Until", p.text_content(".detail-status"))  # its back-off still said
+        self.assertIn("Until", p.text_content(".detail-status"))
         self.palette(p)
         self.assertIn("Answer the captcha of", p.text_content(".palette [role=listbox]"))
         p.keyboard.press("Escape")
 
-        # The dialog: the image, the focus in the field; empty refused unsent.
         p.click("#ix-captcha")
         p.wait_for_selector("#captcha-dialog[open] .captcha-img")
         self.assertTrue(p.get_attribute(".captcha-img", "src").startswith("data:image/png;base64,iVBOR"))
@@ -1434,7 +1371,6 @@ class Flows(unittest.TestCase):
         self.assertIn("Type the characters", p.text_content("#captcha-answer-error"))
         self.assertEqual(answers(), [])
 
-        # A wrong answer: the site's reason; no new image until asked for.
         p.fill("#captcha-answer", "WRONG")
         p.keyboard.press("Enter")
         p.wait_for_selector("#captcha-note.tone-danger")
@@ -1444,8 +1380,7 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_disabled("#captcha-answer"))
         self.assertEqual(fetched(), [])
         self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-go")
-        self.assertFalse(p.is_visible("#captcha-new"))  # the main button says it
-        # Closed now, the detail still offers it: a new image is asked for then.
+        self.assertFalse(p.is_visible("#captcha-new"))
         p.keyboard.press("Escape")
         p.wait_for_selector("#ix-captcha:focus")
         self.assertIn("Captcha waiting", p.text_content(".detail-status"))
@@ -1455,7 +1390,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(fetched()), 1)
         self.assertEqual(p.evaluate("document.activeElement.id"), "captcha-answer")
 
-        # Replaced meanwhile (409, routed once): the one waiting now, to answer.
         p.route("**/indexers/9/captcha/answer", lambda r: r.fulfill(status=409, content_type="application/problem+json",
                 body=json.dumps({"type": "about:blank", "title": "Conflict", "status": 409, "detail": "No captcha waits."})), times=1)
         p.fill("#captcha-answer", "STALE")
@@ -1464,7 +1398,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.input_value("#captcha-answer"), "")
         self.assertEqual(p.text_content("#captcha-go"), "Log in")
 
-        # Refused with a new image (routed once: the mock shows none): taken at once, the field cleared.
         src = p.get_attribute(".captcha-img", "src")
         p.route("**/indexers/9/captcha/answer", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
             {"ok": False, "releases": 0, "reason": "login failed: wrong code", "disabledUntil": None,
@@ -1480,9 +1413,8 @@ class Flows(unittest.TestCase):
         p.fill("#captcha-answer", "STALE")
         p.click("#captcha-go")
         p.wait_for_selector("#captcha-note:has-text('replaced')")
-        self.assertEqual(p.get_attribute(".captcha-img", "src"), src)  # the one dredgr holds
+        self.assertEqual(p.get_attribute(".captcha-img", "src"), src)
 
-        # The right answer: logged in, the outcome in the detail, the focus back on Test.
         p.fill("#captcha-answer", "ACC7Q")
         p.click("#captcha-go")
         p.wait_for_selector("#captcha-dialog", state="detached", timeout=20_000)
@@ -1494,37 +1426,33 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#ix-test:focus")
         self.assertIsNone(dredgr("GET", "indexers/9")[1]["status"]["failingSince"])
 
-        # Added: refused for its captcha, saved untested, the image at once; Cancel keeps it waiting.
         p.goto(self.base + "#/add/definition/dredgrbenchcaptcha")
-        p.reload()  # Indexers' module loads after the save: it still learns of the image
+        p.reload()
         p.wait_for_selector(READY + " #add-save")
         p.fill("#add-set-0", "gui")
         p.fill("#add-set-1", "fixture")
         p.click("#add-save")
         p.wait_for_selector("#add-anyway")
         self.assertIn("captcha", p.text_content("#add-problem .problem-head"))
-        self.assertNotIn("forceSave", p.text_content("#add-problem"))  # dredgr's API words not shown
+        self.assertNotIn("forceSave", p.text_content("#add-problem"))
         self.assertEqual(p.text_content("#add-anyway"), "Save, then answer the captcha")
         p.click("#add-anyway")
         p.wait_for_selector("#captcha-dialog[open] .captcha-img")
         self.assertIn("Added without a test.", p.text_content("#captcha-note"))
-        self.assertEqual(p.locator(".toast").count(), 0)  # said in the dialog, not under it
+        self.assertEqual(p.locator(".toast").count(), 0)
         new = int(p.evaluate("location.hash").rsplit("/", 1)[1])
         _, ix = dredgr("GET", f"indexers/{new}")
         self.assertTrue(ix["enable"])
         self.assertIn(("POST", f"indexers/{new}/captcha"), asked)
         p.click("#captcha-cancel")
         p.wait_for_selector("#ix-captcha:focus")  # the close event comes after the click
-        self.assertIn("Captcha waiting", p.text_content(".detail-status"))  # not OK: never logged in
+        self.assertIn("Captcha waiting", p.text_content(".detail-status"))
 
-        # A test that meets the captcha says so and keeps offering it.
         p.click("#ix-test")
         p.wait_for_selector(".test-result .test-line.warn")
         self.assertIn("Captcha waiting", p.text_content(".test-result"))
         self.assertEqual(p.locator("#ix-captcha").count(), 1)
         self.assertEqual(self.errors, [])
-
-    # ---- apps ------------------------------------------------------------------------------------
 
     def sonarr(self, method, path):
         """The `apps` scenario's real Sonarr (fixture.py SONARR_KEY): (status, JSON or None)."""
@@ -1553,7 +1481,6 @@ class Flows(unittest.TestCase):
         self.assertNotIn("Not yet", p.text_content("tr[data-id='1'] .c-sync"))
         self.assertEqual(p.text_content("tr[data-id='2'] .c-sync"), "Not yet")
 
-        # Sonarr's detail: its test passes with the real Sonarr's version.
         p.click("tr[data-id='1'] td.c-status")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
         self.assertTrue(p.url.endswith("#/apps/1"))
@@ -1562,10 +1489,8 @@ class Flows(unittest.TestCase):
         p.click("#app-test")
         p.wait_for_selector(".test-result .test-line.ok")
         self.assertRegex(p.text_content(".test-result"), r"^Works: 4\.\d")
-        self.assertEqual(p.locator(".toast").count(), 0)  # the detail said it
+        self.assertEqual(p.locator(".toast").count(), 0)
 
-        # Sync now: an entry deleted in Sonarr is put back; no box before, the box keeps its height
-        # from "Syncing…" to the report.
         _, entries = self.sonarr("GET", "indexer")
         tv = next(e for e in entries if e["name"].startswith("TV feed"))
         self.sonarr("DELETE", f"indexer/{tv['id']}")
@@ -1584,7 +1509,7 @@ class Flows(unittest.TestCase):
         held[0].continue_()
         p.unroute("**/dredgr/v1/apps/1/sync")
         p.wait_for_selector(".sync-details summary")
-        self.assertEqual((box(), facts()), (before, below))  # the summary in the same two lines
+        self.assertEqual((box(), facts()), (before, below))
         summary = p.text_content(".sync-details summary")
         self.assertIn("1 added", summary)
         self.assertIn("2 warnings", summary)
@@ -1592,10 +1517,9 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".sync-part a", "href"), "#/indexers/5")
         self.assertEqual(p.text_content(".sync-part a"), "TV feed")
         self.assertIn("categories cannot be known", p.text_content(".sync-box"))
-        self.assertEqual(p.locator(".sync-part li a[href='#/indexers/6']").count(), 1)  # the note's indexerId, by its name
+        self.assertEqual(p.locator(".sync-part li a[href='#/indexers/6']").count(), 1)
         self.assertNotIn("Indexer 6", p.text_content(".sync-box"))
         self.assertTrue(any(e["name"].startswith("TV feed") for e in self.sonarr("GET", "indexer")[1]))
-        # A refused sync says dredgr's reason in the same place.
         p.route("**/dredgr/v1/apps/1/sync", lambda r: r.fulfill(status=502, content_type="application/problem+json",
                 body=json.dumps({"title": "Bad Gateway", "status": 502, "detail": "Sonarr could not be reached."})))
         p.click("#app-sync")
@@ -1606,9 +1530,8 @@ class Flows(unittest.TestCase):
         p.keyboard.press("Escape")
         p.wait_for_selector("#app-detail", state="hidden")
         self.assertTrue(p.url.endswith("#/apps"))
-        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Sonarr")  # back on its row
+        self.assertEqual(p.evaluate("document.activeElement.textContent"), "Sonarr")
 
-        # Test all: each outcome, the failures named in one note.
         p.click("#apps-test-all")
         p.wait_for_selector(".toast.tone-danger")
         note = p.text_content(".toast")
@@ -1616,14 +1539,13 @@ class Flows(unittest.TestCase):
         self.assertIn("Radarr, Lidarr: their details say why.", note)
         self.assertEqual(p.locator(".toast-detail a").evaluate_all("as => as.map(a => a.getAttribute('href'))"), ["#/apps/2", "#/apps/3"])
         self.assertEqual(status(1), "OK")
-        self.assertIn("Failing", status(3))  # its sync is off, but it does not answer
+        self.assertIn("Failing", status(3))
         p.click("tr[data-id='3'] .row-link")
         p.wait_for_selector("#app-detail-title:text-is('Lidarr')")
-        self.assertEqual(p.get_attribute("#app-sync", "aria-disabled"), "true")  # a sync would write nothing
-        self.assertIn("connection refused", p.text_content("#app-detail .detail-status").lower())  # the whole reason
-        self.assertNotIn("Last failure", p.text_content("#app-detail .facts"))  # said once, in the status
+        self.assertEqual(p.get_attribute("#app-sync", "aria-disabled"), "true")
+        self.assertIn("connection refused", p.text_content("#app-detail .detail-status").lower())
+        self.assertNotIn("Last failure", p.text_content("#app-detail .facts"))
 
-        # The palette finds an app and offers its actions.
         self.palette(p)
         p.keyboard.type("radarr")
         self.assertIn("Radarr", self.active_option(p))
@@ -1635,7 +1557,6 @@ class Flows(unittest.TestCase):
         self.assertIn("Sync Radarr now", self.active_option(p))
         p.keyboard.press("Escape")
 
-        # Delete: asked first (the entries stay in the app), cancelled, then done.
         p.click("#app-delete")
         p.wait_for_selector("dialog[open]")
         self.assertIn("Delete Radarr?", p.text_content("dialog[open] h2"))
@@ -1684,7 +1605,6 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_checked("#app-level-fullSync"))
         self.assertTrue(p.is_checked("#app-standard"))
 
-        # Refused in place, nothing sent: the key missing, a taken name (on leaving it), no category.
         p.click("#app-save")
         self.assertIn("needs Sonarr's API key", p.text_content("#app-key-error"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "app-key")
@@ -1694,7 +1614,7 @@ class Flows(unittest.TestCase):
         p.fill("#app-name", "Sonarr 4K")
         self.assertEqual(p.text_content("#app-name-error"), "")
         self.assertIn("TV/Anime · standard numbering too", p.text_content("details:has(#app-anime) summary"))
-        p.click("details:has(#app-anime) summary")  # folded while as Sonarr has it by default
+        p.click("details:has(#app-anime) summary")
         for box in p.query_selector_all("#app-cats input:checked, #app-anime input:checked"):
             box.uncheck()
         p.fill("#app-key", "guisonarr0000000000000000000000a")
@@ -1702,9 +1622,8 @@ class Flows(unittest.TestCase):
         self.assertIn("Tick a category", p.text_content("#app-cats-error"))
         self.assertEqual(sent, [])
         p.check("#app-cats-5045")
-        self.assertEqual(p.text_content("#app-cats-error"), "")  # corrected in place
+        self.assertEqual(p.text_content("#app-cats-error"), "")
 
-        # Saved against the real Sonarr: a tag made on the way, the body exact.
         p.fill("#app-url", "http://127.0.0.1:8989")
         p.check(".tag-pick:has-text('tv') input")
         p.fill("#app-tag-new", "uhd")
@@ -1723,7 +1642,6 @@ class Flows(unittest.TestCase):
         new = int(p.url.rsplit("/", 1)[1])
         self.assertEqual(dredgr("GET", f"apps/{new}")[1]["syncCategories"], [5045])
 
-        # A Radarr that does not answer: dredgr's reason, then saved untested; no anime, reject kept.
         p.goto(self.base + "#/apps/add/radarr")
         p.wait_for_selector(READY + " #app-save")
         self.assertEqual(p.locator("#app-anime, #app-standard").count(), 0)
@@ -1732,7 +1650,7 @@ class Flows(unittest.TestCase):
         p.click("#app-save")
         p.wait_for_selector("#app-problem:not(:empty)")
         self.assertIn("Not saved: Radarr's test failed", p.text_content("#app-problem"))
-        self.assertNotIn("forceSave", p.text_content("#app-problem"))  # API words: the button says it
+        self.assertNotIn("forceSave", p.text_content("#app-problem"))
         self.assertIn("127.0.0.1:9", p.text_content("#app-problem"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "app-anyway")
         p.click("#app-anyway")
@@ -1743,7 +1661,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #app-save")
         self.assertEqual(p.locator("#app-reject").count(), 0)
 
-        # Editing Sonarr from its detail: the key shows as set; unchanged, nothing is sent.
         p.goto(self.base + "#/apps/1")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
         p.click("#app-edit")
@@ -1757,12 +1674,11 @@ class Flows(unittest.TestCase):
         self.assertIn("Nothing changed in Sonarr.", p.locator(".toast").last.text_content())
         self.assertEqual(len(sent), n)
 
-        # Sync off and a tag taken off: the PUT is the app as it was with those changes, no key, no test.
         before = dredgr("GET", "apps/1")[1]
         p.click("#app-edit")
         p.wait_for_selector(READY + " #app-save")
         p.check("#app-level-disabled")
-        p.uncheck("#app-tag-0")  # anime
+        p.uncheck("#app-tag-0")
         p.click("#app-save")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
         put = sent[-1]
@@ -1774,7 +1690,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(json.loads(put[2]), want)
         self.assertEqual(dredgr("GET", "apps/1")[1]["tags"], [2])
 
-        # Leaving with changes asks: kept, then discarded.
         p.click("#app-edit")
         p.wait_for_selector(READY + " #app-save")
         p.fill("#app-name", "Sonarr renamed")
@@ -1789,7 +1704,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " table")
         self.assertEqual(dredgr("GET", "apps/1")[1]["name"], "Sonarr")
 
-        # The palette: Add app on the list, Edit on the detail.
         p.goto(self.base + "#/apps/1")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
         self.palette(p)
@@ -1825,10 +1739,9 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/apps/profiles/2"))
         self.assertEqual(p.text_content("#profile-title"), "Edit sync profile")
         self.assertEqual(p.text_content("#profile-held"), "Used by 0DayFiles. To delete it, give them another sync profile first.")
-        self.assertEqual(p.locator("#profile-delete").count(), 0)  # held: not offered
+        self.assertEqual(p.locator("#profile-delete").count(), 0)
         self.assertEqual(p.locator("tr[data-profile]").all_text_contents()[0], "StandardDefaultAll19")
 
-        # A bad value: said in place, nothing sent; then the exact PUT.
         p.fill("#profile-seeders", "x")
         p.click("dialog[open] button[value=save]")
         self.assertIn("whole number", p.text_content("#profile-seeders-error"))
@@ -1847,14 +1760,11 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("tr[data-profile='2'] .c-searches:text-is('RSS')")
         self.assertEqual(p.text_content("tr[data-profile='2'] .c-seeders"), "5")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
-        # A change made elsewhere (GET /events) draws the rows again: the focused one keeps the focus
-        # (lost, a save's own event arriving late failed this flow now and then).
         _, prof = dredgr("GET", "syncprofiles/2")
         self.assertEqual(dredgr("PUT", "syncprofiles/2", {k: prof[k] for k in json.loads(sent[-1][2])} | {"minimumSeeders": 6})[0], 200)
         p.wait_for_selector("tr[data-profile='2'] .c-seeders:text-is('6')")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Interactive")
 
-        # Unchanged: nothing sent. Escape closes too.
         p.click("tr[data-profile='2'] .row-link")
         p.wait_for_selector("dialog[open] #profile-name")
         n = len(sent)
@@ -1863,13 +1773,12 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(sent), n)
         p.click("tr[data-profile='1'] .row-link")
         p.wait_for_selector("dialog[open] #profile-name")
-        self.assertEqual(p.locator("#profile-delete").count(), 0)  # the default is never deleted
+        self.assertEqual(p.locator("#profile-delete").count(), 0)
         p.keyboard.press("Escape")
         p.wait_for_selector("dialog[open]", state="detached")
         p.wait_for_url("**/#/apps")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Standard")
 
-        # A new one: a taken name on its field, then Enter saves.
         p.click("a[href='#/apps/profiles/new']")
         p.wait_for_selector("dialog[open] #profile-name")
         self.assertEqual(p.text_content("#profile-title"), "Add sync profile")
@@ -1886,7 +1795,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(f"tr[data-profile='{new}']")
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "Spare")
 
-        # Delete (not offered while indexers hold it, above): asked first, kept, then done.
         p.click(f"tr[data-profile='{new}'] .row-link")
         p.click("#profile-delete")
         self.assertIn("Delete Spare?", p.text_content(".profile-ask"))
@@ -1902,8 +1810,6 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/apps/profiles/99")
         p.wait_for_selector("dialog[open] #profile-title:text-is('Sync profile not found')")
         self.assertEqual(self.errors, [])
-
-    # ---- health -------------------------------------------------------------------------------
 
     def test_logs(self):
         """The log newest first as GET /logs gives it, each entry's level and
@@ -1965,20 +1871,18 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " .overview")
         p.wait_for_selector("#health-button:not([hidden])")
         p.clock.run_for(2_000)
-        self.assertEqual(len(reads), 1)  # the shell's poll after the screen reuses the screen's read
+        self.assertEqual(len(reads), 1)
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/system")
         row = lambda panel, label: p.locator(f"[aria-labelledby=glance-{panel}] .tally-row:has-text('{label}')")  # noqa: E731
-        # Never used since added: counted apart from OK, quiet, as Apps' Not checked.
         self.assertEqual(row("indexers", "Not used yet").locator(".n").text_content(), "10")
         self.assertEqual(row("indexers", "Not used yet").get_attribute("href"), "#/indexers?status=unused")
-        self.assertEqual(row("indexers", "OK").evaluate("e => e.tagName"), "SPAN")  # none: no link
+        self.assertEqual(row("indexers", "OK").evaluate("e => e.tagName"), "SPAN")
         self.assertEqual(row("indexers", "Failing").evaluate("e => e.tagName"), "SPAN")
         self.assertEqual(row("indexers", "Disabled").get_attribute("href"), "#/indexers?status=disabled")
-        self.assertEqual(row("apps", "Sync off").get_attribute("href"), "#/apps/3")  # one app: its detail
+        self.assertEqual(row("apps", "Sync off").get_attribute("href"), "#/apps/3")
         self.assertEqual(row("apps", "Not checked").get_attribute("href"), "#/apps")
         self.assertIn("· 11", p.text_content("#glance-indexers"))
 
-        # A change made elsewhere shows once announced (GET /events); the focused link keeps the focus.
         row("indexers", "Not used yet").focus()
         _, ix = dredgr("GET", "indexers/5")
         self.assertTrue(ix["enable"])
@@ -1989,17 +1893,15 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled') .n:text-is('2')")
         self.assertEqual(row("indexers", "Not used yet").locator(".n").text_content(), "9")
         self.assertEqual(p.evaluate("document.activeElement.getAttribute('href')"), "#/indexers?status=unused")
-        self.assertEqual(len(reads), 2)  # on Health the indicator leaves the read to the page
+        self.assertEqual(len(reads), 2)
         p.click("[aria-labelledby=glance-indexers] .tally-row:has-text('Disabled')")
         p.wait_for_selector(READY + "[data-screen=indexers]")
         self.assertEqual(sorted(p.locator("tbody tr").evaluate_all("rows => rows.map(r => r.dataset.id)")), sorted(
             str(i["id"]) for i in dredgr("GET", "indexers")[1] if not i["enable"]))
 
-        # Issues on `failing`: an app's link to its detail, the failing indexers' to the filtered list.
         fixture("up", "failing")
         p.goto(self.base + "#/system")
         p.wait_for_selector(READY + " .overview .issue")
-        # The header's count leads to the page's own list, not a popover over it; an error's count red.
         p.click("#health-button")
         self.assertEqual(p.evaluate("document.activeElement.id"), "sys-issues")
         self.assertEqual(p.locator("#health-panel:popover-open").count(), 0)
@@ -2012,7 +1914,7 @@ class Flows(unittest.TestCase):
         p.click(".overview .issue:has-text('Indexers failing') .issue-link")
         p.wait_for_selector(READY + "[data-screen=indexers]")
         self.assertTrue(p.url.endswith("#/indexers?status=failing"))
-        self.assertIsNone(p.query_selector(".overview .issue:has-text('Proxies failing') .issue-link"))  # no screen yet
+        self.assertIsNone(p.query_selector(".overview .issue:has-text('Proxies failing') .issue-link"))
         self.assertEqual(self.errors, [])
 
     def test_search(self):
@@ -2035,7 +1937,6 @@ class Flows(unittest.TestCase):
         self.until(lambda: p.evaluate("document.activeElement?.id") == "search-q", "the field focused")
         self.assertEqual(searches, [])
 
-        # Streaming: rows before the slow feed's part, which the status names as awaited.
         p.fill("#search-q", "mock")
         p.press("#search-q", "Enter")
         p.wait_for_selector(".rel-table tbody tr")
@@ -2050,21 +1951,19 @@ class Flows(unittest.TestCase):
         for name in ("Server error site", "Rate limited site", "Hanging site", "Garbage answers", "Behind a dead proxy", "Captcha site"):
             self.assertIn(name, more)
         self.assertNotIn("Slow feed", more)
-        self.assertFalse(p.is_visible("#search-stop"))  # invisible, its place kept
+        self.assertFalse(p.is_visible("#search-stop"))
         indexer = lambda: p.locator(".rel-table tbody td.c-indexer").all_text_contents()  # noqa: E731
-        self.assertEqual(indexer()[0], "Quick feed")  # the order found: the quick feed first
+        self.assertEqual(indexer()[0], "Quick feed")
         self.assertEqual(indexer()[-1], "Slow feed")
 
-        # Each indexer's outcome, opened from the status.
         p.click("#search-parts-btn")
         self.assertEqual(p.locator(".part").count(), 9)
         self.assertIn("10 releases", p.text_content(".part[data-id='3']"))
-        self.assertIn("asked again in", p.text_content(".part[data-id='5']"))  # the 429's back-off (3 h)
+        self.assertIn("asked again in", p.text_content(".part[data-id='5']"))
         self.assertEqual(p.get_attribute(".part[data-id='5']", "data-status"), "backoff")
-        self.assertEqual(p.text_content(".part[data-id='5'] .part-ms"), "—")  # not asked: no time
+        self.assertEqual(p.text_content(".part[data-id='5'] .part-ms"), "—")
         self.assertEqual(p.get_attribute(".part[data-id='5'] a.part-name", "href"), "#/indexers/5")
 
-        # Sort: natural order (largest first), reverse, then the order found again.
         size = lambda: [float(t.split()[0]) * {"GiB": 1024, "MiB": 1}[t.split()[1]]  # noqa: E731
                         for t in p.locator(".rel-table tbody td.c-size").all_text_contents()]
         p.click("th[data-key=size] .sort")
@@ -2076,10 +1975,8 @@ class Flows(unittest.TestCase):
         p.click("th[data-key=size] .sort")
         self.assertTrue(p.url.endswith("#/search?q=mock"))
         self.assertEqual(indexer()[0], "Quick feed")
-        self.assertEqual(len(searches), 1)  # sorting asks nothing
+        self.assertEqual(len(searches), 1)
 
-        # Links: the title opens the release's detail, which holds the site's page in a new tab;
-        # the download link copied (no magnet on the mock).
         first = p.locator(".rel-table tbody tr").first
         self.assertEqual(first.locator("a.rel-title").get_attribute("href"), "#/search?q=mock&rel=1.1")
         first.locator("a.rel-title").click()
@@ -2092,7 +1989,6 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.url.endswith("#/search?q=mock"))
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "1.1")
         get = first.locator("a[download]")
-        # Named by dredgr's answer (`file`, the title, plus .torrent), not by the attribute.
         self.assertEqual(get.get_attribute("download"), "")
         link = get.get_attribute("href")
         self.assertTrue(link.startswith(self.base + "1/download?link="), link)
@@ -2101,7 +1997,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("navigator.clipboard.readText()"), link)
         self.assertEqual(first.locator("[data-part=copy]").get_attribute("aria-label"), "Copied")
 
-        # Back to a finished search shows it as it was; the button asks anew.
         p.click("a.nav-link[href='#/apps']")
         p.wait_for_selector(READY + "[data-screen=apps]")
         p.go_back()
@@ -2112,21 +2007,19 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         self.assertEqual(len(searches), 2)
 
-        # Stop: the awaited named, nothing more added after it.
         p.fill("#search-q", "stop me")
         p.press("#search-q", "Enter")
-        p.wait_for_selector(".search[data-end=running] .rel-table tbody tr")  # this search's own rows
+        p.wait_for_selector(".search[data-end=running] .rel-table tbody tr")
         p.click("#search-stop")
         self.assertEqual(p.get_attribute(".search", "data-end"), "stopped")
         self.assertIn("Not waited for", p.text_content(".ss-more"))
         self.assertIn("Slow feed", p.text_content(".ss-more"))
         rows = p.locator(".rel-table tbody tr").count()
-        self.assertIn(rows, (10, 20))  # the quick feed's, perhaps the steady one's
-        p.wait_for_timeout(3_000)  # the slow feed answers at 2.5 s: nothing of it shows
+        self.assertIn(rows, (10, 20))
+        p.wait_for_timeout(3_000)
         self.assertEqual(p.locator(".rel-table tbody tr").count(), rows)
         self.assertNotIn("Slow feed", indexer())
 
-        # A scope with no enabled indexer: said; dredgr's start names no indexer (it is asked).
         p.click("#search-in")
         p.click(".ip-panel [data-in=usenet]")
         p.click("#search-go")
@@ -2134,13 +2027,11 @@ class Flows(unittest.TestCase):
         self.assertIn("No usenet indexer is enabled", p.text_content(".ss-line"))
         self.assertEqual(searches[3:], [self.base + "dredgr/v1/search?query=stop+me&indexerIds=-1"])
 
-        # A search dredgr refuses: its problem in the status, the unknown id offered as it is.
         p.goto(self.base + "#/search?q=x&in=999")
         p.wait_for_selector(READY + " .search[data-end=refused]")
         self.assertIn("999", p.text_content(".ss-more") + p.text_content(".ss-line"))
         self.assertEqual(p.text_content("#search-in"), "Indexer 999")
 
-        # Leaving mid-search: nothing raised; coming back searches again (it had not finished).
         p.goto(self.base + "#/search?q=leave")
         p.wait_for_selector(".search[data-end=running]")
         p.click("a.nav-link[href='#/indexers']")
@@ -2150,8 +2041,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         self.assertEqual(len(searches), n + 1)
         self.assertEqual(self.errors, [])
-
-    # ---- the search's options, narrowing, More, a release's detail
 
     def searching(self, p):
         """The /search requests the page sends, each as its decoded query pairs."""
@@ -2185,7 +2074,7 @@ class Flows(unittest.TestCase):
         p.click("#search-in")
         boxes = p.locator(".ip-list .check")
         muted = [boxes.nth(i).evaluate("e => e.classList.contains('muted')") for i in range(boxes.count())]
-        self.assertEqual(muted, sorted(muted))  # the disabled after the enabled
+        self.assertEqual(muted, sorted(muted))
         self.assertEqual(muted.count(True), 1)
         p.check(".ip-list .check:has-text('Quick feed') input")
         p.check(".ip-list .check:has-text('Steady feed') input")
@@ -2225,15 +2114,13 @@ class Flows(unittest.TestCase):
 
         p.click(".search-opts > summary")
         p.select_option("#so-type", "tv")
-        self.assertEqual(p.input_value("#so-ref"), "tvdbId")  # the type's first id
+        self.assertEqual(p.input_value("#so-ref"), "tvdbId")
         p.fill("#so-ref-v", "81189")
         p.fill("#so-season", "1")
         p.fill("#so-episode", "2")
-        self.assertFalse(p.is_visible("#so-c5040"))  # folded beside its family
+        self.assertFalse(p.is_visible("#so-c5040"))
         p.click(".so-subs[data-top='5000'] > summary")
         p.check("#so-c5040")
-        # A ticked category takes in its subcategories: shown ticked and fixed, not sent on their own;
-        # unticked, each is as it was.
         p.check("#so-c5000")
         self.assertTrue(p.is_checked("#so-c5020") and p.is_disabled("#so-c5020") and p.is_disabled("#so-c5040"))
         self.assertIn("TV", p.text_content(".so-said"))
@@ -2254,7 +2141,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(dict(sent[0]), {"query": "show", "type": "tvsearch", "tvdbId": "81189", "season": "1",
                                          "episode": "2", "categories": "2000,5040", "limit": "7"})
 
-        # A reload: the options open and filled from the URL, the search sent again as it was.
         p.reload()
         p.wait_for_selector(READY + " .search-opts[open] #so-ref-v")
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
@@ -2262,11 +2148,10 @@ class Flows(unittest.TestCase):
                          ["tv", "tvdbId", "81189", "1", "2", "7"])
         self.assertTrue(p.is_checked("#so-c2000") and p.is_checked("#so-c5040"))
         self.assertFalse(p.is_checked("#so-c5000"))
-        self.assertEqual(p.get_attribute(".so-subs[data-top='5000']", "open"), "")  # a ticked subcategory unfolds
+        self.assertEqual(p.get_attribute(".so-subs[data-top='5000']", "open"), "")
         self.assertIsNone(p.get_attribute(".so-subs[data-top='2000']", "open"))
         self.assertEqual(sent[1], sent[0])
 
-        # Another id kind replaces the first.
         p.select_option("#so-ref", "imdbId")
         p.fill("#so-ref-v", "tt0944947")
         self.asked(p, lambda: p.click("#search-go"))
@@ -2275,7 +2160,6 @@ class Flows(unittest.TestCase):
         self.assertEqual((dict(sent[2]).get("imdbId"), dict(sent[2]).get("tvdbId")), ("tt0944947", None))
         tv_url = p.url
 
-        # Movies: the IMDb id kept (both types take it), season and episode dropped; categories as they were.
         p.select_option("#so-type", "movie")
         self.assertEqual((p.input_value("#so-ref"), p.input_value("#so-ref-v")), ("imdbId", "tt0944947"))
         self.assertEqual(p.locator("#so-season").count(), 0)
@@ -2285,7 +2169,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(dict(sent[3]), {"query": "show", "type": "movie", "imdbId": "tt0944947",
                                          "categories": "2000,5040", "limit": "7"})
 
-        # Back: the TV search kept from this visit, its options shown as they were, nothing sent.
         p.go_back()
         self.until(lambda: p.url == tv_url, "Back to the TV search")
         p.wait_for_selector(".search[data-end=done]")
@@ -2312,13 +2195,13 @@ class Flows(unittest.TestCase):
         self.assertEqual(opts("#search-from"), [["", "From all indexers"], ["1", "Quick feed (10)"], ["3", "Slow feed (10)"],
                                                 ["2", "Steady feed (10)"]])
         self.assertEqual([v for v, _ in opts("#search-cat")], ["", "2000", "2040", "5000", "5040"])
-        self.assertIn("(12)", opts("#search-cat")[1][1])  # four movies from each feed
+        self.assertIn("(12)", opts("#search-cat")[1][1])
 
         p.fill("#search-find", "e10")
         self.until(lambda: hash_query(p.url) == [("q", "mock"), ("find", "e10")], "find in the URL")
         self.assertEqual(self.rows(p), 3)
         self.assertEqual(p.text_content(".rel-shown"), "3 of 30 releases")
-        p.fill("#search-find", "S01E0 release")  # every word, any case
+        p.fill("#search-find", "S01E0 release")
         p.select_option("#search-cat", "5000")
         self.until(lambda: self.rows(p) == 18, "18 TV releases of episodes 1 to 9")
         self.assertEqual(p.text_content(".rel-shown"), "18 of 30 releases")
@@ -2326,12 +2209,11 @@ class Flows(unittest.TestCase):
         self.until(lambda: self.rows(p) == 6, "the steady feed's six")
         self.assertEqual(set(p.locator(".rel-table tbody td.c-indexer").all_text_contents()), {"Steady feed"})
         self.assertEqual(hash_query(p.url), [("q", "mock"), ("find", "S01E0 release"), ("from", "2"), ("cat", "5000")])
-        p.select_option("#search-cat", "2000")  # the family: its subcategory's releases too
+        p.select_option("#search-cat", "2000")
         self.until(lambda: self.rows(p) == 3, "the steady feed's movies of episodes 1 to 9")
         self.assertEqual(p.evaluate("history.length"), depth)
-        self.assertEqual(len(sent), 1)  # narrowing asks nothing
+        self.assertEqual(len(sent), 1)
 
-        # Back to the search: narrowed as it was left, nothing asked again.
         p.click("a.nav-link[href='#/indexers']")
         p.wait_for_selector(READY + "[data-screen=indexers]")
         p.go_back()
@@ -2340,7 +2222,6 @@ class Flows(unittest.TestCase):
         self.assertEqual([p.input_value(f) for f in ("#search-find", "#search-from", "#search-cat")], ["S01E0 release", "2", "2000"])
         self.assertEqual(len(sent), 1)
 
-        # Nothing matching: said, and the way back to every release.
         p.fill("#search-find", "nothing like it")
         p.wait_for_selector(".search-none:not([hidden])")
         self.assertIn("None of the 30 releases match the filters.", p.text_content(".search-none"))
@@ -2375,11 +2256,10 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(sent), 2)
         d = dict(sent[1])
         self.assertEqual((d["indexerIds"], d["offset"], d["query"]), ("1,2,3", "1:10,2:60,3:10", "mock"))
-        self.assertEqual(dict(hash_query(p.url)).get("page"), "2")  # where the next would have started
+        self.assertEqual(dict(hash_query(p.url)).get("page"), "2")
         self.assertEqual(p.text_content(".pager .muted"), "51–80 of 80")
-        self.assertTrue(p.locator(".rel-more").is_hidden())  # nothing came: none has more
+        self.assertTrue(p.locator(".rel-more").is_hidden())
 
-        # A limit: a full page asks again, a short one does not; Stop during More.
         p.goto(self.base + "#/search?q=mock&limit=5")
         self.until(lambda: p.get_attribute(".search", "data-end") == "done" and self.rows(p) == 15, "the search with a limit")
         with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
@@ -2392,17 +2272,16 @@ class Flows(unittest.TestCase):
         self.assertIn("Not waited for", p.text_content(".ss-more"))
         self.assertIn("Slow feed", p.text_content(".ss-more"))
         rows = self.rows(p)
-        p.wait_for_timeout(3_000)  # the slow feed answers at 2.5 s: nothing of it shows
+        p.wait_for_timeout(3_000)
         self.assertEqual(self.rows(p), rows)
         self.assertEqual(p.locator(".rel-table tbody td.c-indexer", has_text="Slow feed").count(), 5)
-        self.assertTrue(p.locator(".rel-more").is_hidden())  # a stopped search is not asked for more
+        self.assertTrue(p.locator(".rel-more").is_hidden())
 
-        # The limit honoured round by round: the steady feed shortened to 7, only the full pages asked again.
         mock_site("steady", {"kind": "xml", "total": 7, "latency_ms": 600})
         self.asked(p, lambda: p.click("#search-go"))
         p.click("#search-more")
         p.wait_for_selector(".search[data-round='2'][data-end=done]", timeout=20_000)
-        self.assertEqual(self.rows(p), 27)  # 5 + 5, 5 + 2, 5 + 5
+        self.assertEqual(self.rows(p), 27)
         self.assertEqual(p.text_content("#search-more"), "More from 2 indexers")
         with p.expect_request(lambda r: "/dredgr/v1/search" in r.url) as req:
             p.click("#search-more")
@@ -2428,11 +2307,10 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(".search[data-end=done]", timeout=20_000)
         self.assertTrue(p.text_content("#rel-detail-title").startswith("Mock.Release.0001.S01E01"))
         self.assertIn("Slow feed", p.text_content("#rel-detail .facts"))
-        self.assertEqual(p.evaluate("document.activeElement?.id"), "search-q")  # the focus kept
+        self.assertEqual(p.evaluate("document.activeElement?.id"), "search-q")
         self.assertIn("selected", p.get_attribute("tr[data-rel='3.1']", "class"))
         self.assertEqual(p.get_attribute("tr[data-rel='3.1'] .rel-title", "aria-current"), "true")
 
-        # Escape in the filled field is the field's; from the detail it closes it.
         p.press("#search-q", "Escape")
         self.assertTrue(p.is_visible("#rel-detail"))
         p.focus("#rel-detail-title")
@@ -2441,10 +2319,9 @@ class Flows(unittest.TestCase):
         self.assertEqual(hash_query(p.url), [("q", "mock")])
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.rel"), "3.1")
 
-        # A sort while one is open: the same release, every link keeping the sort.
         p.click("tr[data-rel='1.1'] .rel-title")
         p.wait_for_selector("#rel-detail .rel-acts")
-        self.assertFalse(p.is_visible("th[data-key=size]"))  # the list beside the detail: the order as a list
+        self.assertFalse(p.is_visible("th[data-key=size]"))
         p.select_option("#search-order", "-size")
         self.until(lambda: hash_query(p.url) == [("q", "mock"), ("sort", "-size"), ("rel", "1.1")], "the sort in the URL")
         self.assertIn("Quick feed", p.text_content("#rel-detail .facts"))
@@ -2455,14 +2332,12 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#rel-detail", state="hidden")
         self.assertEqual(p.get_attribute("th[data-key=size]", "aria-sort"), "descending")
 
-        # A release this search did not send.
         p.goto(self.base + "#/search?q=mock&rel=1.99")
         p.wait_for_selector("#rel-detail-title:text('Not found')")
-        self.assertEqual(len(sent), 1)  # the same search, kept
+        self.assertEqual(len(sent), 1)
 
         self.assertEqual(self.errors, [])
 
-        # A phone: the detail alone on the screen, "All releases" back to its row.
         m = self.page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         m.goto(self.base + "#/search?q=mock&rel=2.3")
         m.wait_for_selector(READY + " .search[data-end=done] #rel-detail .rel-acts", timeout=20_000)
@@ -2474,7 +2349,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(hash_query(m.url), [("q", "mock")])
         self.until(lambda: m.evaluate("document.activeElement.closest('tr')?.dataset.rel") == "2.3", "the focus on its row")
         self.assertEqual(self.errors, [])
-
 
     def feed_entry(self, indexer, q):
         """One more entry in the history: the indexer's feed asked as an app would."""
@@ -2496,7 +2370,6 @@ class Flows(unittest.TestCase):
         _, got = dredgr("GET", "history?limit=50")
         entries = {e["id"]: e for e in got["entries"]}
         self.assertEqual(len(entries), 14)
-        # The one search's nine entries come in any order; the server error site's failure is one.
         err = next(i for i, e in entries.items() if e["indexerId"] == 4)
         p = self.page()
         asked = []
@@ -2512,7 +2385,6 @@ class Flows(unittest.TestCase):
         self.assertIn("IMDb tt0111161", p.text_content("tr[data-id='13'] .c-request"))
         self.assertIn("Failed", p.text_content(f"tr[data-id='{err}'] .c-outcome"))
 
-        # The filters: in the URL, replaced (no history entry), and what dredgr is asked.
         depth = p.evaluate("history.length")
         p.click(".segmented[aria-label=Outcome] .segment[data-value=no]")
         failed = sorted((i for i, e in entries.items() if not e["successful"]), reverse=True)
@@ -2533,7 +2405,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.dataset.value"), "")
         self.assertEqual(p.evaluate("history.length"), depth)
 
-        # A row's width opens its detail; the site's answer for a nothing-found entry.
         p.click("tr[data-id='12'] .c-time")
         p.wait_for_selector("#hist-detail .hist-answer")
         self.assertTrue(p.url.endswith("#/history/12"))
@@ -2553,14 +2424,12 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "12")
         p.go_back()
         p.wait_for_selector("#hist-detail .hist-answer")
-        # A grab has no "Search again"; a failure's reason on red.
         p.click("tr[data-id='14'] .row-link")
         p.wait_for_selector("#hist-detail-title:text-is('Grab')")
         self.assertEqual(p.locator("#hist-detail a:has-text('Search again')").count(), 0)
         p.click(f"tr[data-id='{err}'] .row-link")
         p.wait_for_selector("#hist-detail .detail-status.tone-danger")
 
-        # An entry off the page (a grab filter, a search entry) is read alone; a missing one is not found.
         p.goto(self.base + "#/history/13?event=grab")
         p.wait_for_selector("#hist-detail-title:text-is('Search')")
         self.assertIn("before=14&limit=1", asked[-1])
@@ -2569,7 +2438,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#hist-detail-title:text-is('Not found')")
         self.assertEqual(self.errors, [])
 
-        # Paged by 5: Older and Newer by the API's cursors, a reload too; the top is the newest page.
         q = self.page()
         q.route(re.compile(r"/dredgr/v1/history\?"), lambda r: r.continue_(url=r.request.url.replace("limit=50", "limit=5")))
         q.clock.install()
@@ -2593,10 +2461,8 @@ class Flows(unittest.TestCase):
         q.reload()
         q.wait_for_selector(READY + " .hist-table tbody tr")
         self.assertEqual(rows(), [9, 8, 7, 6, 5])
-        self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history?after=9")  # the server says
+        self.assertEqual(q.get_attribute(".pager a.btn:first-child", "href"), "#/history?after=9")
 
-        # Page 1 read again when an entry is recorded (at most every 5 s): a new entry on top, the
-        # focused row keeps the focus.
         q.click(".pager a.btn:first-child")
         self.until(lambda: rows() == [14, 13, 12, 11, 10], "page 1")
         self.until(lambda: q.url.endswith("#/history"), "the top is the newest page")
@@ -2636,12 +2502,10 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".stats-ix tbody tr:has-text('Server error site') .c-failed a", "href"),
                          "#/history?in=4&event=query&ok=no")
         self.assertIn("Sonarr 2", p.get_attribute(".stats-ix tbody tr:first-child .c-count a", "title"))
-        # To History by app (its `app=`; "Not named": no User-Agent); no failure, no link.
         self.assertEqual(p.locator(".stats-apps a").evaluate_all("as => as.map(a => a.getAttribute('href'))"),
                          ["#/history?app=&event=query", "#/history?app=&event=query&ok=no",
                           "#/history?app=Sonarr&event=query", "#/history?app=Radarr&event=query"])
 
-        # Sorting: by name ascending, then descending; in the URL, replaced.
         depth = p.evaluate("history.length")
         p.click(".stats-ix th[data-key=name] button")
         all_names = sorted(names(), key=str.casefold)
@@ -2654,7 +2518,6 @@ class Flows(unittest.TestCase):
         self.assertIsNone(p.get_attribute(".stats-ix th[data-key=count]", "aria-sort"))
         self.assertEqual(p.evaluate("history.length"), depth)
 
-        # Another event, another window: RSS and grabs, the day (a new read).
         p.click(".segmented[aria-label=Event] .segment[data-value=rss]")
         self.until(lambda: names() == ["Quick feed"], "RSS: the quick feed alone")
         self.assertEqual(fig("RSS syncs"), "1")
@@ -2666,7 +2529,6 @@ class Flows(unittest.TestCase):
         p.click(".segmented[aria-label=Event] .segment[data-value=grab]")
         self.until(lambda: fig("Grabs") == "1", "one grab")
 
-        # A window with none (dredgr's answer emptied on the way): said, and everything kept offered.
         _, real = dredgr("GET", "stats")
         later = self.page()
         later.route(re.compile(r"/dredgr/v1/stats\?since="), lambda r: r.fulfill(json={**real, "indexers": [], "sources": []}))
@@ -2678,7 +2540,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(hash_query(later.url), [("period", "all")])
         self.assertEqual(later.text_content(".stats-window"), "All the history keeps")
 
-        # More than 50 indexers: paged here, 50 a page.
         one = real["indexers"][0]
         many = {**real, "indexers": real["indexers"] + [{**one, "indexerId": 100 + i, "name": f"Extra {i:02}"} for i in range(60)]}
         wide = self.page()
@@ -2691,7 +2552,6 @@ class Flows(unittest.TestCase):
         self.until(lambda: wide.locator(".stats-ix tbody tr").count() == 19, "page 2")
         self.assertEqual(hash_query(wide.url), [("sort", "name"), ("page", "2")])
 
-        # The tabs: Entries.
         p.click(".view-tabs a:text-is('Entries')")
         p.wait_for_selector(READY + " .hist-table tbody tr")
         self.assertEqual(self.errors, [])
@@ -2721,7 +2581,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute(".px-table tr[data-id='2'] .c-carries", "title"), "Usenet")
         self.assertEqual(p.get_attribute(".toolbar a[href='#/settings/proxy']", "href"), "#/settings/proxy")
 
-        # The detail: a row's width opens it; what it carries, and the tagged indexer another carries.
         p.click(".px-table tr[data-id='2'] .c-kind")
         p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
         self.assertTrue(p.url.endswith("#/proxies/2"))
@@ -2742,7 +2601,6 @@ class Flows(unittest.TestCase):
         p.go_back()
         p.wait_for_selector("#px-detail-title:text-is('Socks5 proxy')")
 
-        # A test that works (dredgr's answer on the way): each site reached; the row says so too.
         p.route("**/dredgr/v1/proxies/2/test", lambda r: r.fulfill(json={"ok": True, "reason": None, "sites": [
             {"site": "http://127.0.14.4:18100", "indexerIds": [6], "ok": True, "detail": "Reached through it."}]}))
         p.click("#px-test")
@@ -2752,15 +2610,13 @@ class Flows(unittest.TestCase):
         self.assertIn("http://127.0.14.4:18100", p.text_content("#px-detail .px-sites"))
         self.assertIn("Usenet", p.text_content("#px-detail .px-sites"))
         self.assertEqual(cell(2, "c-status"), "Works")
-        self.assertEqual(p.locator(".toast").count(), 0)  # said in the detail, not in a note
+        self.assertEqual(p.locator(".toast").count(), 0)
 
-        # A test that fails: the site and why; the health check then names it failing.
         p.click(".px-table tr[data-id='1'] .row-link")
         p.wait_for_selector("#px-detail-title:text-is('Http proxy')")
         p.click("#px-test")
         p.wait_for_selector("#px-detail .px-sites .status.danger")
         self.assertIn("http://127.0.16.3:18100", p.text_content("#px-detail .px-sites"))
-        # Failing in amber as an indexer's or app's; the site's reason is the status's, said once (P6c2).
         p.wait_for_selector("#px-detail .detail-status .status.warn:has-text('Failing')")
         self.assertIn("Connection refused", p.text_content("#px-detail .detail-status .reason"))
         self.assertEqual(p.locator("#px-detail .px-site-detail").count(), 0)
@@ -2769,7 +2625,6 @@ class Flows(unittest.TestCase):
         _, checks = dredgr("GET", "health/checks")
         self.assertIn(1, next(c for c in checks if c["check"] == "proxiesFailing")["proxies"])
 
-        # A proxy of the config file: no Edit or Delete, said where to change it; its form refuses.
         q = self.page()
         def from_file(route):
             res = route.fetch()
@@ -2784,7 +2639,6 @@ class Flows(unittest.TestCase):
         self.assertIn("listed in dredgr's config file", q.text_content(".state"))
         self.assertEqual(q.get_attribute(".state a", "href"), "#/proxies/3")
 
-        # Delete asks first: Cancel keeps it (the focus back on Delete); then the row goes.
         p.click(".px-table tr[data-id='3'] .row-link")
         p.wait_for_selector("#px-detail-title:text-is('Socks4 proxy')")
         self.assertIn("It has no tags", p.text_content("#px-detail .detail-status"))
@@ -2803,7 +2657,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "4")
         self.assertIn("Deleted Socks4 proxy.", p.locator(".toast").last.text_content())
         self.assertEqual(dredgr("GET", "proxies/3")[0], 404)
-        # Deleting one that carries says what happens to its indexers.
         p.click(".px-table tr[data-id='4'] .row-link")
         p.click("#px-delete")
         self.assertEqual(p.text_content("dialog[open] p"),
@@ -2839,7 +2692,6 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.is_checked("#px-kind-http"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "px-host")
 
-        # Refused in place, nothing sent.
         p.click("#px-save")
         self.assertIn("Enter the proxy's host", p.text_content("#px-host-error"))
         self.assertEqual(p.evaluate("document.activeElement.id"), "px-host")
@@ -2872,7 +2724,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "px-name")
         self.assertEqual(sent, [])
 
-        # The tags' indexers: one an earlier proxy carries, then one it would carry itself.
         binds = lambda: p.text_content(".px-binds")  # noqa: E731
         self.assertEqual(binds(), "With no tag ticked it carries no indexer.")
         p.check(".tag-pick:has-text('proxied') input")
@@ -2880,7 +2731,6 @@ class Flows(unittest.TestCase):
         p.check(".tag-pick:has-text('public') input")
         self.assertTrue(binds().startswith("It would carry 1 indexer: 1337x."))
 
-        # dredgr's test fails (nothing listens on port 9): its reason, then saved untested.
         p.fill("#px-name", "Spare")
         p.click("#px-save")
         p.wait_for_selector("#px-problem:not(:empty)")
@@ -2898,7 +2748,6 @@ class Flows(unittest.TestCase):
         got = dredgr("GET", f"proxies/{new}")[1]
         self.assertEqual((got["kind"], got["indexerIds"], got["passwordSet"]), ("socks5", [1], True))
 
-        # Editing: unchanged sends nothing; a changed port is a PUT without the password (kept).
         sent.clear()
         p.goto(self.base + "#/proxies/edit/2")
         p.wait_for_selector(READY + " #px-save")
@@ -2931,7 +2780,6 @@ class Flows(unittest.TestCase):
         got = dredgr("GET", "proxies/2")[1]
         self.assertEqual((got["port"], got["passwordSet"]), (18185, True))
 
-        # A FlareSolverr: its URL and timeout checked; the timeout empty is 60 s.
         sent.clear()
         p.goto(self.base + "#/proxies")
         p.wait_for_selector(READY + " #px-add-fs")
@@ -2979,7 +2827,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.locator(".tags-table tr[data-id='3'] td").evaluate_all("ts => ts.map(t => t.textContent)"),
                          ["proxied", "1", "0", "2"])
 
-        # A held tag: its holders linked, Delete off with the reason.
         p.click(".tags-table tr[data-id='3'] .c-held >> nth=0")
         p.wait_for_selector("#tag-detail-title:text-is('proxied')")
         self.assertTrue(p.url.endswith("#/tags/3"))
@@ -2991,10 +2838,9 @@ class Flows(unittest.TestCase):
         self.assertIn("No apps.", part("Apps").text_content())
         self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "true")
         self.assertEqual(p.text_content("#tag-delete-note"), "Used by 1 indexer, 2 proxies: take it off them first.")
-        p.click("#tag-delete", force=True)  # aria-disabled: still focusable, does nothing
+        p.click("#tag-delete", force=True)  # aria-disabled: Playwright would wait for it to be enabled
         self.assertEqual(p.locator("dialog[open]").count(), 0)
 
-        # Renaming: refused in place, refused by dredgr, then saved and the list sorted again.
         self.assertEqual(p.input_value("#tag-label"), "proxied")
         p.fill("#tag-label", "via proxy")
         p.click("#tag-rename")
@@ -3015,7 +2861,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(dredgr("GET", "tags/3")[1]["label"], "behind-proxy")
         self.assertEqual(sent[-1], ("PUT", "tags/3", '{"label":"behind-proxy"}'))
 
-        # Adding: an existing label opens it, nothing sent; a new one is made and opened.
         sent.clear()
         p.fill("#tag-new", "TV")
         p.click("#tag-add")
@@ -3035,7 +2880,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("#tag-delete", "aria-disabled"), "false")
         self.assertEqual(p.text_content("#tag-delete-note"), "Nothing uses it.")
 
-        # Delete asks first: Cancel keeps it; then the row goes and the focus lands on its neighbour.
         p.click("#tag-delete")
         p.wait_for_selector("dialog[open]")
         self.assertIn("Delete the tag spare?", p.text_content("dialog[open] h2"))
@@ -3049,7 +2893,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.textContent"), "tv")
         self.assertEqual(dredgr("GET", f"tags/{new}")[0], 404)
 
-        # Escape closes a detail, the focus back on its row; a missing id.
         p.click(".tags-table tr[data-id='5'] .row-link")
         p.wait_for_selector("#tag-detail-title:text-is('anime')")
         p.keyboard.press("Escape")
@@ -3074,7 +2917,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("a.nav-link[aria-current=page]", "href"), "#/settings")
         self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "General")
         self.assertEqual(p.input_value("#set-deadlineSeconds"), "95")
-        self.assertEqual(p.locator("#set-deadlineSeconds-reset, #set-logLevel-reset").count(), 0)  # defaults
+        self.assertEqual(p.locator("#set-deadlineSeconds-reset, #set-logLevel-reset").count(), 0)
         self.assertTrue(p.is_checked("#set-certificateValidation-disabledForLocalAddresses"))
         self.assertEqual(p.locator("#set-certificateValidation-reset").count(), 1)
         self.assertTrue(p.is_disabled("#set-listen"))
@@ -3082,11 +2925,8 @@ class Flows(unittest.TestCase):
         self.assertIn("set-listen-source", p.get_attribute("#set-listen", "aria-describedby"))
         self.assertEqual(p.input_value("#set-urlBase"), "/prowlarr")
         self.assertEqual(p.text_content("#set-urlBase-now"), "In use until the next start: none")
-        self.assertEqual(p.locator("#set-listen-now").count(), 0)  # what is set is what is in use
+        self.assertEqual(p.locator("#set-listen-now").count(), 0)
 
-        # Nothing changed: Save idle (aria-disabled, so Enter in a field still says it), nothing
-        # sent. Refused in place: nothing sent, the focus on the first, how many beside Save; a change
-        # clears it. A changed row is marked until saved.
         self.assertEqual(p.get_attribute("#set-save", "aria-disabled"), "true")
         p.press("#set-deadlineSeconds", "Enter")
         self.assertEqual(p.text_content("#set-said"), "Nothing changed.")
@@ -3102,7 +2942,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "set-deadlineSeconds")
         self.assertEqual(sent, [])
 
-        # Only what changed is sent; the rows built again from dredgr's answer.
         p.fill("#set-deadlineSeconds", "95")
         p.fill("#set-urlBase", "/prowlarr")
         p.fill("#set-historyDays", "60")
@@ -3116,7 +2955,6 @@ class Flows(unittest.TestCase):
         self.assertEqual((p.locator(".set-row.changed").count(), p.get_attribute("#set-save", "aria-disabled")), (0, "true"))
         _, s = dredgr("GET", "settings")
         self.assertEqual((s["logLevel"], s["historyDays"], s["sources"]["logLevel"]), ("debug", 60, "api"))
-        # One at the next start says so.
         p.fill("#set-urlBase", "/dredgr")
         p.click("#set-save")
         p.wait_for_selector("#set-said:has-text('URL base: saved.')")
@@ -3124,7 +2962,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content("#set-said"), "URL base: saved. URL base: from the next start of dredgr.")
         self.assertEqual(p.text_content("#set-urlBase-source"), "Changed from its default: empty.Reset")
 
-        # A reset: that setting alone, a value typed in another row kept.
         sent.clear()
         p.fill("#set-deadlineSeconds", "90")
         p.click("#set-historyDays-reset")
@@ -3137,7 +2974,6 @@ class Flows(unittest.TestCase):
         self.assertEqual(s["sources"]["historyDays"], "default")
         self.assertEqual(p.input_value("#set-historyDays"), str(s["historyDays"]))
 
-        # Leaving with the typed deadline asks.
         p.click("a.nav-link[href='#/tags']")
         p.wait_for_selector("dialog[open]")
         self.assertIn("Discard changes?", p.text_content("dialog[open] h2"))
@@ -3166,11 +3002,10 @@ class Flows(unittest.TestCase):
         self.assertIn("Set", p.text_content("label[for=gp-pass]"))
         self.assertTrue(p.is_checked("#gp-local"))
         self.assertEqual(p.text_content(".set-failing"), "")
-        self.assertEqual(p.get_attribute("#gp-save", "aria-disabled"), "true")  # idle until a change
+        self.assertEqual(p.get_attribute("#gp-save", "aria-disabled"), "true")
         p.press("#gp-host", "Enter")
         self.assertEqual(p.text_content("#gp-said"), "Nothing changed.")
 
-        # Failing, as its status says (dredgr's answer on the way).
         q = self.page()
         def failing_global(route):
             res = route.fetch()
@@ -3184,7 +3019,6 @@ class Flows(unittest.TestCase):
         q.wait_for_selector(READY + " .set-failing .detail-status")
         self.assertEqual(q.text_content(".set-failing .reason"), "Connection refused (os error 111).")
 
-        # Refused in place, nothing sent; then the exact PATCH.
         p.check("#gp-kind-http")
         p.fill("#gp-host", "http://proxy.lan")
         p.fill("#gp-user", "a:b")
@@ -3210,7 +3044,6 @@ class Flows(unittest.TestCase):
         g = dredgr("GET", "settings")[1]["globalProxy"]
         self.assertEqual((g["kind"], g["port"], g["bypass"], g["bypassLocal"]), ("http", 3128, ["*.lan", "10.0.0.*"], False))
 
-        # Off: a DELETE, the parts hidden.
         sent.clear()
         p.uncheck("#gp-on")
         self.assertFalse(p.is_visible("#gp-host"))
@@ -3247,11 +3080,8 @@ class Flows(unittest.TestCase):
         seg = lambda k: p.text_content(f".segment[data-value={k}] .seg-count")  # noqa: E731
         self.assertEqual([seg("problems"), seg("offered"), seg("all")],
                          [str(len(refused)), f"{len(files) - len(refused):,}", f"{len(files):,}"])
-        # The first file not offered (the pinned definitions all load now: a hidden one).
         first = next(f for f in files if f["id"] == refused[0] and f["state"] != "offered")
         self.assertIn(first["state"].capitalize(), p.text_content(".def-table tbody tr:first-child .c-state"))
-        # The folders said once, each row's path under them (whole in its title), every state counted;
-        # a refusal's reason without the path, a hidden file's the one used instead.
         base = os.path.commonpath([f["file"] for f in files]) + "/"
         by = {k: sum(f["state"] == k for f in files) for k in ("refused", "dropped", "hidden", "offered")}
         self.assertEqual(p.text_content(".set-section-head p"), f"{len(files):,} files in {base}: "
@@ -3264,14 +3094,13 @@ class Flows(unittest.TestCase):
             row = p.locator(".def-table tbody tr", has=p.locator(f".c-def > .mono:text-is('{hidden[0]['id']}')"))
             self.assertEqual(row.locator(".c-why").text_content(), hidden[0]["reason"][len(base):] + " is used instead.")
 
-        # The view and the filter: in the URL, replaced; a reload keeps them.
         depth = p.evaluate("history.length")
         p.click(".segment[data-value=all]")
         self.assertEqual(p.locator(".def-table tbody tr").count(), 100)
         self.assertEqual(p.text_content(".set-section p[aria-live]"), f"Showing 100 of {len(files):,}: filter by id to find one.")
         p.fill("#def-q", "1337")
         self.until(lambda: ids() == sorted(f["id"] for f in files if "1337" in f["id"]), "filtered")
-        self.assertEqual(seg("all"), str(len(ids())))  # the counts are the filter's
+        self.assertEqual(seg("all"), str(len(ids())))
         self.assertEqual(hash_query(p.url), [("show", "all"), ("q", "1337")])
         self.assertEqual(p.evaluate("history.length"), depth)
         p.reload()
@@ -3281,7 +3110,6 @@ class Flows(unittest.TestCase):
         p.fill("#def-q", "no-such-site")
         self.assertEqual(p.text_content(".set-section p[aria-live]"), "No file's id holds that.")
 
-        # With a source: Refresh now, then the files read again.
         now = "2026-11-20T12:00:00Z"
         one = {"source": "https://defs.example/package.zip", "folder": "/data/definitions/defs.example-package.zip-0a1b2c3d", "checked": now,
                "etag": None, "lastModified": None, "definitions": 580, "note": None, "next": "2026-11-21T12:00:00Z",
@@ -3323,7 +3151,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector(READY + " #bk-download")
         self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Backups")
 
-        # Download: dredgr's name for it, its size said.
         with p.expect_download() as got:
             p.click("#bk-download")
         name = got.value.suggested_filename
@@ -3334,7 +3161,6 @@ class Flows(unittest.TestCase):
         self.assertTrue(p.text_content("#bk-status").startswith(f"Made {name} ("))
         self.assertEqual(backup.read_bytes()[:2], b"PK")
 
-        # The schedule: saved alone; the folder in use.
         _, s = dredgr("GET", "settings")
         self.assertEqual(p.text_content("#bk-backupFolder-now"), f"Written to: {s['backupFolderInUse']}")
         p.fill("#bk-backupIntervalDays", "7")
@@ -3344,7 +3170,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#bk-said:has-text('Every: saved.')")
         self.assertEqual(sent, [("PATCH", "settings")])
 
-        # The restore: no .zip refused in place; asked first; a Prowlarr backup refused, Import offered.
         sent.clear()
         notes = scratch / "notes.txt"
         notes.write_text("not a backup\n")
@@ -3362,16 +3187,12 @@ class Flows(unittest.TestCase):
         p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("#bk-problem:has-text('is not a backup this dredgr can take')")
         self.assertEqual(p.get_attribute("#bk-problem a", "href"), "#/import")
-        # dredgr's reason without what the heading says or the API route (the button is the way).
         detail = p.text_content("#bk-problem .problem-detail")
         self.assertTrue(detail[0].isupper() and "Nothing was changed" not in detail and "POST" not in detail, detail)
         self.until(lambda: p.evaluate("(r => r.top >= 0 && r.bottom <= innerHeight)(document.getElementById('bk-problem').getBoundingClientRect())"),
                    "the refusal scrolled into view")
         self.assertEqual(sent, [("POST", "restore")])
 
-        # A backup restored for real: dredgr starts again with it. Made with the URL base the import
-        # set (pending: not in use) taken off; the first one still holds it. The schedule changed
-        # after it was made shows the backup's once dredgr is back.
         self.assertEqual(dredgr("DELETE", "settings/urlBase")[0], 200)
         with p.expect_download() as got:
             p.click("#bk-download")
@@ -3391,19 +3212,16 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.get_attribute("#bk-report ~ .problem-ways a", "href"), "#/indexers")
         _, after = dredgr("GET", "system/status")
         self.assertNotEqual(after["startTime"], before["startTime"])
-        self.assertEqual(dredgr("GET", "settings")[1]["backupIntervalDays"], 7)  # as the backup held it
+        self.assertEqual(dredgr("GET", "settings")[1]["backupIntervalDays"], 7)
         p.wait_for_selector("#bk-backupIntervalDays[value='7']")
         p.click("#bk-again")
         p.wait_for_selector("#bk-choose")
         self.assertEqual(p.evaluate("document.activeElement.id"), "bk-choose")
 
-        # The first backup holds the URL base /prowlarr: dredgr comes back under it, not at this
-        # address; said at once, not after two minutes of waiting.
         p.set_input_files("#bk-file", str(backup))
         p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("#bk-report:has-text('Restored, at another address')", timeout=30_000)
         self.assertIn("URL base", p.text_content("#bk-report"))
-        # Linked where it answers now (the report's urlBase).
         self.assertTrue(p.locator("#bk-report a[href$='/prowlarr/']").count() == 1, p.inner_html("#bk-report"))
         self.assertEqual(p.locator("#bk-again").count(), 0)
         self.assertEqual(self.errors, [])
@@ -3467,9 +3285,8 @@ class Flows(unittest.TestCase):
         fact = lambda dt: p.text_content(f"#wh-detail .fact:has(dt:text-is('{dt}')) dd")  # noqa: E731
         self.assertEqual([fact(k) for k in ("Method", "Events", "Sign-in", "Tags")], ["POST", "Grabs", "None", "None: every grab"])
 
-        # A test the receiver refuses (no such site on the mock), then one it takes.
         p.click("#wh-test")
-        p.wait_for_selector("#wh-detail .detail-status .status.warn:has-text('Failing')")  # amber, as elsewhere (P6c2)
+        p.wait_for_selector("#wh-detail .detail-status .status.warn:has-text('Failing')")
         self.assertIn("answered 404", p.text_content("#wh-detail .detail-status .reason"))
         mock_site("webhook", {})
         p.click("#wh-test")
@@ -3479,7 +3296,6 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#wh-detail", state="hidden")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "1")
 
-        # The form: refused in place, nothing sent; dredgr's failed test; saved untested.
         p.click("#wh-add")
         p.wait_for_selector(READY + " #wh-save")
         self.assertTrue(p.url.endswith("#/settings/webhooks/add"))
@@ -3517,7 +3333,6 @@ class Flows(unittest.TestCase):
         new = int(p.url.rsplit("/", 1)[1])
         self.assertEqual(fact("Sign-in"), "me · Basic")
 
-        # Editing: unchanged sends nothing; a change is the exact PUT, the password kept (not sent).
         sent.clear()
         p.goto(self.base + "#/settings/webhooks/edit/1")
         p.wait_for_selector(READY + " #wh-save")
@@ -3536,7 +3351,6 @@ class Flows(unittest.TestCase):
                          "tags": [2], "onHealthIssue": True, "onHealthRestored": False, "includeHealthWarnings": False, "onGrab": True})
         self.assertEqual(fact("Events"), "Issues, Grabs")
 
-        # Delete asks first, then the row goes; the focus on its neighbour.
         p.goto(self.base + f"#/settings/webhooks/{new}")
         p.wait_for_selector(f"#wh-detail-title:text-is('Webhook (2)')")
         p.click("#wh-delete")

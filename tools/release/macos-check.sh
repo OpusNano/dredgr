@@ -25,7 +25,6 @@ up() {
     return 1
 }
 state() { launchctl print "$job" 2>/dev/null | sed -n "s/^[[:space:]]*$1 = //p" | head -1; }
-# Waits up to 30 s for the job's process to end after a stop.
 stopped() {
     for _ in $(seq 150); do
         [ "$(state state)" = "not running" ] && return 0
@@ -39,7 +38,6 @@ cd "$work"
 tar -xzf "$archive"
 ls dredgr-*/dredgr.plist >/dev/null || no "the archive has no dredgr.plist"
 
-# install.md, "macOS", as written there.
 sudo mkdir -p /usr/local/bin
 sudo install -m 755 dredgr-*/dredgr /usr/local/bin/dredgr
 dredgr --version
@@ -74,9 +72,8 @@ up || no "no /ping answer after a second start on the same store"
 check_stop "the second stop" 2
 launchctl bootout "$job"
 
-# A start that fails: the port taken. The holder binds as dredgr does (address reuse): the stops
-# above leave the port in TIME_WAIT for 30 s, where a plain bind failed and dredgr then started
-# a listening holder still keeps dredgr's own bind out.
+# The holder binds with address reuse, as dredgr does: the stops above leave the port in
+# TIME_WAIT, where a plain bind fails yet dredgr's succeeds.
 python3 -c 'import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1",9696)); s.listen(); time.sleep(60)' &
 holder=$!
 sleep 1

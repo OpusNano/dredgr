@@ -14,12 +14,12 @@ import sys
 import tempfile
 import unittest
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
+sys.dont_write_bytecode = True
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bridge  # noqa: E402
 
-T = 5  # seconds any single wait may take
+WAIT_S = 5
 
 
 class Relay(unittest.IsolatedAsyncioTestCase):
@@ -32,19 +32,19 @@ class Relay(unittest.IsolatedAsyncioTestCase):
 
         async def upstream(reader, writer):
             self.upstream_conns.append((reader, writer))
-            if self.mode == "echo":  # echo until the client's end, then end too
+            if self.mode == "echo":
                 while data := await reader.read(65536):
                     writer.write(data)
                     await writer.drain()
                 writer.close()
-            elif self.mode == "stream":  # one piece, the next only once released
+            elif self.mode == "stream":
                 writer.write(b"first\n")
                 await writer.drain()
                 await self.release.wait()
                 writer.write(b"second\n")
                 await writer.drain()
                 writer.close()
-            else:  # "hold": read until the end, report it
+            else:
                 while await reader.read(65536):
                     pass
                 self.upstream_ended.set()
@@ -63,24 +63,24 @@ class Relay(unittest.IsolatedAsyncioTestCase):
         self.tmp.cleanup()
 
     async def client(self):
-        return await asyncio.wait_for(asyncio.open_connection("127.0.0.1", self.port), T)
+        return await asyncio.wait_for(asyncio.open_connection("127.0.0.1", self.port), WAIT_S)
 
     async def test_bytes_both_ways_and_half_close(self):
         payload = os.urandom(3 * 1024 * 1024 + 7)
         r, w = await self.client()
         w.write(payload)
-        w.write_eof()  # half-close: the answer must still come back whole
-        got = await asyncio.wait_for(r.read(), T)
+        w.write_eof()
+        got = await asyncio.wait_for(r.read(), WAIT_S)
         self.assertEqual(got, payload)
         w.close()
 
     async def test_streams_without_buffering(self):
         self.mode = "stream"
         r, w = await self.client()
-        self.assertEqual(await asyncio.wait_for(r.readline(), T), b"first\n")  # before the upstream ends
+        self.assertEqual(await asyncio.wait_for(r.readline(), WAIT_S), b"first\n")
         self.release.set()
-        self.assertEqual(await asyncio.wait_for(r.readline(), T), b"second\n")
-        self.assertEqual(await asyncio.wait_for(r.read(), T), b"")
+        self.assertEqual(await asyncio.wait_for(r.readline(), WAIT_S), b"second\n")
+        self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"")
         w.close()
 
     async def test_reset_closes_the_other_side(self):
@@ -94,20 +94,20 @@ class Relay(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.01)
         s = w.get_extra_info("socket")
         s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b"\x01\x00\x00\x00\x00\x00\x00\x00")
-        w.transport.abort()  # a reset, not a clean end
-        await asyncio.wait_for(self.upstream_ended.wait(), T)
+        w.transport.abort()  # SO_LINGER 0: a reset, not a clean end
+        await asyncio.wait_for(self.upstream_ended.wait(), WAIT_S)
 
     async def test_nothing_behind_closes_without_answer(self):
         self.up.close()
         await self.up.wait_closed()
         r, w = await self.client()
-        self.assertEqual(await asyncio.wait_for(r.read(), T), b"")
+        self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"")
         w.close()
         self.ns.close()
         await self.ns.wait_closed()
         self.sock.unlink(missing_ok=True)
         r, w = await self.client()
-        self.assertEqual(await asyncio.wait_for(r.read(), T), b"")
+        self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"")
         w.close()
 
     async def test_connection_limit(self):
@@ -124,7 +124,7 @@ class Relay(unittest.IsolatedAsyncioTestCase):
                     break
                 await asyncio.sleep(0.01)
             r, w = await self.client()
-            self.assertEqual(await asyncio.wait_for(r.read(), T), b"")  # the third: closed at once
+            self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"")
             self.assertEqual(len(self.upstream_conns), 2)
             for _, hw in held:
                 hw.close()
@@ -138,7 +138,7 @@ class Relay(unittest.IsolatedAsyncioTestCase):
             "127.0.0.1", 0)
         try:
             r, w = await asyncio.open_connection("127.0.0.1", relay_srv.sockets[0].getsockname()[1])
-            self.assertEqual(await asyncio.wait_for(r.read(), T), b"")
+            self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"")
             self.assertEqual(self.upstream_conns, [])
             w.close()
         finally:
@@ -150,7 +150,7 @@ class Relay(unittest.IsolatedAsyncioTestCase):
 
     async def test_stale_socket_replaced_other_file_refused(self):
         self.ns.close()
-        await self.ns.wait_closed()  # a clean close removes the file; a killed bridge leaves it:
+        await self.ns.wait_closed()
         stale = socket.socket(socket.AF_UNIX)
         stale.bind(str(self.sock))
         stale.close()
@@ -159,7 +159,7 @@ class Relay(unittest.IsolatedAsyncioTestCase):
         r, w = await self.client()
         w.write(b"ping")
         w.write_eof()
-        self.assertEqual(await asyncio.wait_for(r.read(), T), b"ping")
+        self.assertEqual(await asyncio.wait_for(r.read(), WAIT_S), b"ping")
         w.close()
         plain = pathlib.Path(self.tmp.name) / "plain"
         plain.write_text("not a socket")

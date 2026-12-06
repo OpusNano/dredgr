@@ -89,9 +89,9 @@ class Plan(unittest.TestCase):
     def test_areas_follow_what_loads_a_file_but_not_from_shared_files(self):
         fa = target.file_areas(registry(), GUI)
         self.assertEqual(fa["gui/form.js"], {"ix", "apps"})
-        self.assertEqual(fa["gui/toast.js"], {"ix"})  # a dynamic import
-        self.assertEqual(fa["gui/ix.css"], {"ix"})  # a quoted stylesheet
-        self.assertEqual(fa["gui/screens/apps.js"], {"apps"})  # main.js (shared) spreads nothing
+        self.assertEqual(fa["gui/toast.js"], {"ix"})
+        self.assertEqual(fa["gui/ix.css"], {"ix"})
+        self.assertEqual(fa["gui/screens/apps.js"], {"apps"})
         self.assertEqual(fa["gui/stray.js"], set())
 
     def test_nothing_changed_checks_only_the_loose_ones_fully(self):
@@ -125,13 +125,13 @@ class Plan(unittest.TestCase):
         q = dict(quick=True)
         p = plan(["gui/toast.js", "docs/FEATURES.md", "tools/gui/check.sh", FLOWS_PATH], **q)
         self.assertEqual((p["mode"], p["quick"], p["flows"], p["full"], p["smoke"]),
-                         ("quick", ["ix", "ix-detail"], [], [], []))  # the first of "ix", of "ix-*"
+                         ("quick", ["ix", "ix-detail"], [], [], []))
         self.assertEqual(p["parts"], [{"name": "quick", "only": ["ix", "ix-detail"]}])
         reg = registry(screens=registry()["screens"] + [{"name": "ix-new", "path": "#/ix/new"}])
         self.assertEqual(plan(["gui/screens/ix.js", "tools/gui/screens.json"], reg=reg, **q)["quick"],
                          ["ix", "ix-detail", "ix-new"], "a new entry: the state the change built")
         for f in ("gui/dom.js", "tools/gui/shots.py", "gui/stray.js", "gui/new.js"):
-            self.assertEqual(plan([f], **q)["quick"], ["gate"], f)  # the first screen without `representative`
+            self.assertEqual(plan([f], **q)["quick"], ["gate"], f)
             self.assertEqual(plan([f, "gui/screens/apps.js"], reg=registry(representative="ix"), **q)["quick"],
                              ["ix", "apps"], f)
         self.assertEqual(plan(["docs/FEATURES.md"], **q)["parts"], [], "docs only: no screen")
@@ -145,7 +145,6 @@ class Plan(unittest.TestCase):
         p = plan(["tools/gui/screens.json"], reg=reg)
         self.assertEqual(p["full"], ["ix-detail", "loose", "apps-new"])
         self.assertEqual(p["flows"], ["test_loose"])
-        # url_base or storage: every screen; areas alone: none.
         p = plan(["tools/gui/screens.json"], reg=registry(storage={"k": "w"}))
         self.assertEqual(p["mode"], "full")
         reg = registry()
@@ -161,7 +160,6 @@ class Plan(unittest.TestCase):
         for other in (FLOWS.replace("return 1\n\nclass", "return 2\n\nclass"),
                       FLOWS.replace("        pass\n\n    def test_shell", "        x = 1\n\n    def test_shell")):
             self.assertEqual(plan(["tools/gui/flows_test.py"], flows_src=other)["flows"], "all")
-        # Moved or re-indented only: no test changed.
         self.assertEqual(plan(["tools/gui/flows_test.py"], flows_src="\n\n" + FLOWS)["flows"], ["test_loose"])
 
     def test_parts_tests_flows_then_screens_by_scenario(self):
@@ -174,7 +172,7 @@ class Plan(unittest.TestCase):
             {"name": "screens-empty", "only": ["gate"], "smoke": ["gate"]},
             {"name": "screens-imported", "only": ["ix", "ix-detail", "loose"], "smoke": []},
             {"name": "screens-apps", "only": ["apps", "apps-add"], "smoke": ["apps", "apps-add"]}])
-        reg["areas"]["shell"]["flows"] = ["test_*"]  # every flow in an area, none touched: no flows part
+        reg["areas"]["shell"]["flows"] = ["test_*"]
         self.assertEqual([x["name"] for x in plan([], reg=reg)["parts"]],
                          ["tests", "screens-empty", "screens-imported", "screens-apps"])
 
@@ -190,7 +188,6 @@ class Plan(unittest.TestCase):
         gui = {str(p.relative_to(ROOT)): p.read_text(errors="replace") for p in (ROOT / "gui").rglob("*") if p.is_file()}
         p = target.plan(reg, [], flows_src=(ROOT / target.FLOWS).read_text(), gui_files=gui)
         self.assertEqual(p["errors"], [])
-        # Every GUI file shared or in an area: a change to one is never silently a full run.
         fa = target.file_areas(reg, gui)
         self.assertEqual([f for f, a in fa.items() if not a and f not in reg["shared"]], [])
         self.assertEqual(p["full"], [], "every screen in an area")
@@ -200,7 +197,6 @@ class Plan(unittest.TestCase):
 
 class Stamp(unittest.TestCase):
     def setUp(self):
-        # record() and stamped() print for check.sh: kept out of check.sh's log here.
         quiet = contextlib.redirect_stdout(io.StringIO())
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
@@ -250,7 +246,7 @@ class Stamp(unittest.TestCase):
         target.record(k, "full")
         self.assertFalse(target.stamped())
         self.assertIsNone(target.last_pass())
-        target.record("", "full")  # started on an unclean tree
+        target.record("", "full")
         self.assertIsNone(target.last_pass())
 
     def test_fetched_material_newer_than_the_stamp(self):
@@ -274,11 +270,11 @@ class Stamp(unittest.TestCase):
         s1 = target.state(pf)
         self.assertEqual(target.state(pf), s1)
         pf.write_text(json.dumps({"mode": "targeted", "full": ["a"], "base": "y"}))
-        self.assertEqual(target.state(pf), s1)  # the base alone: the same plan
+        self.assertEqual(target.state(pf), s1)
         (SCRATCH / "a.txt").write_text("changed")
         s2 = target.state(pf)
         self.assertNotEqual(s2, s1)
-        self.assertEqual(target.state(pf), s2)  # an unclean tree resumes while it stays as it is
+        self.assertEqual(target.state(pf), s2)
         (SCRATCH / "a.txt").write_text("changed again")
         self.assertNotEqual(target.state(pf), s2)
         (SCRATCH / "a.txt").write_text("one")
@@ -295,7 +291,7 @@ class Stamp(unittest.TestCase):
         self.commit("b.txt", "two")
         self.assertEqual(target.git("diff", "--name-only", base).stdout.split(), ["b.txt"])
         (SCRATCH / ".rig/gui/check/last-pass").write_text("0" * 40 + " targeted x\n")
-        self.assertIsNone(target.last_pass())  # gone: the plan is full
+        self.assertIsNone(target.last_pass())
 
 
 class Shell(unittest.TestCase):

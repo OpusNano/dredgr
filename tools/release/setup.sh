@@ -13,11 +13,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 extra=${1:-}
 case $extra in "" | armv7 | windows) ;; *) echo "usage: tools/release/setup.sh [armv7|windows]" >&2; exit 2 ;; esac
 
-# The rig's namespace is bubblewrap's (rig/contain.sh); the static builds' C goes through
-# musl-gcc (x86_64, and arm64 natively: the job sets CC_aarch64_unknown_linux_musl).
-# A stalled mirror or a held dpkg lock fails within minutes, not at the job's limit (the wine64
-# install sat 34 and 15 minutes in two runs of four): an install that runs out of
-# time shows its log's end and is tried once more; each says when it is done and how long it took.
+# A stalled mirror or a held dpkg lock must fail within minutes, not at the job's limit (a wine64
+# install sat 34 minutes on the runner): an install that times out is tried once more.
 apt=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=300 -o Dpkg::Use-Pty=0)
 apt_install() {
     local log="$root/.scratch/apt.log" try status start
@@ -75,8 +72,8 @@ if [ "$extra" = armv7 ]; then
     echo "$zig_dir" >>"${GITHUB_PATH:-/dev/null}"
     "$zig_dir/zig" version
 fi
-# The x86_64 profile-guided glibc build traces its start-up's page faults with perf
-# (xtask/src/pgo.rs): perf for the running kernel, allowed to sample the user's own processes.
+# xtask/src/pgo.rs traces the profile-guided build's page faults with perf, which needs the
+# running kernel's tools and perf_event_paranoid 2 to sample the user's own processes.
 if [ -z "$extra" ] && [ "$(uname -m)" = x86_64 ]; then
     apt_install linux-tools-common "linux-tools-$(uname -r)"
     sudo sysctl -q -w kernel.perf_event_paranoid=2
@@ -92,7 +89,5 @@ bwrap --unshare-net --die-with-parent --dev-bind / / true || { echo "setup: bwra
 # job, whatever each clone's object count makes git pick.
 git -C "$root" config core.abbrev 8
 
-# The upstream definitions (the training's corpus, the tests) and html5lib's tests (the tests):
-# from GitHub, at rig/pins.env's commits.
 "$root/rig/fetch.sh" definitions
 "$root/rig/fetch.sh" html5lib-tests

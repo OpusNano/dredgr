@@ -35,7 +35,6 @@ for my $c (0 .. 0x10FFFF) {
     die sprintf("U+%04X keeps %d characters\n", $c, scalar @kept) if @kept > 3;
     push @decomp, [$c, @kept];
 }
-# Primary composites both of whose parts can be left after the filter.
 for my $d (@decomp) {
     my $c = $d->[0];
     my $info = Unicode::UCD::charinfo($c);
@@ -70,15 +69,13 @@ my @mn = ranges(@removed);
 print "/// The BMP's non-spacing marks (general category Mn) of Unicode 15.0, inclusive ranges.\n";
 printf "pub(super) static REMOVED: [(u16, u16); %d] = [\n%s];\n\n", scalar @mn,
     lines(6, map { sprintf('(0x%04X, 0x%04X),', @$_) } @mn);
-# A decomposition left with one character holds it; with none, 0; with two or three, `MULTI`
-# plus the index of its first in `DECOMPOSED_MULTI`, which ends each with a 0 (U+0000 is in no
-# decomposition).
+use constant MULTI => 0x8000_0000;
 my (@keys, @vals, @multi);
 for my $d (@decomp) {
     my ($c, @kept) = @$d;
     push @keys, $c;
     if (@kept <= 1) { push @vals, @kept ? $kept[0] : 0 }
-    else { push @vals, 0x8000_0000 | scalar @multi; push @multi, @kept, 0 }
+    else { push @vals, MULTI | scalar @multi; push @multi, @kept, 0 }
 }
 print "/// Characters with a canonical decomposition (Hangul syllables apart), ascending.\n";
 printf "pub(super) static DECOMPOSED_KEYS: [u32; %d] = [\n%s];\n\n", scalar @keys,
@@ -88,7 +85,6 @@ printf "pub(super) static DECOMPOSED: [u32; %d] = [\n%s];\n\n", scalar @vals,
     lines(10, map { sprintf('0x%04X,', $_) } @vals);
 printf "pub(super) static DECOMPOSED_MULTI: [u32; %d] = [\n%s];\n\n", scalar @multi,
     lines(10, map { sprintf('0x%04X,', $_) } @multi);
-# Runs of consecutive characters with the same class.
 my @cr;
 for my $e (@ccc) {
     my ($c, $k) = @$e;

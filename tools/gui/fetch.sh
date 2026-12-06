@@ -9,8 +9,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-# axe-core 4.14.1 (MPL-2.0), the npm registry's latest on 2026-11-18. The sha256 is of the .tgz,
-# whose sha512 matched the registry's published integrity when pinned.
+# axe-core is MPL-2.0. The sha256 is of the .tgz, whose sha512 matched the registry's published
+# integrity when pinned.
 AXE_VERSION=4.14.1
 AXE_SHA256=e6b0ce02b84d892e2e33e403485e7f3d6c29e2be6df65daf44d89ba564139745
 

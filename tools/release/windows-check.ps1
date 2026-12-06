@@ -63,7 +63,7 @@ Start-Service -Name dredgr
 if (-not (Up)) { No 'no /ping answer after a second start on the same store' }
 Stopped-Cleanly 'the second stop'
 
-# A start that fails: the port taken. The service manager reports service-specific error 1.
+# The service manager reports a start on a taken port as 1066, service-specific error 1.
 $taken = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port)
 $taken.Start()
 try { Start-Service -Name dredgr -ErrorAction Stop } catch { Write-Host "Start-Service on a taken port: $($_.Exception.Message)" }

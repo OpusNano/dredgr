@@ -33,18 +33,14 @@ cd "$(dirname "$0")/../.." || exit 1
 [ "${1:-}" = "--stamped" ] && exec python3 -I tools/gui/target.py stamped
 full=--quick
 [ "${1:-}" = "--full" ] && { full=--full; shift; }
-# Seconds after which no further part starts (0: no limit, for an unattended run); an
-# interactive call stays under 10 min with the default.
 limit=${GUI_CHECK_LIMIT:-480}
 log=${1:-.scratch/gui/check}
 mkdir -p "$(dirname "$log")" .scratch/gui/tmp .rig/gui
-# One check at a time: two would bring fixtures up under each other in the one namespace. The lock
-# is inherited by what the check starts, so whatever outlives a check cut short (SIGKILL) holds it.
+# What the check starts inherits the lock: whatever outlives a check cut short (SIGKILL) holds it.
 exec 9>.rig/gui/check.lock
 flock -n 9 || { echo "check: another tools/gui/check.sh, or what is left of one, runs: $(pgrep -af 'shots\.py|flows_test\.py|fixture\.py' | head -n 3 | tr '\n' ' ')"; exit 1; }
-# Cut short (a timeout, Ctrl-C): nothing of the check runs on. Each part runs in the background and
-# is waited for, so the trap fires at once; their own `timeout`s start new process groups, which a
-# signal to this one does not reach (a cut check's shots.py ran on and broke the next check).
+# bash runs a trap only once the foreground child exits: parts run in the background and are waited
+# for. `timeout` starts a new process group, which a signal to this one does not reach: kill the tree.
 kill_tree() { local c; for c in $(pgrep -P "$1"); do kill_tree "$c"; done; kill -TERM "$1" 2>/dev/null; }
 trap 'for c in $(pgrep -P $$); do kill_tree "$c"; done; exit 143' TERM INT HUP
 bg() { "$@" & wait $!; }
@@ -52,12 +48,11 @@ export TMPDIR=$PWD/.scratch/gui/tmp
 fail=0
 bad() { echo "check: $1"; fail=1; }
 t0=$SECONDS
-took() { echo "check: $1 in $((SECONDS - t0)) s"; t0=$SECONDS; } # each part's time, for the U-entry
+took() { echo "check: $1 in $((SECONDS - t0)) s"; t0=$SECONDS; }
 key=$(python3 -I tools/gui/target.py key)
 started=$SECONDS
 
 {
-    # 1. Scripts.
     shopt -s nullglob
     sh=(tools/gui/*.sh)
     if [ ${#sh[@]} -gt 0 ]; then
@@ -73,10 +68,9 @@ started=$SECONDS
 
     python3 -I tools/gui/lint.py || bad "tools/gui/lint.py"
 
-    # 2. The plan: what this check covers fully, what by the smoke pass (--full), or quick.
     [ "$full" = --full ] && { bg timeout 60 python3 -I tools/gui/target_test.py || bad "tools/gui/target_test.py"; }
     plan=.scratch/gui/plan.json
-    rm -f "$plan" # no plan read: a full run
+    rm -f "$plan"
     python3 -I tools/gui/target.py plan $full --out "$plan" || bad "tools/gui/target.py plan: $(jq -c .errors "$plan" 2>/dev/null)"
     mode=$(jq -r '.mode // "full"' "$plan" 2>/dev/null || echo full)
     [ "$mode" = quick ] && echo "check: quick; screens: $(jq -r '.quick | join(" ")' "$plan" 2>/dev/null); since $(jq -r '.base // "none" | .[0:10]' "$plan" 2>/dev/null)" ||
@@ -84,12 +78,9 @@ started=$SECONDS
     jq -r '.reasons[] | "check:   " + .' "$plan" 2>/dev/null
     took "scripts and the plan"
 
-    # 3. The plan's parts (tests, flows, the screens by scenario), each recorded when it passes for
-    # this exact tree and plan; a call that has run past its time limit stops between parts (exit 3)
-    # and the next call goes on from there (a foreground call stays under 10 min).
     state=$(python3 -I tools/gui/target.py state "$plan" 2>/dev/null)
     progress=.rig/gui/check/progress
-    times=.rig/gui/check/times # each part's last time, the estimate whether one more fits
+    times=.rig/gui/check/times
     mkdir -p .rig/gui/check
     [ -n "$state" ] && [ "$(head -n 1 "$progress" 2>/dev/null)" = "$state" ] || {
         echo "${state:-none}" >"$progress"
@@ -129,8 +120,6 @@ started=$SECONDS
             screens-*)
                 only=$(jq -r ".parts[$i].only | join(\",\")" "$plan")
                 smoke=$(jq -r ".parts[$i].smoke | join(\",\")" "$plan")
-                # Every timing budget of the full matrix measured (--timed all): the plan's full screens
-                # are those the changes can affect; the scenarios come warm (tools/gui/warm.py).
                 bg timeout 1800 tools/gui/shots.sh run --keep --report "report-${part#screens-}.json" \
                     --timed all --only "$only" ${smoke:+--smoke "$smoke"} ||
                     bad "tools/gui/shots.sh run: $part (.rig/gui/shots/current/report-${part#screens-}.json)" ;;

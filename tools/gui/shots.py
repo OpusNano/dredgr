@@ -88,55 +88,40 @@ import threading
 import time
 import urllib.parse
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
+sys.dont_write_bytecode = True
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREENS = ROOT / "tools/gui/screens.json"
-CONTRAST = ROOT / "tools/gui/contrast.txt"  # the GUI's pairs: off every page's first load
+CONTRAST = ROOT / "tools/gui/contrast.txt"
 OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "down")
-# dredgr's routes after the URL base (crates/dredgr-server/src/api.rs `handle`): the native API, the
-# health ping, an indexer's feed (`/{id}/api`, `/api/v1/indexer/{id}/newznab`) and its grabs
-# (`/{id}/download`); what none of them takes is the GUI (src/gui.rs). Any segment counts as an id.
 DREDGR_ROUTES = re.compile(r"^(/dredgr/v1(/.*)?|/ping|/[^/]+/(api|download)|/api/v1/indexer/[^/]+/newznab)/*$")
-# "down" (dredgr not answering when the GUI loads): its files come from an `empty` dredgr, every
-# API request refused as a stopped dredgr refuses it (the browser's own error, not an answer).
 DOWN = re.compile(r"/dredgr/v1/")
 
 VIEWPORTS = {"desktop": {"viewport": {"width": 1440, "height": 900}},
              "mobile": {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True}}
 THEMES = ("light", "dark")
 FIRST_LOAD = 50 * 1024
-WHOLE_GUI = 243 * 1024  # raised from 190 KB as screens and features were added
+WHOLE_GUI = 243 * 1024
 INP_MS = 100
-# The 4x CPU runs per screen, a budget held by their median: one run of the same page swings by a third
-# under the emulated throttle (64 to 152 ms for one click), so one run alone is no verdict.
+# One run under Chromium's emulated 4x CPU throttle swings by a third (64 to 152 ms for one click):
+# a budget holds for the median of these runs.
 THROTTLED_RUNS = 5
-# The unthrottled loads per page of a screen with a `ready_ms` budget, held by their median.
 READY_RUNS = 5
-# Pages checked at once: screenshots, axe, focus and the page checks run in this many
-# browsers; every timing (the ready and render budgets, the 4x CPU runs) runs alone afterwards.
 WORKERS = 3
-# A warm instance (tools/gui/warm.py) is used for a screen only while its fill is younger than this:
-# the browser's clock is the fill plus 10 minutes, so dredgr's own time stays behind it.
 WARM_MAX_S = 540
-# Reads that still make dredgr ask a site (and keep what it answered): a warm instance they reached
-# is not lent again. Every other GET or HEAD of the API only reads (tools/gui/warm_test.py holds the
-# list of openapi.json's GETs to this).
 SITE_GETS = {"/dredgr/v1/search"}
-# Steps that change nothing: a screen with only these (or none) may run its pages at once.
 QUIET_STEPS = {"wait", "hover", "sleep"}
 MAX_ROWS = 200
+PAST_SKELETON_MS = 400
 READY_TIMEOUT = 10_000
 SHOT_MAX_HEIGHT = 6000
 TABS = 60
 AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 
-# Installed before any page script: layout shifts, interaction events, CSP violations, and the
-# moment the `ready` selector first matches (taken at the next frame, just before it is painted).
 INIT_JS = r"""
 (() => {
   const g = window.__gui = {cls: 0, shifts: [], events: [], csp: [], ready: null};
@@ -168,8 +153,7 @@ INIT_JS = r"""
 })();
 """
 
-# The browser's time moved to a fixed start (the scenario's fill time plus 10 min) and flowing from
-# there: Date only. Playwright's clock also fakes performance.now() and breaks resource timing.
+# Only Date is shifted: Playwright's clock also fakes performance.now() and breaks resource timing.
 CLOCK_JS = r"""
 (() => {
   const D = Date, off = START - D.now();
@@ -194,8 +178,6 @@ COLLECT_JS = r"""
     for (const c of el.children) if (c.matches('tr, li, [role=row], [role=option], [role=listitem]')) n++;
     if (n > maxRows) rows.push(`${describe(el)}: ${n}`);
   }
-  // Text cut short (an ellipsis, a clamp, a clip) with no title to read it whole on it, around it or
-  // in it. Fields and lists the user scrolls are not cut; nor what is not drawn.
   const cut = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (cut.length >= 8 || el.closest('svg, input, select, textarea, .visually-hidden')) continue;
@@ -220,8 +202,6 @@ COLLECT_JS = r"""
 }
 """
 
-# Focus: what each focusable element draws without focus (outline and borders only when they have
-# a style, a width and a colour), then after each Tab whether the focused one draws anything else.
 FOCUS_SIG = r"""
 () => { window.__focusSig = el => {
   const cs = getComputedStyle(el);
@@ -253,7 +233,6 @@ FOCUS_NOW_JS = r"""
   if (window.__seen.has(el)) return {again: true, what: describe(el)};
   window.__seen.add(el);
   const before = window.__unfocused.get(el), now = window.__focusSig(el);
-  // An element made after the first look: visible only if it draws an outline or a shadow now.
   const visible = before === undefined ? !now.startsWith('none|none|') : before !== now;
   return {again: false, what: describe(el), visible};
 }
@@ -311,8 +290,6 @@ async ([a, b]) => {
 }
 """
 
-
-# ---- static checks ---------------------------------------------------------------------------
 
 def gui_size(root):
     """Every file of the GUI gzipped -9: (total bytes, [(path, bytes)])."""
@@ -383,8 +360,6 @@ class OpenApi:
         return any(rx.match(rest) and (method in ms or (method == "HEAD" and "GET" in ms)) for rx, ms in self.ops)
 
 
-# ---- one page ----------------------------------------------------------------------------------
-
 def matches_any(patterns, text):
     return any(re.search(p, text) for p in patterns)
 
@@ -400,11 +375,11 @@ def run_steps(page, steps):
             page.keyboard.press(v)
         elif k == "hover":
             page.hover(v)
-        elif k == "wait":  # a selector, or [selector, ms] for what waits on a site (5 s otherwise)
+        elif k == "wait":
             page.wait_for_selector(v[0], timeout=v[1]) if isinstance(v, list) else page.wait_for_selector(v)
         elif k == "sleep":
             page.wait_for_timeout(v)
-        elif k == "upload":  # [file input selector, a file's path from the repo root]
+        elif k == "upload":
             page.set_input_files(v[0], str(ROOT / v[1]))
         else:
             raise ValueError(f"unknown step {k!r}")
@@ -414,8 +389,8 @@ class Run:
     def __init__(self, browser, base, url_base, out, openapi, clock=None, alone=True, inst=None):
         self.browser, self.base, self.url_base, self.out = browser, base, url_base, out
         self.openapi, self.clock = openapi, clock
-        self.inst = inst  # the scenario's Instance, told when a request may change it
-        self.alone = alone  # False: pages of other screens load meanwhile (a worker of Pool)
+        self.inst = inst
+        self.alone = alone
         self.origin = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(base))
         self.axe = axe_source()
 
@@ -481,7 +456,6 @@ class Run:
         page.goto(self.base + screen["path"].lstrip("/"), wait_until="load")
         if screen.get("ready"):
             # Polled from here: wait_for_function evaluates a string in the page, which the CSP refuses.
-            # The time itself is taken in the page (INIT_JS), so the polling interval does not count.
             deadline = time.monotonic() + READY_TIMEOUT / 1000
             while not page.evaluate("(window.__gui && window.__gui.ready) > 0"):
                 if time.monotonic() > deadline:
@@ -495,7 +469,7 @@ class Run:
             page.wait_for_load_state("networkidle", timeout=5000)
         except Exception:
             pass
-        page.wait_for_timeout(400)  # a skeleton shown at 300 ms, then the data: any shift shows by now
+        page.wait_for_timeout(PAST_SKELETON_MS)
 
     def page(self, screen, viewport, theme, storage, smoke=False, quick=False):
         """Loads and checks one screen in one viewport and theme. `smoke`: the page checks only (no
@@ -544,7 +518,7 @@ class Run:
             for c in m["cut"]:
                 failures.append(("truncated", f"{c}: cut short with no title to read it whole"))
             if not smoke:
-                # The screenshot and ARIA snapshot before axe and Tab change anything.
+                # Before axe and Tab change the page.
                 self.shoot(page, name, m["height"], VIEWPORTS[viewport]["viewport"]["width"], flags)
                 if theme == "light":
                     self.aria(page, f"{screen['name']}.{viewport}", flags)
@@ -589,7 +563,6 @@ class Run:
                 seen.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
             finally:
                 ctx.close()
-            # Console lines, failed requests and the like count on the checked load; here the time.
             bad = [f for f in seen if f[0] in ("harness", "ready")]
             if bad:
                 failures += bad
@@ -627,7 +600,6 @@ class Run:
             if any(f[0] in ("harness", "ready") for f in failures):
                 break
         metrics, verdict = throttled_verdict(runs, screen.get("budget", {}))
-        # Console lines, failed requests and the like count on the unthrottled pages; here the budgets.
         return {"page": name, "failures": verdict + [f for f in failures if f[0].startswith(("harness", "ready"))],
                 "flags": [], "metrics": metrics}
 
@@ -670,7 +642,6 @@ class Run:
                 v["nodes"] = page.evaluate(TARGET_UNDER_CHROME_JS, v["nodes"])
                 if not v["nodes"]:
                     continue
-            # axe's own reason for the first node: a size, an overlap or a contrast says what to fix.
             first = why.get(v["nodes"][0], "")
             failures.append(("axe", f"{v['id']} ({v['impact']}, {len(v['nodes'])}): {'; '.join(v['nodes'][:3])}"
                              + (f" ({first[:240]})" if first else "")))
@@ -689,14 +660,12 @@ class Run:
                 failures.append(("focus", f"{f['what']}: no visible change when focused"))
 
 
-# axe's target-size judges the page at the scroll the steps left: a target half under a sticky
-# or fixed bar (the phone's top bar, a table's header), or just below it, is "partially obscured" or
-# too close to the bar's own targets, though the user scrolls it into view before tapping it, and
-# where it lies then depends only on the page's height. So a target axe failed while such a bar was
-# within 12 px of it is judged again scrolled to the middle of the view; it fails if it fails there
-# too. One no such bar is near keeps axe's verdict as it is.
+# axe's target-size judges the page at the scroll the steps left: a target half under or just below a
+# sticky or fixed bar is "partially obscured" or too close to the bar's targets, though the user
+# scrolls it into view before tapping it. So a target axe failed within 12 px of such a bar is judged
+# again scrolled to the middle of the view.
 TARGET_UNDER_CHROME_JS = """async (sels) => {
-  // Each sticky or fixed box laid out; a target within 12 px of one (a 24 px circle's reach) is near it.
+  // 12 px: the reach of WCAG 2.5.8's 24 px circle.
   const bars = [...document.querySelectorAll('body *')].filter(e => ['fixed', 'sticky'].includes(getComputedStyle(e).position));
   const near = el => {
     const r = el.getBoundingClientRect();
@@ -708,13 +677,11 @@ TARGET_UNDER_CHROME_JS = """async (sels) => {
   };
   const at = [scrollX, scrollY], still = [];
   for (const sel of sels) {
-    // Each judged where the steps left the page, not where the one before was scrolled to (two
-    // targets of one row: the second was judged in the middle of the view, far from any bar).
     scrollTo({left: at[0], top: at[1], behavior: 'instant'});
     const el = document.querySelector(sel);
     if (!el || !near(el)) { still.push(sel); continue; }
     el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
-    // The whole page, so its neighbours count (run on the target alone, axe sees none of them).
+    // Run on the target alone, axe sees none of its neighbours.
     const r = await axe.run(document, {runOnly: {type: 'rule', values: ['target-size']}, resultTypes: ['violations']});
     if (r.violations.some(v => v.nodes.some(n => n.target.join(' ') === sel))) still.push(sel);
   }
@@ -740,8 +707,6 @@ def pixel_diff(browser, cur, base):
     finally:
         ctx.close()
 
-
-# ---- the run -----------------------------------------------------------------------------------
 
 def load_screens(path):
     reg = json.loads(pathlib.Path(path).read_text())
@@ -789,10 +754,10 @@ def scenario_up(scenario, reuse):
     """Brings the fixture to `scenario` (fresh unless `reuse` and it already runs); returns the
     browser time to use (its fill time plus 10 min) or None."""
     fixture = ["python3", "-I", str(ROOT / "tools/gui/fixture.py")]
-    if scenario == "down":  # dredgr serves the GUI: an empty one, its API refused (`DOWN`)
+    if scenario == "down":
         scenario_up("empty", True)
         return None
-    ns = os.environ.get("RIG_NS") or "gui"  # fixture.py's state paths per namespace
+    ns = os.environ.get("RIG_NS") or "gui"
     run = STATE / ("run.json" if ns == "gui" else f"run-{ns}.json")
     current = json.loads(run.read_text()).get("scenario") if run.is_file() else None
     if not (reuse and current == scenario and subprocess.run(fixture + ["status"], stdout=subprocess.DEVNULL).returncode == 0):
@@ -914,7 +879,7 @@ class Relay(socketserver.ThreadingTCPServer):
                     up.connect(path)
                 except OSError:
                     up.close()
-                    return  # the browser's connection closed unanswered, as a stopped dredgr's
+                    return
 
                 def copy(src, dst):
                     try:
@@ -944,7 +909,7 @@ class Pool:
 
     def __init__(self, n):
         self.jobs = queue.Queue()
-        self.busy = 0  # jobs running now
+        self.busy = 0
         self.lock = threading.Lock()
         self.threads = [threading.Thread(target=self.work, daemon=True) for _ in range(n)]
         for th in self.threads:
@@ -955,7 +920,7 @@ class Pool:
         try:
             p = sync_playwright().start()
             browser = p.chromium.launch()
-        except Exception as e:  # every job of this thread fails with it
+        except Exception as e:
             p = browser = None
             broken = e
         while (job := self.jobs.get()) is not None:
@@ -1014,7 +979,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
     untimed = set(untimed or ())
     scen = scenarios or Scenarios(upstream, fixture=fixture, reuse=reuse)
     cur = out / "current"
-    if not keep:  # `keep`: a part of a check (check.sh), the earlier parts' shots stay
+    if not keep:
         shutil.rmtree(cur, ignore_errors=True)
     cur.mkdir(parents=True, exist_ok=True)
     (out / "baseline").mkdir(parents=True, exist_ok=True)
@@ -1028,10 +993,10 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
         report["failures"].append(("gui-size", f"{total} B gzipped > {WHOLE_GUI} B: " +
                                    ", ".join(f"{p} {s}" for p, s in sorted(sizes, key=lambda x: -x[1])[:8])))
     url_base = "/" + reg.get("url_base", "").strip("/") if reg.get("url_base", "").strip("/") else ""
-    servers = {}  # the relay to each warm instance's socket, started when first needed
+    servers = {}
 
     def base_of(inst):
-        if not isinstance(inst.upstream, (str, pathlib.Path)):  # dredgr on this namespace's loopback
+        if not isinstance(inst.upstream, (str, pathlib.Path)):
             return f"http://{inst.upstream[0]}:{inst.upstream[1]}{url_base}/"
         key = str(inst.upstream)
         if key not in servers:
@@ -1039,7 +1004,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
         return f"http://127.0.0.1:{servers[key].server_address[1]}{url_base}/"
 
     pool = Pool(workers) if workers > 1 else None
-    pending = []  # futures of pages running in the pool, in order
+    pending = []
 
     def done(res):
         report["pages"].append(res)
@@ -1066,8 +1031,8 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
             order = sorted({s["scenario"] for s in screens}, key=SCENARIOS.index)
             for scenario in order:
                 flush()
-                r = None  # brought up when a screen first needs it (a `fresh` screen brings up its own)
-                dirty = False  # a `fresh` screen changed the data: the next screen brings it up again
+                r = None
+                dirty = False
                 for s in (s for s in screens if s["scenario"] == scenario):
                     storage = {**reg.get("storage", {}), **s.get("storage", {})}
                     fresh = s.get("fresh") and fixture and scenario != "down"
@@ -1095,7 +1060,6 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                         flush()
                         results = [f.result() for f in futs]
                     elif fresh and pool and scen.lendable(scenario, len(pages)):
-                        # Each page on a warm instance of its own: side by side, as quiet pages.
                         flush()
                         runs = [fresh_run(browser, scenario) for _ in pages]
                         futs = [pool.submit(lambda br, s=s, vp=vp, th=th, st=storage, rr=rr, sm=light:
@@ -1112,7 +1076,6 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                                 r = fresh_run(browser, scenario)
                                 dirty = True
                             results.append(r.page(s, vp, theme, storage, light and not quick, quick))
-                    # Alone from here: the pool is idle (counted, so the self-test can hold it).
                     if (timed or slow) and pool:
                         report["metrics"]["timed_beside"] = report["metrics"].get("timed_beside", 0) + pool.busy + len(pending)
                     for (vp, theme), res in zip(pages, results):
@@ -1130,7 +1093,6 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
             srv.shutdown()
             srv.server_close()
     if fixture and scen.made != bringups(screens, smoke, quick):
-        # A run that brings up other than `bringups` says would use instances it was not lent.
         report["failures"].append(("harness", f"bring-ups {scen.made} differ from bringups() {bringups(screens, smoke, quick)}"))
     report["metrics"]["bringups"] = scen.made
     report["metrics"]["warm"] = len(scen.taken)
@@ -1187,7 +1149,7 @@ def prep(args, only):
         untimed = [s["name"] for s in screens if s["name"] not in smoke and budgeted(s)]
         notes.append("shots: nothing timed (--timed none)")
     if args.timed == "plan" and not args.quick:
-        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I leaves this folder out
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I leaves the script's folder off sys.path
         import target
         plan = target.repo_plan(False)
         if plan["errors"]:
@@ -1207,7 +1169,6 @@ def prep(args, only):
 def main():
     ap = argparse.ArgumentParser(description="The GUI's screenshots and page checks.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    # `prep` (host-side, before `run`, shots.sh): what to lend the run and what not to time, as JSON.
     for name in ("run", "prep"):
         r = sub.add_parser(name)
         r.add_argument("--only", help="screen names, comma separated")
@@ -1250,7 +1211,7 @@ def main():
                  reuse=args.reuse, throttle=not args.no_throttle, smoke=smoke, workers=max(1, args.workers),
                  keep=args.keep, report_name=pathlib.PurePath(args.report).name, scenarios=scen,
                  untimed=set(args.untimed.split(",")) if args.untimed else (), quick=args.quick, contrast_list=CONTRAST)
-    if args.warm:  # warm.py lends again only what this says was left unchanged
+    if args.warm:
         pathlib.Path(args.warm).with_suffix(".usage").write_text(json.dumps(scen.usage()) + "\n")
     for c, d in report["failures"]:
         print(f"FAIL {c}: {d}")

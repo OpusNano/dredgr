@@ -42,15 +42,7 @@ sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / ".rig/gui/warm"
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
-# How long after its fill an instance may still be lent. What a scenario holds changes with time only
-# in its first minute (the 60 s back-offs of dredgr's start grace end, as they do while a fresh
-# scenario's pages run) and then not before the browser's clock (the fill plus 10 minutes, shots.py)
-# or dredgr's start grace (15 minutes: a failure then climbs the ladder further) are passed; the 429's
-# back-off (3 h) and the apps' schedule (6 h) later still (measured on `failing`). A targeted
-# run lent an instance this old ends inside both; shots.py leaves one older than its WARM_MAX_S (9
-# minutes) for a fresh one.
 REUSE_S = 420
-# What every scenario is made of (repo paths: files, or folders taken whole).
 INPUTS = ("target/debug/dredgr", "target/release/dredgr-mock", "tools/gui/fixture.py", "tools/gui/bridge.py",
           "tools/gui/ns.sh", "rig/contain-check.sh", "vendor/indexers/definitions", "rig/defs")
 SCENARIO_INPUTS = {"imported": ("verify/golden/prowlarr-2.7.0.5723/import/backup.zip",),
@@ -234,7 +226,7 @@ def prepare(need, lender):
     keys = {sc: key(sc) for sc in need}
     with Lock():
         have = slots()
-        for ns, s in have.items():  # a run that died with instances lent: used, never lent again
+        for ns, s in have.items():
             if s.get("state") == "lent" and lender_gone(s):
                 s["state"] = "used"
         lent, refill = {}, []
@@ -254,10 +246,10 @@ def prepare(need, lender):
                 lent[sc].append(ns)
                 refill.append((ns, sc))
         chosen = {ns for v in lent.values() for ns in v}
-        stop_all(ns for ns, s in have.items()  # neither lent now nor lendable later: stopped
+        stop_all(ns for ns, s in have.items()
                  if ns not in chosen and s.get("state") != "lent" and not (
                      s.get("scenario") in SCENARIOS and lendable(s, key(s["scenario"]), now, running(ns, s))))
-        for ns, sc in refill:  # reserved before the lock is let go
+        for ns, sc in refill:
             write(ns, {"scenario": sc, "key": keys[sc], "filled": 0, "state": "lent", "lender": lender})
         for sc, v in lent.items():
             for ns in v:

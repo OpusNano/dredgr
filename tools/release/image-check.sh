@@ -42,7 +42,7 @@ uids=$(docker top "$name" -o pid,uid,comm | awk 'NR > 1 {print $2, $3}')
 [ "$(awk '{print $1}' <<<"$uids" | sort -u)" = 9696 ] || fail "processes not all uid 9696: $uids"
 echo "image-check: runs as uid 9696 ($(awk '{print $2}' <<<"$uids" | tr '\n' ' '| sed 's/ $//'))"
 
-# The data directory as tar sees it: owner and names (no shell in the image to ask).
+# No shell in the image: owners and names come from docker cp's tar.
 listing=$(docker cp "$name:/data" - | tar -tvf - --numeric-owner)
 files=$(awk '$6 != "data/" {print $6}' <<<"$listing" | tr '\n' ' ')
 [ -n "$files" ] || fail "nothing written in /data"

@@ -91,7 +91,7 @@ class Relay:
             try:
                 r2, w2 = await self.connect()
             except OSError:
-                writer.close()  # nothing behind: the client sees the connection closed, no answer
+                writer.close()
                 return
             await splice(reader, writer, r2, w2)
         finally:

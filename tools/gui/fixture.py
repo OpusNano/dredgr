@@ -50,8 +50,6 @@ import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE = ROOT / ".rig" / "gui"
-# Each namespace runs its own dredgr and mock (the preview's apart from the checks'): state of
-# `gui` in .rig/gui/<scenario>/ and run.json, of another in .rig/gui/<ns>-<scenario>/ and run-<ns>.json.
 NS = os.environ.get("RIG_NS") or "gui"
 PREFIX = "" if NS == "gui" else f"{NS}-"
 RUN = STATE / f"run{'' if NS == 'gui' else '-' + NS}.json"
@@ -59,14 +57,11 @@ FIXTURE_KEY = "guifixture0000000000000000000000"
 BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "showcase")
-# The login of `login` (not a secret): the GUI's sign-in under the method forms.
 FIXTURE_USER, FIXTURE_PASSWORD = "fixture", "guifixture-password"
 STRESS_INDEXERS = 500
 STRESS_HISTORY = 10_000
-# The real Sonarr of `apps`: its key is set in its config.xml before its first start (not a secret).
 SONARR_KEY = "guisonarr0000000000000000000000a"
 SONARR_PORT = 8989
-# A port nothing in the namespace listens on: the failing proxy and Sonarr point there.
 DEAD_PORT = 18999
 
 
@@ -107,8 +102,6 @@ class Http:
             die(f"{method} {path}: {status} {str(answer)[:600]}")
         return answer
 
-
-# ---- processes -------------------------------------------------------------------------------
 
 def alive(pid, name):
     """Whether pid runs the binary `name` (a reused pid is not ours)."""
@@ -174,14 +167,14 @@ def bring_up(scenario, dredgr_port, mock_port):
     shutil.rmtree(data, ignore_errors=True)
     data.mkdir(parents=True)
     mock_log, dredgr_log = data / "mock.log", data / "dredgr.log"
-    # Every address of the namespace's loopback (as the rig's mock): each indexer has a host of its
-    # own, since dredgr spaces requests per host (2 s, as Prowlarr) and queues the rest.
+    # Each indexer gets a loopback host of its own: dredgr spaces requests per host (2 s, as
+    # Prowlarr) and queues the rest.
     mock_proc = start([str(ROOT / "target/release/dredgr-mock"), "--listen", f"0.0.0.0:{mock_port}"], mock_log)
     mock = Http(mock_port)
     wait_ready(mock, "/__mock/health", "dredgr-mock", mock_proc, mock_log)
     folders = [str(DEFS / "v12"), str(DEFS / "v11")]
     if scenario == "failing":
-        folders.insert(0, str(ROOT / "rig/defs"))  # the captcha site's definition
+        folders.insert(0, str(ROOT / "rig/defs"))
     for f in folders:
         if not pathlib.Path(f).is_dir():
             die(f"{f} missing: rig/fetch.sh fetches the definitions")
@@ -219,12 +212,10 @@ def start_sonarr(data):
         "  <AnalyticsEnabled>False</AnalyticsEnabled>\n  <UpdateMechanism>External</UpdateMechanism>\n"
         "  <LogLevel>info</LogLevel>\n</Config>\n")
     log = data.parent / "sonarr.log"
-    # No ICU in the rig: .NET's invariant culture (the app's own text is English anyway).
+    # No ICU in the rig: .NET needs invariant globalization.
     env = dict(os.environ, DOTNET_SYSTEM_GLOBALIZATION_INVARIANT="1")
     return start([str(binary), "-nobrowser", f"-data={data}"], log, env), log
 
-
-# ---- scenario helpers ------------------------------------------------------------------------
 
 V1 = "/dredgr/v1"
 
@@ -245,8 +236,6 @@ def tag(api, label):
     return api.ok("POST", f"{V1}/tags", {"label": label})["id"]
 
 
-# Saved without the test an enabled indexer gets first: the failing sites are meant to fail,
-# the captcha site's test meets its captcha, and 500 tests would only slow the fill.
 def indexer(api, name, kind, url, **extra):
     return api.ok("POST", f"{V1}/indexers?forceSave=true", {"name": name, "kind": kind, "baseUrl": url, **extra})["id"]
 
@@ -263,11 +252,7 @@ def search(api, ids=None, query=None, agent=None):
     return api.ok("GET", f"{V1}/search?{urllib.parse.urlencode(q)}", headers=headers, want=(200,))["indexers"]
 
 
-# ---- scenarios -------------------------------------------------------------------------------
-
 def fill_imported(api, mock, scenario="imported"):
-    # The recording's Generic feeds sit at the mock's port on 127.0.14.x (compare_backup.rs): served
-    # here as plain feeds, except syncmovies ("Failing feed"), unset there too.
     for name in ("synctv", "syncnzb", "syncall", "syncoff"):
         site(mock, name, latency_ms=80)
     report = api.ok("POST", f"{V1}/import", BACKUP.read_bytes(), ctype="application/zip")
@@ -277,9 +262,8 @@ def fill_imported(api, mock, scenario="imported"):
 
 
 def fill_apps(api, mock):
-    out = fill_imported(api, mock, "apps")  # the report in apps' own folder
+    out = fill_imported(api, mock, "apps")
     apps = {a["name"]: a for a in api.ok("GET", f"{V1}/apps")}
-    # Sonarr pointed at the real one with its key: the save tests it first (refused if it fails).
     sonarr = apps["Sonarr"]
     body = {k: v for k, v in sonarr.items() if k not in ("id", "status")}
     api.ok("PUT", f"{V1}/apps/{sonarr['id']}", {**body, "baseUrl": f"http://127.0.0.1:{SONARR_PORT}", "apiKey": SONARR_KEY})
@@ -288,12 +272,10 @@ def fill_apps(api, mock):
     if not isinstance(entries, list) or not entries:
         die(f"Sonarr holds no entry after the sync: {str(entries)[:300]} (report {report})")
     out["sonarrEntries"] = sorted(e["name"] for e in entries)
-    # Radarr: nothing listens at its address; its test fails (no back-off in dredgr's first 15 minutes).
     out["radarrTest"] = api.ok("POST", f"{V1}/apps/{apps['Radarr']['id']}/test", want=(200,))["ok"]
     return out
 
 
-# Names that test what a list must survive: length, scripts, direction. Each gets a number to stay unique.
 NAME_STEMS = [
     "{n:03} Torznab Feed",
     "Alpha Tracker {n:03}",
@@ -342,26 +324,19 @@ def fill_failing(api, mock):
                                  site(mock, "ratelimit", status=429, retry_after_s=7200)(5))
     out["hang"] = indexer(api, "Hanging site", "torznab", site(mock, "hang", fault="hang")(6), requestTimeoutSeconds=3)
     out["garbage"] = indexer(api, "Garbage answers", "torznab", site(mock, "garbage", fault="garbage")(7))
-    # Behind a proxy that refuses connections: the proxy binds by tag.
     via = tag(api, "via-proxy")
     api.ok("POST", f"{V1}/proxies?forceSave=true",
            {"name": "Dead proxy", "kind": "http", "host": "127.0.0.1", "port": DEAD_PORT, "tags": [via]})
     out["proxied"] = indexer(api, "Behind a dead proxy", "torznab", site(mock, "proxied")(8), tags=[via])
-    # The captcha site (rig/defs/dredgrbenchcaptcha.yml at its link: /site/benchcaptcha/).
     mock.ok("PUT", "/__mock/sites/benchcaptcha", captcha_site(), want=(200,))
     out["captcha"] = api.ok("POST", f"{V1}/indexers?forceSave=true", {
         "name": "Captcha site", "kind": "definition", "definition": "dredgrbenchcaptcha",
         "settings": [{"name": "username", "value": "gui"}, {"name": "password", "value": "fixture"}]})["id"]
-    # Sonarr down: saved without its test, then a sync asked for (fails, the app goes into back-off).
     app = api.ok("POST", f"{V1}/apps?forceSave=true", {"name": "Sonarr", "kind": "sonarr",
                  "baseUrl": f"http://127.0.0.1:{DEAD_PORT}", "apiKey": "0" * 32})["id"]
     api.call("POST", f"{V1}/apps/{app}/sync")
-    # One search over every indexer: the failing ones fail and go into back-off.
     parts = search(api, query="failing scenario")
     out["search"] = {p["name"]: p["status"] for p in parts}
-    # The apps' entries in the history: through the quick feed, as Sonarr and Radarr
-    # ask it: an RSS sync, a TV search, a page past the feed's end (nothing found: the site's answer
-    # kept), a movie search, then a grab of the first release's download link.
     def feed(query, agent):
         status, body = api.call("GET", f"/{out['quick']}/api?apikey={FIXTURE_KEY}&{query}", headers={"User-Agent": agent})
         if status != 200:
@@ -378,7 +353,6 @@ def fill_failing(api, mock):
     status, _ = api.call("GET", f"{grab.path}?{grab.query}", headers={"User-Agent": "Sonarr/4.0.15.2941"})
     if status not in (200, 301, 302, 303, 307, 308):
         die(f"grab: {status}")
-    # The captcha: the login page fetched now, the image waiting for an answer.
     status, answer = api.call("POST", f"{V1}/indexers/{out['captcha']}/captcha")
     if status != 200 or not (answer or {}).get("captcha"):
         status, answer = api.call("GET", f"{V1}/indexers/{out['captcha']}/captcha")
@@ -388,10 +362,7 @@ def fill_failing(api, mock):
     return out
 
 
-# ---- showcase (the README's screenshots) ----------------------------------------------
-# name, kind, tags, priority, enabled, the releases its site holds: (title, GiB, days old,
-# seeders (None on Usenet), grabs). The site answers every search with them (a fixed route);
-# caps at its own route first. Sintel (Blender Foundation, 2010) is CC BY 3.0.
+# Sintel (Blender Foundation, 2010) is CC BY 3.0.
 SHOWCASE = (
     ("1337x", "torznab", ("movies", "tv"), 25, True, (
         ("Sintel.2010.1080p.BluRay.x264-OPENFILM", 1.62, 820, 412, 3120),
@@ -471,8 +442,6 @@ def fill_showcase(api, mock):
     return {"indexers": len(ids), "searched": len(parts)}
 
 
-# The captcha's image: "ACC7Q" in a 5x7 dot font, 4x, on a light ground with a few grey specks and
-# lines, as a site's would look (152x50 PNG, greyscale; xtask's 1x1 GIF shows nothing to read).
 GLYPHS = {"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
           "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
           "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
@@ -485,9 +454,9 @@ def captcha_png(text="ACC7Q", scale=4, w=152, h=50):
     import zlib
     rnd = random.Random(7)
     px = [[235] * w for _ in range(h)]
-    for _ in range(260):  # specks
+    for _ in range(260):
         px[rnd.randrange(h)][rnd.randrange(w)] = rnd.choice((150, 180, 205))
-    for _ in range(3):  # lines across
+    for _ in range(3):
         y0, y1 = rnd.randrange(h), rnd.randrange(h)
         for x in range(w):
             px[min(h - 1, max(0, y0 + (y1 - y0) * x // w))][x] = 165
@@ -535,8 +504,6 @@ def captcha_site():
     }
 
 
-# ---- the streaming proof ---------------------------------------------------------------------
-
 def sse():
     """A streaming search, as the GUI reads it from dredgr, over the quick, steady and slow feeds of
     `failing`: each `indexer` event timed as it arrives; the quick one must come long before the
@@ -556,8 +523,8 @@ def sse():
         if r.status != 200 or not r.getheader("Content-Type", "").startswith("text/event-stream"):
             die(f"search: {r.status} {r.getheader('Content-Type')}")
         events, event = [], None
-        while not events or events[-1][0] != "end":  # the connection stays open after `end`
-            line = r.readline()  # chunked framing decoded, each line as soon as it is there
+        while not events or events[-1][0] != "end":
+            line = r.readline()  # http.client undoes the chunking and returns each line as it arrives
             if not line:
                 break
             line = line.decode().rstrip("\r\n")
@@ -579,8 +546,6 @@ def sse():
     print("sse: " + ("passed: the events came as each indexer answered" if fine else "FAILED"))
     return 0 if fine else 1
 
-
-# ---- commands --------------------------------------------------------------------------------
 
 def main():
     ap = argparse.ArgumentParser(description="The GUI's data scenarios.")
@@ -615,8 +580,6 @@ def main():
         filled = {"empty": lambda *_: {}, "imported": fill_imported, "stress": fill_stress,
                   "failing": fill_failing, "apps": fill_apps, "login": lambda *_: {},
                   "showcase": fill_showcase}[a.scenario](api, mock)
-        # The GUI as before the login screen: the key gate, under `external` (imported
-        # backups bring Prowlarr's forms); `login` signs in with its user.
         api.ok("PUT", f"{V1}/auth", {"method": "forms", "username": FIXTURE_USER, "password": FIXTURE_PASSWORD}
                if a.scenario == "login" else {"method": "external"})
         (STATE / (PREFIX + a.scenario) / "filled.json").write_text(json.dumps(filled, indent=1, ensure_ascii=False) + "\n")

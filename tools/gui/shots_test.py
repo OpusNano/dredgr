@@ -19,7 +19,7 @@ import shutil
 import sys
 import threading
 
-sys.dont_write_bytecode = True  # no __pycache__ in tools/gui/: checks stamp clean trees only
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import shots  # noqa: E402
 
@@ -37,8 +37,7 @@ button { min-height: 32px; min-width: 32px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 """
 
-# A 48 px sticky bar whose link fills its height (as the phone's top bar's home link; axe counts only
-# an overlap by another target); the page scrolled so the bar's lower edge cuts #t in half.
+# The bar's link fills its height: axe counts only an overlap by another target.
 BAR_CSS = (".bar { position: sticky; top: 0; z-index: 1; display: flex; height: 48px; background: var(--bg); }"
            " .bar a { display: flex; align-items: center; width: 200px; } .pad { height: 1200px; }")
 UNDER_BAR_JS = """addEventListener('load', () => {
@@ -47,13 +46,10 @@ UNDER_BAR_JS = """addEventListener('load', () => {
   document.body.dataset.at = 'set';
 });"""
 
-# Text cut short: fine with a title to read it whole; a planted one without fails, on one line
-# (an ellipsis) or on two (a clamp).
 CUT_CSS = ".cut { width: 80px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }"
 CLAMP_CSS = (".cut { width: 80px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;"
              " overflow: hidden; }")
 
-# name -> (body html, script, own css)
 PAGES = {
     "clean": ('<p>A clean page with <a href="#more">a link</a>.</p><button id="b" type="button">Toggle</button>'
               '<p class="cut" title="A name too long for its box">A name too long for its box</p><ul id="list" aria-label="Items"></ul>',
@@ -78,13 +74,10 @@ PAGES = {
     "rows": ('<ul id="l" aria-label="Many"></ul>', """const ul = document.getElementById('l');
               for (let i = 0; i < 201; i++) { const li = document.createElement('li'); li.textContent = i; ul.append(li); }""", ""),
     "axe": ('<p>x</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', "", ""),
-    # target-size: two 10 px links side by side fail; so do they half under a sticky bar (judged
-    # again in view, still too small); a 32 px button half under that bar passes (fine once in view).
     "target-small": ('<div class="pair"><a href="#a">a</a><a href="#b">b</a></div>', "",
                      ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
     "target-sticky": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                       '<button id="t" type="button">Half under the bar</button><div class="pad"></div>', UNDER_BAR_JS, BAR_CSS),
-    # Two such buttons in one row (a release's Download and Copy): each judged at the steps' scroll.
     "target-sticky-pair": ('<header class="bar"><a href="#top">Top</a></header><div class="pad"></div>'
                            '<div id="t" class="row"><button type="button">One</button><button type="button">Two</button></div>'
                            '<div class="pad"></div>', UNDER_BAR_JS, BAR_CSS + " .row { display: flex; gap: 0; } .row button { width: 32px; height: 32px; }"),
@@ -144,7 +137,6 @@ SCREENS = [
     {"name": "budget-throttled", "ready": "#done", "budget": {"ready_ms_throttled": 1}, **DESKTOP_LIGHT},
     {"name": "budget-inp", "interact": [{"click": "#b"}], **DESKTOP_LIGHT},
 ]
-# The checks each page must fail, exactly (the clean page and the throttled runs not named: none).
 EXPECT = {
     "console-error": {"console"}, "console-warning": {"console"}, "exception": {"exception"}, "csp": {"csp"},
     "status": {"status"}, "request-failed": {"request-failed"}, "openapi": {"openapi"}, "overflow": {"overflow"},
@@ -156,7 +148,6 @@ EXPECT = {
 }
 
 
-# The headers dredgr sends with the GUI (crates/dredgr-server/src/gui.rs `HEADERS`).
 GUI_HEADERS = (("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
                 "form-action 'self'; frame-ancestors 'none'"), ("X-Content-Type-Options", "nosniff"),
                ("Referrer-Policy", "no-referrer"), ("Cross-Origin-Opener-Policy", "same-origin"))
@@ -252,7 +243,6 @@ def main():
     upstream = ("127.0.0.1", up.server_address[1])
     write_pages()
 
-    # 1. Every page, each fault caught by its check and by no other.
     report = shots.run(registry(), WEB, OUT, upstream, fixture=False)
     got = page_checks(report)
     check("no run-wide failure (GUI size, contrast)", not report["failures"], str(report["failures"]))
@@ -309,7 +299,6 @@ def main():
     flags = {p["page"]: p["flags"] for p in report["pages"]}
     check("a first run flags the missing baseline", any("no baseline" in d for c, d in flags["clean.desktop.light"]))
 
-    # 2. Run-wide checks.
     small = SCRATCH / "small"
     small.mkdir()
     (small / "a.js").write_text("x" * 100_000)
@@ -340,7 +329,6 @@ def main():
     css_read, pairs = shots.contrast_pairs(tokens)
     check("contrast: pairs read from the declaring stylesheet only", css_read == css and len(pairs) == 5,
           str(pairs))
-    # The GUI's way: the pairs in a list of their own, the tokens' stylesheet without any.
     listed = SCRATCH / "tokens-listed"
     listed.mkdir()
     (listed / "tokens.css").write_text(TOKENS.replace("/* @contrast --fg on --bg 4.5 */", ""))
@@ -363,7 +351,6 @@ def main():
           all(measured.get(f"{k} ({t})", 0) >= 4.5 for k in ("--fg on --bg", "--lab on --bg") for t in shots.THEMES)
           and measured.get("--dim on --bg (light)", 0) >= 4.5, json.dumps(measured))
 
-    # 2b. The smoke pass: the page checks only, desktop and light; no shot, axe, focus or timing.
     some = {"clean", "axe", "focus", "console-error", "cls", "budget-ready", "viewport"}
     sm = shots.run(registry(some), WEB, SCRATCH / "out-smoke", upstream, fixture=False, smoke=some)
     got = page_checks(sm)
@@ -376,8 +363,6 @@ def main():
           and all(p.get("smoke") and not p["metrics"].get("ready_runs") for p in sm["pages"]),
           str(sorted(f.name for f in (SCRATCH / "out-smoke/current").glob("*.png"))))
 
-    # 2c. The quick pass: each viewport in light; loads, console, requests caught; CLS, axe,
-    # focus, budgets and the viewport meta not judged; a shot of each page, no baseline compared.
     caught = {"console-error", "exception", "csp", "status", "request-failed", "openapi", "ready"}
     q = shots.run(registry(some | caught), WEB, SCRATCH / "out-quick", upstream, fixture=False, quick=True)
     got = page_checks(q)
@@ -390,7 +375,6 @@ def main():
           shots_q == sorted(f"{k}.png" for k in want) and not any(p["flags"] for p in q["pages"])
           and all(p.get("quick") and not p["metrics"].get("ready_runs") for p in q["pages"]), str(shots_q))
 
-    # 3. The baseline: accepted, a rerun flags nothing; a changed page flags pixels and ARIA.
     shots.accept(OUT, {"clean"})
     again = shots.run(registry({"clean"}), WEB, OUT, upstream, fixture=False, throttle=False)
     fl = [f"{p['page']}: {f}" for p in again["pages"] for f in p["flags"]]

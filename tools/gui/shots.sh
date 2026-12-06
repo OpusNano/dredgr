@@ -34,7 +34,6 @@ case "${1:-}" in
     untimed=$(jq -r '.untimed | join(",")' <<<"$prep")
     manifest=
     if [ -n "$need" ] && [ "$(jq -r '.warm' <<<"$prep")" = true ]; then
-      # Lent to this shell ($$): should it die, warm.py takes them as changed and stops them.
       manifest=.scratch/gui/warm-$$.json
       python3 -I tools/gui/warm.py prepare --need "$need" --out "$manifest" --lender $$
     fi

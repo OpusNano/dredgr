@@ -20,9 +20,7 @@ import shots  # noqa: E402
 import warm  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-# Every GET of openapi.json, each judged: does it make dredgr ask a site or keep something? Only
-# /search does (shots.SITE_GETS). A GET added to the API fails here until it is judged.
-GETS = {"/apps", "/apps/{id}", "/auth", "/backup", "/backups", "/backups/schedule",
+JUDGED_GETS = {"/apps", "/apps/{id}", "/auth", "/backup", "/backups", "/backups/schedule",
         "/backups/{name}", "/definition-files", "/definition-refresh", "/definitions",
         "/definitions/{id}", "/events", "/health", "/health/checks", "/history", "/indexers", "/indexers/{id}",
         "/indexers/{id}/captcha", "/logs", "/metrics", "/openapi.json", "/presets", "/proxies", "/proxies/{id}",
@@ -118,7 +116,6 @@ class Lending(unittest.TestCase):
         self.assertEqual(sorted(self.filled), ["gwfailing0", "gwfailing1", "gwimported0"])
         self.assertEqual([i["ns"] for i in m["scenarios"]["failing"]], ["gwfailing0", "gwfailing1"])
         self.assertTrue(all(warm.read(ns)["state"] == "lent" for ns in self.filled))
-        # A second run meanwhile gets instances of its own, never one lent.
         other = warm.prepare({"imported": 1}, lender=1)
         self.assertEqual(other["scenarios"]["imported"][0]["ns"], "gwimported1")
         warm.release(other, {"gwimported1": "clean"})
@@ -144,7 +141,6 @@ class Lending(unittest.TestCase):
         warm.write("gwstress0", {**s, "key": "old"})
         s = warm.read("gwapps0")
         warm.write("gwapps0", {**s, "filled": time.time() - warm.REUSE_S - 1})
-        # Lent to a run that died (its shots.sh gone): taken as changed.
         warm.write("gwimported0", {**warm.read("gwimported0"), "state": "lent", "lender": 999_999_999})
         self.filled.clear()
         warm.prepare({"stress": 1, "apps": 1, "imported": 1}, lender=1)
@@ -175,7 +171,7 @@ class Lending(unittest.TestCase):
 class Changes(unittest.TestCase):
     def test_openapi_gets_judged(self):
         spec = json.loads((ROOT / "crates/dredgr-server/src/openapi.json").read_text())
-        self.assertEqual({p for p, ops in spec["paths"].items() if "get" in ops}, GETS)
+        self.assertEqual({p for p, ops in spec["paths"].items() if "get" in ops}, JUDGED_GETS)
         self.assertEqual(shots.SITE_GETS, {"/dredgr/v1/search"})
 
     def test_classification(self):

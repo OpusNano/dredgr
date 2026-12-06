@@ -34,8 +34,6 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 repo=${DREDGR_REPO:-OpusNano/dredgr}
 
-# The upstream repositories by the names the baseline uses: GitHub repository, branch, the
-# folder of its native trackers.
 gh_repo() { case $1 in prowlarr) echo Prowlarr/Prowlarr ;; jackett) echo Jackett/Jackett ;; *) return 1 ;; esac; }
 branch() { case $1 in prowlarr) echo develop ;; jackett) echo master ;; esac; }
 natives_dir() { case $1 in prowlarr) echo src/NzbDrone.Core/Indexers/Definitions ;; jackett) echo src/Jackett.Common/Indexers/Definitions ;; esac; }
@@ -45,12 +43,10 @@ JACKETT=https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master
 
 die() { echo "upstream: $*" >&2; exit 1; }
 
-# The schema versions dredgr reads, highest first, as the server declares them.
 schemas() {
     sed -n 's/^pub const SCHEMAS: \[u32; 2\] = \[\([0-9]*\), \([0-9]*\)\];/\1 \2/p' "$root/crates/dredgr-server/src/upstream.rs" | grep . || die "SCHEMAS not found in crates/dredgr-server/src/upstream.rs"
 }
 
-# A path as a file name.
 flat() { tr '/' '~' <<<"$1"; }
 
 state() {
@@ -64,9 +60,6 @@ state() {
     grep -E '^[A-Z_]+=' "$pi/VERSIONS" | sort >"$dir/versions"
     find "$pi/definitions" -mindepth 1 -maxdepth 1 -type d -name 'v*' -printf '%f\n' | sort >"$dir/folders"
     sed 's/[[:space:]]//g' "$pi/scripts/blocklist.txt" | grep -E '^[A-Za-z0-9._-]+\.yml$' | sort -u >"$dir/blocklist"
-    # The definitions the server installs (crates/dredgr-server/src/upstream.rs, `take`): from
-    # Prowlarr/Indexers each id at the highest version dredgr reads; from Jackett every file the
-    # blocklist does not name.
     local v
     for v in $(schemas | tr ' ' '\n' | sort -n); do
         if [ -d "$pi/definitions/v$v" ]; then
@@ -87,7 +80,6 @@ state() {
         jq -r --arg d "$(natives_dir $s)/" '.tree[] | select(.path | startswith($d)) | .path | ltrimstr($d) | split("/")[0] | rtrimstr(".cs")' "$dir/tree.json" | sort -u >"$dir/natives.$s"
         rm "$dir/tree.json"
     done
-    # The commits of each watched path, newest first: `<sha> <url> <subject>`.
     local label s path sha
     while read -r label s path sha; do
         mkdir -p "$dir/commits/$s"
@@ -97,10 +89,8 @@ state() {
     done < <(grep '^watch ' "$base" | cut -d' ' -f2-)
 }
 
-# Lines of the baseline of one kind, without the kind.
 kind() { sed -n "s/^$1 //p" "$2" | sort -u; }
 
-# Write a finding: title, then the body from stdin.
 finding() {
     local out=$1 title=$2
     { echo "$title"; cat; } >"$out/$(printf '%s' "$title" | sha256sum | cut -c1-16)"
@@ -110,7 +100,6 @@ findings() {
     local st=$1 base=$2 out=$3 x s file why
     rm -rf "$out" && mkdir -p "$out"
     local t; t=$(mktemp -d "$root/.scratch/upstream-find.XXXXXX")
-    # 1. Schema versions: VERSIONS' settings and the definitions/v<N> folders.
     kind versions "$base" >"$t/versions"
     comm -13 "$t/versions" "$st/versions" | while read -r x; do
         # shellcheck disable=SC2016 # the backquotes are Markdown
@@ -148,7 +137,6 @@ Prowlarr/Indexers no longer has the folder \`definitions/$x\`. If dredgr reads t
 The fixing commit removes \`folder $x\` from \`tools/upstream/baseline\`.
 EOF
     done
-    # 2. Definitions the loader refuses.
     kind unloaded "$base" >"$t/unloaded"
     cut -f1 "$st/unloaded" | sort -u >"$t/now"
     comm -13 "$t/unloaded" "$t/now" | while read -r s file; do
@@ -170,7 +158,6 @@ The baseline lists $(shown "$s")'s \`$file\` as a definition dredgr does not loa
 The fixing commit removes \`unloaded $s $file\` from \`tools/upstream/baseline\`.
 EOF
     done
-    # 3. Native trackers added or removed.
     for s in prowlarr jackett; do
         kind "native $s" "$base" >"$t/natives"
         comm -13 "$t/natives" "$st/natives.$s" | while read -r x; do
@@ -188,7 +175,6 @@ The fixing commit removes \`native $s $x\` from \`tools/upstream/baseline\`.
 EOF
         done
     done
-    # 4. Commits touching a native tracker dredgr has too, newer than the baseline's commit.
     local labels
     labels=$(kind watch "$base" | cut -d' ' -f1,2 | sort -u)
     while read -r label s; do
@@ -223,7 +209,6 @@ $(cat "$t/lines")
 \`\`\`
 EOF
     done <<<"$labels"
-    # 5. Prowlarr/Indexers' blocklist, which keeps Jackett's definitions out of dredgr too.
     kind blocked "$base" >"$t/blocked"
     comm -13 "$t/blocked" "$st/blocklist" | while read -r x; do
         finding "$out" "Upstream: Prowlarr/Indexers' blocklist adds $x" <<EOF
@@ -257,7 +242,7 @@ baseline() {
     done
 }
 
-# Normalised body, as GitHub keeps it: no CR, no trailing blank space.
+# GitHub keeps an issue body without CR and trailing blank space.
 NORM='gsub("\r"; "") | sub("\\s+$"; "")'
 
 file_findings() {
@@ -275,7 +260,6 @@ file_findings() {
         [ -f "$f" ] || continue
         title=$(head -1 "$f")
         body=$(tail -n +2 "$f")
-        # The open issue of that title; else whether a closed one has the same body.
         n=$(jq -r --arg t "$title" '[.[] | select(.title == $t and (.state | ascii_downcase) == "open")][0].number // empty' "$issues")
         if [ -n "$n" ]; then
             if jq -e --arg t "$title" --argjson n "$n" --arg b "$body" ".[] | select(.number == \$n) | (.body | $NORM) == (\$b | $NORM)" "$issues" >/dev/null; then

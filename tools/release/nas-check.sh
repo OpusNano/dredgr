@@ -20,11 +20,11 @@ set -euo pipefail
 image=${1:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 mode=${2:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 root=$(cd "$(dirname "$0")/../.." && pwd)
-mkdir -p "$root/.scratch" # a fresh clone has none
+mkdir -p "$root/.scratch"
 backup=$root/verify/golden/prowlarr-2.7.0.5723/import/backup.zip
-key=importrigkey-not-a-secret-000001 # the backup's own (config.xml), made for the rig
-base=$(unzip -p "$backup" config.xml | sed -n 's:.*<UrlBase>\(.*\)</UrlBase>.*:\1:p') # kept by the import
-[ -n "$base" ] || { echo "nas-check: the backup has no URL base to check" >&2; exit 1; }
+backup_key=importrigkey-not-a-secret-000001
+url_base=$(unzip -p "$backup" config.xml | sed -n 's:.*<UrlBase>\(.*\)</UrlBase>.*:\1:p')
+[ -n "$url_base" ] || { echo "nas-check: the backup has no URL base to check" >&2; exit 1; }
 case "$mode" in
     unraid) user=99:100 ;;
     truenas) user=568:568 ;;
@@ -34,7 +34,7 @@ tag="nas-check-$mode-$$"
 dir=$root/.scratch/$tag
 name=$tag
 net=$tag
-helper=alpine:3 # makes and removes the folder as root: no sudo in a check
+as_root=alpine:3
 
 cleanup() {
     if [ "$mode" = truenas ] && [ -f "$dir.compose/compose.yaml" ]; then
@@ -42,15 +42,12 @@ cleanup() {
     fi
     docker rm -f -v "$name" >/dev/null 2>&1 || true
     docker network rm "$net" >/dev/null 2>&1 || true
-    docker run --rm -v "$root/.scratch:/s" "$helper" rm -rf "/s/$tag" >/dev/null 2>&1 || true
+    docker run --rm -v "$root/.scratch:/s" "$as_root" rm -rf "/s/$tag" >/dev/null 2>&1 || true
     rm -rf "$dir.compose"
 }
 [ -n "${KEEP:-}" ] || trap cleanup EXIT
 fail() { echo "nas-check: $*" >&2; docker logs "$name" 2>&1 | tail -20 >&2 || true; exit 1; }
 
-# The backup's indexers that need no definition: the import here runs with the definitions
-# download off (no traffic leaves the check), so it leaves out those made from one, as it says;
-# the download itself is `cargo xt compare imported`'s (in the rig).
 want=$(python3 -I -c '
 import os, sqlite3, sys, tempfile, zipfile
 with tempfile.TemporaryDirectory(dir=sys.argv[2]) as d:
@@ -62,15 +59,14 @@ with tempfile.TemporaryDirectory(dir=sys.argv[2]) as d:
     c.close()
 ' "$backup" "$root/.scratch")
 
-# The host folder, owned as the NAS has it (Unraid's dockerMan makes a missing one 99:100; a
-# TrueNAS dataset with the Apps preset belongs to apps, 568:568), with the backup copied in.
+# Unraid's dockerMan makes a missing host folder 99:100; a TrueNAS dataset with the Apps preset
+# belongs to apps, 568:568.
 mkdir -p "$dir"
 cp "$backup" "$dir/prowlarr_backup.zip"
-docker run --rm -v "$dir:/d" "$helper" chown -R "$user" /d
-docker run --rm -v "$dir:/d" "$helper" chmod 755 /d
+docker run --rm -v "$dir:/d" "$as_root" chown -R "$user" /d
+docker run --rm -v "$dir:/d" "$as_root" chmod 755 /d
 echo "nas-check: $mode: host folder owned $user, the Prowlarr backup in it"
 
-# The import, as install.md gives it (the download off, above).
 docker run --rm --user "$user" --network none -e DREDGR_DEFINITIONS_URL= -v "$dir:/data" "$image" import /data/prowlarr_backup.zip >"$dir.import.log" 2>&1 \
     || { tail -20 "$dir.import.log" >&2; rm -f "$dir.import.log"; fail "the import failed"; }
 echo "nas-check: $mode: imported ($(grep -c . "$dir.import.log") lines of report)"
@@ -78,8 +74,6 @@ rm -f "$dir.import.log"
 
 docker network create --internal "$net" >/dev/null
 if [ "$mode" = unraid ]; then
-    # dockerMan's command, from the template; its network swapped for the closed one and the
-    # port not published (both only change how the check reaches it).
     mapfile -t args < <(python3 -I - "$root/packaging/unraid/dredgr.xml" "$dir" <<'EOF'
 import shlex, sys, xml.etree.ElementTree as ET
 t = ET.parse(sys.argv[1]).getroot()
@@ -108,8 +102,6 @@ EOF
     printf '%s\n' "${args[@]}" | grep -qx -- 'DREDGR_API_KEY=' || fail "the template's API key is not blank by default"
     docker run -d --name "$name" --network "$net" "${args[@]}" -e DREDGR_DEFINITIONS_URL= "$image" >/dev/null
 else
-    # The snippet as install.md has it, without the key (the import brought it), plus an
-    # override for what only the check changes: the image, the folder, the network, no port.
     mkdir -p "$dir.compose"
     awk '/^## TrueNAS SCALE/ {s = 1} s && /^```yaml/ {y = 1; next} y && /^```/ {exit} y' "$root/docs/user/install.md" \
         | grep -v DREDGR_API_KEY >"$dir.compose/compose.yaml"
@@ -142,12 +134,12 @@ ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}
 [ -n "$ip" ] || fail "the container has no address"
 pong=
 for _ in $(seq 100); do
-    pong=$(curl -fsS --max-time 2 "http://$ip:9696$base/ping" 2>/dev/null) && break
+    pong=$(curl -fsS --max-time 2 "http://$ip:9696$url_base/ping" 2>/dev/null) && break
     [ "$(docker inspect -f '{{.State.Running}}' "$name")" = true ] || fail "it stopped at start"
     sleep 0.2
 done
-[ -n "$pong" ] || fail "no answer on http://$ip:9696$base/ping"
-echo "nas-check: $mode: $base/ping (the imported URL base) answers: $pong"
+[ -n "$pong" ] || fail "no answer on http://$ip:9696$url_base/ping"
+echo "nas-check: $mode: $url_base/ping (the imported URL base) answers: $pong"
 
 uids=$(docker top "$name" -o pid,uid,gid | awk 'NR > 1 {print $2 ":" $3}' | sort -u)
 [ "$uids" = "$user" ] || fail "processes not all $user: $uids"
@@ -158,7 +150,7 @@ others=$(awk -v o="${user/:/\/}" '$2 != o' <<<"$listing")
 [ -z "$others" ] || fail "in /data, not owned by $user: $others"
 echo "nas-check: $mode: /data written, all $user's: $(awk '$6 != "data/" {print $6}' <<<"$listing" | wc -l) entries"
 
-got=$(curl -fsS --max-time 5 -H "X-Api-Key: $key" "http://$ip:9696$base/api/v1/indexer" \
+got=$(curl -fsS --max-time 5 -H "X-Api-Key: $backup_key" "http://$ip:9696$url_base/api/v1/indexer" \
     | python3 -I -c 'import json, sys; print(len(json.load(sys.stdin)))') || fail "the imported key does not open /api/v1/indexer"
 [ "$got" = "$want" ] || fail "$got indexers, the backup has $want"
 echo "nas-check: $mode: the imported key opens the API; the backup's $want indexers needing no definition there"

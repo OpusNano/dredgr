@@ -22,7 +22,6 @@ printf 'a.yml\nnew.yml\n' >"$st/blocklist"
 printf 'AlphaRatio\nFresh\n' >"$st/natives.prowlarr"
 printf 'AlphaRatio\n' >"$st/natives.jackett"
 printf 'jackett broken.yml\tline 3 (search): no\n' >"$st/unloaded"
-# Newest first; the baseline has seen c1 of AlphaRatio.cs and everything of Gazelle.
 printf 'c3 https://example.invalid/c3 Third\nc2 https://example.invalid/c2 Second\nc1 https://example.invalid/c1 First\n' >"$st/commits/prowlarr/AlphaRatio.cs"
 printf 'g1 https://example.invalid/g1 Base\n' >"$st/commits/prowlarr/Gazelle"
 printf 'j1 https://example.invalid/j1 Jackett\n' >"$st/commits/jackett/AlphaRatio.cs"
@@ -71,24 +70,20 @@ out=$("$w" file "$t/f" --local "$issues")
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 0 updated" ] || fail "second run: $out"
 
-# A new upstream commit: the open issue is updated, not doubled.
 sed -i '1i c4 https://example.invalid/c4 Fourth' "$st/commits/prowlarr/AlphaRatio.cs"
 "$w" findings "$st" "$t/baseline" "$t/f" >/dev/null
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 1 updated" ] || fail "after a new commit: $out"
 jq -e 'any(.[]; .body | contains("c4) Fourth"))' "$issues" >/dev/null || fail "the issue does not list the new commit"
 
-# Closed without moving the baseline: left closed while the finding is the same...
 jq 'map(if .title | endswith("native tracker alpharatio") then .state = "CLOSED" else . end)' "$issues" >"$t/i" && mv "$t/i" "$issues"
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 0 updated" ] || fail "closed issue, same finding: $out"
-# ... and a new issue once it changes.
 sed -i '1i c5 https://example.invalid/c5 Fifth' "$st/commits/prowlarr/AlphaRatio.cs"
 "$w" findings "$st" "$t/baseline" "$t/f" >/dev/null
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 1 opened, 0 updated" ] || fail "closed issue, new commit: $out"
 
-# The baseline the state gives has nothing to report, and keeps the watched paths.
 "$w" baseline "$st" "$t/baseline" >"$t/fresh"
 "$w" findings "$st" "$t/fresh" "$t/f" >/dev/null
 [ -z "$(ls -A "$t/f")" ] || fail "a fresh baseline still has findings: $(head -qn1 "$t"/f/*)"

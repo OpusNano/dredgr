@@ -79,7 +79,6 @@ class Lint(unittest.TestCase):
     def test_dark_blocks_in_step(self):
         p = self.gui / "tokens.css"
         css = p.read_text()
-        # The pinned dark block's value (the last one), whatever the theme holds now, changed by one.
         m = list(re.finditer(r"--danger: #([0-9a-f]{6});", css))[-1]
         other = "%06x" % (int(m.group(1), 16) ^ 1)
         p.write_text(css[:m.start(1)] + other + css[m.end(1):])

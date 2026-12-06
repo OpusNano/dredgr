@@ -31,8 +31,7 @@ cd "$(dirname "$0")/.." || exit 1
 stamp=.rig/check/stamp
 qstamp=.rig/check/quick
 
-# The key of the tree as it is, or nothing when it is not clean.
-key() {
+clean_tree_key() {
     [ -z "$(git status --porcelain)" ] || return 0
     {
         git rev-parse 'HEAD^{tree}'
@@ -42,34 +41,27 @@ key() {
         echo "RUSTFLAGS=${RUSTFLAGS:-}"
     } | sha256sum | cut -d' ' -f1
 }
-# A stamp file whose first line is this tree's key and that nothing fetched since outdates.
 fresh() {
     [ -f "$1" ] || return 1
     local k
-    k=$(key)
+    k=$(clean_tree_key)
     [ -n "$k" ] && [ "$(head -n 1 "$1")" = "$k" ] || return 1
     [ -z "$(find vendor -newer "$1" -print -quit 2>/dev/null)" ]
 }
 
-# Files changed since base: committed, staged, unstaged and untracked.
 changed() {
     { git diff --name-only "$1" --; git ls-files --others --exclude-standard; } | sort -u
 }
-# The workspace crates (cargo package names) the changes since base can break, one a line, or
-# ALL. The touched ones, then each one depending on a touched one (a change can break a
-# dependent's build or tests).
-crates() {
+affected_crates() {
     local f touched=() all=
     while IFS= read -r f; do
         case $f in
         Cargo.toml | Cargo.lock | .cargo/* | rust-toolchain* | clippy.toml | build.rs) all=1 ;;
         crates/*/*) touched+=("$(pkg "crates/$(cut -d/ -f2 <<<"$f")")") ;;
         xtask/*) touched+=(xtask) ;;
-        # What the tests read (grep read_to_string, include_str!, include_bytes!): the native
-        # goldens and EXPLAINED.toml only xtask's replays; the user docs dredgr-server's tests.
         verify/golden/*/native/* | verify/EXPLAINED.toml) touched+=(xtask) ;;
         docs/user/*) touched+=(dredgr-server) ;;
-        verify/* | coverage/* | rig/*) all=1 ;; # other goldens, the coverage record, rig/defs, pins
+        verify/* | coverage/* | rig/*) all=1 ;;
         esac
     done < <(changed "$1")
     if [ -n "$all" ]; then echo ALL; return; fi
@@ -98,8 +90,7 @@ if [ "${1:-}" = "--quick-stamped" ]; then
     fresh "$stamp" && exit 0
     fresh "$qstamp" || exit 1
     had=$(tail -n +2 "$qstamp")
-    need=$(crates "${2:?base}")
-    # A changed shell script needs the stamp's shellcheck pass, whatever the crates.
+    need=$(affected_crates "${2:?base}")
     if changed "$2" | grep -qE '\.sh$'; then
         grep -qxF SHELLCHECK <<<"$had" || exit 1
     fi
@@ -121,8 +112,8 @@ if [ "${1:-}" = "--quick" ]; then
     mkdir -p "$(dirname "$log")"
     git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "check: no such base: $base"; exit 1; }
     rm -f "$qstamp"
-    before=$(key)
-    need=$(crates "$base")
+    before=$(clean_tree_key)
+    need=$(affected_crates "$base")
     scripts=$(changed "$base" | grep -E '\.sh$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
     if [ -n "$scripts" ]; then
         if ! command -v shellcheck >/dev/null; then
@@ -159,7 +150,7 @@ if [ "${1:-}" = "--quick" ]; then
         fi
         echo "check: clippy clean"
     fi
-    if [ -n "$before" ] && [ "$(key)" = "$before" ]; then
+    if [ -n "$before" ] && [ "$(clean_tree_key)" = "$before" ]; then
         { echo "$before"; [ -z "$need" ] || echo "$need"; } >"$qstamp.new" && mv "$qstamp.new" "$qstamp"
         echo "check: quick passed, stamped for tree $(git rev-parse --short 'HEAD^{tree}')"
     else
@@ -171,7 +162,7 @@ fi
 log=${1:-.scratch/check}
 mkdir -p "$(dirname "$log")"
 rm -f "$stamp"
-before=$(key)
+before=$(clean_tree_key)
 if cargo nextest --version >/dev/null 2>&1; then
     tests() { cargo nextest run --workspace && cargo test --workspace --doc; }
 else
@@ -189,8 +180,7 @@ fi
 echo "check: clippy clean"
 tools/g3.sh >"$log.g3" 2>&1
 tail -n 1 "$log.g3"
-# Stamped only when the tree that passed is still the one there.
-if [ -n "$before" ] && [ "$(key)" = "$before" ]; then
+if [ -n "$before" ] && [ "$(clean_tree_key)" = "$before" ]; then
     { echo "$before"; cat "$log.g3"; } >"$stamp.new" && mv "$stamp.new" "$stamp"
     echo "check: passed, stamped for tree $(git rev-parse --short 'HEAD^{tree}')"
 else

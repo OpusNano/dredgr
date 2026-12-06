@@ -17,7 +17,6 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 cargo_version() {
     if [ -n "${CARGO_VERSION:-}" ]; then echo "$CARGO_VERSION"; return; fi
-    # The first `version = "..."` of [workspace.package].
     awk '/^\[/{inpkg=($0=="[workspace.package]")} inpkg && /^version *=/{gsub(/.*= *"|".*/,""); print; exit}' "$root/Cargo.toml"
 }
 
@@ -55,10 +54,10 @@ derive() {
 
 selftest() {
     local fails=0
-    check() { # cargo-version kind name expected-output-or-FAIL
-        local got
-        got=$(CARGO_VERSION=$1 derive "$2" "$3" 2>/dev/null | tr '\n' ' ') || got=FAIL
-        if [ "$got" != "$4" ]; then echo "tags: $2 $3 (Cargo $1): got [$got], want [$4]" >&2; fails=$((fails + 1)); fi
+    check() {
+        local cargo=$1 kind=$2 name=$3 want=$4 got
+        got=$(CARGO_VERSION=$cargo derive "$kind" "$name" 2>/dev/null | tr '\n' ' ') || got=FAIL
+        if [ "$got" != "$want" ]; then echo "tags: $kind $name (Cargo $cargo): got [$got], want [$want]" >&2; fails=$((fails + 1)); fi
     }
     check 1.2.0 tag v1.2 'publish=true version=1.2.0 prerelease=false tags=1.2 1 latest '
     check 1.2.1 tag v1.2.1 'publish=true version=1.2.1 prerelease=false tags=1.2.1 1.2 1 latest '
@@ -66,7 +65,7 @@ selftest() {
     check 1.3.0-rc.1 tag v1.3.0-rc.1 'publish=true version=1.3.0-rc.1 prerelease=true tags=1.3.0-rc.1 '
     check 10.20.0 tag v10.20 'publish=true version=10.20.0 prerelease=false tags=10.20 10 latest '
     check 0.0.0 branch main 'publish=false version=0.0.0 prerelease=false tags= '
-    check 0.0.0 tag v1.2 FAIL      # the version not set before tagging
+    check 0.0.0 tag v1.2 FAIL
     check 1.2.0 tag v1.2.0.1 FAIL
     check 1.2.0 tag 1.2 FAIL
     check 1.2.0 tag v1 FAIL
@@ -75,7 +74,6 @@ selftest() {
     check 1.2.0 tag 'v1.2 ' FAIL
     check 1.2.0 tag v1.2.0 'publish=true version=1.2.0 prerelease=false tags=1.2.0 1.2 1 latest '
     check 1.2.0 release v1.2 FAIL
-    # The real Cargo.toml has a version.
     [ -n "$(CARGO_VERSION='' cargo_version)" ] || { echo "tags: no version read from Cargo.toml" >&2; fails=$((fails + 1)); }
     [ "$fails" -eq 0 ] && echo "tags: all cases pass"
     return "$fails"
