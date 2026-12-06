@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html><head><title>MejorTorrent - Búsqueda</title></head><body>
+<div class="w-11/12 mx-auto">
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/pelicula/2003/la-sociedad-de-la-nieve"><p class="text-sm">La sociedad de la nieve <span class="text-xs text-gray-500">(HDRip)</span></p></a><span class="text-xs">Película</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/pelicula/2004/cafe-con-aroma-de-mujer"><p class="text-sm">Café con aroma de mujer. <span class="text-xs text-gray-500">(MicroHD-1080p)</span></p></a><span class="text-xs">Película</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/documental/5001/planeta-tierra-ii"><p class="text-sm">Planeta Tierra II <span class="text-xs text-gray-500">(HDTV)</span></p></a><span class="text-xs">Otros</span></div>
+</div>
+</body></html>

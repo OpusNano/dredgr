@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><title>MejorTorrent - Últimos torrents</title></head><body>
+<div class="flex flex-col gap-y-3">
+<div class="w-full"><div class="flex flex-col">
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-30</span><a href="http://127.11.11.223:18100/pelicula/2001/dune-parte-dos"><p class="text-sm">Dune: Parte Dos <span class="text-xs text-gray-500">(BluRay-1080p)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-29</span><a href="http://127.11.11.223:18100/serie/3001/the-mandalorian-1-temporada"><p class="text-sm">The Mandalorian - 1ª Temporada <span class="text-xs text-gray-500">[HDTV 720p]</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-28</span><a href="http://127.11.11.223:18100/musica/4001/rosalia-motomami"><p class="text-sm">Rosalía - Motomami <span class="text-xs text-gray-500">(MP3)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-27</span><a href="http://127.11.11.223:18100/pelicula/2002/oppenheimer"><p class="text-sm">Oppenheimer <span class="text-xs text-gray-500">(4K UHDremux 2160p)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-26</span><a href="http://127.11.11.223:18100/serie/3002/la-casa-de-papel-2-temporada"><p class="text-sm">La Casa de Papel - 2ª Temporada <span class="text-xs text-gray-500">[HDTV]</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-25</span><a href="http://127.11.11.223:18100/pelicula/2003/la-sociedad-de-la-nieve"><p class="text-sm">La sociedad de la nieve <span class="text-xs text-gray-500">(HDRip)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-24</span><a href="http://127.11.11.223:18100/pelicula/2004/cafe-con-aroma-de-mujer"><p class="text-sm">Café con aroma de mujer. <span class="text-xs text-gray-500">(MicroHD-1080p)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-23</span><a href="http://127.11.11.223:18100/documental/5001/planeta-tierra-ii"><p class="text-sm">Planeta Tierra II <span class="text-xs text-gray-500">(HDTV)</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-30</span><a href="http://127.11.11.223:18100/pelicula/2001/dune-parte-dos"><p class="text-sm">Dune: Parte Dos <span class="text-xs text-gray-500">(BluRay-1080p)</span></p></a></div>
+</div><div class="text-xs">Más</div></div>
+<div class="w-full"><p>Lo más visto</p></div>
+</div></body></html>

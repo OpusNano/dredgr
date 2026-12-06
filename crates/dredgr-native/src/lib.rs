@@ -40,6 +40,7 @@ pub mod rutracker;
 pub mod anidub;
 pub mod anilibria;
 pub mod audiobookbay;
+pub mod mejortorrent;
 pub mod subsplease;
 pub mod anidex;
 pub mod bakabt;
@@ -171,7 +172,7 @@ pub struct Spec {
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
-pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay"];
+pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent"];
 
 /// Every native tracker, in the v1 batch's order, then the second batch's.
 pub const TRACKERS: &[&Spec] = &[
@@ -228,6 +229,7 @@ pub const TRACKERS: &[&Spec] = &[
     &torrentnetwork::SPEC,
     &anilibria::SPEC,
     &audiobookbay::SPEC,
+    &mejortorrent::SPEC,
     &norbits::SPEC,
     &alpharatio::SPEC,
     &immortalseed::SPEC,
@@ -311,6 +313,8 @@ pub enum Native {
     Anilibria(anilibria::Anilibria),
     /// AudioBook Bay (a public site: no login).
     AudioBookBay(audiobookbay::AudioBookBay),
+    /// MejorTorrent (a public site: no login).
+    MejorTorrent(mejortorrent::MejorTorrent),
     /// SubsPlease.
     SubsPlease(subsplease::SubsPlease),
     /// Anidex.
@@ -490,6 +494,9 @@ impl Native {
         if spec.id == audiobookbay::SPEC.id {
             return Ok(Native::AudioBookBay(audiobookbay::AudioBookBay::new(base)));
         }
+        if spec.id == mejortorrent::SPEC.id {
+            return Ok(Native::MejorTorrent(mejortorrent::MejorTorrent::new(base, get)));
+        }
         if spec.id == subsplease::SPEC.id {
             return Ok(Native::SubsPlease(subsplease::SubsPlease::new(base, get)));
         }
@@ -622,6 +629,7 @@ impl Native {
             Native::Anidub(_) => &anidub::SPEC,
             Native::Anilibria(_) => &anilibria::SPEC,
             Native::AudioBookBay(_) => &audiobookbay::SPEC,
+            Native::MejorTorrent(_) => &mejortorrent::SPEC,
             Native::SubsPlease(_) => &subsplease::SPEC,
             Native::Anidex(_) => &anidex::SPEC,
             Native::BakaBt(_) => &bakabt::SPEC,
@@ -675,6 +683,7 @@ impl Native {
             Native::Anidub(t) => &t.caps,
             Native::Anilibria(t) => &t.caps,
             Native::AudioBookBay(t) => &t.caps,
+            Native::MejorTorrent(t) => &t.caps,
             Native::SubsPlease(t) => &t.caps,
             Native::Anidex(t) => &t.caps,
             Native::BakaBt(t) => &t.caps,
@@ -752,6 +761,7 @@ impl Native {
             Native::Anidub(_) => anidub::SPACING,
             Native::Anilibria(_) => anilibria::SPACING,
             Native::AudioBookBay(_) => audiobookbay::SPACING,
+            Native::MejorTorrent(_) => mejortorrent::SPACING,
             Native::SubsPlease(_) => subsplease::SPACING,
             Native::Anidex(_) => anidex::SPACING,
             Native::BakaBt(_) => bakabt::SPACING,
@@ -805,6 +815,7 @@ impl Native {
             Native::Anidub(t) => &t.base,
             Native::Anilibria(t) => &t.base,
             Native::AudioBookBay(t) => &t.base,
+            Native::MejorTorrent(t) => &t.base,
             Native::SubsPlease(t) => &t.base,
             Native::Anidex(t) => &t.base,
             Native::BakaBt(t) => &t.base,
@@ -858,6 +869,7 @@ impl Native {
             Native::Anidub(t) => t.secrets(),
             Native::Anilibria(t) => t.secrets(),
             Native::AudioBookBay(t) => t.secrets(),
+            Native::MejorTorrent(t) => t.secrets(),
             Native::SubsPlease(t) => t.secrets(),
             Native::Anidex(t) => t.secrets(),
             Native::BakaBt(t) => t.secrets(),
@@ -911,6 +923,7 @@ impl Native {
             Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
             Native::Anilibria(t) => NativeRun(Inner::Anilibria(t.search(query, clock), session)),
             Native::AudioBookBay(t) => NativeRun(Inner::AudioBookBay(t.search(query, clock), session)),
+            Native::MejorTorrent(t) => NativeRun(Inner::MejorTorrent(t.search(query, clock), session)),
             Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
             Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
             Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
@@ -977,6 +990,8 @@ impl Native {
             Native::Anilibria(_) => None,
             // The post's page, read for its info hash: a magnet (no session).
             Native::AudioBookBay(t) => Some(NativeRun(Inner::AudioBookBayGrab(t.grab(link), session))),
+            // The download link; a music release's is its page, read for the file's link.
+            Native::MejorTorrent(t) => Some(NativeRun(Inner::MejorTorrentGrab(t.grab(link), session))),
             Native::SubsPlease(_) => None,
             // Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
             Native::Anidex(_) => None,
@@ -1070,6 +1085,9 @@ pub(crate) enum Inner<'a> {
     /// An AudioBook Bay search or grab (a public site: no login).
     AudioBookBay(audiobookbay::SearchRun<'a>, &'a mut Session),
     AudioBookBayGrab(audiobookbay::GrabRun, &'a mut Session),
+    /// A MejorTorrent search or grab (a public site: no login).
+    MejorTorrent(mejortorrent::SearchRun<'a>, &'a mut Session),
+    MejorTorrentGrab(mejortorrent::GrabRun, &'a mut Session),
     /// A SubsPlease search (a public site: no login).
     SubsPlease(subsplease::SearchRun<'a>, &'a mut Session),
     /// An Anidex search (a public site: no login).
@@ -1181,6 +1199,7 @@ impl NativeRun<'_> {
             Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
             Inner::Anilibria(..) => "Anilibria",
             Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => "AudioBook Bay",
+            Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => "MejorTorrent",
             Inner::SubsPlease(..) => "SubsPlease",
             Inner::Anidex(..) => "Anidex",
             Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
@@ -1259,6 +1278,8 @@ macro_rules! each {
             Inner::Anilibria($r, _) => $call,
             Inner::AudioBookBay($r, _) => $call,
             Inner::AudioBookBayGrab($r, _) => $call,
+            Inner::MejorTorrent($r, _) => $call,
+            Inner::MejorTorrentGrab($r, _) => $call,
             Inner::SubsPlease($r, _) => $call,
             Inner::Anidex($r, _) => $call,
             Inner::BakaBt($r) => $call,
@@ -1345,7 +1366,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => false,
+            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.login_due(),
@@ -1388,7 +1409,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => false,
+            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.logging_in(),
@@ -1431,7 +1452,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
             Inner::BakaBt(r) => r.adopt_session(session),
@@ -1476,7 +1497,7 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(r) => r.session(),
             Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),
-            Inner::Anilibria(_, s) | Inner::AudioBookBay(_, s) | Inner::AudioBookBayGrab(_, s) => s,
+            Inner::Anilibria(_, s) | Inner::AudioBookBay(_, s) | Inner::AudioBookBayGrab(_, s) | Inner::MejorTorrent(_, s) | Inner::MejorTorrentGrab(_, s) => s,
             Inner::SubsPlease(_, s) => s,
             Inner::Anidex(_, s) => s,
             Inner::BakaBt(r) => r.session(),

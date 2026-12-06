@@ -9,7 +9,7 @@
 //! request to the site where both asked it (labelled `<case> asked`: not one dredgr leaves out
 //! in a back-off). A release is
 //! compared as [`view`] reads it: its title (without white space at its end), size, date (as an instant), seeders, peers
-//! (but those Jackett makes up, [`unknown_peers`]), grabs,
+//! (but what Jackett makes up, [`made_up`]), grabs,
 //! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
 //! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
 //! `prowlarrindexer`, `type`, tags, an empty genre), the order of elements, the trackers Jackett
@@ -123,6 +123,14 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("audiobookbay", "row-bad", "keyword", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the hidden post it cannot read and answers the others; Jackett fails the search"),
     ("audiobookbay", "search-500", "keyword", DREDGR, "EXPLAINED audiobookbay-failing-page: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty"),
     ("audiobookbay", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("mejortorrent", "modes", "tv-season asked", DREDGR, "EXPLAINED mejortorrent-season: dredgr asks the site the term alone; Jackett the term and `S01`"),
+    ("mejortorrent", "modes", "tv-season", DREDGR, "EXPLAINED mejortorrent-season: dredgr answers the season's episodes; Jackett none (no title holds `S01`)"),
+    ("mejortorrent", "modes", "tv-ep-range", DREDGR, "EXPLAINED mejortorrent-episode-range: dredgr finds episode 4 in `S01E03-E04`; Jackett does not"),
+    ("mejortorrent", "cats", "tv", DREDGR, "EXPLAINED mejortorrent-tv-parent: dredgr answers TV with the series (TV/SD, TV/HD); Jackett none"),
+    ("mejortorrent", "music-grab", "grab", DREDGR, "EXPLAINED mejortorrent-music-grab: dredgr reads the music's page for its torrent; Jackett answers the page and fails"),
+    ("mejortorrent", "details-404", "rss", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search"),
+    ("mejortorrent", "episode-text", "rss", DREDGR, "EXPLAINED mejortorrent-title-spaces: dredgr writes one space where an episode ends in a dash; Jackett two"),
+    ("mejortorrent", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -268,15 +276,19 @@ fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -
     Outcome::Grab(ok, sha, magnet, asked)
 }
 
-/// The differences between two outcomes, as lines.
-fn differences(theirs: &Outcome, ours: &Outcome) -> Vec<String> {
+/// Trackers some of whose releases are dated when they are searched (the site shows no date):
+/// dredgr is asked by the clock Jackett was, and the dates compared to a few seconds.
+const SEARCH_DATED: &[&str] = &["mejortorrent"];
+
+/// The differences between two outcomes, as lines; dates `slack` seconds apart at most.
+fn differences(theirs: &Outcome, ours: &Outcome, slack: i64) -> Vec<String> {
     match (theirs, ours) {
         (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) => {
             if a.len() != b.len() {
                 return vec![format!("{} releases | {}", a.len(), b.len())];
             }
             let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
-            a.iter().zip(b).enumerate().flat_map(|(n, (x, y))| diff_items(x, y, &clock, 0).into_iter().map(move |(k, d)| format!("release {n} {k}: {}", d.replacen("prowlarr ", "", 1).replacen("dredgr ", "", 1)))).collect()
+            a.iter().zip(b).enumerate().flat_map(|(n, (x, y))| diff_items(x, y, &clock, slack).into_iter().map(move |(k, d)| format!("release {n} {k}: {}", d.replacen("prowlarr ", "", 1).replacen("dredgr ", "", 1)))).collect()
         }
         _ if theirs == ours => Vec::new(),
         _ => vec![format!("{theirs:?} | {ours:?}")],
@@ -293,8 +305,8 @@ fn label(s: &Value) -> &str {
 fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut Vec<(&'static str, &'static str, &'static str)>, who: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (step, theirs, ours) in steps {
-        let theirs = &unknown_peers(t, theirs, ours);
-        let d = differences(theirs, ours);
+        let (theirs, ours) = &made_up(t, theirs, ours);
+        let d = differences(theirs, ours, if SEARCH_DATED.contains(&t) { 5 } else { 0 });
         if d.is_empty() {
             continue;
         }
@@ -309,32 +321,52 @@ fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut
     out
 }
 
-/// Trackers whose lists show no seeders or peers: Jackett writes 1 and 1 for every release,
-/// dredgr none (EXPLAINED `audiobookbay-peers`).
-const NO_PEERS: &[&str] = &["audiobookbay"];
+/// A release's field Jackett makes up and the values it writes there.
+type Invented = (&'static str, &'static [&'static str]);
 
-/// `theirs` without the seeders and peers Jackett makes up for a tracker of [`NO_PEERS`]: a
-/// release's, where they are exactly 1 and 1 and dredgr's release beside it has neither. Any
-/// other count stays, and differs.
-fn unknown_peers(t: &str, theirs: &Outcome, ours: &Outcome) -> Outcome {
-    let (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) = (theirs, ours) else { return theirs.clone() };
-    if !NO_PEERS.contains(&t) || a.len() != b.len() {
-        return theirs.clone();
+/// What Jackett makes up for a tracker whose lists do not show it, and dredgr leaves unwritten:
+/// (tracker, [(the release's field, the values Jackett writes)]). AudioBook Bay's lists show no
+/// seeders or peers: Jackett writes 1 and 1 (EXPLAINED `audiobookbay-peers`). MejorTorrent's
+/// show no seeders, peers or size: Jackett writes 1 and 2 and a size guessed from the kind and
+/// the quality, 100 MiB to 50 GiB (EXPLAINED `mejortorrent-made-up`).
+const MADE_UP: &[(&str, &[Invented])] = &[
+    ("audiobookbay", &[("seeders", &["1"]), ("peers", &["1"])]),
+    (
+        "mejortorrent",
+        &[
+            ("seeders", &["1"]),
+            ("peers", &["2"]),
+            ("size", &["104857600", "536870912", "1073741824", "1610612736", "7516192768", "17179869184", "21474836480", "53687091200"]),
+        ],
+    ),
+];
+
+/// `theirs` without what Jackett makes up for a tracker of [`MADE_UP`]: a release's field
+/// that holds one of the values listed where dredgr's release beside it has none, or a size of
+/// 0 (an unknown size, as the apps read it; left out of `ours` too). Any other value stays, and
+/// differs.
+fn made_up(t: &str, theirs: &Outcome, ours: &Outcome) -> (Outcome, Outcome) {
+    let (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) = (theirs, ours) else { return (theirs.clone(), ours.clone()) };
+    let Some((_, fields)) = MADE_UP.iter().find(|m| m.0 == t) else { return (theirs.clone(), ours.clone()) };
+    if a.len() != b.len() {
+        return (theirs.clone(), ours.clone());
     }
-    let a = a
+    let (a, b) = a
         .iter()
         .zip(b)
         .map(|(a, b)| {
-            let mut a = a.clone();
-            let made_up = ["seeders", "peers"].iter().all(|k| a.get(*k).map(String::as_str) == Some("1") && !b.contains_key(*k));
-            if made_up {
-                a.remove("seeders");
-                a.remove("peers");
+            let (mut a, mut b) = (a.clone(), b.clone());
+            for (k, values) in *fields {
+                let unwritten = b.get(*k).is_none_or(|v| *k == "size" && v == "0");
+                if a.get(*k).is_some_and(|v| values.contains(&v.as_str())) && unwritten {
+                    a.remove(*k);
+                    b.remove(*k);
+                }
             }
-            a
+            (a, b)
         })
-        .collect();
-    Outcome::Feed(Some(a))
+        .unzip();
+    (Outcome::Feed(Some(a)), Outcome::Feed(Some(b)))
 }
 
 /// The rows of [`DIFFERENT`] of tracker `t` against `who` that no step met.
@@ -390,6 +422,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
                 Outcome::Tested(status == 200 && serde_json::from_slice::<Value>(&answer).is_ok_and(|a| a["ok"] == true))
             }
             (Step::Search { params, .. }, Some(n)) => {
+                if let Some(at) = s["at"].as_i64().filter(|_| SEARCH_DATED.contains(&t.name)) {
+                    ours.state.system.clock.set(at);
+                }
                 let (status, _, body) = ours.send("GET", format!("/{n}/api?{}&extended=1&apikey=k", encode(params)), None).await;
                 let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
                 if status == 200 {

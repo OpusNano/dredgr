@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html><head><title>MejorTorrent - Últimos torrents</title></head><body>
+<div class="flex flex-col gap-y-3">
+<div class="w-full"><div class="flex flex-col">
+</div><div class="text-xs">Más</div></div>
+<div class="w-full"><p>Lo más visto</p></div>
+</div></body></html>

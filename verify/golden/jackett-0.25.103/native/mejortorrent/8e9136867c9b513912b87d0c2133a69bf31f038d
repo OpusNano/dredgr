@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html><head><title>MejorTorrent - Últimos torrents</title></head><body>
+<div class="flex flex-col gap-y-3">
+<div class="w-full"><div class="flex flex-col">
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-19</span><a href="http://127.11.81.81:18100/serie/3003/the-mandalorian-3-temporada"><p class="text-sm">The Mandalorian - 3ª Temporada <span class="text-xs text-gray-500">[HDTV 720p]</span></p></a></div>
+<div class="flex flex-row gap-x-2"><span class="text-xs">2026-11-19</span><a href="http://127.11.81.81:18100/serie/3003/the-mandalorian-3-temporada"><p class="text-sm">The Mandalorian - 3ª Temporada <span class="text-xs text-gray-500">[HDTV 720p]</span></p></a></div>
+</div><div class="text-xs">Más</div></div>
+<div class="w-full"><p>Lo más visto</p></div>
+</div></body></html>

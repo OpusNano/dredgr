@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><title>MejorTorrent - Búsqueda</title></head><body>
+<div class="w-11/12 mx-auto">
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/pelicula/2001/dune-parte-dos"><p class="text-sm">Dune: Parte Dos <span class="text-xs text-gray-500">(BluRay-1080p)</span></p></a><span class="text-xs">Película</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/serie/3001/the-mandalorian-1-temporada"><p class="text-sm">The Mandalorian - 1ª Temporada <span class="text-xs text-gray-500">[HDTV 720p]</span></p></a><span class="text-xs">Serie</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/musica/4001/rosalia-motomami"><p class="text-sm">Rosalía - Motomami <span class="text-xs text-gray-500">(MP3)</span></p></a><span class="text-xs">Música</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/pelicula/2002/oppenheimer"><p class="text-sm">Oppenheimer <span class="text-xs text-gray-500">(4K UHDremux 2160p)</span></p></a><span class="text-xs">Película</span></div>
+<div class="flex flex-row justify-between"><a href="http://127.11.241.40:18100/serie/3002/la-casa-de-papel-2-temporada"><p class="text-sm">La Casa de Papel - 2ª Temporada <span class="text-xs text-gray-500">[HDTV]</span></p></a><span class="text-xs">Serie</span></div>
+</div>
+<div class="flex"><span class="relative z-0"><a class="relative inline-flex" rel="next" href="http://127.11.241.40:18100/busqueda/page/2?q=x">Siguiente</a></span></div>
+</body></html>
