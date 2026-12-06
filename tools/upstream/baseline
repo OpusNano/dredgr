@@ -236,7 +236,7 @@ watch libble prowlarr Libble.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch mteamtp jackett MTeamTp.cs 2142f8a41c74ac94864b764c8b9cc11aef23f9d5
 watch mteamtp prowlarr MTeamTp.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch myanonamouse jackett MyAnonamouse.cs 9deaf7a6ed9b69e57d0191660662d2fe56a1af5b
-watch myanonamouse prowlarr MyAnonamouse.cs 59b68a79dcfb75f9861662c878d5c46164de3724
+watch myanonamouse prowlarr MyAnonamouse.cs 46c468c443ff3ebb86fc99347d3a15885d41d1e1
 watch nebulance jackett NebulanceAPI.cs a0e629cc199923fbd82524182a4f57b6ebdda69d
 watch nebulance prowlarr Nebulance.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch norbits jackett NorBits.cs be1f04dc66c0c2e934059f84ecb8e0c1729d7d19

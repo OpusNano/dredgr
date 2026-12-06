@@ -465,6 +465,7 @@ fn groups() -> Vec<Group> {
         ("title-null", |v| v["title"] = Value::Null),
         ("title-empty", |v| v["title"] = json!("")),
         ("title-number", |v| v["title"] = json!(1984)),
+        ("title-big", |v| v["title"] = json!(12_345_678_901_234_567_890u64)),
         ("title-bool", |v| v["title"] = json!(true)),
         ("title-object", |v| v["title"] = json!({"x": 1})),
         ("title-entities", |v| v["title"] = json!("Tom &amp; Jerry &lt;3 &#39;x&#39;")),

@@ -543,6 +543,17 @@ impl<'de> serde::Deserialize<'de> for Scalar {
 }
 
 impl Scalar {
+    /// A title from its JSON text, a number as the site wrote it: .NET reads a number into a
+    /// `string` property as written, so a title such as `1984` is kept (`title-number`), also
+    /// beyond 64 bits (`title-big`: `12345678901234567890`, not `1.2345678901234567e19`) and
+    /// with a fraction or an exponent (`2.50`, `1E3`, not `2.5`, `1000.0`).
+    fn number_as_written(raw: &str) -> serde_json::Result<Scalar> {
+        match raw.as_bytes().first() {
+            Some(b'-' | b'0'..=b'9') => Ok(Scalar::Text(raw.to_string())),
+            _ => serde_json::from_str(raw),
+        }
+    }
+
     /// A `string` property: a text as it is, a number or boolean as its JSON text
     /// (`title-number`: `1984`, `title-bool`: `true`, `cat-float`: `41.0`); missing or null is
     /// none; a list or object fails (`title-object`).
@@ -630,7 +641,10 @@ impl<'de> serde::Deserialize<'de> for Torrent {
                 while let Some(key) = a.next_key::<String>()? {
                     let slot = match key.to_ascii_lowercase().as_str() {
                         "id" => &mut t.id,
-                        "title" => &mut t.title,
+                        "title" => {
+                            t.title = Scalar::number_as_written(a.next_value::<&'de serde_json::value::RawValue>()?.get()).map_err(de::Error::custom)?;
+                            continue;
+                        }
                         "author_info" => &mut t.author,
                         "description" => &mut t.description,
                         "lang_code" => &mut t.lang,
@@ -1080,6 +1094,12 @@ mod tests {
         for bad in [r#""vip": "1""#, r#""vip": null"#, r#""id": 1.5"#, r#""seeders": """#, r#""title": {}"#, r#""added": "2026-11-20T12:34:56""#] {
             let body = row.replacen("\"size\": \"1.2 GiB\"", &format!("\"size\": \"1.2 GiB\", {bad}"), 1);
             assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "{bad}");
+        }
+        // A title the site writes as a number is its text as written (`title-number`, `title-big`).
+        for (title, read) in [("1984", "1984"), ("12345678901234567890", "12345678901234567890"), (" -2.50", "-2.50"), ("1E3", "1E3"), ("true", "true"), ("null", "")] {
+            let body = row.replacen("\"title\": \"Dune\"", &format!("\"title\":{title}"), 1);
+            let r = &rows(&body, false).expect(title)[0];
+            assert_eq!(r.title.split(" by ").next(), Some(read), "{title}");
         }
         assert_eq!(rows(r#"{"error": "Nothing returned, out of 3", "data": [1]}"#, false).expect("none").len(), 0);
         assert!(rows(r#"{"error": "Error, you are not signed in"}"#, false).is_err());
