@@ -493,10 +493,14 @@ impl Parser {
         if words.is_empty() {
             return err(at, "`if` needs a condition");
         }
-        // Prowlarr does not evaluate an `if` inside another `if` (observed 2026-11-11: the inner
-        // one reached a date field as literal `{{ if .False }}...{{ end }}`), and the corpus never
-        // does it, so it is refused rather than given a meaning Prowlarr does not have. An `if`
-        // inside `range` is refused too: unused, and its meaning in Prowlarr is unknown.
+        // Prowlarr 2.7.0 does not evaluate an `if` inside another `if`, even with every `else`
+        // written: it pairs the tags wrongly and leaves some as text, so
+        // `{{ if .b }}{{ if .a }}TT{{ else }}TF{{ end }}{{ else }}F{{ end }}` gives
+        // `{{ if .a }}TT{{ else }}F{{ end }}` whatever `.a` and `.b` are (observed 2026-12-06,
+        // the rig's `dredgrprobeif` with four nested variants, conditions true and false; see
+        // `verify/EXPLAINED.toml` `nested-if`). The corpus never nests them, so it is refused
+        // rather than given a meaning Prowlarr does not have. An `if` inside `range` is refused
+        // too: unused, and its meaning in Prowlarr is unknown.
         if self.in_if || self.range.is_some() {
             return err(at, "`if` inside `if` or `range` is not evaluated by Prowlarr and is outside the supported subset");
         }
@@ -749,7 +753,11 @@ mod tests {
         for t in ["{{ if .True }}a{{ end }}", "{{ if .False }}{{ .Result.f }}{{ end }}", "p{{ .Result.f }}{{ if .True }}x{{ end }}"] {
             assert!(Template::compile(t).is_err(), "{t}");
         }
-        assert!(Template::compile("{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}").is_err(), "nested if is refused (Prowlarr does not evaluate it)");
+        // Every `if` with its `else`, so only the nesting is refused (Prowlarr does not evaluate it).
+        for nested in ["{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ else }}z{{ end }}", "{{ if .Keywords }}z{{ else }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}"] {
+            let e = Template::compile(nested).err().unwrap_or_else(|| panic!("nested if is refused: {nested}"));
+            assert!(e.message.contains("inside `if`"), "{nested}: {}", e.message);
+        }
     }
 
     /// Both branches of an `if` share one block split at the end of `then`: each branch

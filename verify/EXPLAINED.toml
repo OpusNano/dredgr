@@ -1697,3 +1697,10 @@ prowlarr = "loads it and leaves the `if` and `end` tags as text, the condition t
 dredgr = "refuses the definition at load, naming the `end` and saying to write `{{ else }}{{ end }}`"
 reason = "A template tag in a title, a query or a URL is never what the author meant, and Prowlarr shows it only as broken results; refusing says where and how to fix it, as for an `if` inside an `if`. Every upstream definition already writes `{{ else }}{{ end }}`."
 compared = "dredgr-engine template::tests::if_else_and_truth; xtask compare (`dredgrprobeif`, the forms with `else`: as Prowlarr)"
+
+[[difference]]
+what = "nested-if: a definition whose template has an `if` block inside another, every `if` with its `else`"
+prowlarr = "loads it and pairs the tags wrongly, leaving some as text and dropping branches: with `.b` set, `{{ if .b }}{{ if .a }}TT{{ else }}TF{{ end }}{{ else }}F{{ end }}` gives `{{ if .a }}TT{{ else }}F{{ end }}` with `.a` set or not; `{{ if .a }}X{{ else }}{{ if .b }}EB{{ else }}En{{ end }}{{ end }}` gives `X{{ end }}` or `{{ if .b }}EB{{ else }}En{{ end }}`; `{{ if .a }}{{ if .b }}AB{{ else }}An{{ end }}{{ else }}N{{ end }}` gives `{{ if .b }}AB{{ else }}N{{ end }}` or `An{{ else }}N{{ end }}` (observed 2026-12-06 on 2.7.0.5723 with the rig's `dredgrprobeif` holding four such variants, then taken out: dredgr does not load them)"
+dredgr = "refuses the definition at load, naming the inner `if`"
+reason = "No condition, true or false, gives the text the author wrote for it, so there is no Prowlarr meaning to follow; refusing says where the template breaks. No upstream definition nests `if` blocks."
+compared = "dredgr-engine template::tests::if_else_and_truth; a rig probe through Prowlarr, not kept: dredgr cannot load it"
