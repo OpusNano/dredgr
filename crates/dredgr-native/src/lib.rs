@@ -75,6 +75,7 @@ pub mod uniotaku;
 pub mod torrentsyndikat;
 pub mod iptorrents;
 pub mod libble;
+mod kept;
 mod lenient;
 mod md5;
 mod sha256;

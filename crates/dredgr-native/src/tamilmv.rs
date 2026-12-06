@@ -16,7 +16,8 @@
 //!   every topic of a search up to 100 releases).
 //! - Topic pages are independent, so they are asked [`IN_FLIGHT`] at a time
 //!   ([`Run::alongside`]): a search costs the list and four rounds, not twenty-one requests one
-//!   after the other.
+//!   after the other. A topic's releases are kept for the next searches for [`TOPIC_LIFE`]
+//!   ([`crate::kept`]): an RSS sync asks only the topics new since the last.
 //! - A topic page: a release per `.torrent` attachment (`a[data-fileext=torrent]`, else a link to
 //!   `attachment.php?id=` or to a `.torrent`), titled by the attachment's name without the site's
 //!   `www.1TamilMV.<tld> - ` prefix and `.torrent` (setting `stripPrefix`); trailers, samples,
@@ -38,6 +39,7 @@
 //!   (`rows-left-out`), every topic failing fails the search.
 //! - Grabs: the attachment's link as it is, no session.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, wanted};
@@ -51,6 +53,7 @@ use dredgr_engine::release::{Release, Releases, is_info_hash, resolve_url};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::Value;
 
+use crate::kept::Kept;
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 pub const SPEC: Spec = Spec {
@@ -109,6 +112,12 @@ const MAX_TOPICS: usize = 20;
 /// Topic pages asked at once.
 const IN_FLIGHT: usize = 5;
 
+/// How long a topic's releases are kept between searches ([`Kept`]): an hour, as a topic gains
+/// attachments when new qualities are posted. Its address holds its title's slug, which the
+/// forum writes again when the title is edited for a new quality: that topic is read again at
+/// once.
+const TOPIC_LIFE: i64 = 3600;
+
 /// Redirects followed on the site for one page.
 const MAX_REDIRECTS: u32 = 4;
 
@@ -141,6 +150,7 @@ pub struct TamilMv {
     pub(crate) caps: Caps,
     strip_prefix: bool,
     filter_samples: bool,
+    kept: Kept<Vec<Release>>,
 }
 
 impl TamilMv {
@@ -155,7 +165,7 @@ impl TamilMv {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        TamilMv { base, caps, strip_prefix: get("stripPrefix") != "false", filter_samples: get("filterSamples") != "false" }
+        TamilMv { base, caps, strip_prefix: get("stripPrefix") != "false", filter_samples: get("filterSamples") != "false", kept: Kept::default() }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -657,7 +667,7 @@ pub struct SearchRun<'a> {
     /// The requests sent and not yet answered, in the order they were sent.
     sent: std::collections::VecDeque<(usize, String, u32)>,
     /// Each topic's releases, or why it was left out; none while it is not answered.
-    pages: Vec<Option<Result<Vec<Release>, SearchError>>>,
+    pages: Vec<Option<Result<Arc<Vec<Release>>, SearchError>>>,
     result: Option<Result<Outcome, SearchError>>,
     clock: Clock<'a>,
 }
@@ -746,10 +756,14 @@ impl SearchRun<'_> {
         match topics {
             Ok(topics) if topics.is_empty() => self.finish(Ok(Outcome::default())),
             Ok(topics) => {
-                self.queue = topics.iter().cloned().enumerate().map(|(i, u)| (i, u, 0)).collect();
-                self.pages = vec![None; topics.len()];
+                // A topic read lately is answered from what it showed; only the others are asked.
+                self.pages = topics.iter().map(|u| self.t.kept.get(u, "", self.clock.now).map(Ok)).collect();
+                self.queue = topics.iter().cloned().enumerate().filter(|(i, _)| self.pages[*i].is_none()).map(|(i, u)| (i, u, 0)).collect();
                 self.topics = topics;
                 self.state = State::Topics;
+                if self.queue.is_empty() {
+                    self.end();
+                }
             }
             Err(e) => self.finish(Err(e)),
         }
@@ -761,7 +775,11 @@ impl SearchRun<'_> {
             Some(Ok(_)) if hops >= MAX_REDIRECTS => self.pages[i] = Some(Err(SearchError::Row(format!("the topic {} redirected more than {MAX_REDIRECTS} times", self.topics[i])))),
             Some(Ok(to)) => self.queue.push((i, to, hops + 1)),
             Some(Err(_)) | None if !(200..=299).contains(&resp.status) => self.pages[i] = Some(Err(SearchError::Row(format!("the topic {} answered {}", self.topics[i], resp.status)))),
-            _ => self.pages[i] = Some(Ok(self.t.read_topic(&String::from_utf8_lossy(&resp.body), &self.topics[i], &self.clock))),
+            _ => {
+                let read = Arc::new(self.t.read_topic(&String::from_utf8_lossy(&resp.body), &self.topics[i], &self.clock));
+                self.t.kept.put(self.topics[i].clone(), String::new(), self.clock.now, TOPIC_LIFE, Arc::clone(&read));
+                self.pages[i] = Some(Ok(read));
+            }
         }
         if self.sent.is_empty() && self.next >= self.queue.len() {
             self.end();
@@ -778,10 +796,10 @@ impl SearchRun<'_> {
                 Ok(r) => r,
                 Err(e) => return self.finish(Err(e)),
             };
-            for r in read.into_iter().flatten() {
+            for r in read.iter().flat_map(|list| list.iter()) {
                 let title = folded(&r.title);
                 if self.words.iter().all(|w| title.contains(w.as_str())) && wanted(&r.categories, &self.query.categories) && !kept.iter().any(|k| k.guid == r.guid) {
-                    kept.push(r);
+                    kept.push(r.clone());
                 }
             }
         }
@@ -991,13 +1009,54 @@ mod tests {
         let out = out.unwrap();
         assert_eq!(titles(&out), ["Newer 1080p 1GB", "Older 1080p 1GB"]);
         assert!(out.unread.is_some());
-        // Every topic failing fails the search; the home page failing too.
-        let (_, out) = run(&t, &query(SearchType::Search, None, None, None), |url| if url == BASE { answer(200, home) } else { answer(500, "") });
+        // Every topic failing fails the search (an indexer that kept no topic yet); the home
+        // page failing too.
+        let (_, out) = run(&tmv(true, true), &query(SearchType::Search, None, None, None), |url| if url == BASE { answer(200, home) } else { answer(500, "") });
         assert!(matches!(out, Err(SearchError::Row(_))));
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None), |_| answer(503, ""));
         assert_eq!(out.unwrap_err(), SearchError::Status(503));
         let (_, out) = run(&t, &query(SearchType::Search, Some("x y"), None, None), |_| answer(200, "<html>"));
         assert!(matches!(out, Err(SearchError::Response(_))));
+    }
+
+    #[test]
+    fn keeps_topics_between_searches() {
+        let t = tmv(true, true);
+        let home = |slug: &str| format!("<div class=\"banger-container\"><div class=\"banger-header\">RECENTLY ADDED</div><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-{slug}/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>");
+        let at = |now: i64, home: &str| {
+            let mut asked = Vec::new();
+            let q = query(SearchType::Search, None, None, None);
+            let mut r = t.search(&q, Clock { now: Timestamp(now), zone: &UTC });
+            loop {
+                match r.step() {
+                    Step::Request(req) => {
+                        for req in std::iter::once(req).chain(r.alongside()) {
+                            let path = req.url.trim_start_matches(BASE).to_string();
+                            r.feed(match path.as_str() {
+                                "" => answer(200, home),
+                                p if p.contains("2003") => answer(500, ""),
+                                p => answer(200, &topic_page("2025-01-01T00:00:00Z", &attachment(if p.contains("2001") { 1 } else { 2 }, &format!("{p} 1080p 1GB.torrent")))),
+                            });
+                            asked.push(path);
+                        }
+                    }
+                    Step::Done(d) => return (asked, d.unwrap().releases.len()),
+                }
+            }
+        };
+        let topic = |n: &str| format!("index.php?/forums/topic/{n}/");
+        let start = 1_764_547_200;
+        let (asked, found) = at(start, &home("b"));
+        assert_eq!((asked, found), (vec![String::new(), topic("2001-a"), topic("2002-b"), topic("2003-c")], 2));
+        // Fifteen minutes on, only the topic that failed is asked again.
+        let (asked, found) = at(start + 900, &home("b"));
+        assert_eq!((asked, found), (vec![String::new(), topic("2003-c")], 2));
+        // A topic whose title (and so its address) changed is read at once.
+        let (asked, _) = at(start + 1000, &home("b-4k"));
+        assert_eq!(asked, [String::new(), topic("2002-b-4k"), topic("2003-c")]);
+        // An hour on, every topic read at the start; the one read since is still kept.
+        let (asked, _) = at(start + 3600, &home("b-4k"));
+        assert_eq!(asked, [String::new(), topic("2001-a"), topic("2003-c")]);
     }
 
     #[test]

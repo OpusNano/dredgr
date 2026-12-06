@@ -17,8 +17,10 @@
 //!   [`PAGES`]. Newest: `GET <base>ultimos`, the `a.text-primary` links of `#ultimos_torrents`,
 //!   the quality in the element after the link when it is bracketed.
 //! - A row's kind is its page's address: `/pelicula/`, `/serie/`, `/documental/` (Movies, TV,
-//!   TV/Documentary); another is left out. Each page is asked once per search. With "Match words
-//!   in title" (on by default) a search's row whose title lacks a word of the term (above two
+//!   TV/Documentary); another is left out. Each page is asked once per search, and what it shows
+//!   is kept for the next searches ([`crate::kept`]): a movie's a day, a series' or
+//!   documentary's an hour, read again sooner when the list shows the row with another title or
+//!   quality. With "Match words in title" (on by default) a search's row whose title lacks a word of the term (above two
 //!   characters, case and accents aside) is left out before its page is asked. Details links
 //!   are resolved against the site (EXPLAINED `dontorrent-details-link`).
 //! - Releases, in the dotted scene form Jackett writes: a movie `<name>.<year>.<quality>.SPANISH`
@@ -47,6 +49,7 @@
 //!   status fails the search.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
@@ -58,6 +61,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, parse_size, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
+use crate::kept::Kept;
 use crate::mejortorrent::{site_date, site_term, spaced, words};
 use crate::sha256::sha256;
 use crate::{Rows, Setting, SettingKind, Spec};
@@ -134,6 +138,7 @@ pub struct DonTorrent {
     pub(crate) base: String,
     pub(crate) caps: Caps,
     match_words: bool,
+    kept: Kept<Page>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -172,6 +177,13 @@ struct Row {
     details: String,
 }
 
+impl Row {
+    /// The row as the list shows it: a page kept for it is read again when this changes.
+    fn shown(&self) -> String {
+        format!("{}\n{}", self.title, self.quality)
+    }
+}
+
 /// What a search asks and keeps, from its query.
 #[derive(Debug, Default, PartialEq)]
 struct Plan {
@@ -194,7 +206,7 @@ impl DonTorrent {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        DonTorrent { base, caps, match_words: get("matchWords") != "false" }
+        DonTorrent { base, caps, match_words: get("matchWords") != "false", kept: Kept::default() }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -522,6 +534,60 @@ fn read_list(t: &DonTorrent, text: &str, newest: bool) -> Result<ListPage, Searc
     Ok((rows, items.len(), total))
 }
 
+/// What a row's page shows, kept between searches ([`Kept`]): the same for every search that
+/// lists the row, which the row's title, quality and the query make releases of.
+#[derive(Debug)]
+enum Page {
+    Movie { link: String, year: Option<String>, size: Option<i64> },
+    /// A series' or documentary's episode rows that have a download link.
+    Episodes(Vec<Episode>),
+}
+
+#[derive(Debug)]
+struct Episode {
+    link: String,
+    /// The first cell's text, spaced.
+    cell: String,
+    date: Option<Timestamp>,
+}
+
+/// How long a row's page is kept: a movie's a day; a series' or documentary's an hour, as it
+/// gains episodes (the list shows the row the same way meanwhile).
+fn life(kind: Kind) -> i64 {
+    match kind {
+        Kind::Movie => 24 * 3600,
+        Kind::Series | Kind::Documentary => 3600,
+    }
+}
+
+/// The page of a row of `kind` at `details`; an error leaves the row out.
+fn read_page(t: &DonTorrent, kind: Kind, details: &str, page: &str) -> Result<Page, SearchError> {
+    let sel = selectors();
+    let doc = Document::parse(page);
+    let Some(info) = sel.info.select_first(&doc, DOCUMENT) else { return Err(SearchError::Row(format!("the page {details} shows no download block"))) };
+    if kind == Kind::Movie {
+        let button = sel.button.select_first(&doc, info).or_else(|| sel.button_fallback.select_first(&doc, info));
+        let Some(link) = button.and_then(|a| t.download_link(&doc, a)) else { return Err(SearchError::Row(format!("the page {details} shows no download link"))) };
+        let year = sel.year.select_first(&doc, DOCUMENT).map(|y| doc.text(y).trim().to_string()).filter(|y| y.len() == 4 && (y.starts_with("19") || y.starts_with("20")) && y.bytes().all(|b| b.is_ascii_digit()));
+        let blocks = sel.size.select_all(&doc, info);
+        let size = (blocks.len() == 2).then(|| doc.element_children(blocks[1]).find(|&p| doc.name(p) == "p")).flatten().and_then(|p| parse_size(&doc.text(p)).ok()).filter(|&n| n > 0);
+        return Ok(Page::Movie { link, year, size });
+    }
+    let rows = sel.episodes.select_all(&doc, DOCUMENT);
+    if rows.is_empty() {
+        return Err(SearchError::Row(format!("the page {details} shows no episodes")));
+    }
+    let mut out = Vec::new();
+    for &tr in &rows {
+        let Some(link) = sel.episode_link.select_first(&doc, tr).and_then(|a| t.download_link(&doc, a)) else { continue };
+        let cells: Vec<NodeId> = doc.element_children(tr).collect();
+        let Some(&cell) = cells.first() else { continue };
+        let date = cells.get(2).and_then(|&c| site_date(&doc.text(c)));
+        out.push(Episode { link, cell: spaced(&doc.text(cell)), date });
+    }
+    Ok(Page::Episodes(out))
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum State {
     Ask,
@@ -669,7 +735,11 @@ impl SearchRun<'_> {
     fn read_details(&mut self, resp: Response) {
         let row = &self.rows[self.next_row];
         let read = match resp.status {
-            200..=299 => self.releases_of(row, &String::from_utf8_lossy(&resp.body)),
+            200..=299 => read_page(self.t, row.kind, &row.details, &String::from_utf8_lossy(&resp.body)).map(|page| {
+                let page = Arc::new(page);
+                self.t.kept.put(row.details.clone(), row.shown(), self.clock.now, life(row.kind), Arc::clone(&page));
+                self.releases_of(row, &page)
+            }),
             404 | 410 | 500 => Err(SearchError::Row(format!("the page {} answered HTTP {}", row.details, resp.status))),
             s => return self.finish(Err(SearchError::Status(s))),
         };
@@ -693,10 +763,7 @@ impl SearchRun<'_> {
     }
 
     /// The releases of a row's page.
-    fn releases_of(&self, row: &Row, page: &str) -> Result<Vec<Release>, SearchError> {
-        let sel = selectors();
-        let doc = Document::parse(page);
-        let Some(info) = sel.info.select_first(&doc, DOCUMENT) else { return Err(SearchError::Row(format!("the page {} shows no download block", row.details))) };
+    fn releases_of(&self, row: &Row, page: &Page) -> Vec<Release> {
         let name = dotted_name(&row.title);
         let tags = tags(&row.title, &row.quality);
         let title = |middle: &[&str]| {
@@ -707,10 +774,10 @@ impl SearchRun<'_> {
             parts.push("SPANISH");
             parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(".")
         };
-        let release = |title: String, link: String, published: Timestamp, size: Option<i64>| Release {
+        let release = |title: String, link: &str, published: Timestamp, size: Option<i64>| Release {
             title,
-            guid: Some(link.clone()),
-            download: Some(link),
+            guid: Some(link.to_string()),
+            download: Some(link.to_string()),
             details: Some(row.details.clone()),
             categories: row.kind.categories(),
             published,
@@ -719,23 +786,14 @@ impl SearchRun<'_> {
             upload_volume_factor: Some(1.0),
             ..Release::default()
         };
-        if row.kind == Kind::Movie {
-            let button = sel.button.select_first(&doc, info).or_else(|| sel.button_fallback.select_first(&doc, info));
-            let Some(link) = button.and_then(|a| self.t.download_link(&doc, a)) else { return Err(SearchError::Row(format!("the page {} shows no download link", row.details))) };
-            let year = sel.year.select_first(&doc, DOCUMENT).map(|y| doc.text(y).trim().to_string()).filter(|y| y.len() == 4 && (y.starts_with("19") || y.starts_with("20")) && y.bytes().all(|b| b.is_ascii_digit()));
-            let blocks = sel.size.select_all(&doc, info);
-            let size = (blocks.len() == 2).then(|| doc.element_children(blocks[1]).find(|&p| doc.name(p) == "p")).flatten().and_then(|p| parse_size(&doc.text(p)).ok()).filter(|&n| n > 0);
-            return Ok(vec![release(title(&[year.as_deref().unwrap_or("")]), link, self.clock.now, size)]);
-        }
+        let episodes = match page {
+            Page::Movie { link, year, size } => return vec![release(title(&[year.as_deref().unwrap_or("")]), link, self.clock.now, *size)],
+            Page::Episodes(e) => e,
+        };
         let (_, title_season) = title_season(&row.title);
         let mut out = Vec::new();
-        let rows = sel.episodes.select_all(&doc, DOCUMENT);
-        for &tr in &rows {
-            let Some(link) = sel.episode_link.select_first(&doc, tr).and_then(|a| self.t.download_link(&doc, a)) else { continue };
-            let cells: Vec<NodeId> = doc.element_children(tr).collect();
-            let Some(&cell) = cells.first() else { continue };
-            let text = spaced(&doc.text(cell));
-            let (number, rest) = match episode(&text) {
+        for ep in episodes {
+            let (number, rest) = match episode(&ep.cell) {
                 Some((s, from, to, rest)) => {
                     let season = title_season.unwrap_or(s);
                     if self.plan.season.is_some_and(|w| w != season) || self.plan.episode.is_some_and(|e| e < from || e > to) {
@@ -745,22 +803,22 @@ impl SearchRun<'_> {
                     (format!("S{season:02}E{from:02}{range}"), episode_title(rest))
                 }
                 // A cell without an episode's number: its text, after the season the title states.
-                None if self.plan.season.is_none() => (title_season.map_or(String::new(), |s| format!("S{s:02}")), dotted(&text)),
+                None if self.plan.season.is_none() => (title_season.map_or(String::new(), |s| format!("S{s:02}")), dotted(&ep.cell)),
                 None => continue,
             };
-            let published = cells.get(2).and_then(|&c| site_date(&doc.text(c))).unwrap_or(self.clock.now);
-            out.push(release(title(&[&number, &rest]), link, published, None));
+            out.push(release(title(&[&number, &rest]), &ep.link, ep.date.unwrap_or(self.clock.now), None));
         }
-        if rows.is_empty() {
-            return Err(SearchError::Row(format!("the page {} shows no episodes", row.details)));
-        }
-        Ok(out)
+        out
     }
 
     /// The next request: a kept row's page, else the next search page, else the end.
     fn advance(&mut self) {
         let wanted = self.query.limit.filter(|&l| l > 0).map(|l| l as usize + self.query.offset.unwrap_or(0) as usize);
         let enough = wanted.is_some_and(|n| self.releases.len() >= n);
+        let enough = enough || self.kept_rows(wanted);
+        if self.state == State::Done {
+            return;
+        }
         if !enough && self.next_row < self.rows.len() {
             self.request = get(self.rows[self.next_row].details.clone());
             self.state = State::Ask;
@@ -780,6 +838,25 @@ impl SearchRun<'_> {
         }
         let tally = std::mem::take(&mut self.tally);
         self.finish(tally.end(releases));
+    }
+
+    /// The rows next in turn whose pages are kept, answered from them without asking the site;
+    /// whether the releases are then enough.
+    fn kept_rows(&mut self, wanted: Option<usize>) -> bool {
+        while self.next_row < self.rows.len() {
+            if wanted.is_some_and(|n| self.releases.len() >= n) {
+                return true;
+            }
+            let row = &self.rows[self.next_row];
+            let Some(page) = self.t.kept.get(&row.details, &row.shown(), self.clock.now) else { return false };
+            let releases = self.releases_of(row, &page);
+            self.next_row += 1;
+            self.keep(Ok(releases));
+            if self.state == State::Done {
+                return false;
+            }
+        }
+        wanted.is_some_and(|n| self.releases.len() >= n)
     }
 
     fn finish(&mut self, result: Result<Outcome, SearchError>) {
@@ -1103,9 +1180,54 @@ mod tests {
             _ => answer(r),
         });
         assert_eq!(asked.len(), 5);
-        // A limit stops before the next page.
-        let (asked, _) = run(&t, &Query { limit: Some(1), ..query(SearchType::Search, Some("mandalorian"), None, None, &[]) }, answer);
+        // A limit stops before the next page (an indexer that kept no page yet).
+        let (asked, _) = run(&dt(true), &Query { limit: Some(1), ..query(SearchType::Search, Some("mandalorian"), None, None, &[]) }, answer);
         assert_eq!(asked.len(), 2);
+    }
+
+    #[test]
+    fn keeps_rows_pages_between_searches() {
+        let t = dt(true);
+        let mut list = newest(&[("/pelicula/1/a", "Uno", "(HDTV)"), ("/serie/2/b", "Dos - 1ª Temporada", "(HDTV)"), ("/pelicula/3/c", "Tres", "(HDTV)")]);
+        let mut episodes = vec![("1x01", "2026-11-30", 21)];
+        let at = |t: &DonTorrent, now: i64, list: &str, episodes: &[(&str, &str, u32)]| {
+            let mut asked = Vec::new();
+            let q = query(SearchType::Search, None, None, None, &[]);
+            let mut r = t.search(&q, Clock { now: Timestamp(now), zone: &UTC });
+            loop {
+                match r.step() {
+                    Step::Request(req) => {
+                        asked.push(req.url.trim_start_matches("https://dt.test").to_string());
+                        r.feed(match req.url.as_str() {
+                            "https://dt.test/ultimos" => html(200, list),
+                            "https://dt.test/pelicula/3/c" => html(500, "down"),
+                            "https://dt.test/serie/2/b" => html(200, &series_page(episodes)),
+                            _ => html(200, &movie_page("2000", &pow_button(1), None)),
+                        });
+                    }
+                    Step::Done(d) => return (asked, titles(&d.unwrap())),
+                }
+            }
+        };
+        let start = 1_764_547_200;
+        let (asked, first) = at(&t, start, &list, &episodes);
+        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"]);
+        assert_eq!(first, ["Uno.2000.HDTV.SPANISH", "Dos.S01E01.HDTV.SPANISH"]);
+        // Fifteen minutes on: only the page that failed is asked again; the answer is the same.
+        let (asked, again) = at(&t, start + 900, &list, &episodes);
+        assert_eq!((asked, &again), (vec!["/ultimos".to_string(), "/pelicula/3/c".to_string()], &first));
+        // An hour on, the series' page is read again and shows its new episode; the movie's is kept.
+        episodes.push(("1x02", "2026-12-01", 22));
+        let (asked, later) = at(&t, start + 3600, &list, &episodes);
+        assert_eq!(asked, ["/ultimos", "/serie/2/b", "/pelicula/3/c"]);
+        assert_eq!(later.len(), 3);
+        // A row the list shows differently is read again at once.
+        list = list.replace("Uno", "Uno [V. Extendida]");
+        let (asked, _) = at(&t, start + 3700, &list, &episodes);
+        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/pelicula/3/c"]);
+        // A day on, the movie's page too.
+        let (asked, _) = at(&t, start + 3700 + 24 * 3600, &list, &episodes);
+        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"]);
     }
 
     #[test]
@@ -1134,7 +1256,7 @@ mod tests {
         let out = out.unwrap();
         assert_eq!((titles(&out), out.unread.map(|u| u.rows)), (vec!["Dos.2000.HDTV.SPANISH".to_string()], Some(1)));
         // A button with a plain link is that link; one with neither is no release.
-        let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
+        let (_, out) = run(&dt(true), &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/ultimos" => html(200, &list),
             "https://dt.test/pelicula/1/a" => html(200, &movie_page("2000", "<a href=\"/t/uno.torrent\">D</a>", None)),
             _ => html(200, &movie_page("2000", "<a href=\"#\">D</a>", None)),
