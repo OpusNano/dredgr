@@ -87,16 +87,21 @@ errors and the kB received (`work` in the log), so a fast row that did no work s
 `bench <scenario>` (default `b`) for each in turn, 5 rounds by default, and prints per row the
 median and range of the rounds' p50, errors and work per side, and "no measurable difference"
 when the gap between the medians is within the larger range; its rounds are kept under
-`ab/` in the bench directory, not in the log. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
+`ab/` in the bench directory, not in the log. `bench --ab --pgo` compares the profile-guided
+builds instead, built from each revision's worktree through `pgo`'s cache. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
 Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 
 **Full benchmark run**, before a release. Set `CARGO_BUILD_JOBS=4` for every command, or
 fat-LTO builds run out of memory. Bench the PGO build: the plain one reads 10 to 17% slower.
 The glibc PGO build needs `llvm-tools` (`rustup component add llvm-tools`) and `perf` with
 `kernel.perf_event_paranoid` at most 2: it traces the start-up's page faults to lay its code out.
-Compare with the previous release's runs in the bench log.
+Compare with the previous release's runs in the bench log. A clean tree's PGO build is kept in
+`target/pgo/cache/<commit>-<set>-<target>-<toolchain>/` and taken from there when built again
+(`--rebuild` builds anyway); a tree with uncommitted changes is always built. Training is not
+deterministic: two PGO builds of one commit differ by up to the build-to-build range in
+`docs/TARGETS.md`, so a same-commit comparison reuses the cached binary.
 ```
-cargo xtask pgo                              # PGO build: target/pgo/use/release/dredgr
+cargo xtask pgo [--rebuild]                  # PGO build: target/pgo/use/release/dredgr
 DREDGR_BIN=$PWD/target/pgo/use/release/dredgr cargo xtask bench      # twice; then c2, b3, tls, z once
 cargo test --release -j 4
 ```

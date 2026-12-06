@@ -219,7 +219,7 @@ pub fn run(args: &[String]) -> bool {
             if !committed(&root) {
                 return false;
             }
-            match crate::pgo::build("all", musl.map(|_| crate::pgo::MUSL)) {
+            match crate::pgo::build(&root, "all", musl.map(|_| crate::pgo::MUSL), false) {
                 Some(bin) => bin,
                 None => return false,
             }

@@ -22,6 +22,12 @@
 //! trained on this machine as the glibc build is, the result in
 //! `target/pgo/use/x86_64-unknown-linux-musl/release/dredgr`.
 //!
+//! The result of a clean tree is kept in `target/pgo/cache/<key>/dredgr` ([`cache_key`]: the
+//! commit, the training set, the target and the toolchain); a later build with the same key
+//! takes it from there in a second instead of 15 minutes (`--rebuild` builds anyway). A tree
+//! with uncommitted changes is never cached. `bench --ab --pgo` builds other commits from their
+//! worktrees through the same cache ([`build`]'s `src`).
+//!
 //! Nothing here leaves loopback: training runs only inside the rig, against the mock.
 
 use std::path::{Path, PathBuf};
@@ -42,17 +48,106 @@ pub fn run(args: &[String]) -> bool {
         return crate::train::run(args.get(1).map_or("all", String::as_str));
     }
     let musl = args.iter().any(|a| a == "musl");
-    let sets: Vec<&String> = args.iter().filter(|a| *a != "musl").collect();
+    let rebuild = args.iter().any(|a| a == "--rebuild");
+    let sets: Vec<&String> = args.iter().filter(|a| *a != "musl" && *a != "--rebuild").collect();
     let set = sets.first().map_or("all", |s| s.as_str());
     if sets.len() > 1 || crate::train::parts(set).is_none() {
-        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus>] [musl]");
+        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus>] [musl] [--rebuild]");
         return false;
     }
-    build(set, musl.then_some(MUSL)).is_some()
+    let target = musl.then_some(MUSL);
+    let root = rig::root();
+    let Some(bin) = build(&root, set, target, rebuild) else { return false };
+    // `target/pgo/use/.../dredgr` stays the last result, also when it came from the cache. It
+    // is removed first: Cargo hard-links it to its own copy in `deps/`, which must not change.
+    let last = use_dir(&root.join("target/pgo"), target).join("dredgr");
+    if bin != last && (std::fs::remove_file(&last).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound) || std::fs::copy(&bin, &last).is_err()) {
+        eprintln!("[pgo] could not copy {} to {}", bin.display(), last.display());
+        return false;
+    }
+    eprintln!("[pgo] done: {}\n      bench it with DREDGR_BIN=<that path> cargo xtask bench", last.display());
+    true
 }
 
-/// The profile-guided build of `set` for `target` (none: the host's glibc build); its binary.
-pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
+/// Where Cargo puts the profile-guided build for `target`: a named target one folder deeper.
+fn use_dir(pgo: &Path, target: Option<&str>) -> PathBuf {
+    let dir = pgo.join("use");
+    target.map_or_else(|| dir.join("release"), |t| dir.join(t).join("release"))
+}
+
+/// The profile-guided build of the source tree `src` (the checkout, or a worktree of another
+/// commit) for training set `set` and `target` (none: the host's glibc build); its binary.
+/// Taken from the cache when `src` is clean and was built before, unless `rebuild`.
+pub fn build(src: &Path, set: &str, target: Option<&str>, rebuild: bool) -> Option<PathBuf> {
+    let key = cache_key(src, set, target);
+    let cached = key.as_ref().map(|k| cached_bin(k));
+    match &cached {
+        Some(bin) if bin.exists() && !rebuild => {
+            eprintln!("[pgo] built before, from the cache: {}", bin.display());
+            return Some(bin.clone());
+        }
+        Some(_) => {}
+        None => eprintln!("[pgo] uncommitted changes in {}: the build is not cached", src.display()),
+    }
+    let bin = build_fresh(src, set, target)?;
+    let Some(cached) = cached else { return Some(bin) };
+    // Copied under another name, then renamed: a build stopped halfway leaves no entry.
+    let dir = cached.parent().expect("cache entry");
+    std::fs::create_dir_all(dir).expect("target/pgo/cache");
+    let part = dir.join("dredgr.part");
+    if std::fs::copy(&bin, &part).and_then(|_| std::fs::rename(&part, &cached)).is_err() {
+        eprintln!("[pgo] could not keep the build in {}", cached.display());
+        return Some(bin);
+    }
+    eprintln!("[pgo] kept in the cache: {}", cached.display());
+    Some(cached)
+}
+
+/// The cache key of a commit's build from a worktree of it ([`cache_key`] of a clean tree).
+pub fn commit_key(commit: &str, set: &str, target: Option<&str>) -> Option<String> {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let out = Command::new(rustc).arg("-vV").output().ok().filter(|o| o.status.success())?;
+    key_of(commit, set, target, &String::from_utf8_lossy(&out.stdout))
+}
+
+/// The cache entry of `key` ([`cache_key`]).
+pub fn cached_bin(key: &str) -> PathBuf {
+    rig::root().join("target/pgo/cache").join(key).join("dredgr")
+}
+
+/// What a profile-guided build depends on, as a directory name: the commit, the training set,
+/// the target and the toolchain (`rustc -vV` run in `src`, so a toolchain file there counts),
+/// for example `518d64b2e1a3-all-glibc-1.91.0-f8297e351`. None when `src` has uncommitted
+/// changes to tracked files: the commit would not name what is built. Untracked files are not
+/// looked at; one that matters is named by a tracked file (`mod`), which is then changed.
+///
+/// The trainer (this xtask, its mock and pages) is not in the key: a worktree of an older commit
+/// is trained by the checkout's xtask, so both sides of a comparison see the same training.
+pub fn cache_key(src: &Path, set: &str, target: Option<&str>) -> Option<String> {
+    let run = |cmd: &str, args: &[&str]| {
+        let out = Command::new(cmd).args(args).current_dir(src).output().ok().filter(|o| o.status.success())?;
+        String::from_utf8(out.stdout).ok()
+    };
+    if !run("git", &["status", "--porcelain", "--untracked-files=no"])?.trim().is_empty() {
+        return None;
+    }
+    let commit = run("git", &["rev-parse", "HEAD"])?;
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let toolchain = run(&rustc, &["-vV"])?;
+    key_of(commit.trim(), set, target, &toolchain)
+}
+
+fn key_of(commit: &str, set: &str, target: Option<&str>, rustc_vv: &str) -> Option<String> {
+    let field = |name: &str| rustc_vv.lines().find_map(|l| l.strip_prefix(name)).map(str::trim);
+    let release = field("release: ")?;
+    // A locally built rustc has no commit hash ("unknown"): its release alone names it.
+    let hash = field("commit-hash: ").unwrap_or("unknown");
+    let target = target.unwrap_or("glibc");
+    (commit.len() >= 12).then(|| format!("{}-{set}-{target}-{release}-{}", &commit[..12], &hash[..hash.len().min(9)]))
+}
+
+/// The profile-guided build itself, from `src`, into `target/pgo` of the checkout.
+fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     // Cargo puts a build for a named target one folder deeper.
     let out = |dir: &Path| target.map_or_else(|| dir.join("release"), |t| dir.join(t).join("release"));
     let target_args: Vec<&str> = target.map_or_else(Vec::new, |t| vec!["--target", t]);
@@ -68,7 +163,7 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
 
     eprintln!("[pgo] building the instrumented server...");
     let gen_args = [&["-p", "dredgr-server", "--bin", "dredgr"][..], &target_args].concat();
-    if !cargo(&root, &pgo.join("gen"), &format!("{BASE_FLAGS} -Cprofile-generate={}", raw.display()), &gen_args) {
+    if !cargo(src, &pgo.join("gen"), &format!("{BASE_FLAGS} -Cprofile-generate={}", raw.display()), &gen_args) {
         return None;
     }
     if !cargo(&root, &root.join("target"), BASE_FLAGS, &["-p", "dredgr-mock"]) {
@@ -126,7 +221,7 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
         flags += &format!(" -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering", order.display());
     }
     // The same arguments as the instrumented build: the same features, so the same symbol names.
-    if !cargo(&root, &pgo.join("use"), &flags, &gen_args) {
+    if !cargo(src, &pgo.join("use"), &flags, &gen_args) {
         return None;
     }
     let bin = out(&pgo.join("use")).join("dredgr");
@@ -142,8 +237,8 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
             }
             // Cargo does not see the order file change: the server's crate is built again so
             // that it is linked again.
-            let _ = std::fs::File::open(root.join("crates/dredgr-server/src/main.rs")).and_then(|f| f.set_modified(std::time::SystemTime::now()));
-            if !cargo(&root, &pgo.join("use"), &flags, &gen_args) {
+            let _ = std::fs::File::open(src.join("crates/dredgr-server/src/main.rs")).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+            if !cargo(src, &pgo.join("use"), &flags, &gen_args) {
                 return None;
             }
         }
@@ -153,7 +248,6 @@ pub fn build(set: &str, target: Option<&str>) -> Option<PathBuf> {
         eprintln!("[pgo] the profile does not fit the build: {why}");
         return None;
     }
-    eprintln!("[pgo] done: {}\n      bench it with DREDGR_BIN=<that path> cargo xtask bench", bin.display());
     Some(bin)
 }
 
@@ -310,6 +404,8 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
         .args(args)
         .env("CARGO_TARGET_DIR", target_dir)
         .env("RUSTFLAGS", rustflags)
+        // Fat LTO in parallel runs out of memory past about 4 jobs.
+        .env("CARGO_BUILD_JOBS", std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| "4".into()))
         .status()
         .is_ok_and(|s| s.success())
 }
@@ -333,6 +429,18 @@ fn llvm_tool(tool: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_cache_key_names_commit_set_target_and_toolchain() {
+        let vv = "rustc 1.91.0 (f8297e351 2025-10-28)\nbinary: rustc\ncommit-hash: f8297e351a40c1439a467bbbb6879088047f50b3\nhost: x86_64-unknown-linux-gnu\nrelease: 1.91.0\n";
+        let commit = "518d64b2e1a3c0ffee00518d64b2e1a3c0ffee00";
+        assert_eq!(key_of(commit, "all", None, vv).as_deref(), Some("518d64b2e1a3-all-glibc-1.91.0-f8297e351"));
+        assert_eq!(key_of(commit, "bench+shapes", Some(MUSL), vv).as_deref(), Some("518d64b2e1a3-bench+shapes-x86_64-unknown-linux-musl-1.91.0-f8297e351"));
+        // Another toolchain of the same release is another entry.
+        assert_ne!(key_of(commit, "all", None, vv), key_of(commit, "all", None, &vv.replace("f8297e351a", "0123456789")));
+        assert_eq!(key_of(commit, "all", None, "binary: rustc\n"), None, "no release: no key");
+        assert_eq!(key_of("518d64b", "all", None, vv), None, "a short commit is no name");
+    }
 
     /// Only instruction fetches count (fault address equal to the instruction pointer), at the
     /// load address of the mapping at offset 0, each function once, `_start` and addresses
