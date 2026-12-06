@@ -1,27 +1,14 @@
-//! The history of queries and grabs (FEATURES "History of queries and grabs"): what each
-//! indexer was asked, by whom, and what came of it.
+//! The history of queries and grabs: what each indexer was asked, by whom, and what came of it.
 //!
-//! - One [`Entry`] for every query and grab counted against an indexer's limits
-//!   (`crate::limits`: the same requests, at the same places), so the history and the limits
-//!   never disagree: searches of every kind, RSS, paging, both feed paths and dredgr's own
-//!   search, failed ones too; grabs of files and magnets. Not caps, not the indexer's test, not
-//!   a request refused (limit, back-off, switched off).
-//! - Off the request path: the handler builds the entry from what it holds anyway and hands it
-//!   to the [`Saver`](crate::store::Saver), which packs it (the query's text put together then,
-//!   the entry freed with the request) and writes many in one transaction on the store's
-//!   writer thread ([`crate::store::history`]).
-//! - A search that found nothing keeps a glimpse of the site's last answer ([`Glimpse`]:
-//!   status, content type, size and its first [`GLIMPSE_BYTES`] bytes), so a "no results" that
-//!   was a login page or a changed layout can be told apart later.
-//! - Kept for `historyDays` (Prowlarr's 30 by default; 0 keeps everything), pruned by the idle
-//!   sweep once an hour.
+//! One [`Entry`] for every query and grab counted against an indexer's limits (`crate::limits`),
+//! failed ones too, so the history and the limits never disagree; not caps, the indexer's test or
+//! a request refused. Kept for `historyDays` (Prowlarr's 30 by default; 0 keeps everything).
 
 use std::fmt::Write as _;
 
 use dredgr_engine::search::{Query, SearchType};
 
-/// How much of an empty answer's body is kept: enough for an HTML page's head and title or a
-/// JSON answer's start, little enough that a day of empty searches costs little.
+/// How much of an empty answer's body is kept, in bytes.
 pub const GLIMPSE_BYTES: usize = 1024;
 
 /// The longest `source` kept (a User-Agent's product name).
@@ -87,7 +74,7 @@ pub struct Glimpse {
 }
 
 impl Glimpse {
-    /// Take `resp` in, reusing this glimpse's buffers (a run keeps one for its last answer).
+    /// Take `resp` in, reusing this glimpse's buffers.
     pub fn take(&mut self, resp: &dredgr_engine::search::Response) {
         self.status = resp.status;
         self.content_type.clear();
@@ -107,13 +94,11 @@ impl Glimpse {
     /// [`Glimpse::text`] written at the end of `out`.
     pub fn push_text(&self, out: &mut String) {
         let mut end = self.head.len();
-        if self.bytes > self.head.len() as u64 {
-            // At most three bytes of a character cut at the end.
-            if let Err(e) = std::str::from_utf8(&self.head)
-                && e.error_len().is_none()
-            {
-                end = e.valid_up_to();
-            }
+        if self.bytes > self.head.len() as u64
+            && let Err(e) = std::str::from_utf8(&self.head)
+            && e.error_len().is_none()
+        {
+            end = e.valid_up_to();
         }
         out.push_str(&String::from_utf8_lossy(&self.head[..end]));
     }
@@ -184,7 +169,6 @@ pub fn push_query_text(q: &Query, out: &mut String) {
         out.push_str("&q=");
         dredgr_engine::filter::push_url_encoded(v, out);
     }
-    // Digits and commas, as the apps send them.
     for (i, c) in q.categories.iter().enumerate() {
         out.push_str(if i == 0 { "&cat=" } else { "," });
         let _ = write!(out, "{c}");
@@ -223,7 +207,6 @@ pub fn push_query_text(q: &Query, out: &mut String) {
     let numbers = [("limit", q.limit.map(u64::from)), ("offset", q.offset.map(u64::from)), ("minage", q.minage.map(u64::from)), ("maxage", q.maxage.map(u64::from)), ("minsize", q.minsize), ("maxsize", q.maxsize)];
     for (name, v) in numbers {
         if let Some(v) = v {
-            // Digits only: nothing to encode.
             let _ = write!(out, "&{name}={v}");
         }
     }
@@ -293,9 +276,8 @@ mod tests {
         let text = g.text();
         assert!(text.starts_with("<html><title>Login</title>"));
         assert_eq!(text.len(), GLIMPSE_BYTES - 1, "the cut é dropped, not replaced");
-        // A whole body that is not UTF-8 is kept, invalid bytes replaced.
         let resp = dredgr_engine::search::Response { status: 500, headers: Vec::new(), body: vec![b'a', 0xff, b'b'] };
         g.take(&resp);
-        assert_eq!((g.text(), g.content_type.as_str()), ("a\u{fffd}b".to_string(), ""));
+        assert_eq!((g.text(), g.content_type.as_str()), ("a\u{fffd}b".to_string(), ""), "a whole body that is not UTF-8 kept, invalid bytes replaced");
     }
 }

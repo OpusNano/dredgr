@@ -70,10 +70,8 @@ impl From<rusqlite::Error> for SyncError {
 pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
     let tx = conn.transaction()?;
     let mut done = FileSync::default();
-    // Every row read once, before: a start whose file changed nothing reads the store once and
-    // compiles no statement per indexer (a lookup compiled per indexer was most of a
-    // start with 500). The file's ids are unique (`config`), and only the API's indexers hold
-    // tags, so a file indexer's row compares as it is.
+    // The file's ids are unique (`config`), and only the API's indexers hold tags, so a file
+    // indexer's row compares as it is.
     let held = load(&tx)?;
     let (mut update, mut insert) = (None, None);
     for ix in file {
@@ -399,7 +397,6 @@ mod tests {
         assert_eq!(all, want, "every indexer, in id order");
         rt().block_on(store.close());
 
-        // Read back after a restart, as the file had them: nothing written.
         let store = Store::open(&d).expect("reopen");
         let changes_before: u64 = rt().block_on(store.call(|c| Ok(c.total_changes()))).expect("changes");
         let (all, done) = sync(&store, file).expect("sync again");
@@ -428,15 +425,13 @@ mod tests {
         assert_eq!((all[3].name.as_str(), all[3].source), ("by api", Source::Api));
         assert!(all[..3].iter().all(|i| i.source == Source::File));
 
-        // A kind change in place.
         let (all, done) = sync(&store, vec![definition(1, "a", &[]), b.clone(), definition(4, "now a definition", &[])]).expect("third");
         assert_eq!(done, FileSync { added: 0, changed: 1, removed: 0 });
-        assert_eq!(all[2], definition(4, "now a definition", &[]));
+        assert_eq!(all[2], definition(4, "now a definition", &[]), "a kind changed in place");
 
-        // An empty file removes the file's indexers, not the API's.
         let (all, done) = sync(&store, Vec::new()).expect("empty");
         assert_eq!(done, FileSync { added: 0, changed: 0, removed: 3 });
-        assert_eq!(all.iter().map(|i| i.id).collect::<Vec<_>>(), [9]);
+        assert_eq!(all.iter().map(|i| i.id).collect::<Vec<_>>(), [9], "an empty file removes the file's indexers only");
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -602,7 +597,6 @@ mod tests {
         g.source = Source::Api;
         assert_eq!(add(g.clone()), 6);
 
-        // Changed in place; the file's indexer is refused, and so is an id the store lacks.
         let mut a5 = definition(5, "a again", &[("username", "you")]);
         a5.source = Source::Api;
         assert!(call(Box::new({
@@ -611,18 +605,16 @@ mod tests {
         })));
         let mut f4 = definition(4, "file changed", &[]);
         f4.source = Source::Api;
-        assert!(!call(Box::new(move |c| update(c, &f4))));
+        assert!(!call(Box::new(move |c| update(c, &f4))), "the file's indexer");
         let mut none = a5.clone();
         none.id = 77;
-        assert!(!call(Box::new(move |c| update(c, &none))));
+        assert!(!call(Box::new(move |c| update(c, &none))), "an id the store lacks");
 
-        // Deleted: the file's refused; the highest id gone, the next is still above it.
-        assert!(!call(Box::new(|c| Ok(delete(c, 4)?))));
+        assert!(!call(Box::new(|c| Ok(delete(c, 4)?))), "the file's indexer");
         assert!(call(Box::new(|c| Ok(delete(c, 6)?))));
         assert!(!call(Box::new(|c| Ok(delete(c, 6)?))), "deleted once");
         assert_eq!(add(a.clone()), 7, "6 is not given again");
 
-        // The file's next sync keeps the API's indexers; a restart reads them as the API left them.
         let (all, _) = sync(&store, vec![definition(4, "file", &[])]).expect("file again");
         assert_eq!(all.iter().map(|i| (i.id, i.name.as_str(), i.source)).collect::<Vec<_>>(), [(4, "file", Source::File), (5, "a again", Source::Api), (7, "a", Source::Api)]);
         assert_eq!(all[1], a5);

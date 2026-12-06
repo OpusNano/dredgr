@@ -27,10 +27,10 @@ const DAY_S: i64 = 86_400;
 /// When a backup file `name` says it was made (UTC seconds), or None: not a backup's name.
 pub fn made_s(name: &str) -> Option<i64> {
     let rest = name.strip_prefix(PREFIX)?.strip_suffix(SUFFIX)?;
-    // `<version>_YYYY.MM.DD_HH.MM.SS`
-    let (version, stamp) = rest.split_at_checked(rest.len().checked_sub(20)?)?;
+    const STAMP: &str = "YYYY.MM.DD_HH.MM.SS";
+    let (version, stamp) = rest.split_at_checked(rest.len().checked_sub(STAMP.len() + 1)?)?;
     let stamp = stamp.strip_prefix('_')?;
-    if version.is_empty() || stamp.len() != 19 {
+    if version.is_empty() || stamp.len() != STAMP.len() {
         return None;
     }
     let b = stamp.as_bytes();
@@ -43,8 +43,8 @@ pub fn made_s(name: &str) -> Option<i64> {
         return None;
     }
     let days = dredgr_engine::date::days_from_civil(i64::from(y), mo, d);
-    // 31 February and the like.
-    if dredgr_engine::date::civil_from_days(days) != (i64::from(y), mo, d) {
+    let a_real_day = dredgr_engine::date::civil_from_days(days) == (i64::from(y), mo, d);
+    if !a_real_day {
         return None;
     }
     Some(days * DAY_S + i64::from(h * 3600 + mi * 60 + s))
@@ -244,10 +244,8 @@ async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<
     let path = dir.join(&archive.name);
     let at = path.clone();
     tokio::task::spawn_blocking(move || write_file(archive, &at)).await.map_err(|e| format!("the backup panicked: {e}"))??;
-    // The backup's buffers (the store's copy, the indexers read, the archive and its
-    // encoder: ~1 MB and ~5,000 blocks on the bench's store) were freed on the store's and a
-    // blocking thread's heaps, which searches do not reuse: given back now, not at the next
-    // quiet spell (the first one at start kept RSS 1 MB higher through the bench).
+    // The backup's buffers were freed on the store's and a blocking thread's heaps, which
+    // searches do not reuse: given back now, not at the next quiet spell.
     crate::alloc::trim();
     store.trim();
     Ok(path)
@@ -362,8 +360,7 @@ mod tests {
         assert!(due(&at(&[7 * DAY]), now, 7));
         assert!(!due(&at(&[30 * DAY, 0]), now, 7));
         assert!(!due(&at(&[DAY - 60]), now, 1));
-        // One from a clock ahead of this one does not hold the next back.
-        assert!(due(&at(&[-3 * DAY]), now, 7));
+        assert!(due(&at(&[-3 * DAY]), now, 7), "one from a clock ahead does not hold the next back");
         assert!(!due(&at(&[-3 * DAY, 2 * DAY]), now, 7));
     }
 
@@ -372,8 +369,7 @@ mod tests {
         let now = 1_763_469_296;
         let at = |ages: &[i64]| -> Listed { ages.iter().map(|&a| (format!("{a}"), now - a)).collect() };
         assert_eq!(expired(&at(&[40 * DAY, 29 * DAY, 28 * DAY, 3 * DAY]), now, 28), ["3456000", "2505600"]);
-        // Only old ones: the newest of them is kept.
-        assert_eq!(expired(&at(&[90 * DAY, 60 * DAY]), now, 28), ["7776000"]);
+        assert_eq!(expired(&at(&[90 * DAY, 60 * DAY]), now, 28), ["7776000"], "only old ones: the newest kept");
         assert_eq!(expired(&at(&[60 * DAY]), now, 1), Vec::<String>::new());
         assert_eq!(expired(&at(&[]), now, 1), Vec::<String>::new());
     }

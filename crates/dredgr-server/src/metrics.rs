@@ -24,7 +24,6 @@ pub const BUCKETS_MS: [u32; 11] = [50, 100, 250, 500, 1_000, 2_500, 5_000, 10_00
 /// The events in the order they are kept and written.
 const EVENTS: [Event; 3] = [Event::Query, Event::Rss, Event::Grab];
 
-/// One indexer's counts for one event.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Series {
     worked: u64,
@@ -59,7 +58,6 @@ pub struct IndexerGauges {
     pub failing: bool,
 }
 
-/// The process as a scrape shows it.
 #[derive(Default)]
 pub struct Process {
     pub start_s: u64,
@@ -95,7 +93,6 @@ impl Metrics {
         }
     }
 
-    /// Count history entries the store fell behind on.
     pub fn add_dropped(&self, n: usize) {
         self.dropped.fetch_add(n as u64, Ordering::Relaxed);
     }
@@ -128,7 +125,6 @@ impl Metrics {
             let _ = writeln!(out, "dredgr_indexer_failing{{{}}} {}", label(ix.id), u8::from(ix.failing));
         }
 
-        // An event's series appear once the indexer has had one.
         let each = |f: &mut dyn FnMut(&mut String, String, &Series)| {
             let mut text = String::new();
             for ix in indexers {
@@ -275,8 +271,6 @@ mod tests {
         assert_eq!([50, 100, 250, 1_000, 2_500, 120_000, 1_234, 0].map(seconds), ["0.05", "0.1", "0.25", "1", "2.5", "120", "1.234", "0"]);
     }
 
-    /// Every line is a comment or `name{labels} value`; counters and the histogram add up; the
-    /// gauges as given; an event without entries has no series; a deleted indexer's counts go.
     #[test]
     fn a_scrape_counts_each_entry_once_in_the_text_format() {
         let m = Metrics::default();
@@ -323,8 +317,7 @@ mod tests {
         assert!(!text.contains("dredgr_heap_free_bytes"), "left out when unknown");
         assert!(!text.contains("indexer=\"9\""));
         assert!(!m.by_indexer.lock().expect("lock").contains_key(&9), "a deleted indexer's counts forgotten");
-        // Each family's TYPE once, before its samples.
-        assert_eq!(text.matches("# TYPE dredgr_indexer_request_duration_seconds histogram").count(), 1);
+        assert_eq!(text.matches("# TYPE dredgr_indexer_request_duration_seconds histogram").count(), 1, "each family's TYPE once");
     }
 
     #[test]

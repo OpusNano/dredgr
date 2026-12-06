@@ -318,7 +318,6 @@ pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<cra
             let (Some(folder), Some(n)) = (p.parent().and_then(|f| f.file_name()).and_then(|f| f.to_str()), p.file_name().and_then(|n| n.to_str())) else { continue };
             match std::fs::read(&p) {
                 Ok(d) => a.add(&format!("{DEFINITIONS}{folder}/{n}"), d)?,
-                // The indexer names a file that is gone: nothing to keep.
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(io_err(&p)(e)),
             }
@@ -459,8 +458,9 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             if f.is_empty() || f.starts_with('.') || !f.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) {
                 return Err(Refused::Unreadable(format!("{}: not a definitions folder's name", e.name)));
             }
-            if !n.is_empty() && downloaded_now.join(f).join(n).exists() {
-                continue; // the one downloaded since is kept
+            let downloaded_since = !n.is_empty() && downloaded_now.join(f).join(n).exists();
+            if downloaded_since {
+                continue;
             }
             (upstream.join(f), n)
         } else {
@@ -484,7 +484,6 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
     }
     drop(zip);
 
-    // The store as the next start will read it.
     let store = {
         let p = db_path.clone();
         tokio::task::spawn_blocking(move || crate::store::Store::open_with(&p, crate::store::MIGRATIONS)).await.map_err(|e| Refused::Io(e.to_string()))?
@@ -493,7 +492,6 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
         crate::store::Error::Io(..) => Refused::Io(e.to_string()),
         e => Refused::Unreadable(e.to_string()),
     })?;
-    // Definition paths of the backup's data directory moved to this one's.
     let (old_defs, new_defs) = (definitions_prefix(Path::new(&old_dir)), definitions_prefix(data_dir));
     let (file, file_proxies) = match &next {
         Some(n) => (n.config.indexers.clone(), n.config.proxies.iter().map(|p| p.configured()).collect()),
@@ -508,7 +506,6 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             if old_defs != new_defs {
                 c.execute("UPDATE indexer SET definition = ?2 || substr(definition, length(?1) + 1) WHERE kind = 'definition' AND substr(definition, 1, length(?1)) = ?1", [&old_defs, &new_defs])?;
             }
-            // A restore ends the GUI's login sessions, the backup's included.
             crate::store::logins::clear(c)?;
             let start = match crate::store::read_start(c, &file, &file_proxies, now_s)? {
                 Ok(s) => s,
@@ -643,8 +640,7 @@ pub fn apply_staged(data_dir: &Path) -> Result<Option<Applied>, String> {
     }
     std::fs::remove_dir_all(&stage).map_err(io_err(&stage))?;
     sync_dir(data_dir);
-    // The copies an earlier restore kept.
-    let earlier = |dir: &Path| {
+    let remove_earlier_copies = |dir: &Path| {
         for e in std::fs::read_dir(dir).into_iter().flatten().filter_map(|e| e.ok()) {
             let name = e.file_name().to_string_lossy().into_owned();
             if name.contains(".before-restore-") && !name.contains(&suffix) {
@@ -653,9 +649,9 @@ pub fn apply_staged(data_dir: &Path) -> Result<Option<Applied>, String> {
             }
         }
     };
-    earlier(data_dir);
+    remove_earlier_copies(data_dir);
     if let Some(parent) = custom.parent() {
-        earlier(parent);
+        remove_earlier_copies(parent);
     }
     Ok(Some(Applied { kept_as: suffix }))
 }

@@ -88,13 +88,11 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
     let indexers = super::search::numbers::<u32>(&call.query_text, "indexerIds").map_err(bad)?;
     let since = moment(&call, "since")?;
-    // Without one, every entry until now, one that ended in this millisecond too.
     let until = moment(&call, "until")?.unwrap_or_else(|| call.state.now_ms().0 + 1);
     if since.is_some_and(|s| s >= until) {
         return Err(Problem::new(StatusCode::BAD_REQUEST, "since: it must be before until (now when left out)."));
     }
     let store = super::indexers::store_of(&call)?;
-    // The entries still waiting for the store first, so every one that ended is summed.
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }
@@ -117,7 +115,6 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     Ok(Stats { since: since.map(time_of), until: time_of(until), indexers, sources: summary.sources.into_iter().map(source).collect() })
 }
 
-/// A scrape's text (`crate::metrics`).
 pub struct MetricsText(String);
 
 /// The text format's content type, as Prometheus asks for it.
@@ -144,7 +141,6 @@ pub(super) async fn metrics(call: Call) -> Result<MetricsText, Problem> {
     let s = &call.state;
     let counts = match &s.system.saver {
         Some(saver) => {
-            // What is waiting for the store is counted as it is written.
             saver.flush().await;
             Some(saver)
         }

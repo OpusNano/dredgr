@@ -81,7 +81,6 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<Configured>> {
     Ok(all)
 }
 
-/// The proxy `id`, if there is one.
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Configured>> {
     let Some(mut p) = conn.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [id], read).optional()? else { return Ok(None) };
     let mut q = conn.prepare("SELECT tag FROM proxy_tag WHERE proxy = ?1 ORDER BY tag")?;
@@ -348,17 +347,15 @@ mod tests {
             assert_eq!((changed.name.as_str(), changed.tags.len()), ("Renamed", 0));
             assert!(update(c, &proxy(42, "x", Source::Api, &[])).expect("none").is_none());
             assert!(matches!(sync_file(c, &[proxy(8, "Eight", Source::File, &[])]), Err(Error::TakenByApi { id: 8, .. })));
-            // The file drops 7 and changes 3.
             let (all, done) = sync_file(c, &[proxy(3, "Three", Source::File, &[2])]).expect("sync");
-            assert_eq!(done, FileSync { added: 0, changed: 1, removed: 1 });
+            assert_eq!(done, FileSync { added: 0, changed: 1, removed: 1 }, "the file drops 7 and changes 3");
             assert_eq!(all.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(), [(3, vec![2]), (8, vec![])]);
             assert!(delete(c, 8).expect("delete"));
             assert!(!delete(c, 8).expect("gone"));
             assert_eq!(add(c, &proxy(0, "Later", Source::Api, &[])).expect("later").id, 9, "a deleted id is not given again");
-            // The table itself refuses what is not a proxy.
-            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'socks6', 'h', 1, '', '', 'api')", []).is_err());
-            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', NULL, '', '', 'api')", []).is_err());
-            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 0, '', '', 'api')", []).is_err());
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'socks6', 'h', 1, '', '', 'api')", []).is_err(), "an unknown kind");
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', NULL, '', '', 'api')", []).is_err(), "no port");
+            assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 0, '', '', 'api')", []).is_err(), "port 0");
             assert!(c.execute("INSERT INTO proxy (name, kind, host, port, username, password, source) VALUES ('y', 'http', 'h', 1, '', '', 'file')", []).is_err(), "a file's proxy names its indexers");
             Ok(())
         }))

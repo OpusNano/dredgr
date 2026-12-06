@@ -16,7 +16,6 @@ use std::collections::VecDeque;
 
 use crate::config::{IndexerOptions, LimitsUnit};
 
-/// What a use counts against.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Use {
     Query,
@@ -80,7 +79,6 @@ impl Uses {
         while list.front().is_some_and(|&t| t <= at - KEPT_S) || list.len() >= MOST {
             list.pop_front();
         }
-        // Uses end nearly in order: the place is found from the back.
         let i = list.iter().rposition(|&t| t <= at).map_or(0, |i| i + 1);
         list.insert(i, at);
     }
@@ -98,9 +96,9 @@ impl Uses {
         if inside < limit as usize {
             return None;
         }
-        // The limit-th newest: once it leaves the window, one fewer than the limit is inside.
-        let t = list[list.len() - limit as usize];
-        Some(Refused { kind, limit, unit: options.limits_unit, retry_after: (t + window - now).max(1) as u64 })
+        let limit_th_newest = list[list.len() - limit as usize];
+        let retry_after = (limit_th_newest + window - now).max(1) as u64;
+        Some(Refused { kind, limit, unit: options.limits_unit, retry_after })
     }
 }
 
@@ -112,8 +110,6 @@ mod tests {
         IndexerOptions { query_limit: query, grab_limit: grab, limits_unit: unit, ..IndexerOptions::default() }
     }
 
-    /// The window counts back from now; `Retry-After` is when the limit-th newest leaves it; no
-    /// limit refuses nothing; the two kinds count apart.
     #[test]
     fn a_rolling_window_and_its_retry_after() {
         let mut u = Uses::default();
@@ -128,15 +124,13 @@ mod tests {
         assert_eq!(u.refused(Use::Query, 4600, &hour), None, "the first an hour old");
         assert_eq!(u.refused(Use::Grab, 1400, &hour), None, "grabs count apart");
         assert_eq!(u.refused(Use::Query, 1400, &opts(None, Some(1), LimitsUnit::Hour)), None, "no limit");
-        // A day counts what an hour no longer does; the limit 2 waits for the second newest.
         let day = opts(Some(2), None, LimitsUnit::Day);
-        let r = u.refused(Use::Query, 10_000, &day).expect("a day");
+        let r = u.refused(Use::Query, 10_000, &day).expect("a day counts what an hour no longer does");
         assert_eq!((r.retry_after, r.text()), (1200 + 86_400 - 10_000, "User configurable Indexer Query Limit of 2 in last 24 hour(s) reached.".to_string()));
         u.note(Use::Grab, 2000);
         assert_eq!(u.refused(Use::Grab, 2001, &hour).map(|r| (r.retry_after, r.text())), Some((3599, "User configurable Indexer Grab Limit of 1 in last 1 hour(s) reached.".to_string())));
     }
 
-    /// Kept in order whatever order they end in; a day's worth only.
     #[test]
     fn uses_are_kept_in_order_for_a_day() {
         let mut u = Uses::default();

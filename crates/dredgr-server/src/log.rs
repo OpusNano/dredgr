@@ -64,8 +64,7 @@ impl Level {
     }
 }
 
-// `api_enum!` declares the enum and takes no derives.
-#[allow(clippy::derivable_impls)]
+#[allow(clippy::derivable_impls, reason = "`api_enum!` declares the enum and takes no derives")]
 impl Default for Level {
     fn default() -> Level {
         Level::Info
@@ -330,8 +329,7 @@ mod tests {
         let at = 1_795_005_296_789;
         assert_eq!(line(at, Level::Info, format_args!("listening on {}", 9696)), "2026-11-18T12:34:56.789Z INFO  listening on 9696\n");
         assert_eq!(line(at, Level::Warn, format_args!("two\nlines\n\n")), "2026-11-18T12:34:56.789Z WARN  two\n  lines\n");
-        // A message cannot write a line of its own.
-        assert_eq!(line(at, Level::Info, format_args!("site said:\n2026-11-18T12:34:56.789Z ERROR forged")), "2026-11-18T12:34:56.789Z INFO  site said:\n  2026-11-18T12:34:56.789Z ERROR forged\n");
+        assert_eq!(line(at, Level::Info, format_args!("site said:\n2026-11-18T12:34:56.789Z ERROR forged")), "2026-11-18T12:34:56.789Z INFO  site said:\n  2026-11-18T12:34:56.789Z ERROR forged\n", "a message cannot write a line of its own");
         assert_eq!(line(0, Level::Debug, format_args!("")), "1970-01-01T00:00:00.000Z DEBUG \n");
         assert_eq!(line(at, Level::Error, format_args!("x")).len(), "2026-11-18T12:34:56.789Z ERROR x\n".len());
     }
@@ -344,8 +342,7 @@ mod tests {
         assert_eq!(Level::from_word("Info"), Some(Level::Info));
         assert_eq!(Level::from_word("trace"), Some(Level::Debug));
         assert_eq!(Level::from_word("verbose"), None);
-        // Each level adds to the one before.
-        assert!(Level::ALL.windows(2).all(|w| (w[0] as u8) < (w[1] as u8)));
+        assert!(Level::ALL.windows(2).all(|w| (w[0] as u8) < (w[1] as u8)), "each level adds to the one before");
     }
 
     #[test]
@@ -358,7 +355,6 @@ mod tests {
             assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
             assert_eq!(std::fs::metadata(d.join(FILE_NAME)).unwrap().permissions().mode() & 0o777, 0o600);
         }
-        // Lines of 1 KiB: 1024 fill a file exactly; the next begins a new one.
         let mut line = vec![b'a'; 1023];
         line.push(b'\n');
         let files = |d: &Path| {
@@ -371,25 +367,23 @@ mod tests {
             sink.write(&line).expect("write");
         }
         assert_eq!(files(&d), ["dredgr.txt"]);
-        assert_eq!(sink.size, FILE_LIMIT);
+        assert_eq!(sink.size, FILE_LIMIT, "1024 lines of 1 KiB fill a file exactly");
         sink.write(b"next\n").expect("write");
         assert_eq!(files(&d), ["dredgr.1.txt", "dredgr.txt"]);
         assert_eq!(std::fs::read(d.join(FILE_NAME)).unwrap(), b"next\n");
         assert_eq!(std::fs::metadata(d.join("dredgr.1.txt")).unwrap().len(), FILE_LIMIT);
-        // Seven more files' worth: the oldest go, five stay, the newest first.
         for n in 0..7u8 {
             let mut big = vec![b'0' + n; FILE_LIMIT as usize - 1];
             big.push(b'\n');
             sink.write(&big).expect("write");
         }
-        assert_eq!(files(&d), ["dredgr.1.txt", "dredgr.2.txt", "dredgr.3.txt", "dredgr.4.txt", "dredgr.txt"]);
+        assert_eq!(files(&d), ["dredgr.1.txt", "dredgr.2.txt", "dredgr.3.txt", "dredgr.4.txt", "dredgr.txt"], "the oldest go, five stay");
         assert_eq!(std::fs::read(d.join(FILE_NAME)).unwrap()[0], b'6');
         assert_eq!(std::fs::read(d.join("dredgr.1.txt")).unwrap()[0], b'5');
         assert_eq!(std::fs::read(d.join("dredgr.4.txt")).unwrap()[0], b'2');
-        // A start appends to the file as it was, its size counted.
         drop(sink);
         let again = Sink::open(d.clone()).expect("open again");
-        assert_eq!(again.size, FILE_LIMIT);
+        assert_eq!(again.size, FILE_LIMIT, "a start appends to the file as it was, its size counted");
         let _ = std::fs::remove_dir_all(&d);
     }
 

@@ -120,7 +120,6 @@ pub fn profiles(conn: &Connection) -> rusqlite::Result<Vec<SyncProfile>> {
     Ok(all)
 }
 
-/// The profile `id`, if there is one.
 pub fn profile(conn: &Connection, id: u32) -> rusqlite::Result<Option<SyncProfile>> {
     let Some(mut p) = conn.query_row(&format!("SELECT {PROFILE_COLUMNS} FROM sync_profile WHERE id = ?1"), [id], read_profile).optional()? else { return Ok(None) };
     let mut q = conn.prepare("SELECT id FROM indexer WHERE coalesce(sync_profile, ?2) = ?1 ORDER BY id")?;
@@ -176,7 +175,6 @@ pub fn delete_profile(conn: &mut Connection, id: u32) -> Result<bool, Error> {
     Ok(true)
 }
 
-/// Whether there is a profile `id`.
 pub(crate) fn profile_exists(conn: &Connection, id: u32) -> rusqlite::Result<bool> {
     conn.prepare("SELECT 1 FROM sync_profile WHERE id = ?1")?.exists([id])
 }
@@ -222,7 +220,6 @@ pub fn apps(conn: &Connection) -> rusqlite::Result<Vec<App>> {
     Ok(all)
 }
 
-/// The app `id`, if there is one.
 pub fn app(conn: &Connection, id: u32) -> rusqlite::Result<Option<App>> {
     let Some(mut a) = conn.query_row(&format!("SELECT {APP_COLUMNS} FROM app WHERE id = ?1"), [id], read_app).optional()? else { return Ok(None) };
     let mut q = conn.prepare("SELECT tag FROM app_tag WHERE app = ?1 ORDER BY tag")?;
@@ -439,9 +436,8 @@ mod tests {
             c.execute("UPDATE indexer SET sync_profile = 2 WHERE id = 5", [])?;
             assert!(matches!(delete_profile(c, 2), Err(Error::InUse(ref ids)) if ids == &[5]));
             assert_eq!(profiles(c)?.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(), [(1, vec![]), (2, vec![5]), (3, vec![])]);
-            // The table itself refuses deleting a held profile, and an indexer naming no profile.
-            assert!(c.execute("DELETE FROM sync_profile WHERE id = 2", []).is_err());
-            assert!(c.execute("UPDATE indexer SET sync_profile = 99 WHERE id = 5", []).is_err());
+            assert!(c.execute("DELETE FROM sync_profile WHERE id = 2", []).is_err(), "the table keeps a held profile");
+            assert!(c.execute("UPDATE indexer SET sync_profile = 99 WHERE id = 5", []).is_err(), "the table refuses a missing profile");
             assert!(profile_exists(c, 2)? && !profile_exists(c, 99)?);
             c.execute("DELETE FROM indexer WHERE id = 5", [])?;
             assert!(profile(c, 1)?.is_some_and(|p| p.indexers.is_empty()));

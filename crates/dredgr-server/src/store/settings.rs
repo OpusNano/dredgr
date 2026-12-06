@@ -25,7 +25,6 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
     q.query_map([API_KEY, PROWLARR_LINK_KEY, AUTH_USER, AUTH_PASSWORD], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
 }
 
-/// The stored user's username and hash, if one is set.
 pub fn user(conn: &Connection) -> rusqlite::Result<Option<(String, String)>> {
     let row = |name: &str| conn.query_row("SELECT value FROM setting WHERE name = ?1", [name], |r| r.get::<_, String>(0)).optional();
     Ok(row(AUTH_USER)?.zip(row(AUTH_PASSWORD)?))
@@ -82,10 +81,8 @@ mod tests {
         save(&mut c, &[("urlBase", Some("/x".into())), ("deadlineSeconds", Some("30".into()))]).expect("save");
         save(&mut c, &[("deadlineSeconds", Some("60".into())), ("urlBase", None), ("listen", None)]).expect("save");
         assert_eq!(load(&c).expect("load"), vec![("deadlineSeconds".to_string(), "60".to_string())]);
-        // One refused change leaves the others unwritten.
         assert!(save(&mut c, &[("listen", Some("[::]:1".into())), ("", Some("x".into()))]).is_err());
-        assert_eq!(load(&c).expect("load").len(), 1);
-        // The user's rows are not settings.
+        assert_eq!(load(&c).expect("load").len(), 1, "one refused change leaves the others unwritten");
         save(&mut c, &user_rows(Some(("me".into(), "pbkdf2-sha512$1$x$y".into())))).expect("user");
         assert_eq!((load(&c).expect("load").len(), user(&c).expect("user")), (1, Some(("me".to_string(), "pbkdf2-sha512$1$x$y".to_string()))));
         save(&mut c, &user_rows(None)).expect("no user");

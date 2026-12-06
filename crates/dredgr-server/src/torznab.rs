@@ -39,7 +39,7 @@ pub struct FeedIndexer<'a> {
 
 /// Text as XML element content: `&`, `<` and `>` escaped (quotes are not, as in Prowlarr's
 /// feeds). Characters XML 1.0 cannot hold at all are dropped, so the document stays well formed.
-/// **Probe**: what Prowlarr does with such characters (its XML writer refuses them).
+/// What Prowlarr does with such characters is not observed (its XML writer refuses them).
 pub fn push_text(out: &mut String, s: &str) {
     push_escaped(out, s, false);
 }
@@ -63,8 +63,6 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
     let mut run = 0;
     let mut i = 0;
     loop {
-        // The common case: a run of bytes that need nothing, skipped eight at a time; a byte
-        // that may need work and does not (LF in text) is stepped over.
         loop {
             i = next_candidate(b, i);
             if i < b.len() && table[b[i] as usize] == 0 {
@@ -86,7 +84,6 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
             b'\r' => "&#xD;",
             b'\t' => "&#x9;",
             0xEF => {
-                // U+FFFE and U+FFFF are dropped; other characters starting with EF are kept.
                 if b.get(i + 1) == Some(&0xBF) && matches!(b.get(i + 2), Some(0xBE | 0xBF)) {
                     out.push_str(&s[run..i]);
                     i += 3;
@@ -117,20 +114,22 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
 }
 
 /// The first byte at or after `from` that may need escaping: below 0x20, `&`, `<`, `>`, `"`, DEL,
-/// EF or C2 (the class tables decide), eight bytes at a time; titles and links are tens to hundreds of
-/// bytes with nothing to escape.
+/// EF or C2 (the class tables decide), eight bytes at a time.
 #[inline]
 fn next_candidate(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
     const HI: u64 = 0x8080_8080_8080_8080;
-    let zero = |v: u64| v.wrapping_sub(LO) & !v & HI;
+    /// Bit 7 set in each byte of `v` below `n` (1 to 0x80). Only the lowest flagged byte is
+    /// certain: a borrow out of it may flag the bytes above.
+    #[inline]
+    fn below(v: u64, n: u8) -> u64 {
+        v.wrapping_sub(LO * u64::from(n)) & !v & HI
+    }
+    let zero = |v: u64| below(v, 1);
     let mut i = from;
     while i + 8 <= b.len() {
         let v = u64::from_le_bytes(b[i..i + 8].try_into().expect("eight bytes"));
-        // Below 0x20 borrows in the subtraction; bytes from 0x80 up are cleared by `!v`. The
-        // lowest flagged byte is the first candidate exactly.
-        let below = v.wrapping_sub(LO * 0x20) & !v & HI;
-        let hit = below
+        let hit = below(v, 0x20)
             | zero(v ^ (LO * u64::from(b'&')))
             | zero(v ^ (LO * u64::from(b'<')))
             | zero(v ^ (LO * u64::from(b'>')))
@@ -307,7 +306,6 @@ pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releas
     out.push_str("  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>");
     out.push_str(SERVER_TITLE);
     out.push_str("</title>\n");
-    // The indexer's element is the same in every item: written once.
     let mut source = String::with_capacity(96 + indexer.name.len());
     source.push_str("      <prowlarrindexer id=\"");
     push_u64(&mut source, u64::from(indexer.id));
@@ -380,7 +378,6 @@ macro_rules! num_attr {
 macro_rules! double_attr {
     ($out:ident, $name:literal, $value:expr) => {
         if let Some(v) = $value {
-            // Number text never needs escaping.
             $out.push_str(attr!($name));
             push_dotnet_double(v, $out);
             $out.push_str(ATTR_END);
@@ -465,7 +462,6 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
     }
     out.push_str(open!("pubDate"));
     push_pub_date(out, r.published, zone);
-    // The size's digits are written once and copied into the enclosure.
     let size = match r.size {
         Some(size) => {
             out.push_str(concat!(close!("pubDate"), open!("size")));
@@ -571,7 +567,7 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
 
 /// The search parameters of each mode in the order Prowlarr writes them, whatever order the
 /// definition uses (observed with every parameter the corpus uses). Parameters outside these
-/// lists follow in the definition's order (**Probe**; the corpus has none).
+/// lists follow in the definition's order (not observed: the corpus has none).
 const TV_ORDER: &[&str] = &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
 const MOVIE_ORDER: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
 const MUSIC_ORDER: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
@@ -602,8 +598,8 @@ fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>,
 
 /// Sort key for custom category names: lower-cased text, then case, lower case first (observed:
 /// `D-a`, `D-A`, `D-ab`, `D-other`, `D-Other`). Prowlarr uses the host's ICU collation, which
-/// differs for accents, punctuation, Cyrillic, Thai and Han (52 of 579 corpus definitions); the
-/// user chose to keep this order and declare it (`verify/EXPLAINED.toml`).
+/// differs for accents, punctuation, Cyrillic, Thai and Han (declared in
+/// `verify/EXPLAINED.toml`).
 fn culture_key(name: &str) -> (String, Vec<bool>) {
     (name.to_lowercase(), name.chars().map(char::is_uppercase).collect())
 }
@@ -705,8 +701,8 @@ fn write_tags(out: &mut String, tags: &[(&str, &str)]) {
     out.push_str("  </tags>\n</caps>");
 }
 
-/// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for (FEATURES
-/// B; Prowlarr's, observed, `verify/golden/<prowlarr>/test/id0.json`): every mode with `q`
+/// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for
+/// (Prowlarr's, observed, `verify/golden/<prowlarr>/test/id0.json`): every mode with `q`
 /// (`tv-search` also `season` and `ep`), and every standard category (2090 Movies/x265 and 5090
 /// TV/x265 among them, which no definition maps) and `0 Other` with `10` and `20`.
 pub fn write_test_caps(out: &mut String) {
@@ -760,7 +756,7 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 
 #[cfg(test)]
 mod tests {
-    /// The escaping before it scanned bytes, kept as the reference.
+    /// A character-at-a-time escaper that [`push_text`] and [`push_attr`] must equal.
     fn reference(s: &str, attr: bool) -> String {
         // XML 1.0 characters, without DEL and the C1 controls Prowlarr drops.
         let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{7E}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
@@ -784,7 +780,6 @@ mod tests {
     #[test]
     fn escaping_equals_the_reference() {
         let alphabet = ['a', '&', '<', '>', '"', '\'', '\n', '\r', '\t', '\0', '\u{1}', '\u{1F}', ' ', '\u{7F}', '\u{80}', '\u{9F}', '\u{A0}', '\u{BF}', 'é', '\u{D7FF}', '\u{E000}', '\u{FFFD}', '\u{FFFE}', '\u{FFFF}', '\u{10000}', '😀'];
-        // Every string of up to three characters from the alphabet, then some longer ones.
         let mut cases: Vec<String> = vec![String::new()];
         let mut last: Vec<String> = vec![String::new()];
         for _ in 0..3 {
@@ -792,12 +787,10 @@ mod tests {
             cases.extend(last.iter().cloned());
         }
         cases.push(alphabet.iter().cycle().take(200).collect());
-        // The two-character cases again at every offset in a word of eight and past it, inside
-        // plain text, so each lands in every byte of the word-at-a-time scan.
         let pairs: Vec<String> = cases.iter().filter(|c| c.chars().count() == 2).cloned().collect();
-        for k in 0..10 {
+        for offset_past_a_word in 0..10 {
             for p in &pairs {
-                cases.push(format!("{}{p}{}", "x".repeat(k), "y".repeat(9)));
+                cases.push(format!("{}{p}{}", "x".repeat(offset_past_a_word), "y".repeat(9)));
             }
         }
         for case in &cases {
@@ -834,16 +827,13 @@ mod tests {
         assert_eq!(pub_date(Timestamp(1_794_000_000), &cet), "Fri, 06 Nov 2026 22:20:00 +0100");
         assert_eq!(pub_date(Timestamp(0), &FixedZone(-5 * 3600 - 1800)), "Wed, 31 Dec 1969 18:30:00 -0530");
         assert_eq!(short_local(Timestamp(1_794_402_157), &cet), "11/11/2026 14:02:37");
-        // Years outside 0 to 9999 take the general path.
         assert_eq!(pub_date(Timestamp(253_402_300_800), &FixedZone(0)), "Sat, 01 Jan 10000 00:00:00 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_201), &FixedZone(0)), "Fri, 31 Dec -001 23:59:59 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_200), &cet), "Sat, 01 Jan 0000 01:00:00 +0100");
-        // An instant in years 1 to 9999 whose local time is not: in UTC.
-        assert_eq!(pub_date(Timestamp(253_402_300_799), &cet), "Fri, 31 Dec 9999 23:59:59 +0000");
+        assert_eq!(pub_date(Timestamp(253_402_300_799), &cet), "Fri, 31 Dec 9999 23:59:59 +0000", "local time past 9999: in UTC");
         assert_eq!(pub_date(Timestamp(253_402_293_600), &cet), "Fri, 31 Dec 9999 23:00:00 +0100");
         assert_eq!(pub_date(Timestamp(253_402_297_200), &cet), "Fri, 31 Dec 9999 23:00:00 +0000");
         assert_eq!(pub_date(Timestamp(-62_135_596_800), &FixedZone(-3600)), "Mon, 01 Jan 0001 00:00:00 +0000");
-        // Every field against `format!` over a stretch of instants and zones.
         for (i, t) in (-2_000_000_000i64..4_000_000_000).step_by(7_777_777).enumerate() {
             let zone = FixedZone([0, 3600, -16_200, 50_400, -43_200][i % 5]);
             let off = zone.offset_at(t);

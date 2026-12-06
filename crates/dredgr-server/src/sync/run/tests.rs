@@ -295,7 +295,6 @@ impl Fixture {
             })
             .await
             .expect("rows");
-        // In the store too, as the API's (the routes change them there).
         let rows = [def.clone(), nzb.clone(), down.clone()];
         let ids = store.call(move |c| rows.iter().map(|r| crate::store::indexers::insert(c, r).map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))).collect::<rusqlite::Result<Vec<u32>>>()).await.expect("indexers");
         assert_eq!(ids, [1, 2, 3]);
@@ -412,17 +411,15 @@ async fn a_changed_key_is_pushed_and_a_hand_delete_restored() {
     let fx = Fixture::new("key", "old-k3y").await;
     sync(&fx.state, 1).await.expect("first");
     fx.log();
-    // Full sync: the entries written whole again, a hand edit overwritten.
     fx.app.lock().expect("mock").entries.get_mut(&2).expect("entry 2")["priority"] = json!(40);
     let report = sync(&fx.rekeyed("mid-k3y"), 1).await.expect("full");
     assert_eq!(report.updated, [1, 2], "{report:?}");
     let entries = fx.entries();
     assert!(entries.values().all(|e| value(e, "apiKey") == "mid-k3y"), "{entries:?}");
-    assert_eq!(entries[&2]["priority"], 25);
+    assert_eq!(entries[&2]["priority"], 25, "a full sync overwrites a hand edit");
     fx.log();
     let state = fx.rekeyed("new-k3y");
     {
-        // A hand edit at addOnly is the user's: kept, the key written beside it.
         let mut m = fx.app.lock().expect("mock");
         m.entries.get_mut(&2).expect("entry 2")["priority"] = json!(40);
     }
@@ -457,11 +454,10 @@ async fn refused_entries_are_forced_or_reported() {
     assert!(report.warnings[1].text.starts_with("Added though the app's own test of it failed") && report.warnings[1].text.contains("no results in the configured categories"), "{report:?}");
     assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
 
-    // The app gone for a moment: no entry is added, and nothing is recorded for it.
     fx.store.call(|c| c.execute("UPDATE app SET base_url = 'http://127.0.0.1:9' WHERE id = 1", [])).await.expect("moved");
     let failed = sync(&fx.state, 1).await.expect_err("unreachable");
     assert!(matches!(&failed, Failed::App(why) if why.starts_with("GET /api/v3/indexer/schema: connection failed")), "{failed:?}");
-    assert_eq!(fx.known().await.len(), 2);
+    assert_eq!(fx.known().await.len(), 2, "nothing recorded for an app gone for a moment");
     assert_eq!(sync(&fx.state, 9).await.expect_err("no app"), Failed::NoApp);
     fx.done().await;
 }
@@ -522,10 +518,9 @@ fn the_versions_synced_are_prowlarrs() {
         }
     }
     assert_eq!(seen.len(), 4, "every app's versions recorded: {seen:?}");
-    // Each app's own version, as its answers say it, is synced.
     for (app, kind) in [("sonarr", AppKind::Sonarr), ("radarr", AppKind::Radarr), ("lidarr", AppKind::Lidarr), ("whisparr", AppKind::Whisparr)] {
         let header = golden[format!("{app}_header")].as_str().unwrap_or_else(|| panic!("{app}'s header in the golden"));
-        assert!(supported(kind, header).is_ok(), "{app} {header}");
+        assert!(supported(kind, header).is_ok(), "{app}'s own version {header}");
     }
     assert!(supported(AppKind::Sonarr, "4.0.20.3014").is_ok() && supported(AppKind::Radarr, "6.4.4.10685").is_ok());
     for odd in ["", "v4.0.1", "4.0.x", "4..0"] {
@@ -643,7 +638,6 @@ async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
             (m.api, m.version) = (api, Some(version.into()));
             m.schema = Some(golden["app_indexer_schema"][word].clone());
         }
-        // The Generic Newznab site serves the app's kind of categories.
         let (first, sub) = (kind.defaults().1[0], kind.defaults().1[1]);
         fx.site.lock().expect("site").caps.insert("/nzb/".into(), caps(&[(first, names[0]), (sub, names[1])]));
 
@@ -708,7 +702,6 @@ async fn apps_are_tested_before_they_are_saved() {
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test"]);
     let (status, refused) = api(s, "POST", "/apps", Some(app("wrong"))).await;
     assert!(status == 400 && refused["detail"].as_str().expect("detail").contains("refused dredgr's key for it (401)"), "{refused}");
-    // Disabled: neither tested nor synced.
     let mut disabled = app(APP_KEY);
     disabled["syncLevel"] = json!("disabled");
     let (status, made) = api(s, "POST", "/apps", Some(disabled)).await;
@@ -716,7 +709,6 @@ async fn apps_are_tested_before_they_are_saved() {
     settled(s).await;
     assert_eq!((fx.log(), stored_apps().await), (vec!["GET /api/v3/indexer/schema".to_string()], 2), "the wrong key's one request; the disabled app was not asked");
 
-    // Saved anyway: not tested; synced at once.
     let mut forced = app(APP_KEY);
     forced["name"] = json!("Sonarr 3");
     let (status, made) = api(s, "POST", "/apps?forceSave=true", Some(forced)).await;
@@ -725,14 +717,12 @@ async fn apps_are_tested_before_they_are_saved() {
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "no test; the sync of app 3");
     assert_eq!(fx.store.call(|c| stored::entries(c, 3)).await.expect("entries").len(), 2);
 
-    // A test that works: saved, then synced (app 2, at the same app as 3, adopts the entries at
-    // dredgr's feed URL rather than adding them again).
     fx.app.lock().expect("mock").test_fails = false;
     let (status, changed) = api(s, "PUT", "/apps/2", Some(app(APP_KEY))).await;
     assert_eq!((status, &changed["syncLevel"]), (200, &json!("fullSync")), "{changed}");
     settled(s).await;
     assert_eq!(fx.log()[..2], ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test"]);
-    assert_eq!(fx.entries().len(), 2, "one entry per indexer, whichever app made it");
+    assert_eq!(fx.entries().len(), 2, "one entry per indexer: app 2 adopts app 3's at dredgr's feed URL");
     fx.done().await;
 }
 
@@ -742,9 +732,8 @@ async fn apps_are_tested_before_they_are_saved() {
 async fn changes_sync_the_apps() {
     let fx = Fixture::new("changes", "dredgr-k3y").await;
     let s = &fx.state;
-    // The unreachable site goes first: each sync would wait out its host's spacing (2 s).
     let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
-    assert_eq!(status, 204);
+    assert_eq!(status, 204, "the unreachable site removed: each sync would wait out its host's spacing");
     settled(s).await;
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "the first sync");
     let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
@@ -759,7 +748,6 @@ async fn changes_sync_the_apps() {
     settled(s).await;
     assert_eq!(entry_of(1).map(|e| e["enableRss"].clone()), Some(json!(true)), "the profile's indexer");
 
-    // Three changes while a sync holds the app: at most two more syncs.
     fx.log();
     let held = s.system.sync.lock().await;
     for seeders in [4, 5, 6] {
@@ -773,7 +761,7 @@ async fn changes_sync_the_apps() {
     let (_, status) = api(s, "GET", "/system/status", None).await;
     assert_eq!(status["appSyncsPending"], false, "the syncs ended");
     let syncs = fx.log().iter().filter(|l| *l == "GET /api/v3/indexer/schema").count();
-    assert!((1..=2).contains(&syncs), "{syncs} syncs for three changes");
+    assert!((1..=2).contains(&syncs), "at most two syncs for three changes made while one held the app: {syncs}");
     assert_eq!(entry_of(1).map(|e| value(&e, "minimumSeeders").clone()), Some(json!(6)), "the last change is in the app");
 
     let (status, _) = api(s, "DELETE", "/indexers/4", None).await;
@@ -781,7 +769,6 @@ async fn changes_sync_the_apps() {
     settled(s).await;
     assert!(entry_of(4).is_none(), "deleted");
 
-    // Nothing changed: no sync. A disabled app: not asked.
     fx.log();
     let (status, _) = api(s, "PUT", "/indexers/2?forceSave=true", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url }))).await;
     assert_eq!(status, 200);
@@ -822,7 +809,6 @@ async fn an_indexers_options_reach_the_app() {
     let e = entry_of(1).expect("indexer 1's entry");
     assert_eq!((&e["priority"], value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio")), (&json!(25), &json!(3), &Value::Null), "unset: the profile's and the client's");
 
-    // Disabled: searches off, categories kept, the site not asked.
     let nzb_url = s.indexer(2).expect("nzb").cfg.base_url.clone();
     let asked = fx.site.lock().expect("site").caps_asked;
     assert_eq!(asked, 1, "the first sync fetched the caps");
@@ -830,8 +816,8 @@ async fn an_indexers_options_reach_the_app() {
     assert_eq!((status, &body["enable"]), (200, &json!(false)), "{body}");
     settled(s).await;
     let e = entry_of(2).expect("kept");
-    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(false), &json!(false), &json!(false)));
-    assert_eq!(value(&e, "categories"), &json!([5000, 5030]));
+    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(false), &json!(false), &json!(false)), "a disabled indexer's searches off");
+    assert_eq!(value(&e, "categories"), &json!([5000, 5030]), "a disabled indexer's categories kept");
     assert_eq!(fx.site.lock().expect("site").caps_asked, asked, "a disabled indexer's site is not asked");
     let (status, made) = api(s, "POST", "/indexers", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson", "enable": false }))).await;
     assert_eq!(status, 201, "{made}");
@@ -878,9 +864,8 @@ async fn an_app_down_is_left_alone_then_caught_up() {
     for mode in ["closed", "refused", "error"] {
         let fx = Fixture::new(&format!("down-{mode}"), "dredgr-k3y").await;
         let s = &fx.state;
-        // The unreachable site goes first: each sync would wait out its host's spacing (2 s).
         let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
-        assert_eq!(status, 204);
+        assert_eq!(status, 204, "the unreachable site removed: each sync would wait out its host's spacing");
         settled(s).await;
         let whole = feeds(&fx.entries());
         assert_eq!(whole.len(), 2, "{mode}: the first sync");
@@ -899,7 +884,6 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         let issues = health().await;
         assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1], "proxies": [], "webhooks": [] }]), "{mode}");
 
-        // Meanwhile an entry is lost; a change's sync skips the app in back-off.
         let lost = *fx.entries().keys().next().expect("an entry");
         fx.app.lock().expect("mock").entries.remove(&lost);
         soon(s, Which::All);
@@ -908,7 +892,6 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         let level = |s: &Arc<State>| health_of(s).get(1).level;
         assert_eq!(level(s), 1);
 
-        // Tests are sent, also in back-off; each failure a step up.
         let (code, test) = api(s, "POST", "/apps/1/test", None).await;
         assert_eq!((code, &test["ok"]), (200, &json!(false)), "{mode}: {test}");
         assert!(asked(fx.log()), "{mode}: the test is sent");
@@ -919,7 +902,6 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         assert!(asked(fx.log()), "{mode}");
         assert_eq!(level(s), 3, "{mode}: two tests failed");
 
-        // Up: a passing test ends the back-off and runs the missed sync.
         set_down(&fx, mode, false).await;
         let (code, all) = api(s, "POST", "/apptests", None).await;
         assert_eq!((code, &all[0]["ok"], &all[0]["version"]), (200, &json!(true), &json!("4.0.20.3014")), "{mode}: {all}");
@@ -931,8 +913,6 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         assert!(st["lastCheck"].is_string() && st["lastCheck"].as_str() >= st["lastFailure"].as_str() && st["lastCheckOk"] == true, "{mode}: the passing test, then the sync: {st}");
         assert_eq!(health().await, json!([]), "{mode}");
 
-        // The tick: a sync missed in back-off once that ends (failures 100 s ago: back-off to
-        // 40 s ago), failing for 6 hours an error of its own.
         let now = crate::indexer::unix_now();
         let lost = *fx.entries().keys().next().expect("an entry");
         fx.app.lock().expect("mock").entries.remove(&lost);
@@ -941,10 +921,10 @@ async fn an_app_down_is_left_alone_then_caught_up() {
             h.forget(1);
             h.failed(1, now - 7 * 3600, "down".into(), true);
             h.failed(1, now - 100, "down".into(), false);
-            assert!(h.skip(1, now - 90));
+            assert!(h.skip(1, now - 90), "in back-off until 40 s ago");
         }
         let issues = health().await;
-        assert_eq!((issues[0]["check"].clone(), issues[0]["level"].clone(), issues[0]["apps"].clone(), issues.as_array().map(Vec::len)), (json!("appsFailingLong"), json!("error"), json!([1]), Some(1)), "{issues}");
+        assert_eq!((issues[0]["check"].clone(), issues[0]["level"].clone(), issues[0]["apps"].clone(), issues.as_array().map(Vec::len)), (json!("appsFailingLong"), json!("error"), json!([1]), Some(1)), "failing for 6 hours: {issues}");
         tick(s);
         settled(s).await;
         assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"], "{mode}: the missed sync");
@@ -953,12 +933,10 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         settled(s).await;
         assert!(fx.log().is_empty(), "{mode}: taken once");
 
-        // The schedule: 6 hours after the last sync.
         health_of(s).syncing(1, now - crate::sync::status::SCHEDULE_S);
         tick(s);
         settled(s).await;
         assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer"], "{mode}: the scheduled sync");
-        // Never a disabled app.
         fx.store.call(|c| c.execute("UPDATE app SET level = 'disabled' WHERE id = 1", [])).await.expect("disabled");
         health_of(s).syncing(1, now - crate::sync::status::SCHEDULE_S);
         tick(s);

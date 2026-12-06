@@ -392,7 +392,6 @@ fn profile_from(input: SyncProfileInput, id: u32) -> Result<stored::SyncProfile,
     })
 }
 
-/// What a route asks of the store.
 enum Op {
     Apps,
     App(u32),
@@ -412,8 +411,7 @@ enum Found {
     Deleted(bool),
 }
 
-/// Run `op` on the store's writer: every route goes through this one call (each closure type
-/// and future costs its own copy of the store's and tokio's code).
+/// Run `op` on the store's writer.
 async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
@@ -519,14 +517,13 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     let edit = call.state.system.edit.lock().await;
     let current = if change { Some(current_app(&call).await?) } else { None };
     let app = configure(input, current.as_ref(), &|| format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base))?;
-    // When the app as saved passed its test: its first check.
-    let mut passed = None;
+    let mut passed_at = None;
     let edit = if force || app.level == sync::Level::Disabled {
         edit
     } else {
         drop(edit);
         let tested = sync::run::test(&call.state, &app).await;
-        passed = tested.is_ok().then(crate::indexer::unix_now);
+        passed_at = tested.is_ok().then(crate::indexer::unix_now);
         if let Err(why) = tested {
             crate::log!(Warn, "app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
             return Err(Problem::typed(ProblemType::TestFailed, format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
@@ -539,11 +536,10 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     };
     let id = app.id;
     let mut saved = apps(&call, Op::SaveApp(app, change), id).await.map(one)?;
-    // A changed app starts afresh: its failures were another app's.
     {
         let mut health = sync::run::health(&call.state);
         health.forget(saved.id);
-        if let Some(t) = passed {
+        if let Some(t) = passed_at {
             health.worked(saved.id, t, false);
         }
         saved.status = status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
@@ -699,7 +695,6 @@ pub(super) async fn update_sync_profile(call: Call, input: SyncProfileInput) -> 
     let id = id_of(&call, "sync profile")?;
     let p = profile_from(input, id)?;
     let saved = profiles(&call, Op::SaveProfile(p, true), id).await.map(one)?;
-    // The entries of the indexers holding it carry its values.
     if !saved.indexer_ids.is_empty() {
         sync::run::soon(&call.state, sync::run::Which::All);
     }

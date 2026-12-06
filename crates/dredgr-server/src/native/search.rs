@@ -265,7 +265,6 @@ impl Offsets {
     }
 }
 
-/// `GET /search`.
 pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
     if let Some(name) = call.query.keys().find(|k| !PARAMETERS.iter().any(|(p, _)| p == k)) {
@@ -348,7 +347,7 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     Ok(out)
 }
 
-/// Indexers in id order, each once (one sort built for both aggregate searches).
+/// Indexers in id order, each once.
 pub(crate) fn by_id(indexers: &mut Vec<Arc<Indexer>>) {
     indexers.sort_unstable_by_key(|ix| ix.id);
     indexers.dedup_by_key(|ix| ix.id);
@@ -357,7 +356,6 @@ pub(crate) fn by_id(indexers: &mut Vec<Arc<Indexer>>) {
 /// Documented as the JSON answer it writes.
 impl Schema for Search {
     fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
-        // The stream's events' data, documented as components.
         <SearchStart as Schema>::schema(c);
         <SearchEnd as Schema>::schema(c);
         <SearchAnswer as Schema>::schema(c)
@@ -443,8 +441,7 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
 }
 
 /// How a route writes one release as a JSON object (this one's [`SearchRelease`], Prowlarr's
-/// ReleaseResource). The releases are written in the indexer's own task, straight from the
-/// engine's rows, so the answer's shape costs no struct per release.
+/// ReleaseResource).
 pub(crate) type Writer = fn(&ReleaseRef<'_>, &Around<'_>, &mut Vec<u8>);
 
 /// What a release's JSON takes besides the release itself.
@@ -475,9 +472,8 @@ pub(crate) struct Part {
     pub releases: Vec<u8>,
 }
 
-/// Search `ix` in a task of its own, its part to `parts`. Both aggregate searches (this one and
-/// Prowlarr's `/api/v1/search`) spawn through here: one task type, built once.
-#[allow(clippy::too_many_arguments)]
+/// Search `ix` in a task of its own, its part to `parts`.
+#[allow(clippy::too_many_arguments, reason = "the search's values, moved one by one into the task")]
 pub(crate) fn spawn(parts: &mut tokio::task::JoinSet<Part>, state: &Arc<State>, ix: Arc<Indexer>, query: Query, link_root: &Arc<str>, source: &str, started: std::time::Instant, deadline: Instant, write: Writer) {
     let (state, link_root, source) = (Arc::clone(state), Arc::clone(link_root), source.to_string());
     parts.spawn(async move { one(&state, &ix, &query, &link_root, source, started, deadline, write).await });
@@ -502,8 +498,7 @@ fn write_part(p: &Part, out: &mut Vec<u8>) {
 }
 
 /// A JSON object written straight into a buffer: keys as given (camelCase, nothing to escape),
-/// values as serde_json writes them; `None` is `null`. Each field a call, not inlined: a
-/// release's 40 fields inlined were 10 KB of code a writer.
+/// values as serde_json writes them; `None` is `null`.
 pub(crate) struct Obj<'a> {
     out: &'a mut Vec<u8>,
     first: bool,
@@ -584,7 +579,7 @@ impl<'a> Obj<'a> {
         out.push(b']');
     }
 
-    /// A release's text by its accessor, called here, not inlined at each field.
+    /// A release's text by its accessor.
     #[inline(never)]
     pub(crate) fn text<'r>(&mut self, key: &str, r: &ReleaseRef<'r>, get: fn(&ReleaseRef<'r>) -> Option<&'r str>) {
         self.opt_str(key, get(r));
@@ -602,7 +597,7 @@ pub(crate) fn json_str(out: &mut Vec<u8>, v: &str) {
 }
 
 /// One indexer's part, by the deadline, its releases written by `write`.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
 async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Part {
     let mut part = Part { id: ix.id, name: ix.name.clone(), usenet: ix.is_usenet(), status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, count: 0, releases: Vec::new() };
     match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline, write)).await {
@@ -642,7 +637,7 @@ enum Paging {
 /// limit, then the back-off; a Generic site's caps; a page past the first answered empty where
 /// the indexer does not page; the search shared with identical ones; counted as a query when let
 /// through.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
 async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Result<(Vec<u8>, u32, Paging), Skipped> {
     if !ix.cfg.options.enable {
         return Err((SearchStatus::Disabled, "The indexer is switched off.".into(), None));
@@ -785,9 +780,8 @@ pub(crate) fn write_flags(o: &mut Obj<'_>, r: &ReleaseRef<'_>, usenet: bool) {
     out.push(b']');
 }
 
-/// The release as the struct the OpenAPI document describes, through serde (the way it was
-/// written before the hand-written writer, which is smaller): the oracle `write_release` is
-/// held to.
+/// The release as the struct the OpenAPI document describes, through serde: the oracle
+/// `write_release` is held to.
 #[cfg(test)]
 pub(crate) fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: bool) -> SearchRelease {
     let text = |s: Option<&str>| s.map(str::to_string);
@@ -947,7 +941,6 @@ mod tests {
                     }
                     hits.fetch_add(1, SeqCst);
                     let Some(delay) = delay else {
-                        // Hung: holds the connection, answers nothing.
                         let _ = s.read(&mut chunk).await;
                         tokio::time::sleep(Duration::from_secs(60)).await;
                         return;
@@ -1038,9 +1031,8 @@ mod tests {
         let (status, ct, pieces) = ask(&s, "query=one", true).await;
         assert_eq!((status, ct.as_str()), (StatusCode::OK, "text/event-stream"));
         let mut ev = events(&pieces);
-        // First who is searched, before any site has answered.
         let (start, data, when) = ev.remove(0);
-        assert_eq!((start.as_str(), data), ("start", serde_json::json!({ "indexers": [{ "id": 1, "name": "ix1" }, { "id": 2, "name": "ix2" }, { "id": 3, "name": "ix3" }] })));
+        assert_eq!((start.as_str(), data), ("start", serde_json::json!({ "indexers": [{ "id": 1, "name": "ix1" }, { "id": 2, "name": "ix2" }, { "id": 3, "name": "ix3" }] })), "who is searched first");
         assert!(when < Duration::from_millis(300), "the start after {when:?}");
         let names: Vec<(&str, Option<u64>, &str)> = ev.iter().map(|(n, d, _)| (n.as_str(), d["id"].as_u64(), d["status"].as_str().unwrap_or(""))).collect();
         assert_eq!(names, [("indexer", Some(1), "ok"), ("indexer", Some(2), "ok"), ("indexer", Some(3), "timedOut"), ("end", None, "")]);
@@ -1053,8 +1045,7 @@ mod tests {
         assert_eq!(ev[2].1["releases"], Value::Array(Vec::new()));
         assert!(ev[2].1["message"].as_str().is_some_and(|m| m.contains("deadline")), "{}", ev[2].1);
         assert_eq!(ev[3].1, serde_json::json!({ "indexers": 3, "releases": 2 }));
-        // Every site asked once, the hung one too.
-        assert_eq!([fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)], [1, 1, 1]);
+        assert_eq!([fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)], [1, 1, 1], "every site asked once, the hung one too");
     }
 
     /// A release written straight from the engine's row is, byte for byte, the
@@ -1112,13 +1103,12 @@ mod tests {
         let token = link.strip_prefix("http://localhost:9696/b/4/download?link=").expect("dredgr's link").split('&').next().expect("token");
         assert!(link.ends_with("&file=Row+%26+One"), "{link}");
         assert!(matches!(s.links.open(4, token), Some(SiteLink::AfterBase(l)) if l == "download/7.torrent"));
-        // The feed of the same search (shared: the site asked once) carries the same link.
         let req = hyper::Request::builder().uri("/b/4/api?t=search&q=row&apikey=k").header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let feed = crate::api::handle(Arc::clone(&s), req).await.into_body().collect().await.expect("feed").to_bytes();
         let feed = String::from_utf8(feed.to_vec()).expect("UTF-8");
         assert!(feed.contains(&format!("<link>{}</link>", link.replace('&', "&amp;"))), "{feed}");
         assert!(feed.contains("<torznab:attr name=\"tag\" value=\"freeleech\" />"), "{feed}");
-        assert_eq!(fast.hits.load(SeqCst), 1);
+        assert_eq!(fast.hits.load(SeqCst), 1, "the feed's search shared with the API's");
     }
 
     /// Every indexer asked for is named with what became of it: a failing site `failed` (its
@@ -1142,15 +1132,13 @@ mod tests {
         assert!(first[1].2.is_some_and(|s| s > 0), "the back-off's time left: {got}");
         let failed = got["indexers"].as_array().expect("indexers").iter().find(|p| p["id"] == 2).expect("part");
         assert!(failed["message"].as_str().is_some_and(|m| !m.is_empty()), "{failed}");
-        // The failing site was asked as a feed request asks it (5xx answers asked again).
         let bad_hits = bad.hits.load(SeqCst);
         let (_, _, pieces) = ask(&s, "query=y&indexerIds=1,2&indexerIds=3", false).await;
         let second = status_of(&whole(&pieces));
         assert_eq!(second.iter().map(|(id, st, _)| (*id, st.as_str())).collect::<Vec<_>>(), [(1, "ok"), (2, "backoff"), (3, "disabled")]);
         assert_eq!([good.hits.load(SeqCst), bad.hits.load(SeqCst), off.hits.load(SeqCst)], [2, bad_hits, 0], "the indexer in back-off and the one switched off not asked");
-        // -2: every torrent indexer switched on.
         let (_, _, pieces) = ask(&s, "query=z&indexerIds=-2", false).await;
-        assert_eq!(status_of(&whole(&pieces)).iter().map(|(id, _, _)| *id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(status_of(&whole(&pieces)).iter().map(|(id, _, _)| *id).collect::<Vec<_>>(), [1, 2], "-2: every torrent indexer switched on");
         let (_, _, pieces) = ask(&s, "query=z&indexerIds=-1", false).await;
         assert_eq!(whole(&pieces), serde_json::json!({ "indexers": [] }));
     }
@@ -1251,7 +1239,6 @@ mod tests {
         let (base_a, asked_a) = torznab(130, 50).await;
         let (base_b, asked_b) = torznab(30, 25).await;
         let plain = site(Some(Duration::ZERO), 200, "Plain").await;
-        // Spaced 5 ms (the sites share a host), not as a real site's 2 s.
         let limits = crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
         let spaced = [torznab_indexer(1, &base_a), torznab_indexer(2, &base_b), indexer(3, &plain.base, true)].map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits))));
         let s = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from(spaced) }), ..Arc::try_unwrap(state(Vec::new(), Duration::from_secs(5))).ok().expect("state") });
@@ -1263,22 +1250,18 @@ mod tests {
         let (status, _, pieces) = ask(&s, "query=x", false).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(parts(&pieces), [(1, 50, Value::from(50)), (2, 25, Value::from(25)), (3, 1, Value::Null)]);
-        // One request: each indexer from where its part said, the last page saying no more.
         let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:50,2:25", false).await;
-        assert_eq!(parts(&pieces), [(1, 50, Value::from(100)), (2, 5, Value::from(30))]);
+        assert_eq!(parts(&pieces), [(1, 50, Value::from(100)), (2, 5, Value::from(30))], "each indexer from where its part said");
         let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:100,2:30", false).await;
-        assert_eq!(parts(&pieces), [(1, 30, Value::from(130)), (2, 0, Value::Null)]);
+        assert_eq!(parts(&pieces), [(1, 30, Value::from(130)), (2, 0, Value::Null)], "the last page says no more");
         let offsets = |asked: &std::sync::Mutex<Vec<String>>| asked.lock().expect("lock").iter().map(|t| t.split('&').find(|kv| kv.starts_with("offset=")).unwrap_or("").to_string()).collect::<Vec<_>>();
         assert_eq!(offsets(&asked_a), ["", "offset=50", "offset=100"]);
         assert_eq!(offsets(&asked_b), ["", "offset=25", "offset=30"]);
-        // With a limit, a full page is `limit` releases: fewer is the last page.
         let (_, _, pieces) = ask(&s, "query=x&limit=20&offset=110", false).await;
-        assert_eq!(parts(&pieces), [(1, 20, Value::from(130)), (2, 0, Value::Null), (3, 0, Value::Null)]);
+        assert_eq!(parts(&pieces), [(1, 20, Value::from(130)), (2, 0, Value::Null), (3, 0, Value::Null)], "a full page is `limit` releases");
         let (_, _, pieces) = ask(&s, "query=x&limit=40&offset=3:0,100", false).await;
-        assert_eq!(parts(&pieces), [(1, 30, Value::Null), (2, 0, Value::Null), (3, 1, Value::Null)]);
-        // The plain indexer was asked twice (at offset 0); the page past its first was not sent.
-        assert_eq!(plain.hits.load(SeqCst), 2);
-        // An offset for an indexer the search does not ask, or one twice, is refused.
+        assert_eq!(parts(&pieces), [(1, 30, Value::Null), (2, 0, Value::Null), (3, 1, Value::Null)], "fewer than `limit` is the last page");
+        assert_eq!(plain.hits.load(SeqCst), 2, "the plain indexer asked at offset 0 only; its next page not sent");
         for (query, says) in [("indexerIds=1&offset=2:5", "indexer 2 is not one"), ("offset=1:5,1:6", "more than once"), ("offset=5,6", "more than one number"), ("offset=1:x", "\"1:x\"")] {
             let (status, _, pieces) = ask(&s, query, false).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");

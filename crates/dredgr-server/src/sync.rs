@@ -50,7 +50,6 @@ pub enum Level {
     Full,
 }
 
-/// One app as the planner needs it.
 #[derive(Clone, Debug)]
 pub struct App {
     pub kind: AppKind,
@@ -165,7 +164,6 @@ pub enum Protocol {
     Usenet,
 }
 
-/// One dredgr indexer as the planner needs it.
 #[derive(Clone, Debug)]
 pub struct Indexer {
     pub id: u64,
@@ -258,8 +256,6 @@ impl App {
                 fields.push(("animeCategories", json!(anime)));
             }
         } else if ix.enabled {
-            // Only a disabled indexer's categories may be unknown (the caller leaves out an
-            // enabled one whose caps cannot be read, and its entries untouched).
             return None;
         }
         let p = &ix.profile;
@@ -340,8 +336,8 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
         let Some(id) = entry.get("id").and_then(Value::as_u64) else { continue };
         held.push(ix);
         let Some(w) = wanted.iter().find(|w| w.indexer.id == ix) else {
-            if indexers.iter().any(|i| i.id == ix && i.enabled && i.categories.is_none()) {
-                // Whether it is wanted cannot be known: left as it is, never deleted on a guess.
+            let wanted_unknown = indexers.iter().any(|i| i.id == ix && i.enabled && i.categories.is_none());
+            if wanted_unknown {
                 continue;
             }
             plan.ops.push(Op::Delete { indexer: ix, id });
@@ -418,9 +414,8 @@ pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
         seed_time: None,
         pack_seed_time: None,
     };
-    // The test does not depend on the app's level or tags: it asks whether the app reaches dredgr.
-    let open = App { level: Level::Full, ..app.clone() };
-    let w = open.wanted(&probe)?;
+    let at_any_level = App { level: Level::Full, ..app.clone() };
+    let w = at_any_level.wanted(&probe)?;
     let mut entry = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation))?.clone();
     if let Some(o) = entry.as_object_mut() {
         o.insert("id".into(), json!(0));

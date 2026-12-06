@@ -74,7 +74,6 @@ mod tests {
     fn uses_are_kept_through_a_restart_for_a_day() {
         let d = dir("restart");
         let rt = rt();
-        // The saver's job drops what is a day older than the real time.
         let now = crate::indexer::unix_now();
         {
             let store = Store::open(&d).expect("open");
@@ -100,7 +99,6 @@ mod tests {
             assert_eq!(loaded.get(&1).map(|u| (u.queries.iter().copied().collect::<Vec<_>>(), u.grabs.iter().copied().collect::<Vec<_>>())), Some((vec![now - 100], vec![now - 50])), "the day-old one is not loaded");
             assert_eq!(loaded.get(&2).map(|u| u.grabs.len()), Some(1));
             assert!(!loaded.contains_key(&9), "an indexer not in the store");
-            // Nearly a day later the write drops what is older.
             let later = now + KEPT_S - 20;
             rt.block_on(store.call(move |c| write(c, &[], later))).expect("write");
             assert_eq!(rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)))).expect("count"), 1, "only the grab at now - 10 is left");
@@ -116,8 +114,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The day of uses is state meant to fill for a day and no longer (I1e): at the
-    /// soak's rate (7,568 uses in 8 h over 16 indexers, written in batches) SQLite's page cache
+    /// The day of uses is state meant to fill for a day and no longer: at the soak's rate (a use
+    /// every 3.8 s over 16 indexers, written every 5 min) SQLite's page cache
     /// and the indexers' in-memory lists grow for a day, then settle while the day's oldest are
     /// dropped as new ones come: five days simulated. Measured, not assumed: the page cache by
     /// `SQLITE_DBSTATUS_CACHE_USED` on the writer's connection, the lists by their capacity.
@@ -131,7 +129,6 @@ mod tests {
         let at = rt
             .block_on(store.call(move |c| {
                 sync_file(c, &configs).expect("sync");
-                // One use every 3.8 s (946 an hour), the indexers in turn, written every 5 min.
                 const STEP_S: i64 = 3_805;
                 const BATCH_S: i64 = 300;
                 let start = 1_800_000_000_i64;
@@ -168,7 +165,7 @@ mod tests {
         let (day, three) = (by(24), by(72));
         assert!(by(8).3 < by(12).3 && by(12).3 < day.3, "the cache fills during the first day");
         // The first days after leave the tables' pages a little emptier (inserts at one end,
-        // deletes at the other, per indexer): measured +76 kB of cache by 72 h, nothing after.
+        // deletes at the other, per indexer).
         assert!(three.3 <= day.3 + day.3 / 10, "the page cache settles near a day's fill: {three:?} against {day:?}");
         for h in [84, 96, 108, 120] {
             let next = by(h);

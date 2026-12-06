@@ -2,7 +2,7 @@
 //! allocator is mimalloc (`main.rs`).
 //!
 //! Every search allocates and frees a few large buffers: the site's answer (up to a few hundred
-//! kB), the release list, the feed it writes (about 150 kB for 100 items). With glibc's defaults
+//! kB), the release list, the feed it writes. With glibc's defaults
 //! those are mapped and unmapped per search, or the heap top is grown and trimmed back, and each
 //! time the kernel hands out fresh zeroed pages again (page faults). Keeping large blocks on the
 //! heap and the freed heap top mapped makes the next search reuse them.
@@ -31,11 +31,10 @@ fn tune_glibc() -> bool {
     }
 }
 
-/// SQLite's memory from mimalloc too in the static build: on musl's own `malloc` the
-/// store thread mapped and unmapped its page cache and statement buffers on every write (about 7
-/// `mmap`/`munmap` pairs a search) and took 94 against glibc's 17 us of CPU a search in
-/// a fan-out load test. Must run before SQLite starts (the first connection), which `tune` does;
-/// later SQLite refuses it and keeps `malloc`. True when SQLite took it.
+/// SQLite's memory from mimalloc too in the static build: on musl's own `malloc` the store
+/// thread maps and unmaps its page cache and statement buffers on every write. Must run before
+/// SQLite starts (the first connection), which `tune` does; later SQLite refuses it and keeps
+/// `malloc`. True when SQLite took it.
 #[cfg(target_env = "musl")]
 fn sqlite_on_mimalloc() -> bool {
     use core::ffi::{c_int, c_void};
@@ -118,9 +117,9 @@ impl Drop for Busy {
 pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
 
 /// Gives the memory kept for the next search (`tune`'s thresholds) back to the system once
-/// per quiet spell, with the HTML parser's spare buffers: after a burst, the heap stays at its
-/// peak (RssAnon 13.6 MB with 9.0 MB of it free) until the process ends. The search after a trim
-/// faults its pages in again (measured in a long soak); one that comes sooner finds them kept.
+/// per quiet spell, with the HTML parser's spare buffers: otherwise after a burst the heap stays
+/// at its peak until the process ends. The search after a trim faults its pages in again; one
+/// that comes sooner finds them kept.
 pub struct Trim {
     /// The counts (begun, ended) the last sweep read.
     seen: (u64, u64),
@@ -150,8 +149,6 @@ impl Trim {
     /// Whether a sweep at `now` that read these counts should trim.
     fn due(&mut self, begun: u64, ended: u64, now: std::time::Instant) -> bool {
         if begun != ended || (begun, ended) != self.seen {
-            // Still serving, or something begun or ended since the last sweep: the quiet starts
-            // anew.
             self.seen = (begun, ended);
             self.since = now;
             self.done = false;
@@ -167,7 +164,7 @@ impl Trim {
 
 /// Frees the buffers the HTML parser keeps on each thread for its next page, so that the
 /// trim after it can give them back. A thread's spares are often the top of its glibc arena,
-/// which `malloc_trim` never returns (only the main arena's top; measured with glibc 2.43):
+/// which `malloc_trim` never returns (only the main arena's top, as of glibc 2.43):
 /// freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
 /// is returned as it is freed. Only at a quiet spell: a search freeing meanwhile just gives
 /// back its top a little early.
@@ -261,8 +258,6 @@ mod tests {
         assert_eq!(n, 6000);
     }
 
-    /// Once per quiet spell, after QUIET_BEFORE_TRIM without a request begun or in flight; a
-    /// request in flight however long, or one begun and ended between sweeps, starts it anew.
     #[test]
     fn trims_once_a_quiet_spell() {
         let t0 = Instant::now();
@@ -272,12 +267,10 @@ mod tests {
         assert!(!t.due(0, 0, at(q - 1)), "not yet");
         assert!(t.due(0, 0, at(q)), "a start's quiet spell counts too");
         assert!(!t.due(0, 0, at(q + 15)), "once a spell");
-        // One begun and ended between two sweeps: the spell starts at the sweep that saw it.
-        assert!(!t.due(1, 1, at(q + 30)));
+        assert!(!t.due(1, 1, at(q + 30)), "one begun and ended since the last sweep: the spell starts");
         assert!(!t.due(1, 1, at(2 * q + 29)));
         assert!(t.due(1, 1, at(2 * q + 30)));
-        // A long request in flight: never quiet while it runs.
-        assert!(!t.due(2, 1, at(3 * q)));
+        assert!(!t.due(2, 1, at(3 * q)), "in flight");
         assert!(!t.due(2, 1, at(5 * q)), "in flight");
         assert!(!t.due(2, 2, at(5 * q + 15)), "it ended: the spell starts");
         assert!(!t.due(2, 2, at(6 * q + 14)));
@@ -292,7 +285,6 @@ mod tests {
         assert!(tune_glibc(), "mallopt refused M_MMAP_THRESHOLD {MMAP_THRESHOLD} or M_TRIM_THRESHOLD {TRIM_THRESHOLD}");
     }
 
-    /// The counters follow a request's guard.
     #[test]
     fn a_request_counts_until_it_ends() {
         let ended = || ENDED.load(std::sync::atomic::Ordering::Relaxed);

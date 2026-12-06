@@ -535,10 +535,6 @@ pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -
     }
 }
 
-/// The proxy test's first step, for a proxy that carries no site: a
-/// connection to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
-/// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
-/// for a site: for those the connection is all that can be checked without one.
 /// A connection to `target` (`host:port`): each of its addresses in turn, as a request's.
 async fn dial(target: &str) -> std::io::Result<TcpStream> {
     let mut last = None;
@@ -551,6 +547,10 @@ async fn dial(target: &str) -> std::io::Result<TcpStream> {
     Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
 }
 
+/// The proxy test's first step, for a proxy that carries no site: a connection
+/// to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
+/// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
+/// for a site: for those the connection is all that can be checked without one.
 pub async fn greet(proxy: &Proxy, limit: std::time::Duration) -> Result<(), TransportError> {
     let attempt = async {
         let mut tcp = dial(&proxy.address()).await.map_err(|e| TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", proxy.kind.word(), proxy.address())))?;
@@ -804,7 +804,6 @@ pub(crate) mod testing {
 
     async fn http(mut s: TcpStream, rules: Rules, log: Log) {
         let mut buf = Vec::new();
-        // One upstream connection per target, kept while the client's connection lives.
         let mut upstream: Option<(String, TcpStream)> = None;
         while let Some(head) = read_head(&mut s, &mut buf).await {
             let line = head.lines().next().unwrap_or("").to_string();
@@ -829,8 +828,6 @@ pub(crate) mod testing {
                 let _ = tokio::io::copy_bidirectional(&mut s, &mut up).await;
                 return;
             }
-            // Absolute form: forwarded in origin form, the body by its length, the answer back
-            // (the test sites answer with a length).
             let rest = uri.strip_prefix("http://").unwrap_or(uri);
             let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
             let len: usize = header(&head, "content-length").and_then(|v| v.parse().ok()).unwrap_or(0);

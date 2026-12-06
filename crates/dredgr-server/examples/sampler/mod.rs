@@ -1,11 +1,10 @@
 //! A small CPU sampling profiler for the measuring examples, for machines where `perf` is not
 //! allowed (`perf_event_paranoid` above 2). A CPU-time timer interrupts the process every
 //! millisecond of CPU time: by default one for the process (`setitimer(ITIMER_PROF)`), which is
-//! exact for one busy thread but loses about 30% of the samples when several threads run at
-//! once (one pending SIGPROF per process); threads that called [`sample_this_thread`]
-//! instead each have their own timer and signal, and only they are sampled. The handler records
-//! the interrupted instruction and the
-//! return addresses found by walking frame pointers (build with
+//! exact for one busy thread but loses samples when several threads run at once (one pending
+//! SIGPROF per process); threads that called [`sample_this_thread`] instead each have their own
+//! timer and signal, and only they are sampled. The handler records the interrupted instruction
+//! and the return addresses found by walking frame pointers (build with
 //! `RUSTFLAGS="-C force-frame-pointers=yes"` for stacks; without, only the innermost frame is
 //! meaningful). Addresses are symbolized afterwards with `addr2line -f -i -C`, inlined frames
 //! included. Linux x86-64 only. Any thread can be sampled: frame pointers are followed while

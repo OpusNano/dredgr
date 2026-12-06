@@ -614,9 +614,7 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
             return Err(Error::Io(PathBuf::from(p), e));
         }
     }
-    // Opened by one thread at a time (here, then the writer): no mutex in SQLite.
     let conn = crate::os::open_sqlite(path)?;
-    // A dredgr still stopping (a restart) holds the file for a moment: wait for it that long.
     conn.busy_timeout(BUSY_WAIT)?;
     // Exclusive first, so the switch to WAL keeps no shared-memory file and the lock is taken
     // by the first read below.
@@ -627,8 +625,7 @@ fn open_file(path: &Path) -> Result<Connection, Error> {
     }
     conn.pragma_update(None, "synchronous", "FULL")?;
     // macOS's `fsync` leaves the data in the drive's cache; only `F_FULLFSYNC` makes a change
-    // the API confirmed survive a power cut, as `fsync` does on Linux. The
-    // store is off the request path, so the slower sync costs no search anything.
+    // the API confirmed survive a power cut, as `fsync` does on Linux.
     #[cfg(target_vendor = "apple")]
     conn.pragma_update(None, "fullfsync", "ON")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
@@ -770,12 +767,11 @@ mod tests {
 
     /// The writer's page cache grows with the pages it writes and stops at SQLite's default
     /// limit, however much more is written: the soak's bound for it (xtask's
-    /// `soak::STORE_CACHE_LIMIT_KB`). Measured: 2,102,786 bytes from about 2 MB written on.
+    /// `soak::STORE_CACHE_LIMIT_KB`).
     #[test]
     fn the_page_cache_stops_at_its_limit() {
         let d = dir("cache");
         let store = Store::open_with(&d.join(FILE_NAME), &[V1, V2]).expect("open");
-        // About 256 kB of rows a step, 6 MB in all.
         let at: Vec<u64> = rt()
             .block_on(store.call(|c| {
                 let mut at = Vec::new();
@@ -839,8 +835,7 @@ mod tests {
             }))
             .expect("pragmas");
         assert_eq!((mode.as_str(), sync, app), ("wal", 2, APPLICATION_ID));
-        // `F_FULLFSYNC` where `fsync` stops at the drive's cache (macOS).
-        assert_eq!(full, i64::from(cfg!(target_vendor = "apple")));
+        assert_eq!(full, i64::from(cfg!(target_vendor = "apple")), "F_FULLFSYNC on macOS only");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;

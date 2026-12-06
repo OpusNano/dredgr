@@ -1,19 +1,19 @@
 //! Decoding a compressed bench page: dredgr's own gzip and zlib decoding
 //! (`dredgr_server::decode`) against flate2 on `miniz_oxide` with `crc32fast` (the usual Rust
-//! choice), and dredgr's brotli decoder beside `brotli-decompressor` 5.0 (which it replaced)
-//! and 6.3, on the mock's bench pages compressed as the mock's sites for the compressed-answer
-//! bench send them (gzip level 6; brotli quality 5, window 22).
+//! choice), and dredgr's brotli decoder beside `brotli-decompressor` 5.0 and 6.3, on the mock's
+//! bench pages compressed as the mock's sites for the compressed-answer bench send them (gzip
+//! level 6; brotli quality 5, window 22).
 //!
 //! `cargo run --release -p dredgr-server --example inflate [-- iterations] [--json] [--disturbed]
 //! [--only <part of a decoder's name>] [--page <benchhtml|benchjson|trainhtml>]`,
-//! or `cargo xtask decode` (builds it, runs it on one core, hot and disturbed, and logs the rows
-//! `L-decode-*`).
+//! or `cargo xtask decode` (builds it, runs it on one core, hot and disturbed, and logs the
+//! rows).
 //!
 //! `--disturbed`: about 100,000 unpredictable branches run before every timed decode (not timed),
 //! so that the decode meets a branch predictor that has not learned its stream. Decoding the same
-//! page again and again lets the predictor learn it (233 mispredictions per JSON gzip decode
-//! against about 3,100 disturbed); in the server a search's other work runs between two decodes,
-//! and real pages differ, so the disturbed rows are the ones that match the server.
+//! page again and again lets the predictor learn it; in the server a search's other work runs
+//! between two decodes, and real pages differ, so the disturbed rows are the ones that match the
+//! server.
 //!
 //! Prints per page and decoder the median and p90 microseconds of one decode and the decoded
 //! megabytes per second at the median; with `--json`, one line per page and decoder with every
@@ -22,11 +22,11 @@
 //! by value, not counted) and its number of allocations.
 
 #[path = "../../dredgr-mock/src/sites.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module of the mock, of which this example uses part")]
 mod sites;
 
 #[path = "../../dredgr-mock/src/encode.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module of the mock, of which this example uses part")]
 mod encode;
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -138,8 +138,8 @@ fn time(iters: usize, disturbed: bool, mut f: impl FnMut() -> usize) -> Vec<f64>
         .collect()
 }
 
-/// A brotli stream decoded by `brotli-decompressor` as dredgr called it before its own decoder
-/// the output grown ahead, RFC 7932's windows only.
+/// A brotli stream decoded by `brotli-decompressor`, the output grown ahead, RFC 7932's windows
+/// only.
 macro_rules! brotli_with {
     ($name:ident, $krate:ident) => {
         fn $name(data: &[u8]) -> Vec<u8> {

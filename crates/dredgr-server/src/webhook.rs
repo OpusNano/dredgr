@@ -1,4 +1,4 @@
-//! Webhooks for health and grab events (FEATURES V1.x): each webhook
+//! Webhooks for health and grab events: each webhook
 //! (`store::webhooks`, the API's `/webhooks`) is sent a JSON body in the shape of Prowlarr's
 //! Webhook notification when a health check (`native::health`) starts finding an issue
 //! (`Health`) and when it stops (`HealthRestored`), after a grab through an indexer's download
@@ -30,34 +30,32 @@ pub const EVERY: Duration = Duration::from_secs(15);
 /// How long one sending may take, the connection included.
 pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
-/// The issue each check last found, once the watch has begun (after the grace); the webhooks
-/// wanting health events as last read, used while the store cannot be read (its stop is an issue
-/// too); what was seen of each webhook sent to or tested since the start; and every webhook as read at a count of
-/// [`crate::store::webhooks::changes`] ([`all`]).
 #[derive(Default)]
 pub struct Seen {
+    /// The issue each check last found, once the watch has begun (after the grace).
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
+    /// The webhooks wanting health events as last read, used while the store cannot be read.
     hooks: Vec<Webhook>,
+    /// What was seen of each webhook sent to or tested since the start.
     seen: Vec<(u32, crate::proxy::Seen)>,
+    /// Every webhook as read at a count of [`crate::store::webhooks::changes`] ([`all`]).
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
     /// A digest of the issues last announced to the event streams (`GET /events`).
     announced: Option<u64>,
 }
 
 /// Every webhook, by id: the list last read while no webhook was written since, else read from
-/// the store again (a grab used to ask the store for it, two statements prepared on the
-/// writer each time); None when it must be read and the store cannot be.
+/// the store again; None when it must be read and the store cannot be.
 pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
-    // Taken before the read: a write between the two makes the next caller read again.
-    let at = crate::store::webhooks::changes();
-    if let Some(known) = known_at(state, at) {
+    let changes_before_read = crate::store::webhooks::changes();
+    if let Some(known) = known_at(state, changes_before_read) {
         return Some(known);
     }
     let store = state.system.store.as_ref().filter(|s| s.running())?;
     let read: std::sync::Arc<[Webhook]> = store.call(|c| crate::store::webhooks::all(c)).await.ok()?.into();
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
-    if seen.read.as_ref().is_none_or(|r| r.0 <= at) {
-        seen.read = Some((at, std::sync::Arc::clone(&read)));
+    if seen.read.as_ref().is_none_or(|r| r.0 <= changes_before_read) {
+        seen.read = Some((changes_before_read, std::sync::Arc::clone(&read)));
     }
     Some(read)
 }
@@ -247,7 +245,6 @@ pub async fn tick(state: &State) {
             seen.hooks = all.iter().filter(|w| w.on_health_issue || w.on_health_restored).cloned().collect();
         }
         if seen.hooks.is_empty() {
-            // Looked at again from scratch when one is added: what stands then is sent then.
             seen.issues = None;
         }
         seen.hooks.clone()
@@ -291,7 +288,6 @@ fn announced(state: &State, hub: &crate::events::Hub, issues: &[crate::native::h
     serde_json::to_vec(issues).unwrap_or_default().hash(&mut h);
     let digest = h.finish();
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
-    // The first look only notes them: a stream read them when it began.
     if seen.announced.replace(digest).is_some_and(|d| d != digest) {
         drop(seen);
         hub.changed(&[crate::events::List::Health]);

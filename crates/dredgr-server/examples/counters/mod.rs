@@ -104,7 +104,7 @@ impl Group {
     }
 
     /// The counts since `start`, or `None` if the group was not on the PMU the whole time.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "each example that shares this module uses one of the two")]
     pub fn stop(&self) -> Option<Vec<u64>> {
         let mut buf = vec![0u64; 3 + self.fds.len()];
         // SAFETY: ioctl and read on the leader into a buffer of the group's read size.
@@ -120,7 +120,7 @@ impl Group {
     /// The counts since `start`, scaled up by enabled over running time when the group shared
     /// the PMU (long runs over many threads, `serve_profile`), with the share it ran; `None` if it
     /// never ran.
-    #[allow(dead_code)]
+    #[allow(dead_code, reason = "each example that shares this module uses one of the two")]
     pub fn stop_scaled(&self) -> Option<(Vec<u64>, f64)> {
         let mut buf = vec![0u64; 3 + self.fds.len()];
         // SAFETY: as in `stop`.

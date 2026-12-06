@@ -4,7 +4,6 @@
 
 use rusqlite::{Connection, params};
 
-/// A stored session.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     /// The SHA-256 of the cookie's 32 bytes.
@@ -28,19 +27,16 @@ pub fn load(c: &Connection, now: i64, idle: i64, lifetime: i64) -> rusqlite::Res
     rows.collect()
 }
 
-/// Keep a new session.
 pub fn insert(c: &Connection, row: &Row) -> rusqlite::Result<()> {
     c.execute("INSERT OR REPLACE INTO login_session (key, created, last_used, csrf, remember) VALUES (?1, ?2, ?3, ?4, ?5)", params![&row.key[..], row.created, row.last_used, row.csrf, row.remember as i64])?;
     Ok(())
 }
 
-/// A session's last use, as it stands.
 pub fn touch(c: &Connection, key: &[u8; 32], last_used: i64) -> rusqlite::Result<()> {
     c.execute("UPDATE login_session SET last_used = ?2 WHERE key = ?1", params![&key[..], last_used])?;
     Ok(())
 }
 
-/// End the sessions of `keys`.
 pub fn delete(c: &Connection, keys: &[[u8; 32]]) -> rusqlite::Result<()> {
     for key in keys {
         c.execute("DELETE FROM login_session WHERE key = ?1", [&key[..]])?;
@@ -48,7 +44,6 @@ pub fn delete(c: &Connection, keys: &[[u8; 32]]) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// End every session.
 pub fn clear(c: &Connection) -> rusqlite::Result<()> {
     c.execute("DELETE FROM login_session", [])?;
     Ok(())
@@ -69,10 +64,9 @@ mod tests {
             insert(&c, &r).expect("insert");
         }
         touch(&c, &[1; 32], 950).expect("touch");
-        // At 1000, 100 seconds unused ends one, 950 after its login another.
         let mut kept = load(&c, 1000, 100, 950).expect("load");
         kept.sort_by_key(|r| r.key);
-        assert_eq!(kept, vec![row(1, 100, 950), row(2, 100, 905)]);
+        assert_eq!(kept, vec![row(1, 100, 950), row(2, 100, 905)], "at 1000: the login at 10 ended, the touched one kept");
         delete(&c, &[[1; 32]]).expect("delete");
         assert_eq!(load(&c, 1000, 100, 950).expect("load"), vec![row(2, 100, 905)]);
         let tx = c.transaction().expect("tx");

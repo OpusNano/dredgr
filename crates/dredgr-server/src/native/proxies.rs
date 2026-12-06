@@ -10,7 +10,7 @@
 //! A FlareSolverr is one of them (kind `flaresolverr`): bound by tags as a
 //! proxy but chosen apart from the proxies (the lowest id of its kind), it gets the
 //! indexer's requests past a site's bot check (`crate::solver`), whether or not a proxy carries
-//! them too; its test comes with PX-b3, so it is saved untested.
+//! them too.
 
 use std::sync::Arc;
 
@@ -158,7 +158,6 @@ api_object! {
     }
 }
 
-/// The API's [`ReachStatus`] of what was seen.
 pub(super) fn reach_of(seen: crate::proxy::Seen) -> ReachStatus {
     use super::indexers::at;
     let (last_failure, last_failure_reason) = seen.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
@@ -308,7 +307,6 @@ pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Resu
     Ok(Configured { id: current.map_or(0, |c| c.id), name: name.to_string(), via, tags, indexers: Vec::new(), source: Source::Api })
 }
 
-/// What a route asks of the store.
 enum Op {
     /// What a save would be refused for (name, tags), before the proxy's test.
     Check(Configured),
@@ -503,7 +501,6 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
         Via::Proxy(proxy) => proxy,
         Via::Solver(solver) => return test_solver(call, solver).await,
     };
-    // By id (ids sorted, not indexers: one sort less in the binary).
     let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect();
         ids.sort_unstable();
@@ -520,7 +517,6 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     if sites.is_empty() {
         let limit = crate::transport::Limits::default().connect;
         let reached = crate::proxy::greet(proxy, limit).await;
-        // What the transport notes of a connection through a proxy, noted here.
         let seen = &call.state.system.global_proxy;
         match &reached {
             Ok(()) => seen.worked(proxy, crate::indexer::unix_now()),
@@ -532,7 +528,6 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
             sites: Vec::new(),
         };
     }
-    // All at once, polled in this task (no task of their own: less code than a spawn).
     type Reached = Result<Option<u16>, crate::transport::TransportError>;
     type Try<'a> = std::pin::Pin<Box<dyn Future<Output = Reached> + Send + 'a>>;
     let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(proxy)) as Try<'_>), None)).collect();
@@ -566,10 +561,10 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     ProxyTest { ok: reason.is_none(), reason, sites: tested }
 }
 
-/// Test a FlareSolverr: its API asked `sessions.list`
-/// ([`crate::solver::TEST_COMMAND`]) the way its calls go (the global proxy's), within
-/// [`crate::solver::TEST_LIMIT`] or its own timeout if shorter; no page opened, no site or third party asked. What it shows
-/// is noted for the health check, as a call's.
+/// Test a FlareSolverr: its API asked `sessions.list` ([`crate::solver::TEST_COMMAND`]) the way
+/// its calls go (the global proxy's), within [`crate::solver::TEST_LIMIT`] or its own timeout if
+/// shorter; no page opened, no site or third party asked. What it shows is noted for the health
+/// check, as a call's.
 async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
     let sys = &call.state.system;
     let limit = crate::solver::TEST_LIMIT.min(solver.timeout);

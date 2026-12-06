@@ -131,7 +131,7 @@ mod tests {
         assert!(a > 0);
         assert_eq!(a, super::id_of("dredgr_backup_v1.2.0_2026.11.29_10.00.00.zip"));
         assert_ne!(a, super::id_of("dredgr_backup_v1.2.0_2026.11.29_10.00.01.zip"));
-        // FNV-1a of "a": 0xe40c292c, its low 31 bits.
-        assert_eq!(super::id_of("a"), 0x640c_292c);
+        let fnv1a_of_a = 0xe40c_292c_u32;
+        assert_eq!(super::id_of("a"), i32::try_from(fnv1a_of_a & 0x7fff_ffff).unwrap());
     }
 }

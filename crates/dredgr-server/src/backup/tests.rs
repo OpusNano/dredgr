@@ -110,20 +110,16 @@ async fn a_backup_holds_the_store_and_the_files_beside_it() {
     assert_eq!(&member(&z, DB)[..16], b"SQLite format 3\0");
     assert_eq!(member(&z, LINK_KEY), [7; crate::links::KEY_LEN]);
     assert_eq!(member(&z, "definitions/upstream/x.yml"), b"id: x (the backup's)");
-    // The store deflated; a file deflate would not make smaller stored.
     let method = |name: &str| zip::entries(&z).expect("entries").into_iter().find(|e| e.name == name).expect(name).method;
-    assert_eq!((method(DB), method("definitions/custom/mine.yml")), (8, 0));
+    assert_eq!((method(DB), method("definitions/custom/mine.yml")), (8, 0), "the store deflated, a file deflate would not make smaller stored");
     let db_len = member(&z, DB).len();
     assert!(z.len() < db_len / 2, "the archive ({} bytes) is under half its store ({db_len} bytes)", z.len());
-    // The first local header: the time (12:34:56 -> 12:34:56 in two-second steps) and date.
-    assert_eq!(u16::from_le_bytes([z[10], z[11]]), (12 << 11) | (34 << 5) | 28);
-    assert_eq!(u16::from_le_bytes([z[12], z[13]]), (45 << 9) | (11 << 5) | 18);
-    // Every central directory entry says Unix, mode 0600.
+    assert_eq!(u16::from_le_bytes([z[10], z[11]]), (12 << 11) | (34 << 5) | 28, "the first local header's time, in two-second steps");
+    assert_eq!(u16::from_le_bytes([z[12], z[13]]), (45 << 9) | (11 << 5) | 18, "the first local header's date");
     let dir = u32::from_le_bytes(z[z.len() - 6..z.len() - 2].try_into().expect("4")) as usize;
-    assert_eq!(u16::from_le_bytes([z[dir + 4], z[dir + 5]]) >> 8, 3);
-    assert_eq!(u32::from_le_bytes(z[dir + 38..dir + 42].try_into().expect("4")) >> 16, 0o100_600);
+    assert_eq!(u16::from_le_bytes([z[dir + 4], z[dir + 5]]) >> 8, 3, "made by Unix");
+    assert_eq!(u32::from_le_bytes(z[dir + 38..dir + 42].try_into().expect("4")) >> 16, 0o100_600, "a regular file, mode 0600");
     assert_eq!(Archive::new(1_763_469_296).name, format!("dredgr_backup_v{}_2025.11.18_12.34.56.zip", env!("CARGO_PKG_VERSION")));
-    // Stopped when the client goes away.
     let store = Store::open(&a).expect("store");
     let archive = make(&store, None, &a, None, 0).await.expect("backup");
     let mut pieces = 0;
@@ -132,7 +128,7 @@ async fn a_backup_holds_the_store_and_the_files_beside_it() {
         pieces < 3
     })
     .expect("written"));
-    assert_eq!(pieces, 3);
+    assert_eq!(pieces, 3, "stopped when the client goes away");
     store.close().await;
 }
 
@@ -152,12 +148,10 @@ async fn a_backup_restores_into_another_data_directory() {
 
     let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000).await.expect("staged");
     assert_eq!(staged, Staged { made: "2025-11-18T12:34:56Z".into(), made_by: env!("CARGO_PKG_VERSION").into(), indexers: 3, apps: 0, tags: 1, proxies: 0, link_key: true, custom_definitions: 1, upstream_definitions: 0, config_file: ConfigFile::Differs, url_base: "/old".into(), listen: "127.0.0.1:9696".parse().expect("addr") });
-    // Where the next start answers: what the config file sets wins over the backup's.
     let moved = stage(z.clone().into(), &b, Some(config(&b, r#", "listen": "0.0.0.0:9797", "url_base": "/new""#)), 1_800_000_000).await.expect("staged");
-    assert_eq!((moved.url_base.as_str(), moved.listen.to_string().as_str()), ("/new", "0.0.0.0:9797"));
+    assert_eq!((moved.url_base.as_str(), moved.listen.to_string().as_str()), ("/new", "0.0.0.0:9797"), "what the config file sets wins over the backup's");
     assert!(b.join("restore/ready").exists());
-    // Nothing is replaced until the start.
-    assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [1; crate::links::KEY_LEN]);
+    assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [1; crate::links::KEY_LEN], "nothing replaced until the start");
 
     let applied = apply_staged(&b).expect("applied").expect("a restore");
     assert_eq!(applied.kept_as, ".before-restore-1800000000");
@@ -169,26 +163,22 @@ async fn a_backup_restores_into_another_data_directory() {
     assert_eq!(std::fs::read(b.join("link.key")).expect("key"), [7; crate::links::KEY_LEN]);
     let store = Store::open(&b).expect("restored store");
     let ix = store.call(|c| crate::store::indexers::load(c)).await.expect("indexers");
-    // The GUI's user comes back; the backup's login sessions do not.
     let (user, logins) = store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?))).await.expect("user");
-    assert_eq!((user.map(|u| u.0), logins), (Some("riguser".to_string()), 0));
+    assert_eq!((user.map(|u| u.0), logins), (Some("riguser".to_string()), 0), "the GUI's user back, the backup's login sessions not");
     assert_eq!(ix.iter().map(|i| (i.id, i.definition.clone())).collect::<Vec<_>>(), [(3, Some(crate::upstream::root(&b).join("upstream").join("x.yml"))), (4, Some(crate::upstream::root(&b).join("upstream").join("gone.yml"))), (9, None)]);
     store.close().await;
     let before = rusqlite::Connection::open(b.join("dredgr.db.before-restore-1800000000")).expect("kept");
     assert_eq!(before.query_row("SELECT name FROM indexer", [], |r| r.get::<_, String>(0)).expect("row"), "mine");
     drop(before);
 
-    // A second restore: the first one's copies go once it is in; a downloaded definition the
-    // data directory lacks is put back.
     std::fs::remove_file(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("rm");
     let staged = stage(z.clone().into(), &b, None, 1_800_000_100).await.expect("staged");
-    assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs));
-    // Checked against a start without a config file: the backup's file unused.
+    assert_eq!((staged.upstream_definitions, staged.config_file), (1, ConfigFile::Differs), "a downloaded definition the data directory lacks put back");
     let no_file = Next { bytes: None, ..config(&b, "") };
     let again = stage(z.into(), &b, Some(no_file), 1_800_000_100).await.expect("staged again over the staged one");
-    assert_eq!(again.config_file, ConfigFile::NoneInUse);
+    assert_eq!(again.config_file, ConfigFile::NoneInUse, "a start without a config file: the backup's file unused");
     apply_staged(&b).expect("applied");
-    assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000100", "link.key", "link.key.before-restore-1800000100"]);
+    assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-1800000100", "link.key", "link.key.before-restore-1800000100"], "the first restore's copies gone");
     assert_eq!(sorted(&b.join("definitions")), ["custom", "custom.before-restore-1800000100", "upstream"]);
     assert_eq!(std::fs::read(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("x"), b"id: x (the backup's)");
 }
@@ -218,7 +208,6 @@ async fn refuses_what_the_start_would_refuse() {
     assert_eq!(&z[db_header + 30..db_header + 30 + DB.len()], DB.as_bytes());
     damaged[db_header + 30 + DB.len() + field(db_header + 18, 4) / 2] ^= 0xff;
     unreadable(stage(damaged.into(), &b, None, 1).await, "dredgr.db: ");
-    // A newer dredgr's store.
     let newer = scratch("refused-newer");
     let p = newer.join(DB);
     let c = rusqlite::Connection::open(&p).expect("db");
@@ -231,7 +220,6 @@ async fn refuses_what_the_start_would_refuse() {
     unreadable(stage(other.into(), &b, None, 1).await, "not a dredgr database");
 
     would_not_start(stage(z.clone().into(), &b, Some(config(&a, r#", "api_key": "k""#)), 1).await, "names the data directory");
-    // The backup's store holds an API key; one without, with a file without one, would not start.
     let no_key = scratch("refused-nokey");
     let store = Store::open(&no_key).expect("store");
     let archive = make(&store, None, &no_key, None, 0).await.expect("backup");
@@ -240,9 +228,8 @@ async fn refuses_what_the_start_would_refuse() {
     let clash = r#", "indexers": [{"id": 3, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
     would_not_start(stage(z.clone().into(), &b, Some(config(&b, clash)), 1).await, "belongs to an indexer added through the API");
     assert_eq!(sorted(&b), Vec::<String>::new(), "nothing staged, nothing replaced");
-    // The file's indexers as at a start: written into the restored store.
     let ok = r#", "indexers": [{"id": 12, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
-    assert_eq!(stage(z.into(), &b, Some(config(&b, ok)), 1).await.expect("staged").indexers, 4);
+    assert_eq!(stage(z.into(), &b, Some(config(&b, ok)), 1).await.expect("staged").indexers, 4, "the file's indexers written into the restored store");
 }
 
 /// A start cut short in the middle of putting a restore in place finishes it at the next (the
@@ -254,19 +241,17 @@ async fn a_start_cut_short_finishes_the_restore() {
     Store::open(&b).expect("store").close().await;
     put(&b.join("link.key"), &[1; crate::links::KEY_LEN]);
     stage(z.clone().into(), &b, None, 77).await.expect("staged");
-    // The first moves done, then the start stopped.
     std::fs::rename(b.join(DB), b.join("dredgr.db.before-restore-77")).expect("aside");
     std::fs::rename(b.join(STAGE).join(DB), b.join(DB)).expect("in");
-    apply_staged(&b).expect("finished");
+    apply_staged(&b).expect("finished after its first moves");
     assert_eq!(sorted(&b), ["definitions", "dredgr.db", "dredgr.db.before-restore-77", "link.key", "link.key.before-restore-77"]);
     let store = Store::open(&b).expect("restored");
     assert_eq!(store.call(|c| crate::store::indexers::load(c)).await.expect("load").len(), 3);
     store.close().await;
 
-    // Staged without `ready` (a crash while staging): removed, nothing replaced.
     stage(z.into(), &b, None, 78).await.expect("staged");
     std::fs::remove_file(b.join(STAGE).join(READY)).expect("rm");
     assert_eq!(apply_staged(&b), Ok(None));
-    assert!(!b.join(STAGE).exists());
+    assert!(!b.join(STAGE).exists(), "a staging without `ready` removed");
     assert!(b.join("dredgr.db.before-restore-77").exists());
 }

@@ -99,7 +99,6 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
     Ok(tags)
 }
 
-/// The tag `id`, if there is one.
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Tag>> {
     let Some(label) = conn.query_row("SELECT label FROM tag WHERE id = ?1", [id], |r| r.get::<_, String>(0)).optional()? else { return Ok(None) };
     let (indexers, apps, proxies, webhooks) = holders(conn, id)?;
@@ -107,7 +106,7 @@ pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Tag>> {
 }
 
 /// The indexers, the apps, the proxies and the webhooks that hold the tag `id`.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, reason = "four id lists, each named by the doc")]
 fn holders(conn: &Connection, id: u32) -> rusqlite::Result<(Vec<u32>, Vec<u32>, Vec<u32>, Vec<u32>)> {
     let mut q = conn.prepare("SELECT indexer FROM indexer_tag WHERE tag = ?1 ORDER BY indexer")?;
     let indexers = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
@@ -217,19 +216,17 @@ mod tests {
             assert!(matches!(delete(c, 1), Err(TagError::InUse { ref indexers, .. }) if indexers == &[5]));
             assert_eq!(get(c, 1).expect("get").map(|t| t.indexers), Some(vec![5]));
             assert_eq!(list(c).expect("list").iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone())).collect::<Vec<_>>(), [(1, "films", vec![5]), (2, "tv", vec![])]);
-            // The table itself refuses a held tag's delete, a bad label, and a tag that is not one.
-            assert!(c.execute("DELETE FROM tag WHERE id = 1", []).is_err());
-            assert!(c.execute("INSERT INTO tag (label) VALUES ('Upper')", []).is_err());
-            assert!(c.execute("INSERT INTO tag (label) VALUES ('')", []).is_err());
-            assert!(c.execute("INSERT INTO indexer_tag (indexer, tag) VALUES (5, 9)", []).is_err());
+            assert!(c.execute("DELETE FROM tag WHERE id = 1", []).is_err(), "the table keeps a held tag");
+            assert!(c.execute("INSERT INTO tag (label) VALUES ('Upper')", []).is_err(), "upper case");
+            assert!(c.execute("INSERT INTO tag (label) VALUES ('')", []).is_err(), "an empty label");
+            assert!(c.execute("INSERT INTO indexer_tag (indexer, tag) VALUES (5, 9)", []).is_err(), "no tag 9");
             assert_eq!(unknown(c, &[2, 9, 1]).expect("unknown"), Some(9));
             assert_eq!(unknown(c, &[1, 2]).expect("unknown"), None);
             c.execute("DELETE FROM indexer WHERE id = 5", [])?;
             assert!(delete(c, 1).expect("free now"));
             assert!(!delete(c, 1).expect("gone"));
             assert!(delete(c, 2).expect("tv"));
-            // The newest deleted, its id is not given again.
-            assert_eq!(add(c, "after").expect("after").id, 3);
+            assert_eq!(add(c, "after").expect("after").id, 3, "the newest deleted, its id is not given again");
             Ok(())
         }))
         .expect("store work");

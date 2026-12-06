@@ -85,7 +85,6 @@ pub enum Found {
     /// A session that has just ended (idle or too old): it is gone from memory, the caller
     /// deletes its row.
     Ended([u8; 32]),
-    /// None.
     Unknown,
 }
 
@@ -194,35 +193,30 @@ mod tests {
         assert_eq!(key_of(cookie_of(&a)), Some(a.row.key));
         assert_ne!(&a.row.key[..], a.cookie.as_bytes(), "kept by its hash");
         assert!(!format!("{:?}", a.session).contains(&*a.session.csrf));
-        // Used: no write within a minute, then one; the 7 days slide from the last use.
-        assert!(matches!(l.find(&a.cookie, 1_030), Found::Valid(_, None)));
+        assert!(matches!(l.find(&a.cookie, 1_030), Found::Valid(_, None)), "no write within a minute");
         assert!(matches!(l.find(&a.cookie, 1_090), Found::Valid(_, Some(1_090))));
         assert!(matches!(l.find(&a.cookie, 1_090 + IDLE - 1), Found::Valid(_, Some(_))));
         let t = 1_090 + 2 * IDLE - 2;
-        assert!(matches!(l.find(&a.cookie, t), Found::Valid(..)));
+        assert!(matches!(l.find(&a.cookie, t), Found::Valid(..)), "the idle time slides from the last use");
         assert!(matches!(l.find(&a.cookie, t + IDLE), Found::Ended(k) if k == a.row.key));
         assert!(matches!(l.find(&a.cookie, t + IDLE), Found::Unknown), "gone");
-        // 30 days after its login, however often it is used.
         let b = l.open(0, true).expect("open");
         assert_eq!((b.session.cookie_age(0), b.session.cookie_age(LIFETIME - 5), b.session.cookie_age(LIFETIME + 5)), (IDLE, 5, 0));
         for day in 1..30 {
             assert!(matches!(l.find(&b.cookie, day * 86_400), Found::Valid(..)), "day {day}");
         }
-        assert!(matches!(l.find(&b.cookie, LIFETIME), Found::Ended(_)));
-        // Unknown and malformed cookies.
+        assert!(matches!(l.find(&b.cookie, LIFETIME), Found::Ended(_)), "ended at its lifetime however often used");
         assert!(matches!(l.find("x", 0), Found::Unknown) && matches!(l.find(&"A".repeat(43), 0), Found::Unknown));
         assert!(key_of(&format!("{}=", "A".repeat(42))).is_none());
-        // The least recently used goes at the 101st.
         let first = l.open(5, false).expect("open");
         let rest: Vec<Opened> = (0..MOST - 1).map(|i| l.open(10 + i as i64, false).expect("open")).collect();
         assert!(matches!(l.find(&first.cookie, 20_000), Found::Valid(..)), "used last now");
         let pushed = l.open(30_000, false).expect("open");
-        assert_eq!((pushed.dropped, l.len()), (Some(rest[0].row.key), MOST));
+        assert_eq!((pushed.dropped, l.len()), (Some(rest[0].row.key), MOST), "the least recently used pushed out");
         assert!(matches!(l.find(&rest[0].cookie, 30_000), Found::Unknown));
         assert!(l.end(&pushed.row.key) && !l.end(&pushed.row.key));
         assert_eq!(l.end_all(), MOST - 1);
         assert!(l.is_empty());
-        // Kept rows come back as they were.
         let again = Logins::new(vec![first.row.clone()]);
         assert!(matches!(again.find(&first.cookie, 30_000), Found::Valid(s, Some(30_000)) if s.csrf == first.session.csrf));
     }

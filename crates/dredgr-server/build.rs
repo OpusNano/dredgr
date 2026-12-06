@@ -1,9 +1,8 @@
 //! The coverage record (`coverage/definitions.json`, written only by `cargo xtask corpus`) as a
 //! table compiled into the binary: per definition file, by the SHA-1 of its text,
 //! the verification level it reached against Prowlarr, the differences from Prowlarr declared for
-//! it, and why it stopped below the next level. ~23 bytes a definition instead of the record's
-//! ~300; a file the record does not know (a custom definition, one changed since the corpus run)
-//! is found in none.
+//! it, and why it stopped below the next level. A file the record does not know (a custom
+//! definition, one changed since the corpus run) is found in none.
 //!
 //! And the GUI (`gui/`): every file gzipped (`gui.rs` in `OUT_DIR`, served by
 //! `src/gui.rs`), `index.html` pointing at the assets under `ui/<hash>/`, the hash of all of them.
@@ -18,10 +17,9 @@ fn main() {
 }
 
 /// The x86_64 static build (musl, a static PIE that relocates itself at start) links its
-/// relocations packed (RELR): 7 kB of records instead of 528 kB of `.rela.dyn` that every start
-/// reads and keeps resident: idle resident memory and the binary each about 0.5 MB smaller, the
-/// searches as fast. Not the glibc build: its loader reads RELR only from glibc 2.36, and that
-/// build runs from 2.34 (Ubuntu 22.04, RHEL 9). Not the arm builds yet: not run with it.
+/// relocations packed (RELR) rather than as the far larger `.rela.dyn` that every start reads
+/// and keeps resident. Not the glibc build: its loader reads RELR only from glibc 2.36, and that
+/// build runs from 2.34 (Ubuntu 22.04, RHEL 9).
 fn relocations() {
     let var = |k: &str| std::env::var(k).unwrap_or_default();
     if var("CARGO_CFG_TARGET_OS") == "linux" && var("CARGO_CFG_TARGET_ENV") == "musl" && var("CARGO_CFG_TARGET_ARCH") == "x86_64" {

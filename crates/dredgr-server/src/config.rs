@@ -99,8 +99,6 @@ impl Launch {
                 },
             }
         }
-        // The environment's order is the process's; sorted, the warning and the checks do not
-        // depend on it.
         env_settings.sort_by_key(|(n, _, _)| *n as usize);
         launch.ignored.sort();
         launch.given = env_settings;
@@ -447,8 +445,7 @@ pub struct IndexerOptions {
     pub redirect: Option<bool>,
     /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in the
     /// host's zone: the health checks warn in the 7 days before and report it expired from
-    /// that day on, as Prowlarr's (FEATURES V1.x). Unset: none. Searches are not changed
-    /// by it.
+    /// that day on, as Prowlarr's. Unset: none. Searches are not changed by it.
     #[serde(default)]
     pub vip_expiration: Option<String>,
 }
@@ -708,8 +705,6 @@ impl ServiceConfig {
             if let Some(p) = i.options.problem(i.newznab.is_some()) {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
             }
-            // A native Usenet tracker's releases are nzb files; its redirect is not
-            // asked (its grabs go through dredgr).
             if i.native.is_some() && i.usenet() && i.options.has_torrent_options() {
                 return Err(format!("{}: indexer {} options (minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url): a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out", path.display(), i.id));
             }
@@ -737,7 +732,6 @@ impl ServiceConfig {
                 return Err(at(&format_args!("names indexer {id}, which the file does not list (a proxy carries the API's indexers by their tags)")));
             }
         }
-        // Relative definition paths are relative to the configuration file.
         if let Some(dir) = path.parent() {
             for d in c.indexers.iter_mut().filter_map(|i| i.definition.as_mut()).chain(c.definitions.iter_mut()) {
                 if d.is_relative() {
@@ -807,7 +801,7 @@ impl ServiceConfig {
     }
 
     /// The folders of definition files the API offers, in order: the custom folder in the data
-    /// directory first (FEATURES: "Custom definitions folder"), then the downloaded ones of the
+    /// directory first, then the downloaded ones of the
     /// sources `sources` lists (`crate::upstream::catalogue_dirs`), then the configured ones.
     pub fn definition_dirs(&self, sources: &str) -> Vec<PathBuf> {
         std::iter::once(custom_dir(&self.data_dir)).chain(crate::upstream::catalogue_dirs(&self.data_dir, sources)).chain(self.definitions.iter().cloned()).collect()
@@ -967,14 +961,11 @@ mod tests {
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (None, None, LimitsUnit::Day), "no limits, a day");
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"query_limit": 1, "grab_limit": 2147483647, "limits_unit": "hour"}}"#).expect("loads");
         assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (Some(1), Some(2_147_483_647), LimitsUnit::Hour));
-        // Redirect: unset is the kind's default (on for Usenet only); set as written, but
-        // a Newznab indexer cannot have it off.
         assert_eq!(c.indexers[0].options.redirect, None);
         assert!(c.indexers[0].options.redirect_on(true) && !c.indexers[0].options.redirect_on(false));
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"redirect": true}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"redirect": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "definition": "c.yml", "options": {"redirect": false}}"#).expect("loads");
         assert_eq!(c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(), [Some(true), Some(true), Some(false)]);
         assert!(c.indexers[1].options.redirect_on(false) && !c.indexers[2].options.redirect_on(false));
-        // The VIP's expiry: a calendar date, any kind of indexer.
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "options": {"vip_expiration": "2028-02-29"}}"#).expect("loads");
         assert_eq!((c.indexers[0].options.vip_expiration.as_deref(), vip_day("2028-02-29")), (Some("2028-02-29"), Some(dredgr_engine::date::days_from_civil(2028, 2, 29))));
         assert_eq!(vip_day("1970-01-02"), Some(1));
@@ -1040,7 +1031,6 @@ mod tests {
         assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
         assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
         assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
-        // `service` is a command on Windows only.
         #[cfg(windows)]
         assert_eq!(Launch::read(os(&["service", "--data-dir", r"C:\d"]), env(&[])).expect("reads").0, Command::Service);
         #[cfg(not(windows))]
@@ -1090,8 +1080,7 @@ mod tests {
         assert_eq!(c.settings(), [(Name::HistoryDays, "3".into(), Flag)]);
         assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[])).expect("no key: the store's").api_key_given().is_none());
         for blank in ["", " "] {
-            // As container managers pass an optional variable left blank: not given.
-            assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)])).expect("blank: the store's").api_key_given().is_none());
+            assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)])).expect("blank: the store's").api_key_given().is_none(), "a blank variable is not given");
         }
 
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-launch", std::process::id()));

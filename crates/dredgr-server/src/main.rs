@@ -17,11 +17,8 @@
 //! with dredgr stopped, after the checks `POST /restore` makes: for a backup too
 //! large for the route, or a store that no longer opens.
 //!
-//! Start-up order (nothing that can wait until after the socket listens comes before it): read
-//! the small configuration file, open the store (migrating it if this build's schema is newer),
-//! write the file's indexers to it and read every indexer back with the sessions they keep and
-//! their back-off and status, and the settings set through the API, bind the socket, answer.
-//! Definitions are compiled in the background afterwards, or on the first request that needs one.
+//! Nothing that can wait until after the socket listens comes before it: definitions are
+//! compiled in the background afterwards, or on the first request that needs one.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -53,8 +50,8 @@ fn version() -> String {
     }
 }
 
-/// The static build's allocator: musl's own took twice the CPU a search (a lock on
-/// every call, freed blocks unmapped and faulted in again). Its arenas are committed as used, not
+/// The static build's allocator: musl's own takes a lock on every call and unmaps freed blocks,
+/// which are then faulted in again. Its arenas are committed as used, not
 /// ahead (`MI_DEFAULT_ARENA_EAGER_COMMIT`, `.cargo/config.toml`). glibc's: `alloc::tune`.
 #[cfg(target_env = "musl")]
 #[global_allocator]
@@ -127,7 +124,6 @@ fn main() {
 
 /// Start again: the same program with the same arguments and environment, in this process
 /// (a restore). The sockets and files are closed on the way (all opened close-on-exec).
-/// `execv` itself: `std::process::Command` cost ~18 KB of binary.
 #[cfg(unix)]
 fn restart() -> ! {
     use std::os::unix::ffi::OsStrExt as _;
@@ -184,7 +180,6 @@ fn run(mut config: ServiceConfig, launch: Launch, started: std::time::SystemTime
 /// staged as `POST /restore` does, then put in place at once.
 async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::Path>, backup: &std::path::Path) -> Result<String, String> {
     use dredgr_server::backup;
-    // A running dredgr holds the store; one that does not open (damaged) is what a restore is for.
     match Store::open(&config.data_dir) {
         Ok(store) => store.close().await,
         Err(e @ dredgr_server::store::Error::InUse) => return Err(e.to_string()),
@@ -219,8 +214,6 @@ async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::
 
 /// Serve until a restore asks to start again (`Ok`), or fail.
 async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
-    // The log file first, so it holds all that follows; at `info` until the
-    // settings are read.
     let logs = dredgr_server::log::dir(&config.data_dir);
     if let Err(e) = dredgr_server::log::to_file(&logs) {
         dredgr_server::log!(Warn, "the log file in {}: {e}; lines go to stdout only", logs.display());
@@ -228,19 +221,16 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     if !launch.ignored.is_empty() {
         dredgr_server::log!(Warn, "environment variables that are no dredgr setting, ignored: {}", launch.ignored.join(", "));
     }
-    // A restore staged before is put in place before anything is read.
     if let Some(applied) = dredgr_server::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))? {
         dredgr_server::log!(Info, "the staged backup restored; the files it replaced are kept as *{}", applied.kept_as);
     }
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
-    // The file's indexers into the store; the snapshot from everything the store holds.
     let file = std::mem::take(&mut config.indexers);
     let file_proxies: Vec<_> = config.proxies.iter().map(|p| p.configured()).collect();
     let start = store
         .call(move |c| dredgr_server::store::read_start(c, &file, &file_proxies, dredgr_server::indexer::unix_now()))
         .await
         .map_err(|e| e.to_string())??;
-    // What the start's reads and writes freed on the store's thread, given back.
     store.trim();
     let dredgr_server::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key, user, logins } = start;
     if !done.is_empty() {
@@ -257,13 +247,11 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     dredgr_server::log::set_level(settings.values.log_level);
     let api_key = dredgr_server::settings::api_key(config.api_key.as_deref(), stored_key)?;
     let api_key_given = config.api_key_given().map(|(_, source)| source);
-    // An unreadable user is no user: the GUI then asks for the key and a new login.
     let user = user.and_then(|(name, hash)| {
         dredgr_server::auth::User::from_rows(name, &hash).map_err(|why| dredgr_server::log!(Error, "the GUI's login is not used: {why}; set one again (PUT /dredgr/v1/auth with the API key)")).ok()
     });
-    // The login sessions count only under `forms` with a user; any other start ends them, so a
-    // method changed at start (file, env, flag) ends them as a change through the API does.
-    let logins = if settings.values.authentication_method == dredgr_server::auth::Method::Forms && user.is_some() {
+    let logins_kept = settings.values.authentication_method == dredgr_server::auth::Method::Forms && user.is_some();
+    let logins = if logins_kept {
         dredgr_server::auth::logins::Logins::new(logins)
     } else {
         if !logins.is_empty() {
@@ -304,8 +292,6 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .collect();
     let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: dredgr_server::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(dredgr_server::links::ProwlarrLinks::new)), health_seen: Default::default(), auth: dredgr_server::auth::Auth::new(user).holding(logins), backups: Default::default() };
     let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
-    // The worker count follows the cores the process may use (its affinity mask), which the
-    // one-core bench row checks here.
     dredgr_server::log!(Info, "{}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", version(), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
     #[cfg(windows)]
     dredgr_server::service::running();
@@ -326,8 +312,6 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             std::process::exit(0);
         });
     }
-    // Windows: Ctrl-C, Ctrl-Break, the console closed, the system shutting down and the service
-    // manager's stop, the same way; a service then reports it has stopped.
     #[cfg(windows)]
     {
         use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
@@ -350,15 +334,13 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         });
     }
 
-    // Compile the configured definitions after the socket is up, then sweep idle
-    // connections. A Torznab indexer's caps are fetched when it is first needed, not at start: a
-    // start sends nothing to a site.
+    // A Torznab indexer's caps are fetched when it is first needed, not here: a start sends
+    // nothing to a site.
     let bg = Arc::clone(&state);
     let refresh = dredgr_server::upstream::run(Arc::clone(&state));
     let history_store = store.clone();
     let sweep = async move {
         let saver = saver;
-        // The snapshot as it was at start, dropped after (a later one is the API's to compile).
         for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
                 dredgr_server::log!(Warn, "indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e));
@@ -368,9 +350,6 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                 dredgr_server::log!(Warn, "indexer {} ({}): cannot be searched yet: {why}", ix.id, ix.name);
             }
         }
-        // Then, for good: idle upstream connections past their time are closed, not kept until
-        // the indexer's next request. In this task rather than one of its own: a
-        // task type of its own cost 15 KB of binary.
         let mut trim = dredgr_server::alloc::Trim::new(std::time::Instant::now());
         let mut pruned: Option<std::time::Instant> = None;
         let mut backed_up: Option<std::time::Instant> = None;
@@ -380,20 +359,15 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             for ix in bg.config.load().indexers.values() {
                 ix.close_idle(now);
             }
-            // After a quiet spell, the memory kept for the next search goes back.
             if trim.sweep(now.into_std()) {
                 history_store.trim();
             }
-            // Sessions and statuses whose save the store's full queue refused, and
-            // the uses counted against the indexers' limits since the last sweep.
             saver.queue();
-            // History older than `historyDays`, once an hour.
             if pruned.is_none_or(|t| t.elapsed() >= dredgr_server::store::history::PRUNE_EVERY) {
                 pruned = Some(std::time::Instant::now());
                 let days = bg.system.settings.lock().expect("settings lock").values.history_days;
                 dredgr_server::store::history::prune_old(&history_store, days, bg.now_ms().0);
             }
-            // Scheduled backups, once an hour.
             if backed_up.is_none_or(|t| t.elapsed() >= dredgr_server::backup::scheduled::CHECK_EVERY) {
                 backed_up = Some(std::time::Instant::now());
                 match dredgr_server::backup::scheduled::check(&bg).await {
@@ -408,16 +382,10 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                     Err(e) => dredgr_server::log!(Error, "scheduled backup: {e}; tried again within the hour"),
                 }
             }
-            // The apps' schedule and the syncs they missed in back-off.
             dredgr_server::sync::run::tick(&bg);
-            // A definition file changed since its indexers compiled it (a custom one edited;
-            // a refresh's own changes are taken at once): taken now. A stat a definition
-            // indexer.
             dredgr_server::upstream::take_changed(&bg).await;
         }
     };
-    // The health events the webhooks are sent, looked at apart from the sweep so that a
-    // slow receiver holds up nothing else.
     let hooks = Arc::clone(&state);
     let watch = async move {
         loop {
@@ -425,9 +393,6 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             dredgr_server::webhook::tick(&hooks).await;
         }
     };
-    // The upstream definitions downloaded and refreshed beside, in the same task (a task
-    // of its own cost ~8 KB of binary).
-    // The apps that sync tested once, in the same task.
     let first = Arc::clone(&state);
     let apps_tested = async move { dredgr_server::sync::run::test_at_start(&first).await };
     tokio::spawn(async move {
@@ -448,11 +413,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         };
         tokio::spawn(api::serve_connection(Arc::clone(&state), stream, api::CLIENT_QUIET_LIMIT));
     }
-    // A restore is staged: what is pending is stored (into the store it replaces, kept beside)
-    // and the store closed, then `main` starts dredgr again.
     drop(listener);
     dredgr_server::log!(Info, "starting again");
-    // The event streams end: their clients connect to the process that follows.
     state.system.events().close();
     if let Some(saver) = &state.system.saver {
         saver.flush().await;

@@ -116,8 +116,6 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let mut edit = call.state.system.edit.lock().await;
     let now = call.state.now();
     let sys = &call.state.system;
-    // Refused before the backup is read when dredgr holds anything (`apply` checks again in its
-    // transaction).
     let held = store.call(|c| apply::held(c)).await.map_err(failed)?;
     if let Some(held) = held {
         return Err(Problem::new(StatusCode::CONFLICT, Refused::NotEmpty(held).to_string()));
@@ -158,10 +156,9 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         lacking = apply::lacking_outcome(&still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir)).map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
     }
     let mut notes = notes(&call, &plan);
-    // After the plan's own notes, before what the file and the key add.
-    notes.splice(plan.notes.len()..plan.notes.len(), lacking);
+    let after_plan_notes = plan.notes.len();
+    notes.splice(after_plan_notes..after_plan_notes, lacking);
     let report = report(&call, &plan, notes);
-    // What is put in use after the write; the plan itself goes into the store's thread.
     let (settings, apps): (Vec<(crate::settings::Name, String)>, Vec<u32>) = (plan.settings.clone(), plan.apps.iter().map(|a| a.id).collect());
     let link_key = plan.prowlarr_link_key.clone();
     let loaded = store
@@ -185,7 +182,6 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let made = serve(&call, loaded, &settings, &apps, link_key.as_deref());
     drop(edit);
     crate::log!(Info, "Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
-    // Compiled now, as an indexer added through the API is, so its first search does not wait.
     for ix in &made {
         compile(ix).await;
     }
@@ -196,19 +192,16 @@ type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32,
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
 /// to be compiled), the live settings, the apps' health, the key of Prowlarr's download links.
-/// Under the edit lock. Kept out of [`import_backup`]'s future, which it would grow.
+/// Under the edit lock.
 #[inline(never)]
 fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32], link_key: Option<&str>) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
-    // The links the apps still hold from Prowlarr are served at once.
     if let Some(key) = link_key.and_then(crate::links::ProwlarrLinks::new) {
         *sys.prowlarr_links.write().expect("Prowlarr links lock") = Some(key);
     }
     let (configs, mut uses, mut statuses, proxies, mut sessions) = loaded;
-    // The proxies first: each indexer is built carried as they say.
     *sys.proxies.lock().expect("proxies lock") = crate::proxy::Proxies::new(proxies);
 
-    // The indexers as a start builds them from the store.
     let mut indexers = call.state.config.with(|c| c.indexers.clone());
     let mut made = Vec::with_capacity(configs.len());
     for cfg in configs {
@@ -219,7 +212,6 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         let by = sys.carriage_for(&cfg);
         let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
         if let Some(saver) = &sys.saver {
-            // Prowlarr's session, imported: the first search needs no login.
             ix = ix.saving(saver, sessions.remove(&id), statuses.remove(&id), uses.remove(&id));
         }
         let ix = Arc::new(ix);
@@ -227,7 +219,6 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         made.push(ix);
     }
     call.state.config.replace(crate::api::Snapshot { indexers });
-    // The settings not given at start, as a change through the API puts them in use.
     {
         let mut s = sys.settings.lock().expect("settings lock");
         for (name, value) in settings {
@@ -242,7 +233,6 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
         sys.global_proxy.set(s.values.global_proxy.clone());
     }
     super::proxies::forget_unused(sys);
-    // An imported app starts afresh, whatever an app of its id did before.
     {
         let mut health = crate::sync::run::health(&call.state);
         for &id in apps {

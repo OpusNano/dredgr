@@ -6,11 +6,11 @@
 //!
 //! As Prowlarr does (recorded): the app's version is read from its answers'
 //! `X-Application-Version` header and an answer without one is refused (it is not one of the
-//! apps), as is a version Prowlarr does not sync either ([`supported`]); the test sends the app's own test of a Newznab entry at dredgr's indexer 0
-//! (`super::test_entry`); an entry the app refuses to save because its own test of the entry
-//! failed (a 400 with the app's validation failures) is sent again with `forceSave=true`, so the
-//! app holds every indexer it should even while one fails (a POST too: Prowlarr's was not seen
-//! refused).
+//! apps), as is a version Prowlarr does not sync either ([`supported`]); the test sends the
+//! app's own test of a Newznab entry at dredgr's indexer 0 (`super::test_entry`); an entry the
+//! app refuses to save because its own test of the entry failed (a 400 with the app's validation
+//! failures) is sent again with `forceSave=true`, so the app holds every indexer it should even
+//! while one fails (a POST too: Prowlarr's was not seen refused).
 //!
 //! dredgr's own rules: the key is the one thing the app never shows, so `app_entry` keeps the
 //! SHA-256 of the key dredgr last wrote into each entry, and an entry whose key dredgr did not
@@ -302,8 +302,8 @@ pub async fn test_at_start(state: &Arc<State>) {
     }
 }
 
-/// Await every future, polled together on this task; their outputs in order (one task and no
-/// `futures` dependency for the few apps a test all asks, and a search's pages asked at once).
+/// Await every future, polled together on this task (each one at every wake: for a few); their
+/// outputs in order.
 pub(crate) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
     let mut out: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
@@ -325,7 +325,6 @@ pub(crate) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
 
 /// The apps' health (`System::app_status`).
 pub fn health(state: &State) -> std::sync::MutexGuard<'_, super::status::Apps> {
-    // Nothing panics while holding it; a poisoned status is still a status.
     state.system.app_status.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
@@ -346,9 +345,10 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
 
 /// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
 /// now are left out and named in `left_out`. `ask`: a Generic site whose caps were not read yet
-/// is asked for them (a sync); else its categories are not known now ([`targets`]).
+/// is asked for them (a sync); else its categories are not known now ([`targets`]). A disabled
+/// indexer's site is never asked: its categories are its definition's or those of caps read
+/// before, else unknown.
 async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mut Vec<(u32, String)>, ask: bool) -> Vec<super::Indexer> {
-    // By id (ids sorted rather than the indexers: one sort of `u32`s the crate has already).
     let all: Vec<Arc<crate::indexer::Indexer>> = state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();
@@ -358,8 +358,6 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
     for ix in all {
         let o = &ix.cfg.options;
         let categories = if o.enable {
-            // A Generic site's caps are fetched here when no search has fetched them yet; a site
-            // in back-off is not asked.
             let ready = if ask {
                 ix.ready_for(state, Instant::now() + state.deadline.get(), true).await.map_err(|f| f.message)
             } else if ix.is_generic() {
@@ -375,9 +373,6 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
                 }
             }
         } else {
-            // A disabled indexer's site is never asked: a definition's categories are its own,
-            // a Generic site's those of caps fetched before, else unknown (its entries keep
-            // theirs, the planner switches their searches off).
             let ready = if ix.is_generic() { ix.ready_now() } else { ix.ready().await.ok() };
             ready.as_deref().map(|r| engine_categories(&r.engine))
         };
@@ -475,7 +470,6 @@ async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
 /// What a sync asks of the app and writes into it.
 async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProfile], known: Vec<Entry>, mut report: Report) -> Result<Report, Failed> {
     let id = app.id;
-    // The app first: one that cannot be synced fails before any site is asked for its caps.
     let c = Client::new(state, app);
     let (version, schema) = c.schema().await.map_err(Failed::App)?;
     report.version = version;
@@ -504,7 +498,6 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
         !left_out.iter().any(|(l, _)| *l == ix)
     });
     report.problems.extend(plan.problems.into_iter().map(|(ix, text)| Note::of(ix, text)));
-    // What dredgr knows afterwards: the entries still in the app, and what this sync wrote.
     let mut after: Vec<Entry> = known.into_iter().filter(|k| ids.contains(&k.entry)).collect();
     for op in plan.ops {
         match op {
@@ -534,7 +527,6 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                 Err(e) => report.problems.push(Note::of(indexer, format!("Not updated: {e}"))),
             },
             Op::Delete { indexer, id } => match c.ask("DELETE", &format!("/indexer/{id}"), None).await {
-                // Gone already: what was asked.
                 Ok(a) if a.ok() || a.status == 404 => {
                     after.retain(|e| e.entry != id);
                     report.deleted.push(indexer_id(indexer));
@@ -568,7 +560,8 @@ pub struct Queue {
     due: bool,
     /// These apps, in the order asked.
     apps: Vec<u32>,
-    /// Whether the task that runs the queue is running.
+    /// Whether the task that runs the queue is running. Set false only under the same lock that
+    /// found the queue empty, so a change queued after that starts a new task.
     running: bool,
 }
 
@@ -582,7 +575,6 @@ pub enum Which {
 }
 
 fn queue(state: &State) -> std::sync::MutexGuard<'_, Queue> {
-    // Nothing panics while holding it; a poisoned queue is still a queue.
     state.system.syncs.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
@@ -633,8 +625,6 @@ async fn drain(state: Arc<State>) {
         let (all, due, mut ids) = {
             let mut q = queue(state);
             if !q.all && !q.due && q.apps.is_empty() {
-                // Marked stopped under the same lock that found it empty: a change queued after
-                // this starts a new task.
                 q.running = false;
                 guard.ended = true;
                 return;
@@ -645,7 +635,6 @@ async fn drain(state: Arc<State>) {
             match read(state, |c| stored::apps(c)).await {
                 Ok(apps) => {
                     let enabled: Vec<u32> = apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect();
-                    // Taken even when every app is synced anyway: their schedule counts from now.
                     let due = if due { health(state).due(unix_now(), &enabled) } else { Vec::new() };
                     if all {
                         ids = enabled;
@@ -657,8 +646,6 @@ async fn drain(state: Arc<State>) {
                         }
                     }
                 }
-                // The schedule's own reads stay quiet (tried again at the next sweep; a stopped
-                // store is in the health checks).
                 Err(_) if !all => continue,
                 Err(e) => {
                     crate::log!(Error, "the apps not synced automatically: {e}");
@@ -673,7 +660,6 @@ async fn drain(state: Arc<State>) {
             }
             match sync(state, id).await {
                 Ok(r) => log(id, "automatically", &r),
-                // Deleted meanwhile.
                 Err(Failed::NoApp) => {}
                 Err(e) => crate::log!(Warn, "app {id} not synced automatically: {e}"),
             }

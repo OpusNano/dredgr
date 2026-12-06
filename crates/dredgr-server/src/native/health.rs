@@ -133,7 +133,6 @@ fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u
     HealthIssue { apps: apps.iter().map(|a| a.0).collect(), ..issue(check, level, message, Vec::new(), Vec::new()) }
 }
 
-/// Indexers by name, as a message lists them.
 fn names(of: &[(u32, String)]) -> String {
     of.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ")
 }
@@ -143,8 +142,7 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
 }
 
 /// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
-/// (`crate::webhook`). Boxed: each caller elsewhere would build its own copy of the future's
-/// code (two copies, ~22 KB each).
+/// (`crate::webhook`).
 pub(crate) fn issues(state: &State) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
     Box::pin(worked_out(state))
 }
@@ -160,7 +158,6 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let data_dir = state.system.data_dir.clone();
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
-        // Each refused file's id, and whether it was downloaded (not the user's own).
         let refused: Vec<(String, bool)> = catalogue
             .files()
             .into_iter()
@@ -182,8 +179,6 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     if enabled == 0 && !all.is_empty() {
         issues.push(issue(HealthCheck::NoIndexersEnabled, HealthLevel::Error, "No indexer is enabled: searches find nothing.".into(), Vec::new(), Vec::new()));
     }
-    // Failing since when, for the indexers switched on whose definition can be used (the others
-    // are above).
     let now = state.now();
     let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(state.now_ms()).failing_since };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
@@ -193,13 +188,11 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         issues.push(issue(HealthCheck::IndexersFailingLong, HealthLevel::Error, message, long.iter().map(|b| b.0).collect(), Vec::new()));
     }
     if !failing.is_empty() {
-        // Every indexer switched on failing (or unusable): no search can find anything.
         let broken_on = all.iter().filter(|ix| ix.cfg.options.enable && unusable.contains(&ix.id)).count();
-        let every = failing.len() + long.len() + broken_on == enabled;
-        let (level, message) = if every { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
+        let none_works = failing.len() + long.len() + broken_on == enabled;
+        let (level, message) = if none_works { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
         issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
     }
-    // Rows left out: the searches still work, so a warning; failing indexers are named above.
     let partial = named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
     if !partial.is_empty() {
         let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
@@ -216,8 +209,6 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     }
     restart(state, &mut issues);
     if !refused.is_empty() {
-        // One issue for the check (the webhooks tell issues apart by check): the user's own
-        // files first, with what to do; then the downloaded ones, nothing to do.
         let list = |downloaded: bool| refused.iter().filter(|r| r.1 == downloaded).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ");
         let (own, got) = (list(false), list(true));
         let mut said = Vec::new();
@@ -230,15 +221,18 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         let level = if own.is_empty() { HealthLevel::Notice } else { HealthLevel::Warning };
         issues.push(issue(HealthCheck::DefinitionsRefused, level, said.join(" "), Vec::new(), refused.into_iter().map(|r| r.0).collect()));
     }
-    // Most severe first, each level in the order above (moved rather than sorted: a sort's code
-    // for the type cost 6.7 KB).
+    Ok(most_severe_first(issues))
+}
+
+/// Stable: each level keeps the order the issues were found in.
+fn most_severe_first(mut issues: Vec<HealthIssue>) -> Vec<HealthIssue> {
     let mut sorted = Vec::with_capacity(issues.len());
     for level in [HealthLevel::Error, HealthLevel::Warning, HealthLevel::Notice] {
         let (now, later): (Vec<_>, Vec<_>) = issues.into_iter().partition(|i| i.level == level);
         sorted.extend(now);
         issues = later;
     }
-    Ok(sorted)
+    sorted
 }
 
 /// The address or URL base saved for the next start, when it is not the one in use
@@ -302,7 +296,6 @@ fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
     let sys = &state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let shared = &sys.global_proxy;
-    // A FlareSolverr as its calls and tests found it.
     let seen = |via: &crate::proxy::Via| match via {
         crate::proxy::Via::Proxy(p) => shared.seen(p),
         crate::proxy::Via::Solver(s) => shared.solver_seen(s),
@@ -376,10 +369,9 @@ async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
     if hit.is_empty() {
         return;
     }
-    // Every webhook dredgr sends events to failing: none receives them.
     let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored || w.on_grab).peekable();
-    let every = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
-    let (level, end) = if every { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
+    let none_receives = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
+    let (level, end) = if none_receives { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
     let message = format!("Webhooks failing: {}; {end}.", names(&hit));
     issues.push(HealthIssue { webhooks: hit.iter().map(|h| h.0).collect(), ..issue(HealthCheck::WebhooksFailing, level, message, Vec::new(), Vec::new()) });
 }

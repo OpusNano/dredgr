@@ -1,4 +1,4 @@
-//! Live updates (Known gaps): `GET /events`, server-sent events saying what
+//! Live updates: `GET /events`, server-sent events saying what
 //! changed ([`crate::events`]), so a client reads a list again when it changed instead of
 //! polling, and follows the log as it is written.
 //!
@@ -72,7 +72,6 @@ api_object! {
     }
 }
 
-/// The answer: a stream of events.
 pub struct Events {
     watch: Watch,
     /// The log followed, from this level.
@@ -83,7 +82,6 @@ impl Schema for Events {
     const CONTENT_TYPE: &'static str = "text/event-stream";
 
     fn schema(c: &mut Components) -> serde_json::Value {
-        // The events' data, documented as components.
         for data in [<Ready as Schema>::schema, <Changed as Schema>::schema, <AppSynced as Schema>::schema, <LogEntry as Schema>::schema] {
             data(c);
         }
@@ -99,7 +97,6 @@ pub(super) async fn events(call: Call) -> Result<Events, Problem> {
         None => None,
         Some(v) => Some(Level::from_word(v).ok_or_else(|| Problem::new(StatusCode::BAD_REQUEST, format!("log: {v:?} is not error, warn, info or debug.")))?),
     };
-    // Watched from here: a change after this answer is announced on it.
     Ok(Events { watch: call.state.system.events().watch(), log: log.map(|l| (crate::log::tail(), l)) })
 }
 
@@ -144,13 +141,11 @@ pub(crate) fn synced(hub: &Hub, app_id: u32, outcome: &Result<crate::sync::run::
 /// shows on whatever holds it; a restore or an import changes everything.
 pub(super) fn touched(path: &str) -> &'static [List] {
     use List::*;
-    // `/backups/{name}/restore` too.
     if path.ends_with("/restore") {
         return &List::ALL;
     }
     match path.trim_start_matches('/').split('/').next().unwrap_or("") {
         "settings" => &[Settings, Health],
-        // The method and `required` are settings; the user is shown with them (`GET /auth`).
         "auth" => &[Settings],
         "definition-refresh" | "indexers" => &[Indexers, Health],
         "tags" => &[Tags, Indexers, Apps, Proxies, Webhooks],
@@ -160,8 +155,6 @@ pub(super) fn touched(path: &str) -> &'static [List] {
         "webhooks" => &[Webhooks, Health],
         "backups" => &[Backups, Health],
         "restore" | "import" => &List::ALL,
-        // Tests an indexer it does not save: no list changes.
-        "indexer-test" => &[],
         _ => &[],
     }
 }

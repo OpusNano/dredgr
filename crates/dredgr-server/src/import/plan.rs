@@ -17,8 +17,7 @@
 //!   so it does not reach the site from the user's own address.
 //! - A tracker Prowlarr runs with its own code is imported as dredgr's native tracker of that
 //!   name, its settings read by the names Prowlarr stores ([`native_settings`]).
-//! - What dredgr cannot do yet is reported, not guessed: native trackers until their NT step,
-//!   apps other than Sonarr and Radarr.
+//! - What dredgr cannot do is reported, not guessed.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -181,14 +180,12 @@ pub fn plan(backup: &Backup, definition: impl Fn(&str) -> Option<Arc<Summary>>, 
 }
 
 /// [`plan`]'s work, compiled once: each caller's lookup is its own closure type, and a generic
-/// body would be one copy of the planner (~55 KB) per caller.
+/// body would be one copy of the planner per caller.
 fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
     let mut out = Plan::default();
     let mut note = |subject: String, outcome: Outcome, why: String| out.notes.push(Note { subject, outcome, why });
-    // Read back while planning (names taken, ids known); moved into `out` at the end.
     let (mut settings, mut tags, mut profiles, mut indexers, mut apps) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
 
-    // config.xml.
     let xml = |k: &str| backup.config_xml.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim());
     let api_key = xml("ApiKey").filter(|k| !k.is_empty()).map(str::to_string);
     let mut values = Values::default();
@@ -238,7 +235,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         },
         None => {}
     }
-    // The web interface's sign-in.
     let method = match xml("AuthenticationMethod").filter(|m| !m.is_empty()) {
         Some(m) if m.eq_ignore_ascii_case("basic") => {
             note("config.xml AuthenticationMethod".into(), Outcome::Changed, "Basic, which Prowlarr no longer supports: dredgr's sign-in page (forms) instead".into());
@@ -262,7 +258,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("config.xml AuthenticationRequired".into(), Outcome::NotImported, why),
         }
     }
-    // IP addresses are always taken by dredgr's rule (`auth::local`), so they are not listed.
     let hosts: Vec<&str> = xml("AllowedHosts").unwrap_or("").split(',').map(str::trim).filter(|h| !h.is_empty() && h.trim_start_matches('[').trim_end_matches(']').parse::<IpAddr>().is_err()).collect();
     if !hosts.is_empty() {
         match values.set(Name::AllowedHosts, &hosts.join(",")) {
@@ -294,8 +289,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         };
         let shown = match key.as_str() {
             "EnableSsl" => ssl,
-            // One warning for HTTPS: the port in EnableSsl's, the certificate and its
-            // password never (their values are never shown).
             "SslPort" | "SslCertPath" | "SslCertPassword" => false,
             _ => !value.trim().is_empty(),
         };
@@ -309,7 +302,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // The Config table: certificate validation and the global proxy.
     let config = |k: &str| backup.config.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim());
     if let Some(v) = config("certificatevalidation") {
         let word = lower_first(v);
@@ -340,8 +332,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     if let Some(v) = config("backupfolder").filter(|v| !v.is_empty()) {
         note("backup folder".into(), Outcome::NotImported, format!("\"{v}\" is Prowlarr's folder, its backups stay there; dredgr writes its own to backups/ in its data directory unless backupFolder says otherwise"));
     }
-    // The key of Prowlarr's download links: with it the links the apps still hold
-    // from Prowlarr are served after the switch.
     let prowlarr_link_key = match config("downloadprotectionkey") {
         Some(k) if crate::links::ProwlarrLinks::new(k).is_some() => Some(k.to_string()),
         Some(_) => {
@@ -352,8 +342,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     };
     let global_proxy = config("proxyenabled").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let bypass: Vec<String> = config("proxybypassfilter").unwrap_or("").split([',', ';']).map(|p| p.trim().to_ascii_lowercase()).filter(|p| !p.is_empty()).collect();
-    // Whether the global proxy is dredgr's too: when it is not, the indexers it carried are
-    // switched off.
     let mut global_imported = false;
     if global_proxy {
         let subject = "the global proxy".to_string();
@@ -366,7 +354,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // Tags.
     for (id, label) in &backup.tags {
         match crate::store::tags::label(label) {
             Ok(l) if tags.iter().any(|(_, t): &(u32, String)| *t == l) => note(format!("tag {id} ({label})"), Outcome::NotImported, "another tag has its label (letter case aside)".into()),
@@ -377,7 +364,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     let tag_ids: Vec<u32> = tags.iter().map(|(id, _)| *id).collect();
     let known_tags = |given: &[u32]| -> Vec<u32> { given.iter().copied().filter(|t| tag_ids.contains(t)).collect() };
 
-    // Sync profiles.
     for p in &backup.sync_profiles {
         let Ok(minimum_seeders) = u32::try_from(p.minimum_seeders) else {
             note(format!("sync profile {} ({})", p.id, p.name), Outcome::NotImported, format!("minimum seeders {} is not a count", p.minimum_seeders));
@@ -391,10 +377,8 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         profiles.push(SyncProfile { id: p.id, name: name.to_string(), profile: crate::sync::Profile { rss: p.enable_rss, automatic: p.enable_automatic_search, interactive: p.enable_interactive_search, minimum_seeders }, indexers: Vec::new() });
     }
 
-    // Proxies and FlareSolverrs, with their ids. `lost`: those Prowlarr sent requests through
-    // that are not imported (the indexers they carried are switched off).
     let mut proxies: Vec<crate::proxy::Configured> = Vec::new();
-    let mut lost: Vec<u32> = Vec::new();
+    let mut carriers_not_imported: Vec<u32> = Vec::new();
     for p in &backup.proxies {
         let subject = format!("proxy {} ({})", p.id, p.name);
         let carrier = p.implementation != SOLVER;
@@ -420,14 +404,13 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => {
                 note(subject, Outcome::NotImported, format!("{why}{after}"));
                 if carrier {
-                    lost.push(p.id);
+                    carriers_not_imported.push(p.id);
                 }
             }
         }
     }
     let carriage = crate::proxy::Proxies::new(proxies.clone());
 
-    // Indexers.
     let profile_ids: Vec<u32> = profiles.iter().map(|p| p.id).collect();
     for ix in &backup.indexers {
         let subject = format!("indexer {} ({})", ix.id, ix.name);
@@ -444,7 +427,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         } else {
             None
         };
-        // A tracker Prowlarr runs with its own code that dredgr has as a native tracker:
         // Prowlarr's implementation is the tracker's name.
         let native = dredgr_native::TRACKERS.iter().copied().find(|t| t.implementation == ix.implementation);
         let kind = match ix.implementation.as_str() {
@@ -474,7 +456,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             // its bypass list names the host (local addresses not assumed bypassed).
             let prowlarrs = backup.proxies.iter().filter(|p| p.implementation != SOLVER && p.tags.iter().any(|t| ix.tags.contains(t))).min_by_key(|p| p.id);
             let through = match prowlarrs {
-                Some(p) if !carriage.carries(p.id, ix.id, input.tags.as_deref().unwrap_or(&[])) => Some(format!("the proxy {}, which {}", p.name, if lost.contains(&p.id) { "is not imported" } else { "does not carry it in dredgr (a tag not imported)" })),
+                Some(p) if !carriage.carries(p.id, ix.id, input.tags.as_deref().unwrap_or(&[])) => Some(format!("the proxy {}, which {}", p.name, if carriers_not_imported.contains(&p.id) { "is not imported" } else { "does not carry it in dredgr (a tag not imported)" })),
                 Some(_) => None,
                 None => (global_proxy && !global_imported && !bypassed(host_of(input.base_url.as_deref().or(summary.as_ref().and_then(|s| s.links.first().map(String::as_str))).or(native.and_then(|t| t.links.first().copied())).unwrap_or("")), &bypass)).then(|| "the global proxy, which is not imported".to_string()),
             };
@@ -499,7 +481,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // Apps.
     let default_dredgr_url = format!("http://localhost:{}{}", values.listen.port(), values.url_base);
     for a in &backup.apps {
         let subject = format!("app {} ({})", a.id, a.name);
@@ -553,8 +534,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // The apps' entries: Prowlarr's mappings of imported apps and indexers. An entry of an
-    // indexer not imported is deleted by the app's first sync.
     let key = key_digest(api_key.as_deref().unwrap_or(""));
     for app in &apps {
         let mut entries = Vec::new();
@@ -604,9 +583,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         }
     }
 
-    // Notifications: Prowlarr's webhooks with their ids and tags, for the events
-    // dredgr sends (health issues and their end, grabs; the tags pick the indexers whose grabs
-    // a webhook is sent). Other kinds are reported.
     let mut webhooks: Vec<crate::store::webhooks::Webhook> = Vec::new();
     for n in &backup.notifications {
         let subject = format!("notification {} ({})", n.id, n.name);
@@ -649,7 +625,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
                     let idle = if w.on_health_issue || w.on_health_restored || w.on_grab { "" } else { "; it wants no other event, so it sends nothing until onHealthIssue, onHealthRestored or onGrab is set (`/webhooks`)" };
                     note(subject.clone(), Outcome::Changed, format!("its application update events are not sent: dredgr does not update itself{idle}"));
                 }
-                // Without its tags a webhook would be sent every indexer's grabs.
                 if w.tags.len() < n.tags.len() {
                     let all = if w.tags.is_empty() && w.on_grab { ": it is sent the grabs of every indexer" } else { "" };
                     note(subject, Outcome::Changed, format!("it held a tag that is not imported{all}"));
@@ -664,7 +639,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         note("table Notifications".into(), Outcome::NotImported, format!("rows: {rows}; not read: its columns are not those of Prowlarr 2.7.0; add the webhooks through `/webhooks`"));
     }
 
-    // Prowlarr's tables with rows dredgr does not take.
     for (table, rows) in &backup.tables {
         match TABLES.iter().find(|(t, _, _)| t == table) {
             Some((_, TableUse::Reported, why)) if *rows > 0 => note(format!("table {table}"), Outcome::NotImported, format!("rows: {rows}; {why}")),
@@ -864,8 +838,9 @@ pub(crate) fn vip_expiration(v: Option<&Value>, changes: &mut Vec<String>) -> Op
 /// A native tracker's settings from Prowlarr's stored settings, which keeps them by the
 /// names its API's schema shows, the names dredgr's tracker takes
 /// (`compare_native::tests::native_settings_are_prowlarrs_fields`): text as written, a checkbox
-/// `true`/`false`, a multi-select's list of options joined by commas. What is null or missing is left out (a required one then refuses the indexer,
-/// named); what dredgr's tracker does not take is dropped and reported, except Prowlarr's own
+/// `true`/`false`, a multi-select's list of options joined by commas. What is null or missing is
+/// left out (a required one then refuses the indexer, named); what dredgr's tracker does not take
+/// is dropped and reported, except Prowlarr's own
 /// fields every indexer has (`baseUrl`, `baseSettings`, `torrentBaseSettings`), the VIP
 /// expiry and the login session (AvistaZ's `token`), read elsewhere.
 fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec<String>) -> Vec<SettingInput> {
@@ -905,7 +880,6 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
             // it is one of the options.
             (SettingKind::Select(options), Value::Number(n)) if options.iter().any(|(o, _)| *o == n.to_string()) => Some(n.to_string()),
             (_, other) => {
-                // A secret's value is never written to the report.
                 let shown = if setting.secret() { "a value".to_string() } else { other.to_string() };
                 changes.push(format!("setting {name:?}: {shown} is not what it takes: left unset"));
                 None
@@ -994,11 +968,9 @@ mod tests {
         assert_eq!(prowlarr_order(&opts(&["_", "8", "6", "1"])), Some(vec![0, 3, 2, 1]));
         assert_eq!(prowlarr_order(&opts(&["-", "_"])), Some(vec![1, 0]));
         assert_eq!(prowlarr_order(&opts(&["@relevance", "title", "added"])), Some(vec![0, 2, 1]));
-        // Case: ignored first, then lower before upper; a prefix first; "10" before "9".
-        assert_eq!(prowlarr_order(&opts(&["B", "a", "A", "ab"])), Some(vec![1, 2, 3, 0]));
+        assert_eq!(prowlarr_order(&opts(&["B", "a", "A", "ab"])), Some(vec![1, 2, 3, 0]), "case ignored first, then lower before upper; a prefix first");
         assert_eq!(prowlarr_order(&opts(&["9", "10"])), Some(vec![1, 0]));
-        // Not modelled: not guessed.
-        assert_eq!(prowlarr_order(&opts(&["a", "é"])), None);
+        assert_eq!(prowlarr_order(&opts(&["a", "é"])), None, "not modelled: not guessed");
         assert_eq!(prowlarr_order(&opts(&[])), Some(vec![]));
     }
 
@@ -1101,50 +1073,37 @@ mod tests {
         assert_eq!(notes_of(&p, "tag 2 (not a label)").len(), 1);
         assert_eq!(notes_of(&p, "tag 3 (TV)").len(), 1);
 
-        // The definition indexer: select 0 is Prowlarr's first key ("seeders"), not the file's;
-        // an index past the options keeps the default; info texts and a setting the definition
-        // lost are not carried.
         let ix: Vec<u32> = p.indexers.iter().map(|i| i.id).collect();
         assert_eq!(ix, [1, 4, 6]);
         let site = &p.indexers[0];
-        assert_eq!(site.settings, [("username".to_string(), "me".to_string()), ("freeleech".into(), "true".into()), ("sort".into(), "seeders".into())]);
+        assert_eq!(site.settings, [("username".to_string(), "me".to_string()), ("freeleech".into(), "true".into()), ("sort".into(), "seeders".into())], "select 0 is Prowlarr's first key, not the file's");
         assert_eq!((site.base_url.as_str(), site.options.grab_limit, site.options.limits_unit), ("https://site.example/", Some(3), crate::config::LimitsUnit::Hour));
         let site_notes = notes_of(&p, "indexer 1 (Site)");
-        assert!(site_notes.iter().any(|(o, w)| *o == Outcome::Changed && w.contains("\"order\"") && w.contains("option 5")), "{site_notes:?}");
-        assert!(site_notes.iter().any(|(_, w)| w.contains("\"gone\"")), "{site_notes:?}");
-        assert!(!site_notes.iter().any(|(_, w)| w.contains("info_x")));
+        assert!(site_notes.iter().any(|(o, w)| *o == Outcome::Changed && w.contains("\"order\"") && w.contains("option 5")), "an index past the options keeps the default: {site_notes:?}");
+        assert!(site_notes.iter().any(|(_, w)| w.contains("\"gone\"")), "a setting the definition lost: {site_notes:?}");
+        assert!(!site_notes.iter().any(|(_, w)| w.contains("info_x")), "info texts are not carried");
         assert!(!site_notes.iter().any(|(_, w)| w.contains("CAPTCHA")), "the captcha's answer is no setting: {site_notes:?}");
         assert!(notes_of(&p, "indexer 2 (Gone)")[0].1.contains("\"nowhere\""));
         assert_eq!(notes_of(&p, "indexer 5 (Bad)"), [(Outcome::NotImported, "priority: give 1 (the first choice) to 50.")]);
-        // Newznab: redirect is its default (on), no torrent options.
         let nzb = &p.indexers[1];
-        assert_eq!((nzb.options.redirect, nzb.options.redirect_on(true), nzb.newznab.as_ref().map(|g| (g.api_key.as_deref(), g.additional_parameters.as_deref()))), (None, true, Some((Some("k"), None))));
-        // Its VIP's expiry taken, the Feed's with its spaces trimmed; a time of day is
-        // dropped and reported.
-        assert_eq!((nzb.options.vip_expiration.as_deref(), p.indexers[2].options.vip_expiration.as_deref()), (Some("2027-02-28"), Some("2027-02-28")));
+        assert_eq!((nzb.options.redirect, nzb.options.redirect_on(true), nzb.newznab.as_ref().map(|g| (g.api_key.as_deref(), g.additional_parameters.as_deref()))), (None, true, Some((Some("k"), None))), "Newznab: redirect is its default (on)");
+        assert_eq!((nzb.options.vip_expiration.as_deref(), p.indexers[2].options.vip_expiration.as_deref()), (Some("2027-02-28"), Some("2027-02-28")), "spaces around the date trimmed");
         let mut changes = Vec::new();
         assert_eq!(vip_expiration(Some(&json!("2027-02-28T10:00:00Z")), &mut changes), None);
-        assert!(changes.len() == 1 && changes[0].starts_with("vipExpiration \"2027-02-28T10:00:00Z\" is not"), "{changes:?}");
+        assert!(changes.len() == 1 && changes[0].starts_with("vipExpiration \"2027-02-28T10:00:00Z\" is not"), "a time of day dropped and reported: {changes:?}");
         assert_eq!((vip_expiration(Some(&json!("")), &mut changes), vip_expiration(Some(&Value::Null), &mut changes), changes.len()), (None, None, 1), "none is no change");
-        // Tags and profiles not imported are left out; an unreadable seed time is reported.
         let feed = &p.indexers[2];
-        assert_eq!((feed.tags.clone(), feed.sync_profile, feed.options.seed_ratio, feed.options.seed_time_minutes, feed.options.prefer_magnet_url), (vec![1], DEFAULT_PROFILE, Some(2.5), None, true));
+        assert_eq!((feed.tags.clone(), feed.sync_profile, feed.options.seed_ratio, feed.options.seed_time_minutes, feed.options.prefer_magnet_url), (vec![1], DEFAULT_PROFILE, Some(2.5), None, true), "tags and profiles not imported left out");
         assert_eq!(feed.torznab.as_ref().map(|g| g.api_key.clone()), Some(None));
         let feed_notes = notes_of(&p, "indexer 6 (Feed)");
         assert!(feed_notes.iter().any(|(_, w)| w.contains("sync profile 9")) && feed_notes.iter().any(|(_, w)| w.contains("seedTime -3")), "{feed_notes:?}");
 
-        // Apps: Radarr gets no anime categories; an app without a key is refused by the API's
-        // check; dredgr's address defaults to the imported port.
         assert_eq!(p.apps.iter().map(|a| (a.id, a.dredgr_url.as_str(), a.anime_categories.clone(), a.tags.clone())).collect::<Vec<_>>(), [(1, "http://dredgr:9797", vec![5070], vec![]), (2, "http://localhost:9797", vec![], vec![1])]);
-        assert!(notes_of(&p, "app 3 (Sonarr2)")[0].1.starts_with("apiKey"));
-        // Entries of imported indexers, with the digest of Prowlarr's key; the native tracker's
-        // entry in the full-sync app is reported as going, the disabled app's is not.
+        assert!(notes_of(&p, "app 3 (Sonarr2)")[0].1.starts_with("apiKey"), "an app without a key refused by the API's check");
         assert_eq!(p.entries, [(1, vec![Entry { entry: 40, indexer: 1, key: key_digest("prowlarrkey") }]), (2, vec![])]);
         assert_eq!(notes_of(&p, "indexer 3 (Native)").len(), 2, "{:?}", p.notes);
-        assert!(notes_of(&p, "indexer 3 (Native)")[1].1.contains("entry 41 in Sonarr"));
-        // The last day of imported indexers, oldest first: not older than a day, not after now,
-        // not a kind that counts nothing.
-        assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)]);
+        assert!(notes_of(&p, "indexer 3 (Native)")[1].1.contains("entry 41 in Sonarr"), "the entry in the full-sync app reported as going, the disabled app's not");
+        assert_eq!(p.uses, [(1, Use::Query, 98_000), (1, Use::Grab, 99_000)], "oldest first: not older than a day, not after now, not a kind that counts nothing");
     }
 
     /// Prowlarr's Webhook notifications become webhooks with their ids, method,
@@ -1196,9 +1155,8 @@ mod tests {
         assert_eq!(notes_of(&p, "notification 8 (ntfy)"), [(Outcome::NotImported, "another webhook has its name (letter case aside)")]);
         assert!(notes_of(&p, "notification 9 (Creds)")[0].1.contains("give them as `username` and `password`"), "{:?}", p.notes);
         assert!(notes_of(&p, "table Notifications").is_empty(), "every row read: {:?}", p.notes);
-        // A table whose columns were not read (another Prowlarr version) is reported whole.
         b.notifications.clear();
-        assert_eq!(notes_of(&plan(&b, |_| None, 100_000), "table Notifications")[0].0, Outcome::NotImported);
+        assert_eq!(notes_of(&plan(&b, |_| None, 100_000), "table Notifications")[0].0, Outcome::NotImported, "a table whose columns were not read is reported whole");
     }
 
     /// An imported definition indexer's session is taken while Prowlarr did not count it
@@ -1209,7 +1167,6 @@ mod tests {
         let def = summary();
         let session = |indexer_id, expires| PSession { indexer_id, cookies: vec![("uid".into(), "7".into()), ("pass".into(), format!("p{indexer_id}"))], expires };
         let mut b = backup();
-        // A native tracker that imports.
         b.indexers.push(indexer(12, "FL", "FileList", json!({"username": "me", "passkey": "pk"})));
         b.indexers.push(indexer(13, "GPW", "GreatPosterWall", json!({"username": "me", "password": "pw"})));
         let with = |sessions| plan(&Backup { sessions, ..b.clone() }, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
@@ -1220,13 +1177,12 @@ mod tests {
                 assert_eq!(p.sessions[0], (1, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "p1".into())]));
             }
         }
-        // 2: its definition is missing (not imported); 4 and 6: Generic sites; 12: native; 9: none.
-        let p = with(vec![session(2, None), session(4, None), session(6, None), session(9, None), session(12, None)]);
-        assert!(p.indexers.iter().any(|i| i.id == 12 && i.native.is_some()), "the native imports");
+        let (definition_missing, generic_sites, no_indexer, native) = (2, [4, 6], 9, 12);
+        let p = with(vec![session(definition_missing, None), session(generic_sites[0], None), session(generic_sites[1], None), session(no_indexer, None), session(native, None)]);
+        assert!(p.indexers.iter().any(|i| i.id == native && i.native.is_some()), "the native imports");
         assert!(p.sessions.is_empty(), "{:?}", p.sessions);
-        // A native tracker whose session is its login's cookies: taken (GreatPosterWall).
         let p = with(vec![session(13, None)]);
-        assert_eq!(p.sessions, [(13, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "p13".into())])]);
+        assert_eq!(p.sessions, [(13, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "p13".into())])], "a native tracker whose session is its login's cookies");
         assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
     }
 
@@ -1420,9 +1376,7 @@ mod tests {
         let mirror = &p.indexers[1];
         assert_eq!((mirror.base_url.as_str(), mirror.settings.len()), ("https://avistaz.example/", 3));
         assert_eq!(notes_of(&p, "indexer 2 (Mirror)"), [(Outcome::Changed, "setting \"ratioGuard\": dredgr's AvistaZ has no such setting: dropped")]);
-        // A VIP's last day is every kind's option in dredgr, whichever kinds Prowlarr
-        // offers it on.
-        assert_eq!(mirror.options.vip_expiration.as_deref(), Some("2027-01-01"));
+        assert_eq!(mirror.options.vip_expiration.as_deref(), Some("2027-01-01"), "a VIP's last day is every kind's option in dredgr");
         let refused = notes_of(&p, "indexer 3 (NoPid)");
         assert!(refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("pid"), "{refused:?}");
         assert_eq!(notes_of(&p, "indexer 4 (Odd)"), [(Outcome::Changed, "setting \"freeleechOnly\": \"yes\" is not what it takes: left unset")]);
@@ -1726,7 +1680,6 @@ mod tests {
         assert!(auth(&p).is_empty());
         assert_eq!((notes_of(&p, "config.xml AuthenticationRequired").len(), notes_of(&p, "config.xml AllowedHosts").len()), (1, 1));
 
-        // The user: Prowlarr's salted row as its hash; a legacy row reported, the method kept.
         let mut b = with(&[("AuthenticationMethod", "Forms")]);
         let salted = crate::import::User { username: "RigUser".into(), password: "9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=".into(), salt: Some("AAECAwQFBgcICQoLDA0ODw==".into()), iterations: Some(10_000) };
         b.user = Some(salted.clone());
@@ -1737,7 +1690,7 @@ mod tests {
         assert!(!format!("{b:?}{p:?}").contains("9Y/Jw5Xb") && !format!("{b:?}").contains("AAECAwQF"), "no hash or salt in a Debug");
         b.user = Some(crate::import::User { password: "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8".into(), salt: None, iterations: None, ..salted.clone() });
         let p = planned(&b);
-        assert!(p.user.is_none());
+        assert!(p.user.is_none(), "a legacy unsalted row is not the user");
         assert_eq!(auth(&p), ["authenticationMethod=forms"], "kept: the GUI asks for a login");
         let notes = notes_of(&p, "table Users");
         assert!(notes.len() == 1 && notes[0].0 == Outcome::NotImported && notes[0].1.contains("unsalted"), "{notes:?}");
@@ -1789,51 +1742,40 @@ mod tests {
         assert!(notes_of(&p, "proxy 4 (S4)").iter().any(|(o, w)| *o == Outcome::Changed && w.contains("SOCKS4 has none")));
         assert!(notes_of(&p, "proxy 2 (F)").iter().any(|(o, w)| *o == Outcome::Changed && w.contains("tag that is not imported")));
         assert!(!p.notes.iter().any(|n| n.subject.starts_with("the global proxy")));
-        // Disabled for local addresses unless Prowlarr's setting says otherwise.
         b.config.push(("proxybypasslocaladdresses".into(), "False".into()));
         let g = planned(&b).settings.into_iter().find(|(n, _)| *n == Name::GlobalProxy).expect("global").1;
-        assert!(!crate::proxy::Global::from_text(&g).expect("a proxy").bypass_local);
+        assert!(!crate::proxy::Global::from_text(&g).expect("a proxy").bypass_local, "Prowlarr's proxybypasslocaladdresses taken");
 
-        // The global proxy not dredgr's (no host): the site and the newznab site it carried are
-        // off; the feed, carried by P, stays on.
         let mut no_global = b.clone();
         no_global.config.retain(|(k, _)| k != "proxyhostname");
         let p = planned(&no_global);
-        assert_eq!(on(&p), [(1, false), (4, false), (6, true)]);
+        assert_eq!(on(&p), [(1, false), (4, false), (6, true)], "the global proxy not imported: those it carried off, P's feed on");
         assert!(notes_of(&p, "the global proxy")[0].1.contains("switched off"));
         assert!(notes_of(&p, "indexer 1 (Site)").iter().any(|(_, w)| w.contains("the global proxy, which is not imported")));
-        // ... unless its bypass list names the host.
         no_global.config.iter_mut().filter(|(k, _)| k == "proxybypassfilter").for_each(|(_, v)| *v = "site.example,nzb.example".into());
-        assert_eq!(on(&planned(&no_global)), [(1, true), (4, true), (6, true)]);
+        assert_eq!(on(&planned(&no_global)), [(1, true), (4, true), (6, true)], "on when its bypass list names the host");
 
-        // P not importable (a URL for a host): the feed it carried is off; FlareSolverr's
-        // indexer stays on.
         let mut bad = b.clone();
         bad.proxies[0].settings = json!({"host": "http://proxy.lan", "port": 3128});
         let p = planned(&bad);
-        assert_eq!(on(&p), [(1, true), (4, true), (6, false)]);
+        assert_eq!(on(&p), [(1, true), (4, true), (6, false)], "P not imported: its feed off, FlareSolverr's indexer on");
         assert!(notes_of(&p, "indexer 6 (Feed)").iter().any(|(_, w)| w.contains("the proxy P, which is not imported")));
         assert!(notes_of(&p, "proxy 1 (P)")[0].1.ends_with("imported switched off"));
-        // A FlareSolverr not importable: its indexer is on, asked without it.
         bad.proxies[1].settings = json!({"host": "solver:8191", "requestTimeout": 45});
         let p = planned(&bad);
-        assert_eq!(on(&p)[1], (4, true));
+        assert_eq!(on(&p)[1], (4, true), "a FlareSolverr not imported: its indexer on, asked without it");
         assert_eq!(notes_of(&p, "proxy 2 (F)")[0].0, Outcome::NotImported);
-        // A kind this importer does not know carries what it shares a tag with: off.
         bad.proxies = vec![proxy(1, "X", "Shadowsocks", json!({}), vec![1])];
-        assert_eq!(on(&planned(&bad))[2], (6, false));
+        assert_eq!(on(&planned(&bad))[2], (6, false), "a proxy kind not known still carries what it shares a tag with");
 
-        // A proxy of lower id that Prowlarr chose by a tag dredgr does not import: P would carry
-        // the feed in dredgr instead, so it is off.
         let mut other = b.clone();
         other.proxies[0].id = 5;
         other.proxies.push(proxy(3, "Q", "Socks5", json!({"host": "q.lan", "port": 1080}), vec![2]));
         let p = planned(&other);
-        assert_eq!(on(&p)[2], (6, false));
+        assert_eq!(on(&p)[2], (6, false), "Prowlarr's proxy chosen by a tag not imported: P would carry it instead");
         assert!(notes_of(&p, "indexer 6 (Feed)").iter().any(|(_, w)| w.contains("the proxy Q, which does not carry it in dredgr")));
-        // Two proxies of one name (letter case aside): the second is not imported.
         let mut twice = b.clone();
         twice.proxies[2].name = "p".into();
-        assert_eq!(planned(&twice).proxies.len(), 2);
+        assert_eq!(planned(&twice).proxies.len(), 2, "the second of two proxies of one name (letter case aside) not imported");
     }
 }

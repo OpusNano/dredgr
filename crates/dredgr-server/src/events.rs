@@ -1,13 +1,8 @@
-//! What changed, for those watching (`GET /dredgr/v1/events`): a client (the GUI) reads
-//! a list again when it changed, instead of every 30 s.
+//! What changed, for those watching (`GET /dredgr/v1/events`).
 //!
-//! A change calls [`Hub::changed`] with the lists it touches: one relaxed add per list and, only
-//! while a stream watches, a wake-up; nothing is built for a change nobody watches. Each stream
-//! keeps the generation of every list as it last named it ([`Watch`]), so it can never miss a
-//! change, only fold several into one (`crate::native::events` names them at most once a second).
-//! Events with data of their own (a sync's report) go through a bounded broadcast; one that
-//! falls behind is told so and reads what it shows again. The log's lines come from the log
-//! itself (`crate::log::tail`).
+//! Each stream keeps the generation of every list as it last named it ([`Watch`]), so it never
+//! misses a change, only folds several into one. Events with data of their own (a sync's report)
+//! go through a bounded broadcast; a stream that falls behind is told so.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering};
@@ -115,7 +110,6 @@ impl Hub {
         std::array::from_fn(|i| (List::ALL[i], now.saturating_sub(self.0.changed_at[i].load(Ordering::Relaxed)).max(0) as u64))
     }
 
-    /// Whether a stream watches now.
     pub fn watched(&self) -> bool {
         self.0.watching.load(Ordering::Relaxed) > 0
     }
@@ -149,7 +143,6 @@ fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
 
-/// One stream's view of the [`Hub`].
 pub struct Watch {
     hub: Hub,
     seen: [u64; List::ALL.len()],
@@ -170,20 +163,16 @@ impl Watch {
         bits
     }
 
-    /// The hub watched (its wake-up borrowed apart from this).
     pub fn hub(&self) -> Hub {
         self.hub.clone()
     }
 
     /// The next event with data; `Err(n)`: `n` were missed.
     pub async fn event(&mut self) -> Result<Bytes, u64> {
-        loop {
-            match self.events.recv().await {
-                Ok(b) => return Ok(b),
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => return Err(n),
-                // The sender lives in the hub this holds: never closed.
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => std::future::pending::<()>().await,
-            }
+        match self.events.recv().await {
+            Ok(b) => Ok(b),
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => Err(n),
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => unreachable!("the hub this watch holds keeps the sender"),
         }
     }
 }

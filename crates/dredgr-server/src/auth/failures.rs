@@ -161,7 +161,6 @@ mod tests {
         assert_eq!(f.begin(ip(1), t + 5_999).err(), Some(1));
         f.begin(ip(1), t + 6_000).expect("over").succeeded();
         assert_eq!(f.begin(ip(1), t + 6_000).expect("cleared").failed(t + 6_000), (1, 0));
-        // Quiet: forgotten 15 minutes after its last failure, not a ms before.
         let f = Failures::default();
         for _ in 0..12 {
             let at = f.held.lock().expect("lock").get(&ip(1)).map_or(t, |h| h.until_ms);
@@ -199,7 +198,6 @@ mod tests {
         assert_eq!(f.len(), MOST);
         assert!(!f.held.lock().expect("lock").contains_key(&ip(0)), "the oldest went");
         assert!(f.held.lock().expect("lock").contains_key(&ip(1)));
-        // Quiet ones go first, all at once.
         f.begin(ip(MOST as u32 + 1), QUIET_MS + 10_000).expect("free").failed(QUIET_MS + 10_000);
         assert_eq!(f.len(), 2, "every client quiet for 15 minutes forgotten");
     }

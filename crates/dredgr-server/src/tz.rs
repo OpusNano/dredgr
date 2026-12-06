@@ -8,7 +8,6 @@
 
 use dredgr_engine::date::{self, Zone};
 
-/// A time zone from a TZif file or a POSIX `TZ` rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalZone {
     pub name: String,
@@ -429,9 +428,8 @@ mod tests {
         assert_eq!(rule_from_windows(-60, 0, -60, d(10, 0, 6, 3), d(3, 0, 5, 2)), None, "week 6");
     }
 
-    /// A corrupt file's counts are refused, not multiplied past `usize`: four-byte
-    /// counts overflow a 32-bit system's sizes, where 0x3333_3334 transitions of 5 bytes each
-    /// wrapped to 4 and the reader sliced past the data (a panic at start) instead of refusing.
+    /// Four-byte counts overflow a 32-bit system's sizes: 0x3333_3334 transitions of 5 bytes
+    /// each wrap to 4.
     #[test]
     fn counts_past_the_address_space_are_refused() {
         for version in [0, b'2'] {
@@ -448,10 +446,9 @@ mod tests {
 
     #[test]
     fn system_zone_files_agree_with_their_rules() {
-        // Read whatever zone files this machine has; each must parse.
         for name in ["Europe/Amsterdam", "America/New_York", "Australia/Sydney", "Asia/Kolkata", "UTC"] {
             let Ok(bytes) = std::fs::read(format!("/usr/share/zoneinfo/{name}")) else { continue };
-            let z = LocalZone::from_tzif(name, &bytes).unwrap_or_else(|e| panic!("{e}"));
+            let z = LocalZone::from_tzif(name, &bytes).unwrap_or_else(|e| panic!("this machine's {name}: {e}"));
             if name == "Europe/Amsterdam" {
                 assert_eq!(z.offset_at(1_730_973_600), 3600, "November 2024");
                 assert_eq!(z.offset_at(1_720_684_800), 7200, "July 2024");

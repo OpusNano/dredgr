@@ -8,7 +8,7 @@
 //! before anything else, a 401 with an empty body without it (never a login's cookie or the local
 //! rule: those open only the GUI's API); JSON in camelCase, values dredgr does not
 //! have left out as Prowlarr leaves out its nulls. A route of Prowlarr's that dredgr does not
-//! serve (its providers' editing, tier 3, out of scope) is a JSON 404 naming those it does.
+//! serve (its providers' editing, out of scope) is a JSON 404 naming those it does.
 
 use std::sync::Arc;
 
@@ -107,7 +107,6 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         },
         "/v1/system/backup" => backups::list(&state).await,
         "/v1/system/backup/{id}" => backups::delete(&state, id).await,
-        // Not compressed: its answer starts dredgr again once sent.
         "/v1/system/backup/restore/{id}" => return backups::restore(state, id).await,
         _ => unreachable!("every route of ROUTES is answered"),
     };
@@ -170,12 +169,12 @@ fn system_status(state: &State) -> SystemResource {
     let (os_name, os_version) = os_release();
     let debug = cfg!(debug_assertions);
     let docker = std::path::Path::new("/.dockerenv").exists();
+    let binary_written = exe.as_ref().and_then(|e| std::fs::metadata(e).and_then(|m| m.modified()).ok());
     SystemResource {
         app_name: "dredgr",
         instance_name: "dredgr",
         version: env!("CARGO_PKG_VERSION"),
-        // When the binary was written, as near to its build as dredgr can tell.
-        build_time: exe.as_ref().and_then(|e| std::fs::metadata(e).and_then(|m| m.modified()).ok()).map(crate::openapi::DateTime),
+        build_time: binary_written.map(crate::openapi::DateTime),
         is_debug: debug,
         is_production: !debug,
         is_admin: false,

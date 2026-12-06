@@ -172,9 +172,9 @@ pub(crate) mod tests {
         assert!(read(&z, &e[0], 4).is_err(), "over the limit");
     }
 
-    /// A deflated file whose directory claims the most a four-byte size says short of ZIP64, read under the
-    /// restore's limit (`u32::MAX as usize`): the inflater's cap plus its room overflowed a
-    /// 32-bit system's `usize`. Its few real bytes are an honest size mismatch.
+    /// A deflated file whose directory claims the most a four-byte size says short of ZIP64,
+    /// read under the restore's limit (`u32::MAX as usize`): the inflater's cap plus its room
+    /// overflowed a 32-bit system's `usize`. Its few real bytes are an honest size mismatch.
     #[test]
     fn a_deflated_file_claiming_four_gib_is_refused_by_its_size() {
         let mut z = stored("a.txt", &[&[1, 5, 0, 0xfa, 0xff][..], b"hello"].concat());
@@ -203,11 +203,11 @@ pub(crate) mod tests {
     #[test]
     fn refuses_what_it_cannot_read() {
         let z = stored("a.txt", b"hello");
-        // Not a zip, cut short, a changed byte, another method, encrypted.
-        assert!(entries(b"hello world, not an archive at all").is_err());
-        assert!(entries(&z[..z.len() - 3]).is_err());
+        assert!(entries(b"hello world, not an archive at all").is_err(), "not a zip");
+        assert!(entries(&z[..z.len() - 3]).is_err(), "cut short");
         let mut flipped = z.clone();
-        flipped[30 + 5] ^= 1;
+        let local_header = 30;
+        flipped[local_header + 5] ^= 1;
         let e = entries(&flipped).expect("directory intact");
         assert!(read(&flipped, &e[0], 100).unwrap_err().0.contains("CRC-32"));
         let mut method = z.clone();

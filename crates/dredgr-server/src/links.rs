@@ -5,10 +5,9 @@
 //!
 //! The token is AES-SIV (RFC 5297, deterministic authenticated encryption) of the site's link,
 //! with the indexer id as associated data, under a key that is created on first start and kept
-//! in the data directory. dredgr's own AES-SIV ([`Siv`], on the `aes` crate's block cipher):
-//! what depends only on the key or the indexer is computed once a feed, not once a link,
-//! and the tokens are byte for byte those of the `aes-siv` crate it replaced (checked against it
-//! in the tests). Only dredgr can mint a token, a token only works for its indexer, and
+//! in the data directory. The tokens are byte for byte those of the `aes-siv` crate (checked
+//! against it in the tests), so the links the apps already hold keep opening. Only dredgr can
+//! mint a token, a token only works for its indexer, and
 //! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
 //! itself is what the download route checks.
 //!
@@ -94,8 +93,7 @@ impl LinkKey {
         out
     }
 
-    /// A sealer for many links (a feed's): the cipher's MAC key is set up once, not per link
-    /// (measured: setting it up was about a third of sealing a link).
+    /// A sealer for many links (a feed's): the cipher's MAC key is set up once, not per link.
     pub fn sealer(&self) -> Sealer {
         Sealer { siv: Siv::new(&self.0), ad: None, buf: Vec::new() }
     }
@@ -134,7 +132,6 @@ impl Sealer {
                 ad
             }
         };
-        // The synthetic IV first, then the link in place.
         self.buf.clear();
         self.buf.extend_from_slice(&[0; 16]);
         match link.strip_prefix(base) {
@@ -150,7 +147,7 @@ impl Sealer {
 }
 
 /// AES-SIV with AES-128 (RFC 5297, `AEAD_AES_SIV_CMAC_256`) for one key, with one header (the
-/// indexer id, 4 bytes big-endian) and no nonce, as the tokens have always been sealed. Blocks
+/// indexer id, 4 bytes big-endian) and no nonce. Blocks
 /// are 128-bit big-endian numbers, so XOR and doubling are plain integer operations.
 struct Siv {
     /// K1, the S2V (CMAC) key.
@@ -226,7 +223,6 @@ impl Siv {
         let start = 16 * (blocks - 1);
         let rest = n - start;
         let mut m = load(&plain[start..]);
-        // D's last `rest` bytes are in this block.
         m ^= tail_bytes(ad, rest);
         if rest == 16 {
             m ^= self.k1;
@@ -385,9 +381,9 @@ impl<'a> FeedLinks<'a> {
         FeedLinks { base: format!("{base}?link="), indexer, site_base, prefer_magnet, sealer: key.sealer(), amp: "&" }
     }
 
-    /// Append a release's link to `out`, escaped as XML text (unless [`Self::plain`]); nothing for a release with neither
-    /// a download nor a magnet link. The download link first, or the magnet when the indexer
-    /// prefers magnets; the other when the release has only that.
+    /// Append a release's link to `out`, escaped as XML text (unless [`Self::plain`]); nothing
+    /// for a release with neither a download nor a magnet link. The download link first, or the
+    /// magnet when the indexer prefers magnets; the other when the release has only that.
     pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
         let site_link = if self.prefer_magnet { r.magnet().or(r.download()) } else { r.download().or(r.magnet()) };
         if let Some(site_link) = site_link {
@@ -465,8 +461,7 @@ pub fn base64url(data: &[u8]) -> String {
     out
 }
 
-/// [`base64url`] appended to `out`. Four characters are made per three bytes and handed to `out`
-/// in pieces of up to 128 (pushing them one by one was a quarter of sealing a link).
+/// [`base64url`] appended to `out`.
 pub fn push_base64url(data: &[u8], out: &mut String) {
     let sym = |v: u32, shift: u32| B64[(v >> shift) as usize & 63];
     out.reserve(data.len().div_ceil(3) * 4);
@@ -543,7 +538,6 @@ mod tests {
     fn tokens_are_deterministic_bound_and_tamper_evident() {
         let key = LinkKey::from_bytes([7; KEY_LEN]);
         let link = "https://tracker.invalid/download.php?id=1&passkey=secret";
-        // Whole (another base) and after the base: both kinds behave the same.
         for base in ["https://mirror.invalid/", "https://tracker.invalid/"] {
             let t = key.seal(3, base, link);
             assert_eq!(t, key.seal(3, base, link), "same release, same token");
@@ -575,16 +569,14 @@ mod tests {
         // The inner text with a space where Prowlarr's reader puts back a `+`.
         let inner = String::from_utf8(base64url_decode(LINK).expect("outer")).expect("text");
         assert!(inner.contains('+'));
-        // The tests' sealer mints Prowlarr's own link from the same IV.
         let iv: [u8; 16] = dredgr_engine::filter::base64_decode(&inner).expect("inner")[..16].try_into().expect("IV");
-        assert_eq!(key.seal(iv, site), LINK);
+        assert_eq!(key.seal(iv, site), LINK, "the tests' sealer mints Prowlarr's link");
         assert_eq!(key.open(&base64url(inner.replace('+', " ").as_bytes())).as_deref(), Some(site));
-        // Altered: the last block's padding no longer reads; a block cut off; not base64.
         let mut raw = dredgr_engine::filter::base64_decode(&inner).expect("inner");
         *raw.last_mut().expect("bytes") ^= 1;
-        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None);
+        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None, "padding altered");
         raw.truncate(raw.len() - 1);
-        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None);
+        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None, "a block cut off");
         assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw[..16]).as_bytes())), None, "an IV alone");
         assert_eq!(key.open("not base64!"), None);
         assert_eq!(key.open(&LinkKey::from_bytes([7; KEY_LEN]).seal(3, "", site)), None, "dredgr's own token");
@@ -602,7 +594,6 @@ mod tests {
         let cases = [
             ("http://tracker.invalid/sub/dl.php?id=1&passkey=secret", Some("dl.php?id=1&passkey=secret")),
             ("http://tracker.invalid/sub/", Some("")),
-            // Not under the base: another directory, another host that shares a prefix, a magnet.
             ("http://tracker.invalid/other/dl.php?id=1", None),
             ("http://tracker.invalid/subway/dl.php", None),
             ("http://tracker.invalid.evil/sub/dl.php", None),
@@ -614,8 +605,7 @@ mod tests {
             match rest {
                 Some(rest) => {
                     assert_eq!(opened, SiteLink::AfterBase(rest.to_string()), "{link}");
-                    // Shorter than the whole link sealed: the base is not in the token.
-                    assert!(t.len() < key.seal(3, "", link).len(), "{link}");
+                    assert!(t.len() < key.seal(3, "", link).len(), "{link}: the base is not in the token");
                     assert_eq!(key.open(3, &t).unwrap().with_base(base), link);
                     assert_eq!(opened.with_base(moved), format!("{moved}{rest}"), "the new base is followed");
                 }
@@ -627,16 +617,13 @@ mod tests {
             }
             assert_eq!(key.open(4, &t), None, "bound to its indexer");
         }
-        // The mark is not text: no whole link can be read as a rest, even one that starts with
-        // the character U+00FF or a control byte.
         for link in ["\u{ff}http://x/", "\0http://x/"] {
-            assert_eq!(key.open(3, &key.seal(3, base, link)), Some(SiteLink::Whole(link.to_string())));
+            assert_eq!(key.open(3, &key.seal(3, base, link)), Some(SiteLink::Whole(link.to_string())), "never read as a rest");
         }
     }
 
     #[test]
     fn base64url_round_trips() {
-        // Past 96 bytes the encoder hands its output over in more than one piece.
         for n in 0usize..300 {
             let data: Vec<u8> = (0..n).map(|i| (i * 37 + 11) as u8).collect();
             let text = base64url(&data);
@@ -652,13 +639,10 @@ mod tests {
         assert_eq!(base64url_decode("Zm+v"), None);
     }
 
-    /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
-    /// it reads the same as element text and as an attribute value; the magnet before the file
-    /// only when the indexer prefers magnets.
-    /// The tokens are the `aes-siv` crate's (the one they were sealed with before ours) for every
-    /// length around the block edges and beyond the CTR's 8-block runs, both plain-text forms,
-    /// several keys and indexers (the sealer's cached header changes between links), and the crate's
-    /// tokens open; an altered tag or text, another indexer or key opens nothing.
+    /// The tokens are the `aes-siv` crate's for every length around the block edges and beyond
+    /// the CTR's 8-block runs, both plain-text forms, several keys and indexers (the sealer's
+    /// cached header changes between links), and the crate's tokens open; an altered tag or text,
+    /// another indexer or key opens nothing.
     #[test]
     fn tokens_are_the_aes_siv_crates() {
         use aes_siv::KeyInit as _;
@@ -705,6 +689,9 @@ mod tests {
         assert_eq!(LinkKey::from_bytes([1; KEY_LEN]).open(0, "AAAA"), None, "shorter than a tag");
     }
 
+    /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
+    /// it reads the same as element text and as an attribute value; the magnet before the file
+    /// only when the indexer prefers magnets.
     #[test]
     fn feed_links_are_escaped_links() {
         use dredgr_engine::release::{Release, Releases};
@@ -740,8 +727,7 @@ mod tests {
                 assert_eq!(written, attr, "{} (prefer magnet {prefer_magnet})", r.title());
                 let mut text = String::new();
                 crate::torznab::push_text(&mut text, &raw);
-                // Element text leaves `"` as it is; the only difference allowed is that one.
-                assert_eq!(written.replace("&quot;", "\""), text);
+                assert_eq!(written.replace("&quot;", "\""), text, "element text differs only in leaving `\"` as it is");
             }
         }
     }

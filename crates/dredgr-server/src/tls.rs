@@ -4,15 +4,14 @@
 //! `SSL_CERT_DIR` when set, else the distribution's bundle and certificate directory
 //! (`rustls-native-certs`, OpenSSL's rules). A CA the user added to the system is trusted; a
 //! system without CA certificates cannot reach HTTPS sites, and the failure says so. The store
-//! is read once, on the first HTTPS connection (not at start: most of a start's cost would be
-//! this read), on a blocking thread.
+//! is read once, on the first HTTPS connection (not at start), on a blocking thread.
 //!
 //! What the site sees: TLS 1.3 or 1.2, ring's default suites (AES-GCM and ChaCha20-Poly1305,
 //! ECDHE only), SNI for names (not for IP addresses), ALPN `http/1.1`, session resumption from an
-//! in-memory cache shared by all indexers ([`Sessions`]: two tickets a site for up to 1,024 sites). Not offered, unlike OpenSSL under .NET: CBC suites and
-//! RSA key exchange.
+//! in-memory cache shared by all indexers ([`Sessions`]: two tickets a site for up to 1,024
+//! sites). Not offered, unlike OpenSSL under .NET: CBC suites and RSA key exchange.
 //!
-//! A definition's `certificates` (SHA-1 thumbprints, 15 upstream definitions: sites with an
+//! A definition's `certificates` (SHA-1 thumbprints, for sites with an
 //! expired, self-signed or misnamed certificate) let its indexer accept exactly those
 //! certificates where the system's trust refuses them. Only the site's own certificate
 //! counts, not an issuer's; the handshake's signature is still checked against it; other
@@ -67,7 +66,7 @@ pub const TICKETS: usize = 2;
 /// The sessions a client configuration keeps for resumption. rustls's own cache
 /// (`in_memory_sessions(256)`) keeps 8 tickets for each of 32 sites and forgets the site it added
 /// first: with more than 32 HTTPS sites asked in turn, as the schedule and the apps do, it never
-/// held the one asked next, and every new connection was a full handshake. Each
+/// holds the one asked next, and every new connection is a full handshake. Each
 /// ticket holds its own copy of the site's certificate chain, so this keeps [`TICKETS`] a site,
 /// for up to `sites` sites, forgetting the one used longest ago.
 pub struct Sessions {
@@ -229,8 +228,7 @@ crate::openapi::api_enum! {
     }
 }
 
-// `api_enum!` declares the enum and takes no derives.
-#[allow(clippy::derivable_impls)]
+#[allow(clippy::derivable_impls, reason = "`api_enum!` declares the enum and takes no derives")]
 impl Default for Validation {
     fn default() -> Validation {
         Validation::Enabled
@@ -442,10 +440,8 @@ mod tests {
             ("127.0.0.1:443", "127.0.0.1", [false, false, false]),
             ("[::1]:443", "::1", [false, false, false]),
             ("localhost", "::ffff:127.0.0.1", [false, false, false]),
-            // `localhost` made to point elsewhere: not this machine.
             ("localhost", "192.168.7.1", [true, false, false]),
             ("localhost", "203.0.113.7", [true, true, false]),
-            // Other loopback addresses and names for them: checked unless local is exempt.
             ("127.0.2.4", "127.0.2.4", [true, false, false]),
             ("ip6-localhost", "::1", [true, false, false]),
             ("tracker.example", "127.0.0.1", [true, false, false]),
@@ -588,7 +584,6 @@ fn sessions_resume_across_many_sites() {
         c.handshake_kind() == Some(rustls::HandshakeKind::Resumed)
     }
     let pki = testing::pki();
-    // A site of its own for each client: what one client resumes is not another's ticket taken.
     let site = || {
         let mut s = (*pki.many).clone();
         s.session_storage = rustls::server::ServerSessionMemoryCache::new(4096);

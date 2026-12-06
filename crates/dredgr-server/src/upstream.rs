@@ -20,10 +20,7 @@
 //!   listed Prowlarr/Indexers source, else the copy here ([`BLOCKLIST_COPY`]), but for the few
 //!   blocked for refusing Prowlarr's user agent ([`TAKEN_DESPITE_BLOCKLIST`]); all of them with
 //!   the setting `offerBlocklistedDefinitions` (a change of it is noticed through
-//!   [`Meta::blocklisted`]). Checked over the
-//!   whole corpus (2026-12-06): dredgr's loader reads every Jackett file but `hqmusic.yml`, whose
-//!   `if` has no `else` (Prowlarr's copy has one); of the 582 ids both hold, 530 files are
-//!   byte-identical and the rest differ in content Prowlarr/Indexers changed after copying.
+//!   [`Meta::blocklisted`]).
 //!
 //! Each source has its own folder, `<data directory>/definitions/<folder_name(url)>`, and its
 //! own record beside it (`<folder>.json`: the source, its `ETag` and `Last-Modified`, sent back
@@ -66,10 +63,10 @@ use std::time::Duration;
 use crate::import::zip;
 use crate::transport::Transport;
 
-/// Prowlarr/Indexers' repository on GitHub, its default branch (about 1.4 MB).
+/// Prowlarr/Indexers' repository on GitHub, its default branch.
 pub const PROWLARR: &str = "https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master";
-/// Jackett's repository on GitHub, its default branch (about 6.2 MB: the whole repository; GitHub
-/// offers no archive of one folder).
+/// Jackett's repository on GitHub, its default branch: the whole repository, as GitHub offers
+/// no archive of one folder.
 pub const JACKETT: &str = "https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master";
 /// The sources by default, in order: [`PROWLARR`], then [`JACKETT`].
 pub const DEFAULT_URL: &str = "https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master";
@@ -136,9 +133,8 @@ pub fn folder_name(url: &str) -> String {
             slug.push('-');
         }
     }
-    // FNV-1a, 32 bits.
-    let hash = url.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
-    format!("{}-{hash:08x}", slug.trim_matches(['-', '.']))
+    let fnv1a_32 = url.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+    format!("{}-{fnv1a_32:08x}", slug.trim_matches(['-', '.']))
 }
 
 /// The folder `url`'s definitions are kept in.
@@ -199,8 +195,7 @@ fn meta_path(folder: &Path) -> PathBuf {
     folder.with_extension("json")
 }
 
-/// What the last complete refresh of a source left: written after its folder. Read and written
-/// by hand (a serde derive cost ~4 KB of binary).
+/// What the last complete refresh of a source left: written after its folder.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Meta {
     /// The source the folder holds.
@@ -374,8 +369,6 @@ pub fn next(state: &crate::api::State, url: &str) -> i64 {
 /// any, has ended), together, through the apps' transport; record each outcome, move the
 /// indexers to the files the folders now offer, and have those whose definition changed take
 /// it. Answers each source's state after, in the listed order.
-///
-/// Boxed: its two callers (the schedule, the API) share one copy of its code.
 pub fn once<'a>(state: &'a Arc<crate::api::State>, text: &'a str, when_due: bool) -> Round<'a> {
     Box::pin(round(state, None, text, when_due))
 }
@@ -412,7 +405,6 @@ async fn round(state: &Arc<crate::api::State>, via: Option<&Transport>, text: &s
             }
         }
     }
-    // The folders as the setting lists them, whichever sources were asked.
     tidy(state, &listed(state)).await;
     drop(running);
     if changed {
@@ -522,7 +514,6 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
     let mut renewed = Vec::new();
     let edit = sys.edit.lock().await;
     for (id, from, to) in moves {
-        // As the round found it: one changed meanwhile is left to the next round.
         let Some(old) = state.indexer(id).filter(|ix| ix.cfg.definition.as_deref() == Some(from.as_path())) else { continue };
         let path = to.display().to_string();
         if let Some(store) = &sys.store {
@@ -553,8 +544,6 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
 /// file as it is now (a refresh wrote it, a user edited it); its session, back-off and counted
 /// uses carry over, as for a change through the API. Then the apps are synced (the categories
 /// may have changed). How many were made anew.
-///
-/// Boxed: its two callers (a refresh, the idle sweep) share one copy of its code.
 pub fn take_changed(state: &Arc<crate::api::State>) -> std::pin::Pin<Box<dyn std::future::Future<Output = usize> + Send + '_>> {
     Box::pin(take_changed_now(state))
 }
@@ -570,7 +559,6 @@ async fn take_changed_now(state: &Arc<crate::api::State>) -> usize {
     {
         let _edit = state.system.edit.lock().await;
         for id in changed {
-            // As the last change left it; one made anew meanwhile reads the file as it is.
             let Some(old) = state.indexer(id).filter(|ix| ix.definition_changed()) else { continue };
             let ix = crate::native::indexers::build(state, old.cfg.clone(), Some(&old));
             crate::native::indexers::swap(state, id, Some(Arc::clone(&ix)));
@@ -629,9 +617,6 @@ type Settle = Box<dyn FnOnce(&Path, Option<&HashSet<String>>) -> Result<(usize, 
 
 /// `blocked`: the definitions a Jackett archive's are not taken for; none: all are taken (the
 /// setting `offerBlocklistedDefinitions`).
-///
-/// Boxed: its two callers (a running dredgr's refresh, `dredgr import`'s) share one copy of its
-/// code (inlined, each carried its own).
 fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, blocked: Option<HashSet<String>>, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
     Box::pin(fetch_now(transport, data_dir, url, meta, now, blocked, settle))
 }
@@ -640,8 +625,6 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
     let folder = dir(data_dir, url);
     let held = meta.filter(|_| folder.is_dir());
     let offer = blocked.is_none();
-    // A folder filled with the other answer of `offerBlocklistedDefinitions` is filled again
-    // from the archive, unchanged as it may be.
     let asked = held.filter(|m| current(m, offer));
     let (etag, since) = (asked.and_then(|m| m.etag.clone()), asked.and_then(|m| m.last_modified.clone()));
     let mut at = url.to_string();
@@ -669,7 +652,6 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         s => return Err(format!("answered {s}")),
     };
     let (url, files, note, blocklisted) = (url.to_string(), held.map_or(0, |m| m.files), held.and_then(|m| m.note.clone()), held.and_then(|m| m.blocklisted));
-    // One blocking task for the folder and the record (another task type cost ~4 KB of binary).
     tokio::task::spawn_blocking(move || {
         let staged = body.map(|zip| stage(&folder, &zip, &blocked.unwrap_or_default())).transpose()?;
         let blocklisted = staged.as_ref().map_or(blocklisted, |s| s.jackett.then_some(offer));
@@ -684,8 +666,6 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
             }
         };
         let files = if let Done::Installed(i) = done { i.files } else { files };
-        // The archive and the files read freed: given back now, not kept at the peak until a
-        // quiet spell's trim (measured: RssAnon +1.7 MB after a download without this).
         crate::alloc::trim();
         write_meta(&folder, &Meta { url, etag, last_modified, checked: now, files, note, blocklisted }).map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)
@@ -789,14 +769,11 @@ const JACKETT_DIR: &str = "src/Jackett.Common/Definitions/";
 
 fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Taken<'z>, String> {
     let mut t = Taken { files: Vec::new(), jackett: false, blocked: 0, blocklist: None, versions: None, newer: None };
-    // A flat archive: definitions at its top.
     t.files = entries.iter().filter(|e| is_definition(&e.name)).map(|e| (e.name.clone(), e)).collect();
     if !t.files.is_empty() {
         return Ok(t);
     }
-    // A repository: everything under one top folder.
     let under_top = |e: &'z zip::Entry| e.name.split_once('/').map(|(_, rest)| (rest, e));
-    // Prowlarr/Indexers: `definitions/v<N>/<id>.yml`, the highest version read for each id.
     let mut by_name: HashMap<&str, (u32, &zip::Entry)> = HashMap::new();
     for (rest, e) in entries.iter().filter_map(under_top) {
         match rest {
@@ -817,7 +794,6 @@ fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Take
         t.files = by_name.into_iter().map(|(n, (_, e))| (n.to_string(), e)).collect();
         return Ok(t);
     }
-    // Jackett: `src/Jackett.Common/Definitions/<id>.yml`, less the blocked ids.
     t.jackett = true;
     for (rest, e) in entries.iter().filter_map(under_top) {
         let Some(name) = rest.strip_prefix(JACKETT_DIR).filter(|n| is_definition(n)) else { continue };
@@ -863,7 +839,6 @@ fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, St
     let note = newer.map(|v| format!("the source holds definitions of schema version {v}; dredgr reads versions {} and {} only", SCHEMAS[0], SCHEMAS[1]));
     let list = t.blocklist.map(text).transpose()?.map(|t| blocklist_names(&t));
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    // Files a refresh cut short left.
     for path in listing(dir)? {
         if path.extension().is_some_and(|x| x == &NEW[1..]) {
             let _ = std::fs::remove_file(&path);
@@ -934,7 +909,7 @@ fn settle_dropped(dir: &Path, holds: Option<&HashSet<String>>, keep: &dyn Fn(&st
         let path = dir.join(name);
         std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    // The renames and removals themselves made durable.
+    // A rename or removal is durable only once its directory is synced (POSIX).
     if let Ok(d) = std::fs::File::open(dir) {
         let _ = d.sync_all();
     }

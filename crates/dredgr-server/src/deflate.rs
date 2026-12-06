@@ -62,7 +62,6 @@ impl Bits {
     }
 }
 
-/// A deflate stream being written.
 pub struct Deflater {
     /// Input from the window's start; `buf[pos..]` is not encoded yet.
     buf: Vec<u8>,
@@ -86,7 +85,6 @@ impl Default for Deflater {
     }
 }
 
-/// `data` deflated whole.
 pub fn deflate(data: &[u8]) -> Vec<u8> {
     let mut d = Deflater::new();
     d.write(data);
@@ -294,7 +292,6 @@ impl Deflater {
         let cl_len = lengths(&cl_freq, 7);
         let ncl = CODE_ORDER.iter().rposition(|&s| cl_len[s] != 0).map_or(0, |i| i + 1).max(4);
 
-        // The block's length in bits each way.
         let cost = |freq: &[u32], len: &[u8]| freq.iter().zip(len).map(|(&f, &l)| u64::from(f) * u64::from(l)).sum::<u64>();
         let extra = cost(&self.lit[257..], &LEN_EXTRA) + cost(&self.dist, &DIST_EXTRA);
         let fixed = cost(&self.lit, &FIXED_LIT) + cost(&self.dist, &[5; 30]) + extra;
@@ -447,14 +444,13 @@ fn lengths(freq: &[u32], limit: usize) -> Vec<u8> {
     for &d in &depth[..n] {
         count[d.min(limit)] += 1;
     }
-    // Kraft's sum in units of the longest code; over the whole once codes were shortened.
-    let mut total: u64 = (1..=limit).map(|l| u64::from(count[l]) << (limit - l)).sum();
-    while total > 1 << limit {
+    let mut kraft_sum: u64 = (1..=limit).map(|l| u64::from(count[l]) << (limit - l)).sum();
+    while kraft_sum > 1 << limit {
         count[limit] -= 1;
         let i = (1..limit).rev().find(|&i| count[i] > 0).expect("a shorter code (fewer symbols than codes of the limit's length)");
         count[i] -= 1;
         count[i + 1] += 2;
-        total -= 1;
+        kraft_sum -= 1;
     }
     let mut out = vec![0u8; freq.len()];
     let mut k = 0;

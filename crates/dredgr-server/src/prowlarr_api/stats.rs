@@ -130,9 +130,8 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
         Some(v) => date(v).map(Some).ok_or_else(|| (400, invalid(name, v))),
     };
     let since = moment("startDate")?;
-    // Without an end, every entry until now, one that ended in this millisecond too (the
-    // summary's end is not included).
-    let until = moment("endDate")?.unwrap_or_else(|| state.now_ms().0 + 1);
+    let just_after_now = || state.now_ms().0 + 1;
+    let until = moment("endDate")?.unwrap_or_else(just_after_now);
     let bad = |v| (400, v);
     let ids = list(&p, "indexers", |s| s.parse::<u32>().ok()).map_err(bad)?;
     let protocols = list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))).map_err(bad)?;
@@ -152,7 +151,6 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
         Some(s) if s.running() => s.clone(),
         _ => return Err((503, json!({ "message": "The store has stopped: the history cannot be read. dredgr's log says why; restart dredgr." }))),
     };
-    // The entries still waiting for the store first, so every one that ended is summed.
     if let Some(saver) = &state.system.saver {
         saver.flush().await;
     }
@@ -186,7 +184,6 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
         });
     }
     let mut user_agents: Vec<Counted> = agents.into_iter().map(|(user_agent, (q, g))| Counted { user_agent, number_of_queries: q, number_of_grabs: g }).collect();
-    // The busiest first.
     user_agents.sort_by(|a, b| b.number_of_queries.cmp(&a.number_of_queries).then(b.number_of_grabs.cmp(&a.number_of_grabs)).then(a.user_agent.cmp(&b.user_agent)));
     Ok(IndexerStatsResource { indexers, user_agents, hosts: Vec::new() })
 }

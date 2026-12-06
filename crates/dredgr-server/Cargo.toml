@@ -36,8 +36,8 @@ ring = { version = "0.17", default-features = false }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-# The static (musl) build's allocator: musl's own doubled the CPU of a search
-# (a lock per call, freed blocks unmapped and faulted in again). Not in the glibc build.
+# The static (musl) build's allocator: musl's own takes a lock per call and unmaps freed blocks,
+# which are then faulted in again. Not in the glibc build.
 [target.'cfg(target_env = "musl")'.dependencies]
 mimalloc = { version = "0.1.52", default-features = false }
 
@@ -53,7 +53,8 @@ serde_json.workspace = true
 miniz_oxide = "0.9"
 
 [dev-dependencies]
-# The AES-SIV crate that sealed the links before ours: ours must give its tokens byte for byte.
+# The reference AES-SIV: links it sealed are still in the apps, so ours must give its tokens byte
+# for byte.
 aes-siv = "0.8.0"
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
 hyper = { workspace = true, features = ["client"] }
@@ -68,7 +69,7 @@ brotli = "8"
 # against ours, its decoding compared with ours in the tests and `examples/inflate.rs`. 6.3, not
 # the 5.0 that `brotli` brings: 5.0 takes commands that overrun their meta-block (RFC 7932 9.3).
 brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
-# The brotli decoder dredgr shipped before its own, for the speed rows of `examples/inflate.rs`.
+# A second brotli decoder for the speed rows of `examples/inflate.rs`.
 brotli-decompressor = "5.0.3"
 miniz_oxide = "0.9"
 # JSON Schema 2020-12 validation, to check the OpenAPI document against the OpenAPI 3.1 schema

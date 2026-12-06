@@ -79,8 +79,8 @@ impl std::fmt::Debug for Hash {
 }
 
 impl Hash {
-    /// A new hash of `password`: [`ITERATIONS`], a random salt. Slow (a CPU's tenth of a second
-    /// or so): call it off the runtime's workers, as [`Auth::hash`] does.
+    /// A new hash of `password`: [`ITERATIONS`], a random salt. Slow: call it off the runtime's
+    /// workers, as [`Auth::hash`] does.
     pub fn new(password: &str) -> std::io::Result<Hash> {
         let mut salt = vec![0; SALT_LEN];
         crate::links::random_bytes(&mut salt)?;
@@ -271,8 +271,7 @@ mod tests {
     }
 
     /// The published PBKDF2-HMAC-SHA512 vectors ("password"/"salt" at 1, 2 and 4096
-    /// iterations, and the long pair at 4096, 64 bytes out), also checked with Python's
-    /// `hashlib.pbkdf2_hmac` when this test was written.
+    /// iterations, and the long pair at 4096, 64 bytes out).
     #[test]
     fn the_hash_is_pbkdf2_hmac_sha512() {
         for (password, salt, n, want) in [

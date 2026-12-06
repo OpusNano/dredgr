@@ -436,7 +436,6 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
         super::settings::login_needed(method, user.as_ref().or(current.as_ref()))?;
     }
     let ended = if !changes.is_empty() || user.is_some() { super::settings::apply(&call, changes, user).await? } else { false };
-    // The changer's own session ended with the others: it gets a new one, while one counts.
     if let Via::Login(old) = &call.via
         && ended
         && sessions_count(&call.state)

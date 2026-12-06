@@ -367,9 +367,6 @@ fn url_base(text: &str) -> Result<String, String> {
     Ok(base)
 }
 
-/// Definition sources in order, apart by spaces or line breaks: none (no download), or
-/// `http` or `https` URLs with a host and no control characters (each sent as written), none
-/// twice. Kept apart by one space.
 /// `true` or `false`, as the store and the API's JSON write them.
 fn boolean(text: &str) -> Result<bool, String> {
     match text {
@@ -448,7 +445,6 @@ impl Settings {
         Ok(s)
     }
 
-    /// Set `name` from `source`.
     pub fn set(&mut self, name: Name, text: &str, source: Source) -> Result<(), String> {
         self.values.set(name, text)?;
         self.sources[name as usize] = source;
@@ -480,8 +476,7 @@ mod tests {
         assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, ..Values::default() });
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
         assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
-        // A stored value the file overrides is not even read.
-        let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("the file's");
+        let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("a stored value the file overrides is not read");
         assert_eq!(s.values.deadline_s, 30);
         let mut s = Settings::resolve(&[], &[]).expect("defaults");
         assert_eq!(s, Settings::default());

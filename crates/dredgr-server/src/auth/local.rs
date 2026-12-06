@@ -177,11 +177,9 @@ mod tests {
         assert_eq!(client(Some(ip("203.0.113.9")), &none), Some(ip("203.0.113.9")));
         assert_eq!(client(Some(ip("::ffff:203.0.113.9")), &none), Some(ip("203.0.113.9")));
         assert_eq!(client(Some(ip("2001:db8:1:2:3:4:5:6")), &none), Some(ip("2001:db8:1:2::")), "IPv6 by its /64");
-        // A proxy that is not on this machine is the client: what it names could be forged.
-        assert_eq!(client(Some(ip("192.168.1.1")), &headers(&[("x-forwarded-for", "203.0.113.9")])), Some(ip("192.168.1.1")));
-        // From a loopback proxy: the last address named, the one it saw.
+        assert_eq!(client(Some(ip("192.168.1.1")), &headers(&[("x-forwarded-for", "203.0.113.9")])), Some(ip("192.168.1.1")), "a proxy not on this machine is the client");
         for (name, value) in [("x-forwarded-for", "198.51.100.1, 203.0.113.9"), ("x-forwarded-for", "203.0.113.9:4711"), ("forwarded", "for=198.51.100.1, for=203.0.113.9;proto=https"), ("forwarded", "proto=https;for=\"203.0.113.9:80\"")] {
-            assert_eq!(client(Some(ip("127.0.0.1")), &headers(&[(name, value)])), Some(ip("203.0.113.9")), "{value}");
+            assert_eq!(client(Some(ip("127.0.0.1")), &headers(&[(name, value)])), Some(ip("203.0.113.9")), "a loopback proxy's last address named: {value}");
         }
         assert_eq!(client(Some(ip("::1")), &headers(&[("x-forwarded-for", "[2001:db8::7]:80")])), Some(ip("2001:db8::")));
         assert_eq!(client(Some(ip("::1")), &headers(&[("forwarded", "for=\"[2001:db8:0:1::7]\"")])), Some(ip("2001:db8:0:1::")));

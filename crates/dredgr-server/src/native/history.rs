@@ -8,7 +8,6 @@ use crate::history::{Event, Route, Upstream};
 use crate::openapi::{DateTime, api_object};
 use crate::store::history::{Filter, Listed};
 
-/// Entries in one answer when `limit` is left out, and the most taken.
 const LIMIT_DEFAULT: u32 = 100;
 const LIMIT_MOST: u32 = 1000;
 
@@ -133,7 +132,6 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
         Some(v) => v.parse::<u32>().ok().filter(|n| (1..=LIMIT_MOST).contains(n)).ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
     };
     let store = super::indexers::store_of(&call)?;
-    // The entries still waiting for the store first, so the answer has every one that ended.
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }

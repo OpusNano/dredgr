@@ -11,9 +11,8 @@
 //! answer ([`Broken`]), never part of a page taken for all of it. The decoded size is bounded
 //! like a plain body's, checked while decoding.
 //!
-//! Inflate, CRC-32 and Adler-32 are dredgr's own (measured against `miniz_oxide` by
-//! `examples/inflate.rs`; inflate's fast loop, which keeps data-dependent branches out of the
-//! common case); brotli too ([`brotli`]), held to RFC 7932's windows (no large-window streams).
+//! Inflate, CRC-32 and Adler-32 are dredgr's own; brotli too ([`brotli`]), held to RFC 7932's
+//! windows (no large-window streams).
 
 use std::fmt;
 
@@ -150,9 +149,6 @@ impl Error {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// gzip (RFC 1952) and zlib (RFC 1950)
-
 const FTEXT_HCRC: u8 = 0x02;
 const FEXTRA: u8 = 0x04;
 const FNAME: u8 = 0x08;
@@ -272,19 +268,14 @@ pub fn crc32(data: &[u8]) -> u32 {
 /// [`crc32`] continued: the CRC-32 of the bytes that gave `crc` followed by `data`
 /// (`crc32_update(0, d) == crc32(d)`), for data read in pieces.
 pub fn crc32_update(crc: u32, data: &[u8]) -> u32 {
-    // Elsewhere (arm64) the tables do it all.
-    #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
-    let mut c = !crc;
-    #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
-    let mut rest = data;
     #[cfg(target_arch = "x86_64")]
-    if rest.len() >= 64 && std::arch::is_x86_feature_detected!("pclmulqdq") && std::arch::is_x86_feature_detected!("sse4.1") {
-        let whole = rest.len() & !15;
+    if data.len() >= 64 && std::arch::is_x86_feature_detected!("pclmulqdq") && std::arch::is_x86_feature_detected!("sse4.1") {
+        let whole = data.len() & !15;
         // SAFETY: the features the function is compiled for were detected just above.
-        c = unsafe { clmul::crc32(c, &rest[..whole]) };
-        rest = &rest[whole..];
+        let c = unsafe { clmul::crc32(!crc, &data[..whole]) };
+        return !crc32_tables(c, &data[whole..]);
     }
-    !crc32_tables(c, rest)
+    !crc32_tables(!crc, data)
 }
 
 /// The CRC register `c` (not inverted) after `data`, eight bytes a step.
@@ -369,8 +360,7 @@ mod clmul {
     }
 }
 
-/// Adler-32 (zlib's): by AVX2 where the processor has it (3.6 times the lanes
-/// below), else [`adler32_lanes`].
+/// Adler-32 (zlib's): by AVX2 where the processor has it, else [`adler32_lanes`].
 pub fn adler32(data: &[u8]) -> u32 {
     #[cfg(target_arch = "x86_64")]
     if data.len() >= 64 && std::arch::is_x86_feature_detected!("avx2") {
@@ -388,8 +378,9 @@ fn adler32_lanes(data: &[u8]) -> u32 {
     const LANES: usize = 32;
     const MOD: u64 = 65521;
     let (mut a, mut b) = (1u64, 0u64);
-    // 173 blocks of 32 (5536 bytes) keep every lane sum, and 32 times their total, in a u32.
-    for chunk in data.chunks(173 * LANES) {
+    /// The most blocks whose every lane sum, and `LANES` times their total, fit a `u32`.
+    const BLOCKS_IN_U32: usize = 173;
+    for chunk in data.chunks(BLOCKS_IN_U32 * LANES) {
         let (blocks, tail) = chunk.as_chunks::<LANES>();
         let (mut va, mut vp) = ([0u32; LANES], [0u32; LANES]);
         let mut n = 0u64;
@@ -465,9 +456,6 @@ mod adler_avx2 {
         ((b << 16) | a) as u32
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Inflate (RFC 1951)
 
 /// The input as a stream of bits, least significant first. Up to 64 bits are held; `n` of
 /// them are valid. The bits above `n` are either zero or the next input bytes in their places,
@@ -941,16 +929,13 @@ fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Brotli (RFC 7932)
-
 mod brotli;
 use brotli::unbrotli;
 
 /// The mock's own encoder, for the tests: the bytes its compressing sites serve.
 #[cfg(test)]
 #[path = "../../dredgr-mock/src/encode.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, reason = "the tests use only part of the mock's encoder")]
 pub(crate) mod mock_encode;
 
 #[cfg(test)]
@@ -1079,18 +1064,16 @@ mod tests {
                 d.write_all(&input).expect("mem");
                 let raw = d.finish().expect("mem");
                 if input.is_empty() {
-                    // An empty body is passed on as it is: nothing to decode.
-                    assert_eq!(decoded("gzip", &[], LIMIT).0.expect("empty"), b"");
+                    assert_eq!(decoded("gzip", &[], LIMIT).0.expect("an empty body passed on as it is"), b"");
                 }
                 for (coding, body) in [("gzip", &gz), ("deflate", &zl), ("deflate", &raw)] {
                     let got = decoded(coding, body, LIMIT).0.unwrap_or_else(|e| panic!("{coding} level {level}, {} bytes: {e}", input.len()));
                     assert!(got == input, "{coding} level {level}, {} bytes: differs", input.len());
                 }
-                // Raw inflate alone agrees with miniz_oxide's.
                 let mut ours = Vec::new();
                 let used = inflate(&raw, &mut ours, LIMIT).expect("inflate");
                 assert_eq!(used, raw.len());
-                assert_eq!(ours, miniz_oxide::inflate::decompress_to_vec(&raw).expect("miniz"));
+                assert_eq!(ours, miniz_oxide::inflate::decompress_to_vec(&raw).expect("miniz"), "raw inflate differs from miniz_oxide's");
             }
             let br = encode::br(&input);
             assert_eq!(decoded("br", &br, LIMIT).0.expect("br"), input);
@@ -1105,28 +1088,23 @@ mod tests {
         assert_eq!(decoded("GZip", &gz, LIMIT).0.expect("case"), page);
         assert_eq!(decoded("gzip, br", &gz_br, LIMIT).0.expect("stacked"), page);
         assert_eq!(decoded(" gzip ,identity,  BR ", &gz_br, LIMIT).0.expect("identity in the list"), page);
-        // Two header lines are one list.
         let mut h = vec![("content-encoding".to_string(), "gzip".to_string()), ("content-encoding".to_string(), "br".to_string())];
         assert_eq!(decode(&mut h, gz_br.clone(), LIMIT).expect("two lines"), page);
         assert!(h.is_empty());
-        // An unknown coding outside stops there: the body as it came.
         let (r, h) = decoded("gzip, zstd", &gz, LIMIT);
         assert_eq!(r.expect("unknown outside"), gz);
         assert!(h.iter().any(|(k, v)| k == "content-encoding" && v == "gzip, zstd"));
         assert!(h.iter().any(|(k, _)| k == "content-length"), "nothing undone, nothing changed");
-        // An unknown coding inside: the known ones outside it undone, the rest named.
         let (r, h) = decoded("zstd, gzip", &gz, LIMIT);
         assert_eq!(r.expect("unknown inside"), page);
         assert_eq!(h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect::<Vec<_>>(), ["zstd"]);
-        // No coding: untouched.
         let mut h = vec![("content-length".to_string(), "3".to_string())];
         assert_eq!(decode(&mut h, b"abc".to_vec(), LIMIT).expect("plain"), b"abc");
-        assert_eq!(h.len(), 1);
+        assert_eq!(h.len(), 1, "no coding: the headers untouched");
     }
 
     #[test]
     fn deflate_wrappers() {
-        // A zlib stream that needs a preset dictionary: refused.
         let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
         // FLG 0xbb: FDICT set, and 0x78bb a multiple of 31.
         z[1] = 0xbb;
@@ -1135,13 +1113,11 @@ mod tests {
         // "A", then a final stored block "B". Read as raw after the zlib reading fails.
         let raw = [0x78, 0x01, 0x00, 0xfe, 0xff, b'A', 0x01, 0x01, 0x00, 0xfe, 0xff, b'B'];
         assert_eq!(decoded("deflate", &raw, LIMIT).0.expect("raw that looks like zlib"), b"AB");
-        // A zlib stream with a wrong Adler-32, and one without it.
         let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
         let n = z.len();
         z[n - 1] ^= 1;
         assert_eq!(decoded("deflate", &z, LIMIT).0.expect_err("adler").to_string(), "deflate data has a wrong Adler-32");
         assert_eq!(decoded("deflate", &z[..n - 4], LIMIT).0.expect_err("no adler").to_string(), "deflate data ends before its end (cut short)");
-        // gzip: a header CRC (FHCRC) checked; reserved flags refused.
         let plain = b"with a header crc";
         let mut gz = encode::gzip(plain);
         gz[3] |= FTEXT_HCRC;
@@ -1152,7 +1128,7 @@ mod tests {
         assert_eq!(decoded("gzip", &gz, LIMIT).0.expect_err("bad fhcrc").to_string(), "gzip data has a wrong header CRC");
         let mut gz = encode::gzip(plain);
         gz[3] |= 0x20;
-        assert!(decoded("gzip", &gz, LIMIT).0.is_err());
+        assert!(decoded("gzip", &gz, LIMIT).0.is_err(), "a reserved flag refused");
     }
 
     #[test]
@@ -1165,14 +1141,11 @@ mod tests {
             assert_eq!(decoded(coding, body, zeros.len() - 1).0, Err(Broken::TooLarge), "{coding}");
             assert_eq!(decoded(coding, body, zeros.len()).0.expect("at the limit").len(), zeros.len(), "{coding}");
         }
-        // Stored blocks too.
         let mut g = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::new(0));
         g.write_all(&zeros).expect("mem");
-        assert_eq!(decoded("gzip", &g.finish().expect("mem"), 1000).0, Err(Broken::TooLarge));
+        assert_eq!(decoded("gzip", &g.finish().expect("mem"), 1000).0, Err(Broken::TooLarge), "stored blocks");
     }
 
-    /// Random bytes, cut streams and streams with bytes changed: never a panic, never more than
-    /// the limit, and a damaged gzip stream (CRC-checked) either fails or gives the page.
     /// Fixed-code deflate streams written by hand (RFC 1951 3.2.6): bits least significant
     /// first, Huffman codes most significant first.
     struct FixedWriter {
@@ -1226,10 +1199,6 @@ mod tests {
         }
     }
 
-    /// Copies of every distance up to 40 (the byte, 8-byte and 16-byte chunk ways and their
-    /// edges), at lengths around the chunk sizes, overlapping or not, decoded early in a stream
-    /// (the unchecked fast loop) and at its very end (the checked way), each against the bytes
-    /// a copy must give, one byte at a time.
     #[test]
     fn copies_of_every_distance_and_length() {
         let lens = [3, 4, 7, 8, 9, 15, 16, 17, 31, 32, 33, 47, 48, 100, 255, 257, 258];
@@ -1256,8 +1225,7 @@ mod tests {
                     assert_eq!(used, stream.len());
                     assert_eq!(out, want, "distance {distance}, length {len}, tail {tail}");
                     assert_eq!(miniz_oxide::inflate::decompress_to_vec(&stream).expect("miniz_oxide"), want);
-                    // Bounded exactly: one byte less is too large.
-                    assert_eq!(inflate(&stream, &mut Vec::new(), want.len() - 1), Err(Error::TooLarge));
+                    assert_eq!(inflate(&stream, &mut Vec::new(), want.len() - 1), Err(Error::TooLarge), "one byte under the limit");
                 }
             }
         }
@@ -1292,11 +1260,10 @@ mod tests {
                     assert_eq!(out, &page, "a damaged gzip stream passed its CRC with other bytes");
                 }
             }
-            // Raw deflate: where both decoders take the stream, they agree on its bytes.
             if std::ptr::eq(base, &raw) {
                 let mut ours = Vec::new();
                 if let (Ok(_), Ok(theirs)) = (inflate(&body, &mut ours, limit), miniz_oxide::inflate::decompress_to_vec_with_limit(&body, limit)) {
-                    assert_eq!(ours, theirs, "round {round}");
+                    assert_eq!(ours, theirs, "round {round}: both decoders took it but differ");
                 }
             }
         }
@@ -1327,9 +1294,6 @@ mod tests {
         assert_eq!(adler32(&long).to_be_bytes(), zl[zl.len() - 4..]);
     }
 
-    /// The AVX2 Adler-32 against the lanes and against a byte-at-a-time reference: every length
-    /// to 300, lengths around a chunk (173 x 32 bytes) and its multiples, all bytes 0xff (the
-    /// sums' largest) and mixed bytes, from every start offset 0 to 31 (unaligned loads).
     #[test]
     fn adler32_ways_agree() {
         fn reference(data: &[u8]) -> u32 {

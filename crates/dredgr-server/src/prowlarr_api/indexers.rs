@@ -1,4 +1,4 @@
-//! Prowlarr's indexer routes of tier 2: `GET /api/v1/indexer` (IndexerResource,
+//! Prowlarr's indexer routes: `GET /api/v1/indexer` (IndexerResource,
 //! by name), `GET /api/v1/indexerstatus` (the indexers failing now) and `POST
 //! /api/v1/indexer/testall` (each enabled indexer tested as `POST /dredgr/v1/indexers/{id}/test`
 //! tests it), from the indexers as configured (`crate::native::indexers`). The shapes are the

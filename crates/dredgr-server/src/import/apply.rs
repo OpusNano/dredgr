@@ -1,10 +1,10 @@
 //! Applying an import's [`Plan`] to the store: everything in one transaction, or
 //! nothing.
 //!
-//! - Only into a store without indexers, apps, tags, profiles, proxies or webhooks of its own (the default
-//!   profile aside, which Prowlarr's profile 1 replaces): an import makes dredgr what Prowlarr
-//!   was, and Prowlarr's ids (which the apps' feed URLs and entries hold, and which choose the
-//!   proxy that carries an indexer) cannot share a store with others. A store holding any is refused with what it holds; nothing is deleted.
+//! - Only into a store without indexers, apps, tags, profiles, proxies or webhooks of its own
+//!   (the default profile aside, which Prowlarr's profile 1 replaces): Prowlarr's ids, which the
+//!   apps' feed URLs and entries hold, cannot share a store with others. A store holding any is
+//!   refused with what it holds; nothing is deleted.
 //! - Every row keeps Prowlarr's id; indexers are the API's (`source` `api`), so the API can
 //!   change them; the tables' AUTOINCREMENT counters move past the ids, so later additions get
 //!   higher ones.
@@ -104,7 +104,6 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
         settings.extend(crate::store::settings::user_rows(Some((user.username.clone(), user.hash.text()))));
     }
     crate::store::settings::save_in(&tx, &settings).map_err(|e| sqlite("the settings", &e))?;
-    // The sign-in may have changed: no session from before outlives it.
     crate::store::logins::clear(&tx).map_err(|e| sqlite("the login sessions", &e))?;
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
@@ -181,12 +180,11 @@ pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, 
 }
 
 /// The settings dredgr runs with once `plan` is in: those given at start where they are set,
-/// else the backup's, else `current`'s.
+/// else the backup's, else `current`'s (also where the settings refuse the backup's value).
 pub fn values_after(current: &crate::settings::Settings, plan: &Plan) -> crate::settings::Values {
     let mut s = current.clone();
     for (name, value) in &plan.settings {
         if !s.source(*name).fixed() {
-            // The plan's values passed the same checks: one that does not leaves `current`'s.
             let _ = s.set(*name, value, crate::settings::Source::Api);
         }
     }
@@ -239,7 +237,6 @@ pub async fn command(config: &crate::config::ServiceConfig, backup: &std::path::
 }
 
 async fn imported(config: &crate::config::ServiceConfig, read: &super::Backup, store: &crate::store::Store, now: i64) -> Result<String, String> {
-    // Refused before anything is downloaded when the store holds anything (`apply` checks again).
     let (held, stored) = store.call(|c| Ok((held(c)?, crate::store::settings::load(c)?))).await.map_err(|e| e.to_string())?;
     if let Some(held) = held {
         return Err(Refused::NotEmpty(held).to_string());
@@ -354,7 +351,6 @@ mod tests {
         let p = plan();
         let rt = rt();
         let q = p.clone();
-        // A session of a login set before the import (`PUT /auth` on the empty store) ends.
         rt.block_on(store.call(|c| c.execute("INSERT INTO login_session (key, created, last_used, csrf, remember) VALUES (zeroblob(32), 1, 1, 'c', 0)", []))).expect("a session");
         rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call").expect("applied");
         let (user, logins) = rt.block_on(store.call(|c| Ok((crate::store::settings::user(c)?, c.query_row("SELECT count(*) FROM login_session", [], |r| r.get::<_, i64>(0))?)))).expect("user");
@@ -381,21 +377,17 @@ mod tests {
                 ))
             }))
             .expect("read back");
-        // Every row with Prowlarr's id; what is added afterwards gets an id past them.
         assert_eq!(indexers[..2], p.indexers[..]);
-        assert_eq!(later, (10, 8, 6, 5, 7, 5));
+        assert_eq!(later, (10, 8, 6, 5, 7, 5), "what is added afterwards gets an id past Prowlarr's");
         assert_eq!(proxies[..1], p.proxies[..]);
         assert_eq!(webhooks[..1], p.webhooks[..], "with its password and every flag");
         assert_eq!(tags.iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone(), t.apps.clone())).take(2).collect::<Vec<_>>(), [(3, "tv", vec![2], vec![]), (7, "movies", vec![], vec![5])]);
-        // Profile 1 replaced the default; the indexers hold theirs.
-        assert_eq!(profiles.iter().map(|p| (p.id, p.name.as_str(), p.profile, p.indexers.clone())).take(2).collect::<Vec<_>>(), [(1, "Standard", plan().profiles[0].profile, vec![9, 10]), (4, "Interactive", plan().profiles[1].profile, vec![2])]);
+        assert_eq!(profiles.iter().map(|p| (p.id, p.name.as_str(), p.profile, p.indexers.clone())).take(2).collect::<Vec<_>>(), [(1, "Standard", plan().profiles[0].profile, vec![9, 10]), (4, "Interactive", plan().profiles[1].profile, vec![2])], "profile 1 replaced the default");
         assert_eq!(apps[0], p.apps[0]);
         assert_eq!(entries, p.entries[0].1);
         assert_eq!((uses.get(&2).map(|u| (u.queries.clone(), u.grabs.len())), uses.get(&9).map(|u| (u.queries.len(), u.grabs.clone()))), (Some(([99_000].into(), 0)), Some((0, [99_500].into()))));
         assert_eq!(settings, [("certificateValidation".to_string(), "disabled".to_string()), ("globalProxy".into(), GLOBAL.into()), ("listen".into(), "0.0.0.0:9797".into())]);
-        // The keys in their own rows, not among the settings.
-        assert_eq!((key.0.as_deref(), key.1.as_deref()), (Some("prowlarrkey"), Some("0123456789abcdef0123456789abcdef")));
-        // A second import is refused: the store holds the first's rows; nothing changes.
+        assert_eq!((key.0.as_deref(), key.1.as_deref()), (Some("prowlarrkey"), Some("0123456789abcdef0123456789abcdef")), "the keys in their own rows");
         let q = p.clone();
         let again = rt.block_on(store.call(move |c| Ok(apply(c, &q, 100_000)))).expect("call");
         let Err(Refused::NotEmpty(held)) = again else { panic!("{again:?}") };
@@ -423,11 +415,11 @@ mod tests {
         assert_eq!(start.sessions.sessions.into_iter().collect::<Vec<_>>(), [(11, vec![("uid".to_string(), "7".to_string()), ("pass".into(), "secretpass".into())])]);
         let rows: i64 = rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM session", [], |r| r.get(0)))).expect("count");
         assert_eq!(rows, 1, "none for the Generic site");
-        // Changed while stopped (another password): dropped, as any saved session.
-        site.settings[1].1 = "other".into();
+        let changed_while_stopped = "other";
+        site.settings[1].1 = changed_while_stopped.into();
         rt.block_on(store.call(move |c| crate::store::indexers::update(c, &site).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.to_string().into())))).expect("updated");
         let start = rt.block_on(store.call(|c| crate::store::read_start(c, &[], &[], 100_000))).expect("call").expect("start");
-        assert!(start.sessions.sessions.is_empty() && start.sessions.dropped == 1);
+        assert!(start.sessions.sessions.is_empty() && start.sessions.dropped == 1, "a changed password drops the session");
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -437,9 +429,9 @@ mod tests {
         let d = dir("atomic");
         let store = Store::open(&d).expect("open");
         let rt = rt();
-        // The app holds a tag the plan does not bring: refused after the indexers were written.
         let mut p = plan();
-        p.apps[0].tags = vec![99];
+        let tag_the_plan_lacks = 99;
+        p.apps[0].tags = vec![tag_the_plan_lacks];
         let r = rt.block_on(store.call(move |c| Ok(apply(c, &p, 100_000)))).expect("call");
         let Err(Refused::Store(why)) = r else { panic!("{r:?}") };
         assert!(why.starts_with("app 5 (Sonarr): no tag has the id 99"), "{why}");
@@ -470,7 +462,6 @@ mod tests {
         assert!(file_wins(&p, &given[1..2], None).iter().all(|n| n.subject != "API key"));
         let text = report(&p, &notes);
         assert!(text.starts_with("Imported: 2 indexer(s), 1 app(s) with 1 indexer entry in them, 2 tag(s), 2 sync profile(s), 1 proxy (a FlareSolverr counts as one), 1 webhook(s), 2 query and grab use(s) of the last day, 1 login session(s), 3 setting(s) and Prowlarr's API key and download-link key.\n  listen = 0.0.0.0:9797 (from dredgr's next start)\n  certificateValidation = disabled\n  globalProxy = {\"kind\":\"socks5\",\"host\":\"10.0.0.9\",\"port\":1080,\"username\":\"gu\",\"password\":\"********\",\"bypass\":[\"*.lan\"],\"bypass_local\":true}\n  the web interface's user: Prowlarr's, signing in with the same password (rehashed at the first sign-in)\nImported with a difference:\n  setting listen: "), "{text}");
-        // No password, key, username or hash in the report.
         for secret in ["prowlarrkey", "0123456789abcdef0123456789abcdef", "globalsecret", "filesecret", "proxysecret", "secretpass", "hooksecret", "riguser", "AAECAwQFBgcICQoLDA0ODw", "9Y/Jw5Xb6OcN6G98"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
@@ -517,9 +508,8 @@ mod tests {
         let line = format!("  backup folder: \"{folder}\" is Prowlarr's folder, its backups stay there");
         assert!(windows.lines().any(|l| l.starts_with(&line)), "{windows}");
         assert!(!windows.contains(r"\\") && !windows.contains("prowlarr-cert"), "{windows}");
-        // The recorded backup names its own folder (`RigBackups`): the one line apart.
         let other = |r: &str| -> Vec<String> { r.lines().filter(|l| !l.starts_with("  backup folder: ")).map(str::to_string).collect() };
-        assert_eq!(other(&windows), other(&linux));
+        assert_eq!(other(&windows), other(&linux), "the backup folder's line the only one apart");
         assert_eq!(windows.lines().count(), linux.lines().count());
     }
 

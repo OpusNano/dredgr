@@ -152,8 +152,6 @@ impl Apps {
                 next = next.min(s.until.unwrap_or(now));
             }
         }
-        // Apps not in `ids` (disabled) have nothing due; one enabled later is synced on its
-        // change, which counts its schedule from then.
         self.next = if ids.is_empty() { now + SCHEDULE_S } else { next };
         due
     }

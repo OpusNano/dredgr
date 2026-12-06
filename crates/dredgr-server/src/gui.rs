@@ -16,8 +16,8 @@
 //!   GUI's relative URLs would miss, and the CSP's `base-uri 'none'` rules out a `<base>`.
 //! - gzip when the client takes it (Vary), else the file through dredgr's own inflate: only the
 //!   gzipped bytes are in the binary.
-//! - Every answer carries the GUI's headers ([`HEADERS`]); only GET and HEAD, anything else 404 as
-//!   before.
+//! - Every answer carries the GUI's headers ([`HEADERS`]); only GET and HEAD, anything else is
+//!   404.
 
 use crate::api::{Answer, Reply};
 use bytes::Bytes;
@@ -64,7 +64,6 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl 
         return empty(StatusCode::NOT_FOUND);
     }
     if path.is_empty() {
-        // Only the bare base itself (`/base`; `/basex` is not under it).
         let to = match req.uri().query() {
             Some(q) => format!("{url_base}/?{q}"),
             None => format!("{url_base}/"),
@@ -97,8 +96,6 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl 
         }
     }
     if path == "/login" || path == "/login/" {
-        // Prowlarr's sign-in page (a bookmark, its `?returnUrl=`): the GUI, which shows the login
-        // screen when one is set. Found, not permanent: the name may mean more later.
         let mut r = empty(StatusCode::FOUND);
         if let Ok(v) = HeaderValue::from_str(&format!("{url_base}/")) {
             r.headers_mut().insert(LOCATION, v);
@@ -327,13 +324,11 @@ mod tests {
         assert_ne!(tag, gz_tag, "an ETag a representation");
         assert_gui_headers(&h);
 
-        // gzip refused by q=0: identity.
         let (_, h, _) = get(&s, "GET", "/", &[("accept-encoding", "gzip;q=0, identity")]).await;
         assert!(h.get("content-encoding").is_none());
         let (_, h, _) = get(&s, "GET", "/", &[("accept-encoding", "*")]).await;
         assert_eq!(h["content-encoding"], "gzip");
 
-        // Revalidation: 304 for the representation's own tag (weak too, in a list), 200 for the other's.
         for inm in [gz_tag.clone(), format!("\"x\", W/{gz_tag}"), "*".to_string()] {
             let (st, h, body) = get(&s, "GET", "/", &[("accept-encoding", "gzip"), ("if-none-match", &inm)]).await;
             assert_eq!(st, StatusCode::NOT_MODIFIED, "{inm}");
@@ -413,11 +408,9 @@ mod tests {
             }
             let (st, _, _) = get(&s, "POST", &format!("{base}/3"), &[]).await;
             assert_eq!(st, StatusCode::NOT_FOUND);
-            // The feed's routes are not the GUI.
             let (st, h, _) = get(&s, "GET", &format!("{base}/3/api?t=caps"), &[]).await;
             assert!(st != StatusCode::OK && st != StatusCode::FOUND && !h.contains_key("content-security-policy"), "{st}");
         }
-        // Sign-in required (forms with a user), the request from nowhere local.
         let s = state("/prowlarr");
         s.system.settings.lock().unwrap().values.authentication_method = crate::auth::Method::Forms;
         s.system.auth.set(Some(crate::auth::User { username: "u".into(), hash: Arc::new(crate::auth::Hash::new("p").unwrap()) }));
@@ -427,12 +420,10 @@ mod tests {
                 assert_eq!((st, h["location"].to_str().unwrap(), body.len()), (StatusCode::FOUND, to.replace("a%20b", "a%2520b").as_str(), 0), "{method} {path}");
             }
         }
-        // Signed in with the API key: the page.
         let (st, _, _) = get(&s, "GET", "/prowlarr/3", &[("x-api-key", "k")]).await;
-        assert_eq!(st, StatusCode::OK);
-        // The GUI's own address stays the GUI, which shows its login.
+        assert_eq!(st, StatusCode::OK, "signed in with the API key: the page");
         let (st, _, _) = get(&s, "GET", "/prowlarr/", &[]).await;
-        assert_eq!(st, StatusCode::OK);
+        assert_eq!(st, StatusCode::OK, "the GUI's own address stays the GUI");
     }
 
     #[tokio::test]
@@ -453,7 +444,6 @@ mod tests {
             let (st, _, _) = get(&s, "GET", path, &[]).await;
             assert_eq!(st, StatusCode::NOT_FOUND, "{path}");
         }
-        // Prowlarr's sign-in page leads to the GUI, under the base only.
         for path in ["/prowlarr/login", "/prowlarr/login/", "/prowlarr/login?returnUrl=%2Findexers"] {
             let (st, h, _) = get(&s, "GET", path, &[]).await;
             assert_eq!((st, &h["location"]), (StatusCode::FOUND, &HeaderValue::from_static("/prowlarr/")), "{path}");
@@ -464,7 +454,6 @@ mod tests {
         }
         let (st, _, _) = get(&s, "POST", "/prowlarr/login", &[]).await;
         assert_eq!(st, StatusCode::NOT_FOUND);
-        // The other routes as before.
         let (st, _, body) = get(&s, "GET", "/prowlarr/ping", &[]).await;
         assert_eq!((st, body.as_slice()), (StatusCode::OK, &b"{\"status\":\"OK\"}"[..]));
     }

@@ -112,12 +112,11 @@ fn levels_and_kinds_wanted() {
     assert!(e(true, HealthLevel::Error).wanted_by(&w(false, true, false)));
     assert!(!e(true, HealthLevel::Warning).wanted_by(&w(false, true, false)));
     assert!(e(true, HealthLevel::Warning).wanted_by(&w(false, true, true)));
-    // Every check has a `type`, Prowlarr's where it has the same check, each once.
     let all = every_check();
     let mut names: Vec<&str> = all.iter().map(|c| source(*c)).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), all.len());
+    assert_eq!(names.len(), all.len(), "every check has a `type` of its own");
 }
 
 /// Prowlarr's grab events replayed (golden `webhook/grab.json`, `cargo xt compare

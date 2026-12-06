@@ -280,7 +280,6 @@ pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &He
             && matches!(part.status, SearchStatus::Ok)
             && part.count > 0
         {
-            // In id order as they come (no sort of its own built for a few parts).
             done.insert(done.partition_point(|p| p.id < part.id), part);
         }
     }
@@ -310,10 +309,6 @@ mod tests {
     use crate::native::search::{SearchIndexer, SearchRelease};
     use crate::openapi::DateTime;
     use serde::Serialize;
-
-    // Prowlarr's ReleaseResource as a struct through serde (the way it was written before the
-    // hand-written writer, which is smaller): the oracle `write_resource` and `write_categories`
-    // are held to.
 
     /// A category of a release as Prowlarr writes it: a standard one with its name (a parent with
     /// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,
@@ -426,8 +421,7 @@ mod tests {
     fn prowlarrs_search_tokens() {
         assert_eq!(tokens("{ImdbId:tt0111161}"), (None, vec![("imdbid", "tt0111161".to_string())]));
         assert_eq!(tokens("the show {tvdbid:71663} {Season:32}{Episode:1}"), (Some("the show".into()), vec![("tvdbid", "71663".into()), ("season", "32".into()), ("ep", "1".into())]));
-        // Not a token: kept in the term, as typed.
-        assert_eq!(tokens("a {b} c {Nope:1} {Year:"), (Some("a {b} c {Nope:1} {Year:".into()), vec![]));
+        assert_eq!(tokens("a {b} c {Nope:1} {Year:"), (Some("a {b} c {Nope:1} {Year:".into()), vec![]), "not a token: kept in the term, as typed");
         assert_eq!(tokens("  "), (None, vec![]));
     }
 

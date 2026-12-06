@@ -176,7 +176,6 @@ fn url_problem(url: &str) -> Option<&'static str> {
     None
 }
 
-/// What a route asks of the store.
 enum Op {
     All,
     One(u32),
@@ -263,12 +262,11 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
         return Err(Problem::typed(ProblemType::TestFailed, format!("The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
     }
     let id = w.id;
-    // Sent somewhere else now, untested: what was seen of the old target is not the new one's.
-    let elsewhere = was.as_ref().is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
+    let target_changed = was.as_ref().is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
     let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing(id))?;
     if !force {
         crate::webhook::record(&call.state, saved.id, &Ok(()));
-    } else if elsewhere {
+    } else if target_changed {
         crate::webhook::forget(&call.state, saved.id);
     }
     crate::log!(Info, "webhook {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });

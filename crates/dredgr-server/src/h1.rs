@@ -1,22 +1,20 @@
 //! One HTTP/1.1 exchange with a site on a connection the transport holds.
 //!
-//! Replaces hyper's client codec on the search path: the request is written in one piece, the
-//! answer's head is parsed by `httparse` (the parser hyper uses, with hyper's defaults: 100
-//! headers, a head of at most [`MAX_HEAD`] bytes, no relaxations), and the body is read straight
-//! into the buffer the engine gets: a `Content-Length` body into one allocation of that size, so
-//! a 168 kB page takes two reads instead of five and is not copied again. No dispatcher, no
-//! channel between connection and body, no timer per read (one stall timer per body, moved only
-//! when it fires).
+//! The request is written in one piece, the answer's head is parsed by `httparse` (the parser
+//! hyper uses, with hyper's defaults: 100 headers, a head of at most [`MAX_HEAD`] bytes, no
+//! relaxations), and the body is read straight into the buffer the engine gets: a
+//! `Content-Length` body into one allocation of that size, not copied again. One stall timer per
+//! body, moved only when it fires.
 //!
-//! What the answer must look like is hyper 1.x's client rule, kept on purpose so that a site is
-//! read as before (RFC 9112 section 6.3): informational answers other than 101 are skipped; 101,
-//! 204 and 304 have no body; `Transfer-Encoding` decides when present (chunked when its last
-//! coding is `chunked`, otherwise read to the close; an error on HTTP/1.0); else
-//! `Content-Length`, whose values must all agree; else the body runs to the close. Chunked
-//! framing is checked byte for byte as hyper checks it (a size digit first, hex sizes that must
-//! not overflow, at most 16 kB of extensions per body, CRLF after each chunk, at most 100 trailer
-//! lines in 16 kB, trailers that parse as headers). Anything else is a broken answer
-//! ([`TransportError::Connection`]), retried like a broken connection, as before.
+//! What the answer must look like is hyper 1.x's client rule (RFC 9112 section 6.3):
+//! informational answers other than 101 are skipped; 101, 204 and 304 have no body;
+//! `Transfer-Encoding` decides when present (chunked when its last coding is `chunked`,
+//! otherwise read to the close; an error on HTTP/1.0); else `Content-Length`, whose values must
+//! all agree; else the body runs to the close. Chunked framing is checked byte for byte as hyper
+//! checks it (a size digit first, hex sizes that must not overflow, at most 16 kB of extensions
+//! per body, CRLF after each chunk, at most 100 trailer lines in 16 kB, trailers that parse as
+//! headers). Anything else is a broken answer ([`TransportError::Connection`]), retried like a
+//! broken connection.
 
 use std::future::poll_fn;
 use std::io;
@@ -44,7 +42,7 @@ const HEAD_READ: usize = 8192;
 pub struct Head {
     pub status: u16,
     /// Lower-case names, values as sent; one name's values together, names in the order they
-    /// first appear (the order hyper's header map gave).
+    /// first appear (the order of hyper's header map).
     pub headers: Vec<(String, String)>,
     /// The site lets the connection carry another request.
     pub keep_alive: bool,
@@ -68,7 +66,7 @@ fn io_broken(e: io::Error) -> TransportError {
 }
 
 /// A connection to a site: a plain socket, or TLS on one. Both are driven in the
-/// search's own task, as before: no connection task, no copy through a stream adapter.
+/// search's own task: no connection task, no copy through a stream adapter.
 pub enum Conn {
     Plain(TcpStream),
     Tls(Box<Tls>),
@@ -79,7 +77,7 @@ pub struct Tls {
     pub tcp: TcpStream,
     pub tls: rustls::ClientConnection,
     /// Records read from the socket that rustls has not taken yet: rustls takes at most 4 kB a
-    /// call, a socket read takes up to [`TLS_RECV`] (a 168 kB page in 3 reads instead of 42).
+    /// call, a socket read takes up to [`TLS_RECV`].
     /// Its memory is released once rustls has taken it all, so an idle connection holds none.
     inbox: Vec<u8>,
     /// How much of `inbox` rustls has taken.
@@ -138,8 +136,7 @@ impl io::Write for Sock<'_> {
         self.0.try_write(b)
     }
     /// All queued records in one write: rustls hands each record as its own slice, and the
-    /// default would send one per call (a handshake's last flight and the request: 3 writes and
-    /// 3 segments instead of 1).
+    /// default would send one per call.
     fn write_vectored(&mut self, bufs: &[io::IoSlice<'_>]) -> io::Result<usize> {
         self.0.try_write_vectored(bufs)
     }
@@ -224,7 +221,6 @@ pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConf
     }
 }
 
-/// Write all of `bytes`.
 pub async fn write_all(conn: &mut Conn, mut bytes: &[u8]) -> Result<(), TransportError> {
     match conn {
         Conn::Plain(stream) => {
@@ -316,7 +312,6 @@ async fn wait_readable(stream: &TcpStream, stall: Option<&mut Stall<'_>>) -> Res
                 if let Poll::Ready(r) = stream.poll_read_ready(cx) {
                     return Poll::Ready(r.map_err(io_broken));
                 }
-                // One timer per body: it is moved only when it fires after progress.
                 while s.sleep.as_mut().poll(cx).is_ready() {
                     let due = s.last + s.limit;
                     if Instant::now() >= due {
@@ -390,8 +385,7 @@ fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportErro
     let (mut te_last, mut te_seen) = (None::<&[u8]>, false);
     let (mut length, mut length_ok, mut length_seen) = (None::<u64>, true, false);
     let mut headers: Vec<(String, String)> = Vec::with_capacity(res.headers.len());
-    // Index of each header's name group, for hyper's order.
-    let mut group: Vec<usize> = Vec::with_capacity(res.headers.len());
+    let mut name_group: Vec<usize> = Vec::with_capacity(res.headers.len());
     for h in res.headers.iter() {
         let name = h.name.to_ascii_lowercase();
         let value = h.value;
@@ -419,15 +413,14 @@ fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportErro
             }
             _ => {}
         }
-        let g = headers.iter().position(|(n, _)| *n == name).map_or(headers.len(), |i| group[i]);
-        group.push(g);
+        let g = headers.iter().position(|(n, _)| *n == name).map_or(headers.len(), |i| name_group[i]);
+        name_group.push(g);
         headers.push((name, String::from_utf8_lossy(value).into_owned()));
     }
-    // Already in groups (each name's lines together, the usual answer) unless a group's index
-    // falls back; only then is the order built.
-    if group.windows(2).any(|w| w[0] > w[1]) {
+    let names_interleaved = name_group.windows(2).any(|w| w[0] > w[1]);
+    if names_interleaved {
         let mut order: Vec<usize> = (0..headers.len()).collect();
-        order.sort_by_key(|&i| group[i]);
+        order.sort_by_key(|&i| name_group[i]);
         let mut taken: Vec<Option<(String, String)>> = headers.into_iter().map(Some).collect();
         headers = order.into_iter().map(|i| taken[i].take().expect("each header once")).collect();
     }
@@ -672,7 +665,6 @@ async fn read_chunked(stream: &mut Conn, buf: &mut Vec<u8>, stall: &mut Stall<'_
     let mut body: Vec<u8> = Vec::new();
     let mut at = 0;
     loop {
-        // Decode what is buffered.
         while at < buf.len() && c.state != Chunk::End {
             if c.state == Chunk::Body {
                 let take = (buf.len() - at).min(usize::try_from(c.size).unwrap_or(usize::MAX));
@@ -696,7 +688,6 @@ async fn read_chunked(stream: &mut Conn, buf: &mut Vec<u8>, stall: &mut Stall<'_
         }
         buf.clear();
         at = 0;
-        // A chunk's data goes straight into the body; framing bytes into the buffer.
         if c.state == Chunk::Body {
             let want = usize::try_from(c.size).unwrap_or(usize::MAX).min(MAX_BODY + 1 - body.len().min(MAX_BODY));
             if body.capacity() - body.len() < want {
@@ -776,10 +767,9 @@ mod tests {
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]);
         assert_eq!(h.status, 200);
-        // Already grouped: kept as sent (no order built).
         let h = head(b"HTTP/1.1 200 OK\r\nX-A: 1\r\nx-a: 2\r\nX-B: 3\r\nContent-Length: 0\r\n\r\n").unwrap();
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        assert_eq!(got, [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")]);
+        assert_eq!(got, [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")], "already grouped: kept as sent");
     }
 
     fn dechunk(input: &[u8]) -> Result<Vec<u8>, TransportError> {

@@ -14,7 +14,7 @@ use crate::history::{Entry, Event, Route, Upstream, What};
 /// its texts one after another in one buffer. The [`Saver`](super::Saver) keeps two and reuses
 /// them from write to write, so an entry waiting holds no allocation of its own: the request's
 /// query and strings are freed with the request, not up to 15 s later amid the heap the next
-/// searches reuse (as `Entry`s they kept ~0.7 MB more of it resident in the bench).
+/// searches reuse.
 #[derive(Debug, Default)]
 pub struct Packed {
     rows: Vec<Row>,
@@ -319,7 +319,6 @@ pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
             entries.remove(0);
         }
         let after = filter.after.unwrap_or_default();
-        // The oldest shown, or (none shown) everything up to `after`.
         let bound = entries.last().map_or(after.saturating_add(1), |l| l.id);
         (any("<", bound)?.then_some(bound), more.then(|| entries.first().map(|l| l.id)).flatten())
     } else {
@@ -423,7 +422,6 @@ pub fn summary(conn: &Connection, since_ms: Option<i64>, until_ms: i64, indexers
         let source = r.get_ref(1)?.as_str()?;
         let (all, by_source) = out.indexers.entry(indexer).or_default();
         all.of(event).add(successful, elapsed);
-        // Looked up before an owned key is made: a few sources, many entries.
         match by_source.get_mut(source) {
             Some(e) => e.of(event).add(successful, elapsed),
             None => by_source.entry(source.to_string()).or_default().of(event).add(successful, elapsed),
@@ -519,7 +517,6 @@ mod tests {
         assert_eq!((got[2].successful, got[2].error.as_deref(), got[2].status, got[2].upstream, got[2].excerpt.as_deref()), (false, Some("the site answered 503"), Some(503), Upstream::Shared, None));
         assert_eq!((got[1].results, got[1].status, got[1].content_type.as_deref(), got[1].bytes, got[1].excerpt.as_deref()), (Some(0), Some(200), Some("text/html"), Some(5_000), Some("<title>Login</title>")));
         assert_eq!((got[0].event, got[0].query.as_str(), got[0].results), (Event::Grab, "Show.S01E01.1080p", None));
-        // Filters and paging.
         let ids = |f: Filter| all(f).iter().map(|l| l.at_ms).collect::<Vec<_>>();
         assert_eq!(ids(Filter { indexers: vec![2], limit: 10, ..Filter::default() }), [2_000]);
         assert_eq!(ids(Filter { events: vec![Event::Grab, Event::Rss], limit: 10, ..Filter::default() }), [4_000]);
@@ -527,7 +524,6 @@ mod tests {
         assert_eq!(ids(Filter { since_ms: Some(3_000), limit: 10, ..Filter::default() }), [4_000, 3_000]);
         let first = all(Filter { limit: 2, ..Filter::default() });
         assert_eq!(ids(Filter { before: Some(first[1].id), limit: 2, ..Filter::default() }), [2_000, 1_000], "the next page");
-        // Pages both ways, each saying whether older and newer entries are picked.
         let pages = |f: Filter| {
             let p = rt.block_on(store.call(move |c| page(c, &f))).expect("page");
             (p.entries.iter().map(|l| l.at_ms).collect::<Vec<_>>(), p.older, p.newer, p.total)
@@ -543,13 +539,12 @@ mod tests {
         assert_eq!(pages(Filter { indexers: vec![1], ..f(Some(id(3_000)), None) }), (vec![1_000], None, Some(id(1_000)), 3), "filtered: the indexer's count");
         assert_eq!(pages(Filter { sources: vec!["Sonarr".into()], ..f(None, None) }).3, 4);
         assert_eq!(pages(Filter { sources: vec!["Radarr".into(), String::new()], ..f(None, None) }), (vec![], None, None, 0), "another app, or none");
-        // Pruned by age (0 days keeps everything); a deleted indexer's entries go with it.
         prune_old(&store, 0, 1_000 + 86_400_000);
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }).len(), 4, "0 days: none pruned");
         prune_old(&store, 1, 2_000 + 86_400_000);
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000, 2_000], "older than a day");
         rt.block_on(store.call(|c| c.execute("DELETE FROM indexer WHERE id = 2", []))).expect("delete");
-        assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000]);
+        assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000], "a deleted indexer's entries go with it");
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

@@ -19,7 +19,6 @@ use super::{Body, Call, Problem};
 use crate::backup::{self, ConfigFile, Refused, Staged};
 use crate::openapi::{Components, DateTime, Schema, api_enum, api_object};
 
-/// Pieces of the archive waiting for the client.
 const PIECES_WAITING: usize = 4;
 
 /// How long a staged restore waits for its answer to be sent before dredgr starts again anyway.
@@ -91,7 +90,6 @@ api_object! {
     }
 }
 
-/// The scheduled backups' folder in use.
 fn scheduled_dir(state: &crate::api::State) -> std::path::PathBuf {
     let sys = &state.system;
     sys.settings.lock().expect("settings lock").values.backup_dir(&sys.data_dir)
@@ -227,8 +225,7 @@ pub(super) async fn backup_schedule(call: Call) -> Result<BackupSchedule, Proble
 const PIECE: usize = 64 * 1024;
 
 /// The next piece's length with `left` bytes of the file to send. Not `left as usize`: on a
-/// 32-bit system that dropped a 4 GiB file's high bits, and at exactly 4 GiB left the loop read
-/// nothing for ever.
+/// 32-bit system that drops a 4 GiB file's high bits.
 fn piece_len(left: u64) -> usize {
     usize::try_from(left).map_or(PIECE, |left| left.min(PIECE))
 }
@@ -242,7 +239,6 @@ pub(crate) async fn send_listed(state: &crate::api::State, name: &str) -> Result
     let dir = scheduled_dir(state);
     let name = name.to_string();
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}."));
-    // Only a name the folder lists: never a path out of it.
     let (listed, _) = backup::scheduled::list(&dir).map_err(|e| unreadable(&dir, e))?;
     if !listed.iter().any(|(n, _)| *n == name) {
         return Err(missing());
@@ -434,7 +430,6 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
         crate::log!(Info, "restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
         sys.auth.logins.end_all();
         let (sent, gone) = tokio::sync::oneshot::channel();
-        // A client gone before its answer drops it, and `sent` with it: dredgr starts again at once.
         let _ = told.send(Ok((staged, sent)));
         let _ = tokio::time::timeout(ANSWER_WAIT, gone).await;
         sys.restart.notify_one();

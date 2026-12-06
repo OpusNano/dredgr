@@ -117,8 +117,7 @@ fn usenet_and_radarr_entries_get_only_their_fields() {
     let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
     assert_eq!((entry["implementation"].clone(), entry["configContract"].clone()), (json!("Newznab"), json!("NewznabSettings")));
     assert_eq!(value(entry, "categories"), json!([2000, 2040]));
-    // Radarr has no anime categories: the schema's field (here present) is left alone.
-    assert_eq!(value(entry, "animeCategories"), Value::Null);
+    assert_eq!(value(entry, "animeCategories"), Value::Null, "Radarr has none: the schema's field left alone");
     assert!(field(entry, "minimumSeeders").is_none());
 
     let mut tv = indexer(7, &[2000]);
@@ -151,8 +150,7 @@ fn lidarr_and_whisparr_entries_get_their_fields() {
         assert_eq!(value(entry, "rejectBlocklistedTorrentHashesWhileGrabbing"), blocklist, "{:?}", app.kind);
         assert_eq!((value(entry, "animeCategories"), value(entry, "animeStandardFormatSearch")), (Value::Null, Value::Null), "{:?}: Sonarr's alone", app.kind);
     }
-    // An indexer with only anime categories is not wanted by them.
-    assert!(plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty());
+    assert!(plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty(), "an indexer with only anime categories not wanted");
     assert_eq!((AppKind::Lidarr.api(), AppKind::Whisparr.api(), AppKind::Sonarr.api()), ("/api/v1", "/api/v3", "/api/v3"));
 }
 
@@ -287,10 +285,8 @@ fn ours_is_dredgrs_feed_url_or_a_known_entry_that_still_points_at_the_indexer() 
         }
         entries.push(e);
     }
-    // 5 and 6 were written by dredgr before its address in the app changed; 6 now points at
-    // another indexer's path, so the pair no longer holds.
-    let known = [(5, 3), (6, 3)];
-    let p = plan(&sonarr(), std::slice::from_ref(&ix), &entries, &schema(), &known);
+    let written_before_the_address_changed = [(5, 3), (6, 3)];
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), &entries, &schema(), &written_before_the_address_changed);
     let touched: Vec<(u64, &str)> = p
         .ops
         .iter()
@@ -300,9 +296,7 @@ fn ours_is_dredgrs_feed_url_or_a_known_entry_that_still_points_at_the_indexer() 
             Op::Add { .. } => (0, "add"),
         })
         .collect();
-    // 1 and 2: the feed URL written out in full; 3: indexer 30, gone; 5: moved to the new
-    // address. 4 (another port), 6, 7 (a longer path) and 8 are not ours.
-    assert_eq!(touched, [(1, "update"), (2, "update"), (3, "delete"), (5, "update")]);
+    assert_eq!(touched, [(1, "update"), (2, "update"), (3, "delete"), (5, "update")], "6 points at another indexer's path; 4, 7 and 8 are not ours");
     let Op::Update { entry, .. } = &p.ops[3] else { unreachable!() };
     assert_eq!(value(entry, "baseUrl"), json!("http://127.0.0.1:9696/3/"));
 }

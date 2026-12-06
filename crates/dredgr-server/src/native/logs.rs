@@ -8,7 +8,6 @@ use crate::log::Level;
 use crate::log::read::Cursor;
 use crate::openapi::{Components, Schema, api_object};
 
-/// Entries in one answer when `limit` is left out, and the most taken.
 const LIMIT_DEFAULT: u32 = 100;
 const LIMIT_MOST: u32 = 1000;
 

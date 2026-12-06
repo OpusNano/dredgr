@@ -28,7 +28,6 @@ use std::time::Duration;
 
 use dredgr_engine::search::{Method, Request, Response};
 
-/// A FlareSolverr as an indexer's requests use it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Solver {
     /// Its base URL (`http://localhost:8191/`, Prowlarr's default): `v1` is called under it.
@@ -47,7 +46,6 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 pub const SLACK: Duration = Duration::from_secs(5);
 
 impl Solver {
-    /// The URL of its API's command endpoint.
     pub fn endpoint(&self) -> String {
         let base = self.url.split(['?', '#']).next().unwrap_or("");
         if base.ends_with('/') { format!("{base}v1") } else { format!("{base}/v1") }
@@ -114,7 +112,6 @@ pub fn solution(resp: &Response) -> Result<Solution, String> {
     }
     let s = &v["solution"];
     let user_agent = s["userAgent"].as_str().filter(|a| header_safe(a) && !a.is_empty()).ok_or("gave no user agent a request can carry")?;
-    // A cookie a `Cookie` header cannot carry is left out.
     let cookies = s["cookies"]
         .as_array()
         .into_iter()

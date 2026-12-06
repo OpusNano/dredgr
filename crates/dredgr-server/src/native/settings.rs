@@ -311,9 +311,8 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
         let mut after = call.state.system.settings.lock().expect("settings lock").clone();
         let before = method(&after);
         for (name, value) in changes.iter().filter(|(n, _)| *n == Name::AuthenticationMethod) {
-            // Checked before: a refusal here cannot be.
             match value {
-                Some(text) => drop(after.set(*name, text, Source::Api)),
+                Some(text) => after.set(*name, text, Source::Api).expect("checked before it was saved"),
                 None => after.reset(*name),
             }
         }
@@ -363,8 +362,6 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
         crate::log!(Info, "settings back to their defaults through the API: {}", reset.join(", "));
     }
     super::proxies::forget_unused(sys);
-    // The listed sources' folders are read in the listed order at once, and a new source is
-    // asked at once (an unchanged one keeps its schedule).
     let text = sys.settings.lock().expect("settings lock").values.definitions_url.clone();
     sys.catalogue.set_sources(&sys.data_dir, crate::upstream::catalogue_dirs(&sys.data_dir, &text));
     sys.definitions.wake();
@@ -417,8 +414,8 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         fixed_at_start(&check, &given.iter().map(|g| g.0).collect::<Vec<_>>())?;
         for (name, text) in given {
             check.set(name, &text, Source::Api).map_err(|why| Problem::new(StatusCode::BAD_REQUEST, format!("{}: {why}. Nothing was changed.", name.key())))?;
-            // Saved as it is used (`dredgr` as `/dredgr`).
-            changes.push((name, Some(check.values.text(name))));
+            let normalized = check.values.text(name);
+            changes.push((name, Some(normalized)));
         }
         if changes.iter().any(|(n, _)| *n == Name::AuthenticationMethod) {
             login_needed(check.values.authentication_method, call.state.system.auth.user().as_ref())?;

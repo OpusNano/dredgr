@@ -104,7 +104,6 @@ pub fn all(conn: &Connection) -> rusqlite::Result<Vec<Webhook>> {
     Ok(all)
 }
 
-/// The webhook `id`, if there is one.
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Webhook>> {
     let Some(mut w) = conn.query_row(&format!("SELECT {COLUMNS} FROM webhook WHERE id = ?1"), [id], read).optional()? else { return Ok(None) };
     let mut q = conn.prepare("SELECT tag FROM webhook_tag WHERE webhook = ?1 ORDER BY tag")?;

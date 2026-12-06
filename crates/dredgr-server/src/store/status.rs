@@ -103,8 +103,9 @@ mod tests {
         Backoff { level, until: Some(UnixMs(until * 1000 + 250)), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
     }
 
-    /// A success: the indexer list told on the first since the start, then on the
-    /// first in each new minute (a site in steady use too); never saved, so not kept across starts (a failure ending is: its status).
+    /// A success: the indexer list told on the first since the start, then on the first in each
+    /// new minute (a site in steady use too); never saved, so not kept across starts (a failure
+    /// ending is: its status).
     #[test]
     fn a_success_is_told_not_saved() {
         use crate::events::List;
@@ -150,16 +151,14 @@ mod tests {
         assert_eq!(loaded[&2], backoff(5, 3_600));
         assert_eq!(loaded[&3], Backoff { last: Some((5, "timed out".into())), ..Backoff::default() }, "the last failure alone is kept");
 
-        // 1 healthy again with nothing to show; 2 removed from the file (its row goes with it);
-        // a late save for it.
         saver.save_status(1, Backoff::default());
         rt().block_on(saver.flush());
         let loaded = start(&store, vec![generic(1), generic(3)]);
-        assert_eq!(loaded.keys().copied().collect::<Vec<_>>(), vec![3]);
+        assert_eq!(loaded.keys().copied().collect::<Vec<_>>(), vec![3], "1 healthy again, 2 removed with its row");
         saver.save_status(2, backoff(3, 9_000));
         rt().block_on(saver.flush());
         let loaded = start(&store, vec![generic(1), generic(3)]);
-        assert_eq!(loaded.keys().copied().collect::<Vec<_>>(), vec![3]);
+        assert_eq!(loaded.keys().copied().collect::<Vec<_>>(), vec![3], "a late save for a removed indexer is skipped");
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

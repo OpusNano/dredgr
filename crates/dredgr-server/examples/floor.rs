@@ -1,6 +1,6 @@
-//! Where the local CPU time of one search goes, without a server or a network: the cost floor of
-//! VERIFICATION 3.3. The bench pages are the mock's own (`dredgr-mock/src/sites.rs`,
-//! included as source so the bytes are the ones the bench serves).
+//! Where the local CPU time of one search goes, without a server or a network: the cost floor
+//! that dredgr's speed targets are set from. The bench pages are the mock's own
+//! (`dredgr-mock/src/sites.rs`, included as source so the bytes are the ones the bench serves).
 //!
 //! `cargo run --release -p dredgr-server --example floor [-- iterations]`
 //!
@@ -34,7 +34,7 @@ mod sampler;
 mod touch;
 
 #[path = "../../dredgr-mock/src/sites.rs"]
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module of the mock, of which this example uses part")]
 mod sites;
 
 use std::hint::black_box;
@@ -163,8 +163,7 @@ fn print_sites(label: &str, f: impl FnOnce()) {
 
 // Each method out of line: one copy, called from every site, as the server calls glibc's
 // `malloc` and `free`. Inlined (with LTO, into every allocation and drop in the engine) the
-// probes' checks made `floor`'s search wider than the server's: 82 of a JSON search's 1,133
-// code lines, and its search 5 to 6% slower, warm and cold.
+// probes' checks would make `floor`'s search wider and slower than the server's.
 unsafe impl std::alloc::GlobalAlloc for Counting {
     #[inline(never)]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
@@ -501,8 +500,7 @@ fn main() {
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
         ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
     ] {
-        // `FLOOR_PAGES=bench`: the bench pages only, as training was at first; `train`: the UNIT3D
-        // ones only.
+        // `FLOOR_PAGES=bench`: the bench pages only; `train`: the UNIT3D ones only.
         match std::env::var("FLOOR_PAGES").as_deref() {
             Ok("bench") if !name.starts_with("dredgrbench") => continue,
             Ok("train") if !name.starts_with("dredgrtrain") => continue,
@@ -701,8 +699,8 @@ fn main() {
         // The same, spaced as the bench spaces its searches: the core idles between searches,
         // which is what separates `floor` from the server's paced engine stage.
         // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
-        // core's clock is up again (a host can run an idle core at a third of its speed for the
-        // first 0.25 to 0.7 ms of work) and what is left is cold caches alone.
+        // core's clock is up again (a host can run an idle core slower for its first fraction of
+        // a millisecond of work) and what is left is cold caches alone.
         let spin = std::env::var("FLOOR_SPIN_US").ok().and_then(|v| v.parse::<u64>().ok()).map(std::time::Duration::from_micros);
         if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
             let mut samples: Vec<f64> = (0..(iters / 4).max(50))
@@ -1011,7 +1009,6 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     let at = lines.len();
     lines.extend_from_slice(&control);
     {
-        // Mix the control lines in at random places.
         let mut x = 0x2545_f491_4f6c_dd1du64;
         for i in at..lines.len() {
             x ^= x << 13;

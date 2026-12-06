@@ -1,13 +1,12 @@
 //! Waits for a host's turn that end on time.
 //!
 //! tokio's timer counts in 1 ms ticks: a wait ends at the first tick after its instant and the
-//! runtime parks for whole milliseconds, so a spaced request went out ~1.1 ms late (p50; two of the
-//! 2.9 ms a grab through a download block took beyond the site's time). On Linux the wait also arms
-//! a `timerfd` (a high-resolution timer the kernel never fires early) registered with the runtime's
-//! I/O driver, which wakes it as soon as the instant comes; whichever of the two ends first ends
-//! the wait. tokio's own sleep stays in the race, so the wait never ends later than before, works
-//! where no `timerfd` could be made, on other systems, and on a paused test clock (the `timerfd`
-//! runs on real time and loses there). The spacing is unchanged: neither ends before the instant.
+//! runtime parks for whole milliseconds, so a spaced request would go out about a millisecond
+//! late. On Linux the wait also arms a `timerfd` (a high-resolution timer the kernel never fires
+//! early) registered with the runtime's I/O driver, which wakes it as soon as the instant comes;
+//! whichever of the two ends first ends the wait. tokio's own sleep stays in the race, so the wait
+//! works where no `timerfd` could be made, on other systems, and on a paused test clock (the
+//! `timerfd` runs on real time and loses there). Neither ends before the instant.
 
 use tokio::time::Instant;
 
@@ -87,10 +86,7 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// On a real clock the wait ends on time: never before the instant, and on Linux (the
-    /// `timerfd`) well before tokio's next tick would have ended it (the median of 20 waits under
-    /// 0.3 ms late). Elsewhere tokio's tick ends it: 1.2 ms late under Wine; a
-    /// Windows timer of its own waits for a Windows machine to measure it on (issue #11).
+    /// Elsewhere than Linux tokio's tick ends the wait; a Windows timer of its own is issue #11.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn wakes_on_time_never_early() {
         let mut late = Vec::new();
@@ -103,10 +99,9 @@ mod tests {
         }
         late.sort();
         #[cfg(target_os = "linux")]
-        assert!(late[10] < Duration::from_micros(300), "median {:?} late", late[10]);
+        assert!(late[10] < Duration::from_micros(300), "median {:?} late, as if on tokio's tick", late[10]);
     }
 
-    /// A paused test clock still ends the wait exactly at the instant (tokio's timer wins).
     #[tokio::test(start_paused = true)]
     async fn a_paused_clock_ends_it_at_the_instant() {
         let t0 = Instant::now();

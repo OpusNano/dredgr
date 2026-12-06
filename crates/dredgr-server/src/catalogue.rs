@@ -5,9 +5,8 @@
 //! Nothing here runs at start or on the search path: the folders are
 //! read when the API first asks, on a blocking thread, and what was read is kept per file with
 //! its modification time and size, so a later listing reads again only the files that changed
-//! (581 upstream definitions take ~385 ms to load on one core, a listing of unchanged ones a stat
-//! per file). The engine's loader reads each file whole, with every check it makes before a
-//! definition is used: a definition it refuses is not offered.
+//! (an unchanged one costs a stat). The engine's loader reads each file whole, with every check
+//! it makes before a definition is used: a definition it refuses is not offered.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -136,25 +135,20 @@ impl Catalogue {
     /// (or refused) for each id, then those it hides. Blocking.
     pub fn files(&self) -> Vec<File> {
         let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
-        // The file each id is read from, the first folder's; and the files that one hides.
         let mut offered: Vec<(String, PathBuf)> = Vec::new();
         let mut hidden: Vec<(String, PathBuf)> = Vec::new();
         let mut dropped: Vec<(String, PathBuf)> = Vec::new();
         let mut claimed: HashMap<String, usize> = HashMap::new();
         let dirs = self.dirs();
         for dir in &dirs {
-            // A folder that is not there offers nothing (the custom folder usually is not).
             let Ok(entries) = std::fs::read_dir(dir) else { continue };
             let gone = dropped_in(dir);
-            // In the folder's order: names in one folder differ, so it does not matter.
             for path in entries.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|e| e == "yml")) {
                 let Some(id) = path.file_stem().and_then(|s| s.to_str()).map(str::to_string) else { continue };
                 if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| gone.contains(n)) {
                     dropped.push((id, path));
                     continue;
                 }
-                // The first folder holding the name has it, even when its file is refused: a
-                // broken custom definition does not fall back silently to another one.
                 if claimed.contains_key(&id) {
                     hidden.push((id, path));
                 } else {
@@ -164,9 +158,8 @@ impl Catalogue {
             }
         }
         refresh(&mut files, &offered);
-        // Files gone from the folders are forgotten, unless an indexer's own path asked for them.
-        files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !dirs.iter().any(|d| p.parent() == Some(d.as_path())));
-        // By id, then the order found in (no sort of its own: binary size).
+        let in_a_folder = |p: &Path| dirs.iter().any(|d| p.parent() == Some(d.as_path()));
+        files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !in_a_folder(p));
         let mut out: std::collections::BTreeMap<(&str, usize), File> = std::collections::BTreeMap::new();
         for (id, path) in &offered {
             let state = match files.get(path) {
@@ -189,8 +182,7 @@ impl Catalogue {
 
     /// The definition `id` as the folders offer it. Blocking.
     pub fn find(&self, id: &str) -> Option<Arc<Summary>> {
-        // Not a name a folder could hold: no path separators, no `..`, no hidden files.
-        if id.is_empty() || id.starts_with('.') || id.contains(['/', '\\', '\0']) {
+        if !is_plain_file_stem(id) {
             return None;
         }
         let file = format!("{id}.yml");
@@ -224,13 +216,15 @@ fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
         files.insert(path.clone(), Cached { modified, len, read });
         loaded = true;
     }
-    // Reading a definition allocates far more than its summary keeps (the whole definition, its
-    // regexes). Measured after a first listing of the 581 upstream definitions: 2.6 MB
-    // in use in the whole process, 7.8 MB freed but kept by the allocator (this server keeps
-    // freed memory for the next search); this returns what it can of that.
     if loaded {
         crate::alloc::trim();
     }
+}
+
+/// Whether `id` can only name a file directly in a folder: no path separators, no `..`, no hidden
+/// file.
+fn is_plain_file_stem(id: &str) -> bool {
+    !id.is_empty() && !id.starts_with('.') && !id.contains(['/', '\\', '\0'])
 }
 
 fn read(path: &Path, id: &str) -> Result<Summary, String> {
@@ -321,11 +315,8 @@ mod tests {
         let refused: Vec<&str> = files.iter().filter(|f| matches!(f.state, FileState::Refused(_))).map(|f| f.id.as_str()).collect();
         assert_eq!(refused, Vec::<&str>::new(), "Health reports any refused, so none is expected");
         assert_eq!(levels.values().sum::<usize>(), 584);
-        // The settings an indexer must choose (a select's default not among its options):
-        // exactly these two upstream; a new one is a question for the API's
-        // and the compile's rule, not a silent default.
         let unchosen: Vec<(String, String)> = files.iter().filter_map(|f| if let FileState::Offered(s) = &f.state { Some(s) } else { None }).flat_map(|s| s.settings.iter().filter(|d| !d.default_offered()).map(|d| (s.id.clone(), d.name.clone()))).collect();
-        assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())]);
+        assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())], "settings whose default is not among their options: a new one needs a rule, not a silent default");
     }
 
     /// The first folder wins for a name in both, even when its file is refused; a changed file is read again, a removed one
@@ -340,7 +331,6 @@ mod tests {
         std::fs::write(more.join("notes.txt"), "not a definition").expect("write");
         std::fs::write(custom.join("hidden.yml"), "id: hidden\nname: [").expect("write");
         std::fs::write(more.join("hidden.yml"), def("hidden", "")).expect("write");
-        // Neither it nor its parent exists: nothing left behind in the temporary folder.
         let absent = std::env::temp_dir().join(format!("dredgr-catalogue-{}-absent", std::process::id())).join("x");
         assert!(!absent.parent().expect("parent").exists());
         let c = Catalogue::new(vec![custom.clone(), absent, more.clone()]);
@@ -353,7 +343,6 @@ mod tests {
         assert!(c.find("broken").is_none());
         assert!(c.find("hidden").is_none(), "a refused custom definition is not replaced by a later folder's");
         assert!(c.describe(&more.join("broken.yml")).is_err_and(|e| e.contains("broken.yml")));
-        // Every file, by id then folder: what is offered, refused and hidden, and why.
         let files: Vec<(String, PathBuf, String)> = c
             .files()
             .into_iter()
@@ -373,8 +362,7 @@ mod tests {
         assert!(files[1].2.starts_with("refused "));
         assert_eq!(files[2].2, format!("hidden by {}", h.display()));
         assert_eq!((files[3].2.clone(), files[4].2.clone(), files[5].2.clone()), (format!("offered {}", p.display()), format!("offered {}", s.display()), format!("hidden by {}", s.display())));
-        // Neither written by the corpus run: compared with nothing, L0 by loading.
-        assert!(all.iter().all(|s| s.verification == crate::coverage::of(&[0; 20]) && s.verification.level == 0));
+        assert!(all.iter().all(|s| s.verification == crate::coverage::of(&[0; 20]) && s.verification.level == 0), "a definition the corpus run never saw is at L0");
 
         std::fs::remove_file(custom.join("same.yml")).expect("remove");
         // Another size, so the change shows even where the clock does not move between writes.

@@ -78,7 +78,6 @@ fn label_of(input: &TagInput) -> Result<String, Problem> {
     crate::store::tags::label(&input.label).map_err(|why| Problem::new(StatusCode::BAD_REQUEST, format!("label: {why} (not {:?}).", input.label)))
 }
 
-/// What a tag route asks of the store.
 enum Op {
     List,
     Get(u32),
@@ -87,9 +86,8 @@ enum Op {
     Delete(u32),
 }
 
-/// Run `op` on the store's writer: every route goes through this one call, so one closure type
-/// and one future carry them all (each costs its own copy of the store's and tokio's code).
-/// Its answer: the tags it found, made or deleted (none when the tag is missing).
+/// Run `op` on the store's writer. Its answer: the tags it found, made or deleted (none when the
+/// tag is missing).
 async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>, TagError>, Problem> {
     use crate::store::tags;
     store_of(call)?
@@ -99,12 +97,15 @@ async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>,
                 Op::Get(id) => tags::get(c, id).map(|t| t.into_iter().collect()).map_err(TagError::from),
                 Op::Add(label) => tags::add(c, &label).map(|t| vec![t]).map_err(TagError::from),
                 Op::Rename(id, label) => tags::rename(c, id, &label).map(|t| t.into_iter().collect()),
-                // The deleted tag's id stands for it, so a delete of no tag is told apart.
-                Op::Delete(id) => tags::delete(c, id).map(|done| if done { vec![tags::Tag { id, label: String::new(), indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }] } else { Vec::new() }),
+                Op::Delete(id) => tags::delete(c, id).map(|done| if done { vec![deleted_stand_in(id)] } else { Vec::new() }),
             })
         })
         .await
         .map_err(failed)
+}
+
+fn deleted_stand_in(id: u32) -> crate::store::tags::Tag {
+    crate::store::tags::Tag { id, label: String::new(), indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }
 }
 
 /// The one tag `op` found or made; 404 when there is none, 409 or 500 when the store refused.

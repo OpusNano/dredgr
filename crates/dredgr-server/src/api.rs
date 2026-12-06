@@ -32,8 +32,8 @@ use crate::tz::LocalZone;
 /// Connections the kernel may hold for the server before it accepts them. An app's RSS sync or
 /// search sends one request per indexer at once, on new connections when its pooled ones have
 /// gone idle; tokio's `bind` uses the standard library's 128, and with more indexers than that
-/// Linux dropped the surplus handshakes, which then waited out the client's 1 s SYN retransmit
-/// (measured by the bench with 200 indexers). Linux caps it at `net.core.somaxconn` (4096 by
+/// Linux dropped the surplus handshakes, which then waited out the client's 1 s SYN retransmit.
+/// Linux caps it at `net.core.somaxconn` (4096 by
 /// default); the queue costs nothing while empty.
 pub const LISTEN_BACKLOG: u32 = 4096;
 
@@ -64,8 +64,8 @@ pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpList
 /// How long a client connection may wait for its next request's head, from the moment it is
 /// accepted or its last answer was sent, until the head has fully arrived: then it is closed.
 /// Without a limit a client that went away without closing (an app killed or cut off by the
-/// network, a port scan, a request head never finished) held a descriptor and a task for as long
-/// as the process ran (found by a day's soak: 150 such connections still open after 120 s).
+/// network, a port scan, a request head never finished) would hold a descriptor and a task for
+/// as long as the process ran.
 /// 130 s is how long Prowlarr (Kestrel) keeps an idle or silent connection (measured: closed
 /// after 131 s; a request head left unfinished after 32 s, where dredgr waits the same 130 s:
 /// hyper has one timer for both, `verify/EXPLAINED.toml`), so an app's kept-alive connection
@@ -77,15 +77,12 @@ pub const CLIENT_QUIET_LIMIT: Duration = Duration::from_secs(130);
 /// runs only while the connection waits for a request head.
 pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, quiet_limit: Duration) {
     let _ = stream.set_nodelay(true);
-    // Where the client is: a grab's webhook event names it.
     let peer = stream.peer_addr().ok().map(|a| a.ip());
     let service = hyper::service::service_fn(move |req| {
         let state = Arc::clone(&state);
         async move {
-            // Counted for the idle sweep's trim (`alloc::Trim`).
             let _busy = crate::alloc::Busy::begin();
-            // At `debug`, each request with its status and time to the answer's head;
-            // the path only: a query string can hold the API key.
+            // The path only: a query string can hold the API key.
             let seen = crate::log::enabled(crate::log::Level::Debug).then(|| (req.method().clone(), req.uri().path().to_string(), std::time::Instant::now()));
             let answer = handle_from(state, req, peer).await;
             if let Some((method, path, t0)) = seen {
@@ -286,8 +283,8 @@ impl State {
 pub type Answer = Response<Reply>;
 
 /// An answer's body: whole (a feed, a file, an error, the native API's JSON), or sent piece by
-/// piece as it is made (the aggregate search, `native::search`). Whole is what `Full` was: one
-/// frame, its exact length known, so hyper sends `Content-Length`; pieces go chunked.
+/// piece as it is made (the aggregate search, `native::search`). Whole is one frame, its exact
+/// length known, so hyper sends `Content-Length`; pieces go chunked.
 #[derive(Debug)]
 pub enum Reply {
     Whole(Option<Bytes>),
@@ -388,7 +385,6 @@ pub fn form_decode(s: &str) -> String {
         }
         i += 1;
     }
-    // Valid UTF-8 (the usual case) is taken as it is, without a second copy.
     String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
@@ -396,7 +392,6 @@ pub fn form_decode(s: &str) -> String {
 /// value of a repeated name wins.
 pub fn params(query: Option<&str>) -> HashMap<String, String> {
     let query = query.unwrap_or("");
-    // Sized once for every pair, so the map never grows.
     let mut out = HashMap::with_capacity(if query.is_empty() { 0 } else { query.bytes().filter(|&b| b == b'&').count() + 1 });
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
@@ -464,11 +459,8 @@ pub(crate) fn set_param(q: &mut Query, name: &str, value: &str) {
     *field = Some(value.to_string());
 }
 
-/// The identity of a search for sharing: everything that changes what is asked upstream,
-/// not paging.
-/// The key under which identical searches share one run: the query without `limit` and
-/// `offset`, compared and hashed field by field (it was its `Debug` text at first, which
-/// cost about 3 us per search).
+/// The key under which identical searches share one run: everything that changes what is asked
+/// upstream, the query without `limit` and `offset`.
 fn flight_key(q: &Query) -> Query {
     Query { limit: None, offset: None, ..q.clone() }
 }
@@ -549,6 +541,12 @@ where
     handle_from(state, req, None)
 }
 
+/// `route`'s answer boxed behind `dyn`: its state stays out of the request's future, which hyper
+/// keeps per request, and its code is not inlined into [`handle_from`].
+fn off_the_search_path<'a>(route: impl std::future::Future<Output = Answer> + Send + 'a) -> std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + 'a>> {
+    Box::pin(route)
+}
+
 /// [`handle`] for a request from `peer` (its address, when known).
 pub async fn handle_from<B>(state: Arc<State>, req: Request<B>, peer: Option<std::net::IpAddr>) -> Answer
 where
@@ -564,12 +562,8 @@ where
     if let Some(rest) = path.strip_prefix(crate::native::PREFIX)
         && (rest.is_empty() || rest.starts_with('/'))
     {
-        // Boxed: the native API is not on the search path, and its futures stay out of this one,
-        // which hyper keeps per request; behind `dyn`, so its code (reading a body) is not
-        // inlined into this function either.
         let rest = rest.to_string();
-        let native: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::native::handle(state, req, &rest, peer));
-        return native.await;
+        return off_the_search_path(crate::native::handle(state, req, &rest, peer)).await;
     }
     if path == "/ping" {
         return answer(StatusCode::OK, Some("application/json"), "{\"status\":\"OK\"}");
@@ -582,23 +576,17 @@ where
         // A backup's file where Prowlarr's backup list points.
         ["backup", "scheduled", name] => {
             let name = name.to_string();
-            let file: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::prowlarr_api::backups::file(state, req, &name));
-            return file.await;
+            return off_the_search_path(crate::prowlarr_api::backups::file(state, req, &name)).await;
         }
-        // Prowlarr's own API (tier 2), never the GUI's; boxed as the native API is.
         ["api", ..] => {
             let path = path.to_string();
-            let prowlarr: std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + '_>> = Box::pin(crate::prowlarr_api::handle(state, req, &path));
-            return prowlarr.await;
+            return off_the_search_path(crate::prowlarr_api::handle(state, req, &path)).await;
         }
-        // Only here: what no route takes may be the GUI; the feeds and grabs never look.
         _ => return crate::gui::serve(&req, &state.url_base, path, || crate::native::sign_in_needed(&state, req.headers(), peer)),
     };
     let p = params(req.uri().query());
     let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };
     if route == "download" {
-        // Boxed: grabs are rare, and their future (a whole upstream exchange) would otherwise
-        // make this one, which hyper copies and keeps per request, half again as large.
         let keyed = authorized(&state, &p, &req);
         let agent = req.headers().get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok());
         let who = Grabber { source: crate::history::source_of(agent), event_source: crate::webhook::grab_source(agent), peer };
@@ -637,7 +625,6 @@ where
     }
     let generic = ix.is_generic();
     let ready = if generic {
-        // The site's caps, fetched the first time they are needed.
         match ix.ready_for(&state, Instant::now() + state.deadline.get(), true).await {
             Ok(r) => r,
             Err(f) => {
@@ -707,7 +694,7 @@ pub(crate) fn elapsed_ms(started: std::time::Instant) -> u32 {
 /// Write a search let through to the history, where it is counted: its releases, or
 /// its failure, and for one that found nothing the site's last answer, secrets left out.
 /// `led`: whether this request's search asked the site (else it shared another's).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
 pub(crate) fn remember_search(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, led: bool, searched: &Searched) {
     let upstream = if led { Upstream::Asked } else { Upstream::Shared };
@@ -717,7 +704,7 @@ pub(crate) fn remember_search(state: &State, ix: &Indexer, route: Route, source:
 
 /// [`remember_search`] for any query let through: its releases' count and the site's last
 /// answer when there are none, or its failure.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
 pub(crate) fn remember_query(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, upstream: Upstream, result: Result<(usize, Option<&crate::history::Glimpse>), &crate::indexer::Failure>) {
     let (successful, results, error, status, answer) = match result {
@@ -767,8 +754,8 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
 
 /// The answer to a search that ran: its feed, or the error document for its failure. Kept out
 /// of `handle`'s poll function (`inline(never)`): inlined there, the feed writer's frames land
-/// below that large, sparsely used frame and the search writes about 14 more stack lines.
-#[allow(clippy::too_many_arguments)]
+/// below that large, sparsely used frame.
+#[allow(clippy::too_many_arguments, reason = "the indexer's and the search's parts, lent apart")]
 #[inline(never)]
 fn feed_answer(state: &State, id: u32, ix: &Indexer, ready: &Ready, indexer: &torznab::FeedIndexer, link_base: &str, mut body: String, searched: &Searched) -> Answer {
     match &searched.result {
@@ -827,7 +814,6 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
         ix.count(Use::Grab, state.now());
         let (error, status) = c.failure.map_or((None, None), |(m, s)| (Some(m), s));
         let title = p.get("file").cloned().unwrap_or_default();
-        // The webhooks' `Grab` event: for the same grabs as the history.
         crate::webhook::grabbed(state, crate::webhook::Grab { indexer: id, indexer_name: ix.name.clone(), indexer_tags: ix.cfg.tags.clone(), title: title.clone(), source: who.event_source, peer: who.peer });
         ix.remember(crate::history::Entry {
             at_ms: state.now_ms().0,
@@ -910,8 +896,6 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
     {
         return (redirect(magnet), GRAB_NOT_ASKED);
     }
-    // A Torznab or Newznab site's link is its own, under its base URL; the caps are not needed
-    // for it. A definition's link minted under the indexer's base URL goes to its base URL now.
     let generic = ix.is_generic();
     let (link, ready) = if generic {
         (link.with_base(&ix.torznab_sitelink()), None)
@@ -940,8 +924,6 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
     let deadline = Instant::now() + state.deadline.get();
     let got = match &ready {
         None => ix.grab_link(state, &link, ix.spacing(), deadline).await,
-        // The grab logs in when the site turned it away and runs the definition's
-        // `download` block when it has one.
         Some(ready) => ix.grab(state, ready, &link, deadline).await,
     };
     let usenet = ix.is_usenet();
@@ -1234,9 +1216,9 @@ mod tests {
         let r = grab(key.seal(4, old, "http://old.invalid/download.php?id=5")).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
 
-        // A link Prowlarr minted, as the apps still hold it after the switch, in a dredgr that holds no Prowlarr key: 404
-        // without a request to the site, on which the apps drop the release and count no failure
-        // against the indexer.
+        // A link Prowlarr minted, as the apps still hold it after the switch, in a dredgr that
+        // holds no Prowlarr key: 404 without a request to the site, on which the apps drop the
+        // release and count no failure against the indexer.
         let prowlarrs = HashMap::from([
             ("apikey".to_string(), "prowlarrs-own-key".to_string()),
             ("link".to_string(), "ek1QWUNVZTduSkZHalVLRzJCSkZQNUVkS01yYmRVS0VXM3NrN2RnTlBtTk5TMVJlbkowWHg4TFZjMFlGa0ZkSTZYYlZZOXNDQ3RaZXcrK1ZJeGxmZ3AwcEMrOWppcnhYNGNaU2ZuM1pjdFk9".to_string()),
@@ -1282,9 +1264,8 @@ mod tests {
         let magnet = "magnet:?xt=urn:btih:a&dn=b";
         let r = download(&state, 1, &ask(Some("k"), &prowlarr.seal([9; 16], magnet))).await;
         assert_eq!((r.status(), r.headers().get(LOCATION).map(|v| v.to_str().expect("text").to_string())), (StatusCode::MOVED_PERMANENTLY, Some(magnet.to_string())));
-        // dredgr's own tokens still need no API key.
         let own = state.links.seal(1, &base, "magnet:?xt=urn:btih:c");
-        assert_eq!(download(&state, 1, &ask(None, &own)).await.status(), StatusCode::MOVED_PERMANENTLY);
+        assert_eq!(download(&state, 1, &ask(None, &own)).await.status(), StatusCode::MOVED_PERMANENTLY, "dredgr's own tokens still need no API key");
     }
 
     /// A local site answering every request with `answer` on kept-alive connections; counts
@@ -1370,8 +1351,6 @@ mod tests {
         assert_eq!(ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"), "GET /api?t=caps&apikey=<redacted> (<redacted>)");
         assert!(matches!(ix.redact("nothing here"), std::borrow::Cow::Borrowed(_)));
 
-        // A definition without a `settings` key asks for a user name and a password; a
-        // value for a name no definition declares is hidden too.
         let bare = dir.join("bare.yml");
         std::fs::write(&bare, def.replace("settings: []\n", "")).expect("write");
         let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
@@ -1407,15 +1386,13 @@ mod tests {
         }
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 0, "requests that reached the site");
         assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off");
-        // A multi-select's defaults that are not all options must be chosen too.
         std::fs::write(&path, def.replace("settings: []\n", &settings.replace("default: t,", "default: time,").replace("defaults: [a]", "defaults: [a, c]"))).expect("write");
         let (_, body) = get(&state_with(&[]), "/1/api?t=search&q=x&apikey=k").await;
         let why = "setting \"cats\" must be set: the definition's default \"a,c\" is not one of its options (\"a\", \"b\")";
-        assert!(body.contains(&why.replace('"', "&quot;")), "{body}");
+        assert!(body.contains(&why.replace('"', "&quot;")), "a multi-select's defaults that are not all options must be chosen too: {body}");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
-        // Any value given counts as chosen (the API checks values; a refresh may change options).
         let (status, body) = get(&state_with(&[("sort", "size")]), "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(status, StatusCode::OK);
+        assert_eq!(status, StatusCode::OK, "any value given counts as chosen (the API checks values; a refresh may change options)");
         assert!(!body.contains("error"), "{body}");
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "the chosen indexer searched");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1493,7 +1470,7 @@ mod tests {
         query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
     }
 
-    /// As the bench's 429 row: five different searches at once to a site that answers 429 with
+    /// Five different searches at once to a site that answers 429 with
     /// `Retry-After: 120`. The first is sent; the four queued behind it (2 s apart) end unsent the
     /// moment the indexer goes into back-off (the ladder's 5 min step), and nothing more reaches
     /// the site. Prowlarr sends all of them.
@@ -1536,8 +1513,7 @@ mod tests {
     }
 
     /// A finished search's result is shared for `HOST_SPACING`, then dropped by the sweep, not
-    /// kept until the indexer's next search: after a burst every indexer held the results of its
-    /// last searches for as long as it stayed idle (the soak).
+    /// kept until the indexer's next search.
     #[tokio::test]
     async fn the_sweep_forgets_finished_searches() {
         let (base, _) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
@@ -1699,7 +1675,7 @@ mod tests {
         })
     }
 
-    /// A session kept across a restart (benched with login sites): the session a search logged in
+    /// A session kept across a restart: the session a search logged in
     /// for is saved to the store without the search waiting, and after a restart the first search
     /// goes out with it and needs no login, as in Prowlarr. With another password the saved session
     /// is dropped, not sent: the search logs in.
@@ -1710,7 +1686,6 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dredgr-api-session-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (base, site) = login_site().await;
-        // A start as `main` does it: the file's indexer synced, its saved session loaded.
         let start = |cfg: crate::config::IndexerConfig| {
             let dir = dir.clone();
             async move {
@@ -1734,7 +1709,6 @@ mod tests {
         let done = burst(&state, 1, "a").await;
         assert!(done[0].0.result.is_ok());
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 2), "turned away, one login, asked again");
-        // A clean stop: what is pending is written, the store closed.
         saver.flush().await;
         store.close().await;
 
@@ -1746,14 +1720,11 @@ mod tests {
         saver.flush().await;
         store.close().await;
 
-        // Another password: the session got with the old one is dropped, so the search logs in.
         let (store, saver, state, dropped) = start(login_config(base, "new password")).await;
-        assert_eq!(dropped, 1);
+        assert_eq!(dropped, 1, "another password: the session got with the old one is dropped, so the search logs in");
         let done = burst(&state, 1, "c").await;
         assert!(done[0].0.result.is_ok());
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 5));
-        // The new session is saved under the new credentials without a flush: the save queues
-        // its own write.
         let digest = sessions::credentials(&state.indexer(1).expect("indexer").cfg).expect("digest");
         let mut stored = None;
         for _ in 0..200 {
@@ -1776,7 +1747,7 @@ mod tests {
         futures_join_all((0..n).map(|i| ix.search(state, search_for(&format!("{tag}{i}")), flight_key(&search_for(&format!("{tag}{i}"))), deadline)).collect()).await
     }
 
-    /// A session ended in a burst (benched with login sites): searches that find the session
+    /// A session ended in a burst: searches that find the session
     /// missing or ended at once log in once between them; the others take the session that login
     /// got. Prowlarr logs in once per search.
     #[tokio::test]
@@ -1793,14 +1764,12 @@ mod tests {
             }
             assert_eq!(site.logins.load(SeqCst), round + 1, "logins after round {round}");
             assert_eq!(site.searches.load(SeqCst), 10 * (round + 1), "each search turned away once, then answered");
-            // The site ends the session: the next burst's searches all find it gone.
             site.session.fetch_add(100, SeqCst);
         }
-        // One search logs in again; with that session valid, searches need no login.
         let _ = burst(&state, 1, "c").await;
         let logins = site.logins.load(SeqCst);
         let done = burst(&state, 3, "d").await;
-        assert!(done.iter().all(|(s, _)| s.result.is_ok()));
+        assert!(done.iter().all(|(s, _)| s.result.is_ok()), "one search logs in again; with that session valid, searches need no login");
         assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
     }
 
@@ -1876,7 +1845,6 @@ mod tests {
         assert!(ready.caps.contains("<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />"), "{}", ready.caps);
         let done = burst(&state, 5, "a").await;
         assert!(done.iter().all(|(s, _)| s.result.as_ref().is_ok_and(|r| r.len() == 1)));
-        // A search without the token would be refused and asked again: 5 searches is none.
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 5), "one login first, no search without the token");
         site.session.fetch_add(100, SeqCst);
         let done = burst(&state, 5, "b").await;
@@ -1903,7 +1871,7 @@ mod tests {
         assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_some(), "in back-off");
     }
 
-    /// A grab from a login site logs in when the site turns it away (found by the soak): with no
+    /// A grab from a login site logs in when the site turns it away: with no
     /// session yet (as after a restart, before any search) and after the site ended the session,
     /// through the same one login at a time as searches. Prowlarr never logs in for a grab: it
     /// fails and backs off (`cargo xtask login grab-`).
@@ -1917,45 +1885,37 @@ mod tests {
         let deadline = Instant::now() + state.deadline.get();
         let link = format!("{base}download.php?id=7");
         let is_file = |g: &Result<Grabbed, crate::indexer::Failure>| matches!(g, Ok(Grabbed::File(r)) if r.body.starts_with(b"d8:announce"));
-        // No session yet: turned away (302 to the login page, followed), one login, asked again.
         let got = ix.grab(&state, &ready, &link, deadline).await;
         assert!(is_file(&got), "{got:?}");
         assert_eq!((site.logins.load(SeqCst), site.grabs.load(SeqCst)), (1, 2));
-        // The session the grab got is the indexer's: a search needs no login.
         let done = burst(&state, 1, "a").await;
-        assert!(done[0].0.result.is_ok());
+        assert!(done[0].0.result.is_ok(), "the session the grab got is the indexer's: a search needs no login");
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 1));
-        // The site ends the session; three grabs and two searches at once share one login.
         site.session.fetch_add(100, SeqCst);
         let (g1, g2, g3, searches) = tokio::join!(ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), burst(&state, 2, "b"));
-        assert!([g1, g2, g3].iter().all(is_file));
+        assert!([g1, g2, g3].iter().all(is_file), "the site ends the session; three grabs and two searches at once share one login");
         assert!(searches.iter().all(|(s, _)| s.result.is_ok()));
         assert_eq!(site.logins.load(SeqCst), 2, "one login for the five");
-        // A page that shows the session (the logout link) is no reason to log in: the grab fails.
         let gone = ix.grab(&state, &ready, &format!("{base}gone.php?id=9"), deadline).await;
         assert!(gone.as_ref().is_err_and(|f| f.message.contains("web page")), "{gone:?}");
         assert_eq!(site.logins.load(SeqCst), 2);
-        // A redirect to a magnet link ends the grab with it.
         let magnet = ix.grab(&state, &ready, &format!("{base}magnet.php?id=3"), deadline).await;
         assert!(matches!(&magnet, Ok(Grabbed::Magnet(m)) if m.starts_with("magnet:?xt=urn:btih:0123")), "{magnet:?}");
-        // Through the API, with the link of a feed: the site ended the session again.
         let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
-        assert_eq!(status, StatusCode::OK);
+        assert_eq!(status, StatusCode::OK, "through the API, with the link of a feed: the site ended the session again");
         site.session.fetch_add(100, SeqCst);
         let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(site.logins.load(SeqCst), 3);
-        // A refused login: the grab fails after one login, with the reason.
         site.refuse.store(true, SeqCst);
         site.session.fetch_add(100, SeqCst);
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(r.status(), StatusCode::INTERNAL_SERVER_ERROR, "a refused login: the grab fails after one login, with the reason");
         assert_eq!(site.logins.load(SeqCst), 4);
-        // The failure put the indexer into back-off: the next grab is refused without the site.
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS, "the failure put the indexer into back-off: the next grab is refused without the site");
         assert!(r.headers().contains_key(RETRY_AFTER));
         assert_eq!(site.logins.load(SeqCst), 4);
     }
@@ -2064,7 +2024,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let (base, counts) = torznab_site(200, false).await;
         let cfg = torznab_indexer(base, false).indexer(1).expect("indexer").cfg.clone();
-        // A start as `main` does it: the file's indexer synced, its saved status loaded.
         let start = || {
             let (dir, cfg) = (dir.clone(), cfg.clone());
             async move {
@@ -2089,7 +2048,6 @@ mod tests {
         ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
         let before = ix.status(crate::indexer::UnixMs::from_s(now));
         assert!(before.disabled_until.is_some());
-        // A clean stop: what is pending written, the store closed.
         drop((ix, state));
         saver.flush().await;
         store.close().await;
@@ -2100,8 +2058,7 @@ mod tests {
         let (code, _) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(code, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
         assert_eq!(counts[1].load(SeqCst), 0, "the site was not asked");
-        // The test action ends it; that is saved without a flush (the save queues its own write).
-        assert!(ix.test(&state, Instant::now() + Duration::from_secs(10)).await.is_ok());
+        assert!(ix.test(&state, Instant::now() + Duration::from_secs(10)).await.is_ok(), "the test action ends it; that is saved without a flush (the save queues its own write)");
         let mut row = None;
         for _ in 0..200 {
             row = store.call(|c| status::load(c)).await.expect("load").remove(&1);
@@ -2232,7 +2189,6 @@ mod tests {
         let seen = log.lock().expect("log").clone();
         assert_eq!(seen.len(), 3, "caps, search and grab through it: {seen:?}");
         assert!(seen[0].starts_with(&format!("http GET http://{site}/api?t=caps")) && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")), "{seen:?}");
-        // Bypassed, live: by the list (a pattern, letter case aside) or as a local address.
         for (i, g) in [global(port, &["127.0.0.*"], false), global(port, &["*.0.0.1"], false), global(port, &[], true)].into_iter().enumerate() {
             shared.set(Some(g.clone()));
             let (status, feed) = get(&state, &format!("/1/api?t=search&q=by{i}&apikey=k")).await;
@@ -2242,17 +2198,14 @@ mod tests {
         shared.set(Some(global(port, &["127.0.0.2", "localhost"], false)));
         assert_eq!(get(&state, "/1/api?t=search&q=b&apikey=k").await.0, StatusCode::OK);
         assert_eq!(log.lock().expect("log").len(), 4, "not bypassed: through the proxy");
-        // The indexer's own proxy wins over the global one.
         let (own_port, own_log, _) = testing::start(testing::Rules::default()).await;
         let own = Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port: own_port, username: String::new(), password: String::new() };
         let owned = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()).through(Some(own)));
-        assert_eq!(get(&owned, "/1/api?t=search&q=c&apikey=k").await.0, StatusCode::OK);
+        assert_eq!(get(&owned, "/1/api?t=search&q=c&apikey=k").await.0, StatusCode::OK, "the indexer's own proxy wins over the global one");
         assert_eq!((log.lock().expect("log").len(), own_log.lock().expect("log").len()), (4, 2), "caps and search through its own");
-        // Off: straight.
         shared.set(None);
-        assert_eq!(get(&state, "/1/api?t=search&q=d&apikey=k").await.0, StatusCode::OK);
+        assert_eq!(get(&state, "/1/api?t=search&q=d&apikey=k").await.0, StatusCode::OK, "off: straight");
         assert_eq!(log.lock().expect("log").len(), 4);
-        // Down: the search fails and the indexer backs off.
         let closed = crate::REFUSING_PORT;
         shared.set(Some(global(closed, &[], false)));
         let (status, body) = get(&state, "/1/api?t=search&q=e&apikey=k").await;
@@ -2276,7 +2229,6 @@ mod tests {
         }
         let hash = crate::auth::Hash::new("pw").expect("hash");
         forms.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(hash) }));
-        // A login's cookie is no key: with one, and no key, they refuse as before.
         let opened = forms.system.auth.logins.open(forms.now(), false).expect("session");
         let cookie = format!("{}={}", crate::auth::logins::COOKIE, opened.cookie);
         for uri in ["/ping", "/1/api?t=caps&apikey=k", "/api/v1/indexer/1/newznab?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer?apikey=k", "/api/v1/indexer", "/1/download?link=x&apikey=k", "/1/download?link=x"] {
@@ -2284,8 +2236,6 @@ mod tests {
             assert_eq!(get_with(&forms, uri, &[("cookie", &cookie)]).await, get(&plain, uri).await, "{uri} with a login's cookie");
         }
         assert_eq!(get_with(&forms, "/dredgr/v1/indexers", &[("cookie", &cookie)]).await.0, StatusCode::OK, "the cookie is good for the GUI's API");
-        // Nor does the local rule: from loopback under `disabledForLocalAddresses`, only
-        // the GUI's API is open without the key.
         forms.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationRequired, "disabledForLocalAddresses", crate::settings::Source::Api).expect("local");
         let loopback = Some(std::net::IpAddr::from([127, 0, 0, 1]));
         for uri in ["/ping", "/1/api?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer", "/api/v1/indexer?apikey=k", "/1/download?link=x"] {
@@ -2369,9 +2319,8 @@ mod tests {
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION), None, "no file name without `file`");
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
-        // With the feed's `file` (the title), the file is named for a browser.
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string()), ("file".to_string(), "Show S01E01".to_string())])).await;
-        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()), Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"));
+        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()), Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"), "with the feed's `file` (the title), the file is named for a browser");
     }
 
     /// A grab's file name as Prowlarr writes it (every value recorded by `cargo xt compare`:
@@ -2393,15 +2342,12 @@ mod tests {
     async fn maxage_drops_older_releases_for_every_indexer() {
         let (base, _) = torznab_site(200, false).await;
         let state = torznab_indexer(base, false);
-        // The site's item is dated Tue, 10 Nov 2026 10:00:00 UTC; the clock a day and an hour on.
         let published = dredgr_engine::date::days_from_civil(2026, 11, 10) * 86_400 + 10 * 3600;
         state.system.clock.set(published + 90_000);
         for (maxage, items) in [("", 1), ("&maxage=1", 0), ("&maxage=2", 1), ("&maxage=0", 1)] {
             let (status, body) = get(&state, &format!("/1/api?t=search&q=x{maxage}&apikey=k")).await;
             assert_eq!((status, body.matches("<item>").count()), (StatusCode::OK, items), "{maxage}: {body}");
         }
-        // Exactly a day old is kept, a second more is not (other terms: a search just finished
-        // is shared).
         for (age, items) in [(86_400, 1), (86_401, 0)] {
             state.system.clock.set(published + age);
             let (_, body) = get(&state, &format!("/1/api?t=search&q=y{age}&maxage=1&apikey=k")).await;
@@ -2444,7 +2390,6 @@ mod tests {
                             } else if target.contains("q=fail") {
                                 (503, "text/plain", "down".to_string())
                             } else if target.starts_with("/tz/api?") {
-                                // Nothing found, the page echoing the key it was asked with.
                                 (200, "application/rss+xml; charset=utf-8", "<rss version=\"2.0\"><channel><title>none for site-KEY-123</title></channel></rss>".to_string())
                             } else if target == "/tz/download/1.torrent" {
                                 (200, "application/x-bittorrent", "d4:infod6:lengthi1eee".to_string())
@@ -2494,27 +2439,22 @@ mod tests {
         let link = found.split("<link>").nth(1).and_then(|l| l.split("</link>").next()).expect("link").replace("&amp;", "&");
         let grab = link.split_once("localhost:9696").expect("ours").1.to_string();
         assert_eq!(ask(&grab, Some("Sonarr/4")).await.0, StatusCode::OK);
-        // A grab with a token of no link: refused, not counted.
-        assert_eq!(ask("/1/download?link=nothing&file=x", None).await.0, StatusCode::NOT_FOUND);
-        // Two identical searches at once: the site asked once, for both.
+        assert_eq!(ask("/1/download?link=nothing&file=x", None).await.0, StatusCode::NOT_FOUND, "a grab with a token of no link: refused, not counted");
         let (a, b) = tokio::join!(ask("/1/api?t=search&q=found&apikey=k", None), ask("/1/api?t=search&q=found&apikey=k", None));
-        assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK));
-        // dredgr's own search, its route named.
+        assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK), "two identical searches at once: the site asked once, for both");
         let (status, part) = ask("/dredgr/v1/search?query=found%20again&apikey=k", Some("curl/8.5.0")).await;
         assert_eq!(status, StatusCode::OK, "{part}");
         // A failure puts the indexer in back-off: Prowlarr's 429 at once.
         assert_eq!(ask("/1/api?t=search&q=fail&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS);
-        // In back-off now: refused, not counted.
-        assert_eq!(ask("/1/api?t=search&q=found&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(ask("/1/api?t=search&q=found&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS, "in back-off now: refused, not counted");
 
         let (status, page) = ask("/dredgr/v1/history?apikey=k", None).await;
         assert_eq!(status, StatusCode::OK, "{page}");
         let page: serde_json::Value = serde_json::from_str(&page).expect("JSON");
         let mut entries = page["entries"].as_array().expect("entries").clone();
-        // The shared pair: which of the two asked the site is the race's.
         let mut pair: Vec<String> = entries.drain(2..4).map(|e| format!("{} {} {}", e["query"], e["upstream"], e["results"])).collect();
         pair.sort();
-        assert_eq!(pair, ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"]);
+        assert_eq!(pair, ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"], "the shared pair: which of the two asked the site is the race's");
         let row = |e: &serde_json::Value| (e["event"].clone(), e["route"].clone(), e["source"].clone(), e["query"].clone(), e["successful"].clone(), e["results"].clone(), e["upstream"].clone(), e["error"].clone(), e["status"].clone());
         assert_eq!(
             entries.iter().map(row).collect::<Vec<_>>(),
@@ -2537,7 +2477,6 @@ mod tests {
         let ids: Vec<i64> = page["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect();
         assert!(ids.windows(2).all(|w| w[0] > w[1]), "newest first: {ids:?}");
 
-        // Filtered and paged.
         let ids_of = |page: &str| -> (Vec<i64>, serde_json::Value) {
             let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
             (v["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect(), v["next"].clone())
@@ -2549,7 +2488,6 @@ mod tests {
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=curl,Radarr", None).await.1).0, [ids[1], ids[5]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=radarr", None).await.1).0, Vec::<i64>::new(), "by case, as given");
         assert!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=", None).await.1).0.contains(&ids[0]), "no User-Agent");
-        // Both ways: `next` and `prev` only where entries are, `total` over every page.
         let paged = |page: &str| -> (Vec<i64>, serde_json::Value, serde_json::Value, serde_json::Value) {
             let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
             (ids_of(page).0, v["next"].clone(), v["prev"].clone(), v["total"].clone())
@@ -2564,7 +2502,6 @@ mod tests {
             assert_eq!(ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
         }
 
-        // The same entries summed by indexer and app.
         let (status, stats) = ask("/dredgr/v1/stats?apikey=k", None).await;
         assert_eq!(status, StatusCode::OK, "{stats}");
         let stats: serde_json::Value = serde_json::from_str(&stats).expect("JSON");
@@ -2587,10 +2524,9 @@ mod tests {
             assert_eq!(ask(&format!("/dredgr/v1/stats?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
         }
 
-        // And counted for the metrics endpoint, the back-off read at the scrape.
         let req = Request::builder().uri("/dredgr/v1/metrics?apikey=k").header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let r = handle(Arc::clone(&state), req).await;
-        assert_eq!((r.status(), r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())), (StatusCode::OK, Some("text/plain; version=0.0.4; charset=utf-8")));
+        assert_eq!((r.status(), r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())), (StatusCode::OK, Some("text/plain; version=0.0.4; charset=utf-8")), "counted for the metrics endpoint, the back-off read at the scrape");
         let text = String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
         for line in [
             "dredgr_indexer_info{indexer=\"1\",name=\"tz\"} 1",
@@ -2606,7 +2542,6 @@ mod tests {
         }
         let backoff = text.lines().find_map(|l| l.strip_prefix("dredgr_indexer_backoff_seconds{indexer=\"1\"} ")).and_then(|v| v.parse::<u64>().ok());
         assert!(backoff.is_some_and(|s| s > 0), "in back-off: {backoff:?}");
-        // The store's page cache, read on its writer: the history just written is in it.
         let cache = text.lines().find_map(|l| l.strip_prefix("dredgr_store_cache_bytes ")).and_then(|v| v.parse::<u64>().ok());
         assert!(cache.is_some_and(|b| b > 4096), "the store's cache: {cache:?}");
         assert_eq!(ask("/dredgr/v1/metrics", None).await.0, StatusCode::UNAUTHORIZED, "the key is needed");
@@ -2718,15 +2653,13 @@ mod tests {
         assert_eq!(form_decode("a+b%26c%3d"), "a b&c=");
         assert_eq!(form_decode("%C3%A9%"), "é%");
         assert_eq!(form_decode("01/15"), "01/15");
-        // Bytes that are not UTF-8 become U+FFFD, the rest kept (taken without a copy).
-        assert_eq!(form_decode("a%FFb%C3"), "a\u{FFFD}b\u{FFFD}");
+        assert_eq!(form_decode("a%FFb%C3"), "a\u{FFFD}b\u{FFFD}", "bytes that are not UTF-8 become U+FFFD, the rest kept (taken without a copy)");
         let p = params(Some("T=tvsearch&q=The+Show&ep=01%2F15&q=second&flag&%51=x&AP%49KEY=k"));
         assert_eq!(p["t"], "tvsearch");
         assert_eq!(p["q"], "The Show");
         assert_eq!(p["ep"], "01/15");
         assert_eq!(p["flag"], "");
-        // Names are lower-cased after decoding; the first value of a name wins.
-        assert_eq!(p["apikey"], "k");
+        assert_eq!(p["apikey"], "k", "names are lower-cased after decoding; the first value of a name wins");
         assert_eq!(p.len(), 5);
         assert!(params(None).is_empty() && params(Some("&&")).is_empty());
     }

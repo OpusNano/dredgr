@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// A SQLite file opened read-write (no mutex: one thread at a time). On Windows through SQLite's
 /// `win32-longpath` VFS and [`sqlite_path`]'s verbatim name: SQLite does not add `\\?\`
-/// itself, so its `CreateFileW` failed past 260 characters, and its default VFS silently cut a
+/// itself, so its `CreateFileW` fails past 260 characters, and its default VFS silently cuts a
 /// name at 1,040 bytes.
 pub fn open_sqlite(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
     let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
@@ -126,8 +126,6 @@ mod tests {
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 
-    /// SQLite's names on Windows: verbatim and absolute, from a drive letter, `/`, `..`, a UNC
-    /// share or a name already verbatim.
     #[cfg(windows)]
     #[test]
     fn sqlite_is_given_verbatim_names() {

@@ -83,14 +83,12 @@ fn each_source_has_a_folder_of_its_own() {
     for d in [&p, &mine, &crate::config::custom_dir(&data)] {
         std::fs::create_dir_all(d).expect("folder");
     }
-    // Before its first download a source's folder is not yet known as one; a restore claims it.
-    assert!(!downloaded(&data, &p.join("x.yml")) && downloaded(&data, &root(&data).join("upstream").join("x.yml")));
-    claim(&p).expect("claimed");
+    assert!(!downloaded(&data, &p.join("x.yml")) && downloaded(&data, &root(&data).join("upstream").join("x.yml")), "not a source's folder before its first download");
+    claim(&p).expect("a restore claims it");
     assert!(downloaded(&data, &p.join("x.yml")) && read_meta(&data, PROWLARR).is_none(), "a record of no source");
     assert!(!downloaded(&data, &crate::config::custom_dir(&data).join("x.yml")) && !downloaded(&data, &mine.join("x.yml")) && !downloaded(&data, &root(&data).join("x.yml")));
     assert!(!downloaded(&data, Path::new("/elsewhere/x/x.yml")));
-    // A folder of the user's own in `definitions/` is never taken for a source no longer listed.
-    assert_eq!(retired(&data, ""), std::slice::from_ref(&p));
+    assert_eq!(retired(&data, ""), std::slice::from_ref(&p), "the user's own folder is not a source no longer listed");
     assert_eq!(catalogue_dirs(&data, PROWLARR), [p]);
 }
 
@@ -123,7 +121,6 @@ fn a_bad_archive_changes_nothing() {
     let dir = root.join("upstream");
     let good = archive(&[("a.yml", "a1"), ("b.yml", "b1")]);
     install(&dir, &good, &|_| false).expect("first");
-    // The second file's data damaged after the first file was staged: its CRC-32 fails.
     let mut damaged = archive(&[("a.yml", "a2"), ("b.yml", "b2")]);
     let at = damaged.windows(2).position(|w| w == b"b2").expect("b's data");
     damaged[at + 1] ^= 1;
@@ -299,14 +296,12 @@ async fn the_refresh_runs_when_set_and_counts_failures() {
     assert_eq!(names(&dir(&data, &src.url)), ["dredgrbenchhtml.yml"]);
     task.abort();
 
-    // A new start a moment later: the record says the source was asked; nothing is sent.
     let again = self::state(&data, &src.url);
     let task = tokio::spawn(run(Arc::clone(&again)));
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(src.heads.lock().expect("heads").len(), 1, "asked within the day");
     task.abort();
 
-    // The record gone: asked at once; the source fails; counted, the folder kept.
     std::fs::remove_file(meta_path(&dir(&data, &src.url))).expect("record");
     let third = self::state(&data, &src.url);
     let task = tokio::spawn(run(Arc::clone(&third)));
@@ -345,26 +340,22 @@ fn keeps_a_dropped_definition_an_indexer_uses() {
     assert_eq!(c.describe(&dir.join("b.yml")).expect("read by its path").name, "dredgr bench JSON");
     let files: Vec<(String, bool)> = c.files().into_iter().map(|f| (f.id, matches!(f.state, crate::catalogue::FileState::Dropped))).collect();
     assert_eq!(files, [("a".to_string(), false), ("b".to_string(), true)]);
-    // The id is free for a later folder's file.
     std::fs::write(later.join("b.yml"), &html).expect("later b");
-    assert_eq!(c.find("b").expect("the later folder's").path, later.join("b.yml"));
+    assert_eq!(c.find("b").expect("the later folder's").path, later.join("b.yml"), "the id is free");
     assert_eq!(c.list().iter().map(|s| (s.id.as_str(), s.path.clone())).collect::<Vec<_>>(), [("a", dir.join("a.yml")), ("b", later.join("b.yml"))]);
     std::fs::remove_file(later.join("b.yml")).expect("remove");
 
-    // Back in the archive: offered again, `.dropped` gone.
     assert_eq!(install(&dir, &v1, &used), Ok(Installed { files: 2, written: 0, removed: 0, kept: 0, skipped: 0, blocked: 0 }));
-    assert_eq!(names(&dir), ["a.yml", "b.yml"]);
-    assert_eq!(c.find("b").expect("offered").path, dir.join("b.yml"));
+    assert_eq!(names(&dir), ["a.yml", "b.yml"], "`.dropped` gone");
+    assert_eq!(c.find("b").expect("offered again").path, dir.join("b.yml"));
 
-    // Dropped again and used; then an unchanged archive once no indexer uses it: removed.
     install(&dir, &v2, &used).expect("v2");
     assert_eq!(settle_dropped(&dir, None, &used), Ok((0, 1)), "still used");
     assert_eq!(read_names(&dir), "b.yml\n");
-    assert_eq!(settle_dropped(&dir, None, &|_| false), Ok((1, 0)));
+    assert_eq!(settle_dropped(&dir, None, &|_| false), Ok((1, 0)), "removed once unused");
     assert_eq!(names(&dir), ["a.yml"]);
-    // A dropped file no indexer uses goes at once.
     assert_eq!(install(&dir, &v1, &|_| false).map(|i| i.written), Ok(1));
-    assert_eq!(install(&dir, &v2, &|_| false), Ok(Installed { files: 1, written: 0, removed: 1, kept: 0, skipped: 0, blocked: 0 }));
+    assert_eq!(install(&dir, &v2, &|_| false), Ok(Installed { files: 1, written: 0, removed: 1, kept: 0, skipped: 0, blocked: 0 }), "unused: removed at once");
     assert_eq!(names(&dir), ["a.yml"]);
 }
 
@@ -451,13 +442,10 @@ fn reads_the_repositories_of_prowlarr_and_jackett() {
     let s = stage(&j, &jackett, &blocked).expect("staged");
     assert_eq!((s.written, s.blocked, s.skipped), (2, 1, 3));
     assert_eq!(names(&j), ["a.yml", "c.yml"]);
-    // `install` blocks by the copy of Prowlarr/Indexers' blocklist.
     let copied = archive(&[("Jackett-master/src/Jackett.Common/Definitions/a.yml", "ja"), ("Jackett-master/src/Jackett.Common/Definitions/therarbg.yml", "t")]);
-    assert_eq!(install(&root.join("j2"), &copied, &|_| false).map(|i| (i.files, i.blocked)), Ok((1, 1)));
-    // ...but takes the ones blocked only for refusing Prowlarr's user agent.
+    assert_eq!(install(&root.join("j2"), &copied, &|_| false).map(|i| (i.files, i.blocked)), Ok((1, 1)), "blocked by the copy of Prowlarr/Indexers' blocklist");
     let taken = archive(&[("Jackett-master/src/Jackett.Common/Definitions/anirena.yml", "an"), ("Jackett-master/src/Jackett.Common/Definitions/magnetz.yml", "m"), ("Jackett-master/src/Jackett.Common/Definitions/rutracker-ru.yml", "r")]);
-    assert_eq!(install(&root.join("j3"), &taken, &|_| false).map(|i| (i.files, i.blocked)), Ok((3, 0)));
-    // `install_listed` blocks by the blocklist given, less those taken anyway.
+    assert_eq!(install(&root.join("j3"), &taken, &|_| false).map(|i| (i.files, i.blocked)), Ok((3, 0)), "blocked only for refusing Prowlarr's user agent");
     let listed = archive(&[("Jackett-master/src/Jackett.Common/Definitions/a.yml", "ja"), ("Jackett-master/src/Jackett.Common/Definitions/c.yml", "jc"), ("Jackett-master/src/Jackett.Common/Definitions/anirena.yml", "an")]);
     assert_eq!(install_listed(&root.join("j4"), &listed, "# blocked\nc.yml\nanirena.yml\n", &|_| false).map(|i| (i.files, i.blocked)), Ok((2, 1)));
     assert_eq!(names(&root.join("j4")), ["a.yml", "anirena.yml"]);
@@ -491,7 +479,6 @@ async fn several_sources_in_order_one_failing() {
         _ => status("500 Internal Server Error", ""),
     })
     .await;
-    // The two sources' URLs differ by their port alone.
     let (a, b) = (first.url.clone(), second.url.replace("package.zip", "other.zip"));
     let data = scratch("several");
     let st = state(&data, &format!("{a} {b}"));
@@ -516,15 +503,13 @@ async fn several_sources_in_order_one_failing() {
     assert_eq!(name(&st.indexer(4).expect("x").ready().await.expect("compiled")), "dredgr bench JSON");
     assert_eq!(st.system.catalogue.dirs(), [dir(&data, &a), dir(&data, &b)]);
 
-    // Asked again at once: the first fails again; the second answers 304 to its ETag.
     let got = once(&st, &text, false).await;
-    assert_eq!((got[0].1.failures, got[1].1.last_done), (2, Some(Done::Unchanged)));
+    assert_eq!((got[0].1.failures, got[1].1.last_done), (2, Some(Done::Unchanged)), "the second answers 304 to its ETag");
     assert_eq!(header(&second.heads.lock().expect("heads")[1], "if-none-match"), Some("\"v1\""));
 
-    // The first answers: the earlier source wins x; the second's is kept, hidden.
     let got = once(&st, &text, false).await;
     assert_eq!(got[0].1.last_done, Some(Done::Installed(Installed { files: 1, written: 1, removed: 0, kept: 0, skipped: 0, blocked: 0 })));
-    assert_eq!(on(&st), dir(&data, &a).join("x.yml"));
+    assert_eq!(on(&st), dir(&data, &a).join("x.yml"), "the earlier source wins");
     assert_eq!(name(&st.indexer(4).expect("x").ready().await.expect("compiled")), "dredgr bench login");
     let files: Vec<(String, bool)> = st.system.catalogue.files().into_iter().map(|f| (f.id, matches!(f.state, crate::catalogue::FileState::Hidden(_)))).collect();
     assert_eq!(files, [("x".to_string(), false), ("x".to_string(), true), ("y".to_string(), false)]);

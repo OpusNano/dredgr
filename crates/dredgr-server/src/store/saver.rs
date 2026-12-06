@@ -28,8 +28,7 @@ const MOST_USES: usize = 1 << 16;
 const HISTORY_BATCH: usize = 256;
 
 /// The most history entries kept waiting for the store; past it the newest are not saved (a
-/// store that cannot write must not grow them without end). Far more than the writer falls
-/// behind by: it writes a batch in a few milliseconds.
+/// store that cannot write must not grow them without end).
 const MOST_HISTORY: usize = 1 << 14;
 
 #[derive(Default)]
@@ -111,7 +110,6 @@ impl Saver {
     pub fn save_status(self: &Arc<Self>, id: u32, backoff: Backoff) {
         self.pending().statuses.insert(id, backoff);
         self.queue();
-        // `GET /indexers` reads the status from the indexer, not the store: there now.
         self.events.changed(&[crate::events::List::Indexers, crate::events::List::Health]);
     }
 
@@ -139,7 +137,6 @@ impl Saver {
         if waiting >= HISTORY_BATCH {
             self.queue();
         }
-        // `GET /history` and `/stats` write what waits first.
         self.events.changed(&[crate::events::List::History]);
     }
 
@@ -175,8 +172,6 @@ impl Saver {
         let mut batch = std::mem::take(&mut *self.spare.lock().unwrap_or_else(PoisonError::into_inner));
         std::mem::swap(&mut batch, &mut *self.pending());
         let now = crate::indexer::unix_now();
-        // Not retried: the next change saves it again; until then a restart starts from the
-        // copy saved before.
         if !batch.sessions.is_empty() {
             let sessions: Vec<(u32, [u8; 32], Cookies)> = batch.sessions.drain().map(|(id, (c, k))| (id, c, k)).collect();
             if let Err(e) = sessions::write(conn, &sessions, now) {
@@ -194,7 +189,6 @@ impl Saver {
         {
             crate::log!(Error, "saving {} indexer use(s): {e}", batch.uses.len());
         }
-        // Counted whether or not the write below works: they happened.
         self.metrics.add(&batch.history);
         if batch.history_dropped > 0 {
             self.metrics.add_dropped(batch.history_dropped);

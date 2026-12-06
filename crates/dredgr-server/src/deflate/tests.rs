@@ -51,24 +51,19 @@ fn what_it_deflates_inflates_to_the_same_bytes() {
     round_trip(b"ab");
     round_trip(b"abcabcabcabcabc");
     round_trip(&(0..=255u8).collect::<Vec<_>>());
-    // One byte over and over: matches of 258, distance 1.
     round_trip(&[0; 100_000]);
-    // Noise: no matches, every block's literals.
     let n = noise(200_000, 7);
     let z = round_trip(&n);
     assert!(z.len() < n.len() + n.len() / 100, "noise grows by under 1%: {} to {}", n.len(), z.len());
-    // A repeat exactly the window's length back, and one a byte further (out of reach).
-    let mut far = noise(WINDOW, 3);
-    far.extend_from_slice(&far.clone()[..1000]);
-    round_trip(&far);
-    let mut beyond = noise(WINDOW + 1, 4);
-    beyond.extend_from_slice(&beyond.clone()[..1000]);
-    round_trip(&beyond);
+    let mut repeat_a_window_back = noise(WINDOW, 3);
+    repeat_a_window_back.extend_from_slice(&repeat_a_window_back.clone()[..1000]);
+    round_trip(&repeat_a_window_back);
+    let mut repeat_out_of_reach = noise(WINDOW + 1, 4);
+    repeat_out_of_reach.extend_from_slice(&repeat_out_of_reach.clone()[..1000]);
+    round_trip(&repeat_out_of_reach);
     round_trip(&mixed(3 * PIECE + 12_345));
 }
 
-/// Written in pieces of any size, the stream is the one written whole: matches never depend on
-/// where a piece ended, the window slid away holds nothing a match could reach.
 #[test]
 fn pieces_give_the_same_stream_as_the_whole() {
     let data = mixed(PIECE + 3 * WINDOW + 777);
@@ -88,8 +83,6 @@ fn pieces_give_the_same_stream_as_the_whole() {
     }
 }
 
-/// As small as zlib's default level (miniz_oxide's level 6) within 3%, on text and on data
-/// shaped like a store's pages.
 #[test]
 fn compresses_about_as_well_as_zlibs_default_level() {
     let text = include_bytes!("../openapi.json");
@@ -113,7 +106,6 @@ fn length_and_distance_codes_cover_their_ranges() {
     }
 }
 
-/// Codes are complete and within their limit, also where Huffman's would be far longer.
 #[test]
 fn code_lengths_are_complete_and_limited() {
     let kraft = |len: &[u8], limit: u32| len.iter().filter(|&&l| l != 0).map(|&l| 1u64 << (limit - u32::from(l))).sum::<u64>();
@@ -129,9 +121,8 @@ fn code_lengths_are_complete_and_limited() {
         assert_eq!(kraft(&len, limit as u32), 1 << limit, "{freq:?}: {len:?} is not complete");
         assert!(len.iter().filter(|&&l| l != 0).count() >= 2);
     }
-    // Rarer symbols never get shorter codes.
     let len = lengths(&fib, 15);
-    assert!(len.windows(2).all(|w| w[0] >= w[1]), "{len:?}");
+    assert!(len.windows(2).all(|w| w[0] >= w[1]), "a rarer symbol got a shorter code: {len:?}");
 }
 
 #[test]
@@ -149,8 +140,6 @@ fn runs_of_lengths_spell_the_lengths() {
     assert_eq!(back, lens);
 }
 
-/// A gzip member as the native API sends it reads back whole with another decoder
-/// (flate2's) and with dredgr's own, its CRC and length checked by both.
 #[test]
 fn gzip_members_read_back() {
     use std::io::Read as _;

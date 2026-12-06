@@ -1,10 +1,9 @@
 //! `memcpy` and `memmove` for the static x86_64 musl build.
 //!
 //! musl's own copy the bytes before an 8-byte boundary and after the last whole word one at a
-//! time and start `rep movsq` for every copy, however short: in the fan-out (D1) its `memcpy`
-//! took 10.7 to 15.6% of the server's cycles against glibc's 4.6%. Rust copies many short
-//! pieces (strings, moved values), so these copy up to 64 bytes with two to four overlapping
-//! loads and stores and longer ones with `rep movsq` and one overlapping word for the tail.
+//! time and start `rep movsq` for every copy, however short. Rust copies many short pieces
+//! (strings, moved values), so these copy up to 64 bytes with two to four overlapping loads and
+//! stores and longer ones with `rep movsq` and one overlapping word for the tail.
 //! Defined here, the linker takes them instead of the C library's (an archive member is only
 //! pulled in for a symbol still undefined; musl's `memmove` would pull its `memcpy` in, so both
 //! are replaced). Every other build uses its C library's.
@@ -152,8 +151,6 @@ mod tests {
         (0..len).map(|i| (i * 7 % 251) as u8 + 1).collect()
     }
 
-    /// Every length to 300 (all short cases, the word tails of the long ones) at every source
-    /// and destination offset within 16 bytes: exactly those bytes copied, none around them.
     #[test]
     fn copies_every_length_and_alignment() {
         for n in 0..=300 {
@@ -171,8 +168,6 @@ mod tests {
         }
     }
 
-    /// Overlapping moves in both directions, every distance to 80 bytes either way, every length
-    /// to 300: the result is what a move through a separate buffer gives.
     #[test]
     fn moves_overlapping_ranges_either_way() {
         for n in 0..=300 {
@@ -192,7 +187,6 @@ mod tests {
         }
     }
 
-    /// Apart ranges through `copy_overlapping` too, and a large copy (rep's own word count).
     #[test]
     fn moves_apart_ranges_and_large_ones() {
         let src = pattern(1 << 20);

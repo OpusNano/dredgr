@@ -7,11 +7,9 @@
 //! a broken connection (retried at once, as Prowlarr does), one for anything else. The spacing
 //! holds where the site sees it: when a request had to open a new connection, the host's next
 //! turn counts from when that connection was ready, and otherwise from when the request really
-//! started, after the timer woke it, not from the reserved instant (measured
-//! 2026-11-11: counted from the start, a retry on the kept-alive connection arrived 1991 ms after
-//! a first request that had paid for the connection). Unlike
-//! Prowlarr, connections are kept alive and reused: one connection setup per idle period instead
-//! of one per request.
+//! started, after the timer woke it, not from the reserved instant. Unlike Prowlarr,
+//! connections are kept alive and reused: one connection setup per idle period instead of one
+//! per request.
 //!
 //! How long an attempt may take: a connection must be established within
 //! [`Limits::connect`] (10 s), a body must not pause longer than [`Limits::stall`] (30 s), and
@@ -24,19 +22,20 @@
 //! A request waiting for its host's turn is dropped, unsent, as soon as its indexer goes into
 //! back-off ([`Stop`]): a site that answered 429 is not asked again by the requests queued
 //! behind that answer, where Prowlarr sends every one of them, 2 s apart (measured). A
-//! request whose turn would come after its deadline is not queued at all ([`TransportError::NoTurn`]).
+//! request whose turn would come after its deadline is not queued at all
+//! ([`TransportError::NoTurn`]).
 //!
 //! HTTPS runs on the same sockets and pool (`crate::tls`); a connection includes its TLS
 //! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
-//! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it (`crate::decode`);
-//! a broken one is [`TransportError::Compressed`], not retried.
+//! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it
+//! (`crate::decode`); a broken one is [`TransportError::Compressed`], not retried.
 //!
 //! An indexer may go through a proxy (`crate::proxy`): its connections are then made
 //! through it and kept apart from those made without it or through another (each idle
 //! connection says which proxy it went through), so a changed proxy never carries a request on
 //! the old one's connection. An indexer may be bound to a FlareSolverr (`crate::solver`):
 //! a request a site's bot check stops is then solved once and sent again, and later requests
-//! carry what it solved. Not yet: cookies persisted across restarts.
+//! carry what it solved.
 
 use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
@@ -227,9 +226,8 @@ impl HostQueue {
             return Turn::AfterDeadline;
         }
         *slot = start + gap;
-        // Only sleep when the turn is in the future: tokio's timer has 1 ms ticks, so sleeping
-        // until an instant that has already come still waits for the next tick (measured: p50
-        // 1.11 ms), which was most of B1's overhead.
+        // tokio's timer has 1 ms ticks: sleeping until an instant that has already come still
+        // waits for the next tick.
         if start > now { Turn::At(start) } else { Turn::Now }
     }
 
@@ -340,8 +338,7 @@ struct Solved {
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
 /// Idle connections kept per host.
 pub const MAX_IDLE_PER_HOST: usize = 4;
-/// How often idle connections past [`IDLE_TIMEOUT`] or closed by their site are closed:
-/// without the sweep they stayed open until the indexer's next request.
+/// How often idle connections past [`IDLE_TIMEOUT`] or closed by their site are closed.
 pub const IDLE_SWEEP: Duration = Duration::from_secs(15);
 
 struct Idle {
@@ -387,13 +384,14 @@ fn still_open(stream: &tokio::net::TcpStream) -> bool {
 /// SYN is lost, dredgr asks for no retransmission (`SIO_TCP_INITIAL_RTO`), so a refusal comes at
 /// once as on Linux and macOS; a full accept queue, which Windows refuses too, is then
 /// refused at once and left to dredgr's own attempts. Other addresses keep Windows'
-/// retransmissions; a Windows that refuses the option connects as before.
+/// retransmissions, as does a Windows that refuses the option.
 pub(crate) async fn connect_tcp(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpStream> {
     #[cfg(windows)]
     if addr.ip().to_canonical().is_loopback() {
         use windows_sys::Win32::Networking::WinSock::{SIO_TCP_INITIAL_RTO, TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS, WSAIoctl};
         let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
-        // `MaxSynRetransmissions` is a byte; the header's constant, a `USHORT`, is cast to it there too.
+        // `MaxSynRetransmissions` is a byte; the header's constant, a `USHORT`, is cast to it
+        // there too.
         let params = TCP_INITIAL_RTO_PARAMETERS { Rtt: TCP_INITIAL_RTO_DEFAULT_RTT as u16, MaxSynRetransmissions: TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8 };
         let mut returned = 0u32;
         // SAFETY: the socket is open and owned by `socket` for the call; the input is `params`, a
@@ -647,7 +645,7 @@ impl Transport {
     /// Whether an idle connection may still carry a request: one whose certificate was not
     /// checked only while the setting as it stands now would not check it either. A setting
     /// tightened through the API so never sends over a connection made under the looser
-    /// one; checked connections (nearly all) cost one flag.
+    /// one.
     fn allowed(&self, c: &Idle) -> bool {
         !c.conn.unchecked() || !self.validation.get().checks_site(&c.host, c.site_ip)
     }
@@ -700,8 +698,6 @@ impl Transport {
                 Some(p) if p.kind == Kind::Http && !site.tls => None,
                 Some(p) => {
                     let (bare, port) = crate::proxy::split_host(host, site.tls);
-                    // Boxed, behind `dyn`: once per new connection through a proxy, and its code
-                    // stays in one place instead of in each copy of this future (binary size).
                     let tunnel: std::pin::Pin<Box<dyn Future<Output = _> + Send + '_>> = Box::pin(crate::proxy::tunnel(&mut stream, p, bare, port));
                     tunnel.await?
                 }
@@ -774,13 +770,12 @@ impl Transport {
 
     /// [`Transport::send`] with `retries_5xx` more attempts at most on a 5xx answer to a GET
     /// ([`RETRIES_5XX`] for a search, [`GRAB_RETRIES_5XX`] for a grab).
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
     pub async fn send_with(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32) -> Result<Response, TransportError> {
         let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
         let mut wait = true;
-        // Whether the solver was asked for this request: once at most.
-        let mut solved = false;
+        let mut solver_asked = false;
         loop {
             let waited = Instant::now();
             if wait {
@@ -803,15 +798,12 @@ impl Transport {
             let started = Instant::now();
             times.queue += started - waited;
             times.attempts += 1;
-            // The earlier of the request's deadline and the indexer's own limit.
             let (until, cut) = match self.attempt_limit() {
                 Some((limit, cut)) if started + limit < deadline => (started + limit, cut),
                 _ => (deadline, Cut::Deadline),
             };
             let round = self.solver.as_ref().map(|_| self.solved.lock().expect("solved lock").round);
             let attempt = tokio::time::timeout_at(until, self.send_once(req, times)).await;
-            // The next turn counts from when this request really went out: after the timer
-            // woke it, and after a new connection was ready.
             let ready = self.connected.lock().expect("connected lock").get(host).copied();
             let sent = ready.filter(|&r| r > started).unwrap_or(started);
             queue.not_before(host, sent + gap);
@@ -823,8 +815,8 @@ impl Transport {
             }
             match attempt {
                 Err(_) => return Err(TransportError::Timeout(cut)),
-                Ok(Ok(resp)) if !solved && self.solver.is_some() && crate::solver::challenged(&resp) => {
-                    solved = true;
+                Ok(Ok(resp)) if !solver_asked && self.solver.is_some() && crate::solver::challenged(&resp) => {
+                    solver_asked = true;
                     self.solve(req, round.unwrap_or(0), deadline).await?;
                     wait = true;
                 }
@@ -978,11 +970,11 @@ impl Transport {
     /// (the port only when it is not 80) and `User-Agent` first, then the definition's headers,
     /// `Accept-Encoding` ([`ACCEPT_ENCODING`], unless the definition sets its own), and a form
     /// body with its type and length. Names are lower-case and one name's lines are
-    /// written together, in the order the names first appear: the bytes hyper wrote (pinned by
+    /// written together, in the order the names first appear, as hyper writes them (pinned by
     /// `what_the_site_receives`). Targets, names and values are checked by the `http` crate's
-    /// rules, as before. Framing headers from a definition are dropped: the transport frames
-    /// the body (no definition sets them). A definition's own `User-Agent` replaces dredgr's
-    /// (Prowlarr sends only the definition's: 21 corpus definitions).
+    /// rules. Framing headers from a definition are dropped: the transport frames the body (no
+    /// definition sets them). A definition's own `User-Agent` replaces dredgr's (Prowlarr sends
+    /// only the definition's).
     ///
     /// Through an HTTP proxy, a plain site's request goes to the proxy: the target in absolute
     /// form (scheme, host as the URL gives it, path and query; no user info, no fragment) and the
@@ -1002,7 +994,7 @@ impl Transport {
     /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
     /// the type is sent even for an empty body, the length for a body that is not and for any
     /// POST).
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, reason = "a request's parts and the way it goes are independent inputs")]
     fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&str, &[u8])>, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
         let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
         let rest = url.split_once("://").map_or("", |(_, r)| r);
@@ -1061,8 +1053,6 @@ impl Transport {
         }
         out.extend_from_slice(pq.as_bytes());
         out.extend_from_slice(b" HTTP/1.1\r\n");
-        // One name's lines together, names in first-seen order (a line whose name came earlier
-        // was written with that name's first; no list of first lines kept).
         for (first, (first_name, _)) in lines.iter().enumerate() {
             if lines[..first].iter().any(|(n, _)| n == first_name) {
                 continue;
@@ -1221,7 +1211,6 @@ pub(crate) mod tests {
     #[tokio::test]
     async fn a_slow_but_steady_body_is_not_cut() {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        // Ten pieces 100 ms apart: one second in all, never a pause of 300 ms.
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let url = format!("http://{}/x", listener.local_addr().expect("addr"));
         tokio::spawn(async move {
@@ -1247,7 +1236,6 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn the_learned_limit_cuts_a_hung_answer() {
-        // Twenty quick answers, then one that never comes.
         let url = site(|n| (n < LEARN_AFTER).then(|| (ok_answer(), false))).await;
         let t = Transport::new(short(1000, 1000, 250));
         for i in 0..LEARN_AFTER {
@@ -1262,9 +1250,8 @@ pub(crate) mod tests {
         assert!(matches!(r, Err(TransportError::Timeout(Cut::Learned { answers: LEARN_AFTER, .. }))), "{r:?}");
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(250) && took < Duration::from_secs(2), "cut after {took:?}");
-        // The request's own deadline still wins when it comes first.
         let r = get(&t, &url, Duration::from_millis(100)).await;
-        assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Deadline));
+        assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Deadline), "the request's deadline wins when it comes first");
     }
 
     #[tokio::test]
@@ -1404,7 +1391,6 @@ pub(crate) mod tests {
                             while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
                                 match s.read(&mut chunk) {
                                     Ok(0) => return,
-                                    // What the client said when it gave up (its alert), for the tests.
                                     Err(e) => return seen.lock().expect("heads").push(format!("error: {e}")),
                                     Ok(n) => buf.extend_from_slice(&chunk[..n]),
                                 }
@@ -1454,7 +1440,6 @@ pub(crate) mod tests {
                 other => panic!("{other:?}"),
             }
             assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
-            // The site's thread may still be reading the alert.
             let deadline = Instant::now() + Duration::from_secs(5);
             while heads.lock().expect("heads").is_empty() && Instant::now() < deadline {
                 tokio::time::sleep(Duration::from_millis(5)).await;
@@ -1491,20 +1476,16 @@ pub(crate) mod tests {
                     (other, _) => panic!("{case}: {other:?}"),
                 }
             }
-            // Accepted: one connection kept for both requests; refused: one attempt only, and
-            // the second request failed again on a new connection.
-            assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), if refused.is_some() { 2 } else { 1 }, "{case}");
+            assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), if refused.is_some() { 2 } else { 1 }, "{case}: one connection kept, or one attempt per refused request");
         }
-        // The certificate one indexer accepted, met by another that lists nothing.
         let (url, _, _) = tls_site(pki.self_signed.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
         let listing = Transport::default().with_roots(pki.roots.clone());
         listing.accept_certificates(vec![print(self_signed)]);
         assert!(get(&listing, &url, Duration::from_secs(5)).await.is_ok());
         let plain = Transport::default().with_roots(pki.roots.clone());
         assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
-        // Exceptions come before the first connection, which fixes them.
         plain.accept_certificates(vec![print(self_signed)]);
-        assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
+        assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))), "the first connection fixed the exceptions");
     }
 
     /// The certificate validation setting: a site addressed as this machine is not
@@ -1542,15 +1523,12 @@ pub(crate) mod tests {
             }
         }
         assert_eq!(Validation::default(), Enabled);
-        // Unchecked is the certificate only: a site that signs the handshake with a key not its
-        // certificate's is refused under every setting, also as this machine.
         for (bind, host) in [("127.0.0.1", "localhost"), ("127.0.0.2", "127.0.0.2")] {
             for validation in [Enabled, DisabledForLocalAddresses, Disabled] {
                 let (url, _, _) = tls_site_at(bind, host, pki.stolen.clone(), ok);
                 let t = Transport::default().with_roots(pki.roots.clone()).validating(validation);
                 match get(&t, &url, Duration::from_secs(5)).await {
-                    // Checked, the issuer fails first.
-                    Err(TransportError::Tls(e)) if validation == Enabled && host != "localhost" => assert_eq!(e, "invalid peer certificate: UnknownIssuer"),
+                    Err(TransportError::Tls(e)) if validation == Enabled && host != "localhost" => assert_eq!(e, "invalid peer certificate: UnknownIssuer", "checked, the issuer fails first"),
                     Err(TransportError::Tls(e)) => assert_eq!(e, "invalid peer certificate: BadSignature", "{host} under {validation:?}"),
                     other => panic!("{host} under {validation:?}: {other:?}"),
                 }
@@ -1573,30 +1551,26 @@ pub(crate) mod tests {
         let t = Transport::default().with_roots(pki.roots.clone()).validating(setting.clone());
         assert!(get(&t, &url, within).await.is_ok() && get(&t, &url, within).await.is_ok());
         assert_eq!(accepted.load(SeqCst), 1, "kept and used again");
-        // Still unchecked under the new setting (the peer is local): kept.
         setting.set(DisabledForLocalAddresses);
-        assert_eq!(t.close_idle(Instant::now()), 0);
+        assert_eq!(t.close_idle(Instant::now()), 0, "still unchecked under the new setting: kept");
         assert!(get(&t, &url, within).await.is_ok());
         assert_eq!(accepted.load(SeqCst), 1);
-        // Tightened: the sweep closes it, the next request is checked and refused.
         setting.set(Enabled);
-        assert_eq!(t.close_idle(Instant::now()), 1);
+        assert_eq!(t.close_idle(Instant::now()), 1, "tightened: the sweep closes it");
         assert!(matches!(get(&t, &url, within).await, Err(TransportError::Tls(e)) if e.starts_with("invalid peer certificate")));
         assert_eq!(accepted.load(SeqCst), 2);
-        // Tightened between two requests, before any sweep: not used.
         setting.set(Disabled);
         assert!(get(&t, &url, within).await.is_ok());
         assert_eq!(accepted.load(SeqCst), 3);
         setting.set(Enabled);
         assert!(matches!(get(&t, &url, within).await, Err(TransportError::Tls(_))));
         assert_eq!(accepted.load(SeqCst), 4);
-        // Loosened: a checked connection carries on.
         let (url, _, accepted) = tls_site_at("127.0.0.2", "127.0.0.2", pki.site.clone(), ok);
         assert!(get(&t, &url, within).await.is_ok());
         setting.set(Disabled);
         assert_eq!(t.close_idle(Instant::now()), 0);
         assert!(get(&t, &url, within).await.is_ok());
-        assert_eq!(accepted.load(SeqCst), 1);
+        assert_eq!(accepted.load(SeqCst), 1, "loosened: a checked connection carries on");
     }
 
     /// A site that accepts the connection but never answers the TLS handshake is cut at the
@@ -1669,7 +1643,6 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn a_connection_the_site_closes_is_not_reused() {
-        // Said in the answer.
         let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 2\r\n\r\nok", true).await;
         let t = Transport::default();
         for _ in 0..3 {
@@ -1680,13 +1653,10 @@ pub(crate) mod tests {
             assert_eq!(times.attempts, 1);
         }
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 3);
-        // Not said: the site closes the idle connection after answering. The next request sees
-        // that before sending and opens a new connection instead of failing.
         let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", true).await;
         for _ in 0..3 {
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
-            // Give the site's close time to arrive.
             tokio::time::sleep(Duration::from_millis(20)).await;
             let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
             assert_eq!(r.expect("answer").body, b"ok");
@@ -1767,12 +1737,10 @@ pub(crate) mod tests {
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
         let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into()), ("Accept-Encoding".into(), "identity".into())], body: Some("a=1&b=2".into()) };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
-        // A POST without a body (a download block's `method: post`).
         let empty = Request { method: Method::Post, url: format!("http://{addr}/dl.php?id=1"), headers: Vec::new(), body: None };
-        t.send_once(&empty, &mut SendTimes::default()).await.expect("empty post");
-        // A body of the type the request names (BroadcasTheNet's JSON-RPC call), written once.
+        t.send_once(&empty, &mut SendTimes::default()).await.expect("a POST without a body");
         let json = Request { method: Method::Post, url: format!("http://{addr}/"), headers: vec![("Content-Type".into(), "application/json".into())], body: Some("{}".into()) };
-        t.send_once(&json, &mut SendTimes::default()).await.expect("json post");
+        t.send_once(&json, &mut SendTimes::default()).await.expect("a body of the type the request names");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
@@ -1793,23 +1761,20 @@ pub(crate) mod tests {
         }
         assert_eq!(h.limit(Duration::from_secs(20)), None);
         h.add(Duration::from_millis(5000));
-        // 20 answers: the p99 by nearest rank is the largest.
-        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(40), p99: Duration::from_secs(5), answers: 20 }));
+        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(40), p99: Duration::from_secs(5), answers: 20 }), "of 20, the p99 by nearest rank is the largest");
         assert_eq!(h.limit(Duration::from_secs(60)), Some(Cut::Learned { limit: Duration::from_secs(60), p99: Duration::from_secs(5), answers: 20 }));
-        // A full window of 100: one slow answer is above the p99, two are not.
         let mut h = History::default();
         for _ in 0..99 {
             h.add(Duration::from_millis(500));
         }
         h.add(Duration::from_secs(9));
-        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(4), p99: Duration::from_millis(500), answers: 100 }));
+        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(4), p99: Duration::from_millis(500), answers: 100 }), "one slow answer of 100 is above the p99");
         h.add(Duration::from_secs(9));
-        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(72), p99: Duration::from_secs(9), answers: 100 }));
-        // Only the last 100 count.
+        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(72), p99: Duration::from_secs(9), answers: 100 }), "two are not");
         for _ in 0..100 {
             h.add(Duration::from_millis(10));
         }
-        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(20), p99: Duration::from_millis(10), answers: 100 }));
+        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(20), p99: Duration::from_millis(10), answers: 100 }), "only the last 100 count");
     }
 
     #[tokio::test(start_paused = true)]
@@ -1823,11 +1788,10 @@ pub(crate) mod tests {
         assert!(q.wait_turn("a", HOST_SPACING, far).await);
         assert_eq!(t0.elapsed(), HOST_SPACING);
         assert!(!q.wait_turn("a", HOST_SPACING, Instant::now() + Duration::from_secs(1)).await, "turn after the deadline");
-        // A request that went out late (a new connection, a late timer) pushes the next turn.
         let t1 = Instant::now();
         q.not_before("c", t1 + Duration::from_millis(2150));
         assert!(q.wait_turn("c", HOST_SPACING, far).await);
-        assert_eq!(t1.elapsed(), Duration::from_millis(2150));
+        assert_eq!(t1.elapsed(), Duration::from_millis(2150), "a request that went out late pushes the next turn");
     }
 
     /// A turn given back goes to the next request at once, unless another request has taken a
@@ -1839,7 +1803,6 @@ pub(crate) mod tests {
         assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now);
         q.give_back("a", Instant::now() + HOST_SPACING);
         assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now, "given back");
-        // Another request queued behind the first: the turn is not given back.
         let left = Instant::now() + HOST_SPACING;
         assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left));
         q.give_back("a", left);
@@ -1869,7 +1832,6 @@ pub(crate) mod tests {
         let basic = "Basic cHU6cHA=";
         for (kind, user, pass) in [(Kind::Http, "", ""), (Kind::Http, "pu", "pp"), (Kind::Socks4, "", ""), (Kind::Socks4, "pu", ""), (Kind::Socks5, "", ""), (Kind::Socks5, "pu", "pp")] {
             let rules = crate::proxy::testing::Rules { username: (!user.is_empty()).then(|| user.to_string()), password: (!pass.is_empty()).then(|| pass.to_string()), refuse: false };
-            // A plain site by address and by name, then an HTTPS one.
             let (plain, plain_accepted) = counting_site(ok, false).await;
             let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
             let named = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok".to_vec(), false))).await.replace("127.0.0.1", "localhost");
@@ -1943,13 +1905,10 @@ pub(crate) mod tests {
                 }
             }
         }
-        // One HEAD reached the plain site (the HTTP proxy's); the tunnels sent nothing; each
-        // TLS tunnel completed its handshake (the client checks the certificate) and no request.
         tokio::time::sleep(Duration::from_millis(50)).await;
-        assert_eq!((requests.load(SeqCst), tunnels), (1, 5));
-        assert_eq!(tls_accepted.load(SeqCst), 3);
+        assert_eq!((requests.load(SeqCst), tunnels), (1, 5), "one HEAD to the plain site; the tunnels sent nothing");
+        assert_eq!(tls_accepted.load(SeqCst), 3, "each TLS tunnel completed its handshake");
         assert!(heads.lock().expect("heads").iter().all(|h| h.starts_with("error: ")), "no request inside the tunnels: {:?}", heads.lock().expect("heads"));
-        // Refusals and an unreachable proxy fail the reach, naming the proxy.
         let (bad_port, _, _) = crate::proxy::testing::start(crate::proxy::testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
         for (kind, url, why) in [(Kind::Http, &plain, "refused the credentials (407)"), (Kind::Http, &https, "refused the credentials (407)"), (Kind::Socks5, &plain, "refused the credentials")] {
             let t = Transport::default().through(Some(proxy(kind, bad_port, "pu", "wrong")));
@@ -1960,7 +1919,6 @@ pub(crate) mod tests {
         }
         let closed_port = crate::REFUSING_PORT;
         assert!(matches!(Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await, Err(TransportError::Connection(_))));
-        // The proxy alone: SOCKS5's credentials are checked, the others only reached.
         let limit = Duration::from_secs(5);
         assert_eq!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "pp"), limit).await, Ok(()));
         assert!(matches!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "wrong"), limit).await, Err(TransportError::Proxy(e)) if e.ends_with("refused the credentials")));
@@ -2053,7 +2011,6 @@ pub(crate) mod tests {
             assert!(seen.last_failure.as_ref().is_none_or(|(_, w)| named(w)), "{kind:?} {user:?} {url}: {seen:?}");
         }
         assert_eq!(site_accepted.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the site");
-        // Nothing listens: a broken connection, four attempts, the proxy named.
         let port = crate::REFUSING_PORT;
         let shared = crate::proxy::Shared::default();
         let t = Transport::default().globally(shared.clone()).through(Some(proxy(Kind::Socks5, port, "", "")));
@@ -2095,8 +2052,6 @@ pub(crate) mod tests {
         assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "another proxy (its credentials) is unseen");
         shared.worked(&right, 5);
         assert_eq!(shared.seen(&right), crate::proxy::Seen { last_check: Some((5, true)), ..Default::default() }, "a proxy never failing: its passing check kept");
-        // A proxy failing before, through to a site whose certificate is refused (no roots
-        // given): it worked; the last failure is kept.
         let (ok_port, _, _) = start(Rules::default()).await;
         let open = proxy(Kind::Socks5, ok_port, "", "");
         shared.failed(&open, 1, "before".into());
@@ -2105,12 +2060,10 @@ pub(crate) mod tests {
         let seen = shared.seen(&open);
         assert_eq!((seen.failing_since, seen.last_failure.clone()), (None, Some((1, "before".into()))));
         assert!(seen.last_check.is_some_and(|c| c.1 && c.0 > 1), "{seen:?}");
-        // A site refused by a working proxy: the site's failure.
         let (refusing, _, _) = start(Rules { refuse: true, ..Rules::default() }).await;
         let refuser = proxy(Kind::Http, refusing, "", "");
         assert!(matches!(get(&t(&refuser), &https).await, Err(TransportError::Unreached(_))));
         assert_eq!(shared.seen(&refuser), crate::proxy::Seen::default());
-        // A proxy that takes the connection and never answers: failed within the connect limit.
         let silent = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
         let mute = proxy(Kind::Socks5, silent.local_addr().expect("addr").port(), "", "");
         let limits = Limits { connect: Duration::from_millis(200), ..Limits::default() };
@@ -2118,7 +2071,6 @@ pub(crate) mod tests {
         assert!(matches!(get(&slow, &plain).await, Err(TransportError::Timeout(Cut::Connect(_)))));
         let seen = shared.seen(&mute);
         assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.ends_with("gave no way to the site within 0.2 s")), "{seen:?}");
-        // Forgotten when no longer in use.
         shared.keep_seen(&[&mute], &[]);
         assert_eq!(shared.seen(&wrong), crate::proxy::Seen::default());
         assert!(shared.seen(&mute).failing_since.is_some());
@@ -2294,23 +2246,19 @@ pub(crate) mod tests {
         assert!(calls[0].starts_with("POST /v1 HTTP/1.1 {"), "{calls:?}");
         let cmd: serde_json::Value = serde_json::from_str(calls[0].split_once(' ').unwrap().1.split_once(" {").map(|(_, b)| format!("{{{b}")).unwrap().as_str()).expect("json");
         assert_eq!(cmd, serde_json::json!({"cmd": "request.get", "url": format!("{site}api?q=1"), "maxTimeout": 5000, "proxy": {}}));
-        // Kept: no call.
         let r = get(&t, &format!("{site}dl/1"), Duration::from_secs(5)).await.expect("answered");
         assert_eq!(r.status, 200);
         assert_eq!(drain(&site_log), ["GET /dl/1 HTTP/1.1 | Solver/1 | cf_clearance=one"]);
         assert!(drain(&solver_log).is_empty());
-        // The site changes its cookie: one call, then the new one.
         *clearance.lock().unwrap() = "two".into();
         let r = get(&t, &format!("{site}api?q=2"), Duration::from_secs(5)).await.expect("answered");
         assert_eq!(r.status, 200);
         assert_eq!(drain(&site_log), ["GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=one", "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=two"]);
         assert_eq!(drain(&solver_log).len(), 1);
-        // Another indexer bound to a solver: the host's agent, its own (no) cookie.
         let other = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
         assert_eq!(get(&other, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 200);
         assert_eq!(drain(&site_log), ["GET /api HTTP/1.1 | Solver/1 | ", "GET /api HTTP/1.1 | Solver/1 | cf_clearance=two"]);
         assert_eq!(drain(&solver_log).len(), 1);
-        // No solver: the challenge is the answer, the host's agent not sent.
         let plain = Transport::new(short(1000, 1000, 10_000)).globally(shared);
         assert_eq!(get(&plain, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
         let sent = drain(&site_log);
@@ -2366,15 +2314,12 @@ pub(crate) mod tests {
         assert!(matches!(&e, TransportError::Solver(m) if m.contains("Timeout after 60.0 seconds")), "{e}");
         assert_eq!((site_log.lock().unwrap().len(), solver_log.lock().unwrap().len()), (1, 1));
 
-        // A solver whose cookie the site does not take: one call, the challenge answered.
         let (site, _, _, site_log, _) = checked_site(false, Duration::ZERO).await;
         let wrong = server(|_, _| (200, Vec::new(), br#"{"status":"ok","solution":{"userAgent":"Other/1","cookies":[]}}"#.to_vec(), Duration::ZERO)).await;
         let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&wrong)));
         assert_eq!(get(&t, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
         assert_eq!(site_log.lock().unwrap().len(), 2);
 
-        // A solver that does not answer within its timeout and the slack: the request's deadline
-        // ends the wait.
         let (site, solver, _, _, _) = checked_site(false, Duration::from_secs(30)).await;
         let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
         let started = Instant::now();
@@ -2406,15 +2351,12 @@ pub(crate) mod tests {
         let seen = shared.solver_seen(&fs);
         assert!(seen.failing_since.is_some(), "{seen:?}");
         assert_eq!(seen.last_failure.map(|f| f.1), Some(format!("the FlareSolverr at {solver} answered 502 with something that is not FlareSolverr's JSON")));
-        // Its own error about the page: the site's failure; the solver works again.
         mode.store(1, std::sync::atomic::Ordering::SeqCst);
         assert!(get(&t(), &format!("{site}b"), Duration::from_secs(5)).await.is_err());
         assert_eq!(shared.solver_seen(&fs).failing_since, None);
-        // The request's deadline ends the wait before the solver's own time: nothing noted.
         mode.store(2, std::sync::atomic::Ordering::SeqCst);
         assert!(get(&t(), &format!("{site}c"), Duration::from_millis(800)).await.is_err());
         assert_eq!(shared.solver_seen(&fs).failing_since, None);
-        // Nothing listens at it.
         let gone = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let down = solver_at(&format!("http://{}/", gone.local_addr().expect("addr")));
         drop(gone);

@@ -10,9 +10,8 @@
 //! The document is built by the tests, not by the server: `native::tests` compare it with the
 //! committed `src/openapi.json`, which the server serves as text, and rewrite that file when
 //! asked (`DREDGR_WRITE_OPENAPI=1 cargo test -p dredgr-server --lib native`). So the binary
-//! carries the document's text and none of the code that builds it (building it at
-//! run time cost 91 KB of binary, a derive-based generator, utoipa 5, 209 KB and five crates);
-//! the text deflated, `src/openapi.json.deflate`, written and checked with it.
+//! carries the document's text and none of the code that builds it; the text deflated,
+//! `src/openapi.json.deflate`, written and checked with it.
 
 use serde_json::{Map, Value, json};
 
@@ -24,9 +23,9 @@ pub struct Components {
 
 impl Components {
     /// A `$ref` to the component `name`, whose schema `build` makes the first time it is asked for.
+    /// A type that contains itself gets a `$ref` to itself while `build` runs.
     pub fn component(&mut self, name: &str, build: impl FnOnce(&mut Components) -> Value) -> Value {
         if !self.schemas.contains_key(name) {
-            // A placeholder first, so a type that contains itself refers to itself and ends.
             self.schemas.insert(name.to_string(), Value::Null);
             let schema = build(self);
             self.schemas.insert(name.to_string(), schema);
@@ -40,7 +39,7 @@ impl Components {
     }
 }
 
-/// A type the API sends (or, later, takes), described as a JSON Schema (draft 2020-12, the
+/// A type the API sends or takes, described as a JSON Schema (draft 2020-12, the
 /// dialect of OpenAPI 3.1).
 pub trait Schema {
     /// Whether a request may leave a field of this type out ([`api_input!`]): only an `Option`.

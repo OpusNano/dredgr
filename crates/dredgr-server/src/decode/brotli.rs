@@ -316,9 +316,6 @@ fn tail(input: &[u8], mut pos: usize, mut buf: u64, mut n: u32) -> (usize, u64, 
     (pos, buf, n)
 }
 
-// ---------------------------------------------------------------------------------------------
-// Prefix codes
-
 /// Bits looked up at once; longer codes take a second table.
 const ROOT: u32 = 8;
 
@@ -455,7 +452,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
         return Ok(());
     }
 
-    // The code length code.
     let mut cl = [0u8; 18];
     let mut space: i32 = 32;
     let mut used = 0;
@@ -496,7 +492,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
         }
     }
 
-    // The symbols' code lengths.
     let lengths = &mut lengths[..size];
     lengths.fill(0);
     let mut sym = 0;
@@ -504,8 +499,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     let mut prev = 8u8;
     let mut repeat = 0u32;
     let mut repeat_len = 0u8;
-    // Counted while read: a separate pass over the lengths was 43% of this function, each
-    // `+= 1` waiting on the store before it to the same count.
     let mut counts = [0u16; 16];
     while sym < size && space > 0 {
         // 8 bits at most a round: a code length code and its extra bits.
@@ -632,9 +625,6 @@ fn build(table: &mut Vec<u32>, counts: &[u16; 16], sorted: &[u16]) {
         code <<= 1;
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Meta-blocks
 
 /// Block types and counts of one category (literals, commands, distances; RFC 7932 section 6).
 struct Blocks {
@@ -1001,7 +991,7 @@ impl<'t> Literals<'t> {
 /// distance code with its extra bits 39. Literals go in runs up to the next literal block
 /// switch, each run in a small loop of its own (in one large loop the bit reader did not stay
 /// in registers); a block type whose contexts all use one code skips the context.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, reason = "the decoder's state, split so that its parts stay in registers")]
 #[inline(never)]
 fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32, s: &mut Stream, out: &mut [u8], start: usize, mut at: usize, end: usize) -> Result<usize, Error> {
     let mut bits = *b;
@@ -1281,7 +1271,6 @@ mod tests {
         let all: Vec<&Vec<u8>> = inputs.iter().collect();
         for quality in 0..=11 {
             for lgwin in 10..=24 {
-                // The slowest qualities on the smaller inputs only.
                 for input in if quality >= 10 { &small } else { &all } {
                     let br = encode(input, quality, lgwin, BROTLI_MODE_GENERIC);
                     let got = ours(&br, LIMIT).unwrap_or_else(|e| panic!("quality {quality}, window {lgwin}, {} bytes: {e:?}", input.len()));
@@ -1433,14 +1422,12 @@ mod tests {
         w.put(0, 1).put(0, 1).put(1, 2).put(4, 20).put(1, 1).pad(0).bytes(b"hello");
         empty_last(&mut w);
         cases.push(("needless zero nibble", w.done(), None));
-        // Bytes after the end are ignored.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(0, 2).put(1, 16).put(1, 1).pad(0).bytes(b"hi");
         empty_last(&mut w);
         let mut s = w.done();
         s.extend_from_slice(b"trailing");
         cases.push(("bytes after the end", s, Some(b"hi")));
-        // An uncompressed meta-block cut short.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(0, 2).put(9, 16).put(1, 1).pad(0).bytes(b"hello");
         cases.push(("cut uncompressed", w.done(), None));
@@ -1449,13 +1436,12 @@ mod tests {
             assert_eq!(got.as_deref().ok(), want, "{name}: {got:?}");
             assert_eq!(reference(&stream).as_deref(), want, "{name}: the reference");
         }
-        // Size claims past the limit are refused before anything is decoded.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(0, 2).put(99, 16).put(1, 1).pad(0).bytes(&[7; 100]);
         empty_last(&mut w);
         let s = w.done();
         assert_eq!(ours(&s, 100).expect("at the limit"), vec![7; 100]);
-        assert_eq!(ours(&s, 99), Err(Error::TooLarge));
+        assert_eq!(ours(&s, 99), Err(Error::TooLarge), "a size past the limit refused before decoding");
     }
 
     /// A meta-block of `mlen` bytes with one literal code, one command code and one distance

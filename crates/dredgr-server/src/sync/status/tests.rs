@@ -212,7 +212,6 @@ fn a_skipped_sync_is_owed_until_a_success_or_the_backoffs_end() {
     assert!(a.due(START + 1061, &[SONARR]).is_empty(), "taken once");
     assert!(!a.get(SONARR).missed);
 
-    // A test that passes owes the sync at once; a sync that works owes nothing.
     a.failed(SONARR, START + 1100, "down".into(), false);
     assert!(a.skip(SONARR, START + 1101));
     assert!(a.worked(SONARR, START, false), "a passing test owes the missed sync");
@@ -234,21 +233,19 @@ fn the_schedule_every_six_hours_from_the_last_sync() {
     assert!(!a.wants(START + SCHEDULE_S + 99) && a.wants(START + SCHEDULE_S + 100));
     assert_eq!(a.due(START + SCHEDULE_S + 100, &[SONARR, B]), [SONARR]);
     assert_eq!(a.next_sync(B), START + 2 * SCHEDULE_S);
-    // In back-off when due: taken (counted from now), skipped by the sync, owed at the end.
     for _ in 0..8 {
         a.failed(SONARR, START + SCHEDULE_S + 100, "down".into(), false);
     }
     let until = a.get(SONARR).until.expect("in back-off");
     assert!(until > START + 2 * SCHEDULE_S + 100, "a back-off longer than the schedule's period");
     let due = START + 2 * SCHEDULE_S + 100;
-    assert_eq!(a.due(due, &[SONARR]), [SONARR]);
+    assert_eq!(a.due(due, &[SONARR]), [SONARR], "taken when due in back-off");
     assert!(a.skip(SONARR, due), "the schedule's sync is skipped in back-off");
     assert!(!a.wants(until - 1) && a.wants(until));
     assert_eq!(a.due(until, &[SONARR]), [SONARR], "owed when the back-off ends");
-    // Disabled apps (not in `ids`) are never due; with none, nothing until one is synced.
     let mut b = Apps::new(START);
-    assert!(b.due(START + SCHEDULE_S, &[]).is_empty());
-    assert!(!b.wants(START + 2 * SCHEDULE_S - 1));
+    assert!(b.due(START + SCHEDULE_S, &[]).is_empty(), "disabled apps (not in `ids`) never due");
+    assert!(!b.wants(START + 2 * SCHEDULE_S - 1), "with none, nothing until one is synced");
     b.syncing(B, START + SCHEDULE_S + 5);
     assert!(b.wants(START + 2 * SCHEDULE_S + 5));
     b.forget(B);

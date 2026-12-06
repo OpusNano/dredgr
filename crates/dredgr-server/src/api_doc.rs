@@ -8,7 +8,8 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
-/// The order of the sections: the service first, then what a user sets up, in that order.
+/// The order of the sections: the service first, then what a user sets up, in that order. A tag
+/// the list lacks comes after them, in the order it is first met.
 const TAG_ORDER: [&str; 10] = ["system", "indexers", "definitions", "search", "apps", "sync profiles", "tags", "proxies", "history", "import"];
 
 /// The methods of one path in this order.
@@ -35,7 +36,6 @@ pub fn markdown(doc: &Value) -> String {
     );
 
     let paths = doc["paths"].as_object().expect("paths");
-    // The tags in the order a user meets them; one the list lacks comes after, as first met.
     let mut tags: Vec<&str> = TAG_ORDER.to_vec();
     for item in paths.values() {
         for op in item.as_object().expect("path item").values() {
@@ -137,7 +137,6 @@ pub fn markdown(doc: &Value) -> String {
                 let _ = writeln!(out, "- any other name: {}", type_of(extra));
             }
             out.push('\n');
-            // dredgr's problem types: each a heading of its own, where its URI lands.
             for t in s["x-problemTypes"].as_array().into_iter().flatten() {
                 let _ = writeln!(out, "#### Problem: {}\n", t["name"].as_str().unwrap_or(""));
                 let _ = writeln!(out, "`type` `{}`, `title` \"{}\". {}\n", t["type"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""), t["description"].as_str().unwrap_or(""));
@@ -146,7 +145,6 @@ pub fn markdown(doc: &Value) -> String {
             let _ = writeln!(out, "Type: {}\n", type_of(s));
         }
     }
-    // One line break at the end, none doubled.
     while out.ends_with("\n\n") {
         out.pop();
     }
@@ -252,7 +250,6 @@ mod tests {
         for name in doc["components"]["schemas"].as_object().unwrap().keys() {
             assert!(headings.contains(&anchor(name)), "type {name} has no heading");
         }
-        // Every problem type's URI lands on its heading.
         for t in crate::native::ProblemType::ALL {
             assert!(headings.contains(&format!("problem-{}", t.name())), "problem type {} has no heading", t.name());
             assert!(format!("{}{}", crate::native::PROBLEM_TYPES, t.name()).ends_with(&format!("api.md#problem-{}", t.name())));

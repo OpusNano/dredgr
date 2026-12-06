@@ -1,7 +1,6 @@
 //! dredgr as a Windows service: `dredgr service [flags]`, started by the service
 //! control manager (`sc.exe create dredgr binPath= "...\dredgr.exe service --data-dir ..."`,
-//! install.md). Our own few calls (`StartServiceCtrlDispatcherW`, `RegisterServiceCtrlHandlerExW`,
-//! `SetServiceStatus`) rather than a crate: three functions and one struct.
+//! install.md).
 //!
 //! The main thread hands itself to the service manager; the service's thread serves (`main.rs`'s
 //! `run`, given to [`dispatch`]). dredgr reports running once it listens ([`running`]); a stop,
@@ -70,7 +69,6 @@ pub fn dispatch(run: impl FnOnce() -> i32 + Send + 'static) -> Result<i32, Strin
 
 static EXIT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 
-/// The service's thread: registered for controls, reported starting, then `run`.
 unsafe extern "system" fn service_main(_argc: u32, _argv: *mut windows_sys::core::PWSTR) {
     let name = wide(NAME);
     // SAFETY: `name` is NUL-terminated and outlives the call; the handler is a plain function.
@@ -135,9 +133,7 @@ fn report(state: u32, code: i32) {
 mod tests {
     use super::*;
 
-    /// The service manager's stop, the system's pre-shutdown and shutdown each end dredgr as
-    /// Ctrl-C does (Wine sends services no shutdown, so this is where those two are shown);
-    /// others are refused, an interrogation answered. Outside a service no status is reported.
+    /// Wine sends services no shutdown: this test is where pre-shutdown and shutdown are shown.
     #[test]
     fn stop_preshutdown_and_shutdown_end_dredgr() {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime");

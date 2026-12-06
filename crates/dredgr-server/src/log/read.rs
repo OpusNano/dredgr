@@ -26,7 +26,6 @@ const CHUNK: u64 = 64 << 10;
 /// The length of a line's beginning: `2026-11-18T12:34:56.789Z INFO  `.
 const HEAD: usize = 31;
 
-/// One entry of the log.
 #[derive(Debug, PartialEq)]
 pub struct Entry {
     /// Milliseconds since 1970 (UTC), as written.
@@ -112,7 +111,6 @@ pub fn read(dir: &Path, before: Option<Cursor>, least: Level, limit: usize) -> s
         None => (0, None),
         Some(c) => match files.iter().position(|f| f.inode == c.inode && f.stamp == c.stamp) {
             Some(i) => (i, Some(c.offset)),
-            // Its file is gone: nothing older is left.
             None => return Ok(Page::default()),
         },
     };
@@ -120,19 +118,18 @@ pub fn read(dir: &Path, before: Option<Cursor>, least: Level, limit: usize) -> s
     for (i, f) in files.iter().enumerate().skip(first) {
         let end = if i == first { end.unwrap_or(f.len).min(f.len) } else { f.len };
         let mut lines = Back { file: &f.file, pos: end, buf: Vec::new() };
-        // A message's later lines, met before its first (newest first).
-        let mut more: Vec<Vec<u8>> = Vec::new();
+        let mut later_lines: Vec<Vec<u8>> = Vec::new();
         while let Some((start, line)) = lines.prev()? {
             let Some((at_ms, level)) = head(&line) else {
-                more.push(line);
+                later_lines.push(line);
                 continue;
             };
             if level as u8 > least as u8 {
-                more.clear();
+                later_lines.clear();
                 continue;
             }
             let mut message = String::from_utf8_lossy(&line[HEAD..]).into_owned();
-            for l in more.drain(..).rev() {
+            for l in later_lines.drain(..).rev() {
                 message.push('\n');
                 message.push_str(&String::from_utf8_lossy(l.strip_prefix(INDENT.as_bytes()).unwrap_or(&l)));
             }
@@ -251,7 +248,6 @@ mod tests {
         assert_eq!(messages(&all), ["site said:\n2026-11-18T12:34:56.789Z ERROR forged", "five", "four", "two\nthree\n  indented", "one"]);
         assert_eq!(all.entries[0], Entry { at_ms: AT + 4, level: Level::Info, message: all.entries[0].message.clone() });
         assert_eq!(all.next, None);
-        // Two at a time: the pages meet without a gap or an entry twice, across the files.
         let mut seen = Vec::new();
         let mut before = None;
         loop {
@@ -263,8 +259,7 @@ mod tests {
                 None => break,
             }
         }
-        assert_eq!(seen, messages(&all));
-        // The level filter: warnings and errors only.
+        assert_eq!(seen, messages(&all), "pages of two meet without a gap or an entry twice");
         assert_eq!(messages(&read(&d, None, Level::Warn, 100).unwrap()), ["five", "two\nthree\n  indented"]);
         assert_eq!(messages(&read(&d, None, Level::Error, 1).unwrap()), ["five"]);
         let _ = std::fs::remove_dir_all(&d);
@@ -277,7 +272,6 @@ mod tests {
         let p = read(&d, None, Level::Debug, 1).unwrap();
         assert_eq!(messages(&p), ["c"]);
         let c = p.next.expect("more");
-        // More lines, then the file put aside and a new one begun.
         use std::io::Write as _;
         std::fs::OpenOptions::new().append(true).open(d.join(FILE_NAME)).unwrap().write_all(text(&[(AT + 3, Level::Info, "d")]).as_bytes()).unwrap();
         assert_eq!(messages(&read(&d, Some(c), Level::Debug, 10).unwrap()), ["b", "a"]);
@@ -285,13 +279,12 @@ mod tests {
         std::fs::write(d.join(FILE_NAME), text(&[(AT + 4, Level::Info, "e")])).unwrap();
         assert_eq!(messages(&read(&d, Some(c), Level::Debug, 10).unwrap()), ["b", "a"]);
         assert_eq!(messages(&read(&d, None, Level::Debug, 10).unwrap()), ["e", "d", "c", "b", "a"]);
-        // Its file dropped, a new file in its place (perhaps on its inode): nothing older.
         std::fs::remove_file(d.join("dredgr.1.txt")).unwrap();
         let p = read(&d, Some(c), Level::Debug, 10).unwrap();
-        assert!(p.entries.is_empty() && p.next.is_none());
+        assert!(p.entries.is_empty() && p.next.is_none(), "its file dropped: nothing older");
         let other = Cursor { stamp: c.stamp + 1, ..c };
         std::fs::write(d.join("dredgr.1.txt"), text(&[(AT, Level::Info, "x")])).unwrap();
-        assert!(read(&d, Some(other), Level::Debug, 10).unwrap().entries.is_empty());
+        assert!(read(&d, Some(other), Level::Debug, 10).unwrap().entries.is_empty(), "a new file on its inode: nothing older");
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -310,7 +303,6 @@ mod tests {
         for bad in ["", "1.2", "a.b.c", "1.2.3.4", "1.2..3", "1.2.-3"] {
             assert_eq!(Cursor::parse(bad), None, "{bad:?}");
         }
-        // A file whose first line is no entry's has the stamp -1.
         assert_eq!(Cursor::parse(&Cursor { inode: 5, stamp: -1, offset: 0 }.text()), Some(Cursor { inode: 5, stamp: -1, offset: 0 }));
         let _ = std::fs::remove_dir_all(&d);
     }

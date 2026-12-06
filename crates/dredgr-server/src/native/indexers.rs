@@ -517,8 +517,7 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
 }
 
 /// Run blocking catalogue work off the runtime's workers. Every job goes through one boxed task
-/// type: each closure type given to `spawn_blocking` costs its own copy of tokio's task code
-/// (6 to 14 KB of binary each, measured).
+/// type: each closure type given to `spawn_blocking` costs its own copy of tokio's task code.
 pub(super) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T, Problem> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let job: Box<dyn FnOnce() + Send> = Box::new(move || {
@@ -564,7 +563,6 @@ pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
         let id = id.clone();
         blocking(move || catalogue.find(&id)).await?
     };
-    // A file first (none upstream has a native tracker's id), then the native trackers.
     found.map(|s| definition_of(&s)).or_else(|| dredgr_native::spec(&id).map(native_definition)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}.")))
 }
 
@@ -678,8 +676,7 @@ pub(super) async fn refresh_definitions(call: Call) -> Result<DefinitionRefresh,
 
 /// The refresh's state; with `now`, after a refresh now: every source asked at once (each
 /// conditionally on what its folder holds), after the refresh under way if one is, and the
-/// indexers whose definition changed taking it. One future for both routes (binary size). The
-/// records read here are ~200 bytes each: not worth a blocking task.
+/// indexers whose definition changed taking it.
 async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, Problem> {
     let text = definitions_url(&call);
     let sys = &call.state.system;
@@ -688,7 +685,6 @@ async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, 
             return Err(Problem::new(StatusCode::CONFLICT, "No source is set (`definitionsUrl` is empty): set one in `/settings` first."));
         }
         crate::upstream::once(&call.state, &text, false).await;
-        // The schedule looks again (its next ask is a day after this one).
         sys.definitions.wake();
     }
     Ok(DefinitionRefresh { sources: crate::upstream::sources(&text).map(|u| refresh_of(&call.state, u, &sys.definitions.status(u))).collect() })
@@ -765,7 +761,6 @@ pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
 /// [`by_id`] from the state alone.
 pub(crate) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
     state.config.with(|c| {
-        // Ids sorted, not the indexers: the sort of `u32` is in the binary already.
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();
         ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
@@ -1010,12 +1005,10 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
             base_url(first.as_ref())?
         };
         cfg.native = Some(spec.id.to_string());
-        // A native Usenet tracker's releases are nzb files.
         if cfg.usenet() && cfg.options.has_torrent_options() {
             return Err(bad("torrent: a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out."));
         }
         cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec, keep)?;
-        // The tracker's own check: its required settings (all named at once).
         dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings).map_err(|e| bad(format!("settings: {e}.")))?;
         return Ok(cfg);
     }
@@ -1251,11 +1244,11 @@ pub(super) async fn patch_indexer(call: Call, patch: IndexerPatch) -> Result<Ind
     saved(&call, Body::Patch(patch), Some(call.param("id"))).await
 }
 
-/// [`save`], then the apps synced when it changed anything.
+/// [`save`], then the apps synced when it changed anything: after the compile, as the sync reads
+/// the categories from the compiled definition.
 async fn saved(call: &Call, body: Body, at: Option<&str>) -> Result<Indexer, Problem> {
     let (ix, changed) = save(call, body, at).await?;
     if changed {
-        // After the compile: the sync reads the categories from the compiled definition.
         crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     }
     Ok(ix)
@@ -1345,7 +1338,7 @@ enum Body {
 }
 
 /// Make an indexer, or change the one the path names: checked, written to the store, then
-/// served (one future for both routes: each async handler is ~12 KB of binary). An
+/// served. An
 /// indexer that is enabled, of any kind, is tested first unless the request says `forceSave`
 /// (as Prowlarr tests every enabled indexer it saves), outside the edit lock: on an
 /// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
@@ -1374,12 +1367,9 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         };
         let summary = definition_for(call, &input, at).await?;
         let edit = call.state.system.edit.lock().await;
-        // A refresh removes the files its source dropped that no indexer uses, under the lock
-        // one read before it may be gone now.
         if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
             return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
         }
-        // Looked up under the lock: the indexer as the last change left it.
         let old = if change { Some(changeable()?) } else { None };
         if base.as_ref().zip(old.as_ref()).is_some_and(|(b, o)| !Arc::ptr_eq(b, o)) {
             raced += 1;
@@ -1394,7 +1384,6 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
     let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(call, old.map(|o| o.id), n), keep);
     let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
-        // Nothing changes: the indexer keeps running as it is (compiled, its caps, connections).
         drop(edit);
         return Ok((indexer_of(old, summary.as_deref()), false));
     }
@@ -1405,7 +1394,6 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         if let Err(f) = tested.test(&call.state, deadline).await {
             crate::log!(Warn, "indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
             if tested.captcha().is_some() {
-                // The answer belongs to a saved indexer's session (`/indexers/{id}/captcha`).
                 return Err(Problem::typed(ProblemType::Captcha, "The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer.", tested.redact(&f.message)));
             }
             let why = tested.redact(&f.message);
@@ -1416,7 +1404,6 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         if !now.iter().zip(&old).all(|(a, b)| Arc::ptr_eq(a, b)) {
             return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by another request while this one tested it: nothing was saved. Send the change again."));
         }
-        // Another indexer may have taken the name meanwhile.
         cfg = configured(old.as_ref())?;
         Some(tested)
     } else {
@@ -1463,8 +1450,6 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     crate::sync::run::soon(&call.state, crate::sync::run::Which::All);
     Ok(NoContent)
 }
-
-// ---- several indexers at once --------------------------------------------------------
 
 /// Indexers a bulk route works on at the same time: each test waits on its own site, and the
 /// edit lock keeps the changes themselves one at a time.
@@ -1729,7 +1714,6 @@ async fn test_one(call: &Call, raw: &str) -> Result<IndexerTest, Problem> {
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
     let id = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(missing)?;
     let ix = if call.state.indexer(id).is_some_and(|ix| ix.is_generic()) {
-        // Under the edit lock: the indexer as the last change left it is the one renewed.
         let _edit = call.state.system.edit.lock().await;
         let old = call.state.indexer(id).ok_or_else(missing)?;
         let ix = Arc::new(old.renewed());
@@ -1767,7 +1751,6 @@ pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<Inde
     let summary = definition_for(&call, &input, None).await?;
     let cfg = configure(&input, None, summary.as_deref(), &|_| false, false)?;
     let ix = {
-        // As a save makes it: the proxies and FlareSolverr read as the last change left them.
         let _edit = call.state.system.edit.lock().await;
         made(&call.state, cfg, None, false)
     };

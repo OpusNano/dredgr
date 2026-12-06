@@ -262,7 +262,7 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("dredgr-serve-profile-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
 
-    // `SERVE_BURST=n`: n client threads search n indexers at once, as the bench's D rows do
+    // `SERVE_BURST=n`: n client threads search n indexers at once, as the fan-out bench does
     // (sites answer after 200 ms), instead of one search after another. Kind `mix` alternates
     // HTML and JSON indexers.
     let burst: usize = std::env::var("SERVE_BURST").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
@@ -274,7 +274,6 @@ fn main() {
     };
     let latency = if burst > 0 { 200 } else { 0 };
     let encoding = std::env::var("SERVE_ENCODING").ok().filter(|e| !e.is_empty());
-    // The mock, with one site per indexer.
     let sites: serde_json::Map<String, serde_json::Value> =
         (0..SITES).map(|i| (format!("{}{i}", kind_of(i)), serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency, "encoding": encoding}))).collect();
     let sites_file = dir.join("sites.json");
@@ -415,8 +414,8 @@ fn main() {
             .collect();
         let mut rounds = 0;
         let mut walls = Vec::new();
-        // `SERVE_GAP_MS=n`: idle n ms before every burst, as the bench's D rows do (about 1 to 2 s
-        // between bursts), instead of the groups' bursts back to back.
+        // `SERVE_GAP_MS=n`: idle n ms before every burst, as the fan-out bench does, instead of
+        // the groups' bursts back to back.
         let gap = std::env::var("SERVE_GAP_MS").ok().and_then(|v| v.parse().ok()).map(Duration::from_millis);
         sampler::profile(&format!("server, {kind} bursts of {burst}"), || {
             while t.elapsed().as_secs() < secs {
@@ -512,7 +511,6 @@ fn main() {
     }
     let faults = minor_faults() - faults_before;
     eprintln!("{:.1} minor page faults per search", faults as f64 / n.max(1) as f64);
-    // Which threads took them: the runtime's workers are the server, the rest the clients.
     let after = faults_by_thread();
     let delta: Vec<String> = after.iter().map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64)).collect();
     eprintln!("minor faults per search by thread: {}", delta.join(", "));

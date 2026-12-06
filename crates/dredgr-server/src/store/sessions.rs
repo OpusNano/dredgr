@@ -29,15 +29,13 @@ pub type Cookies = Vec<(String, String)>;
 /// order, names and values). `None` for an indexer that keeps no session (a Generic Torznab or
 /// Newznab site, which sends its API key with every request).
 pub fn credentials(ix: &IndexerConfig) -> Option<[u8; 32]> {
-    // A definition by its file, a native tracker by its id (marked, so that no file name gives
-    // the same bytes); a Generic site keeps no session.
+    // A native tracker's id behind a NUL, which no file name holds.
     let what: Vec<u8> = match (&ix.definition, &ix.native) {
         (Some(definition), _) => definition.as_os_str().as_encoded_bytes().to_vec(),
         (None, Some(native)) => [b"\0native:".as_slice(), native.as_bytes()].concat(),
         (None, None) => return None,
     };
     let mut d = ring::digest::Context::new(&ring::digest::SHA256);
-    // Each part with its length first, so that no two lists of values give the same bytes.
     let mut part = |bytes: &[u8]| {
         d.update(&(bytes.len() as u64).to_le_bytes());
         d.update(bytes);
@@ -74,7 +72,6 @@ pub fn load(conn: &mut Connection, indexers: &[IndexerConfig]) -> rusqlite::Resu
     let mut loaded = Loaded::default();
     for (id, digest, cookies) in rows {
         let current = by_id.get(&id).and_then(|ix| credentials(ix));
-        // A row that cannot be read is dropped like a stale one: the indexer logs in again.
         let cookies: Option<Cookies> = serde_json::from_str(&cookies).ok();
         match (current, cookies) {
             (Some(c), Some(cookies)) if c[..] == digest[..] && !cookies.is_empty() => {
@@ -196,7 +193,6 @@ mod tests {
             &|i| i.base_url = "https://other.example/".into(),
             &|i| i.definition = Some("/defs/other.yml".into()),
             &|i| i.settings.push(("sort".into(), "size".into())),
-            // The same bytes split differently between name and value.
             &|i| i.settings[0] = ("usernamea".into(), "lice".into()),
         ];
         for (n, change) in changes.iter().enumerate() {
@@ -223,16 +219,14 @@ mod tests {
         for ix in &file {
             saver.save_session(ix.id, credentials(ix).expect("digest"), cookies(&format!("p{}", ix.id)));
         }
-        // A newer copy replaces a pending one.
         saver.save_session(4, credentials(&file[3]).expect("digest"), cookies("newer"));
         rt().block_on(saver.flush());
         let loaded = start(&store, file.clone());
         assert_eq!(loaded.dropped, 0);
         assert_eq!(loaded.sessions.len(), 4);
         assert_eq!(loaded.sessions[&1], cookies("p1"));
-        assert_eq!(loaded.sessions[&4], cookies("newer"));
+        assert_eq!(loaded.sessions[&4], cookies("newer"), "a newer copy replaces a pending one");
 
-        // The file changes: 1 gets another user, 2 another site, 3 is removed, 4 is renamed.
         let mut next = vec![definition(1, "mallory"), definition(2, "bob"), definition(4, "dave")];
         next[1].base_url = "https://elsewhere.example/".into();
         next[2].name = "renamed".into();
@@ -242,12 +236,11 @@ mod tests {
         let rows: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM session", [], |r| r.get(0)))).expect("count");
         assert_eq!(rows, 1, "dropped sessions are deleted, not kept");
 
-        // A save for the removed indexer is skipped; an empty session deletes the row.
         saver.save_session(3, credentials(&file[2]).expect("digest"), cookies("late"));
         saver.save_session(4, credentials(&next[2]).expect("digest"), Vec::new());
         rt().block_on(saver.flush());
         let loaded = start(&store, next);
-        assert!(loaded.sessions.is_empty() && loaded.dropped == 0, "{loaded:?}");
+        assert!(loaded.sessions.is_empty() && loaded.dropped == 0, "a removed indexer's save skipped, an empty session deleted: {loaded:?}");
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -292,9 +285,8 @@ mod tests {
         let loaded = start(&store, vec![ix]);
         assert!(loaded.sessions.is_empty());
         assert_eq!(loaded.dropped, 1);
-        // The table's checks hold: a digest of another length is refused.
         let bad = rt().block_on(store.call(|c| c.execute("INSERT INTO session VALUES (1, x'00', '[]', 0)", [])));
-        assert!(bad.is_err());
+        assert!(bad.is_err(), "a digest of another length");
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
