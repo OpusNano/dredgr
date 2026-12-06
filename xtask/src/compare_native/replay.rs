@@ -1943,6 +1943,12 @@ impl Ours {
 
     /// A request to dredgr's API (its key sent): the status, `Retry-After` in seconds and the body.
     pub(crate) async fn send(&self, method: &str, uri: String, body: Option<Value>) -> (u16, Option<i64>, Vec<u8>) {
+        let (status, retry_after, _, bytes) = self.send_located(method, uri, body).await;
+        (status, retry_after, bytes)
+    }
+
+    /// [`Ours::send`], with the answer's `Location` too.
+    pub(crate) async fn send_located(&self, method: &str, uri: String, body: Option<Value>) -> (u16, Option<i64>, Option<String>, Vec<u8>) {
         use http_body_util::BodyExt as _;
         let mut req = hyper::Request::builder().method(method).uri(&uri).header("host", "localhost:9696").header("x-api-key", "k");
         if body.is_some() {
@@ -1953,7 +1959,8 @@ impl Ours {
         let answer = dredgr_server::api::handle(Arc::clone(&self.state), req).await;
         let status = answer.status().as_u16();
         let retry_after: Option<i64> = answer.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
-        (status, retry_after, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
+        let location = answer.headers().get("location").and_then(|v| v.to_str().ok()).map(str::to_string);
+        (status, retry_after, location, answer.into_body().collect().await.expect("body").to_bytes().to_vec())
     }
 
     /// The store closed and its directory removed.

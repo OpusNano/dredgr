@@ -883,7 +883,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -1898,3 +1898,31 @@ jackett = "answers the search with no releases, as if the site had none (verify/
 dredgr = "fails the search with the site's status, so the indexer backs off and the apps hear of it"
 reason = "An empty answer tells the apps there is nothing new; a failure tells them the truth and lets them try again."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native anilibria::tests"
+
+[[difference]]
+what = "audiobookbay-term: an AudioBook Bay search whose term joins words with punctuation and no space (`q-special`: `Re:Zero`)"
+jackett = "drops the punctuation first, so `Re:Zero` is asked as `rezero` (verify/golden/jackett-0.25.103/native/audiobookbay.json: `modes`)"
+dredgr = "asks each run of characters other than letters, digits and `_` as one space: `re zero`, as Jackett does with punctuation next to a space"
+reason = "The site's WordPress search looks for each word of the term in a post: `re zero` finds a title written `Re:Zero`, `rezero` does not."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native audiobookbay::tests"
+
+[[difference]]
+what = "audiobookbay-failing-page: an AudioBook Bay search whose page the site fails (`search-500`: 500 three times)"
+jackett = "asks the page three times and answers the search with no releases, as if the site had none (verify/golden/jackett-0.25.103/native/audiobookbay.json: `search-500`)"
+dredgr = "fails the search with the site's status, so the indexer backs off and the apps hear of it"
+reason = "An empty answer tells the apps there is nothing to find; a failure tells them the truth and lets them try again."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native audiobookbay::tests"
+
+[[difference]]
+what = "audiobookbay-title-characters: an AudioBook Bay post whose title holds characters past U+00FF (`title-characters`: a typographic apostrophe, an em dash, Japanese)"
+jackett = "drops every character from U+0100 on, so `The Wise Man’s Fear — Patrick Rothfuss (日本語)` becomes `The Wise Mans Fear Patrick Rothfuss ()` (verify/golden/jackett-0.25.103/native/audiobookbay.json: `title-characters`)"
+dredgr = "keeps the title as the site writes it, control characters out and white space runs one space"
+reason = "Names stay intact: the apps' parsers read typographic punctuation and other scripts, and a title with letters missing matches the book worse, or another book."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native audiobookbay::tests"
+
+[[difference]]
+what = "audiobookbay-peers: the seeders and peers of an AudioBook Bay release (every search)"
+jackett = "writes 1 seeder and 1 peer for every release, which the site's lists do not show (verify/golden/jackett-0.25.103/native/audiobookbay.json)"
+dredgr = "writes neither: the count is not known"
+reason = "A made-up count is not read from the site. The apps take a release without seeders as passing their minimum-seeders check (Sonarr's `TorrentSeedingSpecification` rejects only a known count below it), where Jackett's 1 is rejected by any minimum above 1."
+compared = "xtask compare_jackett::replay (unknown_peers): every_group_answers_as_jackett; dredgr-native audiobookbay::tests"

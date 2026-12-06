@@ -8,7 +8,8 @@
 //! offer; a grabbed file's bytes and the requests its download made to the site; the search's
 //! request to the site where both asked it (labelled `<case> asked`: not one dredgr leaves out
 //! in a back-off). A release is
-//! compared as [`view`] reads it: its title (without white space at its end), size, date (as an instant), seeders, peers, grabs,
+//! compared as [`view`] reads it: its title (without white space at its end), size, date (as an instant), seeders, peers
+//! (but those Jackett makes up, [`unknown_peers`]), grabs,
 //! volume factors, info hash, standard categories, details link (decoded), and the magnet's info
 //! hash. Not compared: the guid, each manager's own elements and attributes (`jackettindexer`,
 //! `prowlarrindexer`, `type`, tags, an empty genre), the order of elements, the trackers Jackett
@@ -117,6 +118,11 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("anilibria", "row-bad", "keyword", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Jackett leaves out the release's every torrent"),
     ("anilibria", "latest-503", "rss", DREDGR, "EXPLAINED anilibria-latest-failing: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty"),
     ("anilibria", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("audiobookbay", "modes", "q-special asked", DREDGR, "EXPLAINED audiobookbay-term: dredgr asks `Re:Zero` as `re zero`, Jackett as `rezero`"),
+    ("audiobookbay", "title-characters", "rss", DREDGR, "EXPLAINED audiobookbay-title-characters: dredgr keeps a title's characters past U+00FF; Jackett drops them"),
+    ("audiobookbay", "row-bad", "keyword", DREDGR, "EXPLAINED rows-left-out: dredgr leaves out the hidden post it cannot read and answers the others; Jackett fails the search"),
+    ("audiobookbay", "search-500", "keyword", DREDGR, "EXPLAINED audiobookbay-failing-page: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty"),
+    ("audiobookbay", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -137,7 +143,7 @@ const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, 
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
 
 /// What a step gave the user.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 enum Outcome {
     /// The step was not run (the indexer not saved, or a step the reference has no counterpart of).
     Skipped,
@@ -147,8 +153,10 @@ enum Outcome {
     Feed(Option<Vec<Item>>),
     /// The caps' search modes, each with whether it is available and its parameters.
     Caps(Vec<String>),
-    /// A grab: whether a file came, its bytes' SHA-1 and the site's requests (method and URI).
-    Grab(bool, String, Vec<String>),
+    /// A grab: whether a file came, its bytes' SHA-1 (none for a failed grab: its body is each
+    /// manager's own error), the info hash of the magnet it was sent to, and the site's requests
+    /// (method and URI).
+    Grab(bool, String, Option<String>, Vec<String>),
     /// A search's first `GET` request to the site (its URI): the search itself, past any login
     /// (a `POST` here), before a retry or a redirect's hop.
     Asked(String),
@@ -245,10 +253,19 @@ fn recorded(s: &Value, bodies: &std::path::Path) -> Option<Outcome> {
         "grab" if s.get("link").is_some() => return None,
         "grab" => {
             let bytes = s["body_file"].as_str().map(|f| std::fs::read(bodies.join(f)).expect("a grabbed file")).unwrap_or_default();
-            Outcome::Grab(s["status"] == 200, crate::corpus::hex(&dredgr_engine::sha1::sha1(&bytes)), asked_of(s))
+            let location = s["headers"].as_array().into_iter().flatten().find(|h| h[0] == "location").and_then(|h| h[1].as_str());
+            grabbed(s["status"] == 200, &bytes, location, asked_of(s))
         }
         _ => return None,
     })
+}
+
+/// A grab's outcome: whether the file came, its bytes' SHA-1 when it did, the info hash of a
+/// magnet `location` (lower case).
+fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -> Outcome {
+    let sha = if ok { crate::corpus::hex(&dredgr_engine::sha1::sha1(bytes)) } else { String::new() };
+    let magnet = location.and_then(|l| l.strip_prefix("magnet:?xt=urn:btih:")).map(|m| m.split('&').next().unwrap_or("").to_ascii_lowercase());
+    Outcome::Grab(ok, sha, magnet, asked)
 }
 
 /// The differences between two outcomes, as lines.
@@ -276,6 +293,7 @@ fn label(s: &Value) -> &str {
 fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut Vec<(&'static str, &'static str, &'static str)>, who: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (step, theirs, ours) in steps {
+        let theirs = &unknown_peers(t, theirs, ours);
         let d = differences(theirs, ours);
         if d.is_empty() {
             continue;
@@ -289,6 +307,34 @@ fn compare(t: &str, group: &str, steps: &[(String, Outcome, Outcome)], met: &mut
         out.push(format!("{t}/{group} {step}: Jackett | {who}: {}", d.join("; ")));
     }
     out
+}
+
+/// Trackers whose lists show no seeders or peers: Jackett writes 1 and 1 for every release,
+/// dredgr none (EXPLAINED `audiobookbay-peers`).
+const NO_PEERS: &[&str] = &["audiobookbay"];
+
+/// `theirs` without the seeders and peers Jackett makes up for a tracker of [`NO_PEERS`]: a
+/// release's, where they are exactly 1 and 1 and dredgr's release beside it has neither. Any
+/// other count stays, and differs.
+fn unknown_peers(t: &str, theirs: &Outcome, ours: &Outcome) -> Outcome {
+    let (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) = (theirs, ours) else { return theirs.clone() };
+    if !NO_PEERS.contains(&t) || a.len() != b.len() {
+        return theirs.clone();
+    }
+    let a = a
+        .iter()
+        .zip(b)
+        .map(|(a, b)| {
+            let mut a = a.clone();
+            let made_up = ["seeders", "peers"].iter().all(|k| a.get(*k).map(String::as_str) == Some("1") && !b.contains_key(*k));
+            if made_up {
+                a.remove("seeders");
+                a.remove("peers");
+            }
+            a
+        })
+        .collect();
+    Outcome::Feed(Some(a))
 }
 
 /// The rows of [`DIFFERENT`] of tracker `t` against `who` that no step met.
@@ -358,9 +404,9 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
             (Step::Grab { item }, Some(_)) => match native::links(&last_feed).get(*item).and_then(|l| l.split_once("://")).and_then(|(_, r)| r.split_once('/')).map(|(_, p)| format!("/{p}")) {
                 None => Outcome::Skipped,
                 Some(path) => {
-                    let (status, _, bytes) = ours.send("GET", path, None).await;
+                    let (status, _, location, bytes) = ours.send_located("GET", path, None).await;
                     let asked = site.asked.lock().unwrap().iter().map(|a| format!("{} {}", a.method, a.uri)).collect();
-                    Outcome::Grab(status == 200, crate::corpus::hex(&dredgr_engine::sha1::sha1(&bytes)), asked)
+                    grabbed(status == 200, &bytes, location.as_deref(), asked)
                 }
             },
             _ => Outcome::Skipped,

@@ -65,6 +65,7 @@ pub const REFERENCES: &[Reference] = &[
             ("addRussianToTitle", "addrustoendofalltitlestoimprovelanguagedetectionbysonarr.willcauseenglish-onlyresultstobemisidentified."),
         ],
     },
+    Reference { tracker: "audiobookbay", id: "audiobookbay", settings: &[] },
 ];
 
 /// The tracker's model and case table.
