@@ -1025,6 +1025,20 @@ mod tests {
     }
     use crate::indexer::unix_now;
 
+    /// A grab is boxed in [`handle_from`]: its future (a whole exchange with the site) would
+    /// otherwise be part of every request's, which hyper keeps for each one; no future holding
+    /// it can be smaller than it.
+    #[test]
+    fn a_grab_stays_out_of_a_requests_future() {
+        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: None, torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        let req = Request::builder().uri("/1/download").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let request = std::mem::size_of_val(&handle_from(state.clone(), req, None));
+        let who = Grabber { source: String::new(), event_source: String::new(), peer: None };
+        let p = HashMap::new();
+        let grab = std::mem::size_of_val(&super::download(&state, 1, &p, true, who, std::time::Instant::now()));
+        assert!(request < grab, "a request's future ({request} bytes) holds a grab's ({grab} bytes)");
+    }
+
     /// Searches share a run when they differ only in `limit` and `offset`; any other
     /// field, the kind included, keeps them apart.
     #[test]

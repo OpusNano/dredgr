@@ -526,7 +526,15 @@ pub fn split_host(host: &str, tls: bool) -> (&str, u16) {
 /// Open a tunnel through `proxy` (connected on `tcp`) to `host:port`. The site's address when
 /// dredgr knows it (an address in the URL, or SOCKS4's own lookup), for the certificate
 /// validation setting; a name the proxy resolves is not known.
-pub async fn tunnel(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
+pub fn tunnel<'a>(tcp: &'a mut TcpStream, proxy: &'a Proxy, host: &'a str, port: u16) -> Tunnel<'a> {
+    Box::pin(open(tcp, proxy, host, port))
+}
+
+/// A tunnel being opened: boxed behind `dyn`, so its code is in one place rather than in every
+/// future that connects to a site (binary size).
+pub type Tunnel<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<IpAddr>, TransportError>> + Send + 'a>>;
+
+async fn open(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
     let literal = host.parse::<IpAddr>().ok();
     match proxy.kind {
         Kind::Http => connect(tcp, proxy, host, port).await.map(|()| literal),

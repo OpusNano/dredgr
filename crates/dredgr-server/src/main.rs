@@ -386,17 +386,11 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
             dredgr_server::upstream::take_changed(&bg).await;
         }
     };
-    let hooks = Arc::clone(&state);
-    let watch = async move {
-        loop {
-            tokio::time::sleep(dredgr_server::webhook::EVERY).await;
-            dredgr_server::webhook::tick(&hooks).await;
-        }
-    };
+    tokio::spawn(dredgr_server::webhook::watch(Arc::clone(&state)));
     let first = Arc::clone(&state);
     let apps_tested = async move { dredgr_server::sync::run::test_at_start(&first).await };
     tokio::spawn(async move {
-        tokio::join!(sweep, refresh, watch, apps_tested);
+        tokio::join!(sweep, refresh, apps_tested);
     });
 
     loop {

@@ -698,8 +698,7 @@ impl Transport {
                 Some(p) if p.kind == Kind::Http && !site.tls => None,
                 Some(p) => {
                     let (bare, port) = crate::proxy::split_host(host, site.tls);
-                    let tunnel: std::pin::Pin<Box<dyn Future<Output = _> + Send + '_>> = Box::pin(crate::proxy::tunnel(&mut stream, p, bare, port));
-                    tunnel.await?
+                    crate::proxy::tunnel(&mut stream, p, bare, port).await?
                 }
             };
             through.store(true, std::sync::atomic::Ordering::Relaxed);

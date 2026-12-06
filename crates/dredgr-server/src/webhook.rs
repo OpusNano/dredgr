@@ -226,8 +226,17 @@ pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String
     if (200..300).contains(&r.status) { Ok(()) } else { Err(format!("the webhook answered {}", r.status)) }
 }
 
+/// [`tick`] every [`EVERY`], for ever. Spawned as a task of its own: a receiver that takes
+/// up to [`SEND_LIMIT`] to answer then holds up nothing else.
+pub async fn watch(state: std::sync::Arc<State>) {
+    loop {
+        tokio::time::sleep(EVERY).await;
+        tick(&state).await;
+    }
+}
+
 /// Look at the issues once and send what changed, when a webhook wants health events and the
-/// grace is over: run by `main` every [`EVERY`].
+/// grace is over: run by [`watch`].
 pub async fn tick(state: &State) {
     let hub = state.system.events();
     let watched = hub.watched();
