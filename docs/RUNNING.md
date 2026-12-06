@@ -140,6 +140,20 @@ git tag -a vX.Y -m "<release notes>" && git push origin vX.Y   # after setting C
 by hand on `main` before tagging, it also leaves the dependencies' builds in the cache the tag's
 run starts from.
 
+## Upstream watch
+
+`.github/workflows/upstream.yml` compares upstream with `tools/upstream/baseline` every week and
+opens (or updates) an issue for each difference: a new schema version, a definition dredgr does
+not load, a native tracker added or removed in Prowlarr or Jackett, commits touching a native
+tracker dredgr has too, a change to Prowlarr/Indexers' blocklist. The commit that deals with an
+issue changes the baseline lines the issue names. Locally (GitHub only, no tracker):
+
+```
+tools/upstream/test.sh                       # the comparing and filing, offline
+tools/upstream/watch.sh run --dry-run        # what a run would open or update
+tools/upstream/watch.sh state <dir> && tools/upstream/watch.sh baseline <dir>   # a whole new baseline
+```
+
 ## Scratch files
 
 Never put scratch in `/tmp` (often a tmpfs in RAM). Use `.scratch/` (gitignored, on disk) for

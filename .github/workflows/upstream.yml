@@ -1,0 +1,55 @@
+# What changed upstream that may need work in dredgr (Prowlarr/Indexers' schema versions and
+# blocklist, definitions dredgr does not load, Prowlarr's and Jackett's native trackers), reported
+# as issues: tools/upstream/watch.sh against tools/upstream/baseline. Weekly, and by hand.
+#
+# Nothing runs while the repository is private or in a fork. Only the workflow's GITHUB_TOKEN, no
+# other secret; every action pinned by commit.
+name: upstream
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: upstream
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  watch:
+    name: Report upstream changes
+    # A scheduled run's event may not carry the repository: then this repository by name, and the
+    # first step stops if it is private.
+    if: github.event.repository.private == false || (github.event_name == 'schedule' && github.repository == 'OpusNano/dredgr')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DREDGR_REPO: ${{ github.repository }}
+    steps:
+      - name: Stop in a private repository
+        run: |
+          [ "$(gh api "repos/$DREDGR_REPO" --jq .private)" = false ] || { echo "private: nothing to do"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Test the watch offline
+        run: tools/upstream/test.sh
+      - name: Compare upstream with the baseline and file the issues
+        run: tools/upstream/watch.sh run

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# The upstream watch's comparing and filing, offline: a made-up upstream state against a baseline
+# that differs from it in every kind of line, the issues kept in a local file. Exit 0 when every
+# finding is opened once, a second run opens nothing, a new upstream commit updates its open
+# issue, and a closed issue stays closed until its finding changes.
+#
+#   tools/upstream/test.sh
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+mkdir -p "$root/.scratch"
+t=$(mktemp -d "$root/.scratch/upstream-test.XXXXXX")
+trap 'rm -rf "$t"' EXIT
+w=$here/watch.sh
+fail() { echo "upstream test: $*" >&2; exit 1; }
+
+st=$t/state
+mkdir -p "$st/commits/prowlarr" "$st/commits/jackett"
+printf 'CURRENT_VERSION=11\nMAX_VERSION=13\n' >"$st/versions"
+printf 'v11\nv12\nv13\n' >"$st/folders"
+printf 'a.yml\nnew.yml\n' >"$st/blocklist"
+printf 'AlphaRatio\nFresh\n' >"$st/natives.prowlarr"
+printf 'AlphaRatio\n' >"$st/natives.jackett"
+printf 'jackett broken.yml\tline 3 (search): no\n' >"$st/unloaded"
+# Newest first; the baseline has seen c1 of AlphaRatio.cs and everything of Gazelle.
+printf 'c3 https://example.invalid/c3 Third\nc2 https://example.invalid/c2 Second\nc1 https://example.invalid/c1 First\n' >"$st/commits/prowlarr/AlphaRatio.cs"
+printf 'g1 https://example.invalid/g1 Base\n' >"$st/commits/prowlarr/Gazelle"
+printf 'j1 https://example.invalid/j1 Jackett\n' >"$st/commits/jackett/AlphaRatio.cs"
+
+cat >"$t/baseline" <<'EOF'
+# a comment
+versions CURRENT_VERSION=11
+versions MAX_VERSION=12
+versions MIN_VERSION=11
+folder v11
+folder v12
+blocked a.yml
+blocked old.yml
+native prowlarr AlphaRatio
+native prowlarr Gone
+native jackett AlphaRatio
+unloaded prowlarr fixed.yml
+watch alpharatio prowlarr AlphaRatio.cs c1
+watch gazelle-base prowlarr Gazelle g1
+watch alpharatio jackett AlphaRatio.cs j1
+EOF
+
+expected="Upstream: Prowlarr adds the native tracker Fresh
+Upstream: Prowlarr changed the native tracker alpharatio
+Upstream: Prowlarr removes the native tracker Gone
+Upstream: Prowlarr/Indexers adds definitions/v13
+Upstream: Prowlarr/Indexers' VERSIONS no longer sets MIN_VERSION
+Upstream: Prowlarr/Indexers' VERSIONS now says MAX_VERSION=13
+Upstream: Prowlarr/Indexers' blocklist adds new.yml
+Upstream: Prowlarr/Indexers' blocklist drops old.yml
+Upstream: dredgr does not load Jackett's definition broken.yml
+Upstream: dredgr's loader no longer refuses Prowlarr's definition fixed.yml"
+
+"$w" findings "$st" "$t/baseline" "$t/f" >/dev/null
+got=$(for f in "$t"/f/*; do head -1 "$f"; done | sort)
+[ "$got" = "$expected" ] || fail "findings differ:
+$(diff <(echo "$expected") <(echo "$got"))"
+grep -q 'https://example.invalid/c3) Third' "$t"/f/* || fail "the new commits are not listed"
+grep -q 'example.invalid/c1' "$t"/f/* && fail "a commit the baseline has seen is listed"
+grep -qx 'watch alpharatio prowlarr AlphaRatio.cs c3' "$t"/f/* || fail "the baseline line to set is not given"
+grep -q 'line 3 (search): no' "$t"/f/* || fail "the loader's message is not given"
+
+issues=$t/issues.json
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 10 opened, 0 updated" ] || fail "first run: $out"
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 0 opened, 0 updated" ] || fail "second run: $out"
+
+# A new upstream commit: the open issue is updated, not doubled.
+sed -i '1i c4 https://example.invalid/c4 Fourth' "$st/commits/prowlarr/AlphaRatio.cs"
+"$w" findings "$st" "$t/baseline" "$t/f" >/dev/null
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 0 opened, 1 updated" ] || fail "after a new commit: $out"
+jq -e 'any(.[]; .body | contains("c4) Fourth"))' "$issues" >/dev/null || fail "the issue does not list the new commit"
+
+# Closed without moving the baseline: left closed while the finding is the same...
+jq 'map(if .title | endswith("native tracker alpharatio") then .state = "CLOSED" else . end)' "$issues" >"$t/i" && mv "$t/i" "$issues"
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 0 opened, 0 updated" ] || fail "closed issue, same finding: $out"
+# ... and a new issue once it changes.
+sed -i '1i c5 https://example.invalid/c5 Fifth' "$st/commits/prowlarr/AlphaRatio.cs"
+"$w" findings "$st" "$t/baseline" "$t/f" >/dev/null
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 1 opened, 0 updated" ] || fail "closed issue, new commit: $out"
+
+# The baseline the state gives has nothing to report, and keeps the watched paths.
+"$w" baseline "$st" "$t/baseline" >"$t/fresh"
+"$w" findings "$st" "$t/fresh" "$t/f" >/dev/null
+[ -z "$(ls -A "$t/f")" ] || fail "a fresh baseline still has findings: $(head -qn1 "$t"/f/*)"
+grep -qx 'watch alpharatio prowlarr AlphaRatio.cs c5' "$t/fresh" || fail "the fresh baseline does not move the watch line"
+grep -qx '# a comment' "$t/fresh" || fail "the fresh baseline drops the comments"
+echo "upstream test: passed"

@@ -1,0 +1,291 @@
+# What dredgr has taken into account upstream: tools/upstream/watch.sh reports what differs.
+# Change a line in the commit that deals with what it says (each issue says which lines); a
+# whole new baseline: `tools/upstream/watch.sh state <dir>`, then `baseline <dir>`.
+#
+#   versions <KEY=value>             a setting of Prowlarr/Indexers' VERSIONS
+#   folder v<N>                      a folder of Prowlarr/Indexers' definitions/
+#   blocked <file.yml>               a name in Prowlarr/Indexers' scripts/blocklist.txt
+#   native <prowlarr|jackett> <name> an entry of the project's native trackers' folder
+#   unloaded <prowlarr|jackett> <file.yml>  a definition dredgr's loader refuses
+#   watch <label> <prowlarr|jackett> <path> <commit>
+#       a file or folder of a native tracker dredgr also has (the label: its id, or the shared
+#       base), relative to the natives' folder, and the newest commit touching it already seen
+versions CURRENT_VERSION=11
+versions MAX_VERSION=12
+versions MIN_VERSION=11
+versions NEXT_VERSION=13
+folder v1
+folder v10
+folder v11
+folder v12
+folder v2
+folder v3
+folder v4
+folder v5
+folder v6
+folder v7
+folder v8
+folder v9
+blocked anirena.yml
+blocked ildragonero.yml
+blocked magnetz.yml
+blocked rutracker-ru.yml
+blocked scenelinks.yml
+blocked sharewood.yml
+blocked therarbg.yml
+blocked torrentgalaxy.yml
+blocked torrentgalaxyclone.yml
+blocked tvchaosuk.yml
+blocked u2p.yml
+blocked uniongang.yml
+blocked uniongangcookie.yml
+blocked ygg-api.yml
+blocked yggcookie-turbo.yml
+blocked yggcookie.yml
+blocked yggtorrent-turbo.yml
+blocked yggtorrent.yml
+native prowlarr AlphaRatio
+native prowlarr Anidex
+native prowlarr Anidub
+native prowlarr AnimeBytes
+native prowlarr AnimeZ
+native prowlarr Animedia
+native prowlarr AvistaZ
+native prowlarr Avistaz
+native prowlarr BakaBT
+native prowlarr BeyondHD
+native prowlarr BinSearch
+native prowlarr BitHDTV
+native prowlarr BroadcastheNet
+native prowlarr BrokenStones
+native prowlarr CGPeers
+native prowlarr Cardigann
+native prowlarr CinemaZ
+native prowlarr DICMusic
+native prowlarr DesiGaane
+native prowlarr ExoticaZ
+native prowlarr FileList
+native prowlarr FunFile
+native prowlarr Gazelle
+native prowlarr GazelleGames
+native prowlarr GreatPosterWall
+native prowlarr HDBits
+native prowlarr HDSpace
+native prowlarr HDTorrents
+native prowlarr Headphones
+native prowlarr IPTorrents
+native prowlarr ImmortalSeed
+native prowlarr Knaben
+native prowlarr Libble
+native prowlarr MTeamTp
+native prowlarr MyAnonamouse
+native prowlarr Nebulance
+native prowlarr Newznab
+native prowlarr NorBits
+native prowlarr NzbIndex
+native prowlarr Orpheus
+native prowlarr PassThePopcorn
+native prowlarr PixelHD
+native prowlarr PornoLab
+native prowlarr PreToMe
+native prowlarr PrivateHD
+native prowlarr Rarbg
+native prowlarr Redacted
+native prowlarr RetroFlix
+native prowlarr RevolutionTT
+native prowlarr RuTracker
+native prowlarr SceneHD
+native prowlarr SceneTime
+native prowlarr SecretCinema
+native prowlarr Shazbat
+native prowlarr Shizaproject
+native prowlarr SpeedApp
+native prowlarr SpeedCD
+native prowlarr SubsPlease
+native prowlarr Toloka
+native prowlarr TorrentBytes
+native prowlarr TorrentDay
+native prowlarr TorrentPotato
+native prowlarr TorrentRss
+native prowlarr TorrentSyndikat
+native prowlarr TorrentsCSV
+native prowlarr Torznab
+native prowlarr UNIT3D
+native prowlarr Uniotaku
+native prowlarr XSpeeds
+native prowlarr Xthor
+native prowlarr ZonaQ
+native jackett Abstract
+native jackett AlphaRatio
+native jackett AniDUB
+native jackett Anilibria
+native jackett AnimeBytes
+native jackett AnimeZ
+native jackett AudioBookBay
+native jackett AvistaZ
+native jackett BakaBT
+native jackett BeyondHDAPI
+native jackett BigBbs
+native jackett BitHDTV
+native jackett BrasilTracker
+native jackett BroadcasTheNet
+native jackett BrokenStones
+native jackett CardigannIndexer
+native jackett CinemaZ
+native jackett DICMusic
+native jackett DesiGaane
+native jackett DivxTotal
+native jackett DonTorrent
+native jackett EpubLibre
+native jackett EraiRaws
+native jackett ExoticaZ
+native jackett FileList
+native jackett GazelleGamesAPI
+native jackett GreatPosterWall
+native jackett HDBitsApi
+native jackett HDRTorrent
+native jackett IPTorrents
+native jackett ImmortalSeed
+native jackett Knaben
+native jackett Libble
+native jackett LostFilm
+native jackett MTeamTp
+native jackett Magnetico
+native jackett MejorTorrent
+native jackett MyAnonamouse
+native jackett NebulanceAPI
+native jackett NorBits
+native jackett Orpheus
+native jackett PassThePopcorn
+native jackett PixelHD
+native jackett PreToMe
+native jackett PrivateHD
+native jackett Redacted
+native jackett RetroFlix
+native jackett RevoPeers
+native jackett RuTracker
+native jackett SceneHD
+native jackett SecretCinema
+native jackett Shazbat
+native jackett Simurg
+native jackett SpeedApp
+native jackett SpeedCD
+native jackett SubsPlease
+native jackett TVStore
+native jackett TamilMV
+native jackett Toloka
+native jackett TorrentBytes
+native jackett TorrentDay
+native jackett TorrentNetwork
+native jackett TorrentSyndikat
+native jackett TorrentsCSV
+native jackett Uniotaku
+native jackett XSpeeds
+unloaded jackett hqmusic.yml
+watch alpharatio jackett AlphaRatio.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch alpharatio prowlarr AlphaRatio.cs 710ab7ae090b2bb0a86dde08aa830595b2ea8bcc
+watch anidex prowlarr Anidex.cs e26fa2dbf4b1256400699125f3cb39fa97375c9a
+watch anidub jackett AniDUB.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch anidub prowlarr Anidub.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch animebytes jackett AnimeBytes.cs 4eea6e099a47729b3af5f8dbf1b2a94d61c1e701
+watch animebytes prowlarr AnimeBytes.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch animez jackett AnimeZ.cs 674ebf7c014aaf8b20b8223815cde7c1258b72c0
+watch animez prowlarr AnimeZ.cs c512cafb4a78b0a0790bd54a5f3bd39302cbd057
+watch avistaz jackett AvistaZ.cs 238a7199d225c3d24ffe7ba9aa4dcd70f06674c6
+watch avistaz prowlarr AvistaZ.cs fab74b58fae595519409f2f4944afdfc1f32ad8e
+watch avistaz-base jackett Abstract/AvistazTracker.cs 674ebf7c014aaf8b20b8223815cde7c1258b72c0
+watch avistaz-base prowlarr Avistaz d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch bakabt jackett BakaBT.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch bakabt prowlarr BakaBT.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch beyondhd jackett BeyondHDAPI.cs 4205ce76e1d5d954be0aba4100731841b52ba444
+watch beyondhd prowlarr BeyondHD.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch bithdtv jackett BitHDTV.cs 784323d67202ae963e32ba50f68d291dd8a40648
+watch bithdtv prowlarr BitHDTV.cs 19a196e2c7eba0306fc0a38384e97d07872be260
+watch brokenstones jackett BrokenStones.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch brokenstones prowlarr BrokenStones.cs d38f2614d35556d3879ec3c7e5f71afbc6ab65b7
+watch btn jackett BroadcasTheNet.cs e57b38a1f27696685cf109109f050fa0278e7fb8
+watch btn prowlarr BroadcastheNet 97f3676cc67be264e3a940c5f96f9a6ffef1e992
+watch cinemaz jackett CinemaZ.cs 84b81a7531945ecf53c66d33854282beae6d2fb0
+watch cinemaz prowlarr CinemaZ.cs 538abcc47b24ff2ae8a92c81b01546fba0dd578f
+watch desigaane jackett DesiGaane.cs 114acaaa9c619637e384fbd887b7440bbf20d858
+watch desigaane prowlarr DesiGaane.cs e21636310c3aaa3b2b5b7312ceed14547a8c149f
+watch dicmusic jackett DICMusic.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch dicmusic prowlarr DICMusic.cs d1cee950a41295d2b911b08b3379078672a852be
+watch exoticaz jackett ExoticaZ.cs 6c3cc1048e18d893247f4a389d19e72c374067c7
+watch exoticaz prowlarr ExoticaZ.cs fab74b58fae595519409f2f4944afdfc1f32ad8e
+watch filelist jackett FileList.cs 9a75c3c65c695356d441846dbd559c9eededa81e
+watch filelist prowlarr FileList dbe9ba4e08495b208e9ec9cac61f3263678c9be9
+watch gazelle-base jackett Abstract/GazelleTracker.cs e12342eb45d8c0e6bcff14774a8e45661568ed47
+watch gazelle-base prowlarr Gazelle d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch gazellegames jackett GazelleGamesAPI.cs 11f0acb97f01df81228ca6547bffbdb676695516
+watch gazellegames prowlarr GazelleGames.cs 770fd640132cfefa4f187a57fc8eb9777ac97707
+watch greatposterwall jackett GreatPosterWall.cs edf84f4a4fcf47b03254fd97f5e4a0b5f93c7d8e
+watch greatposterwall prowlarr GreatPosterWall.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch hdbits jackett HDBitsApi.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch hdbits prowlarr HDBits 770fd640132cfefa4f187a57fc8eb9777ac97707
+watch hdtorrents prowlarr HDTorrents.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch headphones prowlarr Headphones e943e22fce654ee7b0b6f97da7df85de0585427d
+watch immortalseed jackett ImmortalSeed.cs 102d410e8c385e489310fc74a5737d3803f59d9e
+watch immortalseed prowlarr ImmortalSeed.cs 6e55c4f25a7da63f09700d0aef5e5711a3ac5ea9
+watch iptorrents jackett IPTorrents.cs f32a4fab1bb72d8844694528f3b5661229ae8c7f
+watch iptorrents prowlarr IPTorrents.cs 93865723d91e756ac3877d5cdb3b31c6fef91f69
+watch knaben jackett Knaben.cs e3d845c7e9f2c9e4001f9922af100d5bc60d3055
+watch knaben prowlarr Knaben.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch libble jackett Libble.cs fe8876d21b93dfda84eb12bd24e1c72e56fb8736
+watch libble prowlarr Libble.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch mteamtp jackett MTeamTp.cs 2142f8a41c74ac94864b764c8b9cc11aef23f9d5
+watch mteamtp prowlarr MTeamTp.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch myanonamouse jackett MyAnonamouse.cs 9deaf7a6ed9b69e57d0191660662d2fe56a1af5b
+watch myanonamouse prowlarr MyAnonamouse.cs 59b68a79dcfb75f9861662c878d5c46164de3724
+watch nebulance jackett NebulanceAPI.cs a0e629cc199923fbd82524182a4f57b6ebdda69d
+watch nebulance prowlarr Nebulance.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch norbits jackett NorBits.cs be1f04dc66c0c2e934059f84ecb8e0c1729d7d19
+watch norbits prowlarr NorBits.cs 7cb70716d040e1e5d00c060f05adb416805bae62
+watch nzbindex prowlarr NzbIndex.cs 464d6a22027473be9103f50730090193dd9b2755
+watch orpheus jackett Orpheus.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch orpheus prowlarr Orpheus.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch pixelhd jackett PixelHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch pixelhd prowlarr PixelHD.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch pretome jackett PreToMe.cs b3191bd10c05a9f959746d0c115a1ccc511dacc8
+watch pretome prowlarr PreToMe.cs 4961d22ffc45e691606e82de498548d1430973f7
+watch privatehd jackett PrivateHD.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch privatehd prowlarr PrivateHD.cs c512cafb4a78b0a0790bd54a5f3bd39302cbd057
+watch ptp jackett PassThePopcorn.cs 9586e6d3495dc3c353d70a7022f4a60ff3264c47
+watch ptp prowlarr PassThePopcorn d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch redacted jackett Redacted.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch redacted prowlarr Redacted.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch retroflix jackett RetroFlix.cs 209f223f492e28420c762b0fc7552f6ad17c3f09
+watch retroflix prowlarr RetroFlix.cs 252cd97e35b03299c79c4dbaff7e9b184e25f677
+watch revolutiontt prowlarr RevolutionTT.cs 2f7d821d45926ec7811eb61296772fa224d0968f
+watch rutracker jackett RuTracker.cs d03c1e00989e2bc80458d51668d143d6ac53d846
+watch rutracker prowlarr RuTracker.cs 878818e950dd253b0a9672b7052182eac4d1dd89
+watch scenehd jackett SceneHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch scenehd prowlarr SceneHD.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch secretcinema jackett SecretCinema.cs 06d2691f2890056aac0661519ce2e53d82b162f4
+watch secretcinema prowlarr SecretCinema.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch shazbat jackett Shazbat.cs de74ee0d03a234032480b5d1ffcb3142c04600b5
+watch shazbat prowlarr Shazbat.cs 407acb6844ba9d3db1143fc9b3af2d84ea1a06fb
+watch speedapp jackett SpeedApp.cs 9deff2317a7c35740982d665d687cdf5b0773fb5
+watch speedapp prowlarr SpeedApp.cs 426159b452132a9a342840a15616ad81a5c1acf3
+watch speedapp-base jackett Abstract/SpeedAppTracker.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch speedapp-base prowlarr SpeedApp bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch speedcd jackett SpeedCD.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch speedcd prowlarr SpeedCD.cs 19a196e2c7eba0306fc0a38384e97d07872be260
+watch subsplease jackett SubsPlease.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch subsplease prowlarr SubsPlease.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch toloka jackett Toloka.cs 84f86cb3cd02fadc71b860801647d4f7a2ae2b3c
+watch toloka prowlarr Toloka.cs 52e21b3dfce742c45964bdfaaa0ced9310be4471
+watch torrentbytes jackett TorrentBytes.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch torrentbytes prowlarr TorrentBytes.cs 878818e950dd253b0a9672b7052182eac4d1dd89
+watch torrentday jackett TorrentDay.cs 3eb3cf9ad19898fe6e7f2e857d426a8569fb3c1e
+watch torrentday prowlarr TorrentDay.cs 852d62dcf0d5422e2cdb2cc8f87d4fe2dda5d9b9
+watch torrentpotato prowlarr TorrentPotato bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch torrentrss prowlarr TorrentRss bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
+watch torrentscsv jackett TorrentsCSV.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
+watch torrentscsv prowlarr TorrentsCSV.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch torrentsyndikat jackett TorrentSyndikat.cs 4575ff29794159d93406e3ae8a305fe74cae13af
+watch torrentsyndikat prowlarr TorrentSyndikat.cs 4924b45b562fc124db2755cca03fe1d6e6d239cc
+watch uniotaku jackett Uniotaku.cs f9609429f9e38d92d268d03d359fb4fcd200d2dc
+watch uniotaku prowlarr Uniotaku.cs 3155343bcc50a70588209c4fe90be32a901ecd4e
+watch xspeeds jackett XSpeeds.cs 761d50545818822c06af95a28b4b37b3bbf50114
+watch xspeeds prowlarr XSpeeds.cs 1a075f201c2fc603c285c628f48d57df5b6316ec
