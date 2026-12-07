@@ -108,6 +108,8 @@ PAGES = {
     "budget-throttled": ('<p>x</p>', """addEventListener('DOMContentLoaded', () => { let x = 0;
                          for (let i = 0; i < 3e7; i++) x += Math.sqrt(i); const p = document.createElement('p');
                          p.id = 'done'; p.textContent = 'done ' + (x > 0); document.querySelector('main').append(p); });""", ""),
+    "budget-rtt": ('<p>x</p>', """fetch('/dredgr/v1/indexers').then(r => r.json()).then(() => { const p = document.createElement('p');
+                   p.id = 'done'; p.textContent = 'done'; document.querySelector('main').append(p); });""", ""),
     "budget-inp": ('<button id="b" type="button">Slow</button>', """document.getElementById('b').addEventListener('click',
                    () => { const t = performance.now(); while (performance.now() - t < 200); });""", ""),
 }
@@ -146,6 +148,7 @@ SCREENS = [
      **DESKTOP_LIGHT},
     {"name": "budget-throttled", "ready": "#done", "budget": {"ready_ms_throttled": 1}, **DESKTOP_LIGHT},
     {"name": "budget-inp", "interact": [{"click": "#b"}], **DESKTOP_LIGHT},
+    {"name": "budget-rtt", "ready": "#done", "budget": {"ready_ms_rtt": 60}, **DESKTOP_LIGHT},
 ]
 EXPECT = {
     "console-error": {"console"}, "console-warning": {"console"}, "exception": {"exception"}, "csp": {"csp"},
@@ -154,7 +157,7 @@ EXPECT = {
     "truncated": {"truncated"}, "truncated-clamp": {"truncated"},
     "ready": {"ready"}, "steps": {"steps"}, "first-load": {"first-load"}, "budget-ready": {"budget-ready"},
     "budget-render": {"budget-render"}, "budget-throttled.desktop.light.cpu4": {"budget-ready"},
-    "budget-inp.desktop.light.cpu4": {"budget-inp"},
+    "budget-inp.desktop.light.cpu4": {"budget-inp"}, f"budget-rtt.desktop.light.rtt{shots.RTT_MS}": {"budget-ready"},
 }
 
 
@@ -289,6 +292,9 @@ def main():
     check("4x CPU: every run measured, the median judged", len(inp.get("inp_runs", [])) == shots.THROTTLED_RUNS
           and len(pages["budget-throttled.desktop.light.cpu4"]["metrics"].get("ready_runs", [])) == shots.THROTTLED_RUNS,
           str(inp))
+    rtt = pages[f"budget-rtt.desktop.light.rtt{shots.RTT_MS}"]["metrics"]
+    check("latency: every run measured, each at least the page's and its API answer's round trips late",
+          len(rtt.get("ready_runs", [])) == shots.READY_RUNS and min(rtt["ready_runs"]) >= 2 * shots.RTT_MS, str(rtt))
     rd = pages["budget-ready.desktop.light"]["metrics"]
     check("unthrottled ready: every run of the budgeted page measured, the median judged",
           len(rd.get("ready_runs", [])) == shots.READY_RUNS and rd.get("ready_ms") == sorted(rd["ready_runs"])[2]

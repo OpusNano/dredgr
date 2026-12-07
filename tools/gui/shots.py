@@ -30,7 +30,9 @@ failure fails the run):
   sticky or fixed bar judged again in view); focus: every element Tab
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
 - budgets: first-load (HTML, CSS, JS as sent, gzipped, before ready) <= 50 KB on every page; per
-  screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `render_ms` (ready minus
+  screen `budget`: `ready_ms` (unthrottled), `ready_ms_throttled` (4x CPU), `ready_ms_rtt` (every
+  answer RTT_MS late, Chromium's emulated network latency; desktop, light, the median of
+  READY_RUNS fresh loads), `render_ms` (ready minus
   the end of the last `render_after` API answer, a path or a list); `interact` steps under 4x CPU: the longest event of an
   interaction <= 100 ms (INP). The 4x CPU budgets hold for the median of THROTTLED_RUNS fresh loads
   (one run swings by a third under the emulated throttle); `ready_ms` for the median of
@@ -146,6 +148,10 @@ INP_MS = 100
 # One run under Chromium's emulated 4x CPU throttle swings by a third (64 to 152 ms for one click):
 # a budget holds for the median of these runs.
 THROTTLED_RUNS = 5
+# The round trip `ready_ms_rtt` is measured under: on loopback a request after main.js costs
+# nothing, so only a latency tells a screen that fetches its files in one round from one that
+# needs two.
+RTT_MS = 50
 READY_RUNS = 5
 WORKERS = 3
 WARM_MAX_S = 540
@@ -449,14 +455,19 @@ class Run:
         ctx.set_default_timeout(5000)
         return ctx
 
-    def open(self, ctx, screen, failures, cpu=1):
-        """A page of `ctx` loading the screen (`cpu` times slower), its requests watched; failures
-        appended as found."""
+    def open(self, ctx, screen, failures, cpu=1, rtt=0):
+        """A page of `ctx` loading the screen (`cpu` times slower, every answer `rtt` ms late), its
+        requests watched; failures appended as found."""
         page = ctx.new_page()
         if screen.get("scenario") == "down":
             page.route(DOWN, lambda route: route.abort("connectionrefused"))
         if cpu > 1:
             ctx.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": cpu})
+        if rtt:
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Network.enable")
+            cdp.send("Network.emulateNetworkConditions",
+                     {"offline": False, "latency": rtt, "downloadThroughput": -1, "uploadThroughput": -1})
         if self.clock:
             page.add_init_script(CLOCK_JS.replace("START", str(int(self.clock.timestamp() * 1000))))
         page.add_init_script(INIT_JS.replace("READY", json.dumps(screen.get("ready"))))
@@ -657,6 +668,27 @@ class Run:
             if any(f[0] in ("harness", "ready") for f in failures):
                 break
         metrics, verdict = throttled_verdict(runs, screen.get("budget", {}))
+        return {"page": name, "failures": verdict + [f for f in failures if f[0].startswith(("harness", "ready"))],
+                "flags": [], "metrics": metrics}
+
+    def latent(self, screen, storage):
+        """Desktop, light, every answer RTT_MS ms late, READY_RUNS fresh loads: time to data on
+        screen, the median held to the screen's `ready_ms_rtt`."""
+        name = f"{screen['name']}.desktop.light.rtt{RTT_MS}"
+        failures, runs = [], []
+        for _ in range(READY_RUNS):
+            ctx = self.context("desktop", "light", storage)
+            try:
+                page, _ = self.open(ctx, screen, failures, rtt=RTT_MS)
+                ready = page.evaluate("window.__gui.ready")
+                runs.append(ready if ready and ready > 0 else None)
+            except Exception as e:
+                failures.append(("harness", f"{type(e).__name__}: {str(e).splitlines()[0][:300] if str(e) else ''}"))
+            finally:
+                ctx.close()
+            if any(f[0] in ("harness", "ready") for f in failures):
+                break
+        metrics, verdict = ready_verdict(runs, screen["budget"]["ready_ms_rtt"], f"{RTT_MS} ms RTT: ")
         return {"page": name, "failures": verdict + [f for f in failures if f[0].startswith(("harness", "ready"))],
                 "flags": [], "metrics": metrics}
 
@@ -1096,12 +1128,13 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                     light = s["name"] in smoke or quick
                     pages = variants(s, light and not quick, quick)
                     b = s.get("budget", {})
-                    budgeted = s.get("interact") or b.get("ready_ms_throttled") or b.get("ready_ms") or b.get("render_ms")
+                    budgeted = s.get("interact") or b.get("ready_ms_throttled") or b.get("ready_ms") or b.get("render_ms") or b.get("ready_ms_rtt")
                     if budgeted and not light and s["name"] in untimed:
                         report["metrics"]["untimed"] += 1
                     measure = not light and s["name"] not in untimed
                     slow = throttle and measure and (s.get("interact") or b.get("ready_ms_throttled"))
                     timed = measure and (b.get("ready_ms") or b.get("render_ms"))
+                    latent = measure and b.get("ready_ms_rtt")
                     if not fresh and (r is None or dirty or r.inst.age() > WARM_MAX_S):
                         flush()
                         r = fresh_run(browser, scenario, counted=r is None or dirty)
@@ -1111,7 +1144,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                                             Run(br, rr.base, url_base, out, openapi, rr.clock, alone=False,
                                                 inst=rr.inst).page(s, vp, th, st, sm and not quick, quick))
                                 for vp, th in pages]
-                        if not (timed or slow):
+                        if not (timed or slow or latent):
                             pending.extend(futs)
                             continue
                         flush()
@@ -1133,7 +1166,7 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                                 r = fresh_run(browser, scenario)
                                 dirty = True
                             results.append(r.page(s, vp, theme, storage, light and not quick, quick))
-                    if (timed or slow) and pool:
+                    if (timed or slow or latent) and pool:
                         report["metrics"]["timed_beside"] = report["metrics"].get("timed_beside", 0) + pool.busy + len(pending)
                     for (vp, theme), res in zip(pages, results):
                         if timed:
@@ -1141,6 +1174,8 @@ def run(reg, root, out, upstream, only=None, fixture=True, reuse=False, throttle
                         done(res)
                     if slow:
                         done(r.throttled(s, storage))
+                    if latent:
+                        done(r.latent(s, storage))
             flush()
             browser.close()
     finally:
@@ -1187,9 +1222,10 @@ def accept(out, only):
 
 
 def budgeted(screen):
-    """Whether a screen has a timing budget (the 5 loads alone, the 4x CPU runs)."""
+    """Whether a screen has a timing budget (the 5 loads alone, the 4x CPU or latency runs)."""
     b = screen.get("budget", {})
-    return bool(screen.get("interact") or b.get("ready_ms") or b.get("render_ms") or b.get("ready_ms_throttled"))
+    return bool(screen.get("interact") or b.get("ready_ms") or b.get("render_ms") or b.get("ready_ms_throttled")
+                or b.get("ready_ms_rtt"))
 
 
 def prep(args, only):
