@@ -12,7 +12,9 @@
 //! directory `.scratch/ab/target`, the binary kept as `.scratch/ab/bin/<commit>/dredgr` so that
 //! a revision is built once. With `--pgo` each side is the profile-guided build of `cargo xtask
 //! pgo` (training set `all`, glibc), kept in its cache under `target/pgo/cache/`, which
-//! outlives `.scratch/`: a side built before is not built again. The rounds' rows and output go
+//! outlives `.scratch/`: a side built before is not built again. `--train-a <set>` and
+//! `--train-b <set>` (implying `--pgo`) train a side on another set of `cargo xtask pgo`, so the
+//! same commit can be compared with two trainings. The rounds' rows and output go
 //! to `ab/<time>-<A>-<B>/` in the bench directory; nothing is appended to the bench log.
 
 use std::collections::BTreeMap;
@@ -28,9 +30,10 @@ const DEFAULT_ROUNDS: usize = 5;
 const DEFAULT_ROWS: &str = "b";
 
 pub fn run(args: &[String]) -> bool {
-    let usage = "usage: cargo xtask bench --ab [--pgo] <rev-a> <rev-b> [rows] [--rounds N]   (rows as for `cargo xtask bench`, default b; 5 rounds)";
+    let usage = "usage: cargo xtask bench --ab [--pgo] [--train-a <set>] [--train-b <set>] <rev-a> <rev-b> [rows] [--rounds N]   (rows as for `cargo xtask bench`, default b; 5 rounds; sets as for `cargo xtask pgo`, default all)";
     let mut rounds = DEFAULT_ROUNDS;
     let mut pgo = false;
+    let mut sets = ["all".to_string(), "all".to_string()];
     let mut words = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -43,6 +46,15 @@ pub fn run(args: &[String]) -> bool {
                 }
             }
         } else if a == "--pgo" {
+            pgo = true;
+        } else if a == "--train-a" || a == "--train-b" {
+            match it.next().filter(|set| crate::train::parts(set).is_some()) {
+                Some(set) => sets[usize::from(a == "--train-b")] = set.clone(),
+                None => {
+                    eprintln!("{usage}");
+                    return false;
+                }
+            }
             pgo = true;
         } else {
             words.push(a.as_str());
@@ -57,15 +69,16 @@ pub fn run(args: &[String]) -> bool {
         }
     };
     let (Some(a), Some(b)) = (commit_of(rev_a), commit_of(rev_b)) else { return false };
+    let [set_a, set_b] = sets.each_ref().map(|set| pgo.then_some(set.as_str()));
     if !rig::contained() {
-        for (rev, commit) in [(rev_a, &a), (rev_b, &b)] {
-            if !build(rev, commit, pgo) {
+        for (rev, commit, set) in [(rev_a, &a, set_a), (rev_b, &b, set_b)] {
+            if !build(rev, commit, set) {
                 return false;
             }
         }
         rig::ensure_contained();
     }
-    let (Some(bin_a), Some(bin_b)) = (bin_of(&a, pgo), bin_of(&b, pgo)) else { return false };
+    let (Some(bin_a), Some(bin_b)) = (bin_of(&a, set_a), bin_of(&b, set_b)) else { return false };
     if !bin_a.exists() || !bin_b.exists() {
         eprintln!("bench --ab: the builds are missing ({}, {})", bin_a.display(), bin_b.display());
         return false;
@@ -73,7 +86,7 @@ pub fn run(args: &[String]) -> bool {
     let stamp = crate::http::now_us() / 1_000_000;
     let out = rig::bench_dir().join("ab").join(format!("{stamp}-{}-{}", &a[..12], &b[..12]));
     std::fs::create_dir_all(&out).unwrap_or_else(|e| panic!("{}: {e}", out.display()));
-    let kind = if pgo { "profile-guided builds" } else { "release builds" };
+    let kind = if pgo { format!("profile-guided builds trained on {} and {}", sets[0], sets[1]) } else { "release builds".to_string() };
     eprintln!("bench --ab: A {rev_a} ({}), B {rev_b} ({}), {kind}, rows `{rows}`, {rounds} rounds A,B; output in {}", &a[..12], &b[..12], out.display());
     let started = Instant::now();
     let me = std::env::current_exe().expect("own path");
@@ -101,7 +114,13 @@ pub fn run(args: &[String]) -> bool {
     let table = compare(&out, rounds);
     let header = format!(
         "bench --ab{} {rev_a} {rev_b} {rows}: A {} B {}, {rounds} rounds alternating A,B, {:.0} min; {}-core machine",
-        if pgo { " --pgo" } else { "" },
+        if !pgo {
+            String::new()
+        } else if sets == ["all", "all"] {
+            " --pgo".to_string()
+        } else {
+            format!(" --pgo --train-a {} --train-b {}", sets[0], sets[1])
+        },
         &a[..12],
         &b[..12],
         started.elapsed().as_secs_f64() / 60.0,
@@ -110,7 +129,7 @@ pub fn run(args: &[String]) -> bool {
     let text = format!("{header}\n{}", print(&table));
     eprint!("\n{text}");
     let _ = std::fs::write(out.join("summary.txt"), &text);
-    let _ = std::fs::write(out.join("summary.json"), serde_json::to_string_pretty(&json!({"a": a, "b": b, "rev_a": rev_a, "rev_b": rev_b, "pgo": pgo, "rows": rows, "rounds": rounds, "table": table})).expect("json"));
+    let _ = std::fs::write(out.join("summary.json"), serde_json::to_string_pretty(&json!({"a": a, "b": b, "rev_a": rev_a, "rev_b": rev_b, "pgo": pgo, "train": pgo.then_some(&sets), "rows": rows, "rounds": rounds, "table": table})).expect("json"));
     true
 }
 
@@ -130,22 +149,22 @@ fn ab_dir() -> PathBuf {
 }
 
 /// Where a commit's build is kept: the release profile's under `.scratch/ab/bin/`, the
-/// profile-guided one in `xtask pgo`'s cache.
-fn bin_of(commit: &str, pgo: bool) -> Option<PathBuf> {
-    if !pgo {
+/// profile-guided one trained on `set` in `xtask pgo`'s cache.
+fn bin_of(commit: &str, set: Option<&str>) -> Option<PathBuf> {
+    let Some(set) = set else {
         return Some(ab_dir().join("bin").join(&commit[..12]).join("dredgr"));
-    }
-    let key = crate::pgo::commit_key(commit, "all", None);
+    };
+    let key = crate::pgo::commit_key(commit, set, None);
     if key.is_none() {
         eprintln!("bench --ab: no cache key for {} (`rustc -vV` failed?)", &commit[..12]);
     }
     key.map(|k| crate::pgo::cached_bin(&k))
 }
 
-/// Build a revision's dredgr (the release profile, or with `pgo` the profile-guided build) in a
-/// worktree of its own, unless built before.
-fn build(rev: &str, commit: &str, pgo: bool) -> bool {
-    let Some(bin) = bin_of(commit, pgo) else { return false };
+/// Build a revision's dredgr (the release profile, or with a training `set` the profile-guided
+/// build) in a worktree of its own, unless built before.
+fn build(rev: &str, commit: &str, set: Option<&str>) -> bool {
+    let Some(bin) = bin_of(commit, set) else { return false };
     if bin.exists() {
         eprintln!("bench --ab: {rev} ({}) built before: {}", &commit[..12], bin.display());
         return true;
@@ -163,8 +182,8 @@ fn build(rev: &str, commit: &str, pgo: bool) -> bool {
     let target = ab_dir().join("target");
     eprintln!("bench --ab: building {rev} ({}) in {}", &commit[..12], wt.display());
     let t = Instant::now();
-    if pgo {
-        let built = crate::pgo::build(&wt, "all", None, false);
+    if let Some(set) = set {
+        let built = crate::pgo::build(&wt, set, None, false);
         git(&["worktree", "remove", "--force", &wt.to_string_lossy()]);
         // Its path comes from the worktree's key: a toolchain file there naming another
         // toolchain than the checkout's would put it elsewhere.

@@ -2383,6 +2383,29 @@ pub fn train() {
     }
 }
 
+/// A native tracker's bench searches as a training part of their own (`kind` `avistaz`, B7's,
+/// or `torrentday`, B8's), on a start of its own; not in [`train`], whose set is `all`
+/// (`train::parts`).
+pub fn train_native(kind: &str) {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let build = Build { bin: rig::dredgr_bin(), tag: "" };
+    let (profile, id) = match kind {
+        "avistaz" => (B7, "B7"),
+        "torrentday" => (B8, "B8"),
+        other => panic!("no native training part {other:?}"),
+    };
+    let mut cs = vec![Ctx::setup(System::Dredgr, profile, Some(&build), &chrono_free_date())];
+    cs[0].run.load = None;
+    if kind == "avistaz" {
+        log_in_first(&mut cs);
+    }
+    overhead(&mut cs, id, &format!("training: {kind} searches"), kind, 300);
+    for r in &cs[0].run.rows {
+        eprintln!("training {}: p50 {:.2} {}", r.id, r.p50, r.unit);
+    }
+}
+
 /// The start-up trace of `cargo xtask pgo` (`pgo train startup`): dredgr started with the
 /// bench's indexers and left idle until its memory settles, as for G1, then stopped. The
 /// functions it ran are laid out together in the profile-guided build (`pgo.rs`).

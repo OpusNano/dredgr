@@ -11,7 +11,9 @@
 //! result shows how much of the gain is specific to the bench pages.
 //!
 //! A third set, `corpus`, runs every corpus definition with an L3 page through the server; it is
-//! not in `all`. Sets combine with `+` (`shapes+bench+corpus`).
+//! not in `all`. Neither are `avistaz` and `torrentday`, the bench's native AvistaZ and
+//! TorrentDay searches (rows B7 and B8): [`ALL`] says why. Sets combine with `+`
+//! (`shapes+bench+corpus`).
 //!
 //! Failure paths are left out on purpose: what training never runs is laid out as cold code.
 
@@ -349,11 +351,24 @@ pub fn corpus() -> bool {
     failures.is_empty()
 }
 
-/// The training sets a set name stands for: `all` (the default), or sets joined by `+`
-/// (`shapes+bench+corpus`); `None` for an unknown name.
+/// The parts of the default training set, `all`. The bench's AvistaZ and TorrentDay searches
+/// (parts `avistaz` and `torrentday`) are left out: added to it, each made its own search faster
+/// but the idle server bigger, measured on 2026-12-07 on an 8-core x86_64 VM (Ryzen 9 9955HX),
+/// one commit built twice (`cargo xtask bench --ab --pgo --train-b all+<part> HEAD HEAD`, rows
+/// `b` 5 rounds, rows `b7`/`b8` 3 rounds, medians):
+///
+/// - `avistaz`: B7 0.37 to 0.34 ms (-6%); G1 10.1 to 10.6 MB (+0.5 MB, every round higher).
+/// - `torrentday`: B8 0.45 to 0.42 ms (-7%); G1 10.2 to 10.6 MB (+0.4 MB, every round higher).
+///
+/// B1 and B2 showed no measurable difference with either. 0.03 ms is lost next to a tracker's
+/// round trip; half a megabyte of resident code is paid by every server all the time.
+pub const ALL: &[&str] = &["shapes", "bench"];
+
+/// The training sets a set name stands for: sets joined by `+` (`shapes+bench+corpus`), `all`
+/// (the default) standing for [`ALL`]'s (`all+avistaz`); `None` for an unknown name.
 pub fn parts(set: &str) -> Option<Vec<&str>> {
-    let parts: Vec<&str> = if set == "all" { vec!["shapes", "bench"] } else { set.split('+').collect() };
-    parts.iter().all(|p| matches!(*p, "bench" | "shapes" | "corpus")).then_some(parts)
+    let parts: Vec<&str> = set.split('+').flat_map(|p| if p == "all" { ALL.to_vec() } else { vec![p] }).collect();
+    parts.iter().all(|p| matches!(*p, "bench" | "shapes" | "corpus" | "avistaz" | "torrentday")).then_some(parts)
 }
 
 /// `cargo xtask pgo train <set>`, each part in turn (each with its own server process, whose
@@ -364,7 +379,7 @@ pub fn run(set: &str) -> bool {
         return true;
     }
     let Some(parts) = parts(set) else {
-        eprintln!("unknown training set {set:?}: all, or bench, shapes and corpus joined by +");
+        eprintln!("unknown training set {set:?}: all, or bench, shapes, corpus, avistaz and torrentday joined by +");
         return false;
     };
     for part in parts {
@@ -377,11 +392,33 @@ pub fn run(set: &str) -> bool {
                 shapes();
                 true
             }
-            _ => corpus(),
+            "corpus" => corpus(),
+            native => {
+                crate::baseline::train_native(native);
+                true
+            }
         };
         if !ok {
             return false;
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_leaves_out_the_native_trackers_searches() {
+        assert_eq!(parts("all"), Some(vec!["shapes", "bench"]));
+        assert!(!ALL.contains(&"avistaz") && !ALL.contains(&"torrentday"), "see ALL for the measurement");
+    }
+
+    #[test]
+    fn all_expands_within_a_joined_set() {
+        assert_eq!(parts("all+avistaz"), Some(vec!["shapes", "bench", "avistaz"]));
+        assert_eq!(parts("bench+torrentday"), Some(vec!["bench", "torrentday"]));
+        assert_eq!(parts("all+nothing"), None);
+    }
 }

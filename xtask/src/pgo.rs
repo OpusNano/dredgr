@@ -52,7 +52,7 @@ pub fn run(args: &[String]) -> bool {
     let sets: Vec<&String> = args.iter().filter(|a| *a != "musl" && *a != "--rebuild").collect();
     let set = sets.first().map_or("all", |s| s.as_str());
     if sets.len() > 1 || crate::train::parts(set).is_none() {
-        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus>] [musl] [--rebuild]");
+        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus, avistaz, torrentday>] [musl] [--rebuild]");
         return false;
     }
     let target = musl.then_some(MUSL);
