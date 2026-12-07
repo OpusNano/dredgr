@@ -20,8 +20,10 @@ case "${1:-status}" in
     if alive; then echo "namespace $name already up (holder pid $(cat "$pidfile"))"; exit 0; fi
     rm -f "$pidfile"
     command -v bwrap >/dev/null || { echo "bubblewrap (bwrap) is not installed" >&2; exit 3; }
+    # The holder outlives the call: it must not keep tools/gui/check.sh's lock (fd 9) open, or no
+    # later check starts.
     setsid -f bwrap --unshare-net --dev-bind / / bash "$root/rig/contain-check.sh" \
-      sh -c "echo \$\$ > '$pidfile'; exec sleep infinity" >/dev/null 2>"$err" </dev/null
+      sh -c "echo \$\$ > '$pidfile'; exec sleep infinity" >/dev/null 2>"$err" </dev/null 9>&-
     for _ in $(seq 100); do alive && break; sleep 0.1; done
     alive || { echo "namespace $name failed to start: $(cat "$err")" >&2; exit 1; }
     sleep 0.3
