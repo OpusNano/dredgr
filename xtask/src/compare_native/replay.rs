@@ -56,6 +56,10 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search"),
     ("myanonamouse", "json-upper", "after", 429, 200, 3, "EXPLAINED myanonamouse-json-type: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
+    ("mteamtp", "type-upper", "keyword", 429, 200, 3, "EXPLAINED json-type-case: `Application/JSON` read as JSON; Prowlarr fails the search"),
+    ("mteamtp", "type-upper", "after", 429, 200, 3, "EXPLAINED json-type-case: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
+    ("knaben", "json-upper", "keyword", 429, 200, 1, "EXPLAINED json-type-case: `Application/JSON` read as JSON; Prowlarr fails the search"),
+    ("knaben", "json-upper", "after", 429, 200, 3, "EXPLAINED json-type-case: `Application/JSON` read as JSON; Prowlarr fails the search: no back-off after it"),
     ("myanonamouse", "author-empty-list", "author-empty-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("myanonamouse", "author-not-json", "author-not-json", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("myanonamouse", "author-object", "author-object", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),

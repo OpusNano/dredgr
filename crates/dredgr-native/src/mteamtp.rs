@@ -304,11 +304,11 @@ impl SearchRun<'_> {
 }
 
 /// One answer's torrents added to `releases`, newest first (a stable order: the site's for one
-/// date; observed `rows`). Prowlarr's checks first: the type must name JSON as written
-/// (`charset` read; `type-upper`, `type-problem`, `no-type` refused).
+/// date; observed `rows`). Prowlarr's checks first: the type must name JSON, in any case
+/// (`charset` and `type-upper` read; `type-problem`, `no-type` refused).
 fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &mut Rows, releases: &mut Releases) -> Result<(), SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
-    if !content_type.contains("application/json") {
+    if !crate::names_json(content_type) {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
     let answer: Answer = crate::strict::from_slice_trailing(&resp.body).map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
@@ -901,7 +901,8 @@ mod tests {
         assert_eq!(m, "Invalid response received from M-Team. Response from API: key無效 Invalid API key");
         let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });
         assert_eq!(typed("application/json; charset=utf-8").expect("read"), 1);
-        for ct in ["Application/JSON", "application/problem+json", "text/plain", "text/html; charset=utf-8", ""] {
+        assert_eq!(typed("Application/JSON").expect("read"), 1);
+        for ct in ["application/problem+json", "text/plain", "text/html; charset=utf-8", ""] {
             assert!(typed(ct).is_err(), "{ct}");
         }
         assert!(count(&Response { status: 200, headers: Vec::new(), body: one.into_bytes() }).is_err());

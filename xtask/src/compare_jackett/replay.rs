@@ -169,7 +169,7 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("mteamtp", "no-type", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "text-plain", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "type-problem", "keyword", BOTH, ANY_TYPE),
-    ("mteamtp", "type-upper", "keyword", BOTH, ANY_TYPE),
+    ("mteamtp", "type-upper", "keyword", PROWLARR, JSON_CASE),
     ("mteamtp", "file-500", "grab", BOTH, "EXPLAINED jackett-file-asked-again: Jackett asks a file that answered HTTP 500 three times; Prowlarr and dredgr once"),
     ("mteamtp", "file-bad", "grab", BOTH, "EXPLAINED jackett-bad-torrent: Jackett hands out a file that is no torrent; Prowlarr and dredgr fail the grab"),
     ("mteamtp", "file-magnet", "grab", PROWLARR, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; Jackett hands it out as dredgr, Prowlarr fails the grab"),
@@ -218,7 +218,7 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("knaben", "redirect-307", "keyword", BOTH, REDIRECT),
     ("knaben", "redirect-away", "keyword", BOTH, REDIRECT),
     ("knaben", "text-plain", "keyword", BOTH, ANY_TYPE),
-    ("knaben", "json-upper", "keyword", BOTH, ANY_TYPE),
+    ("knaben", "json-upper", "keyword", PROWLARR, JSON_CASE),
     ("knaben", "json-as-html", "keyword", BOTH, ANY_TYPE),
     ("knaben", "comment", "keyword", BOTH, ANY_TYPE),
     ("knaben", "bytes-text", "bytes-text", BOTH, LOOSE),
@@ -274,6 +274,7 @@ const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, 
 const ORDER: &str = "EXPLAINED jackett-release-order: Jackett orders the releases of a search asked in two requests newest first; Prowlarr and dredgr each request's in turn";
 const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett asks M-Team's adult section on a movie search for adult categories; Prowlarr and dredgr do not (issue #84)";
 const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
+const JSON_CASE: &str = "EXPLAINED json-type-case: `Application/JSON` read as JSON, as Jackett; Prowlarr fails the search";
 const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";
 const HASH: &str = "EXPLAINED jackett-hash-from-magnet: Jackett takes the info hash of a hit without one from its magnet";
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";

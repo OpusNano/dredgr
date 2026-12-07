@@ -273,7 +273,7 @@ impl SearchRun<'_> {
         }
         self.result = Some(match resp.status {
             200 => match resp.header("content-type") {
-                Some(ct) if ct.contains("application/json") => read(self.t, &resp.body, &self.clock, &self.categories),
+                Some(ct) if crate::names_json(ct) => read(self.t, &resp.body, &self.clock, &self.categories),
                 ct => Err(SearchError::Response(format!("Knaben answered {}, not JSON", ct.unwrap_or("no content type")))),
             },
             s => Err(SearchError::Status(s)),

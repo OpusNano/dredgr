@@ -1691,9 +1691,26 @@ pub(crate) fn push_pair(out: &mut String, key: &str, value: &str) {
     dredgr_engine::filter::push_url_encoded(value, out);
 }
 
+/// Whether a `Content-Type` names JSON as Prowlarr's check does (`application/json` anywhere in
+/// it, so `; charset=utf-8` passes and `application/problem+json` does not), but in any case: a
+/// media type's type and subtype are case-insensitive (RFC 9110, section 8.3.1).
+pub(crate) fn names_json(content_type: &str) -> bool {
+    content_type.as_bytes().windows(b"application/json".len()).any(|w| w.eq_ignore_ascii_case(b"application/json"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn json_is_named_in_any_case() {
+        for ct in ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/plain, APPLICATION/JSON"] {
+            assert!(names_json(ct), "{ct}");
+        }
+        for ct in ["", "text/plain", "application/problem+json", "text/html; charset=utf-8", "application/jso", "application/xml"] {
+            assert!(!names_json(ct), "{ct}");
+        }
+    }
 
     /// A torrent that cannot be read is left out and counted; none read fails with the first one's
     /// error as it was; other errors are the search's.

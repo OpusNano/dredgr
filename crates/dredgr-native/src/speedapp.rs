@@ -402,7 +402,7 @@ impl SearchRun<'_> {
                 200 => {
                     // Prowlarr's check, without case (EXPLAINED `speedapp-content-type-case`).
                     let ct = resp.header("content-type").unwrap_or("");
-                    if ct.to_ascii_lowercase().contains("application/json") {
+                    if crate::names_json(ct) {
                         read(x.t, &resp, &self.clock, &self.categories, self.words.as_ref())
                     } else {
                         Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")))

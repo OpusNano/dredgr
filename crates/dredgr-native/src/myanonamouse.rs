@@ -929,7 +929,7 @@ fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32])
 
 /// Whether the answer's type names JSON, in any case.
 fn is_json(resp: &Response) -> bool {
-    resp.header("content-type").is_some_and(|t| t.to_ascii_lowercase().contains("application/json"))
+    resp.header("content-type").is_some_and(crate::names_json)
 }
 
 /// The authors of `author_info`, a JSON object of names in a text: the first five values in
