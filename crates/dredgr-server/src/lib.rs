@@ -12,6 +12,7 @@ pub mod auth;
 mod api_doc;
 pub mod backup;
 pub mod catalogue;
+pub mod cli;
 pub mod config;
 pub mod coverage;
 pub mod decode;

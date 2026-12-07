@@ -2,7 +2,7 @@
 //! control manager (`sc.exe create dredgr binPath= "...\dredgr.exe service --data-dir ..."`,
 //! install.md).
 //!
-//! The main thread hands itself to the service manager; the service's thread serves (`main.rs`'s
+//! The main thread hands itself to the service manager; the service's thread serves (`cli`'s
 //! `run`, given to [`dispatch`]). dredgr reports running once it listens ([`running`]); a stop,
 //! the system's pre-shutdown or shutdown is reported pending and ends dredgr as Ctrl-C does
 //! ([`STOP`], in the stop task's `select!`): what is pending saved, the store closed, then
