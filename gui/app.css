@@ -482,6 +482,7 @@ col.c-pick { width: 2.5rem; }
 .add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
 #add-save, #add-test { min-width: 7rem; }
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
+@media (min-width: 768px) { .add-status { display: flex; align-items: center; min-height: calc(2em * var(--leading)); } }
 .add-settings { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); }
 .add-settings h3 { font-size: 0.875rem; }
 .add-settings h3 + .muted { margin-top: calc(-1 * var(--s3)); }
