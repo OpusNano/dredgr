@@ -720,12 +720,13 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         })
         .collect();
     let started = Instant::now();
-    let one_at_a_time = clock.is_some() || due.iter().any(|t| fixed_api(t.name).is_some());
-    let threads = if one_at_a_time { 1 } else { rig::record_threads(work.len()) };
+    let at_fixed_api = |(t, _, _): &(&Tracker, Group, Value)| fixed_api(t.name).is_some();
+    let threads = if clock.is_some() { 1 } else { rig::record_threads(work.iter().filter(|w| !at_fixed_api(w)).count()) };
     let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), &data.join("prowlarr.db"), clock);
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
-        None => crate::corpus_search::par_map(&work, threads, |w| one(w, None)),
+        // The groups at one fixed API host share it, so they cannot tell their requests apart.
+        None => par_map_apart(&work, threads, at_fixed_api, |w| one(w, None)),
     };
     println!("{} groups in {:.0} s ({threads} at once)", done.len(), started.elapsed().as_secs_f64());
     for t in due {
@@ -752,9 +753,44 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     }
 }
 
+/// Runs `f` on every item, the results in the items' order: the items `alone` one at a time,
+/// after the rest have run `threads` at a time.
+fn par_map_apart<T: Sync, R: Send>(items: &[T], threads: usize, alone: impl Fn(&T) -> bool, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let (apart, together): (Vec<usize>, Vec<usize>) = (0..items.len()).partition(|&i| alone(&items[i]));
+    let mut out: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
+    for (i, r) in together.iter().zip(crate::corpus_search::par_map(&together, threads, |&i| f(&items[i]))) {
+        out[*i] = Some(r);
+    }
+    for i in apart {
+        out[i] = Some(f(&items[i]));
+    }
+    out.into_iter().map(|r| r.expect("every item ran")).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn items_apart_run_alone_after_the_rest() {
+        let items: Vec<u32> = (0..12).collect();
+        let running = std::sync::atomic::AtomicUsize::new(0);
+        let most = std::sync::atomic::AtomicUsize::new(0);
+        let order = std::sync::Mutex::new(Vec::new());
+        let out = par_map_apart(&items, 4, |i| i % 3 == 0, |&i| {
+            let now = running.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            most.fetch_max(now, std::sync::atomic::Ordering::SeqCst);
+            assert!(i % 3 != 0 || now == 1, "item {i} ran beside another");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            order.lock().unwrap().push(i);
+            running.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            i * 10
+        });
+        assert_eq!(out, items.iter().map(|i| i * 10).collect::<Vec<_>>());
+        let order = order.into_inner().unwrap();
+        assert_eq!(order[order.len() - 4..], [0, 3, 6, 9]);
+        assert!(most.into_inner() > 1, "the rest ran together");
+    }
 
     #[test]
     fn every_group_has_its_own_host_and_site() {
