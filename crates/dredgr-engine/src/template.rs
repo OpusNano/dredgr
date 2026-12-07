@@ -154,6 +154,9 @@ enum Expr {
     ReReplace(Box<Expr>, Box<(Regex, Replacement)>),
 }
 
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(std::mem::size_of::<Expr>() == 32);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Local {
     Index,
