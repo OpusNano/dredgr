@@ -40,10 +40,6 @@
 | Time added per search | 39.7 ms | **0.78 ms** |
 | 50 indexers answering in 200 ms | 1,208 ms | **207 ms** |
 
-Same simulated sites and requests for both, measured with `cargo xtask bench` and `cargo xtask
-baseline` on an x86_64 VM (AMD Ryzen 9 9955HX): dredgr's profile-guided build on 2026-12-02 with
-8 vCPU, Prowlarr on 2026-11-11 with 4 vCPU.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.png">
   <img src="docs/images/search-light.png" alt="A search for Sintel across seven indexers">
