@@ -58,7 +58,7 @@ cargo xt login [names]                       # login scenarios through Prowlarr,
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
 cargo xt golden-summary <tracker> [--json]   # a tracker's recordings in short: steps, items, fields, differences
-cargo xt arr [sync|syncmore|adopt|switch|rss|captcha|limits|flare|grabfail]   # real *arr apps (need sqlite3)
+cargo xt arr [bench|grabfail [dredgr]]      # real *arr apps (need sqlite3)
 ```
 
 Cases run in parallel (`RECORD_THREADS=n`, `SERIAL=1`). `COMPARE_ONLY=a,b`, `CORPUS_ONLY=a,b`:

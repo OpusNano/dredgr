@@ -98,46 +98,22 @@ fn main() -> std::process::ExitCode {
             if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
         "arr" => {
-            let ok = match std::env::args().nth(2).as_deref() {
-                Some("bench") => arr_bench::run(),
-                Some("grabfail") if std::env::args().nth(3).as_deref() == Some("dredgr") => arr_grabfail::run_dredgr(),
-                Some("grabfail") => arr_grabfail::run(),
-                _ => arr::run(),
+            let ok = match (std::env::args().nth(2).as_deref(), std::env::args().nth(3).as_deref()) {
+                (None, _) => arr::run(),
+                (Some("bench"), _) => arr_bench::run(),
+                (Some("grabfail"), None) => arr_grabfail::run(),
+                (Some("grabfail"), Some("dredgr")) => arr_grabfail::run_dredgr(),
+                (Some(topic), mode) => return unknown_topic("arr", &[topic, mode.unwrap_or("")].join(" "), &["bench", "grabfail", "grabfail dredgr"]),
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "compare" => {
-            let ok = match std::env::args().nth(2).as_deref() {
-                Some("newznab") => compare_newznab::run(),
-                Some("test") => compare_test::run(),
-                Some("options") => compare_options::run(),
-                Some("limits") => compare_limits::run(),
-                Some("ladder") => compare_ladder::run(),
-                Some("restart") => compare_restart::run(),
-                Some("tags") => compare_tags::run(),
-                Some("api") => compare_api::run(),
-                Some("backuproutes") => compare_backuproutes::run(),
-                Some("barepaths") => compare_barepaths::run(),
-                Some("sync") => compare_sync::run(),
-                Some("syncmore") => compare_syncmore::run(),
-                Some("arrversion") => compare_arrversion::run(),
-                Some("appdown") => compare_appdown::run(),
-                Some("backup") => compare_backup::run(),
-                Some("imported") => compare_imported::run(),
-                Some("redirect") => compare_redirect::run(),
-                Some("grabfail") => compare_grabfail::run(),
-                Some("proxy") => compare_proxy::run(),
-                Some("flare") => compare_flare::run(),
-                Some("upstream") => compare_upstream::run(),
-                Some("presets") => compare_presets::run(),
-                Some("schema") => compare_schema::run(),
-                Some("legacy") => compare_legacy::run(),
-                Some("native") => compare_native::run(),
-                Some("jackett") => compare_jackett::run(),
-                Some("vip") => compare_vip::run(),
-                Some("webhook") => compare_webhook::run(),
-                Some("webhookgrab") => compare_webhookgrab::run(),
-                _ => compare::run(),
+            let ok = match std::env::args().nth(2) {
+                None => compare::run(),
+                Some(topic) => match COMPARE_TOPICS.iter().find(|(name, _)| *name == topic) {
+                    Some((_, run)) => run(),
+                    None => return unknown_topic("compare", &topic, &COMPARE_TOPICS.iter().map(|(name, _)| *name).collect::<Vec<_>>()),
+                },
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -223,6 +199,46 @@ fn main() -> std::process::ExitCode {
             if task.is_empty() || task == "help" || task == "--help" { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
         }
     }
+}
+
+type Task = fn() -> bool;
+
+/// The topics of `cargo xtask compare <topic>`; without one it runs `compare::run`.
+const COMPARE_TOPICS: &[(&str, Task)] = &[
+    ("newznab", compare_newznab::run),
+    ("test", compare_test::run),
+    ("options", compare_options::run),
+    ("limits", compare_limits::run),
+    ("ladder", compare_ladder::run),
+    ("restart", compare_restart::run),
+    ("tags", compare_tags::run),
+    ("api", compare_api::run),
+    ("backuproutes", compare_backuproutes::run),
+    ("barepaths", compare_barepaths::run),
+    ("sync", compare_sync::run),
+    ("syncmore", compare_syncmore::run),
+    ("arrversion", compare_arrversion::run),
+    ("appdown", compare_appdown::run),
+    ("backup", compare_backup::run),
+    ("imported", compare_imported::run),
+    ("redirect", compare_redirect::run),
+    ("grabfail", compare_grabfail::run),
+    ("proxy", compare_proxy::run),
+    ("flare", compare_flare::run),
+    ("upstream", compare_upstream::run),
+    ("presets", compare_presets::run),
+    ("schema", compare_schema::run),
+    ("legacy", compare_legacy::run),
+    ("native", compare_native::run),
+    ("jackett", compare_jackett::run),
+    ("vip", compare_vip::run),
+    ("webhook", compare_webhook::run),
+    ("webhookgrab", compare_webhookgrab::run),
+];
+
+fn unknown_topic(task: &str, topic: &str, valid: &[&str]) -> std::process::ExitCode {
+    eprintln!("unknown {task} topic: {}\nvalid topics: {}", topic.trim(), valid.join(", "));
+    std::process::ExitCode::from(2)
 }
 
 /// Tasks whose numbers depend on how this program was built (it is the bench client) or that
