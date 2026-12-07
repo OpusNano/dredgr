@@ -319,7 +319,8 @@ fn tail(input: &[u8], mut pos: usize, mut buf: u64, mut n: u32) -> (usize, u64, 
 /// Bits looked up at once; longer codes take a second table.
 const ROOT: u32 = 8;
 
-/// The prefix codes of one kind in a meta-block, in one table: entry = value << 16 | bits.
+/// The prefix codes of one kind in a meta-block, in one table: entry = value << 16 | bits, and
+/// for command and distance codes their extra bits' count in bits 8 to 15 ([`tag_extra`]).
 /// A root entry with more than [`ROOT`] bits points to a second table (value: its offset from
 /// the code's start, bits: [`ROOT`] + that table's bits), whose entries' bits are those past
 /// [`ROOT`].
@@ -377,6 +378,12 @@ impl<'t> Code<'t> {
     /// [`symbol`], without a bounds check on the root table.
     #[inline(always)]
     fn symbol(self, b: &mut Bits<'_>) -> u32 {
+        self.entry(b) >> 16
+    }
+
+    /// The entry of the symbol whose code starts the bits held, its code taken.
+    #[inline(always)]
+    fn entry(self, b: &mut Bits<'_>) -> u32 {
         let mut e = self.root[(b.buf & ((1 << ROOT) - 1)) as usize];
         let bits = e & 0xff;
         if bits > ROOT {
@@ -384,7 +391,24 @@ impl<'t> Code<'t> {
             e = self.table[self.start + (e >> 16) as usize + (b.buf & ((1u64 << (bits - ROOT)) - 1)) as usize];
         }
         b.take(e & 0xff);
-        e >> 16
+        e
+    }
+}
+
+/// Puts `extra(symbol)` in bits 8 to 15 of each entry of the code that starts at `start`, so
+/// that a symbol's extra bits can be taken before anything else about it is looked up.
+fn tag_extra(table: &mut [u32], start: usize, extra: impl Fn(u32) -> u32) {
+    for r in start..start + (1 << ROOT) {
+        let e = table[r];
+        let bits = e & 0xff;
+        if bits > ROOT {
+            let sub = start + (e >> 16) as usize;
+            for s in &mut table[sub..sub + (1 << (bits - ROOT))] {
+                *s = *s & !0xff00 | extra(*s >> 16) << 8;
+            }
+        } else {
+            table[r] = e & !0xff00 | extra(e >> 16) << 8;
+        }
     }
 }
 
@@ -693,8 +717,9 @@ struct Tables {
     map: Vec<u8>,
     dmap: Vec<u8>,
     scratch: Codes,
-    /// Per distance code from 16 on (at most 504 of them): base << 8 | extra bits (codes below
-    /// 16 use the last distances). 512 entries, so that a masked code needs no bounds check.
+    /// Per distance code from 16 on (at most 504 of them): its base distance (codes below 16 use
+    /// the last distances; the extra bits are in the code's table entries, see [`tag_extra`]).
+    /// 512 entries, so that a masked code needs no bounds check.
     distance_codes: Box<[u64; 512]>,
 }
 
@@ -903,11 +928,20 @@ fn header(b: &mut Bits<'_>, t: &mut Tables, lengths: &mut [u8; 704]) -> Result<(
     t.commands.clear();
     for _ in 0..cmd.types {
         t.commands.read(b, 704, lengths)?;
+        let c = &mut t.commands;
+        let start = c.start(c.starts.len() - 1);
+        tag_extra(&mut c.table, start, |s| {
+            let c = COMMANDS[s as usize & 1023];
+            u32::from(c.insert_extra + c.copy_extra)
+        });
     }
     let dist_size = 16 + direct as usize + (48 << postfix);
     t.distances.clear();
     for _ in 0..dist_trees {
         t.distances.read(b, dist_size, lengths)?;
+        let d = &mut t.distances;
+        let start = d.start(d.starts.len() - 1);
+        tag_extra(&mut d.table, start, |code| distance_extra(code, direct, postfix));
     }
     t.literal_map.clear();
     t.literal_map.extend(map.iter().map(|&i| t.literals.starts[usize::from(i)]));
@@ -918,17 +952,23 @@ fn header(b: &mut Bits<'_>, t: &mut Tables, lengths: &mut [u8; 704]) -> Result<(
     (t.map, t.dmap) = (map, dmap);
     for code in 16..dist_size as u32 {
         t.distance_codes[(code - 16) as usize] = if code < 16 + direct {
-            u64::from(code - 15) << 8
+            u64::from(code - 15)
         } else {
             let d = code - direct - 16;
-            let nbits = 1 + (d >> (postfix + 1));
+            let nbits = distance_extra(code, direct, postfix);
             let hcode = d >> postfix;
             let lcode = d & ((1 << postfix) - 1);
             let offset = ((2 + (hcode & 1)) << nbits) - 4;
-            u64::from((offset << postfix) + lcode + direct + 1) << 8 | u64::from(nbits)
+            u64::from((offset << postfix) + lcode + direct + 1)
         };
     }
     Ok(([lit, cmd, dist], postfix))
+}
+
+/// The number of extra bits of distance code `code` (RFC 7932 section 4), given NDIRECT and
+/// NPOSTFIX.
+fn distance_extra(code: u32, direct: u32, postfix: u32) -> u32 {
+    if code < 16 + direct { 0 } else { 1 + ((code - direct - 16) >> (postfix + 1)) }
 }
 
 /// Distance codes 0 to 15: which of the last distances, and what is added to it.
@@ -1010,12 +1050,14 @@ fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32
             bits.refill();
         }
         cmd.left -= 1;
-        let c = COMMANDS[cmd_code.symbol(&mut bits) as usize & 1023];
+        let e = cmd_code.entry(&mut bits);
+        let extra = (e >> 8) & 0xff;
+        let c = COMMANDS[(e >> 16) as usize & 1023];
         // Both extra-bit fields in one take when they fit the 41 bits left (all but the rare
         // longest lengths).
         let (ie, ce) = (u32::from(c.insert_extra), u32::from(c.copy_extra));
-        let (insert, len) = if ie + ce <= 41 {
-            let v = bits.take_wide(ie + ce);
+        let (insert, len) = if extra <= 41 {
+            let v = bits.take_wide(extra);
             ((c.insert as u64 + (v & ((1 << ie) - 1))) as usize, (c.copy as u64 + (v >> ie)) as usize)
         } else {
             let insert = (c.insert + bits.take(ie)) as usize;
@@ -1066,7 +1108,7 @@ fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32
         if at == end {
             break Ok(());
         }
-        let code = if c.last_distance {
+        let e = if c.last_distance {
             0
         } else {
             bits.refill();
@@ -1077,14 +1119,14 @@ fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32
             }
             dist.left -= 1;
             let context = if len > 4 { 3 } else { (len - 2) & 3 };
-            Code::at(dist_table, dist_map[context] as usize).symbol(&mut bits)
+            Code::at(dist_table, dist_map[context] as usize).entry(&mut bits)
         };
+        let (code, extra) = (e >> 16, bits.take((e >> 8) & 0xff));
         let distance = if code < 16 {
             let (k, delta) = LAST[code as usize];
             last[k & 3] + delta
         } else {
-            let d = t.distance_codes[(code - 16) as usize & 511];
-            (d >> 8) as i64 + (i64::from(bits.take((d & 0xff) as u32)) << postfix)
+            t.distance_codes[(code - 16) as usize & 511] as i64 + (i64::from(extra) << postfix)
         };
         if distance <= 0 {
             break Err(Error::Bad("has a distance below 1"));
