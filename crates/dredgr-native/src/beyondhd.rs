@@ -315,14 +315,14 @@ impl SearchRun<'_> {
 
 /// The answer's releases, newest first (rows of one date in the site's order; observed `rows`).
 fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
-    // The type as given, its case kept (Prowlarr's `Contains`): HTML refused, then anything not
-    // naming JSON (observed `html`, `text-plain`; `charset`, `json-suffix` read).
+    // Prowlarr's `Contains` checks, without case: HTML refused, then anything not naming JSON
+    // (observed `html`, `text-plain`; `charset`, `json-suffix` read).
     let content_type = resp.header("content-type").unwrap_or("");
-    if content_type.contains("text/html") {
+    if crate::names_type(content_type, "text/html") {
         let why = if contains_ignore_case(&resp.body, b"site maintenance") { "Site is under maintenance." } else { "Site is likely blocked or unavailable." };
         return Err(SearchError::Response(format!("Indexer responded with HTML content. {why}")));
     }
-    if !content_type.contains("application/json") {
+    if !crate::names_json(content_type) {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
     // Anywhere in the answer, any case (observed `invalid-key`, `invalid-key-case`).
@@ -716,7 +716,7 @@ mod tests {
         assert_eq!(m, "API Key invalid or not authorized");
         let Err(SearchError::Response(m)) = read_page(&t, r#"{"status_code":0,"status_message":"Something went wrong"}"#, &[], None) else { panic!("refused") };
         assert_eq!(m, "Indexer Error: Something went wrong");
-        for (ct, ok) in [("text/html; charset=utf-8", false), ("text/plain", false), ("application/json; charset=utf-8", true), ("application/json-patch+json", true)] {
+        for (ct, ok) in [("text/html; charset=utf-8", false), ("text/plain", false), ("application/json; charset=utf-8", true), ("application/json-patch+json", true), ("Application/JSON", true), ("Text/HTML", false)] {
             assert_eq!(read(&t, &json(ct, &few), &[], None).is_ok(), ok, "{ct}");
         }
     }

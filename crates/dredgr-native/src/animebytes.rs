@@ -434,13 +434,13 @@ impl SearchRun<'_> {
 }
 
 /// The answer's releases, newest first (observed `rows`; a stable order, the site's for one
-/// date): the content type must name `application/json` (its case kept, `json-upper`,
-/// `no-type`), the body is System.Text.Json's ([`Answer`]: `bom`, `trailing`, `array`, `null`
+/// date): the content type must name `application/json`, in any case (`json-upper` read,
+/// `no-type` refused), the body is System.Text.Json's ([`Answer`]: `bom`, `trailing`, `array`, `null`
 /// fail), an `Error` that is not blank fails it (`error-200`, `error-200-case`), `Matches` 0 or
 /// missing is none (`matches-0`, `matches-missing`), `Groups` must then be a list.
 fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
-    if !content_type.contains("application/json") {
+    if !crate::names_json(content_type) {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
     let answer: Answer = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;

@@ -1695,7 +1695,12 @@ pub(crate) fn push_pair(out: &mut String, key: &str, value: &str) {
 /// it, so `; charset=utf-8` passes and `application/problem+json` does not), but in any case: a
 /// media type's type and subtype are case-insensitive (RFC 9110, section 8.3.1).
 pub(crate) fn names_json(content_type: &str) -> bool {
-    content_type.as_bytes().windows(b"application/json".len()).any(|w| w.eq_ignore_ascii_case(b"application/json"))
+    names_type(content_type, "application/json")
+}
+
+/// Whether `content_type` holds the media type `media` (lower case) anywhere, in any case.
+pub(crate) fn names_type(content_type: &str, media: &str) -> bool {
+    content_type.as_bytes().windows(media.len()).any(|w| w.eq_ignore_ascii_case(media.as_bytes()))
 }
 
 #[cfg(test)]
@@ -1710,6 +1715,7 @@ mod tests {
         for ct in ["", "text/plain", "application/problem+json", "text/html; charset=utf-8", "application/jso", "application/xml"] {
             assert!(!names_json(ct), "{ct}");
         }
+        assert!(names_type("Text/HTML; charset=utf-8", "text/html") && !names_type("text/plain", "text/html"));
     }
 
     /// A torrent that cannot be read is left out and counted; none read fails with the first one's

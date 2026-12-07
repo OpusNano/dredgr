@@ -423,7 +423,7 @@ impl SearchRun<'_> {
             }
             200 => {
                 let ct = resp.header("content-type").unwrap_or("");
-                if !ct.contains("application/json") {
+                if !crate::names_json(ct) {
                     return self.fail(SearchError::Response(format!("the site answered {ct:?}, not JSON")));
                 }
                 let read = read_rows(self.t.member, &self.t.caps.map, &resp.body, &self.clock, &self.categories);
@@ -1049,6 +1049,20 @@ mod tests {
         let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
         let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut empty, "http://x/f"))), |_| answers.next().expect("an answer"));
         assert!(matches!(&got, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:00"), "{got:?}");
+    }
+
+    /// A search's answer names JSON in any case (RFC 9110 8.3.1); any other type fails it.
+    #[test]
+    fn a_search_answer_typed_json_in_any_case_is_read() {
+        let t = AvistaZ::new(&AVISTAZ, "http://x/".into(), |_| "v");
+        let query = Query { q: Some("x".into()), ..Query::default() };
+        for (ct, ok) in [("Application/JSON", true), ("application/json; charset=utf-8", true), ("text/plain", false)] {
+            let mut session = Session::default();
+            session.set(TOKEN, "tok");
+            let mut answers = vec![answer(200, &[("content-type", ct)], r#"{"data":[]}"#)].into_iter();
+            let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZ(t.search(&mut session, &query, Clock { now: Timestamp(1_795_877_402), zone: &UTC }))), |_| answers.next().expect("one answer"));
+            assert_eq!(got.is_ok(), ok, "{ct}: {got:?}");
+        }
     }
 
     /// AnimeZ's query: the limit, a `format[]` per tracker category asked for (a parent asks

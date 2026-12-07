@@ -64,11 +64,11 @@ reason = "Media types are not case-sensitive (RFC 9110 8.3.1); the answer is the
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `json-upper`)"
 
 [[difference]]
-what = "json-type-case: an M-Team - TP or Knaben answer whose `Content-Type` names JSON in other letters (`Application/JSON`)"
-prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/mteamtp.json: `type-upper`, knaben.json: `json-upper`: 429)"
-dredgr = "reads the answer as JSON, as Jackett does (verify/golden/jackett-0.25.103/native/mteamtp.json: `type-upper`, knaben.json: `json-upper`)"
+what = "json-type-case: an M-Team - TP, Knaben, AnimeBytes, AvistaZ (and its family) or BeyondHD answer whose `Content-Type` names JSON in other letters (`Application/JSON`)"
+prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/mteamtp.json: `type-upper`; knaben.json and animebytes.json: `json-upper`: 429)"
+dredgr = "reads the answer as JSON, as Jackett does for M-Team and Knaben (verify/golden/jackett-0.25.103/native/mteamtp.json: `type-upper`, knaben.json: `json-upper`); BeyondHD's check for an HTML answer is without case too"
 reason = "Media types are not case-sensitive (RFC 9110 8.3.1); the answer is the site's JSON. As MyAnonamouse (`myanonamouse-json-type`)."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: mteamtp `type-upper`, knaben `json-upper`); xtask compare_jackett::replay (DIFFERENT: the same cases, now Prowlarr's alone); dredgr-native tests::json_is_named_in_any_case"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: mteamtp `type-upper`, knaben and animebytes `json-upper`); xtask compare_jackett::replay (DIFFERENT: the M-Team and Knaben cases, Prowlarr's alone); dredgr-native tests::json_is_named_in_any_case, avistaz::tests::a_search_answer_typed_json_in_any_case_is_read, beyondhd's type test (no recorded case for AvistaZ or BeyondHD yet)"
 
 [[difference]]
 what = "headphones-plus-term: a `+` in a Headphones VIP search's term (`AC+DC`)"
