@@ -34,6 +34,9 @@ pub const SUFFIX: &str = " (dredgr)";
 /// What the API key looks like in the apps' answers (they never show it).
 const MASKED: &str = "********";
 
+const SEASON_PACK_GOAL: &str = "seedCriteria.seasonPackSeedGoal";
+const SEASON_PACK_RATIO: &str = "seedCriteria.seasonPackSeedRatio";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppKind {
     Sonarr,
@@ -222,6 +225,10 @@ struct Wanted<'a> {
     top: [(&'static str, Value); 5],
     /// Field values by field name; a field the app's entry does not have is skipped.
     fields: Vec<(&'static str, Value)>,
+    /// Field values written only into a new entry or along with a change of the pack seed time
+    /// field (`pack_field`), so that a later sync keeps what the user set in the app.
+    with_pack: Vec<(&'static str, Value)>,
+    pack_field: Option<&'static str>,
 }
 
 impl App {
@@ -231,6 +238,7 @@ impl App {
         if !self.tags.is_empty() && !self.tags.iter().any(|t| ix.tags.contains(t)) {
             return None;
         }
+        let mut with_pack = Vec::new();
         let mut fields = vec![
             ("baseUrl", json!(format!("{}/{}/", self.dredgr_url, ix.id))),
             ("apiPath", json!("/api")),
@@ -281,11 +289,19 @@ impl App {
             if let Some(pack) = self.kind.pack_seed_field() {
                 fields.push((pack, json!(ix.pack_seed_time)));
             }
+            // Sonarr 5 (`SeedConfigProvider`) applies the season-pack seed time and ratio
+            // only when the season-pack seed goal is 1, and an entry added after its
+            // migration 220 takes the goal 0: a pack seed time would be silently ignored.
+            // Sonarr 4's entries have neither field, so they skip both.
+            if self.kind == AppKind::Sonarr && ix.pack_seed_time.is_some() {
+                fields.push((SEASON_PACK_RATIO, json!(ix.seed_ratio)));
+                with_pack.push((SEASON_PACK_GOAL, json!(1)));
+            }
             if self.kind.has_blocklist_flag() {
                 fields.push(("rejectBlocklistedTorrentHashesWhileGrabbing", json!(self.reject_blocklisted)));
             }
         }
-        Some(Wanted { indexer: ix, implementation, top, fields })
+        Some(Wanted { indexer: ix, implementation, top, fields, with_pack, pack_field: self.kind.pack_seed_field() })
     }
 
     /// Whether a sync gives the app an entry for `ix` that searches: the app syncs
@@ -434,6 +450,7 @@ pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
 fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>, stale_key: bool) -> bool {
     let Some(o) = entry.as_object_mut() else { return false };
     let mut changed = false;
+    let new = name.is_some();
     let name = name.or_else(|| o.get("name").and_then(Value::as_str).filter(|n| n.ends_with(SUFFIX)).map(|_| format!("{}{SUFFIX}", w.indexer.name)));
     if let Some(name) = name {
         changed |= set(o, "name", json!(name));
@@ -442,16 +459,25 @@ fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>, stale_key: boo
         changed |= set(o, k, v.clone());
     }
     if let Some(Value::Array(fields)) = o.get_mut("fields") {
+        let mut pack_changed = new;
         for (k, v) in &w.fields {
-            let Some(f) = fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some(k)).and_then(Value::as_object_mut) else { continue };
+            let Some(f) = field_mut(fields, k) else { continue };
             let current = f.get("value").cloned().unwrap_or(Value::Null);
             // The app never shows the key: a masked one is taken as dredgr's (a changed key is
             // the caller's to push).
             let masked = *k == "apiKey" && current.as_str() == Some(MASKED) && !stale_key;
             if !masked && !same(&current, v) {
                 changed = true;
+                pack_changed |= w.pack_field == Some(*k);
             }
             f.insert("value".into(), v.clone());
+        }
+        if pack_changed {
+            for (k, v) in &w.with_pack {
+                let Some(f) = field_mut(fields, k) else { continue };
+                changed |= !f.get("value").is_some_and(|c| same(c, v));
+                f.insert("value".into(), v.clone());
+            }
         }
     }
     changed
@@ -479,6 +505,10 @@ fn same(a: &Value, b: &Value) -> bool {
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same(a, b)),
         _ => a == b,
     }
+}
+
+fn field_mut<'a>(fields: &'a mut [Value], name: &str) -> Option<&'a mut Map<String, Value>> {
+    fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some(name)).and_then(Value::as_object_mut)
 }
 
 /// An entry's field value by name.

@@ -711,6 +711,13 @@ reason = "A disabled indexer must not send traffic to its site. The categories o
 compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes (step `indexer 4 disabled` replayed with unknown categories: Prowlarr's PUT, field for field), `cargo xt arr sync` with real Sonarr 4 and Radarr 6 (26 of 26 steps), dredgr_server sync::tests::an_indexer_of_unknown_categories_keeps_its_entries_categories and sync::run::tests::an_indexers_options_reach_the_app"
 
 [[difference]]
+what = "sonarr5-season-pack-goal: Sonarr 5's season-pack seed goal and ratio (`seedCriteria.seasonPackSeedGoal`, `seedCriteria.seasonPackSeedRatio`) in a torrent indexer's Sonarr entry"
+prowlarr = "3.1 writes neither: an entry it adds takes Sonarr's schema default, goal 0 (standard seed goals), so Sonarr ignores the season-pack seed time Prowlarr writes; only entries that existed at Sonarr's migration 220 got goal 1"
+dredgr = "with a pack seed time set: goal 1 in an entry it adds and whenever it changes the entry's pack seed time, otherwise the goal is left as the app has it, so one the user changes in Sonarr stays; the season-pack ratio follows the indexer's seed ratio. Without a pack seed time both are left as the app has them. Sonarr 4 has neither field and gets neither"
+reason = "Sonarr 5 applies the season-pack seed time only with goal 1 (`SeedConfigProvider`, 5.0.0.3041): without it the pack seed time the user set in dredgr would be silently ignored on every new indexer."
+compared = "dredgr_server sync::tests::sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time, a_later_sync_keeps_the_season_pack_goal_the_user_set, sonarr4_entries_get_no_season_pack_goal (a Sonarr 5 schema from 5.0.0.3041's `SeedCriteriaSettings`; the rig runs Sonarr 4, so no recording)"
+
+[[difference]]
 what = "indexer-health: when the health checks name a failing indexer, and every indexer switched off"
 prowlarr = "after a `CheckHealth`: \"No indexers enabled, Prowlarr will not return search results\" (error) with its one indexer switched off and never failed; nothing at all within the run's minute while it was failing and in back-off, switched off while failing, or switched on again still in back-off (verify/golden/.../options/feed.json, the `health` steps)"
 dredgr = "`noIndexersEnabled` (error) whenever indexers exist and none is switched on; `indexersFailing` from the first failure of an indexer switched on until one of its requests works, an error when every indexer switched on fails; indexers switched off are left out of both failing checks; worked out when asked (`GET /dredgr/v1/health/checks`)"

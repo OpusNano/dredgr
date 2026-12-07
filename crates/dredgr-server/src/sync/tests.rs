@@ -377,3 +377,75 @@ fn an_indexer_goes_where_a_sync_adds_it() {
         assert_eq!(added, want, "the planner adds it where it is sent");
     }
 }
+
+/// Sonarr 5's schema (5.0.0.3041, `SeedCriteriaSettings`): Sonarr 4's with the season-pack seed
+/// goal (default 0, standard goals) and ratio before the season-pack seed time.
+fn sonarr5_schema() -> Vec<Value> {
+    let mut torznab = template("Torznab");
+    let fields = torznab["fields"].as_array_mut().expect("fields");
+    let at = fields.iter().position(|f| f["name"] == "seedCriteria.seasonPackSeedTime").expect("pack seed time");
+    fields.insert(at, json!({"name": "seedCriteria.seasonPackSeedRatio", "label": "Season-Pack Seed Ratio", "value": null}));
+    fields.insert(at, json!({"name": "seedCriteria.seasonPackSeedGoal", "label": "Season-Pack Seed Goal", "value": 0}));
+    vec![template("Newznab"), torznab]
+}
+
+fn added(p: &Plan) -> &Value {
+    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    entry
+}
+
+#[test]
+fn sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time() {
+    let mut ix = indexer(3, &[5000]);
+    ix.seed_ratio = Some(2.5);
+    ix.pack_seed_time = Some(120);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), &[], &sonarr5_schema(), &[]);
+    let entry = added(&p);
+    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio"), value(entry, "seedCriteria.seasonPackSeedTime")), (json!(1), json!(2.5), json!(120)));
+
+    ix.pack_seed_time = None;
+    let p = plan(&sonarr(), &[ix], &[], &sonarr5_schema(), &[]);
+    let entry = added(&p);
+    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), Value::Null), "the app's own default");
+}
+
+#[test]
+fn sonarr4_entries_get_no_season_pack_goal() {
+    let mut ix = indexer(3, &[5000]);
+    ix.seed_ratio = Some(2.5);
+    ix.pack_seed_time = Some(120);
+    let p = plan(&sonarr(), &[ix], &[], &schema(), &[]);
+    let names = |entry: &Value| -> Vec<Value> { entry["fields"].as_array().expect("fields").iter().map(|f| f["name"].clone()).collect() };
+    assert_eq!(names(added(&p)), names(&template("Torznab")), "Sonarr 4's entry keeps its schema's fields");
+}
+
+#[test]
+fn a_later_sync_keeps_the_season_pack_goal_the_user_set() {
+    let mut ix = indexer(3, &[5000]);
+    ix.seed_ratio = Some(2.5);
+    ix.pack_seed_time = Some(120);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), &[], &sonarr5_schema(), &[]);
+    let mut held = added(&p).clone();
+    held["id"] = json!(6);
+    for f in held["fields"].as_array_mut().expect("fields") {
+        if f["name"] == "seedCriteria.seasonPackSeedGoal" {
+            f["value"] = json!(0);
+        }
+    }
+    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]), Plan::default(), "the user's goal 0 stays");
+
+    ix.seed_ratio = Some(3.0);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]);
+    let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), json!(3.0)), "the ratio follows, the goal stays");
+
+    ix.pack_seed_time = Some(240);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]);
+    let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedTime")), (json!(1), json!(240)), "a pack seed time changed in dredgr is applied");
+
+    ix.pack_seed_time = None;
+    let p = plan(&sonarr(), &[ix], &[held], &sonarr5_schema(), &[]);
+    let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), json!(2.5)), "without a pack seed time both stay as the app has them");
+}
