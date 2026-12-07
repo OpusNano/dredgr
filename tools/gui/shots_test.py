@@ -48,6 +48,8 @@ UNDER_BAR_JS = """addEventListener('load', () => {
 });"""
 
 CUT_CSS = ".cut { width: 80px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }"
+HIDDEN_CSS = "main:not(.shown) { visibility: hidden; }"
+LARGE_READ_JS = """fetch('/dredgr/v1/definitions').then(r => r.json()).then(() => document.querySelector('main').classList.add('shown'));"""
 CLAMP_CSS = (".cut { width: 80px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;"
              " overflow: hidden; }")
 
@@ -74,6 +76,10 @@ PAGES = {
                                document.querySelector('main').prepend(d); }, 200);""", ".push { height: 200px; }"),
     "rows": ('<ul id="l" aria-label="Many"></ul>', """const ul = document.getElementById('l');
               for (let i = 0; i < 201; i++) { const li = document.createElement('li'); li.textContent = i; ul.append(li); }""", ""),
+    "row-min": ('<table><tbody data-row-min="36"><tr><td>tall</td></tr><tr class="low"><td>low</td></tr></tbody></table>', "",
+                ".low td { height: 20px; padding: 0; line-height: 1; } tr:not(.low) td { height: 40px; }"),
+    "large-read": ("<p>x</p>", LARGE_READ_JS, HIDDEN_CSS),
+    "large-read-allowed": ("<p>x</p>", LARGE_READ_JS, HIDDEN_CSS),
     "axe": ('<p>x</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">', "", ""),
     "target-small": ('<div class="pair"><a href="#a">a</a><a href="#b">b</a></div>', "",
                      ".pair { display: flex; } .pair a { width: 10px; height: 10px; font-size: 8px; line-height: 10px; overflow: hidden; }"),
@@ -121,6 +127,9 @@ SCREENS = [
     {"name": "viewport", "viewports": ["mobile"], "themes": ["light"]},
     {"name": "cls", **DESKTOP_LIGHT},
     {"name": "rows", **DESKTOP_LIGHT},
+    {"name": "row-min", **DESKTOP_LIGHT},
+    {"name": "large-read", **DESKTOP_LIGHT},
+    {"name": "large-read-allowed", "large_reads": ["/definitions"], **DESKTOP_LIGHT},
     {"name": "axe", **DESKTOP_LIGHT},
     {"name": "target-small", **DESKTOP_LIGHT},
     {"name": "target-sticky", "ready": "body[data-at]", **DESKTOP_LIGHT},
@@ -141,7 +150,7 @@ SCREENS = [
 EXPECT = {
     "console-error": {"console"}, "console-warning": {"console"}, "exception": {"exception"}, "csp": {"csp"},
     "status": {"status"}, "request-failed": {"request-failed"}, "openapi": {"openapi"}, "overflow": {"overflow"},
-    "viewport": {"viewport"}, "cls": {"cls"}, "rows": {"rows"}, "axe": {"axe"}, "target-small": {"axe"}, "target-sticky-small": {"axe"}, "focus": {"focus"},
+    "viewport": {"viewport"}, "cls": {"cls"}, "rows": {"rows"}, "row-min": {"row-min"}, "large-read": {"large-read"}, "axe": {"axe"}, "target-small": {"axe"}, "target-sticky-small": {"axe"}, "focus": {"focus"},
     "truncated": {"truncated"}, "truncated-clamp": {"truncated"},
     "ready": {"ready"}, "steps": {"steps"}, "first-load": {"first-load"}, "budget-ready": {"budget-ready"},
     "budget-render": {"budget-render"}, "budget-throttled.desktop.light.cpu4": {"budget-ready"},

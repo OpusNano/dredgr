@@ -7,6 +7,7 @@
   "interact (steps measured under 4x CPU for INP), allow_console (regexes of console lines the flow provokes, e.g. Chromium's 'Failed to load resource' for a 401),",
   "allow_status (statuses), allow_failed (URL regexes), viewports ([desktop, mobile]), themes ([light, dark]),",
   "budget: ready_ms, ready_ms_throttled, render_after (an API path, or a list: the last answer) with render_ms, inp_ms (default 100).",
+  "large_reads (API paths, e.g. \"/definitions\"): large answers (tools/gui/shots.py LARGE_READS) the screen shows, so asked before its data is on screen.",
   "parallel (true: the steps change nothing dredgr or a site keeps, so the screen's pages may run at once in tools/gui/shots.py's workers; a screen without steps or with only wait, hover and sleep needs no flag; a step that saves, tests, syncs, imports or toggles: leave it out).",
   "shared (files whose change touches every screen and flow) and areas (name: files, the entry modules only, what they import or load follows; screens and flows, name patterns): what tools/gui/target.py maps a change to. A new screen's entries and flows go into its area; a new screen module into `files`. representative: the one screen the quick check runs for a shared file changed."
  ],
@@ -249,6 +250,7 @@
   {
    "name": "indexers-detail",
    "path": "#/indexers/2",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] #ix-detail-title"
   },
@@ -390,6 +392,7 @@
   {
    "name": "indexers-captcha",
    "path": "#/indexers/9",
+   "large_reads": ["/definitions"],
    "scenario": "failing",
    "ready": "#content[data-state=ready] #ix-detail-title",
    "steps": [
@@ -401,6 +404,7 @@
   {
    "name": "captcha-dialog",
    "path": "#/indexers/9",
+   "large_reads": ["/definitions"],
    "scenario": "failing",
    "ready": "#content[data-state=ready] #ix-detail-title",
    "steps": [
@@ -461,6 +465,7 @@
   {
    "name": "captcha-refused",
    "path": "#/indexers/9",
+   "large_reads": ["/definitions"],
    "scenario": "failing",
    "ready": "#content[data-state=ready] #ix-detail-title",
    "fresh": true,
@@ -886,6 +891,7 @@
   {
    "name": "indexers-refused",
    "path": "#/indexers/2",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] #ix-enable",
    "steps": [
@@ -940,6 +946,7 @@
   {
    "name": "palette",
    "path": "#/indexers/2",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] #ix-detail-title",
    "steps": [
@@ -1136,6 +1143,7 @@
   {
    "name": "add",
    "path": "#/add",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] #add-rows tr",
    "interact": [
@@ -1157,12 +1165,14 @@
   {
    "name": "add-find",
    "path": "#/add?q=nzb",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] #add-rows tr"
   },
   {
    "name": "add-none",
    "path": "#/add?q=zzqqzz&protocol=usenet",
+   "large_reads": ["/definitions"],
    "scenario": "imported",
    "ready": "#content[data-state=ready] .ix-none:not([hidden])"
   },
@@ -1809,6 +1819,7 @@
   {
    "name": "indexers-used",
    "path": "#/indexers/5",
+   "large_reads": ["/openapi.json"],
    "scenario": "failing",
    "ready": "#content[data-state=ready] #ix-detail .fact a[href^='#/history?in=']"
   },

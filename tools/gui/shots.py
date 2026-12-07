@@ -22,6 +22,10 @@ failure fails the run):
 - viewport: laid out at the device's width (the viewport meta); overflow: no horizontal overflow;
   cls: layout shift 0; rows: no list or table above 200 rows; truncated: no text cut short (an
   ellipsis, a line clamp, a clip) without a title on it, around it or in it to read it whole;
+  row-min: each shown child of an element with `data-row-min` (px) is at least that tall (a list that
+  draws one window of rows first sizes the window by it); large-read: none of LARGE_READS (the API's
+  answers that are large whatever the data) is asked before the screen's data is on screen (`ready`;
+  without one, the first contentful paint), but the screen's `large_reads`;
 - axe: no axe-core violation (WCAG 2.0 to 2.2 A and AA, best practice; a target-size one beside a
   sticky or fixed bar judged again in view); focus: every element Tab
   reaches shows a visible change when focused; ready: the `ready` selector appears in 10 s;
@@ -41,7 +45,8 @@ shot, ARIA, axe, focus and the timing budgets): tools/gui/check.sh's targeted mo
 `--quick` (tools/gui/check.sh's default while building): every screen run by the quick pass:
 each viewport in one theme (light unless it has only dark), the page loads (ready), console,
 exception, csp, request-failed, status, external, openapi, and a shot with no baseline compared;
-no first-load, overflow, CLS, rows, truncated, ARIA, axe, focus, timing, whole-GUI size or contrast.
+no first-load, overflow, CLS, rows, truncated, row-min, large-read, ARIA, axe, focus, timing,
+whole-GUI size or contrast.
 Once per run: gui-size (every file of the GUI gzipped -9, summed) <= WHOLE_GUI (243 KB); contrast: each
 `@contrast --fg on --bg <ratio>` line of tools/gui/contrast.txt (or in a comment of a GUI stylesheet)
 holds in light and dark.
@@ -148,6 +153,7 @@ CLOCK_AHEAD_S = 600
 SITE_GETS = {"/dredgr/v1/search"}
 QUIET_STEPS = {"wait", "hover", "sleep"}
 MAX_ROWS = 200
+LARGE_READS = ("/dredgr/v1/openapi.json", "/dredgr/v1/definitions")
 PAST_SKELETON_MS = 400
 READY_TIMEOUT = 10_000
 SHOT_MAX_HEIGHT = 6000
@@ -210,6 +216,14 @@ COLLECT_JS = r"""
     for (const c of el.children) if (c.matches('tr, li, [role=row], [role=option], [role=listitem]')) n++;
     if (n > maxRows) rows.push(`${describe(el)}: ${n}`);
   }
+  const short = [];
+  for (const el of document.querySelectorAll('[data-row-min]')) {
+    const min = Number(el.dataset.rowMin);
+    for (const c of el.children) {
+      const height = c.getBoundingClientRect().height;
+      if (c.getClientRects().length && height < min) short.push(`${describe(c)} in ${describe(el)}: ${height} px < ${min} px`);
+    }
+  }
   const cut = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (cut.length >= 8 || el.closest('svg, input, select, textarea, .visually-hidden')) continue;
@@ -220,17 +234,18 @@ COLLECT_JS = r"""
     if (el.closest('[title]') || el.querySelector('[title]')) continue;
     cut.push(`${describe(el)} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)}"`);
   }
+  const fcp = performance.getEntriesByName('first-contentful-paint')[0];
   const nav = performance.getEntriesByType('navigation')[0];
   const until = readyAt > 0 ? readyAt : Infinity;
   const first = nav ? [[nav.name, nav.encodedBodySize]] : [];
   const resources = [];
   for (const r of performance.getEntriesByType('resource')) {
-    resources.push({name: r.name, type: r.initiatorType, end: r.responseEnd});
+    resources.push({name: r.name, type: r.initiatorType, start: r.startTime, end: r.responseEnd});
     if (!['fetch', 'xmlhttprequest', 'beacon'].includes(r.initiatorType) && r.startTime <= until)
       first.push([r.name, r.encodedBodySize]);
   }
-  return {overflow: Math.max(0, de.scrollWidth - de.clientWidth), layout: de.clientWidth, height: de.scrollHeight, rows, cut, first,
-          resources, cls: g.cls, shifts: g.shifts, csp: g.csp, ready: g.ready, events: g.events};
+  return {overflow: Math.max(0, de.scrollWidth - de.clientWidth), layout: de.clientWidth, height: de.scrollHeight, rows, short, cut, first,
+          resources, fcp: fcp ? fcp.startTime : null, cls: g.cls, shifts: g.shifts, csp: g.csp, ready: g.ready, events: g.events};
 }
 """
 
@@ -547,6 +562,16 @@ class Run:
                     f"{s['value']} at {s['at']} ms {','.join(s['nodes'])}" for s in m["shifts"][:5])))
             for r in m["rows"]:
                 failures.append(("rows", f"{r} rows rendered (> {MAX_ROWS}: page them on the server)"))
+            allowed = screen.get("large_reads", [])
+            shows, at = ("data on screen", ready) if ready else ("first contentful paint", m["fcp"])
+            for r in m["resources"]:
+                path = urllib.parse.urlsplit(r["name"]).path
+                if (r["type"] in ("fetch", "xmlhttprequest") and path.endswith(LARGE_READS) and
+                        (at is None or r["start"] < at) and not path.endswith(tuple(allowed))):
+                    when = "none yet" if at is None else f"at {at:.0f} ms"
+                    failures.append(("large-read", f"{path} asked at {r['start']:.0f} ms, before the {shows} ({when})"))
+            for r in m["short"][:5]:
+                failures.append(("row-min", r))
             for c in m["cut"]:
                 failures.append(("truncated", f"{c}: cut short with no title to read it whole"))
             if not smoke:

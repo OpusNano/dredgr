@@ -120,8 +120,9 @@ function openFrame() {
   renderNav();
   // Health after the screen's own data: dredgr's first health check after a start holds other
   // answers back.
-  show().finally(() => frame?.health.poll(true));
-  loadStatus();
+  const firstScreen = show();
+  firstScreen.finally(() => frame?.health.poll(true));
+  loadStatus(firstScreen);
 }
 
 function setMenu(open) {
@@ -141,11 +142,13 @@ function closeFrame() {
   frame = null;
 }
 
-async function loadStatus() {
+async function loadStatus(screenShown = null) {
   try {
     const s = await api("system/status");
     if (!frame) return;
     frame.status = true;
+    if (screenShown) await screenShown.catch(() => {});
+    if (!frame) return;
     await openapi.sync(s);
   } catch (e) {}
 }

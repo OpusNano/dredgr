@@ -6,6 +6,7 @@ import {toast, mount, testReason} from "../toast.js";
 export const title = "Indexers";
 
 const PAGE = 50;
+const ROW_MIN_PX = 34;
 const STATUS = {
   backoff: {label: "Back-off", icon: "error", cls: "danger"},
   failing: {label: "Failing", icon: "warning", cls: "warn"},
@@ -251,7 +252,7 @@ function build(el, signal) {
     anchor = null;
     showPicks();
   });
-  const tbody = h("tbody");
+  const tbody = h("tbody", {"data-row-min": ROW_MIN_PX});
   const tbl = table([], heads, pickAll);
   tbl.querySelector("tbody").replaceWith(tbody);
   const countLine = h("p", {class: "ix-count muted", "aria-live": "polite"});
@@ -345,8 +346,7 @@ let drawing = 0;
 
 /**
  * `closed`: the id whose detail was open before this change, when the selection changed. With
- * `soon`, only the rows one window can show (rows are at least 36 px) before the next paint, the
- * rest right after it.
+ * `soon`, only the rows one window can show before the next paint, the rest right after it.
  */
 function draw(closed, soon = false) {
   const {filter, statusButtons, tagSelect, heads, tbody, countLine, pager, none} = ui;
@@ -390,7 +390,7 @@ function draw(closed, soon = false) {
   const f = document.activeElement;
   const keep = tbody.contains(f) ? [f.closest("tr")?.dataset.id, f.dataset.part] : null;
   const gen = ++drawing;
-  const now = soon ? Math.max(10, Math.ceil(innerHeight / 36)) : slice.length;
+  const now = soon ? Math.max(10, Math.ceil(innerHeight / ROW_MIN_PX)) : slice.length;
   fill(tbody, slice.slice(0, now).map(row));
   if (now < slice.length) {
     requestAnimationFrame(() => setTimeout(() => {

@@ -16,9 +16,9 @@
 #   - the warm scenarios' rules (tools/gui/warm_test.py);
 #   - the page checks' own proof (tools/gui/shots_test.py: each planted fault caught, in the `gui`
 #     namespace's Chromium), then the screens of tools/gui/screens.json through
-#     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, axe-core,
-#     focus, budgets, the whole GUI's size, token contrast; shots and diffs in .rig/gui/shots/current/,
-#     flags there are to look at, not failures).
+#     `tools/gui/shots.sh run` (console, requests, openapi.json paths, overflow, CLS, rows, row-min,
+#     large reads, axe-core, focus, budgets, the whole GUI's size, token contrast; shots and diffs
+#     in .rig/gui/shots/current/, flags there are to look at, not failures).
 #   - the flows (tools/gui/flows_test.py).
 # `--full`: every screen and flow, the full matrix. A pass on a clean tree is stamped
 # (.rig/gui/check/) and becomes the next plan's base; `--stamped` says whether this exact tree
