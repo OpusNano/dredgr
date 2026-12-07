@@ -2880,6 +2880,12 @@ pub trait Run {
     fn alongside(&mut self) -> Vec<Request> {
         Vec::new()
     }
+    /// The least time the site takes per request of a group sent together
+    /// ([`Run::alongside`]): a driver sends the group at one turn of the host and keeps the host
+    /// for this times the group's size, or for the host's own spacing when that is longer.
+    fn alongside_spacing(&self) -> std::time::Duration {
+        std::time::Duration::ZERO
+    }
     /// Whether the next step is the first request of a login that another run of the same
     /// indexer may have done meanwhile ([`SearchRun::login_due`]).
     fn login_due(&self) -> bool;

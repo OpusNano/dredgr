@@ -1134,7 +1134,8 @@ impl Indexer {
             match step {
                 Step::Request(req) => match run.alongside() {
                     more if !more.is_empty() => {
-                        let answers = self.send_together(ctx, gap, req, more, deadline, &stop, times, retries_5xx).await.map_err(Failure::transport)?;
+                        let hold = self.transport.tracker_spacing(run.alongside_spacing() * (more.len() as u32 + 1));
+                        let answers = self.send_together(ctx, gap, hold, req, more, deadline, &stop, times, retries_5xx).await.map_err(Failure::transport)?;
                         for resp in answers {
                             last_429 = retry_of(&resp);
                             last.take(&resp);
@@ -1192,20 +1193,15 @@ impl Indexer {
         }
     }
 
-    /// Send `first` and `more` at once (each waits for the host's turn as any request does) and
-    /// answer them in that order; the first transport failure fails them all. The send times
-    /// add the slowest request's, the wall time a user waits; the attempts every request's.
-    /// Only a search's pages that do not depend on each other come here ([`Run::alongside`]),
-    /// never a login's.
+    /// Send `first` and `more` at once, at one turn of the host held for `hold`
+    /// ([`crate::transport::Transport::send_together`]), and answer them in that order; the
+    /// first transport failure fails them all. The send times add the slowest request's, the
+    /// wall time a user waits; the attempts every request's. Only a search's pages that do not
+    /// depend on each other come here ([`Run::alongside`]), never a login's.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
-    async fn send_together(&self, ctx: &crate::api::State, gap: Duration, first: dredgr_engine::search::Request, more: Vec<dredgr_engine::search::Request>, deadline: Instant, stop: &Stop<'_>, times: &mut SearchTimes, retries_5xx: u32) -> Result<Vec<dredgr_engine::search::Response>, TransportError> {
+    async fn send_together(&self, ctx: &crate::api::State, gap: Duration, hold: Duration, first: dredgr_engine::search::Request, more: Vec<dredgr_engine::search::Request>, deadline: Instant, stop: &Stop<'_>, times: &mut SearchTimes, retries_5xx: u32) -> Result<Vec<dredgr_engine::search::Response>, TransportError> {
         let reqs: Vec<_> = std::iter::once(first).chain(more).collect();
-        let sends = reqs.iter().map(|req| async move {
-            let mut t = SendTimes::default();
-            let resp = self.transport.send_with(&ctx.hosts, gap, req, deadline, Some(stop), &mut t, retries_5xx).await;
-            (resp, t)
-        });
-        let done = crate::sync::run::join_all(sends.collect()).await;
+        let done = self.transport.send_together(&ctx.hosts, gap, hold, &reqs, deadline, Some(stop), retries_5xx).await;
         let slowest = done.iter().map(|(_, t)| *t).max_by_key(|t| t.queue + t.head + t.body).unwrap_or_default();
         times.send.queue += slowest.queue;
         times.send.head += slowest.head;

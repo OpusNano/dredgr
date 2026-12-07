@@ -12,8 +12,8 @@
 //!   `anilibria-latest-list`).
 //! - Search: `GET api/v1/app/search/releases?query=<term>` (the term's punctuation as spaces,
 //!   `%20`-escaped; no episode after it: EXPLAINED `anilibria-term`), a list of releases; then
-//!   each release's torrents, `GET api/v1/anime/torrents/release/<id>`, in the list's order, one
-//!   at a time.
+//!   each release's torrents, `GET api/v1/anime/torrents/release/<id>`, [`IN_FLIGHT`] at a time,
+//!   read in the list's order.
 //! - A torrent: `hash`, `size`, `label` (`Sousou no Frieren - AniLiberty.TOP [WEBRip
 //!   1080p][HEVC][1-28]`), `seeders`, `leechers`, `completed_times`, `updated_at` (ISO, UTC) and
 //!   its `release`: `type.value` (the category), `name.main` (Russian), `name.english` (mostly
@@ -68,6 +68,11 @@ pub const SPEC: Spec = Spec {
 /// row without a 429 (py-aniliberty's notes, 2026-10). A search asks once per matching release,
 /// so a short gap keeps it within the apps' patience while staying gentle.
 pub const SPACING: Duration = Duration::from_millis(500);
+
+/// Release torrents asked at once ([`Run::alongside`](dredgr_engine::search::Run::alongside)):
+/// the group keeps the host for [`SPACING`] each, so at the service's 2 s spacing a search's
+/// releases cost a turn per four, and the site sees no more than one request per [`SPACING`].
+const IN_FLIGHT: usize = 4;
 
 /// The newest torrents asked for without a term: the API's most (`limit` above 50 is refused,
 /// 422).
@@ -141,7 +146,7 @@ impl Anilibria {
             Some(url) => (State::Ask, url.clone(), !url.contains("app/search/")),
             None => (State::Done, String::new(), true),
         };
-        SearchRun { t: self, state, url, latest, ids: Vec::new(), next: 0, releases: Releases::default(), tally: Rows::default(), result: None, categories: query.categories.clone(), limit, clock }
+        SearchRun { t: self, state, url, latest, ids: Vec::new(), next: 0, offered: 0, sent: std::collections::VecDeque::new(), releases: Releases::default(), tally: Rows::default(), result: None, categories: query.categories.clone(), limit, clock }
     }
 
     /// One torrent read: its release and peers; none when the categories asked leave it out.
@@ -355,13 +360,14 @@ enum State {
     /// The list (the latest torrents, or the search's releases) to ask.
     Ask,
     AskWait,
-    /// The next release's torrents to ask.
+    /// The next releases' torrents to ask.
     Release,
+    /// Answers owed for the releases in `sent`.
     ReleaseWait,
     Done,
 }
 
-/// A search in progress: the list, then each release's torrents one at a time.
+/// A search in progress: the list, then the releases' torrents [`IN_FLIGHT`] at a time.
 pub struct SearchRun<'a> {
     t: &'a Anilibria,
     state: State,
@@ -370,7 +376,12 @@ pub struct SearchRun<'a> {
     latest: bool,
     /// The search's releases, in the list's order, each once.
     ids: Vec<u64>,
+    /// The next of `ids` to ask.
     next: usize,
+    /// Up to where `ids` has been handed out with the last step ([`SearchRun::alongside`]).
+    offered: usize,
+    /// The releases asked and not yet answered, in the order they were asked.
+    sent: std::collections::VecDeque<u64>,
     releases: Releases,
     tally: Rows,
     result: Option<Result<Outcome, SearchError>>,
@@ -388,16 +399,38 @@ impl SearchRun<'_> {
             }
             State::Release => {
                 self.state = State::ReleaseWait;
-                let id = self.ids[self.next];
+                self.offered = (self.next + IN_FLIGHT).min(self.ids.len());
                 self.next += 1;
-                Step::Request(self.t.get(format!("{}api/v1/anime/torrents/release/{id}", self.t.base)))
+                Step::Request(self.release(self.next - 1))
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::AskWait | State::ReleaseWait => panic!("Anilibria: stepped while an answer is owed"),
         }
     }
 
+    /// The release torrents sent together with the last step's.
+    pub fn alongside(&mut self) -> Vec<Request> {
+        if self.state != State::ReleaseWait || self.offered <= self.next {
+            return Vec::new();
+        }
+        let (from, to) = (self.next, self.offered);
+        self.next = to;
+        (from..to).map(|i| self.release(i)).collect()
+    }
+
+    /// The request for the `i`-th release's torrents, owed an answer from now on.
+    fn release(&mut self, i: usize) -> Request {
+        let id = self.ids[i];
+        self.sent.push_back(id);
+        self.t.get(format!("{}api/v1/anime/torrents/release/{id}", self.t.base))
+    }
+
+    /// The answer to the oldest request not yet answered. After a failure the rest of its group
+    /// is still answered, and left unread.
     pub fn feed(&mut self, resp: Response) {
+        if self.state == State::Done && self.sent.pop_front().is_some() {
+            return;
+        }
         match self.state {
             State::AskWait => {
                 if resp.status != 200 {
@@ -429,6 +462,7 @@ impl SearchRun<'_> {
                 self.next_release();
             }
             State::ReleaseWait => {
+                let id = self.sent.pop_front().expect("an answer is owed");
                 match resp.status {
                     200 => match serde_json::from_slice::<Value>(&resp.body) {
                         Ok(Value::Array(list)) => {
@@ -436,13 +470,13 @@ impl SearchRun<'_> {
                                 return self.finish(Err(e));
                             }
                         }
-                        Ok(other) => self.left_out(format!("release {}'s torrents are {}, not a list", self.ids[self.next - 1], kind(&other))),
-                        Err(e) => self.left_out(format!("release {}'s torrents are not JSON: {e}", self.ids[self.next - 1])),
+                        Ok(other) => self.left_out(format!("release {id}'s torrents are {}, not a list", kind(&other))),
+                        Err(e) => self.left_out(format!("release {id}'s torrents are not JSON: {e}")),
                     },
                     429 => return self.finish(Err(SearchError::Status(resp.status))),
-                    s => self.left_out(format!("release {}'s torrents answered HTTP {s}", self.ids[self.next - 1])),
+                    s => self.left_out(format!("release {id}'s torrents answered HTTP {s}")),
                 }
-                if self.state != State::Done {
+                if self.state != State::Done && self.sent.is_empty() {
                     self.next_release();
                 }
             }
@@ -626,6 +660,39 @@ mod tests {
         let out = done(run.step()).unwrap();
         assert_eq!(titles(&out), ["A S01E01 A [x][1]"]);
         assert_eq!(out.unread.map(|u| u.rows), Some(3));
+    }
+
+    #[test]
+    fn release_torrents_are_asked_four_at_a_time_and_read_in_order() {
+        let t = al(true, true, false);
+        let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
+        request(run.step());
+        run.feed(json(200, &json!([{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}, {"id": 5}, {"id": 6}])));
+        let ends = |reqs: Vec<Request>| reqs.iter().map(|r| r.url.rsplit('/').next().unwrap_or_default().to_string()).collect::<Vec<_>>();
+        let first = request(run.step());
+        assert_eq!(ends(vec![first]), ["1"]);
+        assert_eq!(ends(run.alongside()), ["2", "3", "4"]);
+        assert!(run.alongside().is_empty(), "each handed out once");
+        for id in 1..=4 {
+            run.feed(json(200, &json!([torrent(id, "TV", Some("A"), &format!("A [x][{id}]"))])));
+        }
+        assert_eq!(ends(vec![request(run.step())]), ["5"]);
+        assert_eq!(ends(run.alongside()), ["6"]);
+        run.feed(json(404, &json!({"message": "No query results"})));
+        run.feed(json(200, &json!([torrent(6, "TV", Some("A"), "A [x][6]")])));
+        let out = done(run.step()).unwrap();
+        assert_eq!(titles(&out), ["A S01E01 A [x][1]", "A S01E02 A [x][2]", "A S01E03 A [x][3]", "A S01E04 A [x][4]", "A S01E06 A [x][6]"]);
+        assert_eq!(out.unread.map(|u| u.rows), Some(1));
+
+        let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
+        request(run.step());
+        run.feed(json(200, &json!([{"id": 1}, {"id": 2}, {"id": 3}])));
+        request(run.step());
+        assert_eq!(run.alongside().len(), 2);
+        run.feed(json(429, &json!({})));
+        run.feed(json(200, &json!([torrent(2, "TV", Some("A"), "A [x][2]")])));
+        run.feed(json(200, &json!([torrent(3, "TV", Some("A"), "A [x][3]")])));
+        assert!(matches!(done(run.step()), Err(SearchError::Status(429))), "a 429 within a group fails the search; the group's other answers are left unread");
     }
 
     #[test]

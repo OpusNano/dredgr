@@ -771,28 +771,73 @@ impl Transport {
     /// ([`RETRIES_5XX`] for a search, [`GRAB_RETRIES_5XX`] for a grab).
     #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
     pub async fn send_with(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32) -> Result<Response, TransportError> {
+        self.send_from(queue, gap, req, deadline, stop, times, retries_5xx, false).await
+    }
+
+    /// Send `reqs` at once, each as [`Transport::send_with`] would, and answer them in that
+    /// order with each one's times. Those to the first request's host share one turn of it, which
+    /// keeps the host for `hold` (at least `gap`): a site's limit counts the group, not each of
+    /// its requests. The others, and every retry, take their own turns.
+    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
+    pub async fn send_together(&self, queue: &HostQueue, gap: Duration, hold: Duration, reqs: &[Request], deadline: Instant, stop: Option<&Stop<'_>>, retries_5xx: u32) -> Vec<(Result<Response, TransportError>, SendTimes)> {
+        let host = reqs.first().and_then(|r| Site::of(&r.url).ok()).map(|s| s.host.to_string());
+        let waited = Instant::now();
+        let turn = match &host {
+            Some(host) => self.take_turn(queue, host, hold.max(gap), deadline, stop).await,
+            None => Ok(()),
+        };
+        let queued = waited.elapsed();
+        let sends = reqs.iter().map(|req| {
+            let shared = host.is_some() && Site::of(&req.url).is_ok_and(|s| Some(s.host) == host.as_deref());
+            let turn = turn.clone();
+            async move {
+                let mut t = SendTimes::default();
+                if !shared {
+                    let resp = self.send_from(queue, gap, req, deadline, stop, &mut t, retries_5xx, false).await;
+                    return (resp, t);
+                }
+                t.queue = queued;
+                let resp = match turn {
+                    Ok(()) => self.send_from(queue, gap, req, deadline, stop, &mut t, retries_5xx, true).await,
+                    Err(e) => Err(e),
+                };
+                (resp, t)
+            }
+        });
+        crate::sync::run::join_all(sends.collect()).await
+    }
+
+    /// Take `host`'s next turn and hold it for `gap`, waiting for it unless the stop says so.
+    async fn take_turn(&self, queue: &HostQueue, host: &str, gap: Duration, deadline: Instant, stop: Option<&Stop<'_>>) -> Result<(), TransportError> {
+        if stop.is_some_and(|s| (s.stopped)()) {
+            return Err(TransportError::Stopped);
+        }
+        match queue.reserve(host, gap, deadline) {
+            Turn::AfterDeadline => Err(TransportError::NoTurn),
+            Turn::Now => Ok(()),
+            Turn::At(start) => match stop {
+                None => {
+                    crate::timer::sleep_until(start).await;
+                    Ok(())
+                }
+                Some(s) if s.sleep(start).await => Ok(()),
+                Some(_) => Err(TransportError::Stopped),
+            },
+        }
+    }
+
+    /// [`Transport::send_with`], whose first attempt goes at once when `turn_taken` (the caller
+    /// took the host's turn for it).
+    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
+    async fn send_from(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32, turn_taken: bool) -> Result<Response, TransportError> {
         let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
-        let mut wait = true;
+        let mut wait = !turn_taken;
         let mut solver_asked = false;
         loop {
             let waited = Instant::now();
             if wait {
-                if stop.is_some_and(|s| (s.stopped)()) {
-                    return Err(TransportError::Stopped);
-                }
-                match queue.reserve(host, gap, deadline) {
-                    Turn::AfterDeadline => return Err(TransportError::NoTurn),
-                    Turn::Now => {}
-                    Turn::At(start) => match stop {
-                        None => crate::timer::sleep_until(start).await,
-                        Some(s) => {
-                            if !s.sleep(start).await {
-                                return Err(TransportError::Stopped);
-                            }
-                        }
-                    },
-                }
+                self.take_turn(queue, host, gap, deadline, stop).await?;
             }
             let started = Instant::now();
             times.queue += started - waited;

@@ -1404,7 +1404,15 @@ impl Run for NativeRun<'_> {
     fn alongside(&mut self) -> Vec<dredgr_engine::search::Request> {
         match &mut self.0 {
             Inner::TamilMv(r, _) => r.alongside(),
+            Inner::Anilibria(r, _) => r.alongside(),
             _ => Vec::new(),
+        }
+    }
+    fn alongside_spacing(&self) -> std::time::Duration {
+        match &self.0 {
+            Inner::TamilMv(..) => tamilmv::SPACING,
+            Inner::Anilibria(..) => anilibria::SPACING,
+            _ => std::time::Duration::ZERO,
         }
     }
     fn login_due(&self) -> bool {

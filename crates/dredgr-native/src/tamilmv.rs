@@ -101,10 +101,10 @@ pub const SPEC: Spec = Spec {
     query_limit: None,
 };
 
-/// Least time between two requests to the site: none, the topic pages being asked
-/// [`IN_FLIGHT`] at once. Jackett spaces its requests 1.1 s apart for the site's Cloudflare
-/// limit; a 429 is backed off as any site's is.
-pub const SPACING: Duration = Duration::ZERO;
+/// Least time per request to the site: Jackett spaces its requests 1.1 s apart for the site's
+/// Cloudflare limit. Topic pages asked [`IN_FLIGHT`] at once keep the host for that each, so the
+/// site sees no more requests than Jackett sends; a 429 is backed off as any site's is.
+pub const SPACING: Duration = Duration::from_millis(1100);
 
 /// Topic pages read per search at most (Jackett's for the home page).
 const MAX_TOPICS: usize = 20;

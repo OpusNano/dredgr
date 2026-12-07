@@ -1888,6 +1888,74 @@ mod tests {
         assert!(feed.contains("<torznab:attr name=\"subs\" value=\"English\" />") && feed.contains("<category>2040</category>") && feed.contains("<torznab:attr name=\"minimumseedtime\" value=\"266400\" />"), "{feed}");
     }
 
+    /// An Anilibria site: a term's search finds `releases` releases (ids 1 to n), each with one
+    /// torrent; the start of every request is kept, in the order they came.
+    async fn anilibria_site(releases: u64) -> (String, Arc<std::sync::Mutex<Vec<(Instant, String)>>>) {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let base = format!("http://{}/", listener.local_addr().expect("addr"));
+        let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let shared = Arc::clone(&asked);
+        tokio::spawn(async move {
+            loop {
+                let (mut s, _) = listener.accept().await.expect("accept");
+                let asked = Arc::clone(&shared);
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let line = String::from_utf8_lossy(&buf[..end]).lines().next().unwrap_or_default().to_string();
+                            buf.drain(..end + 4);
+                            let path = line.split(' ').nth(1).unwrap_or_default().to_string();
+                            asked.lock().expect("asked").push((Instant::now(), path.clone()));
+                            let body = if path.starts_with("/api/v1/app/search/releases?") {
+                                serde_json::Value::from((1..=releases).map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>()).to_string()
+                            } else if let Some(id) = path.strip_prefix("/api/v1/anime/torrents/release/").and_then(|id| id.parse::<u64>().ok()) {
+                                serde_json::json!([{"id": id, "hash": format!("{id:040x}"), "size": 1000 + id, "label": format!("Show {id} - AniLiberty.TOP [WEBRip 1080p][HEVC][1-12]"), "seeders": 5, "leechers": 2, "completed_times": 9,
+                                    "updated_at": "2026-10-16T04:50:14+00:00", "created_at": "2026-07-09T18:27:17+00:00",
+                                    "release": {"id": id, "type": {"value": "TV"}, "name": {"main": "Шоу", "english": format!("Show {id}")}, "alias": "show", "year": 2026, "poster": {"src": "/p.jpg"}}}]).to_string()
+                            } else {
+                                String::from("[]")
+                            };
+                            let answer = format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            if s.write_all(answer.as_bytes()).await.is_err() {
+                                return;
+                            }
+                        }
+                        match s.read(&mut chunk).await {
+                            Ok(0) | Err(_) => return,
+                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                        }
+                    }
+                });
+            }
+        });
+        (base, asked)
+    }
+
+    /// An Anilibria search asks the site for a term's releases, then their torrents several at
+    /// once: twenty releases take the list's turn and five more of the host, not twenty, and
+    /// every release is answered in the list's order.
+    #[tokio::test]
+    async fn anilibria_asks_a_searchs_releases_together() {
+        let (base, asked) = anilibria_site(20).await;
+        let cfg = crate::config::IndexerConfig { id: 1, name: "al".into(), definition: None, torznab: None, native: Some("anilibria".into()), newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let gap = Duration::from_millis(100);
+        let limits = crate::transport::Limits { spacing: gap, tracker_spacing: false, ..crate::transport::Limits::default() };
+        let state = login_state(Indexer::with_limits(cfg, limits));
+        state.indexer(1).expect("indexer").ready().await.expect("native");
+        let (status, feed) = get(&state, "/1/api?t=search&q=show&apikey=k").await;
+        assert_eq!(status, StatusCode::OK);
+        let titles: Vec<&str> = feed.split("<title>").skip(2).filter_map(|t| t.split('<').next()).collect();
+        assert_eq!(titles.len(), 20, "{feed}");
+        assert!(titles.iter().enumerate().all(|(i, t)| t.contains(&format!("Show {} ", i + 1))), "{titles:?}");
+        let asked = asked.lock().expect("asked").clone();
+        assert_eq!(asked.len(), 21);
+        let turns = asked.windows(2).filter(|w| w[1].0 - w[0].0 >= gap / 2).count() + 1;
+        assert_eq!(turns, 6, "{:?}", asked.iter().map(|(t, p)| (*t - asked[0].0, p)).collect::<Vec<_>>());
+    }
+
     /// A login the site refuses is tried once for a burst, not once per search: the failure puts
     /// the indexer into back-off, and the searches waiting for their turn at the site end unsent
     /// (with one login at a time they would otherwise wait for it and log in).
