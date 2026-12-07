@@ -164,8 +164,8 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("mteamtp", "modes-a", "caps", BOTH, "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search"),
     ("mteamtp", "paging", "limit-small", BOTH, LIMIT),
     ("mteamtp", "cats-a", "mixed", BOTH, ORDER),
-    ("mteamtp", "cats-b", "movie-xxx", BOTH, ADULT_MOVIE),
-    ("mteamtp", "cats-b", "movie-mixed", BOTH, ADULT_MOVIE),
+    ("mteamtp", "cats-b", "movie-xxx", PROWLARR, ADULT_MOVIE),
+    ("mteamtp", "cats-b", "movie-mixed", BOTH, "EXPLAINED jackett-release-order, mteamtp-adult-movie-search: Jackett orders the normal and adult releases newest first, dredgr each request's in turn; Prowlarr asks only the normal section"),
     ("mteamtp", "no-type", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "text-plain", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "type-problem", "keyword", BOTH, ANY_TYPE),
@@ -272,7 +272,7 @@ const ROWS: &str = "EXPLAINED rows-left-out: dredgr leaves out the one torrent i
 const AL_LATEST: &str = "EXPLAINED anilibria-latest-list: dredgr asks the API's list of the newest torrents once; Jackett the RSS feed, then each torrent";
 const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, punctuation as spaces and without the episode; Jackett the term as it sanitizes it, with the episode";
 const ORDER: &str = "EXPLAINED jackett-release-order: Jackett orders the releases of a search asked in two requests newest first; Prowlarr and dredgr each request's in turn";
-const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett asks M-Team's adult section on a movie search for adult categories; Prowlarr and dredgr do not (issue #84)";
+const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett and dredgr ask M-Team's adult section on a movie search for adult categories; Prowlarr does not";
 const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
 const JSON_CASE: &str = "EXPLAINED json-type-case: `Application/JSON` read as JSON, as Jackett; Prowlarr fails the search";
 const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";

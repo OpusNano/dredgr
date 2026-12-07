@@ -285,6 +285,15 @@ const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
     ("torrentbytes", "details-first", "details-first", 7, "EXPLAINED torrentbytes-blank-row: the download link where the details link should be, so no title; Prowlarr stops reading there"),
 ];
 
+/// Searches where dredgr asks the site more than Prowlarr did and answers more, on purpose:
+/// (tracker, group, case, dredgr's items, why). Prowlarr's requests must be dredgr's first ones;
+/// the items are compared in the Jackett replay (`compare_jackett::replay`), where Jackett asks
+/// as dredgr does.
+const ASKS_MORE: &[(&str, &str, &str, usize, &str)] = &[
+    ("mteamtp", "cats-b", "movie-xxx", 15, "EXPLAINED mteamtp-adult-movie-search: a movie search for adult categories asks the adult section too; Prowlarr asks nothing"),
+    ("mteamtp", "cats-b", "movie-mixed", 20, "EXPLAINED mteamtp-adult-movie-search: a movie search for adult categories asks the adult section too; Prowlarr only the normal one"),
+];
+
 /// Searches where dredgr answers one release more than Prowlarr, on purpose: (tracker, group,
 /// case, the place of dredgr's item, why). Prowlarr's items are compared with dredgr's others.
 const MORE_ITEM_AT: &[(&str, &str, &str, usize, &str)] = &[
@@ -2258,6 +2267,16 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                     let got = if status == 200 { feed_items(&body).len() } else { 0 };
                     if (s["status"].as_u64(), status, got) != (Some(u64::from(*theirs)), *ours, *items) {
                         diffs.push(format!("{label}: declared ({why}) but prowlarr {} | dredgr {status}, {got} items", s["status"]));
+                    }
+                    continue;
+                }
+                if let Some(&(.., items, why)) = ASKS_MORE.iter().find(|(tr, g, c, ..)| *tr == t.name && *g == table.name && c == case) {
+                    let theirs: Vec<&str> = upstream.iter().map(|u| u["body"].as_str().unwrap_or("")).collect();
+                    let ours: Vec<String> = site.asked.lock().unwrap().iter().map(|a| a.body.clone()).collect();
+                    let got = if status == 200 { feed_items(&body).len() } else { 0 };
+                    let theirs_items = s["items"].as_array().map_or(0, Vec::len);
+                    if s["status"] != 200 || status != 200 || ours.len() <= theirs.len() || !theirs.iter().zip(&ours).all(|(p, d)| p == d) || got != items || theirs_items >= items {
+                        diffs.push(format!("{label}: declared ({why}) but prowlarr {} asked {theirs:?}, {theirs_items} items | dredgr {status} asked {ours:?}, {got} items", s["status"]));
                     }
                     continue;
                 }

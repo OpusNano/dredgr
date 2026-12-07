@@ -1860,10 +1860,10 @@ compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_ja
 [[difference]]
 what = "mteamtp-adult-movie-search: an M-Team - TP movie search for an adult category (`cats-b`: `movie-xxx`, `cat=6000`; `movie-mixed`, `cat=2040,6000`)"
 jackett = "asks the adult section too (`mode: adult`) and answers its releases (verify/golden/jackett-0.25.103/native/mteamtp.json: `movie-xxx`, 15 releases; `movie-mixed`, 20)"
-prowlarr = "asks only the normal section, or nothing for adult categories alone, as dredgr"
-dredgr = "asks only the normal section, or nothing for adult categories alone"
-reason = "Prowlarr's behaviour, kept until the apps' source shows whether any sends movie searches for adult categories (issue #84)."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+prowlarr = "asks only the normal section, or nothing for adult categories alone"
+dredgr = "asks the adult section too, as Jackett"
+reason = "Whisparr v3 (the Radarr fork, tag v3.1.0.2116, src/NzbDrone.Core/Indexers/Newznab/NewznabRequestGenerator.cs) asks its feed as `t=movie` with its categories, by default the 6000s, whenever the indexer's caps list movie search parameters, as M-Team's do: as Prowlarr, M-Team would answer that feed with nothing. A TV search for adult categories still asks nothing: no app sends one (Whisparr v2 and v3 send no `t=tvsearch`)."
+compared = "xtask compare_jackett::replay (agrees with Jackett): every_group_answers_as_jackett; compare_native::replay (ASKS_MORE): every_group_answers_as_prowlarr"
 
 [[difference]]
 what = "jackett-any-content-type: an M-Team - TP or Knaben answer that is JSON with a content type other than `application/json` (`text/plain`, none, `application/problem+json`, `text/html`), or JSON with a comment (Knaben `comment`)"

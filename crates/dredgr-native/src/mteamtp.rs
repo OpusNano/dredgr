@@ -10,8 +10,8 @@
 //!   (trimmed, as .NET sends a header; one outside ASCII is refused at the add, as Prowlarr's
 //!   client refuses to send it), a fixed browser agent, and an indented JSON body: `mode`,
 //!   `categories`, then `discount` (freeleech only), `imdb`, `keyword` when set, page 1 of 100.
-//!   A basic search asking for adult categories asks again for them (`mode: adult`); no other
-//!   search does. Searches past the first page ask nothing (`pages: false`).
+//!   A basic or movie search asking for adult categories asks again for them (`mode: adult`),
+//!   as Whisparr v3's movie feed needs; no other search does. Searches past the first page ask nothing (`pages: false`).
 //! - Answer: `{"code", "message", "data": {"data": [..]}}` read as System.Text.Json reads it
 //!   (keys without case, trailing commas, every value a text); no torrents and a message other
 //!   than `SUCCESS` fail with the site's message. Rows newest first by the status's date, read
@@ -178,9 +178,8 @@ impl MTeamTp {
     }
 
     /// The search's bodies in the order asked: the normal torrents', then the adult ones' (a
-    /// basic search asking for adult categories only); none when the site is not asked
-    /// (observed `modes-d`, `cats-*`: an id or category the caps lack; a movie search for adult
-    /// categories only).
+    /// basic or movie search asking for adult categories only); none when the site is not asked
+    /// (observed `modes-d`, `cats-*`: an id or category the caps lack).
     pub fn bodies(&self, q: &Query) -> Vec<String> {
         if self.caps.answers_empty(q) {
             return Vec::new();
@@ -198,7 +197,7 @@ impl MTeamTp {
         if mapped.is_empty() || !normal.is_empty() {
             out.push(self.body("normal", &normal, keyword.trim(), imdb.as_deref()));
         }
-        if q.kind == SearchType::Search && !adult.is_empty() {
+        if matches!(q.kind, SearchType::Search | SearchType::Movie) && !adult.is_empty() {
             out.push(self.body("adult", &adult, keyword.trim(), imdb.as_deref()));
         }
         out
@@ -725,7 +724,7 @@ mod tests {
     }
 
     #[test]
-    fn the_requests_are_prowlarrs() {
+    fn the_requests_are_prowlarrs_but_movie_searches_ask_adult_too() {
         let t = mt(false);
         let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
         let adult = ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"];
@@ -748,8 +747,10 @@ mod tests {
             (Query { categories: vec![2000], ..q(SearchType::Search, "") }, vec![body("normal", &["401", "419", "420", "421", "439", "451"], &[])]),
             (Query { categories: vec![6000], ..q(SearchType::Search, "") }, vec![body("adult", &adult, &[])]),
             (Query { categories: vec![2040, 6000], ..q(SearchType::Search, "") }, vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])]),
-            (Query { categories: vec![2040, 6000], ..q(SearchType::Movie, "") }, vec![body("normal", &["419", "439"], &[])]),
-            (Query { categories: vec![6000], ..q(SearchType::Movie, "") }, vec![]),
+            (Query { categories: vec![2040, 6000], ..q(SearchType::Movie, "") }, vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])]),
+            (Query { categories: vec![6000], ..q(SearchType::Movie, "") }, vec![body("adult", &adult, &[])]),
+            (Query { categories: vec![6000], imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") }, vec![body("adult", &adult, &[("imdb", "tt0111161"), ("keyword", "Some Film")])]),
+            (Query { categories: vec![6000], ..tv("Some Show", Some("1"), None) }, vec![]),
             (Query { categories: vec![5070], ..q(SearchType::Tv, "") }, vec![body("normal", &["405", "453"], &[])]),
             (Query { categories: vec![100_419], ..q(SearchType::Search, "") }, vec![body("normal", &["419"], &[])]),
             (Query { categories: vec![100_003], ..q(SearchType::Search, "") }, vec![]),
