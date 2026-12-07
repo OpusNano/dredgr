@@ -21,7 +21,8 @@
 #   tools/check.sh --crates-for path...  # each path, a tab, then the crates the quick check
 #                                      # tests when it changes: ALL, or none (an empty field)
 #
-# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only).
+# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only). The tests read
+# vendor/indexers as rig/pins.env pins it: at another commit they do not run (exit 1).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
 # a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then the install-size
 # check's output (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). A caller can skip
@@ -83,6 +84,15 @@ affected_crates() {
     with_dependents <<<"$touched"
 }
 pkg() { sed -n 's/^name *= *"\(.*\)"/\1/p' "$1/Cargo.toml" | head -n 1; }
+definitions_pinned() {
+    local want have
+    [ -e vendor/indexers/.git ] || return 0
+    want=$(sed -n 's/^DEFINITIONS_COMMIT=//p' rig/pins.env)
+    have=$(git -C vendor/indexers rev-parse HEAD 2>/dev/null)
+    [ "$have" = "$want" ] && return 0
+    echo "check: vendor/indexers is at ${have:0:9}, rig/pins.env pins ${want:0:9}: run rig/fetch.sh definitions"
+    return 1
+}
 
 if [ "${1:-}" = "--crates-for" ]; then
     shift
@@ -155,6 +165,7 @@ if [ "${1:-}" = "--quick" ]; then
     else
         if [ "$rust" = ALL ]; then sel=(--workspace); else sel=(); while IFS= read -r c; do sel+=(-p "$c"); done <<<"$rust"; fi
         echo "check: quick, since $(git rev-parse --short "$base"): ${sel[*]}"
+        definitions_pinned >"$log.test" || { cat "$log.test"; exit 1; }
         if cargo nextest --version >/dev/null 2>&1; then
             tests() { cargo nextest run --no-tests=pass "${sel[@]}"; }
         else
@@ -183,6 +194,7 @@ fi
 log=${1:-.scratch/check}
 mkdir -p "$(dirname "$log")"
 rm -f "$stamp"
+definitions_pinned >"$log.test" || { cat "$log.test"; exit 1; }
 before=$(clean_tree_key)
 if cargo nextest --version >/dev/null 2>&1; then
     tests() { cargo nextest run --workspace && cargo test --workspace --doc; }
