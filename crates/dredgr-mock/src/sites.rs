@@ -778,6 +778,58 @@ pub fn torznab_feed(site: &str, base: &str, total: usize, offset: usize, range: 
     out
 }
 
+/// The topics a 1TamilMV-style site's search API (`search/api/search.php`) answers for the term
+/// `q`: `total` of them, newest first, in the shape the forum's API has (`results[]` with `tid`,
+/// `title`, `starter_role`, `forum`). The ids come from the term, so that a new term asks for topic
+/// pages no earlier search read (the tracker keeps a topic's releases between searches), below
+/// 2^31 (the forum's ids are 32-bit), and every title holds the term (the tracker keeps only releases whose titles hold each of its words).
+pub fn tamilmv_search(q: &str, total: usize) -> String {
+    let first = 10_000 + splitmix(name_seed(q)) % 10_000_000 * 32;
+    let mut out = String::with_capacity(total * 120 + 40);
+    out.push_str("{\"results\":[");
+    for k in 0..total as u64 {
+        if k > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{{\"tid\":{},\"title\":", first + k);
+        json_str(&format!("{q} Movie {k} (2026) Tamil TRUE WEB-DL"), &mut out);
+        out.push_str(",\"starter_role\":\"Uploader\",\"forum\":\"Tamil New Movies\"}");
+    }
+    let _ = write!(out, "],\"total\":{total},\"page\":1}}");
+    out
+}
+
+/// The page of a 1TamilMV-style topic, asked as `index.php?/forums/topic/<tid>-<slug>/`: Invision's
+/// page as the tracker reads it (a breadcrumb to a movies forum, the first post's
+/// `time[datetime]`, a heading and a `.torrent` attachment with its magnet for each of three
+/// qualities), the releases titled from the slug. None for any other query. Roughly 2.5 kB.
+pub fn tamilmv_topic(query: &str) -> Option<String> {
+    let topic = query.strip_prefix("/forums/topic/")?.trim_end_matches('/');
+    let (tid, slug) = topic.split_once('-')?;
+    let tid: u64 = tid.parse().ok()?;
+    let title = slug.replace('-', " ");
+    let mut post = String::new();
+    for (j, (quality, size)) in [("1080p", "2.5GB"), ("720p", "1.4GB"), ("480p", "700MB")].into_iter().enumerate() {
+        let id = tid * 4 + j as u64;
+        let _ = write!(
+            post,
+            "<p><strong><span style=\"font-size:18px;\">{title} - {quality} - [{size}]</span></strong><br>\n\
+             <a class=\"ipsAttachLink\" data-fileext=\"torrent\" href=\"/applications/core/interface/file/attachment.php?id={id}\" rel=\"\">\
+             www.1TamilMV.bench - {title} - {quality} - {size}.torrent</a><br>\n\
+             <a href=\"magnet:?xt=urn:btih:{hash:040X}&amp;dn=x&amp;tr=udp%3A%2F%2Ftracker.test%3A80\" rel=\"external nofollow\"><img alt=\"\" src=\"/magnet.png\"> MAGNET</a></p>\n",
+            hash = u128::from(splitmix(id)) << 96 | u128::from(id),
+        );
+    }
+    Some(format!(
+        "<!DOCTYPE html>\n<html><head><title>{title} - Tamil New Movies - 1TamilMV</title></head><body>\n\
+         <nav class=\"ipsBreadcrumb\" data-role=\"breadcrumbList\"><ul><li><a href=\"/\">Home</a></li><li><a href=\"/index.php?/forums/forum/11-tamil-new-movies/\">Tamil New Movies</a></li></ul></nav>\n\
+         <h1 class=\"ipsType_pageTitle\">{title}</h1>\n<article class=\"cPost\"><div class=\"ipsComment_meta\"><time datetime=\"{date}\" title=\"{date}\">Posted</time></div>\n\
+         <div class=\"cPost_contentWrap\"><div data-role=\"commentContent\" class=\"ipsType_richText\">\n{post}</div></div></article>\n\
+         <article class=\"cPost\"><time datetime=\"2026-12-01T00:00:00Z\">Reply</time><div data-role=\"commentContent\"><p>Thanks!</p></div></article>\n</body></html>\n",
+        date = format!("{}Z", fmt_datetime(NEWEST_UNIX - tid % 32 * 3600).replace(' ', "T")),
+    ))
+}
+
 /// A valid single-file torrent for release `id`: four pieces (about 260 bytes) by default, or
 /// exactly `size` bytes when given and above about 300 (more pieces, with a `comment` taking up
 /// the last few bytes), for grabs of a realistic size. Its `length` always matches its piece count.
@@ -894,6 +946,26 @@ mod tests {
         }
         assert_eq!(rows.iter().filter(|r| r["download-multiplier"] == 0).count(), 25);
         assert_eq!(rows.iter().filter(|r| r["imdb-id"] != "").count(), 34, "movies, every third");
+    }
+
+    #[test]
+    fn tamilmv_topics_are_new_for_every_term_and_hold_it() {
+        let tids = |q: &str| -> Vec<u64> {
+            let v: serde_json::Value = serde_json::from_str(&tamilmv_search(q, 20)).unwrap();
+            assert_eq!(v["total"], 20);
+            v["results"].as_array().unwrap().iter().map(|r| {
+                assert!(r["title"].as_str().unwrap().starts_with(&format!("{q} ")) && r["starter_role"] == "Uploader");
+                r["tid"].as_u64().unwrap()
+            }).collect()
+        };
+        let (a, b) = (tids("t1q"), tids("t2q"));
+        assert!(a.iter().all(|t| *t >= 10_000 && !b.contains(t)), "{a:?} {b:?}");
+        let page = tamilmv_topic(&format!("/forums/topic/{}-t1q-movie-0-2026-tamil-true-web-dl/", a[0])).unwrap();
+        assert_eq!(page.matches("data-fileext=\"torrent\"").count(), 3);
+        assert_eq!(page.matches("www.1TamilMV.bench - t1q movie 0 2026 tamil true web dl - ").count(), 3);
+        assert_eq!(page.matches("magnet:?xt=urn:btih:").count(), 3);
+        assert!(page.contains("<time datetime=\"2026-") && page.contains("11-tamil-new-movies"));
+        assert_eq!(tamilmv_topic("/forums/forum/11-tamil-new-movies/"), None);
     }
 
     #[test]

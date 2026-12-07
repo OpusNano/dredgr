@@ -91,6 +91,10 @@ enum Style {
     /// TorrentDay's JSON search (kind `json` only): every listing path answers
     /// `sites::json_page_torrentday`; `download.php/<t>/<t>.torrent` is a file.
     Torrentday,
+    /// 1TamilMV's forum (kind `json` only): its search API answers `total` topics of the term
+    /// (`sites::tamilmv_search`), each topic page three releases (`sites::tamilmv_topic`), each
+    /// attachment a file; every other path a 404. Nothing cached: the pages depend on the term.
+    Tamilmv,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -757,6 +761,7 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
     let listing = match cfg.kind {
         Kind::Json if cfg.style == Style::Ptp => query_param(query, "action") != Some("download"),
         Kind::Json if cfg.style == Style::Torrentday => !rest.starts_with("download.php/"),
+        Kind::Json if cfg.style == Style::Tamilmv => false,
         Kind::Json => !rest.starts_with("download/") && rest != "details.php",
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
@@ -789,6 +794,23 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             (StatusCode::OK, "application/json", Bytes::from(sites::json_page_torrentday(name, range)))
         }
+        Kind::Json if cfg.style == Style::Tamilmv => {
+            let page = match rest {
+                "search/api/search.php" => Some(("application/json", sites::tamilmv_search(query_param(query, "q").unwrap_or(""), cfg.total))),
+                "index.php" => sites::tamilmv_topic(query).map(|p| ("text/html; charset=UTF-8", p)),
+                "applications/core/interface/file/attachment.php" => {
+                    return match query_param(query, "id").and_then(|v| v.parse::<u64>().ok()) {
+                        Some(id) => (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes))),
+                        None => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
+                    };
+                }
+                _ => None,
+            };
+            match page {
+                Some((content_type, body)) => (StatusCode::OK, content_type, Bytes::from(body)),
+                None => (StatusCode::NOT_FOUND, "text/html; charset=UTF-8", Bytes::from_static(b"<!DOCTYPE html>\n<html><body><h1>Sorry, we could not find that!</h1></body></html>\n")),
+            }
+        }
         Kind::Json => {
             if let Some(file) = rest.strip_prefix("download/") {
                 return torrent(file.trim_end_matches(".torrent").parse().ok());
@@ -801,7 +823,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp | Style::Torrentday => sites::json_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Torrentday | Style::Tamilmv => sites::json_page(name, cfg.total, range),
                 Style::Avistaz => sites::json_page_avistaz(name, &format!("{origin}/"), range),
                 Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
@@ -813,7 +835,7 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp | Style::Avistaz | Style::Torrentday => sites::html_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Avistaz | Style::Torrentday | Style::Tamilmv => sites::html_page(name, cfg.total, range),
                 Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
             };
             (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))

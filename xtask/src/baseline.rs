@@ -88,10 +88,14 @@ pub(crate) struct Profile {
     /// AvistaZ ones; each site at a host of its own (`native_host`), as the tracker's paths start
     /// at its root.
     pub(crate) torrentday: usize,
+    /// Native 1TamilMV indexers of the mock's 1TamilMV-style site, created after the TorrentDay
+    /// ones; each site at a host of its own (`native_host`). dredgr's alone: Prowlarr has no such
+    /// tracker.
+    pub(crate) tamilmv: usize,
 }
 
 /// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
-const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 /// `cargo xtask bench`: the baseline's indexers.
 const BENCH: Profile = BASELINE;
 
@@ -131,6 +135,7 @@ struct Ctx {
     ptp: Vec<Indexer>,
     avistaz: Vec<Indexer>,
     torrentday: Vec<Indexer>,
+    tamilmv: Vec<Indexer>,
     last_hit: HashMap<u64, Instant>,
     /// The least time between two searches of one indexer, so that none queues inside the
     /// system: [`HOST_SPACING`], or a tracker's own longer limit (PTP's 4 s, row B6; AvistaZ's
@@ -188,7 +193,7 @@ fn mock_kind(kind: &str) -> &str {
         "torznab" => "xml",
         // The download-block sites serve the bench JSON pages, their details pages and `before`;
         // the PTP sites JSON in PTP's shape (`style`).
-        "dl" | "ptp" | "avistaz" | "torrentday" => "json",
+        "dl" | "ptp" | "avistaz" | "torrentday" | "tamilmv" => "json",
         _ => kind,
     }
 }
@@ -208,12 +213,13 @@ fn site_net(kind: &str) -> u8 {
         "ptp" => 11,
         "avistaz" => 13,
         "torrentday" => 15,
+        "tamilmv" => 17,
         _ => 3,
     }
 }
 
 /// A native tracker's site's host: `127.0.<net>.<i>`, the next network for a second build's (tag
-/// `b`): PTP's 11 and 12, AvistaZ's 13 and 14, TorrentDay's 15 and 16. The mock tells these sites apart by host (the
+/// `b`): PTP's 11 and 12, AvistaZ's 13 and 14, TorrentDay's 15 and 16, 1TamilMV's 17 and 18. The mock tells these sites apart by host (the
 /// trackers' paths start at the site's root).
 fn native_host(kind: &str, i: usize, tag: &str) -> String {
     format!("127.0.{}.{i}", if tag.is_empty() { site_net(kind) } else { site_net(kind) + 1 })
@@ -261,8 +267,14 @@ fn torrentday_site(host: &str) -> Value {
         "session": {"cookie": TORRENTDAY_PASS, "logged_out": {"status": 302, "content_type": "text/html; charset=utf-8", "headers": [["Location", "/login.php"]], "body": ""}}})
 }
 
+/// The mock configuration of a 1TamilMV site at `host`: [`B9_TOPICS`] topics for every term, each
+/// request answered after [`B9_LATENCY_MS`] and up to [`B9_JITTER_MS`] more.
+fn tamilmv_site(host: &str) -> Value {
+    json!({"style": "tamilmv", "host": host, "total": B9_TOPICS, "latency_ms": B9_LATENCY_MS, "jitter_ms": B9_JITTER_MS})
+}
+
 pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
-    if kind == "ptp" || kind == "avistaz" || kind == "torrentday" {
+    if ["ptp", "avistaz", "torrentday", "tamilmv"].contains(&kind) {
         assert!(!tls, "the native trackers' sites are plain HTTP");
         return format!("http://{}:{}/", native_host(kind, i, tag), rig::MOCK_PORT);
     }
@@ -282,7 +294,7 @@ pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
 /// The sites of a profile, in the order indexers are created (and so of their ids): JSON, HTML,
 /// then the spares, which continue their kind's numbering, then the login sites, then the Torznab
 /// sites, then the download-block sites, then the PTP sites, then the AvistaZ sites, then the
-/// TorrentDay sites.
+/// TorrentDay sites, then the 1TamilMV sites.
 fn sites(p: Profile) -> Vec<(&'static str, usize)> {
     let mut out: Vec<(&str, usize)> = (1..=p.json).map(|i| ("json", i)).collect();
     out.extend((1..=p.html).map(|i| ("html", i)));
@@ -294,6 +306,7 @@ fn sites(p: Profile) -> Vec<(&'static str, usize)> {
     out.extend((1..=p.ptp).map(|i| ("ptp", i)));
     out.extend((1..=p.avistaz).map(|i| ("avistaz", i)));
     out.extend((1..=p.torrentday).map(|i| ("torrentday", i)));
+    out.extend((1..=p.tamilmv).map(|i| ("tamilmv", i)));
     out
 }
 
@@ -562,6 +575,10 @@ impl Ctx {
                         let i: usize = ix.site.trim_start_matches("torrentday").trim_end_matches(|c: char| !c.is_ascii_digit()).parse().expect("TorrentDay site number");
                         torrentday_site(&native_host("torrentday", i, tag))
                     }
+                    "tamilmv" => {
+                        let i: usize = ix.site.trim_start_matches("tamilmv").trim_end_matches(|c: char| !c.is_ascii_digit()).parse().expect("1TamilMV site number");
+                        tamilmv_site(&native_host("tamilmv", i, tag))
+                    }
                     _ => json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES}),
                 },
             );
@@ -605,7 +622,8 @@ impl Ctx {
         };
         let json = indexers[..profile.json].to_vec();
         let html = indexers[profile.json..profile.json + profile.html].to_vec();
-        let torrentday_from = indexers.len() - profile.torrentday;
+        let tamilmv_from = indexers.len() - profile.tamilmv;
+        let torrentday_from = tamilmv_from - profile.torrentday;
         let avistaz_from = torrentday_from - profile.avistaz;
         let ptp_from = avistaz_from - profile.ptp;
         let dl_from = ptp_from - profile.dl;
@@ -616,7 +634,8 @@ impl Ctx {
         let dl = indexers[dl_from..ptp_from].to_vec();
         let ptp = indexers[ptp_from..avistaz_from].to_vec();
         let avistaz = indexers[avistaz_from..torrentday_from].to_vec();
-        let torrentday = indexers[torrentday_from..].to_vec();
+        let torrentday = indexers[torrentday_from..tamilmv_from].to_vec();
+        let tamilmv = indexers[tamilmv_from..].to_vec();
         eprintln!("configured {} indexers", indexers.len());
         let run = Run {
             date: date.to_string(),
@@ -638,7 +657,7 @@ impl Ctx {
             HOST_SPACING
         };
         // TorrentDay's spacing is Prowlarr's default, `HOST_SPACING`'s 2 s.
-        Ctx { sut, run, profile, json, html, spare, login, torznab, dl, ptp, avistaz, torrentday, last_hit: HashMap::new(), spacing, restart, log_name, bin, own, listen, coding_of: None }
+        Ctx { sut, run, profile, json, html, spare, login, torznab, dl, ptp, avistaz, torrentday, tamilmv, last_hit: HashMap::new(), spacing, restart, log_name, bin, own, listen, coding_of: None }
     }
 
     /// When this indexer's host may be hit again without queueing inside the system.
@@ -659,6 +678,7 @@ impl Ctx {
             "ptp" => &self.ptp,
             "avistaz" => &self.avistaz,
             "torrentday" => &self.torrentday,
+            "tamilmv" => &self.tamilmv,
             _ => &self.html,
         }
     }
@@ -1975,7 +1995,7 @@ pub fn bench(which: &str) -> bool {
             b_only = true;
             &[System::Dredgr]
         }
-        "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => {
+        "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "b9" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9" | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => {
             alone = Some(which);
             &[System::Dredgr]
         }
@@ -1986,7 +2006,7 @@ pub fn bench(which: &str) -> bool {
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
         other => {
-            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr");
+            eprintln!("unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, b9 (dredgr's alone), c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr");
             return false;
         }
     };
@@ -2010,6 +2030,7 @@ pub fn bench(which: &str) -> bool {
         ),
         Some("b7") => format!("{note} B7 only (`cargo xtask bench {which}`), {B7_NOTE}"),
         Some("b8") => format!("{note} B8 only (`cargo xtask bench {which}`), {B8_NOTE}"),
+        Some("b9") => format!("{note} B9 only (`cargo xtask bench {which}`), {B9_NOTE}"),
         Some("c2") => format!(
             "{note} C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), {}.",
             if one_login_definition() { "all three of one definition in Prowlarr (C2_ONE_DEFINITION=1)" } else { "each of a definition of its own in Prowlarr" }
@@ -2057,6 +2078,7 @@ pub fn bench(which: &str) -> bool {
                 "b6" => native_only(&sut, &chrono_free_date()),
                 "b7" => avistaz_only(&sut, &chrono_free_date()),
                 "b8" => torrentday_only(&sut, &chrono_free_date()),
+                "b9" => tamilmv_only(&sut, &chrono_free_date()),
                 "c2" => login_only(&sut, &chrono_free_date()),
                 "d5" => retry_burst(&sut, &chrono_free_date()),
                 "d6" => many_indexers(&sut, &chrono_free_date()),
@@ -2123,10 +2145,11 @@ pub fn ab(args: &[String]) -> bool {
         [a, b, m] if m == "b6" => ([a, b], Part::B6),
         [a, b, m] if m == "b7" => ([a, b], Part::B7),
         [a, b, m] if m == "b8" => ([a, b], Part::B8),
+        [a, b, m] if m == "b9" => ([a, b], Part::B9),
         [a, b, m] if m == "h1" => ([a, b], Part::H1),
         [a, b, m] if m == "s" => ([a, b], Part::S),
         _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|d1|h1|quiet|s]");
+            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|b9|d1|h1|quiet|s]");
             return false;
         }
     };
@@ -2148,6 +2171,8 @@ pub fn ab(args: &[String]) -> bool {
         avistaz_only(&pair, &date)
     } else if part == Part::B8 {
         torrentday_only(&pair, &date)
+    } else if part == Part::B9 {
+        tamilmv_only(&pair, &date)
     } else if part == Part::H1 {
         grab_only(&pair, &date)
     } else if part == Part::S {
@@ -2165,6 +2190,7 @@ pub fn ab(args: &[String]) -> bool {
         Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
         Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
         Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
+        Part::B9 => "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)".to_string(),
         Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
         Part::S => {
             let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
@@ -2189,6 +2215,8 @@ pub fn ab(args: &[String]) -> bool {
             format!("{note} {B7_NOTE}")
         } else if part == Part::B8 {
             format!("{note} {B8_NOTE}")
+        } else if part == Part::B9 {
+            format!("{note} {B9_NOTE}")
         } else {
             note
         };
@@ -2266,6 +2294,11 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str, old: 
                 o.remove("definition");
                 o.insert("native".into(), json!("torrentday"));
                 o.insert("settings".into(), json!([["cookie", TORRENTDAY_COOKIE]]));
+            }
+            if kind == "tamilmv" {
+                let o = ix.as_object_mut().expect("indexer object");
+                o.remove("definition");
+                o.insert("native".into(), json!("tamilmv"));
             }
             ix
         })
@@ -2400,7 +2433,7 @@ fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64, Value)> {
 }
 
 /// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
-const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const D6: Profile = Profile { json: 100, html: 100, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// D6's latency mix: F3's, 60 ms to 1.5 s with 10% jitter, spread over the 200
 /// indexers so that every latency has 10 JSON and 10 HTML sites.
@@ -2438,7 +2471,7 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// A2's indexers: 250 JSON and 250 HTML ones, each of a definition of its own, as a user's 500
 /// indexers would be (every site numbered 1 to 250 per kind keeps a loopback address of its own).
-const A2: Profile = Profile { json: 250, html: 250, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const A2: Profile = Profile { json: 250, html: 250, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// A2: each system set up with 500 indexers, its idle memory once settled
 /// (`G1-500`), then started again ten times: process start to `/ping` (`A0-500`) and to the
@@ -2512,7 +2545,7 @@ fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
 /// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+    const H1_ALONE: Profile = Profile { json: 30, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
@@ -2547,7 +2580,7 @@ const H1_DL_SPACING_MS: f64 = 2000.0;
 /// `cargo xtask bench h1dl` (`h1dl-prowlarr`): H1-dl alone, on a start with 30 indexers of
 /// `dredgrbenchdl` (the bench JSON site, links through a `download` block).
 fn grab_dl_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const H1_DL: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 30, ptp: 0, avistaz: 0, torrentday: 0 };
+    const H1_DL: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 30, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     let started = Instant::now();
     let mut runs = Vec::new();
     for &(s, b) in systems {
@@ -2834,7 +2867,7 @@ fn guids(body: &str) -> std::collections::HashSet<&str> {
 
 /// F2 alone (`cargo xtask bench f2`): two JSON and one HTML indexer.
 fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+    const F2_ALONE: Profile = Profile { json: 3, html: 1, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, F2_ALONE, b, date)).collect();
     paging(&mut cs);
@@ -2843,7 +2876,7 @@ fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// B3's indexers: 30 Generic Torznab indexers of the mock's Torznab site, a round of 30 like B1's.
-const B3: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 30, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const B3: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 30, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// The items B3's paged case's sites hold: more than the apps' page of 100, so the second page
 /// must come from the site.
@@ -2904,7 +2937,7 @@ fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
 
 /// B6's indexers: 30 native PassThePopcorn indexers of the mock's PTP-style site, a round of 30
 /// like B1's, every indexer searched at most every [`PTP_SPACING`].
-const B6: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 30, avistaz: 0, torrentday: 0 };
+const B6: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 30, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// Row B6: the local overhead of a native tracker's search, PassThePopcorn's JSON
 /// API as the mock plays it (`sites::json_page_ptp`: 100 torrents in 40 films, the fields Prowlarr
@@ -2928,7 +2961,7 @@ fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// B7's indexers: 30 native AvistaZ indexers of the mock's AvistaZ-style site, a round of 30
 /// like B6's, every indexer searched at most every [`AVISTAZ_SPACING`].
-const B7: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 30, torrentday: 0 };
+const B7: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 30, torrentday: 0, tamilmv: 0 };
 
 const B7_NOTE: &str = "on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).";
 
@@ -2983,7 +3016,7 @@ fn avistaz_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// B8's indexers: 30 native TorrentDay indexers of the mock's TorrentDay-style site, a round of 30
 /// like B6's, every indexer searched at most every [`HOST_SPACING`] (TorrentDay sets no limit of
 /// its own; Prowlarr's default and dredgr's are 2 s).
-const B8: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 30 };
+const B8: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 30, tamilmv: 0 };
 
 const B8_NOTE: &str = "on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).";
 
@@ -3005,10 +3038,85 @@ fn torrentday_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     cs.into_iter().map(|c| c.run).collect()
 }
 
+/// B9's indexers: 30 native 1TamilMV indexers of the mock's 1TamilMV-style site, dredgr at its
+/// default deadline (95 s), as a search that reads its topic pages one at a time takes longer than
+/// the bench's 35 s.
+const B9: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 30 };
+
+/// Topics the mock's search API answers for every term: the most the tracker reads per search
+/// (`MAX_TOPICS` in `dredgr_native::tamilmv`), each page holding three releases.
+const B9_TOPICS: usize = 20;
+const B9_LATENCY_MS: u64 = 100;
+/// A request's extra delay, in `[0, B9_JITTER_MS]` (the mock's `jitter_ms`).
+const B9_JITTER_MS: u64 = 100;
+/// Rounds of B9: one search of every indexer at once each.
+const B9_ROUNDS: usize = 3;
+/// How long an indexer rests between two of its searches: past the longest a search's last
+/// request keeps the site's host (five topic pages at the tracker's 1.1 s), so that no search
+/// waits for the one before it.
+const B9_REST: Duration = Duration::from_secs(6);
+
+const B9_NOTE: &str = "on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.";
+
+/// Row B9: how long a search takes that reads its pages several at a time, 1TamilMV's (the
+/// search API, then a page per topic): rounds of one search of every indexer at once, the
+/// builds in turns, each search's client time from its question to its answer (host spacing and
+/// the site's latency included, as a user waits for them). The extra holds the site's requests
+/// per search and how long from the first to the last.
+fn tamilmv_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B9, b, date)).collect();
+    let mut ms: Vec<Vec<f64>> = vec![Vec::new(); cs.len()];
+    let mut requests: Vec<Vec<usize>> = vec![Vec::new(); cs.len()];
+    let mut spans: Vec<Vec<f64>> = vec![Vec::new(); cs.len()];
+    let mut free = vec![Instant::now(); cs.len()];
+    for round in 0..B9_ROUNDS {
+        for k in turns(cs.len(), round) {
+            sleep_until(free[k]);
+            let c = &cs[k];
+            let searches: Vec<(&str, String, String)> = c.tamilmv.iter().map(|ix| {
+                let t = token("m");
+                (ix.site.as_str(), c.feed_url(ix, &format!("t=search&q={t}")), t)
+            }).collect();
+            let mark = log_mark();
+            let asked: Vec<(String, Reply)> = std::thread::scope(|s| {
+                let handles: Vec<_> = searches.into_iter().map(|(site, url, t)| s.spawn(move || {
+                    let r = http::get(&url, 120).unwrap_or_else(|e| panic!("{site}: search: {e}"));
+                    assert_eq!((r.status, items(&r.body)), (200, B9_TOPICS * 3), "{site}: search {:.300}", r.body);
+                    (t, r)
+                })).collect();
+                handles.into_iter().map(|h| h.join().expect("search thread")).collect()
+            });
+            free[k] = Instant::now() + B9_REST;
+            let log = mock_log_since(mark);
+            for (t, r) in &asked {
+                ms[k].push(r.total_ms());
+                // Every request of a search holds its term: the search API's in its query, the
+                // topic pages' in their slugs.
+                let at: Vec<u64> = log.iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(t.as_str()))).filter_map(|e| e["recv_us"].as_u64()).collect();
+                requests[k].push(at.len());
+                spans[k].push((at.iter().max().copied().unwrap_or(0) - at.iter().min().copied().unwrap_or(0)) as f64 / 1000.0);
+            }
+        }
+    }
+    for (k, c) in cs.iter_mut().enumerate() {
+        spans[k].sort_by(f64::total_cmp);
+        let extra = json!({
+            "site_requests_per_search": requests[k].iter().sum::<usize>() as f64 / requests[k].len() as f64,
+            "first_to_last_request_ms_p50": percentile(&spans[k], 50.0).round(),
+            "first_to_last_request_ms_max": spans[k].last().copied().unwrap_or(0.0).round(),
+        });
+        ms[k].sort_by(f64::total_cmp);
+        c.run.dist("search", "B9", &format!("whole search, native 1TamilMV tracker: the search API and {B9_TOPICS} topic pages, 100-200 ms each"), "ms", &ms[k], extra);
+    }
+    eprintln!("  (B9 with its start: {:.1} s)", started.elapsed().as_secs_f64());
+    cs.into_iter().map(|c| c.run).collect()
+}
+
 /// E's indexers: D1's mix of 25 JSON and 25 HTML ones, each of a definition of its own as a
 /// user's are (Prowlarr mixes up indexers that share one); dredgr at its default
 /// deadline (95 s), the one a user's search is bounded by (E1-hang).
-const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const E: Profile = Profile { json: 25, html: 25, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: true, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// E1's measured aggregate searches, after one unmeasured one (the first contact with every site).
 const E1_SEARCHES: usize = 20;
@@ -3440,7 +3548,7 @@ const C2_EXPIRY_ROUNDS: usize = 3;
 /// C2's indexers: three login sites (results, no results, session ending). The default
 /// deadline: after a session ends, a burst's searches and logins queue at one site for longer
 /// than the bench's 35 s if each search logs in on its own.
-const C2: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 3, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const C2: Profile = Profile { json: 0, html: 0, spare: 0, spare_kind: "html", login: 3, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// What a login site was asked: searches (`browse.php`), logins (`takelogin.php`), the login's
 /// redirect (`welcome.php`), session checks (`index.php`, the login test's page), login pages
@@ -3672,7 +3780,7 @@ fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
-const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const D5: Profile = Profile { json: 0, html: 2, spare: 0, spare_kind: "html", login: 0, default_deadline: true, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// D5's burst: 20 different searches to one indexer at once.
 const D5_BURST: usize = 20;
@@ -3768,7 +3876,7 @@ fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// D8's indexers: one HTML site per certificate case, all over HTTPS.
-const D8: Profile = Profile { json: 0, html: 5, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const D8: Profile = Profile { json: 0, html: 5, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// D8's searches per case, `HOST_SPACING` apart.
 const D8_SEARCHES: usize = 5;
@@ -3875,7 +3983,7 @@ fn tls_searches(c: &Ctx, ix: &Indexer, address: &str, n: usize) -> TlsSearches {
 }
 
 /// D8t's indexers: one HTML site per case, each of a definition of its own, all over HTTPS.
-const D8T: Profile = Profile { json: 0, html: 11, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const D8T: Profile = Profile { json: 0, html: 11, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: true, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// D8t's searches per case, `HOST_SPACING` apart.
 const D8T_SEARCHES: usize = 3;
@@ -4109,7 +4217,7 @@ fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cases = d9_cases();
     let json_cases = cases.iter().filter(|c| c.2 == "json").count();
-    let profile = Profile { json: json_cases, html: cases.len() - json_cases, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+    let profile = Profile { json: json_cases, html: cases.len() - json_cases, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, profile, b, date)).collect();
     for c in cs.iter_mut() {
         let mut want: HashMap<&str, Vec<String>> = HashMap::new();
@@ -4202,7 +4310,7 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     let started = Instant::now();
     let cases = d8v_cases();
     let html = cases.len() * D8V_SETTINGS.len();
-    let profile = Profile { json: 0, html, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+    let profile = Profile { json: 0, html, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     for (k, _) in D8V_SETTINGS.iter().enumerate() {
         for (n, case) in cases.iter().enumerate() {
             SITE_NAMES.lock().expect("names lock").insert(k * cases.len() + n + 1, case.host.clone());
@@ -4263,7 +4371,7 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
 fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cases: Vec<D8vCase> = d8v_cases().into_iter().filter(|c| !c.proxied).collect();
-    let profile = Profile { json: 0, html: cases.len(), spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+    let profile = Profile { json: 0, html: cases.len(), spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
     let mut runs = Vec::new();
     for &(system, build) in systems {
         let mut run: Option<Run> = None;
@@ -4309,7 +4417,7 @@ fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> V
 }
 
 /// The bench's 30 JSON and 30 HTML indexers with every site over HTTPS (row group `tls`).
-const TLS: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const TLS: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: true, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// The address an indexer's site is reached at (`site_url`): the name its TLS handshakes are
 /// logged under, since no server name is sent for an address.
@@ -4465,7 +4573,7 @@ fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 }
 
 /// Row Z's indexers: the bench's 30 JSON and 30 HTML ones over plain HTTP.
-const Z: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const Z: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// The system's resident memory now and its peak so far (VmHWM), MB to one decimal, into a row's
 /// extras.
@@ -4539,7 +4647,7 @@ fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
 
 /// Row PX's indexers: 90 of the bench JSON site, three groups of 30 (direct, through the HTTP
 /// proxy, through the SOCKS5 proxy), over plain HTTP.
-const PX: Profile = Profile { json: 90, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const PX: Profile = Profile { json: 90, html: 0, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// A route of row PX: the row id's suffix, how the label names it, and the proxy (address, Prowlarr's
 /// implementation, dredgr's file `kind`), none for straight to the site.
@@ -4688,7 +4796,7 @@ fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 
 /// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as in
 /// the main start), without the failure probes' spares.
-const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0 };
+const D7: Profile = Profile { json: 30, html: 30, spare: 0, spare_kind: "html", login: 0, default_deadline: false, own_definitions: false, torznab: 0, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
 
 /// D7, the slow machine: each system started again on one core of its own
 /// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
@@ -4796,6 +4904,9 @@ enum Part {
     /// B8 alone, on its own start (`cargo xtask ab A B b8`): never passed to
     /// [`run_systems`].
     B8,
+    /// B9 alone, on its own start (`cargo xtask ab A B b9`): never passed to
+    /// [`run_systems`].
+    B9,
     /// H1 alone, on its own start with the 30 JSON indexers (`cargo xtask ab A B h1`):
     /// never passed to [`run_systems`].
     H1,
