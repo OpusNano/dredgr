@@ -132,6 +132,7 @@ native jackett BroadcasTheNet
 native jackett BrokenStones
 native jackett CardigannIndexer
 native jackett CinemaZ
+native jackett Crumbs
 native jackett DICMusic
 native jackett DesiGaane
 native jackett DivxTotal
@@ -257,7 +258,7 @@ watch redacted prowlarr Redacted.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch retroflix jackett RetroFlix.cs 209f223f492e28420c762b0fc7552f6ad17c3f09
 watch retroflix prowlarr RetroFlix.cs 252cd97e35b03299c79c4dbaff7e9b184e25f677
 watch revolutiontt prowlarr RevolutionTT.cs 2f7d821d45926ec7811eb61296772fa224d0968f
-watch rutracker jackett RuTracker.cs d03c1e00989e2bc80458d51668d143d6ac53d846
+watch rutracker jackett RuTracker.cs 52a4f8d66357d49e4f9f280eaa9534f5680760ab
 watch rutracker prowlarr RuTracker.cs fdf9aa466adfcf46f090e7a1061bb343263f7146
 watch scenehd jackett SceneHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch scenehd prowlarr SceneHD.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132

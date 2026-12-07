@@ -19,6 +19,7 @@ Jackett or Prowlarr/Indexers, and none is a native indexer in Prowlarr.
 | Anilibria | public, Russian anime | native, #49 | Alive (aniliberty.top), clean JSON API; Prowlarr dropped its definition in 2025 and the request to bring it back is open. |
 | AudioBookBay | public, audiobooks | native, #50 | The main audiobook source for Readarr; Prowlarr removed it in 2024 over a user-agent block that names Prowlarr. |
 | BigBbs | private, Polish | skip | Added to Jackett 2026-10 on one user's request; niche, no other sign of demand. Revisit on request. |
+| Crumbs | private, music (Gazelle) | skip | Opened 2026-12 and added to Jackett 2026-12-06 on one contributor's request (Jackett issue #17311); no track record, no Prowlarr definition or request. Revisit on request or once established. |
 | DivxTotal | public, Spanish | skip | Unstable: removed from Jackett 2026-05 and restored, blocked by Spanish ISPs, needs Cloudflare solving; DonTorrent and MejorTorrent serve the same users. |
 | DonTorrent | public, Spanish | native, #52 | The leading Spanish public site, alive and actively maintained in Jackett. |
 | EpubLibre | public, Spanish ebooks | skip | Reported down or intermittent since 2024; no fix in Jackett since then. |
