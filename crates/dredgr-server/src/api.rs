@@ -7,7 +7,8 @@
 //! indexer, 400 with Newznab error 200 or 202 for a missing or unknown function, 429 with
 //! `Retry-After` and a "disabled till" error document while an indexer is in back-off (caps
 //! included), an empty feed without asking the site for `offset` past the first page. `limit`
-//! does not cut the feed: Prowlarr returns every row the site gave (measured).
+//! does not cut the feed: Prowlarr returns every row the site gave (measured), and the apps
+//! page on while a page holds at least `limit` releases, so a cut would lose the rest.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -1478,6 +1479,24 @@ mod tests {
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_ne!(status, StatusCode::OK, "{body}");
         assert!(state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why.starts_with("row: row 0: ")), "{body}");
+    }
+
+    /// An app pages a feed as Sonarr's `HttpIndexerBase` does: the next page (`offset` plus
+    /// `limit`) while a page holds at least `limit` releases. A site that does not page gives
+    /// every release in one answer and its later pages are answered empty without asking it,
+    /// so a feed cut at `limit` would lose the rest for good (issue #59).
+    #[tokio::test]
+    async fn a_site_without_paging_answers_every_release_past_limit() {
+        let rows: String = (1..=3).map(|id| format!("<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">M</a></td><td><a href=\"details.php?id={id}\" title=\"Release {id}\">R</a></td><td><a href=\"download.php?id={id}\">d</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-11-05 10:00:00\">x</span></td><td class=\"size\">1 GB</td><td class=\"snatched\">1</td><td class=\"seeders\">2</td><td class=\"leechers\">3</td></tr>")).collect();
+        let body = format!("<html><body><table id=\"torrents\"><tbody>{rows}</tbody></table></body></html>");
+        let answer = Box::leak(format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len()).into_bytes().into_boxed_slice());
+        let (base, count) = fixed_site(answer).await;
+        let state = one_indexer(base, Duration::from_secs(10));
+        let (status, first) = get(&state, "/1/api?t=search&q=x&offset=0&limit=2&apikey=k").await;
+        assert_eq!((status, first.matches("<item>").count()), (StatusCode::OK, 3), "{first}");
+        let (status, second) = get(&state, "/1/api?t=search&q=x&offset=2&limit=2&apikey=k").await;
+        assert_eq!((status, second.matches("<item>").count()), (StatusCode::OK, 0), "{second}");
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "the second page does not ask the site");
     }
 
     fn search_for(q: &str) -> Query {

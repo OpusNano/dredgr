@@ -1771,7 +1771,7 @@ what = "jackett-limit: a search with `limit` lower than the releases the site gi
 jackett = "cuts the feed at `limit` (verify/golden/jackett-0.25.103/native/torrentscsv.json: `paging`, `limit`: 2 of 7)"
 prowlarr = "answers every release of the answer, as dredgr"
 dredgr = "answers every release of the answer (7 for `limit=2`)"
-reason = "Keeps Prowlarr's behaviour for now. Whether to cut at `limit` is open as issue #59."
+reason = "The apps page while a page holds at least `limit` releases (Sonarr's HttpIndexerBase.IsFullPage) and a site without paging answers every later page empty, unasked; a feed cut at `limit` would lose the releases past it, and serving them as later pages would ask the site again per page. More releases than `limit` break no app: they read every item (dredgr-server api::a_site_without_paging_answers_every_release_past_limit)."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
