@@ -208,21 +208,24 @@ what = "knaben-peers: a Knaben hit whose seeders and peers sum past a 32-bit num
 prowlarr = "adds them in a 32-bit number, which wraps around: `peers` -294967296 (verify/golden/.../native/knaben.json: `shapes`, `Peers Big`)"
 dredgr = "writes their sum, 4000000000"
 reason = "The right number: a negative peer count is no count, and an app reading it may drop or misrank the release."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`)"
+jackett = "wraps around as Prowlarr (verify/golden/jackett-0.25.103/native/knaben.json: `shapes`)"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:peers`); xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "knaben-dates: a Knaben hit whose date ends in a zone of its own other than `+hh:mm`: `Z` (`2024-03-22T17:01:23Z`) or `+hhmm` (`...+0200`)"
 prowlarr = "adds `+01:00` after it (its rule for a date without an offset), cannot read `...Z+01:00` and fails the whole search (verify/golden/.../native/knaben.json: `date-z`, `date-short-offset`; `+00:00`, `-05:00` and dates without a zone read by both, the latter at +01:00)"
 dredgr = "reads the date in its own zone (UTC for `Z`); a date without one at +01:00 as Prowlarr"
 reason = "The right answer: `Z` and `+0200` are the release's time as exactly as `+00:00` and `+02:00`, and one hit must not empty the search."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-z`, `date-short-offset` answered 200 with the three hits)"
+jackett = "fails the whole search, as Prowlarr (verify/golden/jackett-0.25.103/native/knaben.json: `date-z`, `date-short-offset`)"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `date-z`, `date-short-offset` answered 200 with the three hits); xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "knaben-relative-link: a Knaben hit whose `link` or `magnetUrl` is not an absolute address (`dl/1.torrent`)"
 prowlarr = "cannot make a link of it in its API (`UriFormatException`) and answers the whole search 500 (verify/golden/.../native/knaben.json: `link-relative`, `magnet-relative`)"
 dredgr = "reads it against the API's address (`https://api.knaben.org/dl/1.torrent`), as Anidub's links (`anidub-relative-link`)"
 reason = "One hit must not empty the search, nor fail it in a way the apps read as the indexer's error; the API's own address is the only base the answer has."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `link-relative`, `magnet-relative` answered 200 with the three hits)"
+jackett = "reads it against the API's address, as dredgr (verify/golden/jackett-0.25.103/native/knaben.json: `link-relative`, `magnet-relative`)"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `link-relative`, `magnet-relative` answered 200 with the three hits); xtask compare_jackett::replay (DIFFERENT): jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
 what = "toloka-failing-list-no-login: a Toloka search answered 429 or 5xx, a page without the `logout=true` link the site's pages have"
@@ -897,7 +900,7 @@ reason = "An empty answer is a right answer; refusing it would keep a working si
 compared = "dredgr-server native::tests::every_enabled_indexer_is_tested_before_it_is_saved (a change on an empty site and a Generic add on one, saved)"
 
 [[difference]]
-what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json; DonTorrent: `add-empty`, where Jackett refuses it too, verify/golden/jackett-0.25.103/native/dontorrent.json; 1TamilMV: `add-empty`, where Jackett refuses it too: \"Could not find releases from 1TamilMV\", verify/golden/jackett-0.25.103/native/tamilmv.json)"
+what = "native-add-empty: adding or changing a native tracker whose test the site answers with no releases (the AvistaZ family; AvistaZ freeleech only; PassThePopcorn; GreatPosterWall: `add-empty`, `bad-creds`; Redacted: `add-empty`, `bad-creds`; Orpheus: `add-empty`, `bad-creds`; Secret Cinema: `add-empty`, `bad-creds`; DICMusic: `add-empty`, `bad-creds`; BrokenStones: `add-empty`, `bad-creds`; AlphaRatio: `add-empty`, `bad-creds`; BakaBT; Anidex; SubsPlease; Anidub; RuTracker.org; Toloka.to; Knaben; TorrentsCSV; Shazbat; NZBIndex; Headphones VIP; MyAnonamouse; GazelleGames; Simurg: `add-empty`, where Jackett refuses it too: \"Your API Key did not work: Found 0 results in the tracker\", verify/golden/jackett-0.25.103/native/simurg.json; Torrent Network: `add-empty`, where Jackett refuses it too: \"Found no results while trying to browse this tracker\", verify/golden/jackett-0.25.103/native/torrentnetwork.json; Anilibria: `add-empty`, where Jackett refuses it too: \"API unavailable or unknown error\", verify/golden/jackett-0.25.103/native/anilibria.json; AudioBook Bay: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/audiobookbay.json; MejorTorrent: `add-empty`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/mejortorrent.json; DonTorrent: `add-empty`, where Jackett refuses it too, verify/golden/jackett-0.25.103/native/dontorrent.json; 1TamilMV: `add-empty`, where Jackett refuses it too: \"Could not find releases from 1TamilMV\", verify/golden/jackett-0.25.103/native/tamilmv.json; M-Team - TP: `add-empty`, `add-adult-only`, where Jackett refuses it too: \"Could not find releases.\", verify/golden/jackett-0.25.103/native/mteamtp.json; Knaben: `add-empty`, `add-dead`, where Jackett refuses it too: \"Could not find releases from this URL\", verify/golden/jackett-0.25.103/native/knaben.json)"
 prowlarr = "refuses it (400 \"Query successful, but no results were returned from your indexer...\"; verify/golden/.../native/avistaz.json and ptp.json: `add-empty`)"
 dredgr = "saves it; the test action (`POST /dredgr/v1/indexers/{id}/test`) still says `ok` false with the reason"
 reason = "An empty answer is a right answer (no freeleech release now is a fact about the site, not a failure); refusing it would keep a working tracker out until something is free. As dredgr's test does not back off on it."
@@ -985,7 +988,8 @@ what = "mteamtp-out-of-range: an M-Team - TP torrent whose seeders, completed co
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1, grabs -1, files -1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/mteamtp.json: `seeders-neg`, `times-neg`, `files-neg`, `leechers-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, completions or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Nebulance, TorrentDay and the others. Real counts this large do not occur."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, attr:files of `files-neg`, attr:peers of `leechers-sum`, the rest equal); dredgr-native mteamtp::tests"
+jackett = "writes them as Prowlarr (verify/golden/jackett-0.25.103/native/mteamtp.json: `seeders-neg`, `times-neg`, `leechers-sum`)"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, attr:files of `files-neg`, attr:peers of `leechers-sum`, the rest equal); xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mteamtp::tests"
 
 [[difference]]
 what = "greatposterwall-out-of-range: a GreatPosterWall torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
@@ -1118,7 +1122,8 @@ what = "mteamtp-magnet: an M-Team - TP grab whose file link (the address the dow
 prowlarr = "fails the grab (500) and backs the indexer off: its file request follows redirects itself and cannot follow one to `magnet:` (verify/golden/.../native/mteamtp.json: `file-magnet`)"
 dredgr = "hands the magnet link to the app (301), as for every other tracker's grab that redirects to one (Prowlarr's too: PassThePopcorn `grab-magnet`); no back-off"
 reason = "The site gave the release; failing the grab and the indexer for it gives the user nothing and keeps every other search away for the back-off."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 301; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native mteamtp::tests"
+jackett = "hands the magnet link out, as dredgr (verify/golden/jackett-0.25.103/native/mteamtp.json: `file-magnet`)"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 301; the rest of the group follows Prowlarr's back-off and is left uncompared); xtask compare_jackett::replay (DIFFERENT): jackett_agrees_with_prowlarr_where_both_record; dredgr-native mteamtp::tests"
 
 [[difference]]
 what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose size makes a seed time beyond 2,147,483,647 seconds"
@@ -1759,16 +1764,16 @@ reason = "A placeholder is not a release: an app would list it, and an RSS sync 
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-unsupported-search: a search by an id or in a mode the tracker's caps do not offer (TorrentsCSV: `imdbid`, music, book; Simurg: book, music, movie, TV, `modes-b`), or with a parameter they do not offer (`year` on a movie search)"
-jackett = "answers a Torznab error: 201 (`does not support the requested query`) with status 200, or 203 with status 400 for an IMDb id on a TV search; with `year`, searches the term without it (verify/golden/jackett-0.25.103/native/torrentscsv.json: `tv-imdb`, `movie-imdb`, `music`, `book`, `movie-year`)"
+what = "jackett-unsupported-search: a search by an id or in a mode the tracker's caps do not offer (TorrentsCSV: `imdbid`, music, book; Simurg: book, music, movie, TV, `modes-b`; M-Team - TP: `tmdbid`, `tvdbid`; Knaben: `imdbid`), or with a parameter they do not offer (`year` on a movie search, `author` on a book search, `artist` on a music search: Knaben)"
+jackett = "answers a Torznab error: 201 (`does not support the requested query`) with status 200, or 203 with status 400 for an IMDb id on a TV search; with `year`, searches the term without it (verify/golden/jackett-0.25.103/native/torrentscsv.json: `tv-imdb`, `movie-imdb`, `music`, `book`, `movie-year`; mteamtp.json: `movie-tmdb`, `tv-tvdb` searched without the id; knaben.json: `movie-imdb`, `tv-imdb`, `book-author`, `music-artist`, `movie-year`)"
 prowlarr = "answers an empty feed without asking the site, as dredgr"
 dredgr = "answers an empty feed without asking the site"
 reason = "The apps only send what the caps offer. Searching without the year would return releases from other years as matches; an empty answer is not a failure that sends the indexer into back-off."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-limit: a search with `limit` lower than the releases the site gives in one answer (TorrentsCSV, which has no paging)"
-jackett = "cuts the feed at `limit` (verify/golden/jackett-0.25.103/native/torrentscsv.json: `paging`, `limit`: 2 of 7)"
+what = "jackett-limit: a search with `limit` lower than the releases the site gives in one answer (TorrentsCSV, which has no paging; M-Team - TP and Knaben, asked for their usual page)"
+jackett = "cuts the feed at `limit` (verify/golden/jackett-0.25.103/native/torrentscsv.json: `paging`, `limit`: 2 of 7; mteamtp.json: `paging` `limit-small`, 2 of 3; knaben.json: `paging` `limit`, 2 of 8)"
 prowlarr = "answers every release of the answer, as dredgr"
 dredgr = "answers every release of the answer (7 for `limit=2`)"
 reason = "The apps page while a page holds at least `limit` releases (Sonarr's HttpIndexerBase.IsFullPage) and a site without paging answers every later page empty, unasked; a feed cut at `limit` would lose the releases past it, and serving them as later pages would ask the site again per page. More releases than `limit` break no app: they read every item (dredgr-server api::a_site_without_paging_answers_every_release_past_limit)."
@@ -1783,8 +1788,8 @@ reason = "A user who adds an indexer that cannot work should learn it when addin
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-redirect: a TorrentsCSV search the site answers with a redirect (302 to another path, 301)"
-jackett = "fails the search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `redirect-away`, `redirect-301`)"
+what = "jackett-redirect: a TorrentsCSV or Knaben search the site answers with a redirect (302 to another path, 301, 307)"
+jackett = "fails the search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `redirect-away`, `redirect-301`; knaben.json: `redirect-away`, `redirect-307`)"
 prowlarr = "follows the redirect and reads the answer, as dredgr"
 dredgr = "follows the redirect and reads the answer"
 reason = "A redirect is part of HTTP. The answer at its target is the site's answer."
@@ -1800,7 +1805,7 @@ compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_ja
 
 [[difference]]
 what = "jackett-no-backoff: the search right after one the site failed (an HTTP error, an answer that cannot be read)"
-jackett = "asks the site again at once (verify/golden/jackett-0.25.103/native/torrentscsv.json: every group's `after`)"
+jackett = "asks the site again at once (verify/golden/jackett-0.25.103/native/torrentscsv.json, mteamtp.json, knaben.json: every group's `after`)"
 prowlarr = "holds the indexer back for a while and answers 429, as dredgr"
 dredgr = "holds the indexer back for a while and answers 429 with `Retry-After` (see the `native-*` and back-off entries)"
 reason = "A failing site is asked less while it fails; the apps back off on the 429."
@@ -1820,6 +1825,94 @@ jackett = "trims the end of the name in the details link and percent-escapes the
 prowlarr = "writes the name in the details link as it is, and the info hash's spaces in the magnet as spaces, as dredgr"
 dredgr = "writes the name in the details link as it is, and the info hash's spaces in the magnet as spaces"
 reason = "Keeps Prowlarr's behaviour: the name is the site's, and a magnet with spaces in its hash is broken for every client however it is written."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-caps: the Torznab caps of an M-Team - TP indexer"
+jackett = "offer no IMDb id on a TV search, and refuse one with a Torznab error (verify/golden/jackett-0.25.103/native/mteamtp.json: `modes-a` caps, `tv-imdb`, `tv-imdb-bare`)"
+prowlarr = "offers `imdbid` on TV searches and sends it to the site, as dredgr"
+dredgr = "offers `imdbid` on TV searches and sends it to the site (M-Team's search takes an IMDb link for a series as for a movie)"
+reason = "Sonarr searches by IMDb id where the caps offer it; the site finds a series by it."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-release-order: an M-Team - TP search asked in two requests, normal and adult (`cats-a` `mixed`)"
+jackett = "orders all the releases newest first (verify/golden/jackett-0.25.103/native/mteamtp.json: `mixed`)"
+prowlarr = "answers the normal request's releases, then the adult one's, as dredgr"
+dredgr = "answers the normal request's releases, then the adult one's, each newest first"
+reason = "The same releases either way; the apps order releases themselves."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "mteamtp-adult-movie-search: an M-Team - TP movie search for an adult category (`cats-b`: `movie-xxx`, `cat=6000`; `movie-mixed`, `cat=2040,6000`)"
+jackett = "asks the adult section too (`mode: adult`) and answers its releases (verify/golden/jackett-0.25.103/native/mteamtp.json: `movie-xxx`, 15 releases; `movie-mixed`, 20)"
+prowlarr = "asks only the normal section, or nothing for adult categories alone, as dredgr"
+dredgr = "asks only the normal section, or nothing for adult categories alone"
+reason = "Prowlarr's behaviour, kept until the apps' source shows whether any sends movie searches for adult categories (issue #84)."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-any-content-type: an M-Team - TP or Knaben answer that is JSON with a content type other than `application/json` (`text/plain`, none, `application/problem+json`, `Application/JSON`, `text/html`), or JSON with a comment (Knaben `comment`)"
+jackett = "reads it as JSON and answers its releases (verify/golden/jackett-0.25.103/native/mteamtp.json: `no-type`, `text-plain`, `type-problem`, `type-upper`; knaben.json: `text-plain`, `json-upper`, `json-as-html`, `comment`)"
+prowlarr = "fails the search, as dredgr"
+dredgr = "fails the search"
+reason = "An answer not typed as JSON is not the API's answer (an error page, a proxy's or a login page that happens to parse); failing it reports the site's trouble and backs off. A comment is no JSON. The case of `Application/JSON` is issue #83: a media type is case-insensitive."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-loose-values: a Knaben hit with a number written as text (`bytes`, `seeders`, `categoryId` as `[\"2001000\"]`), a fraction for a whole number (`bytes`), or text written as a number (`title`, `hash`, `link`)"
+jackett = "converts the value and answers the hit (verify/golden/jackett-0.25.103/native/knaben.json: `bytes-text`, `bytes-float`, `cats-text`, `seeders-text`, `hash-number`, `link-number`, `title-number`)"
+prowlarr = "fails the whole search"
+dredgr = "leaves the hit out and answers the others (`rows-left-out`)"
+reason = "The API's types are those Prowlarr reads; a value of another type is a hit the API did not mean to send, and a guess at it (a title made of a number) is not the release. The other hits are answered."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-file-asked-again: an M-Team - TP grab whose file link answers HTTP 500 (`file-500`)"
+jackett = "asks the file three times, then fails the grab (verify/golden/jackett-0.25.103/native/mteamtp.json: `file-500`)"
+prowlarr = "asks it once and fails the grab, as dredgr"
+dredgr = "asks it once and fails the grab"
+reason = "The app retries a failed grab itself; asking again at once only adds load on a failing site."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-bad-torrent: an M-Team - TP grab whose file is served as `application/x-bittorrent` but is no torrent (`file-bad`)"
+jackett = "hands the file to the app (verify/golden/jackett-0.25.103/native/mteamtp.json: `file-bad`)"
+prowlarr = "fails the grab, as dredgr"
+dredgr = "fails the grab"
+reason = "A file that is no torrent cannot be downloaded; failing the grab tells the app now, where the download client would fail later without saying why."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-no-details: a Knaben hit whose `details` is `null` or empty"
+jackett = "fails the whole search (verify/golden/jackett-0.25.103/native/knaben.json: `details-null`, `details-empty`)"
+prowlarr = "answers the hit without a details link, as dredgr"
+dredgr = "answers the hit without a details link"
+reason = "A details link is optional in Torznab; the hit has its download link and the others are the site's releases."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-null-answer: a Knaben search the API answers with `null`"
+jackett = "fails the search (verify/golden/jackett-0.25.103/native/knaben.json: `null-body`)"
+prowlarr = "answers it empty, as dredgr"
+dredgr = "answers it empty"
+reason = "Prowlarr's reading, followed: `null` is an answer without hits."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-hash-from-magnet: a Knaben hit whose `hash` is `null` or empty, or whose hash and magnet disagree"
+jackett = "takes the info hash from the hit's magnet, and keeps the magnet of a hit whose hash disagrees with it (verify/golden/jackett-0.25.103/native/knaben.json: `hash-null`; `shapes`: `Hash Empty`, `Hash Lower`)"
+prowlarr = "writes what the hit gives, as dredgr"
+dredgr = "writes what the hit gives"
+reason = "The release is grabbed by the link the hit gives either way; the apps need no info hash to grab it."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-backslash-link: a Knaben hit whose details link holds a `\\`"
+jackett = "writes it as `/` (verify/golden/jackett-0.25.103/native/knaben.json: `shapes`)"
+prowlarr = "writes it as it is, as dredgr"
+dredgr = "writes it as it is"
+reason = "The site's link as the site wrote it."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]

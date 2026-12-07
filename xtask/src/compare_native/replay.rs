@@ -1426,6 +1426,21 @@ async fn serve_behind_proxy(site: Arc<Site>, authority: String) -> Served {
     listen(site, Some(authority)).await
 }
 
+/// A group's site, closed when the returned [`Served`] is dropped, and the base URL its indexer
+/// is added at: a loopback port, or for a tracker whose API is at another host
+/// ([`Tracker::api_host`]) its recorded names behind a proxy, `theirs_base` itself.
+pub(crate) async fn serve_group(t: &Tracker, site: Arc<Site>, theirs_base: &str) -> (Served, String) {
+    if t.api_host {
+        let api = super::api_of(theirs_base);
+        let authority = format!("{}:443", api.trim_start_matches("https://").trim_end_matches('/'));
+        (serve_behind_proxy(site, authority).await, theirs_base.to_string())
+    } else {
+        let served = serve(site).await;
+        let base = format!("http://{}/", served.addr);
+        (served, base)
+    }
+}
+
 async fn listen(site: Arc<Site>, tunnel_to: Option<String>) -> Served {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = listener.local_addr().expect("addr");
@@ -1949,7 +1964,7 @@ pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, St
 
 /// The spacing between requests to one host in the replays (Prowlarr's is 2 s): also how long
 /// a finished search is shared, so an identical search waits out only this.
-const SPACING: Duration = Duration::from_millis(5);
+pub(crate) const SPACING: Duration = Duration::from_millis(5);
 
 /// A data directory's store as a new one's, made once a phase and copied for each group, so no
 /// group waits on the migrations' syncs. Named apart per call: both
@@ -2062,17 +2077,7 @@ impl Ours {
 async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase, template: &std::path::Path) -> Vec<String> {
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
-    // The group's site, closed when the group ends: at a loopback port, or for a tracker
-    // whose API is at another host at its recorded names behind a proxy.
-    let (served, base) = if t.api_host {
-        let api = super::api_of(&theirs_base);
-        let authority = format!("{}:443", api.trim_start_matches("https://").trim_end_matches('/'));
-        (serve_behind_proxy(Arc::clone(&site), authority).await, theirs_base.clone())
-    } else {
-        let served = serve(Arc::clone(&site)).await;
-        let base = format!("http://{}/", served.addr);
-        (served, base)
-    };
+    let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
     let name = format!("{}-{}", t.name, table.name);
     let ours_server = Ours::open(&name, template, t.api_host.then(|| served.addr.port())).await;
     let state = &ours_server.state;

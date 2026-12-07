@@ -9,7 +9,10 @@
 //! configures it (Jackett tests it while saving), its Torznab feed's searches and caps, the
 //! download links fetched through Jackett, its test action. Prowlarr's other steps have no
 //! counterpart in Jackett and are kept as skipped: a forced save (Jackett saves only what
-//! passes), what Prowlarr's database keeps, the stepped clock.
+//! passes), what Prowlarr's database keeps, the stepped clock. A tracker whose API is at another
+//! host ([`Tracker::api_host`]) is played at the names Prowlarr's recording uses, which its
+//! Jackett reaches through the mock's proxy; at one fixed name (Knaben's) its groups run one
+//! after another.
 //!
 //! Written per tracker to `verify/golden/jackett-<version>/native/<tracker>.json` (bodies in
 //! `native/<tracker>/`), with a digest of its model, table and Jackett's settings; unchanged
@@ -69,6 +72,8 @@ pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password"), ("captchaText", "captchatext"), ("captchaCookie", "captchacookie")] },
+    Reference { tracker: "mteamtp", id: "mteamtp", settings: &[("apiKey", "apikey"), ("freeleechOnly", "searchfreeleechonly")] },
+    Reference { tracker: "knaben", id: "knaben", settings: &[] },
     Reference { tracker: "tamilmv", id: "tamilmv", settings: &[("stripPrefix", "stripwebsiteprefixfromtorrenttitles"), ("filterSamples", "filterouttrailers,samples,andpromoreleases")] },
 ];
 
@@ -231,6 +236,10 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
         rec["upstream"] = json!(native::upstream(&mock_log(&site, seq), bodies, t.request_headers));
         steps.push(rec);
     }
+    if native::fixed_api(t.name).is_some() {
+        let r = mock("DELETE", &format!("/__mock/sites/{site}"), None);
+        assert_eq!(r.status, 200, "mock kept the site of {name}: {}", r.body);
+    }
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
 }
 
@@ -258,9 +267,6 @@ pub fn run() -> bool {
     if due.is_empty() {
         return true;
     }
-    for r in &due {
-        assert!(!tracker(r).api_host, "{}: a tracker whose API is at another host is not recorded against Jackett yet", r.tracker);
-    }
     let _mock = rig::start_mock();
     let trackers: Vec<&Tracker> = due.iter().map(|r| tracker(r)).collect();
     let hosts = native::hosts(&trackers, Phase::Cases);
@@ -269,14 +275,16 @@ pub fn run() -> bool {
         let _ = std::fs::remove_dir_all(dir.join(r.tracker));
         std::fs::create_dir_all(dir.join(r.tracker)).expect("bodies dir");
     }
-    let threads = rig::record_threads(work.len()).min(LANES);
+    // Groups at one fixed API name would read each other's requests at the mock.
+    let threads = if due.iter().any(|r| native::fixed_api(r.tracker).is_some()) { 1 } else { rig::record_threads(work.len()).min(LANES) };
     let lanes = std::sync::Mutex::new((0..threads).collect::<Vec<usize>>());
     let started = Instant::now();
     let done: Vec<Value> = crate::corpus_search::par_map(&work, threads, |(r, g)| {
         let lane = lanes.lock().unwrap().pop().expect("a free lane");
         let data = rig::run_dir().join(format!("jackett-native-{lane}"));
-        let mut j = rig::start_jackett(&data, 9117 + lane as u16);
         let t = tracker(r);
+        // Names reach the mock through its proxy; the numbered hosts are reached directly.
+        let mut j = rig::start_jackett(&data, 9117 + lane as u16, t.api_host.then_some(crate::compare_legacy::PROXY));
         let rec = record_group(&j, r, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(r.tracker));
         j.proc.stop();
         lanes.lock().unwrap().push(lane);

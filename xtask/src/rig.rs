@@ -204,9 +204,9 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
     if std::env::var_os("TZ").is_none() {
         cmd.env("TZ", "Europe/Amsterdam");
     }
-    if matches!(name, "dredgr" | "prowlarr") {
-        // Both read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux through
-        // OpenSSL itself. Only HTTPS connections read it.
+    if matches!(name, "dredgr" | "prowlarr" | "jackett") {
+        // All read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux (Prowlarr,
+        // Jackett) through OpenSSL itself. Only HTTPS connections read it.
         cmd.env("SSL_CERT_FILE", rig_ca());
     }
     let child = cmd
@@ -519,8 +519,10 @@ impl Jackett {
 /// Start the pinned Jackett at `port` on a fresh data directory `data` (its config under
 /// `XDG_CONFIG_HOME`): updates off, its result cache off (every search reaches the site, as
 /// Prowlarr's do), local only; then wait until it answers and log in to its admin API. Its own
-/// outside traffic fails inside the namespace.
-pub fn start_jackett(data: &Path, port: u16) -> Jackett {
+/// outside traffic fails inside the namespace. With `proxy` (`127.0.<range>.n`, one of
+/// [`Range::Proxies`]) every request it makes goes through that proxy of the mock's, which
+/// serves the names the mock's sites are at.
+pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
     let version = pin("JACKETT_VERSION");
     let bin = root().join(format!("vendor/jackett/{version}/Jackett/jackett"));
     assert!(bin.exists(), "Jackett {version} is not fetched: run rig/fetch.sh jackett");
@@ -529,7 +531,14 @@ pub fn start_jackett(data: &Path, port: u16) -> Jackett {
     std::fs::create_dir_all(&conf).expect("Jackett data dir");
     let seed = format!("{:?}{}{port}", Instant::now(), std::process::id());
     let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
-    let config = serde_json::json!({"Port": port, "LocalBindAddress": "127.0.0.1", "AllowExternal": false, "APIKey": key, "AdminPassword": null, "UpdateDisabled": true, "CacheEnabled": false});
+    let mut config = serde_json::json!({"Port": port, "LocalBindAddress": "127.0.0.1", "AllowExternal": false, "APIKey": key, "AdminPassword": null, "UpdateDisabled": true, "CacheEnabled": false});
+    if let Some(host) = proxy {
+        assert!(Range::Proxies.contains(host), "{host} is not one of the mock's proxies");
+        // Jackett's `ProxyType`: 0 is HTTP (-1 none, 1 SOCKS4, 2 SOCKS5).
+        config["ProxyType"] = serde_json::json!(0);
+        config["ProxyUrl"] = serde_json::json!(host);
+        config["ProxyPort"] = serde_json::json!(MOCK_PROXY_PORT);
+    }
     std::fs::write(conf.join("ServerConfig.json"), config.to_string()).expect("Jackett's config");
     let mut cmd = Command::new(bin);
     cmd.env("XDG_CONFIG_HOME", data).args(["--NoUpdates", "--NoRestart", "--ListenPrivate", "--Port", &port.to_string()]);

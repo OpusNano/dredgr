@@ -34,8 +34,8 @@ use crate::compare_native::{Step, TRACKERS, with_base};
 use crate::http;
 use crate::rig;
 
-/// The mock proxy Prowlarr's global proxy points at.
-const PROXY: &str = "127.0.21.1";
+/// The mock proxy Prowlarr's global proxy and Jackett's point at.
+pub(crate) const PROXY: &str = "127.0.21.1";
 const SPACING: Duration = Duration::from_millis(2100);
 
 /// The probe definition's id, links and legacy links.

@@ -24,7 +24,7 @@ use serde_json::Value;
 
 use super::{REFERENCES, Reference, golden_dir, tracker};
 use crate::compare::{Item, diff_items, encode, feed_items};
-use crate::compare_native::replay::{Ours, Site, serve, settings, template_store};
+use crate::compare_native::replay::{Ours, SPACING, Site, serve_group, settings, template_store};
 use crate::compare_native::{self as native, Group, Phase, Step, Tracker};
 use crate::rig;
 
@@ -155,6 +155,105 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("lostfilm", "modes-b", "tv-ep-only", DREDGR, "EXPLAINED lostfilm-episode-no-season: dredgr answers the episode asked in every season; Jackett none"),
     ("lostfilm", "new-500", "rss", DREDGR, "EXPLAINED lostfilm-new-failing: dredgr fails the search when the newest page answers HTTP 500; Jackett answers it empty"),
     ("lostfilm", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses"),
+    ("mteamtp", "*", "after", BOTH, NO_BACKOFF),
+    ("knaben", "*", "after", BOTH, NO_BACKOFF),
+    ("mteamtp", "modes-c", "tv-imdb", BOTH, "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search and refuses one"),
+    ("mteamtp", "modes-d", "tv-imdb-bare", BOTH, "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search and refuses one"),
+    ("mteamtp", "modes-d", "movie-tmdb", BOTH, UNSUPPORTED),
+    ("mteamtp", "modes-d", "tv-tvdb", BOTH, UNSUPPORTED),
+    ("mteamtp", "modes-a", "caps", BOTH, "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search"),
+    ("mteamtp", "paging", "limit-small", BOTH, LIMIT),
+    ("mteamtp", "cats-a", "mixed", BOTH, ORDER),
+    ("mteamtp", "cats-b", "movie-xxx", BOTH, ADULT_MOVIE),
+    ("mteamtp", "cats-b", "movie-mixed", BOTH, ADULT_MOVIE),
+    ("mteamtp", "no-type", "keyword", BOTH, ANY_TYPE),
+    ("mteamtp", "text-plain", "keyword", BOTH, ANY_TYPE),
+    ("mteamtp", "type-problem", "keyword", BOTH, ANY_TYPE),
+    ("mteamtp", "type-upper", "keyword", BOTH, ANY_TYPE),
+    ("mteamtp", "file-500", "grab", BOTH, "EXPLAINED jackett-file-asked-again: Jackett asks a file that answered HTTP 500 three times; Prowlarr and dredgr once"),
+    ("mteamtp", "file-bad", "grab", BOTH, "EXPLAINED jackett-bad-torrent: Jackett hands out a file that is no torrent; Prowlarr and dredgr fail the grab"),
+    ("mteamtp", "file-magnet", "grab", PROWLARR, "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; Jackett hands it out as dredgr, Prowlarr fails the grab"),
+    ("mteamtp", "seeders-neg", "seeders-neg", DREDGR, "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0; Jackett as it is"),
+    ("mteamtp", "times-neg", "times-neg", DREDGR, "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0; Jackett as it is"),
+    ("mteamtp", "leechers-sum", "leechers-sum", DREDGR, "EXPLAINED mteamtp-out-of-range: dredgr writes the sum above 2^31; Jackett wraps it around"),
+    ("mteamtp", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the test finds no normal torrents; dredgr saves after its test, Jackett refuses"),
+    ("mteamtp", "add-adult-only", "add", DREDGR, "EXPLAINED native-add-empty: the test finds no normal torrents; dredgr saves after its test, Jackett refuses"),
+    ("mteamtp", "cat-number", "cat-number", DREDGR, ROWS),
+    ("mteamtp", "date-number", "date-number", DREDGR, ROWS),
+    ("mteamtp", "descr-number", "descr-number", DREDGR, ROWS),
+    ("mteamtp", "discount-missing", "discount-missing", DREDGR, ROWS),
+    ("mteamtp", "discount-null", "discount-null", DREDGR, ROWS),
+    ("mteamtp", "files-big", "files-big", DREDGR, ROWS),
+    ("mteamtp", "files-missing", "files-missing", DREDGR, ROWS),
+    ("mteamtp", "files-null", "files-null", DREDGR, ROWS),
+    ("mteamtp", "files-number", "files-number", DREDGR, ROWS),
+    ("mteamtp", "id-big", "id-big", DREDGR, ROWS),
+    ("mteamtp", "id-float", "id-float", DREDGR, ROWS),
+    ("mteamtp", "id-missing", "id-missing", DREDGR, ROWS),
+    ("mteamtp", "id-null", "id-null", DREDGR, ROWS),
+    ("mteamtp", "id-number", "id-number", DREDGR, ROWS),
+    ("mteamtp", "id-text", "id-text", DREDGR, ROWS),
+    ("mteamtp", "leechers-missing", "leechers-missing", DREDGR, ROWS),
+    ("mteamtp", "leechers-null", "leechers-null", DREDGR, ROWS),
+    ("mteamtp", "name-missing", "name-missing", DREDGR, ROWS),
+    ("mteamtp", "name-null", "name-null", DREDGR, ROWS),
+    ("mteamtp", "name-number", "name-number", DREDGR, ROWS),
+    ("mteamtp", "seeders-big", "seeders-big", DREDGR, ROWS),
+    ("mteamtp", "seeders-null", "seeders-null", DREDGR, ROWS),
+    ("mteamtp", "seeders-number", "seeders-number", DREDGR, ROWS),
+    ("mteamtp", "size-big", "size-big", DREDGR, ROWS),
+    ("mteamtp", "size-float", "size-float", DREDGR, ROWS),
+    ("mteamtp", "size-null", "size-null", DREDGR, ROWS),
+    ("mteamtp", "size-number", "size-number", DREDGR, ROWS),
+    ("mteamtp", "status-missing", "status-missing", DREDGR, ROWS),
+    ("mteamtp", "status-null", "status-null", DREDGR, ROWS),
+    ("mteamtp", "times-null", "times-null", DREDGR, ROWS),
+    ("mteamtp", "times-number", "times-number", DREDGR, ROWS),
+    ("knaben", "modes-c", "movie-imdb", BOTH, UNSUPPORTED),
+    ("knaben", "modes-tv", "tv-imdb", BOTH, UNSUPPORTED),
+    ("knaben", "modes-c", "book-author", BOTH, UNSUPPORTED),
+    ("knaben", "modes-c", "music-artist", BOTH, UNSUPPORTED),
+    ("knaben", "modes-c", "movie-year", BOTH, UNSUPPORTED),
+    ("knaben", "paging", "limit", BOTH, LIMIT),
+    ("knaben", "redirect-307", "keyword", BOTH, REDIRECT),
+    ("knaben", "redirect-away", "keyword", BOTH, REDIRECT),
+    ("knaben", "text-plain", "keyword", BOTH, ANY_TYPE),
+    ("knaben", "json-upper", "keyword", BOTH, ANY_TYPE),
+    ("knaben", "json-as-html", "keyword", BOTH, ANY_TYPE),
+    ("knaben", "comment", "keyword", BOTH, ANY_TYPE),
+    ("knaben", "bytes-text", "bytes-text", BOTH, LOOSE),
+    ("knaben", "bytes-float", "bytes-float", BOTH, LOOSE),
+    ("knaben", "cats-text", "cats-text", BOTH, LOOSE),
+    ("knaben", "seeders-text", "seeders-text", BOTH, LOOSE),
+    ("knaben", "hash-number", "hash-number", BOTH, LOOSE),
+    ("knaben", "link-number", "link-number", BOTH, LOOSE),
+    ("knaben", "title-number", "title-number", BOTH, LOOSE),
+    ("knaben", "details-null", "details-null", BOTH, "EXPLAINED jackett-no-details: Jackett fails the whole search for a hit without a details link; Prowlarr and dredgr answer it without one"),
+    ("knaben", "details-empty", "details-empty", BOTH, "EXPLAINED jackett-no-details: Jackett fails the whole search for a hit without a details link; Prowlarr and dredgr answer it without one"),
+    ("knaben", "null-body", "keyword", BOTH, "EXPLAINED jackett-null-answer: Jackett fails a search the API answers `null`; Prowlarr and dredgr answer it empty"),
+    ("knaben", "hash-null", "hash-null", BOTH, HASH),
+    ("knaben", "shapes", "shapes", BOTH, "EXPLAINED jackett-hash-from-magnet, jackett-backslash-link, knaben-peers: Jackett takes an info hash from the magnet and keeps a magnet that disagrees with the hash, writes a details link's `\\` as `/`, and wraps peers past 32 bits around as Prowlarr"),
+    ("knaben", "link-relative", "link-relative", PROWLARR, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address, by Jackett as by dredgr; Prowlarr fails the whole search"),
+    ("knaben", "magnet-relative", "magnet-relative", PROWLARR, "EXPLAINED knaben-relative-link: a link not absolute read against the API's address, by Jackett as by dredgr; Prowlarr fails the whole search"),
+    ("knaben", "date-z", "date-z", DREDGR, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Jackett fails the search, as Prowlarr"),
+    ("knaben", "date-short-offset", "date-short-offset", DREDGR, "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Jackett fails the search, as Prowlarr"),
+    ("knaben", "add-empty", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases with seeders; dredgr saves after its test, Jackett refuses"),
+    ("knaben", "add-dead", "add", DREDGR, "EXPLAINED native-add-empty: the site has no releases with seeders; dredgr saves after its test, Jackett refuses"),
+    ("knaben", "hit-null", "keyword", DREDGR, ROWS),
+    ("knaben", "seeders-null", "seeders-null", DREDGR, ROWS),
+    ("knaben", "seeders-float", "seeders-float", DREDGR, ROWS),
+    ("knaben", "seeders-big", "seeders-big", DREDGR, ROWS),
+    ("knaben", "peers-null", "peers-null", DREDGR, ROWS),
+    ("knaben", "bytes-null", "bytes-null", DREDGR, ROWS),
+    ("knaben", "cats-null", "cats-null", DREDGR, ROWS),
+    ("knaben", "cats-number", "cats-number", DREDGR, ROWS),
+    ("knaben", "cats-null-item", "cats-null-item", DREDGR, ROWS),
+    ("knaben", "date-null", "date-null", DREDGR, ROWS),
+    ("knaben", "date-missing", "date-missing", DREDGR, ROWS),
+    ("knaben", "date-empty", "date-empty", DREDGR, ROWS),
+    ("knaben", "date-text", "date-text", DREDGR, ROWS),
+    ("knaben", "date-number", "date-number", DREDGR, ROWS),
+    ("knaben", "date-bad-day", "date-bad-day", DREDGR, ROWS),
 ];
 
 const BOTH: &[&str] = &["dredgr", "Prowlarr"];
@@ -172,6 +271,11 @@ const FUTURE: &str = "EXPLAINED jackett-future-date: Jackett dates a release fro
 const ROWS: &str = "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Prowlarr and Jackett fail the search";
 const AL_LATEST: &str = "EXPLAINED anilibria-latest-list: dredgr asks the API's list of the newest torrents once; Jackett the RSS feed, then each torrent";
 const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, punctuation as spaces and without the episode; Jackett the term as it sanitizes it, with the episode";
+const ORDER: &str = "EXPLAINED jackett-release-order: Jackett orders the releases of a search asked in two requests newest first; Prowlarr and dredgr each request's in turn";
+const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett asks M-Team's adult section on a movie search for adult categories; Prowlarr and dredgr do not (issue #84)";
+const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
+const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";
+const HASH: &str = "EXPLAINED jackett-hash-from-magnet: Jackett takes the info hash of a hit without one from its magnet";
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
 
 /// What a step gave the user.
@@ -300,16 +404,31 @@ fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -
     Outcome::Grab(ok, sha, magnet, asked)
 }
 
-/// Trackers some of whose releases are dated when they are searched (the site shows no date):
-/// dredgr is asked by the clock Jackett was when the search started, and the dates compared to
-/// this many seconds. Jackett dates a DonTorrent movie when its page is read, each page 2.1 s
-/// after the last: a search of the model reads up to ten.
-const SEARCH_DATED: &[(&str, i64)] = &[("mejortorrent", 5), ("dontorrent", 30)];
+/// Trackers some of whose releases are dated when they are searched (the site shows no date, or
+/// one that cannot be read: M-Team's): dredgr is asked by the clock Jackett was when the search
+/// started, and the dates compared to this many seconds. Jackett dates a DonTorrent movie when
+/// its page is read, each page 2.1 s after the last: a search of the model reads up to ten.
+const SEARCH_DATED: &[(&str, i64)] = &[("mejortorrent", 5), ("dontorrent", 30), ("mteamtp", 5)];
 
 /// A tracker's slack of [`SEARCH_DATED`]; none: 0.
 fn date_slack(t: &str) -> i64 {
     SEARCH_DATED.iter().find(|d| d.0 == t).map_or(0, |d| d.1)
 }
+
+/// `outcome` of the recorded search `step`, for a tracker of [`SEARCH_DATED`], with each release
+/// dated while the search ran (from its `at` to `ms` past it, Unix seconds and milliseconds,
+/// within the slack) dated [`AT_SEARCH`] instead: Jackett and Prowlarr were recorded on other
+/// days, so their search-time dates agree only as such.
+fn at_search(t: &str, outcome: Outcome, step: &Value) -> Outcome {
+    let (Outcome::Feed(Some(items)), Some(at), slack @ 1..) = (&outcome, step["at"].as_i64(), date_slack(t)) else { return outcome };
+    let end = at + step["ms"].as_u64().unwrap_or(0).div_ceil(1000) as i64;
+    let clock = dredgr_engine::date::Clock { now: dredgr_engine::date::Timestamp(0), zone: &crate::compare::CentralEurope };
+    let near = |d: &String| dredgr_engine::date::parse_loose(d, &clock).is_ok_and(|d| (at - slack..=end + slack).contains(&d.0));
+    Outcome::Feed(Some(items.iter().map(|i| i.iter().map(|(k, v)| (k.clone(), if k == "pubDate" && near(v) { AT_SEARCH.to_string() } else { v.clone() })).collect()).collect()))
+}
+
+/// The date [`at_search`] gives a release dated when it was searched.
+const AT_SEARCH: &str = "Thu, 01 Jan 1970 00:00:00 +0000";
 
 /// The differences between two outcomes, as lines; dates `slack` seconds apart at most.
 fn differences(theirs: &Outcome, ours: &Outcome, slack: i64) -> Vec<String> {
@@ -468,14 +587,14 @@ fn golden(r: &Reference) -> Value {
 /// outcome and dredgr's.
 async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::path::Path) -> Vec<(String, Outcome, Outcome)> {
     let site = Arc::new(Site::default());
-    let served = serve(Arc::clone(&site)).await;
-    let base = format!("http://{}/", served.addr);
     let theirs_base = rec["base"].as_str().expect("base").to_string();
+    let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
     let name = format!("jackett-{}-{}", t.name, table.name);
-    let ours = Ours::open(&name, template, None).await;
+    let ours = Ours::open(&name, template, t.api_host.then(|| served.addr.port())).await;
     let bodies = golden_dir();
     let mut id: Option<u64> = None;
     let mut last_feed = String::new();
+    let mut last_query: Option<String> = None;
     let mut out = Vec::new();
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
@@ -511,7 +630,14 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, template: &std::p
                 if let Some(at) = s["at"].as_i64().filter(|_| date_slack(t.name) > 0) {
                     ours.state.system.clock.set(at);
                 }
-                let (status, _, body) = ours.send("GET", format!("/{n}/api?{}&extended=1&apikey=k", encode(params)), None).await;
+                let query = format!("/{n}/api?{}&extended=1&apikey=k", encode(params));
+                // Jackett's searches were seconds apart: one identical to the last would share
+                // its result here unless it waits out dredgr's spacing too.
+                if last_query.as_deref() == Some(query.as_str()) {
+                    tokio::time::sleep(SPACING + std::time::Duration::from_millis(100)).await;
+                }
+                last_query = Some(query.clone());
+                let (status, _, body) = ours.send("GET", query, None).await;
                 let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
                 if status == 200 {
                     last_feed.clone_from(&body);
@@ -628,8 +754,8 @@ fn jackett_agrees_with_prowlarr_where_both_record() {
                 .iter()
                 .zip(p["steps"].as_array().expect("steps"))
                 .filter_map(|(j, p)| {
-                    let jo = recorded(j, &golden_dir())?;
-                    let po = if jo == Outcome::Skipped { Outcome::Skipped } else { recorded(p, &prowlarr).unwrap_or(Outcome::Skipped) };
+                    let jo = at_search(r.tracker, recorded(j, &golden_dir())?, j);
+                    let po = if jo == Outcome::Skipped { Outcome::Skipped } else { at_search(r.tracker, recorded(p, &prowlarr).unwrap_or(Outcome::Skipped), p) };
                     Some((label(j).to_string(), jo, po))
                 })
                 .collect();
