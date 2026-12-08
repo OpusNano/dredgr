@@ -29,6 +29,8 @@
 //!
 //! It must only ever be run inside the rig's isolated namespace or on loopback.
 
+#![forbid(unsafe_code)]
+
 mod encode;
 mod proxy;
 mod sites;

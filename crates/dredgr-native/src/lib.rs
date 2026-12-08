@@ -18,6 +18,8 @@
 //! assert_eq!(avistaz.spec().name, "AvistaZ");
 //! ```
 
+#![forbid(unsafe_code)]
+
 use std::time::Duration;
 
 use dredgr_engine::date::Clock;

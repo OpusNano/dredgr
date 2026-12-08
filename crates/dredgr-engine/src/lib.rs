@@ -11,6 +11,8 @@
 //! assert!(loaded.has_errors()); // required keys are missing, and the loader says which
 //! ```
 
+#![forbid(unsafe_code)]
+
 pub mod categories;
 pub mod css;
 pub mod date;
