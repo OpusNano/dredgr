@@ -300,6 +300,8 @@ pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
         .map(|i| String::from_utf8_lossy(&i).lines().next().unwrap_or("").trim().to_string())
         .unwrap_or_default();
     let mut out = Backup { version, config_xml: read_config_xml(&config_xml)?, ..Backup::default() };
+    let mut db = db;
+    as_rollback_journal(&mut db);
     let _ = std::fs::remove_file(scratch);
     std::fs::write(scratch, &db).map_err(|e| ImportError(format!("writing {}: {e}", scratch.display())))?;
     let read = read_db(scratch, &mut out);
@@ -356,10 +358,30 @@ pub fn unix_seconds(text: &str) -> Option<i64> {
     Some(dredgr_engine::date::days_from_civil(y, mo as u32, d as u32) * 86_400 + h * 3600 + mi * 60 + s)
 }
 
+/// Mark a database file in WAL mode as in rollback-journal mode (header bytes 18 and 19, the
+/// file format's write and read versions: 2 for WAL, 1 for legacy): SQLite opens a WAL database
+/// read-only only beside its `-shm` file, which a backup does not hold. Without a `-wal` file
+/// the two modes read the same pages. Anything that is not a SQLite header is left alone.
+fn as_rollback_journal(db: &mut [u8]) {
+    if db.len() >= 100 && db.starts_with(b"SQLite format 3\0") && db[18] == 2 && db[19] == 2 {
+        db[18] = 1;
+        db[19] = 1;
+    }
+}
+
+/// The scratch copy opened read-only, with SQLite's defensive mode on and its schema untrusted
+/// (views and triggers may call only the functions SQLite marks harmless): the file came from an
+/// upload.
+fn open_untrusted(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+    use rusqlite::config::DbConfig;
+    let conn = crate::os::open_sqlite_read_only(path)?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
+    conn.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
+    Ok(conn)
+}
+
 fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
-    // Read-write on the scratch copy: a database in WAL mode cannot be opened read-only without
-    // its side files.
-    let conn = crate::os::open_sqlite(path)?;
+    let conn = open_untrusted(path)?;
     let names: Vec<String> = {
         let mut st = conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")?;
         st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?
@@ -559,6 +581,44 @@ fn cookie_pairs(v: &Value) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A database in WAL mode (as Prowlarr keeps its own) imports with no side files beside it,
+    /// opened read-only, defensive and with its schema untrusted, and the scratch copy is gone.
+    #[test]
+    fn a_wal_database_is_read_read_only() {
+        let d = std::env::temp_dir().join(format!("dredgr-import-wal-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("dir");
+        let made = d.join("made.db");
+        let c = rusqlite::Connection::open(&made).expect("open");
+        let mode: String = c.query_row("PRAGMA journal_mode = WAL", [], |r| r.get(0)).expect("wal");
+        assert_eq!(mode, "wal");
+        c.execute_batch("CREATE TABLE Indexers (Id INTEGER PRIMARY KEY, Name, Implementation, Settings, ConfigContract, Enable, Priority, Added, Redirect, AppProfileId, Tags, DownloadClientId); CREATE TABLE t (x);")
+            .expect("tables");
+        drop(c);
+        let db = std::fs::read(&made).expect("db");
+        assert_eq!((db[18], db[19]), (2, 2), "the file says WAL");
+
+        let scratch = d.join("scratch.db");
+        let mut copy = db.clone();
+        as_rollback_journal(&mut copy);
+        assert_eq!((copy[18], copy[19]), (1, 1));
+        assert_eq!(copy[..18], db[..18]);
+        assert_eq!(copy[20..], db[20..]);
+        std::fs::write(&scratch, &copy).expect("copy");
+        let conn = open_untrusted(&scratch).expect("opened");
+        assert!(conn.execute_batch("INSERT INTO t VALUES (1)").is_err(), "read-only");
+        use rusqlite::config::DbConfig;
+        assert!(conn.db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE).expect("defensive"));
+        assert!(!conn.db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA).expect("trusted schema"));
+        drop(conn);
+
+        let backup = zip::tests::archive(&[("config.xml", &b"<Config/>"[..]), ("prowlarr.db", &db[..])]);
+        read(&backup, &scratch).expect("imported");
+        let left: Vec<_> = std::fs::read_dir(&d).expect("list").map(|e| e.expect("entry").file_name()).collect();
+        assert_eq!(left, ["made.db"], "the scratch copy and its side files removed");
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn dates_as_prowlarr_writes_them() {

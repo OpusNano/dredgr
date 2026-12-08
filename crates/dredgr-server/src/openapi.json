@@ -6440,7 +6440,7 @@
                 }
               }
             },
-            "description": "The file is larger than a restore through the API reads: restore from the command line."
+            "description": "The file, or what its files unpack to, is larger than a restore through the API reads: restore from the command line."
           },
           "500": {
             "content": {
@@ -9144,7 +9144,7 @@
                 }
               }
             },
-            "description": "The body is larger than the route takes: restore from the command line."
+            "description": "The body, or what its files unpack to, is larger than the route takes: restore from the command line."
           },
           "500": {
             "content": {

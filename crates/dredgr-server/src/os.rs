@@ -11,7 +11,16 @@ use std::path::Path;
 /// itself, so its `CreateFileW` fails past 260 characters, and its default VFS silently cuts a
 /// name at 1,040 bytes.
 pub fn open_sqlite(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
-    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    open_sqlite_with(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
+}
+
+/// A SQLite file opened read-only, as [`open_sqlite`] opens one read-write.
+pub fn open_sqlite_read_only(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
+    open_sqlite_with(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+}
+
+fn open_sqlite_with(path: &Path, flags: rusqlite::OpenFlags) -> rusqlite::Result<rusqlite::Connection> {
+    let flags = flags | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
     #[cfg(windows)]
     {
         let path = sqlite_path(path).map_err(|_| rusqlite::Error::InvalidPath(path.to_path_buf()))?;

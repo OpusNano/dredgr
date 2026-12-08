@@ -461,7 +461,7 @@ pub(crate) async fn restore_bytes(
         let sys = &state.system;
         let _edit = sys.edit.lock().await;
         let staged = match sys.launch.as_ref().map(next).transpose() {
-            Ok(next) => backup::stage(body, &sys.data_dir, next, state.now_ms().0 / 1000).await,
+            Ok(next) => backup::stage(body, &sys.data_dir, next, state.now_ms().0 / 1000, backup::BODY_LIMIT).await,
             Err(refused) => Err(refused),
         };
         let staged = match staged {
@@ -491,6 +491,12 @@ pub(crate) async fn restore_bytes(
             let status = match refused {
                 Refused::Unreadable(_) => StatusCode::BAD_REQUEST,
                 Refused::WouldNotStart(_) => StatusCode::CONFLICT,
+                Refused::TooLarge(_) => {
+                    return Err(Problem::new(
+                        StatusCode::PAYLOAD_TOO_LARGE,
+                        format!("{refused}. Nothing was changed: restore it from the command line."),
+                    ));
+                }
                 Refused::Io(_) => {
                     crate::log!(Warn, "{refused}");
                     StatusCode::INTERNAL_SERVER_ERROR

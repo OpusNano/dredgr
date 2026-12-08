@@ -1017,7 +1017,7 @@ pub static ROUTES: &[Route] = &[
             (400, "The file is not a dredgr backup, or one this dredgr cannot take; the detail says why. Nothing was changed."),
             (404, "No backup in the folder in use has this name."),
             (409, "dredgr would not start with this backup and the config file as they are; the detail says why. Nothing was changed."),
-            (413, "The file is larger than a restore through the API reads: restore from the command line."),
+            (413, "The file, or what its files unpack to, is larger than a restore through the API reads: restore from the command line."),
             (500, "The folder could not be read or the data directory written; the detail says why. Nothing was changed."),
             (503, "dredgr's store has stopped."),
         ],
@@ -1031,7 +1031,7 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not a dredgr backup, or one this dredgr cannot take (its store is damaged, not dredgr's or from a newer dredgr); the detail says why. Nothing was changed."),
             (409, "dredgr would not start with this backup and the config file as they are (the file's indexers clash with the backup's, no API key, the file names another data directory or does not load); the detail says why. Nothing was changed."),
-            (413, "The body is larger than the route takes: restore from the command line."),
+            (413, "The body, or what its files unpack to, is larger than the route takes: restore from the command line."),
             (500, "The data directory could not be written; the detail says why. Nothing was changed."),
             (503, "dredgr's store has stopped."),
         ],

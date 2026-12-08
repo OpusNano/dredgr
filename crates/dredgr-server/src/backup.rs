@@ -52,9 +52,17 @@ const READY: &str = "ready";
 const COPY: &str = "dredgr.db.backup";
 const PACKED: &str = "dredgr.db.backup.deflate";
 
-/// The largest backup `POST /restore` takes (it is read whole); a larger one restores from the
+/// The largest backup `POST /restore` takes (it is read whole), and the most its files may unpack
+/// to altogether there (deflate packs up to about 1,000 to 1); a larger one restores from the
 /// command line (`dredgr restore`).
 pub const BODY_LIMIT: usize = 256 << 20;
+
+/// The most a restore takes from a backup's manifest or config file, in bytes.
+const SMALL: usize = 16 << 20;
+
+/// The most a backup's files may unpack to altogether in a restore from the command line (which
+/// reads the archive whole): the most a zip without ZIP64 says a file holds.
+pub const CLI_UNPACKED: usize = u32::MAX as usize;
 
 /// What a backup's database is read in.
 const CHUNK: usize = 256 << 10;
@@ -355,6 +363,8 @@ pub enum Refused {
     Unreadable(String),
     /// A backup dredgr could not start with as configured now.
     WouldNotStart(String),
+    /// Its files unpack to more than the caller allows.
+    TooLarge(String),
     /// Reading or writing the data directory failed.
     Io(String),
 }
@@ -366,6 +376,7 @@ impl std::fmt::Display for Refused {
             Refused::WouldNotStart(why) => {
                 write!(f, "dredgr would not start with this backup as it is configured now: {why}")
             }
+            Refused::TooLarge(why) => write!(f, "the backup is too large to restore here: {why}"),
             Refused::Io(why) => write!(f, "restore: {why}"),
         }
     }
@@ -416,9 +427,19 @@ pub struct Next {
 /// Stage `zip` into `data_dir`'s `restore/` for the next start, after checking that it is a
 /// dredgr backup and that the start would take it with `next`'s configuration (see the module's
 /// documentation). Anything staged before is replaced; on a refusal nothing is left staged.
-pub async fn stage(zip: Bytes, data_dir: &Path, next: Option<Next>, now_s: i64) -> Result<Staged, Refused> {
+///
+/// The files restored may unpack to at most `unpacked` bytes altogether (refused as
+/// [`Refused::TooLarge`] before anything is written), a definition to at most 4 MiB and the
+/// manifest and config file to [`SMALL`] each.
+pub async fn stage(
+    zip: Bytes,
+    data_dir: &Path,
+    next: Option<Next>,
+    now_s: i64,
+    unpacked: usize,
+) -> Result<Staged, Refused> {
     let stage = data_dir.join(STAGE);
-    let result = stage_in(zip, data_dir, &stage, next, now_s).await;
+    let result = stage_in(zip, data_dir, &stage, next, now_s, unpacked).await;
     if result.is_err() {
         let _ = std::fs::remove_dir_all(&stage);
     }
@@ -431,6 +452,7 @@ async fn stage_in(
     stage: &Path,
     next: Option<Next>,
     now_s: i64,
+    unpacked: usize,
 ) -> Result<Staged, Refused> {
     let io = |p: &Path| {
         let p = p.to_path_buf();
@@ -446,9 +468,21 @@ async fn stage_in(
         )));
     }
     let entries = zip::entries(&zip).map_err(|e| Refused::Unreadable(e.to_string()))?;
+    let restored = |name: &str| {
+        [MANIFEST, DB, LINK_KEY, CONFIG].contains(&name) || name.starts_with(CUSTOM) || name.starts_with(DEFINITIONS)
+    };
+    let total = entries.iter().filter(|e| restored(&e.name)).fold(0usize, |t, e| t.saturating_add(e.size));
+    if total > unpacked {
+        return Err(Refused::TooLarge(format!("its files unpack to {total} bytes, more than the {unpacked} allowed")));
+    }
     let read = |name: &str| -> Result<Option<Vec<u8>>, Refused> {
+        let limit = match name {
+            DB => unpacked,
+            LINK_KEY => crate::links::KEY_LEN,
+            _ => SMALL,
+        };
         match entries.iter().find(|e| e.name == name) {
-            Some(e) => zip::read(&zip, e, u32::MAX as usize).map(Some).map_err(|e| Refused::Unreadable(e.to_string())),
+            Some(e) => zip::read(&zip, e, limit).map(Some).map_err(|e| Refused::Unreadable(e.to_string())),
             None => Ok(None),
         }
     };
@@ -517,7 +551,7 @@ async fn stage_in(
             }
             return Err(Refused::Unreadable(format!("{}: not a definition's file name", e.name)));
         }
-        let data = zip::read(&zip, e, u32::MAX as usize).map_err(|e| Refused::Unreadable(e.to_string()))?;
+        let data = zip::read(&zip, e, crate::upstream::MAX_FILE).map_err(|e| Refused::Unreadable(e.to_string()))?;
         std::fs::create_dir_all(&folder).map_err(io(&folder))?;
         let p = folder.join(name);
         write_private(&p, &data).map_err(io(&p))?;

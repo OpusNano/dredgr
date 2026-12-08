@@ -182,7 +182,7 @@ async fn a_backup_restores_into_another_data_directory() {
     put(&crate::config::custom_dir(&b).join("old.yml"), b"id: old");
     put(&crate::upstream::root(&b).join("upstream").join("x.yml"), b"id: x (downloaded since)");
 
-    let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000).await.expect("staged");
+    let staged = stage(z.clone().into(), &b, Some(config(&b, "")), 1_800_000_000, BODY_LIMIT).await.expect("staged");
     assert_eq!(
         staged,
         Staged {
@@ -205,6 +205,7 @@ async fn a_backup_restores_into_another_data_directory() {
         &b,
         Some(config(&b, r#", "listen": "0.0.0.0:9797", "url_base": "/new""#)),
         1_800_000_000,
+        BODY_LIMIT,
     )
     .await
     .expect("staged");
@@ -270,14 +271,15 @@ async fn a_backup_restores_into_another_data_directory() {
     drop(before);
 
     std::fs::remove_file(crate::upstream::root(&b).join("upstream").join("x.yml")).expect("rm");
-    let staged = stage(z.clone().into(), &b, None, 1_800_000_100).await.expect("staged");
+    let staged = stage(z.clone().into(), &b, None, 1_800_000_100, BODY_LIMIT).await.expect("staged");
     assert_eq!(
         (staged.upstream_definitions, staged.config_file),
         (1, ConfigFile::Differs),
         "a downloaded definition the data directory lacks put back"
     );
     let no_file = Next { bytes: None, ..config(&b, "") };
-    let again = stage(z.into(), &b, Some(no_file), 1_800_000_100).await.expect("staged again over the staged one");
+    let again =
+        stage(z.into(), &b, Some(no_file), 1_800_000_100, BODY_LIMIT).await.expect("staged again over the staged one");
     assert_eq!(again.config_file, ConfigFile::NoneInUse, "a start without a config file: the backup's file unused");
     apply_staged(&b).expect("applied");
     assert_eq!(
@@ -313,16 +315,16 @@ async fn refuses_what_the_start_would_refuse() {
         Err(Refused::WouldNotStart(w)) => assert!(w.contains(why), "{w}"),
         other => panic!("{other:?}"),
     };
-    unreadable(stage(Bytes::from_static(b"not a zip"), &b, None, 1).await, "zip");
+    unreadable(stage(Bytes::from_static(b"not a zip"), &b, None, 1, BODY_LIMIT).await, "zip");
     let prowlarr = crate::import::zip::tests::archive(&[("prowlarr.db", &b"x"[..]), ("config.xml", &b"<Config/>"[..])]);
-    unreadable(stage(prowlarr.into(), &b, None, 1).await, "POST /import");
+    unreadable(stage(prowlarr.into(), &b, None, 1, BODY_LIMIT).await, "POST /import");
     // A byte of the store's deflated data changed (the second file: after the manifest's).
     let mut damaged = z.clone();
     let field = |at: usize, n: usize| z[at..at + n].iter().rev().fold(0usize, |v, &b| v << 8 | usize::from(b));
     let db_header = 30 + field(26, 2) + field(28, 2) + field(18, 4);
     assert_eq!(&z[db_header + 30..db_header + 30 + DB.len()], DB.as_bytes());
     damaged[db_header + 30 + DB.len() + field(db_header + 18, 4) / 2] ^= 0xff;
-    unreadable(stage(damaged.into(), &b, None, 1).await, "dredgr.db: ");
+    unreadable(stage(damaged.into(), &b, None, 1, BODY_LIMIT).await, "dredgr.db: ");
     let newer = scratch("refused-newer");
     let p = newer.join(DB);
     let c = rusqlite::Connection::open(&p).expect("db");
@@ -335,34 +337,63 @@ async fn refuses_what_the_start_would_refuse() {
     let manifest = member(&z, MANIFEST);
     let archive =
         crate::import::zip::tests::archive(&[(MANIFEST, manifest.clone()), (DB, std::fs::read(&p).expect("db"))]);
-    unreadable(stage(archive.into(), &b, None, 1).await, "newer dredgr");
+    unreadable(stage(archive.into(), &b, None, 1, BODY_LIMIT).await, "newer dredgr");
     let other = crate::import::zip::tests::archive(&[
         (MANIFEST, manifest),
         (DB, b"not a database at all, not even close to one".repeat(100)),
     ]);
-    unreadable(stage(other.into(), &b, None, 1).await, "not a dredgr database");
+    unreadable(stage(other.into(), &b, None, 1, BODY_LIMIT).await, "not a dredgr database");
 
     would_not_start(
-        stage(z.clone().into(), &b, Some(config(&a, r#", "api_key": "k""#)), 1).await,
+        stage(z.clone().into(), &b, Some(config(&a, r#", "api_key": "k""#)), 1, BODY_LIMIT).await,
         "names the data directory",
     );
     let no_key = scratch("refused-nokey");
     let store = Store::open(&no_key).expect("store");
     let archive = make(&store, None, &no_key, None, 0).await.expect("backup");
     store.close().await;
-    would_not_start(stage(bytes(archive).into(), &b, Some(config(&b, "")), 1).await, "no API key");
+    would_not_start(stage(bytes(archive).into(), &b, Some(config(&b, "")), 1, BODY_LIMIT).await, "no API key");
     let clash = r#", "indexers": [{"id": 3, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
     would_not_start(
-        stage(z.clone().into(), &b, Some(config(&b, clash)), 1).await,
+        stage(z.clone().into(), &b, Some(config(&b, clash)), 1, BODY_LIMIT).await,
         "belongs to an indexer added through the API",
     );
     assert_eq!(sorted(&b), Vec::<String>::new(), "nothing staged, nothing replaced");
     let ok = r#", "indexers": [{"id": 12, "name": "file's", "torznab": {"api_path": "/api"}, "base_url": "http://f.example/"}]"#;
     assert_eq!(
-        stage(z.into(), &b, Some(config(&b, ok)), 1).await.expect("staged").indexers,
+        stage(z.into(), &b, Some(config(&b, ok)), 1, BODY_LIMIT).await.expect("staged").indexers,
         4,
         "the file's indexers written into the restored store"
     );
+}
+
+/// A backup whose files unpack to more than the caller allows is refused from the sizes its
+/// directory gives, before anything is staged; the same backup restores under a limit it fits.
+/// A definition over 4 MiB is refused whatever the limit.
+#[tokio::test]
+async fn refuses_files_that_unpack_past_the_limit() {
+    let (a, b) = (scratch("large-from"), scratch("large-to"));
+    let z = backed_up(&a).await;
+    let unpacked: usize = crate::import::zip::entries(&z).expect("entries").iter().map(|e| e.size).sum();
+    match stage(z.clone().into(), &b, None, 1, unpacked - 1).await {
+        Err(Refused::TooLarge(why)) => assert!(why.contains(&format!("{unpacked} bytes")), "{why}"),
+        other => panic!("{other:?}"),
+    }
+    assert!(!b.join(STAGE).exists(), "nothing staged");
+    stage(z.into(), &b, None, 1, unpacked).await.expect("staged at the limit");
+
+    let manifest = br#"{"made": "2026-12-09T00:00:00Z", "dredgr": "1.4.0", "dataDir": "/x"}"#;
+    let big = vec![b'#'; crate::upstream::MAX_FILE + 1];
+    let z = crate::import::zip::tests::archive(&[
+        (MANIFEST, &manifest[..]),
+        (DB, &b"x"[..]),
+        ("definitions/custom/big.yml", &big[..]),
+    ]);
+    match stage(z.into(), &b, None, 1, CLI_UNPACKED).await {
+        Err(Refused::Unreadable(why)) => assert!(why.contains("big.yml"), "{why}"),
+        other => panic!("{other:?}"),
+    }
+    assert!(!b.join(STAGE).exists(), "nothing staged");
 }
 
 /// A start cut short in the middle of putting a restore in place finishes it at the next (the
@@ -373,7 +404,7 @@ async fn a_start_cut_short_finishes_the_restore() {
     let z = backed_up(&a).await;
     Store::open(&b).expect("store").close().await;
     put(&b.join("link.key"), &[1; crate::links::KEY_LEN]);
-    stage(z.clone().into(), &b, None, 77).await.expect("staged");
+    stage(z.clone().into(), &b, None, 77, BODY_LIMIT).await.expect("staged");
     std::fs::rename(b.join(DB), b.join("dredgr.db.before-restore-77")).expect("aside");
     std::fs::rename(b.join(STAGE).join(DB), b.join(DB)).expect("in");
     apply_staged(&b).expect("finished after its first moves");
@@ -385,7 +416,7 @@ async fn a_start_cut_short_finishes_the_restore() {
     assert_eq!(store.call(|c| crate::store::indexers::load(c)).await.expect("load").len(), 3);
     store.close().await;
 
-    stage(z.into(), &b, None, 78).await.expect("staged");
+    stage(z.into(), &b, None, 78, BODY_LIMIT).await.expect("staged");
     std::fs::remove_file(b.join(STAGE).join(READY)).expect("rm");
     assert_eq!(apply_staged(&b), Ok(None));
     assert!(!b.join(STAGE).exists(), "a staging without `ready` removed");

@@ -35,7 +35,8 @@ pub struct Entry {
     pub method: u16,
     crc: u32,
     packed: usize,
-    size: usize,
+    /// Its size uncompressed, as the directory says ([`read`] refuses a file of another).
+    pub size: usize,
     local: usize,
 }
 

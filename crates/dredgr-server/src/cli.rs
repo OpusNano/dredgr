@@ -201,7 +201,7 @@ async fn restore_command(
     let bytes = config_path.map(|p| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))).transpose()?;
     let data_dir = config.data_dir.clone();
     let now = crate::indexer::unix_now();
-    let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now)
+    let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now, backup::CLI_UNPACKED)
         .await
         .map_err(|e| e.to_string())?;
     let applied = backup::apply_staged(&data_dir)?.ok_or("the staged backup is gone")?;

@@ -84,7 +84,7 @@ const REDIRECTS: usize = 5;
 /// Bounds on what an archive may hold: definitions, one file's size, all of them (upstream:
 /// 585 files, 3.7 MB, the largest under 64 kB).
 const MAX_FILES: usize = 10_000;
-const MAX_FILE: usize = 4 << 20;
+pub(crate) const MAX_FILE: usize = 4 << 20;
 const MAX_TOTAL: usize = 64 << 20;
 /// The file of a Prowlarr/Indexers source's folder holding its `scripts/blocklist.txt`: the
 /// Jackett ids it does not copy, one file name a line.
