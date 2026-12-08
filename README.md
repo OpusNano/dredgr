@@ -32,13 +32,13 @@
 
 ## dredgr vs Prowlarr
 
-| | Prowlarr 2.7.0 | dredgr 1.3.1 |
+| | Prowlarr 3.1.0 | dredgr 1.3.1 |
 |---|---:|---:|
-| Memory at idle, 76 indexers | 234 MB | **12 MB** |
-| Install size | 216 MB | **11.7 MB** |
-| Start to first answer | 1,981 ms | **6.6 ms** |
-| Time added per search | 39.7 ms | **0.78 ms** |
-| 50 indexers answering in 200 ms | 1,208 ms | **207 ms** |
+| Memory at idle, 76 indexers | 235 MB | **12 MB** |
+| Install size | 234 MB | **11.7 MB** |
+| Start to first answer | 2,059 ms | **6.6 ms** |
+| Time added per search | 29.6 ms | **0.78 ms** |
+| 50 indexers answering in 200 ms | 1,100 ms | **207 ms** |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.png">
