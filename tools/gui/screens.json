@@ -243,6 +243,7 @@
    "budget": {
     "ready_ms": 200,
     "ready_ms_throttled": 500,
+    "ready_ms_rtt": 360,
     "render_after": "/dredgr/v1/indexers",
     "render_ms": 50
    }
@@ -326,6 +327,7 @@
    "budget": {
     "ready_ms": 200,
     "ready_ms_throttled": 500,
+    "ready_ms_rtt": 335,
     "render_after": [
      "/dredgr/v1/system/status",
      "/dredgr/v1/health/checks",
@@ -1404,6 +1406,7 @@
    "budget": {
     "ready_ms": 200,
     "ready_ms_throttled": 500,
+    "ready_ms_rtt": 390,
     "render_after": "/dredgr/v1/apps",
     "render_ms": 50
    }
