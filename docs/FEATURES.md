@@ -26,6 +26,9 @@ apps.
 - Per-indexer query and grab limits, seed ratio and time, minimum seeders, prefer magnet,
   priority, tags and VIP expiry warnings.
 - Errors and statuses the apps understand, so they back off a failing indexer.
+- A search whose `season`, `tvdbid` or `tmdbid` is not a whole number is refused with status 400
+  (a validation problem naming the parameter), and an `imdbid` that is not digits, with or without
+  `tt`, on a TV or movie search with Torznab error 201.
 
 **App sync**
 - Sonarr (v3, v4), Radarr, Lidarr and Whisparr.

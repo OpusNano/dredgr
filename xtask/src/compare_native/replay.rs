@@ -21,8 +21,8 @@
 //!   with `forceSave` whose test would fail, and one whose test finds no releases, are saved.
 //! - **A file gone at the site** (EXPLAINED `grab-gone-404`): Prowlarr answers its 404 with 410,
 //!   dredgr with 404.
-//! - **Ids that are not numbers** ([`DIFFERENT`]): Prowlarr's API refuses them for every indexer
-//!   (400); dredgr's API takes them.
+//! - **The IMDb id `tt0000000` and a text year** ([`DIFFERENT`]): Prowlarr's API refuses them for
+//!   every indexer (400); dredgr's API takes them.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -37,16 +37,9 @@ use crate::rig;
 
 /// Search cases whose answer differs from Prowlarr's on purpose: (group, case, why).
 const DIFFERENT: &[(&str, &str, &str)] = &[
-    ("terms-b", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
-    ("terms-b", "movie-tmdb-bad", "Prowlarr's API refuses a TMDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
-    ("terms-b", "tv-tvdb-bad", "Prowlarr's API refuses a TVDb id that is not a number (400, every indexer); dredgr's takes it (After v1)"),
-    ("terms-b", "tv-season-text", "Prowlarr's API refuses a season that is not a number (400, every indexer); dredgr's takes it (After v1)"),
     ("modes-b", "movie-imdb-0", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)"),
     ("modes-d", "music-year-text", "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble)"),
-    ("modes-d", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches without it (HD-Torrents)"),
     ("modes-e", "movie-imdb-zero", "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD)"),
-    ("modes-c", "tv-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (BitHDTV)"),
-    ("modes-c", "movie-imdb-bad", "Prowlarr's API refuses an IMDb id that is not a number (400, every indexer); dredgr's searches the term without it (TorrentBytes)"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,

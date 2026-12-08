@@ -340,6 +340,45 @@ fn error_doc(status: StatusCode, code: u32, description: &str) -> Answer {
     answer(status, Some(RSS), body)
 }
 
+/// Prowlarr's answer to a feed request whose `season`, `tvdbid` or `tmdbid` is not a whole number
+/// (observed: `verify/golden` native `terms-b` and `modes-*` cases): status 400 with ASP.NET's
+/// validation problem, every refused parameter named. `None` when all of them read. An empty
+/// value is none, as ASP.NET binds it.
+fn refused_numbers(p: &HashMap<String, String>) -> Option<Answer> {
+    use std::fmt::Write as _;
+    let mut errors = String::new();
+    for name in ["season", "tvdbid", "tmdbid"] {
+        let Some(value) = p.get(name).filter(|v| !v.is_empty()) else { continue };
+        if value.trim().parse::<i32>().is_err() {
+            let _ = write!(errors, "{}\n    \"{name}\": [\n      \"The value '{value}' is not valid for {name}.\"\n    ]", if errors.is_empty() { "" } else { "," });
+        }
+    }
+    if errors.is_empty() {
+        return None;
+    }
+    let mut body = String::new();
+    let _ = write!(
+        body,
+        "{{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {{{errors}\n  }},\n  \"traceId\": \"{}\"\n}}",
+        trace_id()
+    );
+    Some(answer(StatusCode::BAD_REQUEST, Some("application/problem+json; charset=utf-8"), body))
+}
+
+/// A W3C trace parent (`00-<trace>-<span>-00`), unique per call within the process.
+fn trace_id() -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let clock = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
+    format!("00-{:016x}{n:016x}-{:016x}-00", clock, clock.rotate_left(17) ^ n)
+}
+
+/// Whether `value` is an IMDb id Prowlarr reads: digits, with or without the `tt`.
+fn imdb_id_reads(value: &str) -> bool {
+    let digits = value.strip_prefix("tt").unwrap_or(value);
+    digits.parse::<i32>().is_ok_and(|n| n >= 0) && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Prowlarr's answer for an indexer in back-off.
 fn disabled(state: &State, left: u64, until: i64) -> Answer {
     let text = format!("Indexer is disabled till {} due to recent failures.", torznab::short_local(dredgr_engine::date::Timestamp(until), &state.zone));
@@ -599,6 +638,9 @@ where
     if id == 0 {
         return test_answer(&state, &p);
     }
+    if let Some(refused) = refused_numbers(&p) {
+        return refused;
+    }
     let Some(ix) = state.indexer(id) else {
         return answer(StatusCode::NOT_FOUND, Some("application/json"), format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"));
     };
@@ -612,6 +654,9 @@ where
         Some("book") => Some(SearchType::Book),
         Some(other) => return error_doc(StatusCode::BAD_REQUEST, 202, &format!("No such function ({other})")),
     };
+    if matches!(kind, Some(SearchType::Tv | SearchType::Movie)) && p.get("imdbid").is_some_and(|v| !v.is_empty() && !imdb_id_reads(v)) {
+        return error_doc(StatusCode::BAD_REQUEST, 201, "Incorrect parameter (imdbid)");
+    }
     if !ix.cfg.options.enable {
         return switched_off();
     }
@@ -1067,6 +1112,48 @@ mod tests {
         assert_eq!((q.q.as_deref(), q.categories.as_slice(), q.limit), (Some("Some Show"), &[5000][..], Some(5)));
         assert_eq!((q.season, q.ep, q.imdbid, q.artist, q.year), (None, None, None, None, None));
         assert_eq!(query_from(&p, SearchType::Tv).imdbid.as_deref(), Some("tt0111161"));
+    }
+
+    fn refusal(query: &str) -> Option<(StatusCode, String)> {
+        let r = refused_numbers(&params(Some(query)))?;
+        Some((r.status(), body_text(r)))
+    }
+
+    fn body_text(r: Answer) -> String {
+        use http_body_util::BodyExt as _;
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("runtime");
+        let bytes = rt.block_on(async { r.into_body().collect().await.expect("body").to_bytes() });
+        String::from_utf8(bytes.to_vec()).expect("UTF-8")
+    }
+
+    #[test]
+    fn a_season_or_id_that_is_not_a_number_is_refused_as_prowlarr_does() {
+        let (status, body) = refusal("t=tvsearch&season=one&tvdbid=x1&tmdbid=12").expect("refused");
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(v["title"], "One or more validation errors occurred.");
+        assert_eq!(v["status"], 400);
+        assert_eq!(v["errors"], serde_json::json!({"season": ["The value 'one' is not valid for season."], "tvdbid": ["The value 'x1' is not valid for tvdbid."]}));
+        assert!(v["traceId"].as_str().is_some_and(|t| t.len() == 55 && t.starts_with("00-") && t.ends_with("-00")), "{body}");
+        let (_, other) = refusal("t=movie&tmdbid=12x").expect("refused");
+        assert_ne!(serde_json::from_str::<serde_json::Value>(&other).expect("JSON")["traceId"], v["traceId"]);
+    }
+
+    #[test]
+    fn numbers_empty_values_and_other_parameters_are_not_refused() {
+        for q in ["t=tvsearch&season=2&tvdbid=71663&tmdbid=278", "t=tvsearch&season=&tvdbid=", "t=tvsearch&season=-1", "t=movie&imdbid=abc&year=abc&ep=x", "t=tvsearch&tvdbid=99999999999"] {
+            assert_eq!(refusal(q).is_some(), q.ends_with("99999999999"), "{q}");
+        }
+    }
+
+    #[test]
+    fn an_imdb_id_reads_with_or_without_its_tt() {
+        for ok in ["tt0111161", "0111161", "111161", "tt0000000"] {
+            assert!(imdb_id_reads(ok), "{ok}");
+        }
+        for bad in ["abc", "ttabc", "tt", "tt-1", "12x", "tt11111111111", "t0111161"] {
+            assert!(!imdb_id_reads(bad), "{bad}");
+        }
     }
 
     /// The port dredgr listens on is its own (on Windows SO_REUSEADDR would let another socket
