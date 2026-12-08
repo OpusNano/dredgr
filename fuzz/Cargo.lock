@@ -192,6 +192,7 @@ name = "dredgr-fuzz"
 version = "0.0.0"
 dependencies = [
  "brotli-decompressor",
+ "dredgr-engine",
  "dredgr-server",
  "libfuzzer-sys",
  "miniz_oxide",

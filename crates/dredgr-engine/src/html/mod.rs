@@ -763,6 +763,20 @@ mod tests {
         assert_eq!(doc.text(DOCUMENT), "onetwo");
     }
 
+    /// The text `d` is flushed when `<html i>` arrives, after the tokenizer wrote that tag's
+    /// attribute: the `a` reconstructed for it must not point at the attribute dropped next.
+    #[test]
+    fn a_formatting_element_cloned_while_a_tag_is_dropped_keeps_valid_attributes() {
+        let doc = Document::parse("<table><a><html i><td></tr>d<html i>");
+        let anchors: Vec<NodeId> = doc.descendants(DOCUMENT).filter(|&id| doc.name(id) == "a").collect();
+        assert_eq!(anchors.len(), 2);
+        for a in anchors {
+            assert_eq!(doc.attrs(a).count(), 0);
+        }
+        let html = doc.root_element().expect("an html element");
+        assert_eq!(doc.attrs(html).collect::<Vec<_>>(), [("i", "")]);
+    }
+
     #[test]
     fn tables_get_tbody_and_misplaced_content_is_moved_out() {
         let doc = Document::parse("<table><tr><td>a</td></tr>stray</table>");

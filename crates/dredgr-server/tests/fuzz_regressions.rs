@@ -10,6 +10,8 @@ use std::path::Path;
 mod brotli;
 #[path = "../../../fuzz/src/brotli_reference.rs"]
 mod brotli_reference;
+#[path = "../../../fuzz/src/html.rs"]
+mod html;
 #[path = "../../../fuzz/src/inflate.rs"]
 mod inflate;
 
@@ -38,4 +40,9 @@ fn inflate() {
 #[test]
 fn brotli() {
     replay("brotli", brotli::check);
+}
+
+#[test]
+fn html() {
+    replay("html", html::check);
 }

@@ -9,6 +9,7 @@ license = "MIT"
 cargo-fuzz = true
 
 [dependencies]
+dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
 # The reference brotli decoder, under the name `crates/dredgr-server`'s tests give it.
 brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
@@ -28,6 +29,13 @@ bench = false
 [[bin]]
 name = "brotli"
 path = "fuzz_targets/brotli.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "html"
+path = "fuzz_targets/html.rs"
 test = false
 doc = false
 bench = false

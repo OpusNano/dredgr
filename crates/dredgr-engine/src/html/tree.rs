@@ -412,10 +412,12 @@ impl Builder {
     }
 
     /// A new element for the token another element was made for (same name, namespace and
-    /// attributes; the attribute text is shared).
+    /// attributes; the attribute text is shared). Without attributes its run is `(0, 0)`, so
+    /// [`Builder::drop_untaken_attrs`] shortening the table cannot leave it past the end.
     fn clone_element(&mut self, src: NodeId) -> NodeId {
         let data = self.doc.nodes[src].data.clone();
         let data = match data {
+            NodeData::Element { name, ns, attrs: (_, 0) } => NodeData::Element { name, ns, attrs: (0, 0) },
             NodeData::Element { name, ns, attrs: (first, count) } => {
                 let at = self.doc.attrs.len() as u32;
                 self.doc.attrs.extend_from_within(first as usize..(first + count) as usize);
