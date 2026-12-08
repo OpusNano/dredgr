@@ -64,8 +64,6 @@ is a design problem.
 - Execute scripts from downloaded repositories (`vendor/`); read them as data.
 - Edit `verify/golden/`, `coverage/` or `docs/COVERAGE.md` by hand: they come only from
   `cargo xtask` recording runs (`compare`, `login`, `corpus`).
-- Run `cargo fmt` or `rustfmt` on repo files: the code is formatted by hand and no rustfmt setting
-  reproduces it. Write new code in the surrounding style.
 - Add a GitHub Actions job without `if: github.event.repository.private == false`, or use any
   secret but the workflow's `GITHUB_TOKEN`.
 
@@ -92,7 +90,10 @@ is a design problem.
 - Before pushing: `tools/check.sh --quick` on the commit, plus the replays of what changed;
   `tools/gui/check.sh` when the GUI changed. A correctness problem is fixed before a tag.
 - CI (`.github/workflows/ci.yml`) runs the whole workspace's tests with the replays, doc tests,
-  clippy and shellcheck on every push and pull request; `check.sh --quick` stays the local check.
+  rustfmt, clippy and shellcheck on every push and pull request; `check.sh --quick` stays the
+  local check.
+- Run `cargo fmt --all` before committing: `check.sh` and CI refuse unformatted code. For local
+  blame past the formatting commit: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - Dev builds and targeted tests while working; rig end-to-end checks use the debug server unless
   timing matters. `cargo xt` for what times nothing, `cargo xtask` for timed tasks.
 - Releases are annotated tags, pushed, on quick-checked code.

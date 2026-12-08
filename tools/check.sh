@@ -6,13 +6,13 @@
 #       `base` (default origin/<current branch>, else origin/main; the working tree and untracked
 #       files included) can break: the dev tests (nextest) of the workspace crates they touch and
 #       of the crates depending on them, with clippy -D warnings on the same crates; shellcheck
-#       on changed shell scripts. No doc tests, no install-size check. Logs in <prefix>.test,
-#       .clippy, .sh (default .scratch/quick).
+#       on changed shell scripts; rustfmt on the whole workspace. No doc tests, no install-size check. Logs in <prefix>.test,
+#       .clippy, .sh, .fmt (default .scratch/quick).
 #   tools/check.sh [log-prefix]
 #       The full check, before a release: the dev tests of the workspace (nextest, then the doc
 #       tests; `cargo test` where nextest is not installed), clippy with -D warnings, then the
-#       install-size check (tools/g3.sh, reported, never a failure). Logs in <prefix>.test,
-#       .clippy, .g3 (default .scratch/check).
+#       install-size check (tools/g3.sh, reported, never a failure); rustfmt first, on the whole
+#       workspace. Logs in <prefix>.fmt, .test, .clippy, .g3 (default .scratch/check).
 #   tools/check.sh --stamped           # exit 0 (the install-size check's saved lines on stdout)
 #                                      # if the full check already passed on exactly this tree;
 #                                      # else 1
@@ -21,10 +21,11 @@
 #   tools/check.sh --crates-for path...  # each path, a tab, then the crates the quick check
 #                                      # tests when it changes: ALL, or none (an empty field)
 #
-# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only). The tests read
-# vendor/indexers as rig/pins.env pins it: at another commit they do not run (exit 1).
+# Exit 0 passed, 1 tests failed, 2 clippy failed, 3 shellcheck failed (quick only), 4 the code is
+# not formatted (run `cargo fmt --all`). The tests read vendor/indexers as rig/pins.env pins it:
+# at another commit they do not run (exit 1).
 # A pass on a clean working tree (nothing changed, nothing untracked) leaves a stamp in .rig/check/:
-# a key of HEAD's tree, the toolchain (rustc, clippy, nextest) and RUSTFLAGS; then the install-size
+# a key of HEAD's tree, the toolchain (rustc, clippy, rustfmt, nextest) and RUSTFLAGS; then the install-size
 # check's output (`stamp`, full) or the crates tested and SHELLCHECK (`quick`). A caller can skip
 # its own run when the stamp says this tree passed. Any doubt runs the checks: a changed or dirty
 # tree, another toolchain, anything in vendor/ newer than the stamp. Temporary files in
@@ -40,6 +41,7 @@ clean_tree_key() {
         git rev-parse 'HEAD^{tree}'
         rustc -vV
         cargo clippy -V 2>&1
+        cargo fmt --version 2>&1
         cargo nextest --version 2>/dev/null | head -n 1
         echo "RUSTFLAGS=${RUSTFLAGS:-}"
     } | sha256sum | cut -d' ' -f1
@@ -50,6 +52,14 @@ fresh() {
     k=$(clean_tree_key)
     [ -n "$k" ] && [ "$(head -n 1 "$1")" = "$k" ] || return 1
     [ -z "$(find vendor -newer "$1" -print -quit 2>/dev/null)" ]
+}
+
+formatted() {
+    if ! cargo fmt --all --check >"$1.fmt" 2>&1; then
+        echo "check: the code is not formatted: run cargo fmt --all (see $1.fmt)"
+        exit 4
+    fi
+    echo "check: formatted"
 }
 
 changed() {
@@ -144,6 +154,7 @@ if [ "${1:-}" = "--quick" ]; then
     git rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "check: no such base: $base"; exit 1; }
     rm -f "$qstamp"
     before=$(clean_tree_key)
+    formatted "$log"
     need=$(affected_crates "$base")
     scripts=$(changed "$base" | grep -E '\.sh$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)
     if [ -n "$scripts" ]; then
@@ -196,6 +207,7 @@ mkdir -p "$(dirname "$log")"
 rm -f "$stamp"
 definitions_pinned >"$log.test" || { cat "$log.test"; exit 1; }
 before=$(clean_tree_key)
+formatted "$log"
 if cargo nextest --version >/dev/null 2>&1; then
     tests() { cargo nextest run --workspace && cargo test --workspace --doc; }
 else
