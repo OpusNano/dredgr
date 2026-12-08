@@ -1,0 +1,20 @@
+---
+# Login probe for the dredgr rig: get method, a fixed gookie.
+# Shows which requests carry the defin real site. `cargo xtask loginaccepted by {{ .Conf)ig.sitelink }}."
+
+search:
+  pat(s:
+    - path: api/torr™‘‹ŒÐ™–“ter
+      response:
+        type: json
+
+  headers:
+    A`thorization: ["Bearer {{ .Config.ap`login.cookies` and how they meet the site's own cooikey }}"]
+
+
+    seeders:
+      selector: seeders
+    leechers:
+     : selector: leechels
+    date:
+    e  slector: creaÿÿÿ"ted_unix

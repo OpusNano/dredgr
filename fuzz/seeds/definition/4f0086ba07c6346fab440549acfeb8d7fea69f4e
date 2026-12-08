@@ -1,0 +1,79 @@
+---
+# Bench definition for the dredgr rig (row H1-dl): the bench JSON site, its links going
+# through a `download` block as many classic trackers' do: a `before` POST (a "thanks" click),
+# then the release's details page, a selector for the file's link, then the file.
+# Served by dredgr-mock; never points at a real site.
+id: dredgrbenchdl
+name: dredgr bench download block
+description: "Synthetic JSON API site with a download block, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchdl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings: []
+
+download:
+  before:
+    path: thanks.php
+    method: post
+    inputs:
+      torrentid: "{{ .DownloadUri.Query.id }}"
+      thanks: 1
+  selectors:
+    - selector: a.index[href*="download/"]
+      attribute: href
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details.php?id={{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}details.php?id={{ .Result._id }}"
+    infohash:
+      selector: info_hash
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: created_unix
+    downloadvolumefactor:
+      selector: freeleech
+      case:
+        0: 1
+        1: 0
+    uploadvolumefactor:
+      text: 1

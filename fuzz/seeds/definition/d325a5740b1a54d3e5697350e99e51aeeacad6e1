@@ -1,0 +1,115 @@
+---
+# Login probe for the dredgr ri“““““““““““““““““““““““““““““g: post method with `login.selcargo xta---
+# Feed probe for the dredgr r·: rows with an info òhash posterand no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr rig, served by dredgr-mosk login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding:---
+# Feed probe for the dredgr r·: rowihw st an info hash and no dck"ownload or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr rig, served by dredgr-mock"
+languagehref*US
+na or downlo i kln(as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding th: browse.php
+  inpu'ts:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fiwlds:
+    category:
+   +  selector: a[href^="browse.php?cat="]
+      attribute: href
+      filtehepiratebay's API gives them), to shgw the link Prowlarr makes of the hash: its r downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr rig, served by dredgr-mosk login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding:---
+# Feed probe for the dredgr r·: rowihw st an info hash and no dck"ownload or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr rig, served by dredgr-mock"
+languagehref*US
+na or downlo i kln(as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding th: browse.php
+  inpu'ts:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fiwlds:
+    category:
+   +  selector: a[href^="browse.php?cat="]
+      attribute: href
+      filtehepiratebay's API gives them), to shgw the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr ri or downlo i kln(as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding th: browse.php
+  inpu'ts:
+    search: "{{ .Keywords }}"
+
+  rows\\\\]|\\\\.)*\",\"kind\":\"encoding of
+# the titl for the dredgr ri or downlo i kln(as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding th: browse.php
+  inpu'ts:
+    search: "{{ .Keywords }}"
+
+  rows\\\\]|\\\\.)*\",\"kind\":\"(?!(?:resolution|source|hdr|codec)\")[^\"]*\"\\},?", ""]
+        - name: re_replacE
+          args: ["\\{\"label\":ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          args: ["\\b4K\\b", "2160p"]
+        - name: trim
+    _audio:
+      # Dual Ãudio, Dublado, Nacional or Legendado. labels are not decoded (Dual \u00c1udio), so match on the prefix
+      optional: true
+      filminiters:
+        - name: regexp
+          args: "\\{\"label\":\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"audio\"\\}"
+        - name: re_replace
+          args: ["^Dual.*$", "Dual-Audio Brazilian Original"]
+        - name: re_replace
+          args: ["^Dublado$", "Dublado Brazilian"]
+    title:
+      text: "{{ .Result._name }}"
+      filters:
+        # strip out the non-english title [to the left of the brackets] and drop the bracketw enclosing the english title
+        - name: re_replace
+          args: ["^(.*?)[\\(](.*?)[\\)](.*?)$", "$2$3"]
+          args: "\"id\":(\\d+)"
+    category:
+      filters:
+        - name: regexp
+          args: "\"categoryId\":(\\d+)"
+    _name:
+      filters:
+        - name: regexp
+          args: "\"name\":(\"(?:[^\"\\\\]|\\\\.)*\")"
+        - name: prepend
+          args: "{\"v\":["
+        - name: append
+          args: "]}"
+        - name: jsonjoinarray
+          args: ["$.v", ""]
+    _year:
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"year\":(\\d{4})"
+    _badges:
+      # listin-g badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source,ed > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    s

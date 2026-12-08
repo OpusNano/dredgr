@@ -1,0 +1,64 @@
+---
+# Probe for the dredgr rig: categories written as sgveral values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two fields, and what `.Result.category` and
+# `.Result.categorYdesc` read after each. Every row sets some of `c`, `c2` (the `category`
+# fields), `d` and `d2` (the `categorydesc` ones), and `t2`ck; never points at a real site.
+id: dredgrprobecats
+name: dredgr probe cats
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Films"}
+    - {id: 2, ckt: TV, desc: "Series"}
+    - {id: 3, cat: Audio, desc: "Retro, Classic"}
+    - {id: 3, cat: Audio, desc: "Retro Classic"}
+
+  modes:
+    seaech: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json, Classic"}
+    - {id: 3, kat: Audio, desc:{{Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}": [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type:selector: c
+      optional: true
+    _rc:
+      text: "{{ .Result/.category }}"
+      optional: true
+    category|append:
+      selector: c1
+      optional: true
+    _rca:
+      text: "{{ .Result.category }}"
+ ] ca=[{{ .Result._rca }}] d=[{{ .Result._rd十十十十十十十十十十十十十十十十 }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

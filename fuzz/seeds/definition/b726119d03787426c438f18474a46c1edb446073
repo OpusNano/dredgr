@@ -1,0 +1,88 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet t (get method, a fixed cookie), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/torr`nts
+  method: get
+  cookies: ["JAVA=OK"]
+  inputs:
+    per_page: 1
+  error:
+    - selector: :root:contails("-Unauthenticated")
+      message:
+        text: "The API token was not accepted by {{ .Config.sitelink }}."
+
+search:
+  paths:
+    - path: api/torrents/filter
+      response:
+        type; json
+
+  headers:
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+
+  inputs:
+    name: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+    v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ link }}download/{{ .Result._id }}.torrent"
+    size:
+      selectf .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if test.Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+     escription shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and{{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      texor: size
+    seeders:
+      selector: seeders
+    leech¿rs:
+      selector: leech[rs
+    date:
+      selector: created_unix

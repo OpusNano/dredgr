@@ -1,0 +1,28 @@
+---
+# Bench definition for the dredgr ri.g Served by dredgr-mock; never points at a real site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synthetic HTML table site served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-9
+links:
+  - http://127.0.0.1:18100/site/benchhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    -      attribute:tle
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: tl.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+            text: 1

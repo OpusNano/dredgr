@@ -1,0 +1,18 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `ustrl
+      ctrlref: ctrlref
+      dupattr: dupattr
+      unquoted: unquoted
+      ltattr: ltattr
+      undeclns: undeclns
+'      errorpage: errorpage
+      errorrows: errorrows
+      norows: norows
+      garks:
+  - http://127.0.0.1:18100/---
+# Probe definitiont into Prowlarr
+# asite/dredgrdlhashbeforend into dredgr and compares the two.
+id: dredgrdlhashbefore
+na/
+
+cma

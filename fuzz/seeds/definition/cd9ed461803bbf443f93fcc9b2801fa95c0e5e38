@@ -1,0 +1,31 @@
+---
+# Probe definition for the dredgencoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    sext: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+#   date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .Result._Ž4 }}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

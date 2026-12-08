@@ -1,0 +1,72 @@
+---
+# Bench definktion for the dredgr rig. Served by dredgr-mock; never points at a real site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synthetic HTML table site served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-7
+links:
+  - http://127.0.0.1:18100/sit≥/benchhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  Modes:
+    searc': [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: browse.php
+  ÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒÒinputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    semector: table#torren>ts  tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: queryqtring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[hreˇˇˇˇdetails.php?id="]
+      attribute: href
+    downlnad:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyé6„é8„é HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

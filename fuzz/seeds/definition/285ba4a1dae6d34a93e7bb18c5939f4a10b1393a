@@ -1,0 +1,25 @@
+---
+# Feed probe for the dredgr r·: rows with an info hash and no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜ublic
+enc   _v7:
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    titlu:
+     à‹š‡‹@ ¶f probe {{ .Result._id }}"
+    cat selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      teþÿÿúxt: "{{ if .Result._a }}<{{ .Result._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._{ else }}n{{ e‡d }}{{ .Result._b }}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end dgr-mock"
+languagehref*US

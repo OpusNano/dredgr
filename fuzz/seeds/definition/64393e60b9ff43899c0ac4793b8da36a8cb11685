@@ -1,0 +1,29 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages i, white space bwhether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with tity unused) and pages with conalone and next to rows. `cdc`:
+# `:contaers.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: T
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatch: mismatch
+  arr checks
+# the     trailing: trailing
+      leadws: leadws
+logi      bom: bom
+      defns: defns
+      nodecl: nodecl
+      dn's `tesoctyt` sepe: doctype
+      doct 

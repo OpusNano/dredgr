@@ -1,0 +1,249 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about the HTML search flow.
+# Served by dredgr-mock (pages in rig/pages/probehtml-*.html); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the mock's rows through text, attribute, remove and case combinations and join
+# the results into the title, so the feed shows what Prowlarr made of each. Whitespace is made
+# visible by filters (newline {NL}, tab {TAB}, no-break space {NBSP}, space _).
+# Risky probes, which may fail the whole search, run only in their own mode (one indexer each):
+# emptyreq (a required field whose element has no text), noattrreq (a required attribute the
+# element lacks), error and error2 (the `error` checks on a page with rows), errornorows (an
+# `error` check on a page without rows), norows and garbage (pages without rows).
+# Null or empty text: `grabs` reads an attribute the element lacks and `uploadvolumefactor` is a
+# `case` where no key matches; null leaves the feed attribute out, empty text writes 0.
+id: dredgrprobehtml
+name: dredgr probe HTML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probehtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page and which risky probe
+    default: main
+    options:
+      main: main
+      emptyreq: emptyreq
+      noattrreq: noattrreq
+      error: error
+      error2: error2
+      errornorows: errornorows
+      norows: norows
+      garbage: garbage
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  error:
+    - selector: div.error
+    - selector: div.error2
+      message:
+        selector: span.msg
+
+  rows:
+    selector: "table#t > tbody > tr.r"
+
+  fields:
+    _ws:
+      selector: td.ws
+      filters:
+        - name: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: ["\t", "{TAB}"]
+        - name: replace
+          args: [" ", "_"]
+    _nb:
+      selector: td.nb
+      filters:
+        - name: replace
+          args: [" ", "{NBSP}"]
+        - name: replace
+          args: [" ", "_"]
+    _spaces:
+      selector: td.spaces
+      optional: true
+      default: "DEF"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+        - name: append
+          args: "!"
+    _empty:
+      selector: td.empty
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _br:
+      selector: td.br
+    _sc:
+      selector: td.sc
+    _cm:
+      selector: td.cm
+    _ent:
+      selector: td.ent
+    _tpl:
+      selector: td.tpl
+    _noattr:
+      selector: td.c
+      attribute: data-none
+      optional: true
+      default: "DEF"
+    _emptyattr:
+      selector: td.c
+      attribute: data-e
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _nomatch:
+      selector: td.nothere
+      optional: true
+      default: "DEF"
+    _caseself:
+      selector: td.c
+      case:
+        td.c: "self"
+    _casedesc:
+      selector: td.c
+      case:
+        span.inner: "desc"
+    _casestarleaf:
+      selector: td.leaf
+      case:
+        "*": "star"
+    _casestarpar:
+      selector: td.c
+      case:
+        "*": "star"
+    _casenone:
+      selector: td.c
+      case:
+        i.none: "x"
+    _caseorder:
+      selector: td.c
+      case:
+        span.nothere: "zero"
+        span: "first"
+        span.inner: "second"
+    _caserow:
+      case:
+        td.leaf: "rowhit"
+    _casedefault:
+      selector: td.nothere
+      optional: true
+      default: "DFLT"
+      case:
+        "*": "star"
+    _casefilter:
+      selector: td.c
+      case:
+        span.inner: "cv"
+      filters:
+        - name: append
+          args: "+f"
+    _rowtext:
+      filters:
+        - name: regexp
+          args: "ROWMARK(\\w+)"
+    _first:
+      selector: span.m
+    _contains:
+      selector: "td:contains(\"LEA\")"
+    _scope:
+      selector: ":scope > td.leaf"
+      optional: true
+      default: "NONE"
+    _self:
+      selector: tr.r
+      optional: true
+      default: "NONE"
+    _rm:
+      selector: td.rm
+      remove: a, img
+    _rmgone:
+      selector: td.rm a
+      optional: true
+      default: "GONE"
+    _rmrow:
+      remove: td.junk
+      filters:
+        - name: regexp
+          args: "(JUNK|ROWMARK)"
+    _junkgone:
+      selector: td.junk
+      optional: true
+      default: "GONE"
+    _risk1:
+      selector: "{{ if eq .Config.mode \"emptyreq\" }}td.empty{{ else }}td.leaf{{ end }}"
+    _risk2:
+      selector: td.c
+      attribute: "{{ if eq .Config.mode \"noattrreq\" }}data-none{{ else }}class{{ end }}"
+    title:
+      text: "{{ .Result._ws }}|{{ .Result._nb }}|{{ .Result._spaces }}|{{ .Result._empty }}|{{ .Result._br }}|{{ .Result._sc }}|{{ .Result._cm }}|{{ .Result._ent }}|{{ .Result._tpl }}|{{ .Result._noattr }}|{{ .Result._emptyattr }}|{{ .Result._nomatch }}|{{ .Result._caseself }}|{{ .Result._casedesc }}|{{ .Result._casestarleaf }}|{{ .Result._casestarpar }}|{{ .Result._casenone }}|{{ .Result._caseorder }}|{{ .Result._caserow }}|{{ .Result._casedefault }}|{{ .Result._casefilter }}|{{ .Result._rowtext }}|{{ .Result._first }}|{{ .Result._contains }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._rmrow }}|{{ .Result._junkgone }}|{{ .Result._risk1 }}|{{ .Result._risk2 }}"
+    description:
+      selector: a.t
+      attribute: title
+    category:
+      selector: td.cat a
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    size:
+      selector: td.size
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      selector: td.date
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    downloadvolumefactor:
+      case:
+        img.free: 0
+        "*": 1
+    grabs:
+      selector: td.c
+      attribute: data-none
+    uploadvolumefactor:
+      selector: td.c
+      case:
+        i.none: 2

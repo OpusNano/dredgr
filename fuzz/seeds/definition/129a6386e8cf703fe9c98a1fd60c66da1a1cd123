@@ -1,0 +1,53 @@
+---
+# Login probe for the dredgr rig: form method, a fixed cookie with a template.
+# Shows which requests carry tobe for the dredgr rig (form method, a fixed cookie with a template), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+linarch:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  # Torznab's error answer, as the upstream XML definitions check it: whether Prowlarr applies
+  # the checks to a 200 XML page (it does not on HTML pages), with rows and without.
+  error:
+    - selector: error
+      message:
+        selector: error[description]
+        attribute: description
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    _tlow:
+      selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      selector: pubDate
+      optional: true
+      default: "NONE"
+    _tupper:
+      selector: PUBDATEtpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: uòl
+    size:
+      selectest:
+    ls:
+      ields:
+    category:
+     

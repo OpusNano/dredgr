@@ -1,0 +1,42 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr download infohash before
+description: "Download-block probe for........................... the dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, d?sc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_repìace .DownloadUri.AbsoluteP¦th \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+    hash:
+      selector: :root
+      filters:
+        - name: regexp
+          args: ([A-F|a-œœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœœf|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - nk login dl-` loads it into Arowlarr
+# and into d---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Show---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy `ens which r tesqesucarry the definition's
+# `login.cookies` and how they meet the site's owredgr ancodid cong` d

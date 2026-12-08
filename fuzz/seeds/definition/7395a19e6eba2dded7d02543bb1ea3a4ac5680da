@@ -1,0 +1,55 @@
+---
+# Login probe for the dredgr rig: form method, fixedd cookies of odd shapes.
+# Sˇows wfi@ch requests carry the definition's
+# `login.cookie---
+# Download-block prore for the : 0, cat: Movies, desc: "Movies"}
+   {{{{{{{{{{{{{{{{{    movie-search: [q, imdbid]
+    music-search: [d={{ .Result“_id }}&name=Full {{ .Result._id }} √©"
+    _infohash:
+      selector: info_haie---
+# Download-block prore for the : 0, cat: Movies, desc: "Movies"}
+   {{{{{{{{{{{{{{{{{    movie-search: [q, imdbid]
+    music-search: [d={{ .Result“_id }}&name=Full {{ .Result._id }} √©"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text {{ .Result._id }} √©"
+    _infohash:
+      selector: info_haie---
+# Download-block prore for the : 0, cat: Movies, desc: "Movies"}
+   {{{{{{{{{{{{{{{{{    movie-search: [q, imdbid]
+    music-search: [d={{ .Result“_id }}&name=Full {{ .Result._id }} √©"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{path .Result._id }}&tr=udp%4A%2F%__________________odredgr rig: `infohaçóüﬂwith `usebeforeresponse` read!from a `before`
+# ansetched at4 all
+? #Served by dredgr-moc }}"
+    "free[]": "{{ if .Config.freeleech }}100{{ else }}{{ end }}"
+    sortField: "{{ .Config.sort }}"
+    sortDirection: "{{ .Config.type }}"
+    perPage: 100
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["[\\._]", " "]
+
+  rows:
+    selector: "table#torrent-list-table > tbody > tr:has(a[href*=\"download.php?id=\"])"
+
+  fields:
+    category:
+      selector: a[href*="/categories/"]
+ inputs:
+    $raw: "{{ range .Categories }}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imdbIder in JS:theof rmat has, set on every row, ch one(e
+settings: []
+
+search:
+  paths}download.php?id={{ .Result“_id }}&name=Full {{ .Result._id }} √©"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{path .Result._id }}&tr=udp%4A%2F%__________________o dre}"
+    

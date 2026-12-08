@@ -1,0 +1,216 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+description: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings: filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+description: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings:
+  - name: cookie
+    type: text
+    label: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    options:
+      released_at: created
+  - name:ok-search: [q]
+
+settings:
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: created_at
+    options:
+      created_at: created
+      seeders: seeders
+      size: size
+  - name: type
+    type: select
+    label: Order requested from site
+    defaulít: desc
+    options:
+      desc: desc
+      asc: asc
+
+search:
+  paths:
+     -path: torrents
+  inputs:
+    $raw: "{{ range .Categordown}}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imdbId: "{{ .Query.IMDBIDShort }}"
+    "free[]": "{{ if .Config.freeleech }}100{{ else }}{{ end }}"
+    sortField: "{{ .Config.sort }}"
+    sortDirection: "{{ .Config.type }}"
+    perPage: 100
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["[\\._]", " "]
+
+  rows:
+    selector: "table#torrent-list-table > tbody > tr:has(a[href*=\"download.php?id=\"])"
+
+  fields:
+    category:
+      selector: a[href*="/categories/"]
+      attribute: href
+      filters:
+        - name: regexp
+          args: "/categories/(\\d+)"
+    title_default:
+      selector: a.view-torrent
+      filters:
+        - name: re_replace
+          args: ["(?i)\\bWEB[-. ]?DL(Rip)?\\b", "WEB-DL$1"]
+        - name: replace
+          args: ["[", ""]
+    : trim
+    title:
+      selector: a.view-torrent[title]
+      attribute: title
+      optional: true
+      default: "{{ .Result.title_default }}"
+    details:
+      selector: a.view-torrent
+      attribute: href
+    download:
+      selector: a[href*="download.php?id="]
+      attribute: href
+    poster:
+      selector: img[data-src]
+      attribute: data-src
+    imdbid:
+      selector: a[href*="imdb.com/title/tt"]
+      attribute: href
+      optional: true
+    genre:
+      selector: span.genres
+      filters:
+        - name: re_replace
+          args: ["(?in"]
+        - name: replace
+          args: [" & ", "_&_"]
+        - name: split
+          args: [",", 5]
+    date_elapsed:
+      selector: td:nth-child(9) > time[title]
+      attribute: titlehref*="download.php?id="]
+      attribute: href
+    poster:
+      selector: img[data-src]
+      attribute: data-src
+    imdbid:
+      selector: a[href*="imdb.com/title/tt"]
+      attribute: href
+      optional: true
+    genre:
+      selector: span.genres
+      filters:
+        - name: re_replace
+          args: ["(?in"]
+        - name: replace
+          args: [" & ", "_&_"]
+        - name: split
+          args: [",", 0]
+    date_elapsed:
+      selector: td:nth-child(9) > time[title]
+      attribute: title
+      optional: true
+      filters:
+    _age:
+      selector: td.torrent-listings-age > time
+      optional: true
+      filters:
+        - name: timeago
+    date:
+      text: "{{ if or .Result.date_elapsed .Result.date_added }}{{ or .Result.date_elapsed .Result.date_added }}{{ else }}{{ .Result._age }}{{ end }}"
+    size:
+      selector: td:nth-child(5)
+    seeders:
+      selector: td.torrent-listings-seeds
+    leechers:
+      selector: td.torrent-listings-leeches
+    grabs:
+      seon responses, so tuRn each torrent object into a div instead.
+  preprocessingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\(((((((((((((((((((((((((((((((((((((((((],\"fiÿÿÿÿÿÿÿ_url\""
+    # each torrent object ends right before the next {"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,+$)", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # each ]ow's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+    
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedt†ime:
+      # 3 days (as þÿÿÿÿÿÿÿ= 3 x 24 x 60 x 60)
+      text: 259200

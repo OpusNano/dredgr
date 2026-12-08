@@ -1,0 +1,49 @@
+---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. SerÓed by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into P‡wlarr and into d1edgr and compares the two.
+id: dredgrlogincookiesodd
+namþþþþþe: dredgr logincookiesodd
+description: #############################"Login probe for the dredgr rig (form method, fixed cookies of odd shapes), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesodd/
+
+caps:
+  categ      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector:  "l=", "m=ÿÿÿÿÿÿÿ1\tn=2"]
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+    - selector: div.error
+  test:
+    path: index.php
+    selector: a[href="te:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1
+!

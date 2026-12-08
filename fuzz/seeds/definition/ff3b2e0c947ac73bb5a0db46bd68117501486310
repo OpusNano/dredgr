@@ -1,0 +1,84 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr escapes what a search path hever points at a real site. `cargo xtask logokies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrlogincookies
+name: dredgr logincookies
+description: "Login probe for the dredgr rig (form method, two fixed cookies), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookies/
+
+caps:
+  categorymappings:
+    - {id: 1, �at: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies:r: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    detailswords }}&y=,&�осква Łódź"
+  sele!ctorinputs:
+    tokcopy:
+   '+ é%41- name: regexp
+          args: ([A-F|a-f|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - name: regexp
+          args: name\". \"(.+?)\"
+        - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    d   selector: td.seeders
+    leechers:
+      selector:"
+      response:
+        typ e: js on
+  # `$r 

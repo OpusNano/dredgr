@@ -1,0 +1,149 @@
+---
+# Probe for the dredgr rig: what `.Result.<field>` holds once a release field has been read
+# (Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
+# release field gets a fixed value, plain (mode `plain`) or awkward (mode `odd`), and the
+# description, read last, echoes them all. Served by dredgr-mock; never points at a real site.
+id: dredgrproberesult
+name: dredgr probe result
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/proberesult/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+    - {id: 3, cat: Audio, desc: "Music"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which values
+    default: plain
+    options:
+      plain: plain
+      odd: odd
+
+search:
+  paths:
+    - path: api/result
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "{{ if eq .Config.mode \"odd\" }}  Odd   Title  {{ else }}Plain Title{{ end }}"
+    download:
+      text: "{{ if eq .Config.mode \"odd\" }}dl.php?id=1&x=a b é{{ else }}dl.php?id=1{{ end }}"
+    details:
+      text: "{{ if eq .Config.mode \"odd\" }}/details.php?id=1#frag{{ else }}details.php?id=1{{ end }}"
+    comments:
+      text: "{{ if eq .Config.mode \"odd\" }}comments.php?id=1 x{{ else }}comments.php?id=1{{ end }}"
+    poster:
+      text: "{{ if eq .Config.mode \"odd\" }}//cdn.example.invalid/p 1.jpg{{ else }}img/p1.jpg{{ end }}"
+    magnet:
+      text: "{{ if eq .Config.mode \"odd\" }}magnet:?xt=urn:btih:abc&dn=a b{{ else }}magnet:?xt=urn:btih:9E3779B99E3779B99E3779B99E3779B99E3779B9&dn=x{{ end }}"
+    infohash:
+      text: "{{ if eq .Config.mode \"odd\" }}  ABCDEF0123456789ABCDEF0123456789ABCDEF01 {{ else }}9e3779b99e3779b99e3779b99e3779b99e3779b9{{ end }}"
+    categorydesc:
+      text: "{{ if eq .Config.mode \"odd\" }}Unknown desc{{ else }}Music{{ end }}"
+    size:
+      text: "{{ if eq .Config.mode \"odd\" }}1,5 GB{{ else }}1.5 GB{{ end }}"
+    leechers:
+      text: "{{ if eq .Config.mode \"odd\" }}1,234{{ else }}4{{ end }}"
+    grabs:
+      text: "{{ if eq .Config.mode \"odd\" }}12abc{{ else }}10{{ end }}"
+    files:
+      text: "{{ if eq .Config.mode \"odd\" }} 7 {{ else }}2{{ end }}"
+    seeders:
+      text: "{{ if eq .Config.mode \"odd\" }}3.0{{ else }}5{{ end }}"
+    date:
+      text: "{{ if eq .Config.mode \"odd\" }}2024-11-07T10:00:00+02:00{{ else }}2024-11-07 10:00:00{{ end }}"
+    downloadvolumefactor:
+      text: "{{ if eq .Config.mode \"odd\" }}0,5{{ else }}0.5{{ end }}"
+    uploadvolumefactor:
+      text: "{{ if eq .Config.mode \"odd\" }}2.0{{ else }}1{{ end }}"
+    minimumratio:
+      text: "{{ if eq .Config.mode \"odd\" }}0,8{{ else }}0.8{{ end }}"
+    minimumseedtime:
+      text: "{{ if eq .Config.mode \"odd\" }}3,600{{ else }}3600{{ end }}"
+    imdbid:
+      text: "{{ if eq .Config.mode \"odd\" }}https://www.imdb.com/title/tt0133093/{{ else }}tt0133093{{ end }}"
+    tmdbid:
+      text: "{{ if eq .Config.mode \"odd\" }}603x{{ else }}603{{ end }}"
+    tvdbid:
+      text: "{{ if eq .Config.mode \"odd\" }}id 121361{{ else }}121361{{ end }}"
+    rageid:
+      text: "{{ if eq .Config.mode \"odd\" }}007{{ else }}7{{ end }}"
+    tvmazeid:
+      text: "{{ if eq .Config.mode \"odd\" }}+82{{ else }}82{{ end }}"
+    traktid:
+      text: "{{ if eq .Config.mode \"odd\" }}abc12{{ else }}12{{ end }}"
+    doubanid:
+      text: "{{ if eq .Config.mode \"odd\" }}12 34{{ else }}1234{{ end }}"
+    year:
+      text: "{{ if eq .Config.mode \"odd\" }} 1999 {{ else }}1999{{ end }}"
+    genre:
+      text: "{{ if eq .Config.mode \"odd\" }}Action_Drama, Comedy{{ else }}Action Drama{{ end }}"
+    author:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Author  {{ else }}An Author{{ end }}"
+    booktitle:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    artist:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    label:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ end }}"
+    track:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its offset).
+    _rawif:
+      text: "{{ if eq .Config.mode \"odd\" }}2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e{{ else }}x+y{{ end }}"
+    _raw:
+      text: "2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` reads its value into the date, where the compare
+    # allows for the two sides' clocks.
+    _ta:
+      text: "2 hours ago"
+      filters:
+        - name: timeago
+        - name: re_replace
+          args: ['\d\d:\d\d:\d\d', "hh:mm:ss"]
+    _fz:
+      text: "yesterday 10:00"
+      filters:
+        - name: fuzzytime
+    # Last: every field before it, as `.Result` holds it.
+    description:
+      text: "dp={{ .Result._dp }}|dpsummer={{ .Result._dpsummer }}|ta={{ .Result._ta }}|fz={{ .Result._fz }}|rawif={{ .Result._rawif }}|raw={{ .Result._raw }}|category={{ .Result.category }}|title={{ .Result.title }}|download={{ .Result.download }}|details={{ .Result.details }}|comments={{ .Result.comments }}|poster={{ .Result.poster }}|magnet={{ .Result.magnet }}|infohash={{ .Result.infohash }}|categorydesc={{ .Result.categorydesc }}|size={{ .Result.size }}|leechers={{ .Result.leechers }}|grabs={{ .Result.grabs }}|files={{ .Result.files }}|seeders={{ .Result.seeders }}|date={{ .Result.date }}|downloadvolumefactor={{ .Result.downloadvolumefactor }}|uploadvolumefactor={{ .Result.uploadvolumefactor }}|minimumratio={{ .Result.minimumratio }}|minimumseedtime={{ .Result.minimumseedtime }}|imdbid={{ .Result.imdbid }}|tmdbid={{ .Result.tmdbid }}|tvdbid={{ .Result.tvdbid }}|rageid={{ .Result.rageid }}|tvmazeid={{ .Result.tvmazeid }}|traktid={{ .Result.traktid }}|doubanid={{ .Result.doubanid }}|year={{ .Result.year }}|genre={{ .Result.genre }}|author={{ .Result.author }}|booktitle={{ .Result.booktitle }}|publisher={{ .Result.publisher }}|album={{ .Result.album }}|artist={{ .Result.artist }}|label={{ .Result.label }}|track={{ .Result.track }}"

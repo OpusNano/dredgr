@@ -1077,7 +1077,7 @@ impl Selector {
     /// Compile a selector. Paths use names and `[n]` indexes; anything else from JSONPath
     /// (wildcards, recursive descent, filters, quoted names) is an error.
     pub fn new(text: &str) -> Result<Selector, String> {
-        let mut p = SelParser { s: text, pos: 0 };
+        let mut p = SelParser { s: text, pos: 0, depth: 0 };
         let sel = p.selector()?;
         if p.pos != text.len() {
             return Err(format!("`{text}`: unexpected `{}`", &text[p.pos..]));
@@ -1183,9 +1183,16 @@ impl Selector {
     }
 }
 
+/// The deepest `:has()` and `:not()` nesting a selector may have. Parsing and matching recurse
+/// once per level, and definitions are downloaded input; no upstream definition nests more than
+/// two.
+pub const MAX_SELECTOR_NESTING: usize = 32;
+
 struct SelParser<'a> {
     s: &'a str,
     pos: usize,
+    /// `:has()` and `:not()` around the current position.
+    depth: usize,
 }
 
 impl SelParser<'_> {
@@ -1233,7 +1240,13 @@ impl SelParser<'_> {
     }
 
     fn inner(&mut self) -> Result<Selector, String> {
-        let sel = self.selector()?;
+        if self.depth == MAX_SELECTOR_NESTING {
+            return Err(format!("`{}`: more than {MAX_SELECTOR_NESTING} nested `:has()` and `:not()`", self.s));
+        }
+        self.depth += 1;
+        let sel = self.selector();
+        self.depth -= 1;
+        let sel = sel?;
         if !self.rest().starts_with(')') {
             return Err(format!("`{}`: missing `)`", self.s));
         }
@@ -1681,6 +1694,19 @@ mod tests {
     fn unsupported_selectors_are_errors() {
         for bad in ["a[*]", "a..b", "a[-1]", "$..a", "a:first", "a:has(b", "a:contains(x", "['a']", "a.", "a[0"] {
             assert!(Selector::new(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn selector_nesting_is_capped() {
+        let nested = |n: usize, pseudo: &str| format!("{}b{}", format!("a:{pseudo}(").repeat(n), ")".repeat(n));
+        let j = doc(r#"{"a": {"a": {"b": 1}}}"#);
+        for pseudo in ["has", "not"] {
+            let deepest = Selector::new(&nested(MAX_SELECTOR_NESTING, pseudo)).unwrap();
+            let _ = deepest.select(Scope { node: j.root(), parent: None });
+            let err = Selector::new(&nested(MAX_SELECTOR_NESTING + 1, pseudo)).unwrap_err();
+            assert!(err.contains("nested"), "{err}");
+            assert!(Selector::new(&nested(100_000, pseudo)).is_err());
         }
     }
 }

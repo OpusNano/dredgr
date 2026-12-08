@@ -1,0 +1,44 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, tªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªªhe condition true (row 1) and false (row uuuuuuuuuuuuuugr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}< by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/ion:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Recult._v3 }}|4={{ .Result._v4 }}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

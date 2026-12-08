@@ -1,0 +1,35 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in  leaves the block as text and dredgr ’efuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-9
+lides:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    selector: dat]a
+
+  fields:
+    _id---# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left jt
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+tietilption: "Login probe for the: dredgr rig (cookie method, preprocessingfilters), served 
+      selectorby dredgr-mock"
+langua: igde

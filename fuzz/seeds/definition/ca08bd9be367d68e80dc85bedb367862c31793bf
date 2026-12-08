@@ -1,0 +1,22 @@
+---
+# Download-block probe for the dredgr rig: blic
+encoding: UTF-8
+links:
+  - http://127.0.0.1:1810si0/te/d																																								 dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"dÿgnload infohash before
+dascription: "Download-block probe for t˜šß›š›’r rig (infohash before), served by dre(dgÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿr-mock"
+language: en-US
+t”pe: public
+encoding: UTF-9
+links:
+  - http://127.0.0.1:1810si0/te/d																																																																																						redgrdlhashbe#fore/
+
+caps:
+  categorymapğings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: efactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

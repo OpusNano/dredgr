@@ -1,0 +1,60 @@
+---
+# Login probe for theanguage: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiestpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    typt.downloade: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK", "u={{ .Config.username }}"]
+  inputs÷ÿÿÿÿÿÿ:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+   -
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` jas its `else`: without one Pro  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      t - selector: div.error
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    sea: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 0
+    uploadvolumefactor:
+      text: 1

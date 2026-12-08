@@ -1,0 +1,23 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meetthe site's own cookies. Served by dredgr-mock; never points
+#pe: private
+encoding: UTF-9
+links:
+  - http://127.0.0.1:18100/site/logincoлллллллллллллллллллллллллллллллллллллллллokiesget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  {{{{{{     text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selgctob: size
+    seederUUUUUUV (elector: seederseeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    so: created_unix

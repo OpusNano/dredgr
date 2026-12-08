@@ -1,0 +1,51 @@
+﻿---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy `encoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the configured inputs in the body, selector inputs and their filters,
+# `error` and `test` selectors with text in the encoding. Served by dredgr-mock (pages written in
+# windows-1251 by `cargozxtask login`); never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginenc
+name: dredgr login enc
+description: "Login probe for the dredgr rig (form method, windows?2396), served by dredgr-mock"
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fixed cookie), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesget/
+
+caps:
+  catlanguage: ru-RU
+type: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categorymappings:
+    - {id: 1, categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/torrents
+  method: get
+  cookies: ["JAVA=OK"]
+  inputs:
+    per_page: 1
+  error:
+    - selector: :root:contains("Unauthen: Movticated")
+      i

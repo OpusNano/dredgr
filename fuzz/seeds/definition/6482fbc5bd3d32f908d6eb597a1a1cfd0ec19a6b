@@ -1,0 +1,33 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at2 all
+? #Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"dÿgnload infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿr-mock"
+language: en-US
+t”pe: public
+encoding: UTF-7
+links:
+  - htt‹ÅĞĞ127.0.0.1:1810si0/te/d																																								 dredgr-mock; never points at a real site. `cargo
+encoding: UTF-7
+links:
+  - htt‹ÅĞĞ127.0.0.1:1810si0/te/d																																								 dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the t:wo.
+id: dredgrdlhashbefore
+name: dredgr"dÿgnload infohash before
+dascription: "Downlÿÿÿÿÿÿÿr-mock"
+language: en-US
+t”pe: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:1810si0/te/d																																																																																							redgrdlhashbefore/
+
+caps:
+  categorymapğings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: efactor:
+      text: 1
+    …“›‰lumefactor:
+      text: 1

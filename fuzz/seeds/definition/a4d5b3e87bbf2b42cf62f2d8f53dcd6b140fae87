@@ -1,0 +1,14 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two fields, and what `.Result.category` and
+# `.Result.categorydesc` read after each. Every row sets some of `c`, `c2` (the `category`
+# fields), `d` and `d2` (the `categorydesc` ones), and `t2` (`title|append`); the description echoes what each `.Result`
+# read. Served by dredgr-mock; never points at a real sitult._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 1
+    description:
+      text: "c=[{{ .Result._rc }}] ca=[{{ .Result._rca }}] d=[{{ .Result._rd }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

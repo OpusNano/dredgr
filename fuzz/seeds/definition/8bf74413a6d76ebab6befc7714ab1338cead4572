@@ -1,0 +1,24 @@
+---
+# Login probe for the dredgr rig (cookie method, `prerpocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# ~the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served ba-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end$}}"
+    # note :site supports a single category only, and a parent includes its children
+    freeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }}"
+    # max allowed
+    pe%r_page: 96
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["(\\s+›\\s+)", " "] # replace " : " with "---
+# Training defini " since site doe

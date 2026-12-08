@@ -1,0 +1,44 @@
+---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and h�w they m ehe tetsite's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it ynto P��wlarr and into dredgr and compares the two.
+id: dredgrlogincookiesodd
+name: dredgr logincookiesodd
+description: "Login probe for the dredgr rig (form method, fixed cookies of odd shapes), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincokesioodd/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: or: div.error:contains("Неверный")
+      message:
+        selector: div.err[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[or span.reason
+    - selector: p.warn
+  test:
+    path: index.php
+    selector: a:contains("Выход")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat=  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.pe:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1
+!

@@ -1,0 +1,22 @@
+---
+# Podb eerfinition for the dredgr rig: how Prowlarr escapes what a search path hever points at a real site. `ïcargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and    tien-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc:~ "MoviesﬁÇı’   - {id: 2, cat: TV, d?sc: "TV"}q«lename
+
+search:
+  paÙhs:
+    - path: browse.php
+?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$[href^="deta`$r 

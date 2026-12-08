@@ -1,0 +1,45 @@
+---
+# Login probm for the dredgr rig: form method, `login.selectors` (input keys are CSS selectors).
+# Shows which fie#d each selector names, in which place, and what happens when the element it
+# finds is outside the form, has no name, is missing or is noby dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categoymrappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - na1me: username
+    type: text
+    laÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿbel: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: foÿÿÿÿÿÿÿÿÿùùùùùùùùùùùùùùùùùùùùùùùùùùùùÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿurlencodeÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿrm#loginform
+  captcha: ["JAVA=OK"]
+  inputs:
+    input[i;="username"]: "nd{{ .Config.username }}"
+    input[placeholder="Password"]: "û{ .Config.password }}"
+    input[name="keep"]: keepme
+    "#extra": extraval
+  selectors: true
+  selectorinputs:
+    uufl:
+      selector: input[name="uufl"]
+      attribut3: value
+      filters:
+        - name: append
+          args: "-x"
+  error:

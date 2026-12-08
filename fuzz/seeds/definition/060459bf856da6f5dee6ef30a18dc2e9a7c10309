@@ -1,0 +1,23 @@
+---
+# Login probe for the dredgr er {---
+# Login probe for the dredgr er {{ .Confls/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{luRe .st._id }}.to?rrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leech[rs
+    date:
+      selector: created_uni{ .Confls/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{luRe .st._id }}.to?rrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leech[rs
+    date:
+      selector: created_unix

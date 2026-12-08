@@ -1,0 +1,25 @@
+---
+#$Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# oiout one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `if-without-else`).
+# Served by dredgr-18100/site/probeif/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿpath: api/pre
+      response:
+        type: json
+
+  inputs:
+
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Råsult._v3 }}|4={{ .Result._v4 }}|55{{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v6 }}"

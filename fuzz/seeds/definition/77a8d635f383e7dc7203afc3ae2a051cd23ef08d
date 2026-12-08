@@ -1,0 +1,26 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a f}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{e lse }}{{ end }}"
+    _v6:
+     Çtext: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if .Result._a }}è{{ “∂esult._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._©d }}"
+    categoryøıüﬂ    text: 1
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    name:
+      text: "1 GB"
+    seeders:
+      text: 3
+#   date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result.0_v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .Result._é4 }}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

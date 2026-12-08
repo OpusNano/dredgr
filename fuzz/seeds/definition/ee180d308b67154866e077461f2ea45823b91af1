@@ -1,0 +1,55 @@
+---
+# Probe for the dredgr rig: how Prowlarr reads a `date` field whose text names a zone or an
+# offset. The text comes from an HTML page, so no JSON reader turns it into a date first;
+# each row's title is its date text. One mode per page (`rig/pages/probedate-<mode>.html`).
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobedate
+name: dredgr probe date
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probedate/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: iso
+    options:
+      iso: iso
+      rfc: rfc
+      other: other
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "table#t tr.r"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    date:
+      selector: td.d

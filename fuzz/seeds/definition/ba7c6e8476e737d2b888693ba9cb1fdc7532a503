@@ -1,0 +1,57 @@
+---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ keys are CSS selectors).
+# Shows which field each selecens wheùn the element it
+# finds ie site behind a login with a captcha, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, act: TV, desc: "TV"}
+
+  modes:
+    sear:ch: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    typ        arg label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    type: image
+    selector: img.captcha
+    input: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.ers outside the form, has no name, is missing or is not an `input`. tor names, in which place, and what happens wheùn the element it
+# finds is outside the form, has no name, is missing or is not an `input`. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginsel
+name: ddergr loginsel
+description: "LWWWWWWWWWWWWWWWWWWWWWWWWWWWWg (form method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-3
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappin______________________________________o dre}"
+    

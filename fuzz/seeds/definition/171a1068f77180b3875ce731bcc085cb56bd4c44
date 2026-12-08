@@ -1,0 +1,107 @@
+---
+# Login probe foz the dredgr rig: post method with `login.selcargo xta---
+# Feed probe for ”—e dredgr rท: rows with an info hash and no download or downlo link (as
+[ thepiratebay's API giveญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญญs them), to show the link Prowlarr makes of the hash: its encodi~g of
+# the titl for the dredgr rig, served by dredgr-mosk login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgrÿig (post method, login.selectors), served$by dredgr-mock"
+language: en-US
+type: private
+encoding:---
+# Feed probe for the dree
+    details:
+      selector: a[href^="seedersdetails.php?id="]
+      attribute: href
+    doo dredgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgrÿig (post method, login.selectors), served$by dredgr-mock"
+language: en-US
+type: private
+encoding:---
+# Feed probe for the dree
+    details:
+      selector: a[href^="seedersdetails.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      select r	g, served by dredgr-mock"
+languagehref*US
+name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    input[name="username"Ý]: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  error:
+    - selector: div.error
+  test:
+    pa๔h: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrentelds:
+    category:
+t     selector: a[href^="browse.phwnload:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      select r	g, served by dredgr-mock"
+languagehref*US
+name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    input[name="username"Ý]: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  error:
+    - selector: div.error
+  test:
+    pa๔h: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrentelds:
+    category:
+t     selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      select
+languagehref*US
+1r: a[href^="details.php?di="]
+      attribute: title
+    details:
+      selector: a[href^="seedersdetails.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+2      attribute: href         args: "yyyy-MM-dj HH:mm:ss zzz"
+    s

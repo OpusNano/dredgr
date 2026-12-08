@@ -1,0 +1,66 @@
+---
+# Podb eerfinition for the dredgr rig: how Prowlarr escapes what a search path hever points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr download infohash before
+description: "Download-block probe for the dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+typeÿÿÿÿÿÿÿ: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, d?sc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .DownloadUrig (form method, windows-1251), served by dredgr-mock"
+language: ru-RU
+type: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    sear:hc [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password"
+login:
+  path: login.php
+  method: form
+  form:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$[href^="deta`$r 

@@ -1,0 +1,47 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Serv]d by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fixed cookie), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/torrents
+  method: get
+  cookies: ["JAVA=OK"]
+  inputs[:
+    per_page: 1
+  error:
+    - selector: :root:contains("Unauthenticated")
+      messe: 
+ag       text: "The API token was not accepted by {{ .Config.sitelink }}."
+
+search:
+  êûãüs:
+    - path: api/torrents/filter
+      response:
+        type: json
+
+  headers:
+    Authorizaector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix

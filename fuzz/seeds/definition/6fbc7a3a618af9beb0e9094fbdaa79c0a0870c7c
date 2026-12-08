@@ -1,0 +1,247 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page's items through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributes, remove and case, and join the
+# results into the title, so the feed shows what Prowlarr made of each. Whitespace is made visible
+# by filters (newline {NL}, carriage return {CR},captcha tab {TAB}, space _).
+# The other modes serve one page each that is not quite well-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a byte order mark, a default namespace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's public one; an internal subset, its entity unused) and pages with control
+# characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
+# value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper nest elements 521 and 513 deep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    name: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatult: "DEF"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+        - name: append
+          args: "!"
+    _attrent:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: a
+    _attrws:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: t
+      filters:
+        - name: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: ["\t", "{TAB}"]
+        - name: replace
+          args: [" ", "_"]
+    _attrsdownloadp:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: sp
+      filters:
+        - name: replace
+          args: [" ", "_"]
+    _attrcr:
+      selector: attrs
+      attribute: cr
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: ["\r", "{CR}"]
+        - name: replace
+          args: ["\n", "{NL}"]
+    _attre:
+      selector: attrs
+      attribute: e
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _contains:
+      selector: free_button:contains(Only Upload)
+      optional: true
+      default: "NONE"
+    _raw:
+      selector: raw_title
+      optional: true
+      default: "NONE"
+    _cls:
+      selector: .kc
+      optional: true
+      default: "NONE"
+    _hash:
+      selector: "#kid"
+      optional: true
+      default: "NONE"
+    _crlf:
+      selector: crlf
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: ["\r", "{CR}"]
+        - name: replace
+          args: ["\n", "{NL}"]
+    _tpl:
+      selector: tpl
+      optional: true
+      default: "NONE"
+    _rm:
+      selector: rm
+      optional: true
+      default:s. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper nest elements 521 and 513 deep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    name: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatult: "DEF"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+        - name: append
+          args: "!"
+    _attrent:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: a
+    _attrws:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: t
+      filters:
+        - name: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: ["\t", "{TAB}"]
+        - name: replace
+          args: [" ", "_"]
+    _attrsdownloadp:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: sp
+      filters:
+        - name: replace
+          args: [" ", "_"]
+    _attrcr:
+      selector: attrs
+      attribute: cr
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: ["\r", "{CR}"]
+        - name: replace
+          args: ["\n", "{NL}"]
+    _attre:
+      selector: attrs
+      attribute: e
+      optional: true
+      t._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: url
+    size:
+      selector: size
+    seeders:
+      selector: "[name=seeders]"
+      attribute: value
+    leechers:
+      selector: "[name=peers]"
+      attribute: value
+    date:
+      selector: pubDate
+      filters:
+        - name: dateparse
+          args: "ddd, dd MMM yyyy HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a

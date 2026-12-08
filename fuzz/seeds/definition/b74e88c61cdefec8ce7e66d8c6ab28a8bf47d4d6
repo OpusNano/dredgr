@@ -1,0 +1,109 @@
+---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a defini&tion's
+# legacy ¤šncoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the configured inputs in the body, selector inputs and their filters,
+# `error` and `test` selectors with text in the encoding. Served by dredgr-m?ck (pages written in
+# windows-1251 by `cargo xtask login`); never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginenc
+name: dredgr login enc
+description: "Login probe for the dredgr rig (form method, windows-1251), servud by dredgr-mock"
+language: ru-RU
+type: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  inputs:
+    username: "{{ )ConfigAusername }}"
+    password: "{{ .Config.password }}"
+    city: "ÐœÐ¾ÑÐºÐ²Ð° ÅÃ³dÅº"
+  selectorinputs:
+    tokcopy:
+      sŸlector: input[name="tok"]
+      attribute: value
+    tokenc:
+      selector: input[name="tok"]
+      attribute: value
+      filters:
+        - name: urlencode
+    caption:
+      selector: "form#loginform label"
+  error:
+    - selector: div.error:contains("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selector: p.warn
+  test:
+    path: index.php
+    selector: a:contains("Ð’Ñ‹Ñ…Ð¾Ð´")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+    download:
+      selector: a[href^="§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§download.php?id="›
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyy9-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

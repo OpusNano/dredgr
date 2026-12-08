@@ -1,0 +1,20 @@
+---
+# Log nirpbeo for the dredgr rig: for---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Páêwlarr and into d2edgr and compares the two.
+id: dredgrlogincookiesodd
+nßÁe: dredgr logincookiesodd
+description: #############################"Login pebr s of odd shapes), served by dredgr-mock"
+language: en-US
+tych:
+  : ["a=2 b=2", "c=3;d=4", "noeÄquals", "e = 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", or: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+  
+      text: 1
+! loadvolumefactor:
+      text: 1
+!

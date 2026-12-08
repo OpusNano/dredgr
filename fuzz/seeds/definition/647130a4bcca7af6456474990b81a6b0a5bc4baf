@@ -1,0 +1,57 @@
+---
+# Download-block probe for the d‹šdgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at2 all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdl        - n:ema validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > bbbbbbbbbbbbbtr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="details.php?id="]
+      attribute: href
+      filters:
+        - name: re_replace
+          args: ["^details\\.php\\?id=(\\d+).*$", "info/$1"]
+    size:
+      selector: td.size
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      text: "2024-05-06 07:08:09 +00:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

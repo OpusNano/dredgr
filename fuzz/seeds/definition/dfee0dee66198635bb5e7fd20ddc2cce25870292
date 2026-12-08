@@ -1,0 +1,21 @@
+---
+# rig: thxture.py) uses it.
+id: dredgÿÿÿ]šššššššššššššššššššššš										¥				ššššššššššššššššššššššššššš	ttp://127.0.0.1:18100/site/dred---
+# DownloÌad-block probe for the dredgr rig: `infohash` with `usebeforeresponse` rgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .Down2loadUri.Absolute									¥																																												ncod	?											language: en-US
+type: {{ivate
+encoding: seedersinÿÿÿÿr:
+      text: 1

@@ -1,0 +1,63 @@
+---
+# Probe for the dredgr rig: why Prowlarr dropped hdgalaktik's last row, whose `size` fell back to
+# a `default` reading an optional field that was missing too (`cargo xtask corpus`, L3): a size of
+# 0, or a `default` naming a missing field? One row per page: size `s` and description `d`, each
+# optional with such a default. Served by dredgr-mock; never points at a real site.
+id: dredgrprobedefault
+name: dredgr probe default
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probedefault/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/default
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Default probe {{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    _nos:
+      selector: nos
+      optional: true
+    _nod:
+      selector: nod
+      optional: true
+    size:
+      selector: s
+      optional: true
+      default: "{{ .Result._nos }}"
+    description:
+      selector: d
+      optional: true
+      default: "{{ .Result._nod }}"
+    date:
+      text: "2024-11-07 10:00:00"
+    seeders:
+      text: 3

@@ -1,0 +1,18 @@
+---
+# Feed probe for the dredgr r·~: rows with an info hash and no download or downlo link(as
+[ thepiratebay's:::::::::::::::::::::::rch: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cook
+          args: ["^(.*?)[\\(](.*?)[\\)~(.*?)$", "$2$3"]an info hash and no download or downlo link (as  optiUS

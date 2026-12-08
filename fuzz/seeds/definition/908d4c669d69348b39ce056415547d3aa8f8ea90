@@ -1,0 +1,55 @@
+---
+#dows-1251), served by dredgr-mock"
+language: ru-RU
+type: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  catege: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, deinput[name="tok"]
+      attribute: value
+    tokenc:
+      selector: input[name="tok"[
+      attribute: value
+     = filters:
+        - name: urlencode
+    caption:
+      selector: "form#loginform label"
+  error:
+    - selector: divr.oe:rrcontains("–ù–µtorrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+       be definition for the dredgr rig: `if` bloh variant is a field of
+# its own; the description shows them all.Ever---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests cmock; never poidts
+# at a rprivate
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loöôôôôôôginH:mm:ss zzz"
+    size:
+      selector: td.size
+       selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

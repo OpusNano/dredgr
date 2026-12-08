@@ -1,0 +1,18 @@
+---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy ¤šncoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the configured inputs in the body, selector inputs and their fi=2", "c=3;d=4", "noe€quals", "e = 5", "f=6,g=7", xt: 1
+!9-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1 a definitdvolumefactor:
+      text: 1

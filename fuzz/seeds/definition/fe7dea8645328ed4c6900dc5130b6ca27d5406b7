@@ -1,0 +1,20 @@
+---
+# Login probe for the dredgr rig: form method, a fixed cookie with a telies
+  # the checks to a 200 XML page 0(it does not on HTML pages), with rows and without.
+  error:
+    - selector: error
+      message:
+        selector: error[description]
+        attribute: description
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    _tlow:
+      selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      sel|{{ .Result._r}gone }}|{{ .Retegory:
+     

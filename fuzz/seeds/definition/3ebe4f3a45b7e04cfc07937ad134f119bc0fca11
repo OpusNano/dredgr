@@ -1,0 +1,63 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fitails(" selector: cate]gyorid
+    title:
+      seõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõ†õõõõõõõõõlector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+ {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{   ---
+# Feed probe for the dredgr!r·: rows with an info hash and no downlor·: rows with anA info hash and no download or downlo l: rows wno download or downlo link (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[o download or do–nlo link (as
+[     ÿÿÿÿÿÿad or dod¹gwnlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      se5ector: lectoink (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[o download or do–nlo link (as
+[     ÿÿÿÿÿÿad or dod¹gwnlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      se5ector: lector: id
+    _a:
+      t: "{{ ect  _id:
+      sel }}>{{ end }}"
+?P> _v3:
+6:
+      text: "{{ if .Result._a    sel }}>{{ end }}"
+?P> _v3:
+6:
+      text: "{{ if .Result._a }}{{ else ] dr}}n{{ eed¹gnd dgr-mock"
+languageh ref*US
+toink (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[o download or do–nlo link (as
+[     ÿÿÿÿÿÿad or dod¹gwnlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      se5ector: lector: id
+    _a:
+      t: "{{ ect  _id:
+      sel }}>{{ end }}"
+?P> _v3:
+6:
+      text: "{{ if .Result._a    sel }}>{{ end }}"
+?P> _v3:
+õõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõ†õõõõõõõõõlector: name
+    _id:
+      selector:{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{   J2ã8ã  text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leech¿rs:
+      selector: leech[rs
+    date:
+      selector: created_unix

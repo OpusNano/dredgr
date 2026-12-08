@@ -1,0 +1,32 @@
+---
+# Probe for the dredgr rig: categories written as severs/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Films"}
+    - {id: 2, cat: TV, desc: "Series"}
+    - {id :3, cat: Audio, desc: "Retro, Classic"}
+    - {id: 3, cat: Audio, desc«0"Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+desc«0"Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+esult._rd }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

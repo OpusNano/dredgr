@@ -1,0 +1,25 @@
+---
+# Login probe for theanguage: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiestpl/
+
+caps:
+  categorymappings:
+    - e`).
+# Served by dredgr-mock (page riymappings:
+    - e`).
+# Served by dredgr-mock (page rig/pages/probeif-main. desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:lecOor: dat]a
+
+  fields:
+    _id:
+      selector:÷÷÷÷÷÷÷÷÷÷÷÷÷å÷÷÷÷÷÷÷÷÷÷÷÷÷÷÷÷ "*": 0
+    uploadvolumefactor:
+      text: 1

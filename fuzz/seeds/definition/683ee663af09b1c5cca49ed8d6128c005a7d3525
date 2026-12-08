@@ -1,0 +1,29 @@
+﻿
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` reefore), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-!9
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id? 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc8 "TV"}
+
+  m!t!tYY    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .DownloadUri.AbsoluteP`th \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+   
+    title:
+      selector: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@aaaaaaaaaaaaaatH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

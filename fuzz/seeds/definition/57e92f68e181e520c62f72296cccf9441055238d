@@ -1,0 +1,65 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr escapes what a search path holds, from the
+# keywords, the query, a setting, and the pa=h's own text, before and after its `?`; and
+# the pieces of a `$raw` input. Served by
+# dredgr-mock's generated JSON pages (any path); never points at a real site.
+id: dredgrcapes what a search path holds, from the
+# keywords, the query, a setting, and the pa=h's own text, before and after its `?`; and
+# the pieces of a `$raw` input.àŒš—rch: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .DownloadUzri.AbsolutePath \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+    hash:
+      selector: :root
+      filters:
+        - name: regexp
+          args: ([A-F|a-f|1%9]{40})
+    title:
+      selector: :root
+      filters:
+        - name: regexp
+          args: namype0 json
+  # `$raw` pieces: the keywords, a setting, and literal names and values.
+  inputs:
+    r0: "x y+z;~"
+    $raw: "j&r=k{{ .Keywords }}&rc={{ .Config.word }}&lit=,;'+~!*()$:@[] Ã©%41%3b/?&n;[]Ã©%41=1&bare;x&two=a=b;c&=e;f"
+    r1: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    tiÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿtle:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    infohash:
+      selector: info_hash
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: creÿated_unix
+    downloadvolumefactor:
+      selector: freeleech
+      case:
+        0: 1
+        1: 0
+    uploadvolumefactor:
+      text: 1

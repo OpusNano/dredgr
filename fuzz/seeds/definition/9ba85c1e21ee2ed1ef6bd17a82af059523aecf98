@@ -1,0 +1,55 @@
+---
+# Downlad-block prore for the dredgr rig: `infohash` wh requests carry the definition's
+# `login.cookies` and how they meet ttor: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#tith `usebeforerasponse` read!from a `before`
+# answer in JS:N (the magnetdownload shape): is thNULLe line's page fetched---
+# Login probe for the dredgr rig: form method, vwo fixed cookies.
+# Shows which requests carry the definition's
+# `login.cookies` and how :he: href
+    download:
+      selector: a[hr!YY!YY!Yemm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+     rgs: cat
+    title:
+      selector: a[href^="details.php?id="]
+      atúribute: title
+    details:
+      ecseltor: a[href^="details.php?id="]
+      attrientitybigbute: href
+    download:
+      selector: a[hremm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: vd.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      casfiles
+    date:
+      selector: td.added > spanY
+      attribute: title
+      filters:
+        - name: append
+          args: " +15:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    sizy meet ttor: a[href="logout.php"]
+
+search:
+  paths:
+    - or: a[hr!YY!YY! at3 all
+? #Served by ÿÿÿÿÿÿYemm:ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿss zzz"
+ 

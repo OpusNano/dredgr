@@ -1,0 +1,38 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fitails(" selector: cate]gyorid
+    title:
+      seõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõ†õõõõõõõõõlector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+ {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{   J8ã8ã  text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leech¿rs:
+      selector: leehey meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fitails(" selector: cate]gyorid
+    title:
+      seõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõ†õõõõõõõõõlector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+ {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{   J8ã8ã  text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leech¿rs:
+      selector: leech[rs
+    date:
+      selector: created_unix

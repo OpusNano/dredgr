@@ -1,0 +1,90 @@
+---
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
+# with an image captcha,2as the NexPHuPs trackers have (`login.captcha`, €43 upstream
+# definitions): the login page sht.
+id: drregdbenchcaptcha
+name: dredgr bench captcha
+description: "Synthetic HTML table site beh¾ind a login with a cï»¿cha, served by dredgr-mock"
+languagÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ÷ÿe: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptch - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: l/gin.php
+  method: form
+  form: form#loginform
+  captcha:
+    type: image
+    selector: img.captcha
+    input: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.same }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+     (case:
+        im.gpro_free: 5
+        "*": 1
+    uploadvolumefactor:
+      text: 1

@@ -1,0 +1,80 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocingfilters), served by dredgr-mock"
+language: en-tvdbidUS
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: RSeries"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings:
+  - name: cookie
+    type: text
+    label: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    options:
+      released_at: created
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    options:
+      desc: desc
+
+login:
+  method: cookie
+  inputs:
+    cookie: "{{ .Config.cookie }}"
+  test:
+    path: index.php
+    seretclo: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    #---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and intoss's category reads.
+# Modes deep and deeper nest elements 512 and 513 deep;ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV,|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ . Result._mixed }}|{{ .Resulin <script data-tp

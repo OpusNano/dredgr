@@ -1,0 +1,53 @@
+---
+# Bench definition for the dredgr rig. Served by dredgr-mock; never points at a real site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synthetic HTML table site served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-7
+links:
+  - http://127.0.0.1:18100/site/benchhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  Modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    semector: tablles
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyé6„é8„é HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 0
+    uploadvolumefactor:
+      text: 1

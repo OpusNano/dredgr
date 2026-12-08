@@ -1,0 +1,145 @@
+---
+# Probe for the dredgr rig: what `.Result.<field>` holds once a release field has been read
+# (Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
+# release field gets a fixed value, plain (mode `plain`) or awkward (mode `odd`), and the
+# description, read last, echoes them all. Served by dredgr-mock; never points at a real site.
+id: dredgrproberesult
+name: dredgr probe result
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/proberesult/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+    - {id: 3, cat: Audio, desc: "Music"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which values
+    default: plain
+    options:
+      plain: plain
+      odd: odd
+
+search:
+  paths:
+    - path: api/result
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      sele}"
+    booktitle:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    artist:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    labform      text: "{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ end }}"
+    track:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its offset).
+    _rawif:
+      text: "{{ if eq .Config.mode \"odd\" }}2024-11-07T10:00:00+02:00 a+ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿb %20 c&amp;d \\ e{{ else }}x+y{{ end }}"
+    _raw:
+      text: "2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` reads its value into the date, where the compare
+    # allows for the two sides' clocks.
+    _ta:
+      text: "2 hours ago"
+      filters:
+        - name: timeago
+        - name: re_replace
+          args: ['\d\$d:\d\d:\d\d', "hh:mm:ss"]
+    _fz:
+      text: "yesterday 10:00"
+      filters:
+        - name: fuzzytime
+    # Last: every field before it, as `.Result` holds it.
+    description:
+      text: "dp={{ .Result._dp }}|dpsummer={{ .Result._dpsummer }}|ta={{ .Result._ta }}|fz={{ .Result._fz }}|rawif={{ .Result._rawif }}|raw={{ .Result._raw }}|category={{ .Result.category }}|title={{ .Result.title }}|download={{ .Result.download }}|details={{ .Result.details }}|comments={{ .Result.comments }}|poster={{ .Result.poster }}|magnet={{ .Result.magnet }}|infohash={{ .Result.infohash }}|categorydesc={{ .Result.categorydesc }}|size={{ .Result.size }}|leechers={{ .Result.leechers }}|grabs={{ .Result.grabs }}|files={{ .Result.files }}|seeders={{ .Result.seeders }}|date={{ .Result.date }}|downloadvolumefactor={{ .Result.downloadvolumefactor }}|uploadvolumefactor={{ .Result.upload+02:00 a+b %20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` reads its value into the date, where the compare
+    # allows for the two sides' clocks.
+    _ta:
+      text: "2 hours ago"
+      filters:
+        - name: timeago
+        - name: re_replace
+          args: ['\d\$d:\d\d:\d\d', "hh:mm:ss"]
+    _fz:
+      text: "yesterday 10:00"
+      filters:
+        - name: fuzzytime
+    # Last: every field before it, as `.Result` holds it.
+    description:
+      text: "dp={{ .Result._dp }}|dpsummer={{ .Result._dpsummer }}|ta={{ .Result._ta }}|fz={{ .Result._fz }}|rawif={{ .Result._rawif }}|raw={{ .Result._raw }}|category={{ .Result.category }}|title={{ .Result.title }}|download={{ .Result.download }}|details={{ .Result.details }}|comments={{ .Result.comments }}|poster={{ .Result.poster }}|magnet={{ .Result.magnet }}|infohash={{ .Result.infohash }}|categorydesc={{ .Result.categolt.tmdbid }}|tvdbid={{ .Result.tvdbid }}|rageid={{ .Result.rageid }}|tvmazeid={{ .Result.tvmazeid }}|traktid={{ .Result.traktid }}|doubanid={{ .Result.doubanid }}|year={{ .Result.year }}|genre={{ .Result.genre }}|author={{ .Result.author }}|booktitle={{ .Result.booktitle }}|publish20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` reads its value into the date, where the compare
+    # allows for the two sides' clocks.
+    _ta:
+      text: "2 hours ago"
+      filters:
+        - name: timeago
+        - name: re_replace
+          args: ['\d\d:\d\d:\d\d', "hh:mm:ss"]
+    _fz:
+      text: "yesterday 10:00"
+      filters:
+        - name: fuzzytime×    # Last: every field before it, as `.Result` holds it.
+    description:
+      text: "dp={{ .Result._dp }}|dpsummer={{ .Result._dpsummer }}|ta={{ .Result._ta }}|fz={{ .Result._fz }}|rawif={{ .Result._rawif }}|raw={{ .Result._raw }}|category={{ .Result.category }}|title={{ .Result.title }}|download={{ .Result.download }}|details={{ .Result.details }}|comments={{ .Result.comments }}|poster={{ .Result.poster }}|magnet={{ .Result.magnet }}|infohash={{ .Result.infohash }}|categorydesc={{ .Result.categorydesc }}|size={{ .Result.size }}|leechers={{ .Result.leechers }}|grabs={{ .Result.grabs }}|files={{ .Result.files }}|seeders={{ .Result.seeders }}|date={{ .Result.date }}|downloadvolumefactor={{ .Result.downloadvolumefactor }}|uploadvolumefactor={{ .Result.uploadvolumefactor }}|minimumratio={{ .Result.minimumratio }}|minimumseedtime={{ .Result.minimumseedtime }}|imdbid={{ .Result.imdbid }}|tmdbid={{ .Result.tmdbid }}|tvdbid={{ .Result.tvdbid }}|rageid={{ .Result.rageid }}|tvmazeid={{ .Result.tvmazeid }}|traktid={{ .Result.traktid }}|doubanid={{ .Result.doubanid }}|year={{ .Result.year }}|genre={{ .Result.genre }}|author={{ .Result.author }}|booktitle={{ .Result.booktitle }}|publisher={{ .Result.publisher }}|album={{ .Result.album }}|artist={{ .Result.artist }}|label={{ .Result.label }}|track={{ .Result.track }}"

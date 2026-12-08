@@ -1,0 +1,52 @@
+---
+# Feed probe for the dredgr rig: rows with a magnet link and nothing else optional (no download
+# link, no details page, no leechers or grabs; size and seeders are required by the schema), to
+# show how Prowlarr writes such items. Served by dredgr-mock; never points at a real site.
+id: dredgrfeedmagnet
+name: dredgr feed magnet
+description: "Feed probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/feedmagnet/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _hash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._hash }}&dn={{ .Result.title }}"
+    date:
+      selector: created_unix
+    size:
+      selector: size
+    seeders:
+      selector: seeders

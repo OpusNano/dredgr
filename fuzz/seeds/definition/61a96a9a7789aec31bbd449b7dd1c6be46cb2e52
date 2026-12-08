@@ -1,0 +1,145 @@
+---
+# Login probe for the dredgr rig: post method with `login.selectors` (no login page to apply
+# the selectors to). Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dBedgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginselpost/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: ,Movies, desc: "Movies"}
+    - {id: 4, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    input[name="username"]: "{{ .Config.usdrnale }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  error:
+    - selector: div.error
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - pathÿÿÿ-owse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.pr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginselpost/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: ,Movies, desc: "Movies"}
+    - {id: 4, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    input[name="username"]: "{{ .Config.usdrnale }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  error:
+    - selector: div.error
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - pathÿÿÿ-owse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^hp?id="]
+      attribute: href
+    download:
+genre selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.fil±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±es
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

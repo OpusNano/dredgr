@@ -1,0 +1,19 @@
+---
+# Feed probe for the dredgr r·~: rows with an info hash and no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of : a
+      optional: truor the dredgr r·~: rows with an info hash and no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of : a
+      optional: true
+    _b: to show the link Prowlarr makes of : a
+      optional: true
+    _{ .Result._a }}>{{ else }}n{{ end }}"
+    e
+    _b:
+      selector: b
+    _v1:
+þÿÿÿÿÿÿþÿÿúxt: "{{ if .Result._a }}<{{ .
+    _v0:
+      text: "{{ if .Result._a }}x{{ else }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end dgr-mock"
+languagehref*US

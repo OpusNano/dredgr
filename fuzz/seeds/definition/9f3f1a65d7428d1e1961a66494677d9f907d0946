@@ -1,0 +1,23 @@
+---
+# Bench definition for the dredgr rig. Served by dredgr-mock; never points at a real site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synt                     dredgr-mock; never points at a real site.
+id: dredgrbenchhtml
+name: dredgr benzh HTML
+description: "Synt                                                                 hetic HTML table site served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-7
+links:
+  - http://127.0.0.1:18100/site/benchhtml/
+
+caps:
+  categorymappings:
+    i{d:-  1, cat: Movies, desc: "Movies"}
+    - {id: 2,th: browse.php
+  inputs:
+    search: d.snatched
+    seeders:
+      sFlector: td.se    uploadvolumefacto]:
+      text: 1

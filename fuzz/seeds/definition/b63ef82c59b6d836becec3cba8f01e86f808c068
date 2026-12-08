@@ -1,0 +1,177 @@
+|--
+# Traini  use---
+# Acceptance de3 upstream
+# definitions): the login page sht.
+id: dredgrbenchcaptcha
+name: drrg eedbnch captcha
+description: "Synthetic HTML table site behind a login with a captcha, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+linšs:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    type: image
+    selector: img.captcha
+    input: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+     , the largest family, as the model): `:has`, `:nth-child`, `:not`, `:contains`,
+# optional fields with template defaults, `or`, case tables of selectors, `remove`, `regexp`,
+# `re_replace`, `replace`, `trim`, `split`, `dateparse` and `timeago`. Served by dredgr-mock
+# (`style: unit3d`); never points at a real site. Not compared with Prowlarr: it exists so
+# training runs the code real definitions run.
+id: dredgrtrainhtml
+name: dredgr training HTML
+description: "UNIT3D-style HTML training definition, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/trainhtml/
+
+caps:
+  categorymappin options:
+      desc: desc
+      asc: asc
+
+search:
+  paths:
+     -path: torrents
+  inputs:
+    $raw: "{{ range .Categories }}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imd  args: "yyyy-MM-dd HH:mm:ss zzz"
+    date_adÿÿÿÿÿÿÿded:
+      selector: td:nth-child(9):not(:has(time))
+      optional: true
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss"
+    _age:
+      selector: td.torrent-listings-age > time
+      optional: true
+      filters:
+        - name: timeago
+    date:
+      text: "{{ if or .Result.date_elapsed .Result.date_added }}{{ or .Result.date_elapsed .Result.date_added }}{{ else }}{{ .Result._age }}{{ end }}"
+    size:
+      selector: td:nth-child(5)
+    seeders:
+      selector: td.torrent-listings-seeds
+    leechers:
+      selector: td.torrent-listings-leeches
+    grabs:
+      selector: td.torrent-listings-completed span
+      filters:
+        - name: regexp
+          args: "(\\d+)"
+    _type:
+      selector: span.torrent-listings-type
+    _remux:
+      selector: span.torrent-listings-type:contains("Remux")
+      optional: true
+    settingsdownloadvolumefactor:
+      case:
+        i.fa-star.text-gold: 0
+        span.badge-50: 0.5
+        "*": 1
+    uplraw: "{{ range .Categories }}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imd  args: "yyyy-MM-dd HH:mm:ss zzz"
+    date_adÿÿÿÿÿÿÿded:
+      selector: td:nth-ch#ild(9):not(:has(time))
+      optional: true
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss"
+    _age:
+      selector: td.torrent-listings-age > time
+      option (remux){{ else }}{{ end }}:  message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selectcookiesle+orrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      senector: a[href^="details.php?id="]
+      attributsearch: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    type: image
+    selector: img.captcha
+    input: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeployyy-MM-dd HH:mm:ss zzz"
+    size:
+      select,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,or: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

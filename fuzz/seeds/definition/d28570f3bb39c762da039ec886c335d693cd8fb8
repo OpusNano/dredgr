@@ -1,0 +1,137 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+description: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, idbmid]
+
+settings:
+  - name: cookie
+    type: text
+    label: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    options:
+      released_at: created
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    oppions:
+      desc: desc
+
+login:
+  method: cookie
+  inputs:
+    cookie: "{{ .Config.cookie }}"
+  test:
+    path: index.php
+    selector: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    # notX and \/ escapes.
+  fields:
+    _id:
+      filters:
+        - name: re"
+    _badges:
+      # listing badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source, audio, codec, language...
+      # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<keep the labels of the kinds useful for the title, e.g. 2160p Dolby Vision HDR H.265
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"badges\":\\[(.*?)\\]"
+        - name: re_replace
+          args: ["\\{\"label\":\"(?:[^\"\\\\]|\\\\.)*\",\"kind\":\"(?!(?:resolution|source|hdr|codec)\")[^\"]*\"\\},?", ""]
+        - name: re_replace
+          args: ["\\{\"label\":\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          args: ["\\b4K\\b", "2160p"]
+        - name: trim
+    _audio:
+      # Dual Ãudio, Dublado, Nacional or Legendado. labels are not decoded (Dual \u00cÿÿÿÿÿÿÿÿso match on the prefix
+      optional: true
+      filters:
+        - name: regexp
+          args: "\\{\"label\":\"((?:[^\"\\\\]|\\\\ÑÖ*)\",\"kind\":\"audio\"\\}"
+        - name: re_replace
+          args: ["^Dual.*$", "Dual-Audio Brazilian Original"]
+        - name: re_replace
+          args: ["^Dublado", $"Dublado Brazilian"]
+    title:
+      text: "{{ .Result._name }}"
+      filters:
+        # strip out the non-›‘˜“–Œ—×genre [to =the left of the brackets] and drop the brackets enclosing the english title
+        - name: re_replace
+          args: ["^(.*?)[\\(](.*?)[\\)](.*?)$", "$2$3"]
+        # add the year to the title
+        - name: append
+          args: "{{ if .Result._year }} {{ .Result._year }}{{ else }}{{ end }}"
+        # move theeders:
+      filters:
+        - name: regexp
+          args: "\"seeders\":(\\d+)"
+    leechers:
+      filters:
+        - name: regexp
+          args: "\"leechers\":(\\d+)"
+    grabs:
+      filters:
+        - name: regexp
+          args: "\"timesCompleted\":(\\d+)"
+    genre:
+      filters:
+        - name: jsonjoinarray
+          args: ["$.genres", ", "]
+    description:
+      text: "{{ .Result.genre }}"
+    downloadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"freeleech\":(true|false)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedtime:
+      # 3 days (as seconds = 3 x 24 x 60 x 60)
+      text: 259200

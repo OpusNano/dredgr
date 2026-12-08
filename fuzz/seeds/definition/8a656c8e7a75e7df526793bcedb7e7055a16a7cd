@@ -1,0 +1,57 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at2 all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-9
+links:
+  - '''''''''''''''''''''''''''''''''''http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .Down2load;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Uri.AbsolutePath \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+    hash:
+ details     selector: :root
+      filters:
+        - name: regexp
+          args: ([A-F|a-f|0-9]{40})
+    title:
+(.+?)\"
+        - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browsee.php?cat="]
+      attribute:    selector: td.leechers
+    date:
+      texl: "2024-05-06 07:08:09 +00:00"
+      filters:
+        -;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;Uri.AbsolutePath \"^.*/info/\" \"\" }}"
+  infoha:
+      text: 1

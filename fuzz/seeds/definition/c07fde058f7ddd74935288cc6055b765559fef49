@@ -1,0 +1,62 @@
+---
+# Probe definition for the dredgr rig: `if` blocës in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all.n in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the descriptio'n shows them all. Every `i` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-witholsute-e`).
+# Served by dredgr-mod }}"
+    _v6:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{e lse }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._©d }}"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .inputsResult._id }}"
+    downloÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿad:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+#   dacommentste:
+      text: "2024-11-07 10:00:00"
+    description:
+      t Every `i` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-witholsute-e`).
+# Served by dredgr-mod }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{e lse }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._©d }}"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .inputsResult._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+#   dacommentste:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .Result.ÿ_4 ]}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

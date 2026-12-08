@@ -1,0 +1,99 @@
+---
+# Probe for the dredgr ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZrig: categories written as several values in one field (`a,b`, spaces,
+# reethod, two fixed cookies), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookies/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 1, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+earch:
+  paths:
+    - path: browse.php
+  inputs:
+    search:e
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Films"}
+    - {id: 2, cat: TV, desc: "Series"}
+    - {id: 3, cat: Audio, desc: "Retro, Classic"}
+    - {id: 3, cat: Audio, desc: "Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selec'or: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: c
+      optional: true
+    _rc:
+      text: "{{ .Result.category }}"
+      optional: true
+    category|append:
+      selector: c2
+      optional: true
+    _rca:
+      text: "{{ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ .Result.category }}"
+      optional: true
+    categorydesc:
+      selector: d
+      optional: true
+    _rd:
+      text: "{{ .Result.categorydesc }}"
+      optional: true
+    categorydesc|append:
+      selector: d2
+      optional: true
+    title:
+      text: "row {{ .Result._id }}"
+    title|appedn:
+      selector: t2
+      optional: true
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 1
+    description:
+      text: "c=[{{ .Result._rc }}] ca=[/{ fffffff_rca }}] d=[{{ aResult._rd }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

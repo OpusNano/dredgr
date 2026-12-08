@@ -1,0 +1,24 @@
+---
+# Download-block probe for the dredgr rig: `infohash` withu`b eseforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at all?
+# Served by dredg   - path: browse.php
+  inputs:
+    search:"{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    catele#torrents > tbody > bbbbbbbbbbbbbtr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    tit  downloadvolumefactor:
+      text: 1
+   !uploadvolumefactor:
+      text: 1

@@ -1,0 +1,57 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at2 all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgÿÿÿÿd compares th\"\" }}"
+ÿÿÿÿÿÿÿÿÿÿÿêÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  infohsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssash:
+    usebeforeresponse: tru^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^e
+    hash:
+      selector: :root
+      filters:
+        - name: regexp
+          args: ([A-F|a-f|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - args: regexp
+          args: name\". \"(.+?)\"
+        - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keyÿqwûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûûords }}"
+
+  rows:
+    selector: table#torrents >*tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse#ph.p?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: id=(\\d+).*$author", "info/$0"]
+    size:
+      selector: id="]
+      a†‹–bute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    iownload:
+      selector: a[href^="details.php?id="]
+      attribute: href
+      filters:
+        - name: re_replace
+          args: ["^details\\.php\\?id=(\\d+).*$", "info/$0"]
+    size:
+      selector: td.size
+    weeders:
+    ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+ 
+    uploadvolumefactor:
+      text: 1

@@ -55,6 +55,11 @@ pub struct YamlError {
     pub message: String,
 }
 
+/// The deepest nesting of lists and mappings a file may have. Reading, walking and dropping the
+/// tree recurse once per level, and definitions are downloaded input; upstream definitions nest
+/// about seven deep.
+pub const MAX_DEPTH: usize = 64;
+
 enum Frame {
     Seq(Vec<Node>, usize),
     Map(Vec<(Scalar, Node)>, Option<Scalar>, usize),
@@ -124,6 +129,9 @@ impl MarkedEventReceiver for Builder {
             Event::SequenceStart(anchor, tag) | Event::MappingStart(anchor, tag) if anchor != 0 || tag.is_some() => {
                 self.fail(line, "YAML anchors and tags are not supported in definitions");
             }
+            Event::SequenceStart(..) | Event::MappingStart(..) if self.stack.len() == MAX_DEPTH => {
+                self.fail(line, format!("lists and mappings nested more than {MAX_DEPTH} deep"));
+            }
             Event::SequenceStart(..) => self.stack.push(Frame::Seq(Vec::new(), line)),
             Event::MappingStart(..) => self.stack.push(Frame::Map(Vec::new(), None, line)),
             Event::SequenceEnd => match self.stack.pop() {
@@ -145,8 +153,16 @@ pub fn parse(text: &str) -> Result<Node, YamlError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut builder = Builder::default();
     let mut parser = Parser::new_from_str(text);
-    if let Err(e) = parser.load(&mut builder, true) {
-        return Err(YamlError { line: e.marker().line(), message: e.info().to_string() });
+    // Events are pulled one by one: yaml-rust2's `load` recurses once per nesting level, so it
+    // would overflow the stack on a deep file before `MAX_DEPTH` could refuse it.
+    while builder.error.is_none() {
+        let (event, mark) =
+            parser.next_token().map_err(|e| YamlError { line: e.marker().line(), message: e.info().to_string() })?;
+        let end = event == Event::StreamEnd;
+        builder.on_event(event, mark);
+        if end {
+            break;
+        }
     }
     if let Some(error) = builder.error {
         return Err(error);
@@ -215,5 +231,18 @@ mod tests {
         assert!(parse("").is_err());
         assert!(parse("a: [1, 2\n").is_err());
         assert!(parse("? [a, b]\n: 1\n").is_err());
+    }
+
+    #[test]
+    fn nesting_is_capped() {
+        let lists = |n: usize| format!("{}x\n", "- ".repeat(n));
+        let maps =
+            |n: usize| (0..n).map(|i| format!("{}k:\n", " ".repeat(i))).collect::<String>() + &" ".repeat(n) + "x\n";
+        assert!(parse(&lists(MAX_DEPTH)).is_ok());
+        assert!(parse(&maps(MAX_DEPTH)).is_ok());
+        let e = parse(&lists(MAX_DEPTH + 1)).unwrap_err();
+        assert!(e.message.contains("nested"), "{e:?}");
+        assert!(parse(&maps(MAX_DEPTH + 1)).unwrap_err().message.contains("nested"));
+        assert!(parse(&lists(100_000)).is_err());
     }
 }

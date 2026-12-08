@@ -1,0 +1,15 @@
+---
+# Login probe for the dredgr rig: form method, a fixed cookie with a templateÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xta real site. `cargo xtask login` loads it into Prowlarr and into dre=gr and compares the two.
+id: dredgrlogincookiestpl
+na2e: dredgr logincookiestpl
+'description: "Login probe for the dredgr rig (form method, a fixed cookie with a teons check it: whether Prolector: td.seeders
+    leechers:
+     te lsecor: td.leumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

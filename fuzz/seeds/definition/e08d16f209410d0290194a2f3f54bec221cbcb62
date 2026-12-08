@@ -1,0 +1,236 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine how `preprocessingfilters` work.
+# Served by dredgr-mock (pages in rig/pages/probepre-*.html); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# The `search` block is upstream amigosshare's (the one definition with `preprocessingfilters`,
+# Prowlarr/Indexers v11), unchanged but for the path: the filters cut the torrent list out of the
+# JSON an Inertia page carries in `<script data-page="app">` and wrap each torrent in a `div`,
+# which is then read as HTML. Modes: main (a page in the site's shape, with entities, escapes and
+# markup inside the JSON strings), nomatch (the first filter's pattern finds nothing) and empty
+# (an empty torrent list).
+id: dredgrprobepre
+name: dredgr probe preprocessingfilters
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepre/
+
+caps:
+  categorymappings:
+    - {id: 2, cat: XXX, desc: "Adultos"}
+    - {id: 23, cat: XXX, desc: "Adultos: Gay"}
+    - {id: 48, cat: XXX, desc: "Adultos: Hentai"}
+    - {id: 18, cat: XXX, desc: "Adultos: OnlyFans"}
+    - {id: 21, cat: XXX, desc: "Adultos: Transex/Female"}
+    - {id: 42, cat: XXX, desc: "Adultos: XXX"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+    - {id: 60, cat: TV/Anime, desc: "Anime: Anime"}
+    - {id: 59, cat: TV/Anime, desc: "Anime: Filmes"}
+    - {id: 61, cat: TV/Anime, desc: "Anime: Séries"}
+    - {id: 6, cat: PC, desc: "Aplicativos"}
+    - {id: 26, cat: PC/Mobile-Android, desc: "Aplicativos: Android"}
+    - {id: 29, cat: PC/Mobile-iOS, desc: "Aplicativos: iPad"}
+    - {id: 28, cat: PC/Mobile-iOS, desc: "Aplicativos: iPhone"}
+    - {id: 30, cat: PC/Mobile-iOS, desc: "Aplicativos: iPod"}
+    - {id: 27, cat: PC, desc: "Aplicativos: Linux"}
+    - {id: 25, cat: PC/Mac, desc: "Aplicativos: Mac"}
+    - {id: 24, cat: PC/0day, desc: "Aplicativos: Windows"}
+    - {id: 8, cat: Other, desc: "Cursos"}
+    - {id: 54, cat: Other, desc: "Cursos: Apostila"}
+    - {id: 44, cat: Other, desc: "Cursos: Cursos"}
+    - {id: 47, cat: Other, desc: "Cursos: Video Aula"}
+    - {id: 5, cat: Books, desc: "Ebook"}
+    - {id: 56, cat: Audio/Audiobook, desc: "Ebook: Audio-book"}
+    - {id: 20, cat: Books/Comics, desc: "Ebook: HQs"}
+    - {id: 58, cat: Books/EBook, desc: "Ebook: Livros"}
+    - {id: 57, cat: Books/Comics, desc: "Ebook: Mangas"}
+    - {id: 62, cat: Books/Mags, desc: "Ebook: Revistas"}
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 10, cat: XXX, desc: "Fotos"}
+    - {id: 55, cat: XXX, desc: "Fotos: Revistas, Livros e Fotos"}
+    - {id: 7, cat: Console, desc: "Jogos"}
+    - {id: 49, cat: Console, desc: "Jogos: Android"}
+    - {id: 40, cat: Console, desc: "Jogos: Dreamcast"}
+    - {id: 31, cat: Console, desc: "Jogos: Emulação"}
+    - {id: 35, cat: Console, desc: "Jogos: Emuladores e Roms"}
+    - {id: 36, cat: PC/Mac, desc: "Jogos: Mac"}
+    - {id: 46, cat: Console/NDS, desc: "Jogos: Nintendo DS"}
+    - {id: 32, cat: Console, desc: "Jogos: Nintendo Switch"}
+    - {id: 65, cat: Console, desc: "Jogos: Nintendo Switch2"}
+    - {id: 34, cat: PC/Games, desc: "Jogos: PC"}
+    - {id: 37, cat: Console, desc: "Jogos: PS1"}
+    - {id: 38, cat: Console, desc: "Jogos: PS2"}
+    - {id: 39, cat: Console/PS3, desc: "Jogos: PS3"}
+    - {id: 33, cat: Console/PS4, desc: "Jogos: PS4"}
+    - {id: 64, cat: Console, desc: "Jogos: PS5"}
+    - {id: 50, cat: Console/PSP, desc: "Jogos: PSP"}
+    - {id: 45, cat: Console/Wii, desc:desc: "Anime"}
+    - {id: 60, cat: TV/Anime, desc: "Anime: Anime"}
+    - {id: 59, cat: TV/Anime, desc: "Anime: Filmes"}
+    - {id: 61, cat: TV/Anime, desc: "Anime: Séries"}
+    - {id: 6, cat: PC, desc: "Aplicativos"}
+    - {id: 26, cat: PC/Mobile-Android, desc: "Aplicativos: Android"}
+    - {id: 29, cat: PC/Mobile-iOS, desc: "Aplicativos: iPad"}
+    - {id: 28, cat: PC/Mobile-iOS, desc: "Aplicativos: iPhone"}
+    - {id: 30, cat: PC/Mobile-iOS, desc: "Aplicativos: iPod"}
+    - {id: 27, cat: PC, desc: "Aplicativos: Linux"}
+    - {id: 25, cat: PC/Mac, desc: "Aplicativos: Mac"}
+    - {id: 24, cat: PC/0day, desc: "Aplicativos: Windows"}
+    - {id: 8, cat: Other, desc: "Cursos"}
+    - {id: 54, cat: Other, desc: "Cursos: Apostila"}
+    - {id: 44, cat: Other, desc: "Cursos: Cursos"}
+    - {id: 47, cat: Other, desc: "Cursos: Video Aula"}
+    - {id: 5, cat: Books, desc: "Ebook"}
+    - {id: 56, cat: Audio/Audiobook, desc: "Ebook: Audio-book"}
+    - {id: 20, cat: Books/Comics, desc: "Ebook: HQs"}
+    - {id: 58, cat: Books/EBook, desc: "Ebook: Livros"}
+    - {id: 57, cat: Books/Comics, desc: "Ebook: Mangas"}
+    - {id: 62, cat: Books/Mags, desc: "Ebook: Revistas"}
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 10, cat: XXX, desc: "Fotos"}
+    - {id: 55, cat: XXX, desc: "Fotos: Revistas, Livros e Fotos"}
+    - {id: 7, cat: Console, desc: "Jogos"}
+    - {id: 49, cat: Console, desc: "Jreamcast"}
+    - {id: 31, cat: Console, desc: "Jogos: Emulação"}
+    - {id: 35, cat: Console, desc: "Jogos: Emuladores e Roms"}
+    - {id: 36, cat: PC/Mac, desc: "Jogos: Mac"}
+    - {id: 46, cat: Console/NDS, desc: "Jogos: Nintendo DS"}
+    - {id: 32, cat: Console, desc: "Jogos: Nintendo Switch"}
+    - {id: 65, cat: Console, desc: "Jogos: Nintendo Switch2"}
+    - {id: 34, cat: PC/Games, desc: "Jogos: PC"}
+    - {id: 37, cat: Console, desc: "Jogos: PS1"}
+    - {id: 38, cat: Console, desc: "Jogos: PS2"}
+    - {id: 39, cat: Console/PS3, desc: "Jogos: PS3"}
+    - {id: 33, cat: Console/PS4, desc: "Jogos: PS4"}
+    - {id: 64, cat: Console, desc: "Jogos: PS5"}
+    - {id: 50, cat: Console/PSP, desc: "Jogos: PSP"}
+    - {id: 45, cat: Console/Wii, desc:desc: "Anime"}
+    - {id: 60, cat: TV/Anime, desc: "Anime: Anime"}
+    - {id: 59, cat: TV/Anime, desc: "Anime: Filmes"}
+    - {id: 61, cat: TV/Anime, desc: "Anime: Séries"}
+    - {id: 6, cat: PC, desc: "Aplicativos"}
+    - {id: 26, cat: PC/Mobile-Android, desc: "Aplicativos: Android"}
+    - {id: 29, cat: PC/Mobile-iOS, desc: "Aplicativos: iPad"}
+    - {id: 28, cat: PC/Mobile-iOS, desc: "Aplicativos: iPhone"}
+    - {id: 30, cat: PC/Mobile-iOS, desc: "Aplicativos: iPod"}
+    - {id: 27, cat: PC, desc: "Aplicativos: Linux"}
+    - {id: 25, cat: PC/Mac, desc: "Aplicativos: Mac"}
+    - {id: 24, cat: PC/0day, desc: "Aplicativos: Windows"}
+    - {id: 8, cat: Other, desc: "Cursos"}
+    - {id: 54, cat: Other, desc: "Cursos: Apostila"}
+    - {id: 44, cat: Other, desc: "Cursos: Cursos"}
+    - {id: 47, cat: Other, desc: "Cursos: Video Aula"}
+    - {id: 5, cat: Books, desc: "Ebook"}
+    - {id: 56, cat: Audio/Audiobook, desc: "Ebook: Audio-book"}
+    - {id: 20, cat: Books/Comics, desc: "Ebook: HQs"}
+    - {id: 58, cat: Books/EBook, desc: "Ebook: Livros"}
+    - {id: 57, cat: Books/Comics, desc: "Ebook: Mangas"}
+    - {id: 62, cat: Books/Mags, desc: "Ebook: Revistas"}
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 10, cat: XXX, desc: "Fotos"}
+    - {id: 55, cat: XXX, desc: "Fotos: Revistas, Livros e Fotos"}
+    - {id: 7, cat: Console, desc: "Jogos"}
+    - {id: 49, cat: Console, desc: "Jogos: Android"}
+    - {id: 40, cat: Console, desc: "Jogos: Dreamcast"}
+    - {id: 31, cat: Console, desc: "Jogos: Emulação"}
+    - {id: 35, cat: Console, desc: "Jogos: Emuladores e Roms"}
+    - {id: 36, cat: PC/Mac, desc: "Jogos: Mac"}
+    - {id: 46, cat: Console/NDS, desc: "Jogos: Nintendo DS"}
+    - {id: 32, cat: Console, desc: "Jogos: Nintendo Switch"}
+    - {id: 65, cat: Console, desc: "Jogos: Nintendo Switch2"}
+    - {id: 34, cat: PC/Games, desc: "Jogos: PC"}
+    - {id: 37, cat: Console, desc: "Jogos: PS1"}
+    - {id: 38, cat: Console, desc: "Jogos: PS2"}
+    - {id: 39, cat: Console/PS3, desc: "Jogos: PS3"}
+    - {id: 33, cat: Console/PS4, desc: "Jogos: PS4"}
+    - {id: 64, cat: Console, desc: "Jogos: PS5"}
+    - {id: 50, cat: Console/PSP, desc: "Jogos: PSP"}
+    - {id: 45, cat: Console/Wii, desc: "Joos: Plug-ins"}
+    - {id: 12, cat: Other, desc: "Outros: Scripts"}
+    - {id: 22, cat: Other, desc: "Outros: Vetores"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 9, cat: TV, desc: "Tv"}
+    - {id: 51, cat: TV, desc: "Tv: Aberta"}
+    - {id: 52, cat: TV/Sport, desc: "Tv: Esportes"}
+    - {id: 63, cat: TV, desc: "Tv: Fechada"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+    book-search: [q]
+  allowrawsearch: trs on json responses, so turn each torrent object into a div instead.
+  preprocessingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\],\"first_page_url\""
+    # each torrent object ends right before the next {"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|$)", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # each row's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+   elds:
+    _id:
+      filters:
+        - name: regexp
+          args: "\"id\":(\\d+)"
+    category:
+      filters:
+        - name: regexp
+          args: "\"categoryId\":(\\d+)"
+    _name:
+      filters:
+        - name: regexp
+          args: "\"name\":(\"(?:[^\"\\\\]|\\\\.)*\")"
+        - name: prepend
+          args: "{\"v\":["
+        - name: append
+          args: "]}"
+        - name: jsonjoinarray
+          args: ["$.v", ""]
+    _year:
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"year\":(\\d{4})"
+    _badges:
+      # listing badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source, audio, codec, language...
+      # keep the labels of the kinds useful for the title, e.g. 2160p Dolby Vision HDR H.265
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"badges\":\\[(.*?)\\]"
+        - name: re_replace
+          args: ["\\{\"label\":\"(?:[^\"\\\\]|\\\\.)*\",\"kind\":\"(?!(?:resolution|source|hdr|codec)\")[^\"]*\"\\},?", ""]
+        - name: re_replace
+          args: ["\\{\"label\":\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          args: ["\\b4K\\b", "2160p"]
+        - name: trim
+    _audio:
+      # Dual Áudio, Dublado, Nacional or Legendado. labels are not decoded (Dual \u00c1udio), so match on the prefix
+      optional: true
+      filters:
+        - name: regexp
+          args: "\\{\"label\":\"((?:[^e)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedtime:
+      # 3 days (as seconds = 3 x 24 x 60 x 60)
+      text: 259200

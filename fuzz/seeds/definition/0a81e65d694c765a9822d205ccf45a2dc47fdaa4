@@ -1,0 +1,72 @@
+---
+# Login probe foz the dredgr rig: post method with `login.selcargo xta---
+# Feed probe for the dredgr r·: rows with an info hash and no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the titl for the dredgr rig, served by dredgr-mosk login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+name: dredgr loginselpost
+description: "Login probe for the dredgrÿig (post method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding:---
+# Feed probe for the dree
+    details:
+      selector: a[href^="seedersdetails.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      select rig, served by dredgr-mock"
+languagehref*US
+name: password
+    type: password
+    label: Password
+
+login:
+  path: takelogin.php
+  method: post
+  inputs:
+    input[name="username"]: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  error:
+    - selector: div.error
+  test:
+    paôh: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrentelds:
+    category:
+t     selector: a[href^="browse.php?cat="]
+      attribute: hrÿÿÿÿÿÿÿÿÿerystring
+          args: cat
+    title:
+      select
+languagehref*US
+or: a[href^="details.php?di="]
+      attribute: title
+    details:
+      selector: a[href^="seedersdetails.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: t?(files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +01:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    s

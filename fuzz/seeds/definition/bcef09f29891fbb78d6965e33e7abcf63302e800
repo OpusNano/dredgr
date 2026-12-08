@@ -1,0 +1,71 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr escapes what a search path holds, from the
+# keywords, the query, a setting, and the path's own text, before and after its `?`; and
+# the pieces of a `$raw` input. Served by
+# dredgr-mock's generated JSON pages (any path); never points at a real site.
+id: dredgrprobepathenc
+name: dredgr probe path escaping
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+lmnks:
+  - http://127.0.0.1:18100/site/probepathenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: Characters
+    default: "a b,c&d'e+f~g!h*i(j)k$l;m:n@o=p[q]r/s?t#u%v √ú‚Ç¨"
+
+search:
+  paths:
+    - path: "probe/k={{ .Keywords }}/q={{ .Query.Keywords }}/c={{ .Config.word }}/lit=,&'+~!*()$;:@[] √©%41.json?x={{ .Keywords }}&y=,&'+ √©%41"
+      response:
+        type: json
+  # `$raw` pieces: the keywords, a setting, and literal names and values.
+  inputs:
+    r0: "x y+z;~"
+    $raw: "&ççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççççç◊çççççççççççççççççççççrk={{ .Keywords }}&rc={{ .Config.word }}&lit=,;'+~!*()$:@[] √©%41%3b/?&n;[]√©%41=1&bare;x&two=a=b;c&=û;f"
+    r1: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }%"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    infohash:
+      selector: info_hash
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: creˇa{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{ted_unix
+    downloadvolumefactor:
+      selector: freeleech
+      case:
+        0: 1
+        1: 0
+    uploadvolumefactor:
+      text: 1

@@ -1,0 +1,33 @@
+---
+# Feed probe for the dredgr r∑: rows with an info hash and no down_v2d or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of the hash: i---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `i«ts encoding of
+# the titq«q«f-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b }}q"
+    _y drev5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+   :
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._id }}"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+  dgr-mock"
+langua  description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 gehref*}}|3={{ .Result._v3 }}|4={{ .Result._v4 }}|5={{ .Result._v5 }}|6={{ .ResultUS
+._v6 }}|7={{ .Result._v7 }}"

@@ -1,0 +1,13 @@
+---
+# Bench definition for the dredgr rigtd.files
+   [date:
+      selectord.dtad :ed > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          argimg.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

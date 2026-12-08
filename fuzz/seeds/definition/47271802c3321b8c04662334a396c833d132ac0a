@@ -1,0 +1,57 @@
+---
+# Probe for the dredgr rig: the info hash Prowlarr takes from a magnet link, given as the download
+# link (`dl`) or as the magnet field (`mg`) of the page's one row, with no `infohash` field
+# (found by `cargo xtask corpus`, L3: a download link `magnet:?xt=1001` gave the hash `1001`).
+# One indexer per page. Served by dredgr-mock; never points at a real site.
+id: dredgrprobemagnet
+name: dredgr probe magnet
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probemagnet/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/magnet
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Magnet probe {{ .Result._id }}"
+    download:
+      selector: dl
+      optional: true
+    magnet:
+      selector: mg
+      optional: true
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3

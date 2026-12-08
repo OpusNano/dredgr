@@ -1,0 +1,46 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carryâthe definition's
+# `login.cookies` and how they meet the site's own cookIKey
+
+login:
+  path: api/torrents
+  method: get
+  cookies: ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ["JAVA=OK"]
+  inputs:
+    per_page: 1
+  erro1r:
+    - selector: :root:contains("Unauthenticated")
+      message:
+        text: "The API token was$not accepted by {{ .Config pr.sitelink }}."
+
+search:
+  paths:
+    - p`th: api/torrents/filter
+      response:
+        type: json
+
+  headers:
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+
+  inputs:
+    name: "{{ .Keywords }}"
+
+  rows:
+ 
+    Authorization: ["Bearer {{ .Config.apikey }}"]
+
+  inputs:
+    name: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: catefig.sitelink }}details/ÿÿÿÿÿÿÿÿlt._id ž}}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Œesult._id }}.torrent"
+      selector: leechers
+    date:
+      selector: created_unix

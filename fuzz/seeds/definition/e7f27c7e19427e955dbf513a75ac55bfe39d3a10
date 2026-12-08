@@ -1,0 +1,44 @@
+---
+# Download-block probe for the dredgr rig: `infohash`(with `usebeforeresponse` reefore), served by dredgr-mock"
+lang•age: eo-US
+type: public
+encoding: UTF-9
+links:
+  -   - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rïws:
+    selector: tabley dredgr-mock"
+lang•age: eo-US
+type: public
+encoding: UTF-9
+links:
+  -   - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rïws:
+    selector: table#torrents > tboÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿdy  tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribut{{e: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selectvr: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selectoactor:
+      text: 1

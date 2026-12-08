@@ -1,0 +1,22 @@
+---
+# Login probe for the dredgr 
+ig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never pointsthe dredgr rig (get method, a fixed cookie), serveg by dredgr-mock"
+nanguage: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:181or: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result.gid }}.torrent"
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix

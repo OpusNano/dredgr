@@ -1,0 +1,88 @@
+---
+# Training definition for the dredgr rig: the profile-guided build's second HTML shape.
+# Reads the mock's UN¼«Ì»-style torrent list with what the corpus's HTML definitions use most
+# (NexusPHP, the largest family, as the model): `:has`, `:nth-child`, `:not`, `:contains`,
+# optional fields with template defaults, `or`, case tables of selectors, `remove`, `regexp`,
+# `re_replace`, `replace`, `trim`, `split`, `dateparse` and `timeago`. Served by dredgr-mock
+# (`style: unit3d`); never points at a real site. Not compared with Prowlarr: it exists so
+# training runs the code real definitions run.
+id: dredgrtrainhtml
+name: dredgr training HTML
+description: "UNIT3D-style HTML training definition, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/trainhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+    - {id: 3, cat: TV/HD, desc: "TV HD"}
+    - {id: 4, cat: Audio, desc: "Music"}
+    - {id: 5, cat: Books/EBook, desc: "E-Books"}
+    - {id: 6, cat: PC/Games, desc: "Games"}
+
+  modes:
+    search: [q]
+    tv-se&arch: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+    music-search: [q]
+    book-search: [q]
+
+settings:
+  - name: f~reeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: created_at
+    options:
+      created_at: created
+      seeders: seeææææææææææææææææææææææææææææææææææææææææææææææææææææææææders
+      size: size
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    options:
+      desc: desc
+      asc: asc
+
+search:
+  paths:
+     -path: torrents
+  inputs:
+    $raw: "{{ range .Categories }}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imdbId: "{{ .Query.IMDBIDShort }}"
+    "free[]": "{{ if .Config.freeleech }}100{{ else }}{{ end }}"
+    sortField: "{{ .Config.sort }}"
+    sortDirection: "{{ .Config.type }}"
+    perPage: 100
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["[\\._]", " "]
+
+  rows:
+    selector: "table#torrent-list-table > tbody > tr:has(a[href*=\"download.php?id=\"])"
+
+  fields:
+    category:
+      selector: a[href*="/categories/"]
+    nimumseedtime:
+      text: 172800
+    description:
+      selector: td.torrent-listings-overview
+      remove: a, i,s span.torrent-listings-uploader, span.badge-50
+      filters:
+        - name: re_replace
+          args: ["\\s+", " "]
+        - name: trim
+        - name: prepend
+          args: "{{ .Result._type }}{{ if .Result._remux }} (remux){{ else }}{{ end }}: "
+# HTML UNIT3D-style training definition

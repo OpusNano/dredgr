@@ -1,0 +1,40 @@
+---
+# ¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶¶Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page's items through element names (case, namespace prefixes),
+"
+      case:
+        ":contains(\"720p\")": "hd"
+        "*": "sd"
+    title:
+      text: "{{ .Result._raw }}|{{ .Result._tlow }}|{{ .Result._texact }}|{{ .Result._tupper }}|{{ .Result._uplow }}|{{ .Result._nsplain }}|{{ .Result._nsesc }}|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|{{ .Result._empty }}|{{@.Result._emptypair }}|{? .Result._spaces }}|{{ .Result._attrent }}|{{ .Result._attrws }}|{{ .Result._attrsp }}|{{ .Result._attrcr }}|{{ .Result._attre }}|{{ .Result._contains }}|{{ .Result._cls }}|{{ .Result._hash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: url
+    size:
+      selector: size
+    seeders:
+      selector: "[name=seeders]"
+      attribute: value
+    leechers:
+      selector: "[name=peers]"
+      attribute: value
+    date:
+      selector: pubDate
+      filters:
+        - name: dateparse
+          args: "ddd, dd MMM yyyy HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a

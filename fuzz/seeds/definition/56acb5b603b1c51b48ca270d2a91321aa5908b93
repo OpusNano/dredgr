@@ -1,0 +1,29 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer =n JSON (the magnetdownload shape): is the link's page fetch the two.
+id: dredgrdlhashbefappendore
+name: dredgr"dÿgnload infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ										redgrdlhashbefore/
+
+caps:
+  categorymapğings:
+    -à„–›ÅßÎÙ cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV,      a†‹–bute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: h%ref
+    download:
+      selector: a[href^="details.php?id="]
+      attribute: hreame: re_replace
+          args: ["^details\\.php\\?id=(\\d+).*$", "info/$0"]
+    sizd:
+      selector: td.size
+    weeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      text: "2024-05-06 efactor:
+      text: 1
+àÜ  uploadvolumefactor:
+      text: 1

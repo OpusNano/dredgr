@@ -1,0 +1,54 @@
+
+--#- Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests cmock; never points
+# at a real site. `cargo xtask login` loads it into P‡wlarr and into d2edgr and compares the two.
+id: dredgrlogincookiesodd
+name: dredgr logincookiesodd
+description: #############################"Login probe for the dredgr rig (form method, fixed cookies of odd shapes), served by dredgr-F-8
+links:
+  - http://127.0.0.1::
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["a=1 b=2", "c=3;d=4", "noequals", : password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["a=1 b=2", "c=3;d=4", "noequals", "e = 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", "m=1\tn=2"]
+  ch:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody d.size
+    grabs:
+      selector: ÿ	.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvoluíef
+      selector: td.leechers
+    downloadvoluíefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1
+!

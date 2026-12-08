@@ -1,0 +1,218 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about the search flow.
+# Served by dredgr-mock; never points at a real site. `cargo xtask compare` loads it into
+# Prowlarr and into dredgr and compares what each does with it.
+#
+# Request probes: every input echoes one template variable, so the upstream query string shows
+# what Prowlarr made of the client's search (keywords, episode string, ids, categories) and how it
+# encodes and joins inputs.
+# Field probes: the mock's rows are read through optional/default/case/filters combinations and
+# the results are joined into the title, so the feed shows what Prowlarr made of each.
+# Value probes: the size, seeders, date and download factor of every row come from text settings,
+# so one indexer per value shows how Prowlarr reads that text (one failing value fails the whole
+# search, so each gets its own indexer).
+#
+# Things this definition must avoid, learned from Prowlarr 2.7.0 (each fails its search):
+# `join` or `range` over `.Query.Categories` when the search has no categories, even inside an
+# `if` that is not taken; `eq` with an empty string; an `if` inside another `if` (not evaluated);
+# reading `.Result.<name>` of a field written later, even inside an `if` that is not taken
+# (`dredgrprobefwd.yml` keeps that one under test).
+id: dredgrprobejson
+name: dredgr probe JSON
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probejson/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+    - {id: 3, cat: TV/HD, desc: "TV HD"}
+    - {id: 4, cat: Movies/HD, default: true}
+    - {id: 5, cat: Audio, desc: "Music", default: true}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid, tvdbid, tmdbid]
+    movie-search: [q, imdbid, tmdbid, year]
+
+settings:
+  - name: flag
+    type: checkbox
+    label: A checkbox that is ticked by default
+    default: true
+  - name: unflag
+    type: checkbox
+    label: A checkbox that is not ticked by default
+    default: false
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which risky probe to run
+    default: main
+    options:
+      main: main
+      failfield: failfield
+  - name: sizestr
+    type: text
+    label: Size text for every row
+    default: "1500000000"
+  - name: countstr
+    type: text
+    label: Seeders text for every row
+    default: "5"
+  - name: datestr
+    type: text
+    label: Date text for every row
+    default: "1730973600"
+  - name: factorstr
+    type: text
+    label: Download factor text for every row
+    default: "1"
+  - name: upfactorstr
+    type: text
+    label: Upload factor text for every row
+    default: "1.5"
+  - name: genrestr
+    type: text
+    label: Genre text for every row
+    default: "Action"
+  - name: validstr
+    type: text
+    label: Text through validate, echoed in the title
+    default: "Action"
+  - name: descstr
+    type: text
+    label: Description text for every row, before the echo of the fields
+    default: ""
+
+search:
+  paths:
+    - path: "api/probe/{{ .Config.mode }}"
+      response:
+        type: json
+
+  headers:
+    X-Probe: ["{{ .Config.word }}"]
+
+  inputs:
+    $raw: "{{ range .Categories }}c[]={{.}}&{{end}}"
+    kw: "{{ .Keywords }}"
+    qk: "{{ .Query.Keywords }}"
+    qq: "{{ .Query.Q }}"
+    type: "{{ .Query.Type }}"
+    season: "{{ .Query.Season }}"
+    ep: "{{ .Query.Ep }}"
+    episode: "{{ .Query.Episode }}"
+    imdb: "{{ .Query.IMDBID }}"
+    imdbshort: "{{ .Query.IMDBIDShort }}"
+    tvdb: "{{ .Query.TVDBID }}"
+    tmdb: "{{ .Query.TMDBID }}"
+    year: "{{ .Query.Year }}"
+    cats: "{{ join .Categories \",\" }}"
+    limit: "{{ .Query.Limit }}"
+    offset: "{{ .Query.Offset }}"
+    flag: "{{ if .Config.flag }}on{{ else }}off{{ end }}"
+    unflag: "{{ if .Config.unflag }}on{{ else }}off{{ end }}"
+    flagtext: "x{{ .Config.flag }}x{{ .Config.unflag }}x"
+    epnull: "{{ if eq .Query.Ep .False }}eq{{ else }}ne{{ end }}"
+    truth: "{{ if .False }}a{{ else }}b{{ end }}{{ if .True }}c{{ else }}d{{ end }}{{ .True }}"
+    enc: "a b&c=d/e?f+g*h~i'j(k)l!m_n.o-p;q:r@s,t$u#v%w[x]y{z}\"1<2>3|4\\5^6`7é8ü9€"
+    "br[]": "x"
+    "sp ace": "y"
+    empty: ""
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["S0?(\\d+)E0?(\\d+)", "s$1e$2"]
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _name:
+      selector: name
+    _missing_opt:
+      selector: nothere
+      optional: true
+    _missing_def:
+      selector: nothere
+      optional: true
+      default: "D{{ .Result._id }}"
+      filters:
+        - name: append
+          args: "-filtered"
+    _case_nomatch:
+      selector: type
+      case:
+        "x": "y"
+    _case_star:
+      selector: resolution
+      case:
+        "720p": "seven"
+        "*": "star"
+    _case_num:
+      selector: freeleech
+      case:
+        0: "zero"
+        1: "one"
+    _case_then_filter:
+      selector: freeleech
+      case:
+        0: "z"
+        1: "o"
+      filters:
+        - name: append
+          args: "!"
+    _bool:
+      text: "{{ if .Result._missing_opt }}T{{ else }}F{{ end }}{{ if eq .Result._missing_opt .False }}E{{ else }}N{{ end }}"
+    _fail:
+      selector: "{{ if eq .Config.mode \"failfield\" }}id:contains(5){{ else }}id{{ end }}"
+    _valid:
+      text: "{{ .Config.validstr }}"
+      filters:
+        - name: validate
+          args: "Action, Comedy, Drama, Science_Fiction, Thriller, Hip-Hop"
+    title:
+      text: "{{ .Result._valid }}|{{ .Result._name }}|{{ .Result._missing_opt }}|{{ .Result._missing_def }}|{{ .Result._case_nomatch }}|{{ .Result._case_star }}|{{ .Result._case_num }}|{{ .Result._case_then_filter }}|{{ .Result._bool }}|{{ .Result._fail }}"
+    category:
+      selector: category_id
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    infohash:
+      selector: info_hash
+    size:
+      text: "{{ .Config.sizestr }}"
+    seeders:
+      text: "{{ .Config.countstr }}"
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      text: "{{ .Config.datestr }}"
+    downloadvolumefactor:
+      text: "{{ .Config.factorstr }}"
+    uploadvolumefactor:
+      text: "{{ .Config.upfactorstr }}"
+    genre:
+      text: "{{ .Config.genrestr }}"
+    imdbid:
+      text: "https://www.imdb.com/title/tt0133093/"
+    minimumratio:
+      text: "0.8"
+    minimumseedtime:
+      text: "3600"
+    # Last, so every field before it can be read: what `.Result` holds once a field is read.
+    description:
+      text: "{{ .Config.descstr }}|g={{ .Result.genre }}|s={{ .Result.size }}|n={{ .Result.seeders }}|d={{ .Result.date }}|f={{ .Result.downloadvolumefactor }}|u={{ .Result.uploadvolumefactor }}|i={{ .Result.imdbid }}|c={{ .Result.category }}|h={{ .Result.infohash }}|t={{ .Result.title }}"

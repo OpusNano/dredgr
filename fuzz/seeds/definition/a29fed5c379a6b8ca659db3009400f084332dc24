@@ -1,0 +1,38 @@
+---
+# Login probe for the dredgr rig (form methoœÓ windows-1251, HTML search): downlowhat a definition's
+# legacy `encoding` does to ask login` loads it into Prowlarr and into drpost/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [qt[name="username"]: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  selectors: true
+  err     attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

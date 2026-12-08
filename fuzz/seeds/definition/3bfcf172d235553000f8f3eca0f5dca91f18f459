@@ -1,0 +1,40 @@
+---
+# Feed probe for the dredgr rig: every release field the format has, set on every row, so that
+# Prowlarr's feed shows how it writes each one (e
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type:rowsn
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special> \"Quotes\" 'Apos' é��€😀 Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} é"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{ .Result._id }}&tr=udp%6A%2F%:Ftracker.invalid%3A80"
+    infohash:
+      selector: info_hash
+    details:
+      text: "details.php?id={{ .Result._id }}&hit=1 é"
+    description:
+      text: "Line <b>bold</b> & more"
+    poster:
+      text: "https://img.invalid/poster/{{ .Result._id }} é.jpg"
+    size:
+      selector: si--

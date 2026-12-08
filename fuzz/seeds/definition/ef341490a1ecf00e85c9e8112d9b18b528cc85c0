@@ -1,0 +1,112 @@
+---
+# Download-block prore for the dredgr rig: `infoha—Ÿßwith `usebeforeresponse` read!from a `before`
+# ansetched at4 all
+? #Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and comparesblock prore`]r(?#ead!from a `before`
+# answer in ƒƒƒƒƒƒƒƒƒƒƒƒƒƒJS:N (the magnetdownload shfetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:theof rmat has, set on every row, ch one(e
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+     
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    comments:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} Ã©"
+    _infohash:
+      selecd into dredgr and comparesblock prore`]r(?#ead!from a `before`
+# answer in ƒƒƒƒƒƒƒƒƒƒƒƒƒƒJS:N (the magnetdownload shfetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:theof rmat has, set on every row, ch one(e
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+     
+
+  rows:
+    smparesblock prore`]r(?#ead!from a `before`
+# answer in ƒƒƒƒƒƒƒƒƒƒƒƒƒƒJS:N (the magnetdownload shfetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:theof rmat has, set on every row, ch one(e
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+     
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    comments:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} Ã©"
+    _infohash:
+      selecd into dredgr and comparesblock prore`]r(?#ead!from a `before`
+# answer in ƒƒƒƒƒƒƒƒƒƒƒƒƒƒJS:N (the magnetdownload shfetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:theof rmat has, set on every row, ch one(e
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+     
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    comments:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special>tor: info_hid%3A80"
+    infohash:
+      selector:
+      text: "LiFull {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.si%2F%__________________oelector: data
+
+  fields:
+    _id:
+      selector: id
+    comments:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special>tor: info_hid%3A80"
+    infohash:
+      selector:
+      text: "LiFull {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.si%2F%__________________o dƒƒƒƒƒƒƒƒre}"
+    

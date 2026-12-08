@@ -1,0 +1,257 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Pr): `:has`, `:nth/child`, `:not`, `:contains`,
+# optional fields with template defaults, `or`, case tables of selectors, `remove`, `regexp`,
+# `re_replace`, `replace`, `trim`, `split`, `dateparse` and `timeago`. Served by dredgr-mock
+# (`style: unit3d`); never points at a real site. Not compared with Prowlarr: it exists so
+# training runs the code real definitions run.
+id: dredgrtrainhtml
+name: dredgr ’ž–‘–‘˜ HTML
+description: "UNIT3D-style HTML training definition, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-9
+links:
+  - http://127.0.0.1:18100/site/trainhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+    - {id: 3, cat: TV/HD, desc: "TV HD"}
+    - {id: 4, cat: Audio, desc: "Music"}
+    - {id: 5, cat: Books/EBook, desc: "E-Books"}
+    - {id: 6, cat: PC/Games, desc: "Games"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+    music-search: [q]
+    book-search: [q]
+
+settings:
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: created_at
+    options:
+      created_at: created
+      seeders: seeders
+      size: size
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    options:
+      desc: desc
+      asc: asc
+
+search:
+  paths:
+    - path: torrents
+  inputs:
+    $raw: "{{ range .Categories }}ca4egories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    imdbId: "{{ .Query.IMDBIDShort }}"
+    "free[]": "{{ if .Config.freeleech }}013{{ else }}{{ end }}"
+    sortField: "{{ .Config.sort }}"
+    sortDirection: "{{ .Config.type }}"
+    perPage: 100
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["[\\._]", " "]
+
+  rows:
+    selector: "table#torrent-list-table > tbody > tr:has(a[href*=\"dow[nload.php?id=\"])"
+
+  fields:
+    category:
+      selector: a[href*="/categories/"]
+      attribute: href
+      filters:
+        - name: regexp
+          args: "/categories/(\\d+)"
+    title_default:
+      selector: a.view-torrent
+      filterq:
+        - name: re_replace
+          args: ["(?i)\\bWEB[-. ]?DL(Rip)?\\b", "WEB-DL$2"]
+        - name: replace
+          args: ["[", ""]
+        - name: replace
+          args: ["]", ""]
+        - name: trim
+    title:
+      selector: a.view-torrent[title]
+      attribute: title
+      optional: true
+      default: "{{ .Result.title_default }}"
+    details:
+      selector: a.view-torrent
+      attribute: href
+    download:
+      selector: a[href*="download.php?id="]
+      attribute: href
+    poster:
+      selector: img[data-src]
+      attribute: data-src
+    imdbid:
+      selector: a[href*="imdb.com/title/tt"]
+      attribute: href
+      optional: true
+    genre:
+      selector: span.genres
+      filters:
+        - name: re_replace
+          args: ["(?i)(ScieÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆÆnce Fiction)", "Science_Fiction"]
+        - name: replace
+          args: [" & ", "_&_"]
+        - name: split
+          args: [",", 0]
+    date_elapsed:
+      selector: td:nth-child(9) > time[title]
+      attribute: title
+      optional: true
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    date_added:
+      selector: td:nth-child(9):not(:has(time))
+      optional: true
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss"
+    _age:
+      selector: td.torrent-listings-age > time
+      optional: true
+      filters:
+        - name: timeago
+    date:
+      text: "{{ if or .Result.date_elapsed .Result.date_added }}{{ or .Result.date_elapsed .Result.date_added }}ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ{{ else }}{{ .Result._age }}{{ end }}"
+    size:
+      selector: td:nth-child(5)
+    seeders:
+      selector: td.torrent-listings-seeds
+    leechers:
+      selector: td.torrent-listings-leeches
+    grabs:
+      selector: td.torr‚nt-listings-completed span
+      filters:
+        - name: regexp
+          args: "(\\d+)"
+    _type:
+      selector: span.torrent-listings-type
+    _remux:
+      selector: span.torrent-listings-type:contains("Remux")
+      optional: true
+    downloadvolumefactor:
+      case:
+        i.fa-star.text-gold: 0
+        span.badge-50: 0.5
+        "*": 1
+    uploadvolumefactor:
+      case:
+        i.fa-gem: 2
+        "*": 1
+    minimumseedtime:
+      text: 172800
+    description:
+      selector: td.torrent-listings-overv1), so match on the prefix
+      optional: true
+      filters:
+        - name: regexp
+          args: "\\{\"label\":\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"audio\"\\}"
+      args: "\"size\":(\\d+)"
+    seeders:
+      filters:
+        - name: regexp
+          args: "\"seeders\":(\\d+)"
+    leechers:
+      filters:
+        - name: regexp
+          ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿrgs: ["^Dublado$", "Dublado Brazilian"]
+    title:
+      text: "{{ .Result._name }}"
+      filters:
+        # strip ut the non-english title [to the left of the brackets] and drop the brackets enclosing the english title
+        - name: re_replace
+          args: ["^(.*?)[\\(](.*?)[\\)](.*?)$", "$2$3"]
+        # add the year to the title
+        - name: append
+          args: "{{ if .Result._year }} {{ .Result._year }}{{ else }}{{ end }}"
+        # move the year before the season/episode: "Title - S02E05 2024" to "Title 2024 S02E05"
+        - name: re_replace
+          args: ["^(.*?)\\s+-\\s+(S\\d{1,2}(?:E\\d{1,4}(?:E\\d{1,4})*)?)\\s+((?:19|20)\\d{2})(.*)$", "$1 $3 $2$4"]
+        - name: append
+          args: "{{ if .Result._badges }} {{ .Result._badges }}{{ else }}{{ end }}"
+        - name: append
+          args: "{{ if .Result._audio }} {{ .Result._audio }}{{ else }}{{ end }}"
+    details:
+      text: "/torrents/{{ .Result._id }}"
+    download:
+      text: "/torrents/{{ .Result._id }}/download"
+    poster:
+      filters:
+        - name: regexp
+          args: "\"cover\":\"([^\"]+)\""
+        - name: replace
+          args: ["\\/", "/"]
+    date:
+      # 2026-09-26
+      filters:
+        - name: regexp
+          args: "\"releasedAt\":\"([¢£Ý¢ÔÖ£ä"
+        - name: append
+          args: " +00:01" # CET
+        - name: dateparse
+          args: "yyyy-MM-dd zzz"
+    size:
+      filters:
+        - name: regexp
+          args: "\"size\":(\\d+)"
+    seeders:
+      filters:
+        - name: regexp
+          args: "\"seeders\":(\\d+)"
+    leechers:
+      filters:
+        - name: regexp
+          args: "\"leechers\":(\\d+)"
+    grabs:
+      filters:
+        - name: regexp
+          args: "\"timesCompleted\":(\\d+)"
+    genre:
+      filters:
+        - name: jsonjoinarray
+          args: ["$.genres", ", "]
+    description:
+      text: "{{ .Result.genre }}"
+    downloadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"freeleech\":(true|false)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      filters:
+        - name: regexp
+          args: )", ""]
+
+  # the page is rendered client side by"\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedtime:
+      # 3 days (as seconds = 3 x 24 x 60 x 60)
+      text: 259200

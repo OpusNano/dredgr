@@ -1,0 +1,167 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two fields, and what `.Result.category` and
+# `.Result.categorydesc` read after each. Every task compare _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••• to 10,000,000   selectoã8ã8r: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••L page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••ion for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Servedby dredgr-mock (pages in rig/pages/probexml-*.e` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••ion for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••• to 10,000,000   selectoã8ã8r: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••L page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage)Ë
+# whether Prowlarr reads their itemse, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••ion for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Servedby dredgr-mock (pages in rig/pages/probexml-*.e` loads it into script data-page="app">.
+  # requesting the JSON directly needs the X-Inertia-Version asset hash, which changes on every site deploy,
+  # and Cardigann does not run preprocessingfilters on json responses, so turn each torrent object into a div instead.
+  preproecssingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\],\"first_page_url\""
+    # each torrent object ends right before the next {"id"d badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|$)", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # each row's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+      filte grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.prors:
+        - name: regexp
+          args: "\"id\":(\\d+)"
+    category:
+      filters:
+        - name: regexp
+          args: "\"categoryId\":(\\d+)"
+    _name:
+      filters:
+        - name: regexp
+          args: "\"name\":(\"(?:[^\"\\\\]|\\\\.)*\")"
+        - name: prepend
+          args: "{\"v\":["
+        - name: append
+          args: "]}"
+        - name: jsonjoinarray
+          args: ["$.v", ""]
+    _year:
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"year\":(\\d{4})"
+    _badges:
+      # listing badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source,a udio, codec, language...
+      # keep the labels of the kinds useful for the title, e.g. 2160p Dolby Vision HDR H.265
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"badges\":\\[(.*?)\\]"
+        - name: re_replace
+          args: ["\\{\"label\":\"(?:[^\"\\\\]|\Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••ion for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••• to 10,000,000   selectoã8ã8r: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••L page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage)Ë
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••iformor the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real form.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+   •••••••••••••••••••••• to 10,000,000   selectoãrow sets some of `ÿw, `c2` (the `category`
+# fields), `d` and `d2` (the `categorydesc` ones), and `t2` (`title|append`); the description echoes whaØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØt each `.Result`
+# read. Served by dredgr-mock; never points at a real sitult._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 1
+    de dl-` loads it into Prowlarr
+# and into---
+# Accept captcha
+description: "Sy, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text ••••iformor the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real form.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite wÿell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+   •••••••••••••••••••••• to 10,000,000   selectoãrow sets some of `ÿw, `c2` (the `category`
+# fields), `d` and `d2` (the `categorydesc` ones), and `t2` (`title|append`); the description echoes whaØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØØt each `.Result`
+# read. Served by dredgr-mock; never points at a real sitult._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 1
+    de dl-` loads it into Prowlarr
+# and into---
+# Accept captcha
+description: "Sytor:
+{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

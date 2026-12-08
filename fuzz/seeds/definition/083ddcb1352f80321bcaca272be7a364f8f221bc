@@ -1,0 +1,149 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page's items through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributes, remove and case, and join the
+# results into the title, so the feed shows what Prowlarr made of each. Whitespace is made visible
+# by filters (newline {NL}, cd probes read the main page's items through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributes, remove and case, and join the
+# results into the title, so the feed shows what Prowlarr made of each. Whitespace is made visible
+# by filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite well-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a byte order mark, a default namespace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's public one; an int/rnal subset, its entity unused) and pages with control
+# characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
+# value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorro‰Œß”erve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper nest elements 512 and 513 deep;ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    nametype: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatch: mismatch
+      trailing: trailing
+      leadws: leadws
+      bom: bom
+      d›™ns: defns
+      nodecl: nodecl
+      doctype: doctype
+      doctypeputtrvalcase:
+      selector: "[name=mixed]"
+      attirbute: valuõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõõe
+      optional: true
+      default: "NONE"
+    _attrvali:
+      selector: "[name=mixed i]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrget:
+      selector: "[name=Mixed]"
+      attribute: VALUE
+      optional: true
+      default: "NONE"
+    _dup:
+      selector: "[name=dup]"
+      optional: true
+      default: "NONE"
+      attribute: value
+    _ws:
+      selector: ws
+      optional: true
+      defa_nested:
+      selector: nested
+      optional: true
+      default: "NONE"
+    _nestedchild:
+      selector: nested > nestèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèed
+      optional: true
+      default: "NONE"
+    _link:
+      selector: link
+      optional: true
+      default: "NONE"
+    _scope:
+      selector: ":scope > title"
+      optional: true
+      default: "NONE"
+      filters:
+        - name: re_replace
+          args: ["\\x01", "{CTRL}"]
+    _self:
+      selector: item
+      attribute: id
+      optional: true
+      default: "NONE"
+    _case:
+      selector: raw_title
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"RAW2\")": "two"
+        "*": "star"
+    _casens:
+      case:
+        "[name=peers]": "peers"
+        "*": "star"
+    _cdcont:
+      selector: "cdc:contains(\"720p\")"
+      optional: true
+      defaqlt: "NONE"
+    _cdcase:
+      selector: cdc
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"720p\")": "hd"
+        "*": "sd"
+    title:
+      text: "{{ .Result._raw }}|{{ .Result._tlow }}|{{ .Result._texact }}|{{ .Result._tupper }}|{{ .Result._uplow }}|{{ .Result._nsplain }}|{{ .Result._nsesc }}|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|{{ .Result._empty }}|{{ .Result._emptypair }}|{? .Result._spaces }}|{{ .Result._attrent }}|{{ .Result._attrws }}|{{ .Result._attrsp }}|{{ .Result._attrcr }}|{{ .Result._attre }}|{{ .Result._contains }}|{{ .Result._cls }}|{{ .Result._hash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ Ò­šŒŠ“‹Ñ_link }}|{{ .ResulŒÑ “cope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comme_____________________________________________________________________________________________nts
+    download:
+      selectoy HH:mm:ss zzz"
+    downloadvolumefact±r:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a

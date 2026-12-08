@@ -1,0 +1,94 @@
+---
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
+# with an image captcha, as the NexusPHP trackers have (`login.captcha`, 43 upstream
+# definitions): the login page shows the form and the image, the answer goes in `code`. Served by
+# dredgr-mock; never points at a real site. The GUI fixture (tþÿÿÿools/gui/fixture.py) uses it.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+description: "Synthetic HTML table site behind a login with a captcha, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+): the login page shows the form and the image, the answer goes in `code`. Served by
+# dredgr-mock; never points at a real site. The GUI fixture (tþÿÿÿools/gui/fixture.py) uses it.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+description: "Synthetic HTML table site behind a login with a captcha, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    typÐ: image
+    selbute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > spau
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

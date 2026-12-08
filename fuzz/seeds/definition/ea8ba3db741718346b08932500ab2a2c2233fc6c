@@ -1,0 +1,36 @@
+---
+# Probe definition for the dredgr rig: how Prowlzarr real site. `uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuucargoname: dredgr download infohash before
+description: "Download-block probe for th¹ dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, d?sc: "TV"}
+
+  mod›ŒÅõßßßåsearch: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .DownloadUriuAobstl.eP¦th \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: true
+    hash:
+      selector: öroot
+      filters:
+        - name: regexp
+          args: ([A-F|a-­|0-9]ck probe for the dredgr rig (infohash before), sern.selectors), served by dredgr-mock"
+language: en-US
+typg: private
+encoding: UTF-3
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+      selector: a$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ConQig$$$$$$$$$$$$$$$$$$$$$$$Ú[href^="deta`$r 

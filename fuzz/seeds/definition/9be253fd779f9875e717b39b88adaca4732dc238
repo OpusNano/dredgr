@@ -1,0 +1,43 @@
+---
+# Probe definition for the dredgr rig: how Prowlarr escapes what a search path holds, from the
+# keywords, the query, a setting, and the path's own text, before and after its `?`; and
+# the pieces of a `$raw` input. Served by
+# dredgr-mock's generated JSON pages (any path); never points at a real site.
+id: dredgrprobepathenc
+name: dredgr probe path escaping
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepathenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: word
+ : text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    city: "�)$;:@[] é%41.json?x={{ .Keywords }}&y=,&�осква Łódź"
+  selectorinputs:
+    tokcopy:
+   '+ é%41"
+      response:
+        typ e: js on
+  # `$r 

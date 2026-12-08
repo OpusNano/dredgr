@@ -1,0 +1,143 @@
+---
+# Feed probe for the dredgr rig: every release field the format has, set on every row, so that
+# Prowlarr's feed shows how it writes each one (element and attribute order, escaping, encoding
+# of the download link). Its caps use every search mode and parameter, so `t=caps` showst._id }} & <Special> \"Quotes\" 'Apos' é€😀 Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} é"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{ .Result._id }}&tr=udp%3A%2F%2Ftracker.invalid%3A80"
+    infohash:
+      selector: info_hash
+    details:
+      text: "details.php?id={{ .Result._id }}&hit=1 é"
+    description:
+      text: "Line <b>bold</b> & more"
+    poster:
+      text: "https://img.invalid/poster/{{ .Result._id }} é.jpg"
+    size:  
+    selector: size
+    files:
+      text: "3"
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: created_unix
+    downloadvolumefactor:
+      text: "0.5"
+    uploadvolumefactor:
+      text: "2"
+    minimumratio:
+      text: "1.25"
+    minimumseedtime:
+      text: "172800"
+    imdbid:
+      text: "tt0133093"
+    tmdbid:
+      text: "603"
+    tvdbid:
+      text: "121361"
+    rageid:
+      text: "24493"
+    tvmazeid:
+      text: "82"
+    traktid:
+      text: "481"
+    doubanid:
+      texd, tmdbid, traktid, doubanid, genre, year]
+    movie-search: [q, imdbid, tmdbid, traktid, doubanid, genre, year]
+    music-search: [q, album, artist, label, track, year, genre]
+    book-search: [q, title, author, publisher, genre, year]
+
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special> \"Quotes\" 'Apos' é€😀 Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} é"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{ .Result._id }}&tr=udp%3A%2F%2Ftracker.invalid%3A80"
+    infohash:
+      selector: info_hash
+    details:
+      text: "details.php?id={{ .Result._id }}&hit=1 é"
+    description:
+      text: "Line <b>bold</b> & more"
+    poster:
+      text: "https://img.invalid/poster/{{ .Result._id }} é.jpg"
+    size:  
+    selector: size
+    files:
+      text: "3"
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: created_unix
+    downloadvolumefactor:
+      text: "0.5"
+    uploadvolumefactor:
+      text: "2"
+    minimumratio:
+      text: "1.25"
+    minimumseedtime:
+      text: "172800"
+    imdbid:
+      text: "tt0133093"
+    tmdbid:
+      text: "603"
+    tvdbid:
+      text: "121361"
+    rageid:
+      text: "24493"
+    tvmazeid:
+      text: "82"
+    traktid:
+      text: "481"
+    doubanid:
+      text: "1291843"
+    genre:
+      text: "Action, Sci-Fi"
+    year:
+      text: "1999"
+    author:
+      text: "An Author"
+    booktitle:
+      text: "A Book Title"
+    publisher:
+      text: "A Publisher"
+    album:
+      text: "An Album"
+    artist:
+      text: "An Artist"
+    label:
+      text: "A Label"
+    track:
+      text: "A Track"

@@ -1,0 +1,120 @@
+---
+# Probe for the dredgr rig: what a definition's `encoding` does (legacy encodings).
+# Served by dredgr-mock (pages in rig/pages/probeenc-*.html, written in the encoding they are
+# named after); never points at a real site. `cargo xtask compare` loads it into Prowlarr and
+# into dredgr and compares what each does with it, and also loads one variant per upstream
+# encoding (`dredgrprobeenc<suffix>`: this text with `id`, `name` and `encoding` replaced,
+# `compare.rs` ENC_VARIANTS).
+#
+# Reading: one mode per page and Content-Type. A windows-1251 page sent with no charset, with
+# charset utf-8, iso-8859-2, an unknown one or a quoted one, or with a `<meta>` naming another
+# encoding; the same page in UTF-8 with and without the header and with a byte order mark; and
+# `bytes`, the 128 bytes 0x80 to 0xFF, 16 to a row, which each variant reads through its own
+# encoding. The UTF-8 variant reads the windows-1251 page with the header naming windows-1251,
+# with no charset and with a `<meta>` naming it.
+# Sending: the keywords go out in a query input, in the path, and in a POST form body (the second
+# path); a fixed text goes through the `urlencode` filter into the description, with the title's
+# C1 controls made visible and the title as it is (whether the feed drops them there too). Not
+# `$raw`: Prowlarr encodes keywords there twice, which dredgr does not follow.
+# Mode `fit` (only with COMPARE_ENC_FIT=1: large) sends every character of the Basic Multilingual
+# Plane as a character reference through `urlencode`: how each encoding writes the characters it
+# lacks (`tools/gen_encodings.py` makes dredgr's tables from that run).
+# Mode `dec`: text in `td.dec` read through `urldecode` (`_ud`) and through `querystring`
+# (`_qs`, argument `n`): percent escapes of windows-1251, ISO-8859-1 and UTF-8 bytes, characters
+# written as the page's bytes, character references to characters the encoding lacks, and
+# malformed escapes (`compare.rs` `dec_page`).
+id: dredgrprobeenc
+name: dredgr probe enc
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: ru-RU
+type: private
+encoding: windows-1251
+links:
+  - http://127.0.0.1:18100/site/probeenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: plain
+    options:
+      plain: plain
+      hdrutf8: hdrutf8
+      hdrlatin2: hdrlatin2
+      hdrbogus: hdrbogus
+      hdrquoted: hdrquoted
+      utf8hdr: utf8hdr
+      utf8bare: utf8bare
+      utf8bom: utf8bom
+      metautf8: metautf8
+      meta1252: meta1252
+      bytes: bytes
+      hdr1251: hdr1251
+      bare1251: bare1251
+      meta1251: meta1251
+      fit: fit
+      dec: dec
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}/{{ .Keywords }}"
+    - path: "post/{{ .Config.mode }}"
+      method: post
+
+  inputs:
+    q: "{{ .Keywords }}"
+    $raw: "x=1"
+
+  rows:
+    selector: "table#t tr.r"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    _u:
+      text: "Ёж Üß€ ½ 日 Łą"
+      filters:
+        - name: urlencode
+    _c1:
+      selector: a.t
+      filters:
+        - name: re_replace
+          args: ["[\\u0080-\\u009F]", "{C1}"]
+    _fit:
+      selector: td.fit
+      optional: true
+      filters:
+        - name: urlencode
+    _ud:
+      selector: td.dec
+      optional: true
+      filters:
+        - name: urldecode
+    _qs:
+      selector: td.dec
+      optional: true
+      filters:
+        - name: querystring
+          args: n
+    description:
+      text: "u={{ .Result._u }} c={{ .Result._c1 }} f={{ .Result._fit }} t={{ .Result.title }} d={{ .Result._ud }} q={{ .Result._qs }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

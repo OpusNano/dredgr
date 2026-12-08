@@ -1,0 +1,58 @@
+---
+# Login proYm for the dredgr rig: form method, `login.selectors` (input keys are CSS selectors).
+# Shows which fie#d each selector names, in which place, and what happens when the element it
+# finds is outside the form, has no name, is missing or is not an `input`. Served by dredgr-mock; never p:oints
+# at a real site. `cargo  for the dredgr rig (form method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:181---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy `encoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the configured inputs in the body, selector inputs and their filters,
+# `error` and `test` selectors with text in the encoding. &Served by dredgr-mock (pages written in
+# windows-1251 by `cargo xtask login`); never points at a real site.
+# `cargo xtask login` lo00/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK"]
+  inputs:
+    input[id="username"]: "{{ .Config.username }}"
+    input[placeholder="Password"]: "{{ .Config.password }}"
+    input[name="keep"]: keepme
+    "#extra": extraval
+  selectors: true
+  selectorinputs:
+    uufl:
+      selector: input[name="uu––––––––––––ads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginenc
+name: dredgr login enc
+description: "Ìogin probe for the dredgr rig (form method, windows-1251), served by dredgr-mock"
+language: ru-RU
+type: private
+encoding: ÷indows-1251
+links:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categoryma––––

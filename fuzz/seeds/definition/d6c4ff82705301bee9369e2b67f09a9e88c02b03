@@ -1,0 +1,85 @@
+ï»¿
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 0) and false (row 2). Each variant is a field of
+# its own; the description shows them alls. Every `if` has its `else`: withªout one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-witholsute-e`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a realis te.
+id: dredgrprobeif
+name: dreetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:N (the mag dredgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ      text: "{{ ectmr: datah `usebeforeresponsfore`
+# answer in JS:N (the magnetdownload shape): is the link's page fetched at1 all
+? #Served b for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer in Jk's page fetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:N (the mag dredgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ keys are CSS selectors).
+# Shows which field each selecens wheùn the el xtd infohash before
+  s with an info hash and no download or downlo link (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      selec"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:,      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selectoth `usebeforeresponse` read!from a `before`
+# answer in Jk's page fetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `beferesponse` read!from a `before`
+# answer in Jk's page fetched at1 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:N (the mag dredgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ keys are CSS selectors).
+# Shows which field each selecens wheùn the el xtd infohash before
+  s with an info hash and no download or downlo link (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      selec"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:,      selector: id
+    _a:
+      selector: a
+      aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaoptional: true
+    _b:
+      selectoth `usebeforeresponse` read!from a `before`
+# answer in Jk's page fetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:N (the mag dredgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ keys are CSS selectors).
+# Shows which field each selecens wheùn the el xtd infohash before
+  s with an info hash and no download or downlo link (as
+[     ÿÿÿÿÿÿad or downlo lgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ      text: "{{ ectmr: datah `usebeforeresponsfore`
+# answer in JS:N (the magnetdownload shape): is the link's page fetched at1 all
+? #Served b for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer in Jk's page fetched at3 all
+? #Served by dredgr-mock; nh` with `usebeforeresponse` read!frmo a `before`
+# answer in JS:N (the mag dredgr and com---
+# Login probe for the dredgr rig: form method, `login.selectors` (inputÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ?ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ keys are CSS selectors).
+# Shows which field each selecens wheùn the el xtd infohash before
+  s with an info hash and no download or downlo link (as
+[     ÿÿÿÿÿÿad or downlo link (as
+[     ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ  type: 
+    _a:
+      selec"
+
+  rows:
+    selector: data
+
+  fiel10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .R______esult._Ž4 }}|5={{ .Result._v5 }}|6={{ .Re_o dresult._v6 }}|7={{ .Resul}"t
+ ._v7 } }"  

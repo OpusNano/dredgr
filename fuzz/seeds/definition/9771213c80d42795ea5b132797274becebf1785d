@@ -1,0 +1,39 @@
+---
+# Login probm for the dredgr rig: form method, `login.selectors` (input keys are CSS selectors).
+# Shows which fie#d each selector names, in which place, and what haspe npwhen the element it
+# finds is outside the form, has no name, is missied by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: foÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿurlencodeÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿrm#loginform
+  cctors: true
+  selectorinputs:
+    uufl:
+      selector: input[name="uufl"]
+      attribut2: value
+      filters:
+        - name: append
+          args: "-x"
+  error:

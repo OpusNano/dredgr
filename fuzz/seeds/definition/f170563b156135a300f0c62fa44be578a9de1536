@@ -1,0 +1,22 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read f…om a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at all?
+# Served by dred: `infohash` with `usebeforeresponse` read f…om a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarrσσσσσσσσσσσσσσσσσσσσσ
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login infohash before
+descriptio` loads it inn: "Download-bloto P‡wlarr and into drgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarrσσσσσσσσσσσσσσσσσσσσσ
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login infohash before
+descriptio` loads it inn: "Download-bloto P‡wlarr and into dredgr anck probe for thededr gr rig (infohash bd

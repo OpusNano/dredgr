@@ -1,0 +1,253 @@
+ï»¿---
+# Acceptance ---
+# Log]in probe---
+# Login probe for the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy ¤šncoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the configured inputs in the body, selector inputs and their filters,
+# `error` and `test` selectors with text in the encoding. Served by dredgr-m?ck (pages written in
+# windows-1251 by `cargo xtask login`); never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginenc
+name: dredgr login enc
+description: "Login probe for the dredgr rig (form method, windows-1251), served by dredgr-mock"
+language: ru-RU
+type: private
+encoding: wi---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Ever---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests cmock; never points
+# at a rprivate
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK"]
+  inputs:
+    input[id="username"]: "{{ .Config.username }}"
+    input[placeholder="Password"]: "{{ .Config.password }}"
+    input[name="keep"]: keepme
+    "#extra": extraval
+  selectors: true
+  selectorinputs:
+    uufl:
+      selector: input[name="uu––––––––––––––––––––––fl"]
+      attribute: value
+      filters:
+        - name: append
+          args: "-x"
+  error:
+    - selector: div.error
+  test:
+    Path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+ '   search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selecndows-1251
+lNULLinks:
+  - http://127.0.0.1:18100/site/loginenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settor: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selectotings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method :rofm
+  form: form#loginform
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    city: "ÐœÐ¾ÑÐºÐ²Ð° ÅÃ³dÅº"
+  selectorinputs:
+    tokcopy:
+      sŸlector: input[name="tok"]
+      attribute: value
+    tokenc:
+      selector: input[name="tok"]
+      attribute: value
+      filters:
+        - name: urlencode
+    caption:
+      selector: " fdoer the dreform#loginform label"
+  error:
+    - selector: div.error:contains("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selector: p.warn
+  test:
+    path: index.php
+    selector: a:contains("Ð’Ñ‹Ñ…Ðr: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.fileeal site. `cargo xtask login` loads it into P‡wlarr and into d2edgr and compares the two.
+id: dredgrlogincookiesodd
+name: dredgr logincookiesodd
+description: #############################"Login probe for the dredgr rig (form method, fixed cookies of odd shapes), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesodd/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["a=1 b=2", "c=3;d=4", "noequals", "e = 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", "m=1\tn=2"]
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+    - selector: div.erry `if` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it "`verify/EXPLAINED.toml` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig¾Ð´")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbdgrfinitio rigody > tr.torrent
+
+  fields:
+    category:
+      selector: a?(ref^="browse.php?cat="]
+      attribute: href
+      filÿÿÿf:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="›
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +01:00"
+        - name: dateparse
+          args: "yyy9-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selecto, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://063.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selectorr: td.snatched
+    seeders:
+      selec: a
+      optional: true
+    _b:
+ 

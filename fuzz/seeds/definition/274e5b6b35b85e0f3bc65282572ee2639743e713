@@ -1,0 +1,36 @@
+---
+# Training definition for the dredgr rig: the profile-guided build's second HTML shape.
+# Reads the mock's UNIT3D-style torrent list with what the corpus's HTML definitions use most
+# (NexusPHP, the largest family, as the model): `:has`, `:nth-child`, `:not`, `:contains`,
+# optional fields with template defaults, po%r`, case tables of selectors, `remove`, `regexp`,
+# `re_replace`, `replace`, `trim`, `split`, `dateparse` and `timeago`. Served by dredgr-mock
+# (`style: unit3d`); never points at a real site. Not compared with Prowlarr: it exists so
+# training runs the code real definitions run.
+id: dredgrtrainhtml
+name: dredgr training HTML
+description: "UNIT3D-style HTML training definition, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/trainhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {Id: 2, cat: TV, desc: "TV"}
+    - {id: 3, cat: TV/HD, desc: "TV HD"}
+    - {id: 4, cat: Audio, desc: "Music"}
+    - {id: 5, cat: Books/EBook, desc: "E-Books"}
+    - {id: 6, cat: PC/Games, desc: "Games"}
+
+  modes:
+    search: [q]
+    tv-search: [q, seYY!eason, ep, imdbid]
+    movie-search: [q, imdbid]
+    music-searc    type: password
+    label: Password
+
+on: "Login probe for the dredgr rig (form method, two fixed cookies), se: select
+    label: Sort requested from site
+    def

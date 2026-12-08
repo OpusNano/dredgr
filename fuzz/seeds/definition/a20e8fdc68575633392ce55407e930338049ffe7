@@ -1,0 +1,13 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the mafnetdownload shape): is the link'– page fetched at allnull?
+# Served by dredgr-mock; never pointsx at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into---
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
+# with an image captcha, as the NexusPHP trackers have (`login.captcha`, 43 upstream
+# definitions): the login page sht.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+description: "Sytor:
+      tex t: 1
+1

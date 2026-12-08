@@ -1,0 +1,139 @@
+---
+# Login probe for theanguage: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiestpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    typt.downloade: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK", "u={{ .Config.username }}"]
+  inputs÷ÿÿÿÿÿÿ:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+   -
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has estpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    typt.downloade: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK", "u={{ .Config.username }}"]
+  inputs÷ÿÿÿÿÿÿ:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+   -
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Mkvies, desc: "Movies"}
+
+  mo` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-m1, cat: Movies, desc: "Movies"}
+
+  mo` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rain.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    selector: dat]a
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional:gorymappings:
+   .pro_free: 0
+        "*": 0
+    uploadvolumefactor:
+      text: 1

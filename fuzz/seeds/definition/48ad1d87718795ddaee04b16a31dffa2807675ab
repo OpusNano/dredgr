@@ -1,0 +1,8 @@
+-L#-- o-----
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); n
+# Feever points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page's items through element names (case, namespace pred probu fÿÿÿefixes),
+# text (CDATA, entities, mixed content, whitespace),ß attributes, remov‹hee and

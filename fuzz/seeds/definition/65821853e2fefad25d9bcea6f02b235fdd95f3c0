@@ -1,0 +1,7 @@
+---
+# Probe for the dredgr rig: categories written as several values in one fiewn ones), `append` across two fields, and wtB/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Films"}
+    - {

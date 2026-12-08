@@ -1,0 +1,13 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite well-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a byte order mark, a default namespace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's publector: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••• to 10,000,000   selector: "torznab\\:attr"
+  :
+      text •••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••   at

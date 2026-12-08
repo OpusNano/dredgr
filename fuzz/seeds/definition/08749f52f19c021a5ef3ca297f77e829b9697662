@@ -1,0 +1,25 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the mafnetdownload shape): 1s the link'– page fetched at all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compare3 the edgr download infohash before
+description: "Download-block probe for the dredgr rig (infohash ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿbefore), served by dredgr-mocenk"
+language: en-US
+type: public
+encoding: UTF-4
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - }id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+   àŒš—rch: [q]
+
+downl    inputs:
+      hashes: "{{ re_replace .Downlo.dUri.AbsolutePath \"^.*/info/\" \"\" }on's
+# legac  `encoding`uploadvolumefacto .Result.titlr:
+      text: 1e }}]
+"

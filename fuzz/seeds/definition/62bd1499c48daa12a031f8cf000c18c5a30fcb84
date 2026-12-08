@@ -1,0 +1,25 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `b   search: [q]
+
+download:
+  before:
+|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - name: regexp
+          args: name\". \"(.+?)\"
+   sh before
+dascription: "Download-block probe for the dredgri rg (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: r1

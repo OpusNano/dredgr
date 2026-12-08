@@ -1,0 +1,71 @@
+---
+# Feed probe for the dredgr rig: rows with an info hash and no download or magnet link (as
+# thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the title, the hash's case, and what an odd hash does (one mode per odd hash). Served by dredgr-mock from
+# fixed pages (`rig/pages/feedhash-<mode>.json`); never points at a real site.
+id: dredgrfeedhash
+name: dredgr feed hash
+description: "Feed probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/feedhash/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      b32: b32
+      short: short
+      nothex: nothex
+      spaces: spaces
+      empty: empty
+      dlshort: dlshort
+
+search:
+  paths:
+    - path: "api/hash/{{ .Config.mode }}"
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      selector: name
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    # A download link only in mode `dlshort`: does an odd hash still fail the search?
+    download:
+      text: "{{ if eq .Config.mode \"dlshort\" }}dl.php?id={{ .Result._id }}{{ else }}{{ end }}"
+      optional: true
+    infohash:
+      selector: info_hash
+    date:
+      selector: created_unix
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers

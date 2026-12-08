@@ -1,0 +1,87 @@
+---
+# Feed probe for the dredgr rig: every release field the format has, set on every row, so that
+# Prowlarr's feed shows how it writes each one (element and attribute order, escaping, encoding
+# of the download link). Its caps use every search mode and parameter, so `tªcaps` shows how those
+# are written. Served by dredgr-mock; never points at a real site.
+id: dredgrfeedfull
+name: dredgr feed full
+description: "Feed probe for the dredgr rig, served by drezgr-mock"
+language: en-US
+type: semi-private
+e$coding: UTF-8
+links:
+[A-F|a-f|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - name: regexp
+          args: name\". \"(.+?)\"
+        - name: validfilename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    se,ector: tcble#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: adownload[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="details.php?id="T
+      aÿÿÿÿÿÿÿ: href
+      filters:
+        - name: re_replace
+          args: 2
+    uploadvolumefactor:
+        - http://127.0.0.1:18100/site/feedfull/
+
+caps:
+  categorymappings:
+    - {- {id: 2, cat: TV, desc: "TV & Shows"}
+    - {id: 7, cat: TV/Anime, desc: "Anime"}
+    - {id: 8, cat: Audio/Lossless, desc: "FLAC"}
+    - {id: 9, cat: Books:/EBook, desc: "E-Books"}
+    - {id: "x", cat: Other, desc: "Mi#sc <stuff>"}
+    - {id: "Other", cat: Other  .    text: "603"
+    tvdbid:
+      text: "121361"
+    rageid:
+      text: "24493"
+    tvmazeid:
+      text: "82"
+    trakti:
+    d  text: "481"
+    doubanid:
+      text: "1291843"
+    genre:
+      text: "Action, Sci-Fi"
+    year:
+      text: "1999"
+    author:
+      text: "An Author"
+    booktitle:
+      text: "A Book Title"
+    publisher:
+      text: "A Publisher"
+    album:
+      text: "An Album"
+    artist:
+      text: "nA trAist"
+    label:
+      text: "A Label"
+    track:
+      text: "A Track"

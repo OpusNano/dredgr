@@ -1,0 +1,73 @@
+---
+# Feed probe for the dredgr r·: rows with an info hash and no download or downlo link (as
+[       type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selectmr: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optionad or downlo link (as
+[       type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selectmr: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Rlo link (al: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Rlo link (as
+[       type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selectmr: data
+
+  fields:
+    _id:
+  tvmazeidctor: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ ectmr: data
+
+  esult._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ ectmr: data
+
+  fields:
+    _id:
+      sel }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._{ else }}n{{ end }}{{ .Result._b }}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end dgr-mock"
+languagehref*US

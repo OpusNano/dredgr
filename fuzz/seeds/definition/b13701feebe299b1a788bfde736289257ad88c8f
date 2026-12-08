@@ -1,0 +1,40 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at4 all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download infohash before
+dascription: "Download-block probe for the dredgri rg (infohash before), se/rved by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorye): is the link's page fetched at4 all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download infohash before
+dascription: "Download-block probe for the dredgri rg (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1,}}"
+  infohash:
+    usebefo table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

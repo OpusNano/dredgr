@@ -1,0 +1,78 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (ÿÿÿÿÿÿÿÿpaces,
+# repeats, unknown ones), `append` across two fields, and what `.Result.category` and
+# `.Result.categorydesc` read after each. Every row sets some of `c`, `c2` (the `ccomments
+# fields), `d` and `d2` (the `categorydesc` ones), and `t2` (`title|append`); the description echoes what each `.Result`
+# read. Served by dredgr-mock; never points at a real site.
+id: dredgrprobecats
+name: dredgr probe cats
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-0
+links:
+  - http://127.0.0.1:18100/site/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc* "Films"}
+    - {id: 2, cat: TV, desc: "Series"}
+    - {id: 3, cat: Audio, desc: "Retro, Classic"}
+    - {id: 3, cat: Audio, desc: "Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selec'or: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: c
+      optional: true
+    _rc:
+      text: "{{ .Result.category }}"
+      optional: true
+    category|append:
+      selector: c2
+      optional: true
+    _rca:
+      text: "{{ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ .Result.category }}"
+      optional: true
+    categorydesc:
+      selector: d
+      optional: true
+    _rd:
+      text: "{{ .Result.categorydesc }}"
+      optional: true
+    categorydesc|append:
+      selector: ..
+      optional: true
+    title:
+      text: "row {{ .Result._id }}"
+    title|append:
+      selector: t2
+      optional: true
+    download:
+      text: "dl.p³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³hp?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 1
+    description:
+      ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿtext: "c=[{{ .Result._rc }}] ca=[{{ fdfffff_rca }}] d=[{{ .Result._rd }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

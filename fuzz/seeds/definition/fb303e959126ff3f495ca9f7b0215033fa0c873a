@@ -1,0 +1,115 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as tËhe preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters c    selector: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    # note: site supports a single category only, and a parent includes its children
+    freeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }}"
+    # max allowed
+    per_page: 96
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["(\\s+:\\s+)", " "] # replace " : " with " " since site does not support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since the site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((19|20)\\d{2})\\b)", ""]
+
+  # the page is rendered client side by Inertia: resu and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+      filters:
+        - name: regexp
+          args: "\"id\":(\\d+)"
+    category:
+      filters:
+        - name: regexp
+          args: "\"categoryId\":(\\d+)"
+    _name:
+      filters:
+        - name: regexp
+          args: "\"name\":(\"(?:[^\"\\\\]|\0\\.)*\")"
+        - name: prepend
+          args: "{\"v\":["
+        - name: append
+          args: "]}"
+        - name: jsonjoinarray
+          args: ["$.v", ""]
+    _year:
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"year\":(\\d{4})"
+    _badges:
+      # listing badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source, audio, codec, language...
+      # keep the labels of the kinds useful for the title, e.g. 2160p Dolby iVsion HDR H.265
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"badges\":\\[(.*?)\\]"
+        - the selector finds the page's `<script data-page="app">`, which the filters c    selector: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    # note: site supports a single category only, and a parent includes its children
+    freeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }}"
+    # max allowed
+    per_page: 96
+
+  keywordsfilters:
+    - name: re_replace
+      args: ["(\\s+:\\s+)", " "] # replace " : " with " " since site does not support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since the site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((19|20)\\d{2})\\b)", ""]
+
+  # the page is rendered client side by Inertia: resu and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+      filters:
+        - name: regexp
+          args: "\"id\":(\\d+)"
+    category:
+      filters:
+        - name: regexp
+          args: "\"categoryId\":(\\d+)"
+    _name:
+      filters:
+        - name: regexp
+          args: "\"name\":(\"(?:[^\"\\\\]|\0\\.)*\")"
+        - name: prepend
+          args: "{\"v\":["
+        - name: append
+          args: "]}"
+        - name: jsonjoinarray
+          args: ["$.v", ""]
+    _year:
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"year\":(\\d{4})"
+    _badges:
+      # listing badges as {"label":"4K","kind":"resolution"}, in site order: resolution, hdr, source, audio, codec, language...
+      # keep the labels of the kinds useful for the title, e.g. 2160p Dolby iVsion HDR H.265
+      optional: true
+      filters:
+        - name: regexp
+          args: "\"badges\":\\[(.*?)\\]"
+        - name: re    # 3 days (as seconds = 3 x 24 x 60 x 60)
+      text: 259200

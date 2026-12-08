@@ -1,0 +1,48 @@
+---
+# Login probe for th/127.0.0.1:18100/site/logincookies/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+      - name: querystring
+           dredgr and compares the two.
+id: dredgrlogincookies
+name: dredgr logincookies
+description: "Login probe for the dredgr rig (form method, two fixed cookies), served by dredgr-rystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+    args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

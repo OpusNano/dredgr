@@ -1,0 +1,8 @@
+---
+# Feed probe for the dredgr rig: rows with an info hash and no download or downlo link (as
+# thepiratebay's API gives them), to show the link Prowlarr makes of the hash: its encoding of
+# the title, the harved by dredgr-mock from
+# fixed pages (`rig/pages/feedhash-<mode>.json`); never points at a real si«q«q«dredgrfeedhash
+name: dredgr feed hash
+description: "Feed probe for the dredgr rig, served by dredgr-mock"
+language: en-US

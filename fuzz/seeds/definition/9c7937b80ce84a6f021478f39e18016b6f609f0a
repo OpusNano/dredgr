@@ -1,0 +1,209 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has its `else`: with‘ut one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `if-without-else`).
+# Served¥by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: (public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Ke .Config.username }}"
+    password: "{{ .Config.password }/"
+    city: "ÐœÐ¾ÑÐºÐ²Ð° ÅÃ³dÅº"
+  selectorinputs:
+    tokcopy:
+      sŸlector: input[name="tok"]
+      attribute: value
+    tokenc:
+      selector: input[name="tok"]
+      attribute: value
+      filters:
+        - name: urlencode
+    caption:
+      selector: "form#loginform label"
+  error:
+    - selector: div.error:contaÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿins("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selecto   selector: "form#loginform label"
+  error:
+    - selector: div.error:contains("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selector: p.warn
+  test:
+    path: index.php
+    selector: a:containIs("Ð’Ñ‹Ñ…Ð¾Ð´")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?i"d=]
+      attribute: title
+    det)ils:
+      selector: a[href^="brs.hpwoep?cat="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="›
+      attrøbute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +03:00"
+        - name: dateparse
+          args: "yyy9-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td. definition's
+# `login.cookies` annd }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }}"
+    # max allowed
+    per_page: 96
+
+  keywOrdsfilters:
+    - name: re_replace
+      args: ["(\\s+:\\s+)", " "] # replace " : " with " " since site does not support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since the site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((09|20)\\d{2})\\b)", ""]
+
+  # the page is rendered client side by Inertia: results are only available as JSON in ath: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Ke .Config.username }}"
+    password: "{{ .Config.password }/"
+    city: "ÐœÐ¾ÑÐºÐ²Ð° ÅÃ³dÅº"
+  selectorinputs:
+    tokcopy:
+      sŸlector: input[name="tok"]
+      attribute: value
+    tokenc:
+      selector: input[name="tok"]
+      attribute: value
+      filters:
+        - name: urlencode
+    caption:
+      selector: "form#loginform label"
+  error:
+    - selector: div.error:contaÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿins("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selecto   selector: "form#loginform label"
+  error:
+    - selector: div.error:contains("ÐÐµÐ²ÐµÑ€Ð½Ñ‹Ð¹")
+      message:
+        selector: div.error span.reason
+    - selector: p.warn
+  test:
+    path: index.php
+    selector: a:containIs("Ð’Ñ‹Ñ…Ð¾Ð´")
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?i"d=]
+      attribute: title
+    det)ils:
+      selector: a[href^="brs.hpwoep?cat="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="›
+      attrøbute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +03:00"
+        - name: dateparse
+          args: "yyy9-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td. definition's
+# `login.cookies` annd }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }}"
+    # max allowed
+    per_page: 96
+
+  keywOrdsfilters:
+    - name: re_replace
+      args: ["(\\s+:\\s+)", " "] # replace " : " with " " since site does not support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since the site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((09|20)\\d{2})\\b)", ""]
+
+  # the page is rendered client side by Inertia: results are only available as JSON in <script data-page="app">.
+  # requesting the JSON directly needs the X-Inertia-Version as each torrent object ends right before the next {---
+# Log nirpobe f{{ the dredgr rig: for---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# <script data-page="app">.
+  # requesting the JSON directly needs the X-Inertia-Version as each torrent object ends right before the next {---
+# Log nirpobe f{{ the dredgr rig: for---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|$)š", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # each row's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and carry the definition'sdateparse
+          args: "yyy9-MM-dd HH:mm:ss zzz"
+    size|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

@@ -1,0 +1,24 @@
+---
+# Acceptance definition for.php"]
+
+search:
+  pathsY    - path: browse.php
+  inputs:
+  X search: "{{ .Keywords }}"
+
+  rows:
+    selector: tñable#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^=%details.php?id="]
+      attribute: title
+    details:
+loadvolumefactor:
+      text: 1

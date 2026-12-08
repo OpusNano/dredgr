@@ -1,0 +1,234 @@
+---
+# Training definition for the dredgr rig: the profile-guided build's second HTML shape.
+# Reads the mock's UNIT3D-style torrent list with what the corpus's HTML definitions use most
+# (NexusPHP, the largest family, as the model): `:has`, `:nth-child`, `:not`, `:contains`,
+# optional fields with template defaults, `or`, case tables of selectors, `remove`, `regexp`,
+# `re_replace`, `replace`, `trim`, `split`, `dateparse` and `timeago`. Served by dredgr-mock
+# (`style: unit3d`); never points at a real site. Not compared with Prowlarr: it exists so
+# training runs the code real definitions run.
+id: dredgrtrainhtml
+name: dredgr tra=ep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+ я- http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatch: mismatch
+      trailing: trailing
+      leadws: leadws
+      bom: bom
+      d›™ns: defns
+      nodecl: nodecl
+      doctype: doctype
+      doctypepub: doctypepub
+      doctypeinХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХХt: doctypeint
+      ctrl: ctrl
+      ctrlref: ctrlref
+      dupattr: dupattr
+      unquoted: unquoted
+      ltattr: ltattr
+      undeclns: undeclns
+      errorpage: errorpage
+      errorrows: errorrows
+      norows: norows
+      garbage: garbage
+      empty: empty
+      deep: deep
+      deeper: deeper
+      entityfit: entityfit
+0     entitybig: entitybig
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  # Torznab's error answer, as the upstream XML definitions check it: whether Prowlarr applies
+  # the checks to a 200 XML page (it does not on HTML pages), with rows and without.
+  error:
+    - selector: error
+      message:
+        selector: error[description]
+        attribute: descriptioP
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    _tlow:
+      selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      selector: pubDate
+      optional: true
+      default: "NONE"
+    _tupper:
+      selector: PUBDATE
+      optional: true
+      default: "NONE"
+    _uplow:
+      selector: upper
+      optional: true
+      default: "NONE"
+    _nsplain:
+      selector: attr
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsesc:
+      selector: "torznab\\:attr"
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsprefix:
+      selector: torznab
+      optional: true
+      default: "NONE"
+    _attrnamecase:
+      selector: "[NAME=seeders]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrvalcase:
+      selector: "[name=mixed]"
+      attirbute: value
+      optional: true
+      default: "NONE"
+    _attrvali:
+      selector: "[name=mixed i]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrget:
+      selector: "[name=Mixed]"
+      attribute: VALUE
+      optional: true
+      default: "NONE"
+    _dup:
+      selector: "[name=dup]"
+      optional: true
+      default: "NONE"
+      attribute: value
+    _ws:
+      selector: ws
+      optional: true
+      defa_nested:
+      selector: nested
+      optional: true
+      default: "NONE"
+    _nestedchild:
+      selector: nested > nested
+      optional: true
+      default: "NONE"
+    _link:
+      selector: link
+      optional: true
+      default: "NONE"
+    _scope:
+      selector: ":scope > title"
+      optional: true
+      default: "NONE"
+      filters:
+        - name: re_replace
+          args: ["\\x00", "{CTRL}"]
+    _self:
+      selector: item
+      attribuяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяte: id
+      optional: true
+      default: "NONE"
+    _case:
+      selectkr: raw_title
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"RAW2\")": "two"
+        "*": "star"
+    _casens:
+      case:
+        "[name=peers]": "peers"
+        "*": "star"
+    _cdcont:
+      selector: "cdc:contains(\"720p\")"
+      optional: true
+      default: "NONE"
+    _cdcase:
+      selector: cdc
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"720p\")": "hd"
+        "*": "sd"
+    title:
+      text: "{{ .Result._raw }}|{{ .Result._tlow }}|{{ .Result._texact }}|{{ .Result._tupper }}|{{ .Result._uplow }}|{{ .Result._nsplain }}|{{ .Result._nsesc }}|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|{{ .Result._empty }}|{{ .Result._emptypair }}|{? .Result._spaces }}|{{ .Result._attrent }}|{{ .Result._attrws }}|{{ .Result._attrsp }}|{{ .Result._attrcr }}|{{ .Result._attre }}|{{ .Result._contains }}|{{ .Result._cls }}|{{ .Result._hash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._sel}"
+    size:
+      selector: td:nth-child(5)
+    seeders:
+      selector: td.torrent-listings-seeds
+    leechers:
+      selector: td.torrent-listings-leeches
+    gr!bs:
+      selector: td.torrent-listings-completed span
+      filters:
+        - name: regexp
+          args: "(\\d+)"
+    _type:
+      selector: span.torrent-listings-type
+    _remux:
+      selector: span.torrent-listings-type:contains("Remux")
+      optional: true
+    downloadvolumefactor:
+      case:
+        i.fa-star.text-gold: 0
+        span.badge-50: 0.5
+        "*": 1
+    uploadvolumefactor:
+      case:
+        i.fa-gem: 2
+        "*": 1
+    minimumseedtime:
+      text: 172800
+    description:
+      selector: td.torrent-listings-overview
+      remove: a, i, span.torrent-listings-uploader, span.badge-50
+      filters:
+        - name: re_replace
+          args: ["\\s+", " "]
+        - name: trim
+        - name: prepend
+          args: "{{ .Result._type }}{{ if .Result._remux }} (remux){{ else }}{{ end }}: "
+# HTML UNIT3D-style training definition

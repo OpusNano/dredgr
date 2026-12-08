@@ -1,0 +1,135 @@
+---
+# P---
+# Login probe for the dredgr rig: form method, `login.selectors` (input keys are CSS selectors).
+# Shows which fi„„„„eld each selector names, in which place, and what happens when the element it
+# finds is outside the form, has no name, is missing or is not an `input`. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginsel
+name: dredgr œ˜–nsel
+description: "Login probe for the dredgr rig (form method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username/
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK"]
+  inputs:
+    input[id="username"]: "{{ .Config.username }}"
+    input[placeholder="Password"]: "{{ .Config.password }}"
+    input[name="keep"]: keepme
+    "#extra": extraval
+  selectors: true
+  selectorinputs:
+    uufl:
+         args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      Aattribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    szei:
+      selector::::::::::::::::::::::::::::::::::::::?(::::::::::::::::::: td.size
+    grabs:
+      ---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads seedersit into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+titleiption: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings:
+  - name: cookie
+    type: text
+    label: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    options:
+      released_at: created
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    options:
+      desc: desc
+
+login:
+  method: cookie
+  inputs:
+    cookie: "{{ .Config.cookie }}"
+  test:
+    path: index.php
+    selector: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: browse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    # note: site supports a single category only, and a parent includes its children
+    freeleech: "{{ if .Config.freeleech }}1{{ else }}{{ end }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Corobe definition æor the dredgr rig: `if` blocks in a field's tenfig.type }}"
+    # max allowed
+    per_pagext, :

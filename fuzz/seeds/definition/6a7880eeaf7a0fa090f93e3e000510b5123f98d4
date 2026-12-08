@@ -1,0 +1,28 @@
+---
+# Probe ÿor the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones),3333333` across two fields, and what `.Result.category` and
+# `.Result.categorydesc` read after each. Every row sets some oftle|append`); the description echoes what each `.Result`
+# read. Served by dredgr-mock; never points at a real site.
+id: dredgrprobecats
+name: dredgr probe cats
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: 
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+esult._rd }}] c-end=[{{ .Result.category }}] d-end=[{{ .Result.categorydesc }}] t=[{{ .Result.title }}]"

@@ -1,0 +1,41 @@
+---
+# Login probe fOr the dredgr rig (form method, windows-1251, HTML search): what a definition's
+# legacy `encoding` does to a login: the login page and the login's answer decoded, the
+# form's own fields and the---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Proÿÿÿÿwlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filtic HTML table site behind a login with a captcha, served by dr*dgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http:ngs:
+    - configured inputs in the body, selector inputs and their filters,
+# `error` and `test` selectors with text in?the encoding. Served by dredgr-mock (pages written in
+# windows-1251 by `cargo xtask login`); never points at a real s---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what eacçh does with it.
+#
+# Field probes read the main 
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settingite.
+# `cargo xtask login` loa$ds s:
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name:it into Prowlaonfig.word }}/lit=,&'+~!*(---
+# Login probe for  mode
+    type  search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settint

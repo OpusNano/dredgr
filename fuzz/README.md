@@ -8,6 +8,7 @@ versions dredgr ships: after a dependency update, copy `../Cargo.lock` over it a
 | Target | What it checks |
 |---|---|
 | `brotli` | dredgr's `br` decoding against `brotli-decompressor` 6.3: the same bytes or both reject, and never more output than the limit |
+| `definition` | dredgr-engine's definition compiler (YAML, templates, CSS and JSON selectors, regexes, filters): no panic or stack overflow, and a refused definition has an error. Its seeds started from the rig's definitions in `rig/defs/` |
 | `html` | dredgr-engine's HTML tokenizer and tree builder, and its XML reader: no panic, consistent tree links and element positions, tokens as the tree builder expects them. Its seeds started from [html5lib-tests](https://github.com/html5lib/html5lib-tests) (MIT licence, copyright the html5lib contributors) and recorded pages |
 | `inflate` | dredgr's raw deflate, `deflate` (zlib or raw) and `gzip` decoding against `miniz_oxide`: the same bytes or both reject, and never more output than the limit |
 | `xml` | dredgr-engine's XML reader (Torznab and Newznab answers, XML pages, an imported `config.xml`): no panic, its two name modes agree, consistent tree links, nesting and entity text within their limits, no attribute twice. Its seeds started from the rig's XML pages and the recorded XML responses |

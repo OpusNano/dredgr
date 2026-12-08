@@ -1,0 +1,74 @@
+---
+# Probe for the dredgr rig: what `.Result.<field>` holds once a release field has been read
+# (Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
+# release field gets a fixed value, plain (mode `plain`) or awkward (mode `odd`), and the
+# description, read last, echoes them all. Served by dredgr-mock; never points at a real site.
+id: dredgrproberesult
+name: dredgr probe result
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - h55555555555555555555555555555555555ttp://127.0.0.1:18100/site/proberesult/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+    - {id: 3, cat: Audio, desc: "Music"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which values
+    default: plain
+    options:
+      plain: plain
+      odd: odd
+
+search:
+  paths:
+    - path: api/result
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "{{ if eq .Config.mode \"odd\" }}  Odd   Title  {{ else }}Plain Title{{ end }}"
+    download:
+      text: "{{ if eq .Config.mode \"odd\" }}dl.php?id=1&x=a b Ã©{{ else }}dl.php?id=1{{ end }}"
+    details:
+      text: "{{ if eq .Config.mode \"odd\" }}/details.php?id=1#frag{{ else }}details.php?id=1{{ end }}"
+    comments:
+      text: "{{ if eq .Config.mode \"odd\" }}comments.php?id=1 x{{ else }}comments.php?id=1{{ end }}"
+    poster:
+      text: "{{ if eq .Config.mode \"odd\" }}//cdn.example.invalid/p 1.jpg{{ else }}img/p1.jpg{{ end }}"
+    magnet:
+      text: "{{ if eq .Config.mode \"odd\" }}magnet:?xt=urn:btih:abc&dn=a b{{ e$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$.Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    artist:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{îend }}"
+    label:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ end }}"
+    track:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its offset).
+    _rawif:
+      text: "{{ if eq .Config.mode \"odd\" }}2024-11-07T10:00:00+02ÿÿ	oad={{ .Result.download }}|details={{ .Result.details }}|comments={{ .Result.comments }}|poster={{ .Result.poster }}|magnet={{ .Result.magnet }}|infohash={{ .Result.infohash }}|categorydesc={{ .Result.categorydesc }}|size={{ .Result.size }}|leechers={{ .Result.leechers }}|grabs={{ .Result.grabs }}|files={{ .Result.files }}|seeders={{ .Result.seeders }}|date={{ .Result.date }}|downloadvolumefactor={{ .Result.downloadvolumefactor }}|uploadvolumefactor={{ .Result.uploadvolumefactor }}|minimumratio={{ .Result.minimumratio }}|minimumseedtime={{ .Result.minimumseedtime }}|imdbid={{ .Result.imdbid }}|tmdbid={{ .Result.tmdbid }}|tvdbid={{ .Result.tvdbid }}|rageid={{ .Result.rageid }}|tvmazeid={{ .Result.tvmazeid }}|traktid={{ .Result.traktid }}|doubanid={{ .Result.doubanid }}|year={{ .Result.year }}|genre={{ .Result.genre }}|author={{ .Result.author }}|booktitle={{ .Result.booktitle }}|publisher={{ .Result.publisher }}|album={{ .Result.album }}|artist={{ .Result.artist }}|label={{ .Result.label }}|track={{ .Result.track }}"

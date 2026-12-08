@@ -201,7 +201,7 @@ impl Compound {
 
 impl Selector {
     pub fn new(text: &str) -> Result<Selector, SelectorError> {
-        let mut p = Parser { s: text.as_bytes(), text, i: 0 };
+        let mut p = Parser { s: text.as_bytes(), text, i: 0, depth: 0 };
         let sel = p.list(false)?;
         p.ws();
         if p.i < p.s.len() {
@@ -518,10 +518,17 @@ fn nth_matches(a: i64, b: i64, pos: i64) -> bool {
     diff % a == 0 && diff / a >= 0
 }
 
+/// The deepest `:not()` and `:has()` nesting a selector may have. Parsing and matching recurse
+/// once per level, and definitions are downloaded input; no upstream definition nests more than
+/// two.
+pub const MAX_NESTING: usize = 32;
+
 struct Parser<'a> {
     s: &'a [u8],
     text: &'a str,
     i: usize,
+    /// `:not()` and `:has()` around the current position.
+    depth: usize,
 }
 
 impl Parser<'_> {
@@ -728,18 +735,8 @@ impl Parser<'_> {
                 self.close()?;
                 nth(a, b, name.contains("last"), name.ends_with("of-type"))
             }
-            "not" => {
-                self.open()?;
-                let sel = self.list(false)?;
-                self.close()?;
-                Simple::Not(sel)
-            }
-            "has" => {
-                self.open()?;
-                let sel = self.list(true)?;
-                self.close()?;
-                Simple::Has(sel.list)
-            }
+            "not" => Simple::Not(self.nested(false)?),
+            "has" => Simple::Has(self.nested(true)?.list),
             "contains" => {
                 self.open()?;
                 self.ws();
@@ -769,6 +766,20 @@ impl Parser<'_> {
             other => return Err(self.err(&format!("pseudo-class `:{other}` is not supported"))),
         };
         Ok(simple)
+    }
+
+    /// The bracketed selector list of `:not()` (`relative` false) or `:has()` (true).
+    fn nested(&mut self, relative: bool) -> Result<Selector, SelectorError> {
+        if self.depth == MAX_NESTING {
+            return Err(self.err(&format!("more than {MAX_NESTING} nested `:not()` and `:has()`")));
+        }
+        self.open()?;
+        self.depth += 1;
+        let sel = self.list(relative);
+        self.depth -= 1;
+        let sel = sel?;
+        self.close()?;
+        Ok(sel)
     }
 
     fn open(&mut self) -> Result<(), SelectorError> {
@@ -1146,6 +1157,19 @@ mod tests {
             "td:nth-child(x)",
         ] {
             assert!(Selector::new(bad).is_err(), "{bad} should not compile");
+        }
+    }
+
+    #[test]
+    fn nesting_is_capped() {
+        let nested = |n: usize, pseudo: &str| format!("{}b{}", format!("a:{pseudo}(").repeat(n), ")".repeat(n));
+        let doc = Document::parse(PAGE);
+        for pseudo in ["not", "has"] {
+            let deepest = Selector::new(&nested(MAX_NESTING, pseudo)).unwrap();
+            let _ = deepest.select_all(&doc, DOCUMENT);
+            let err = Selector::new(&nested(MAX_NESTING + 1, pseudo)).unwrap_err();
+            assert!(err.0.contains("nested"), "{err:?}");
+            assert!(Selector::new(&nested(100_000, pseudo)).is_err());
         }
     }
 }

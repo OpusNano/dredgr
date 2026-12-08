@@ -1,0 +1,15 @@
+---
+# Logif probe 
+?ame: dredgr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served by dredgr-mock"
+languagÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿe: ts
+# at a real site. `cargo xtask login` loadx it into Prowlarr and into dredgr and compared compares the Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+?ame: dredgr loginselpost
+description: "Login probe for the dredgr rig (post method, login.selectors), served--------------------------------------------- by dredgr-mock"
+languagÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿe: ts
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and compares the Prowlarr and into dredgr and compares the two.
+id: dredgrloginselpost
+?amegs:
+  - namr rig: post method with `login.selectors` (noe: use---
+# Login probe fOrr natm

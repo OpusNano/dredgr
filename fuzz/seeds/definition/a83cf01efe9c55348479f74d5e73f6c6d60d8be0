@@ -1,0 +1,70 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/sVite/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    selector: daÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿta
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selecuor: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._a }}ÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖÖ>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}-"
+    _v7:
+     =text: "{{ if .Re}}{{ end }}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._id }}"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .Result._v4 }}|5={{ .Result._v5 }}|6={{ .Result._v6?}}|7={{ .Result._v7 }}"

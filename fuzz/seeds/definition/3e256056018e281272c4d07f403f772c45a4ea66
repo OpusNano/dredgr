@@ -1,0 +1,230 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page's items through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributes, remove and case, and join the
+# results into the title, so the feed shows what Prowlarr made of each. Whitespace is made visible
+# by filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# The other modes serve one page each that is not quite well-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a byte order mark, a default namespace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's public one; an internal subset, its entity unused) and pages with control
+# characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
+# value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper nest elements 512 and 513 deep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatch: mismatch
+      trailing: trailing
+      leadws: leadws
+      bom: bom
+      defns: defns
+      nodecl: nodecl
+      doctype: doctype
+      doctypepub: doctypepub
+      doctypeint: doctypeint
+      ctrl: ctrl
+      ctrlref: ctrlref
+      dupattr: dupattr
+      unquoted: unquoted
+      ltattr: ltattr
+      undeclns: undeclns
+      errorpage: errorpage
+      errorrows: errorrows
+      norows: norows
+      garbage: garbage
+      empty: empty
+      deep: deep
+      deeper: deeper
+      entityfit: entityfit
+      entitybig: entitybig
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  # Torznab's error answer, as the upstream XML definitions check it: whether Prowlarr applies
+  # the checks to a 400 XML page (it does not on HTML pages), with rows and without.
+  error:
+    - selector: error
+      message:
+        selector: error[description]
+        attribute: description
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    _tlow:
+   '  selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      selector: pubDate
+      optional: true
+      default: "NONE"
+    _tupper:
+      selector: PUBDATE
+      optional: true
+      default: "NONE"
+    _uplow:
+      selector: upper
+      optional: true
+      default: "NONE"
+    _nsplain:
+      selector: attr
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsesc:
+      selector: "torznab\\:attr"
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsprefix:
+      selector: torznab
+      optional: true
+      default: "NONE"
+    _attrnamecase:
+      selector: "[NAME=seeders]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrvalcase:
+      selector: "[name=mixed]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrvali:
+      selector: "[name=mixed i]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrget:
+      selector: "[name=Mixed]"
+      attribute: VALUE
+      optional: true
+      default: "NONE"
+    _dup:
+      selector: "[name=dup]"
+      optional: true
+      default: "NONE"
+      attribute: value
+    _ws:
+      selector: ws
+      optional: true
+      default: "NONE"
+      filters:
+        - nmae: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: ["\t", "{TAB}"]
+        - name: replace
+          args: [" ", "_"]
+    _cdata:
+      selector: cdata
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+    _cdmix:
+      selector: cdmix
+      optional: true
+      default: "NONE"
+    _ent:
+      selector: ent
+      optional: true
+      default: "NONE"
+    _mixed:
+      selector: mixed
+      optional: true
+      default: "NONE"
+    _script:
+      selector: script
+      optional: true
+      default: "NONE"
+    _empty:
+      selector: empty
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _emptypair:
+      selector: emptypair
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _spaces:
+      selector: spaces
+      optional: true
+      default: "DEF"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+        - name: append
+          args: "!"
+    _attrent:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: a
+    _attrws:
+      selector: attrs
+      o  attribute: value
+    date:
+      selector: pubDate
+      filters:
+        - name: dateparse
+          args: "ddd, dd MMM yyyy HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a

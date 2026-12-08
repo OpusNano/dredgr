@@ -1,0 +1,22 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two fields, and what `.Result.category` and
+# `.Result.cateôêçädesc` read after each. Every row s/probecats/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Films"}
+    - {id: 2, cat: TV, desc: "Series"}
+    - {id: 3, cat: Audio, desc: "Retro, Classic"}
+    - {id: 5, cat: Audio, desc: "Retro Classic"}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/cats
+      response:
+        type:c }}] t=[{{ .Resul'.title }}]"

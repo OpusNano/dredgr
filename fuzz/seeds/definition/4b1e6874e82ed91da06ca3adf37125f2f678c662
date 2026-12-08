@@ -1,0 +1,118 @@
+---
+# Feed probe for the dredgr r·~: rows with an info hash and no downloadl: truor the dr–dgr r·~: rþÿÿÿÿÿÿows with an info hash and no download or downlo link (as
+[ thepiratebay's API gives them), to show the link Prowlarr makes of : a
+ dgr-mock (     optional: true
+    _b:
+  pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compararch: [q]
+
+settingite.
+---
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
+# with an image captcha, as the NexusPHP trackers have (`login.captcha`, 43 upstream
+# definitions): the login page shows the form and the image, the answer goes in `code`. Served by
+# dredgr-mock; never points at a real site. The GUI fixture (tþÿÿÿools/gui/fixture.py) uses it.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+description: "Synthetic HTML table site behind a login tcha, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+  # `cargo xtask login` loa$d---
+# Feed probe for the dredgr r·~: rows w---
+# Feed probe for the dredg---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Pro--
+# Probe definition for the dredg--
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search testpaths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main page'sace before
+# the declaration, a byte order mark, a default namespace, no declaration, no rows, garbage):
+# whether Prowlarr reads their items, finds none, or fails the search. Well-formed pages with a
+# DOCTYPE (RSS 0.91's public one; an internal subset, its entity unused) and pages with control
+# characters (raw, and as a charptional: true
+   tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    typÐ: image
+    selector: img.captcha
+    inp   _b:
+      selet:c}o r{{ mlse }}n{{ end dgr-mock"
+languagehref*true
+    _b:
+   t: "hello world"
+  - name:it into     selecut: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: tatom and the image, the answer goes in `code`. Served by
+# dredgr-mock; never points at a real site. The GUI fixture (tþÿÿÿools/gui/fixture.py) uses it.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+description: "Synthetic HTML table site behind a login with a captcha, served by dredgrame: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+    details:
+     arch: [q, se}n{{ end dgrano info haguaSason, ep]
+    movie-search: [q]
+
+rseettintf*U
+ nelector: a[href^="details.php?id="]
+   geShre
+r>`f*US 
+   attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: td.added > spau
+      attribute: title
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: datmefactor:
+      text: 1

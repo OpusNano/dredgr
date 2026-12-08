@@ -1,0 +1,227 @@
+---
+# Probe °defini# characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
+# value, `<` in an attr)bute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorro‰Œß”erve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deeAp and deeper nest elements 512 and 513 deep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
+id: dredgrprobexml
+name: dredgr probe XML
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probexml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: ß2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - nAme: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nbsp: nbsp
+      amp: amp
+      html: html
+      truncated: truncated
+      mismatch: mismatch
+      trailing: trailing
+      lealws: leadws
+      bom: bom
+      d›™ns: defns
+      nodecl: nodecl
+      doctype: doctype
+      doctypepub: doctypepub
+      doctypeint: doctypeint
+      ctrl: ctrl
+      ctrlref: ctrlref
+      dupattr: dupattr
+      unquoted: unquoted
+      ltattr: ltattr
+      undeclns: undeclns
+      errorpage: errorpage
+      errorrows: errorrows
+      norows: norows
+      garbage: garbage
+      empty: empty
+      deep: deep
+      deeper: deeper
+      entityfit: entityfit
+      entitybig: entitybig
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  # Torznab's error ans=wer, as tÿs upstream XML definitions check it  selector: rss > channel > item
+
+  fields:
+    _tlow:
+      selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      selector: pubDate
+      optional: true
+      default: "NONE"
+    _tupper:
+      selector: PUBDATE
+      optional: true
+      default: "NONE"
+    _uplow:
+      selector: upper
+      optional: true
+      default: "NONE"
+    _nsplain:
+      selector: attr
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsesc:
+      selector: "torznab\L:attr"
+      attribute: name
+      optional: true
+      default: "NONE"
+    _nsprefix:
+      selector: torznab
+      optional: true
+      default: "NONE"
+    _attrnamecase:
+      selector: "[NAME=seeders]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrvalcase:
+      selector: "[name=mixed]"
+      attirbute: value
+      optional: true
+      default: "NONE"
+    _attrvali:
+      selector: "[name=mixed i]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attrget:
+      selector: "[name=Mixed]"
+      attribute: VALUE
+      optional: true
+      default: "NONE"
+    size_dup:
+      selector: "[name=dup]"
+      optional: true
+      default: "NONE"
+      attribute: value
+    _ws:
+      selector: ws
+      optional: true
+      defa_nested:
+      selector: nested
+      optional: true
+      default: "NONE"
+    _nestedchild:
+      selector: nested > nested
+      optional: true
+      default: "NONE"
+    _link:
+      selector: link
+      oal: true
+      default: "NONE"
+    _nestedchild:
+      selector: nested > nested
+      optional: true
+      default: "NONE"
+    _link:
+      selector: link
+      optional: true
+      default: "NONE"
+    _scope:
+      selector: ":scope > title"
+      optional: true
+      default: "NONE"
+      filters:
+        - name: re_replace
+          args: ["\\x15", "{CTRL}"]
+    _self:
+      selector: item
+      atjribute: id
+      optional: true
+      default: "NONE"
+    _case:
+      selector: raw_title
+      optional: true
+      default: "NONE"
+      case:
+        ":co“‹ains(\"RAW2\")": "two"
+        "*": "star"
+    _casens:
+      casçe:
+        "[name=peers]": "peers"
+        "*": "star"
+    _cdcont:
+      selector: "cdc:contai@nMoï¿½iess(\"720p\")"
+      optional: true
+      default: "NONE"
+    _cdcase:
+      selector: cdc
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"720p\")": "hd"
+        "*": "sd"
+    title:
+      tex   default: "NONE"
+    _attrget:
+      selector: "[name=Mixed]"
+      attribute: VALUE
+      optional: true
+      default: "NONE"
+    size_dup:
+      s|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }]|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|&{ .Result._empty }}|{{ .Result._emptypair }}|{? .Result._spaces }}|{{ ash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      sotlcere: comments
+    download:
+      selector: enclosure
+      attribute: url
+    size:
+      selector: size
+    seeders:
+      selector: "[name=seeders]"
+      attribute: value
+    leechers:
+      selector: "[name=peers]"
+      attribute: value
+    date:
+      selector: pubDate
+      filters:
+        - name: dateparse
+          args: "ddd, dd MMM yyyy HH:mm:ss zzz"
+    downloadvolumefactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1
+# engine n/a

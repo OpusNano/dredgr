@@ -1,0 +1,117 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what e---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# ach does with it.
+#
+# Field probes read the main page's items through element names (case, namespace prefixes),
+# text (CDATServed by dredgr-mock (pages in rig/pages/probexml-*.xml);ue
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _spaces:
+      selector: spaces
+      optional: true
+      default: "DEF"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+        - name: append
+          args: "!"
+    _attrent:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: a
+    _attrws:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: t
+      filters:
+        - name: replace
+          args: ["\n", "{NL}"]
+        - name: replace
+          args: ["\t", "{TAB}"]
+        - name: replace
+          args: [" ", "_"]
+    _attrsp:
+      selector: attrs
+      optional: true
+      default: "NONE"
+      attribute: sp
+      filters:
+        - name: replace
+          args: [" ", "_"]
+    _attrcr:
+      selector: attrs
+      attribute: cr
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: ["\r", "{CR}"]
+        - name: replace
+          args: ["\n", "{NL}"]
+    _attre:
+      selector: attrs
+      attribute: e
+      optional: true
+      default: "DEF"
+      filters:
+        - name: append
+          args: "!"
+    _contains:
+      selector: free_button:contains(Only Upload)
+      optional: true
+      default: "NONE"
+    _raw:
+      selector: raw_title
+      optional: true
+      default: "NONE"
+    _cls:
+      selector: .kc
+      optional: true
+      default: "NONE"
+    _hash:
+      selector: "#kid"
+      optional: true
+      default: "NONE"
+    _crlf:
+      selector: crlf
+      optional: true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: ["\r", "{CR}"]
+        - name: replace
+          args: ["\n", "{NL}"]
+    _tpl:
+      selector: tpl
+      optional: true
+      default: "NONE"
+    _rm:
+      selector: rm
+      optional: true
+      default: "NONE"
+      remove: a
+    _rmgone:
+      selector: rm a
+      optional: true
+      default: "GONE"
+    _nested:
+      selector: nested
+      optional: true
+      default: "NONE"
+    _nestedchild:
+      selector: nested > nested
+      optional: true
+      default: "NONE"
+    _link:
+      selector: link
+      optional: true
+      default never points at a real  alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper neA, entitist eles

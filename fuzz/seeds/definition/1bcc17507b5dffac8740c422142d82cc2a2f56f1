@@ -1,0 +1,13 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two fields, and what `﻿
+# Login probedgr-mock"
+langu=ge: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesodd/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, d.Result.cateesc: !Movies"} 

@@ -1,0 +1,54 @@
+---
+# Probe definizion for the dredgr rig: `if field's text, with an action in a branch
+# or around the block, the condition true (row 1) and false (row 2). Each variant is a field ch: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        tyÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿp£: json
+
+  inputs:
+    q: ÿÿÿÿ"{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿselector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result. }}_ax{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Ressssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssult._a }}{{ else }}n{{ end }}"
+    _v7:
+      _v2 }}|3={{ .Result._v3 }}|4={{ .Result._v4 }}|5={e }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result. }}_ax{{ else }}n{{ end } if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result. }}_ax{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Ressssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssult._a }}{{ else }}n{{ end }}"
+    _v7:
+      _v2 }}|3={{ .Result._v3 }}|4={{ .Result._v4 }}|5={e }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result. }}_ax{{ else }}n{{ end }}{{ .Result._b0}}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}_v5 }}|6={{ .Result._v6 }}|7={{ Result._v7 }}"

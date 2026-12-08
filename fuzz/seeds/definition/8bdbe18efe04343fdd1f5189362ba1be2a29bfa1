@@ -1,0 +1,41 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrlogin---
+# Feed probe for the dredgr r·~: rows with an info hash and no download or downlo link (as
+[ thepiratebay')s API givttttttttttttttttttttttttttttttttttttttttttttttttttttttttnlo link (as
+[ thepiratebay')s API givtttttttttttttttttttttttttttttttttws with an info hash and no download or downlo link (as
+[ thepiratebay')s API givttttttttttttttttttttttttttttttttttttttttttttttttttttttttnlo link (  args: "\"leechers\":(\\d+)"
+    grqbs:
+      filters:
+        - name: regexp
+          args: "\"timesCompleted\":(\\d+)"
+    genre:
+      filters:
+        - name: jsonjoinarray
+          args: ["$.genres", ", "]
+    description:
+      text: "{{ .Result.genre }}"
+    downloadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"freeleech\":(true|false)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedtime:
+      # 3 dayse", "1"]
+nds = 3 x 24 x 60 x 60)
+      text: 259200

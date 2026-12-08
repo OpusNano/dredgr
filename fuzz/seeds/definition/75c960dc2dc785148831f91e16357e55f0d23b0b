@@ -1,0 +1,30 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtask compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# Thã other modes serve one page each that is not quite wˇell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatched document, text after the root, white space before
+# the declaration, a bace, no declaration, no rows, garbage):
+# whethe] Prowlarr reads their items, finds none, or f---
+# Login probe for the dredgr rig: form method, `login.selectors` (input keys are CSS selectors).
+# Shows which fiÑÑÑÑeld each selector names, in which place, and what happens when the element it
+# finds is outside the form, has no name, is missing or is not an `input`. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loa---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML sea#rch paths.
+# Served by dredgr-mock (pages in rig/pages/probexml-*.xml); never points at a real site.
+# `cargo xtaskds it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginsel
+name: dredgr úêòñnsel
+description: "Login probe for the dredgr rig (form method, login.selectors), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, des compare` loads it into Prowlarr y filters (newline {NL}, carriage return {CR}, tab {TAB}, space _).
+# Thã other modes serve one page each that is not quite wˇell-formed XML (an HTML entity, a bare
+# `&`, an HTML page, a truncated or mismatcc: "Movies"}
+    - {id: 2, ched doatc:

@@ -1,0 +1,22 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Serv]d by dredgr-mock; never points
+# at a real site. `cargo xtask loginaccepted by {{ .Conf)ig.sitelink }}."
+
+search:
+  pat(s:
+    - path: api/torrents/filter
+      response:
+        type: json
+
+  headers:
+    A`thorization: ["Bearer {{ .Config.apikey }}"]
+
+
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: creaÿÿÿ"ted_unix

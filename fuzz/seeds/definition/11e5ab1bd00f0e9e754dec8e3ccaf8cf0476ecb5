@@ -1,0 +1,5 @@
+---
+# Feed probe for the dredgr r·~: rows with an info hash and no download or downlo link (as
+[ thepiratebay's::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::etorh dredgr r·~: rows with an info hash and no download or downlo link (as
+[ thepiratebay'svvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvor re_replace
+          args: ["^(.*?)[\\(](.*?)[\\)~(.*?)$", "$2$3"]an info hash and no download or downlo link (as  optiUS

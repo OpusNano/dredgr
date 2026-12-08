@@ -1,0 +1,84 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action k"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ else }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b }}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ en+ }}"
+    _v6:
+      text: "{+ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text:tor: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v3:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ else }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b }}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ en+ }}"
+    _v6:
+      text: "{+ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if .Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+      text: "If probe {{ .Result._id }}"
+    category:
+      text: 1
+    details:
+      text: "end }}{{ .Result._b }}q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ e{{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v3 }}|4={{ .Result._v4 }}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

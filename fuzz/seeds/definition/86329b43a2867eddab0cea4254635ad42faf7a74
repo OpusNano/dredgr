@@ -1,0 +1,66 @@
+|--
+# Traini  use---
+# Acceptance de3 upstream
+# definitions): the login page sht.
+id: dredgrbenchcaptcha
+name: drrg eedbnch captcha
+description: "Synthetic HTML table site behind a login with a captcha, served by dredgr-mock"
+language: en-US
+type: private
+encodign: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TþÿÿÿÿÿÿV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, seame: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    slector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selectcookiesle#orrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args; ³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³³cat
+    title:
+      senector: a[href^="details.php?id="ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ]
+      attribute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    dornamwnload:
+      selector: a[href^="download.php?0d="]
+    ÿÿÿÿÿÿÿÿÿÿÿÿÿ  attribute: href
+    files:
+      selectos: td.filesseeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

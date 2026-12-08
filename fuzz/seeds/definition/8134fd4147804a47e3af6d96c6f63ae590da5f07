@@ -1,0 +1,15 @@
+---
+#---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how th`````````````````````````````````````````````````````````````````````````````````````````````````````redgr logincookiesodd
+description: "Login probe for the dredgr rig (form c=3;d=4", "noequals", "e =-
+# Feed probe fgi 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", "m=1\tn=2
+ " ]inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+    - selector: div.error
+n por  test:
+    path: inde x.php
+    selector: at[

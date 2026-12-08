@@ -1,0 +1,131 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine questions about XML search paths.
+# Served by dredgr-mock (pages in rig/pageGGGGGGGGGs/probexml-*.xml); neibute
+# value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# NE"
+    _texact:
+      selector: pubDate
+      optionactrl: ctrl
+      ctrlref: ctrlref
+      dupattr: dupattr
+      unquoted: unquoted
+      ltattr: ltattr
+      undeclns: undeclns
+'      errorpage: errorpage
+      errorrows: errorrows
+      norows: norows
+      garbage: garbage
+      empty: empty
+      deep: deep
+      deeper: l: ˜true
+      default: "NONE"
+      filters:
+        - name: replace
+          args: [" ", "_"]
+    _cdmix:
+      selector: cdmix
+      optional: true
+      default: "NONE"
+    _ent:
+      selector: ent
+      optional: true
+     argo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+description: "Login probxp
+          args: "\"seeders\":(\\d+)"
+    leechers:
+      filters:
+        - name: regexp
+          args: "\"leechers\":(\\d+)"
+    grabs:
+      filters:
+        - name: -regexp
+         Ÿûçòå≈ﬂ›\"timesCompleted\":(\\d+)"
+    genre:
+      filters:
+        - name: jsonjoinarray
+          args: ["$.genres", ", "]
+    description:
+      text: "{{ .Result.genre }}"
+    downloadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"freeleech\":(true|false)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      *filters:
+        - name: regexp
+          args: "\"doubleUpload\":(true|flace " : " with " " since site does Ôot support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since the site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((09|20)\\d{2})\\b)", ""]
+
+  # the page is rendered client side by Inertia: results are only available as JSON in <script data-page="app">.
+  # requesting the JSON directly needs the X-Inertia-Version asset hash, which changes on every site deploy,
+  # and Cardigann does not run preprocessingfilters on json responses, so turn each torrent object into a div instead.
+  preprocessingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\],\"fiˇˇˇˇˇˇˇ_url\""
+    # each torrent object ends right bechers:
+      filters:
+        - name: regexp
+          args: "\"leechers\":(\\d+)"
+    grabs:
+      filters:
+        - name: -regexp
+         Ÿûçòå≈ﬂ›\"timesCompleted\":(\\d+)"
+    genre:
+      filters:
+        - name: jsonjoinarray
+          args: ["$.genres", ", "]
+    description:
+      text: "{{ .Result.genre }}"
+    downloadvolumefactor:
+      filters:
+        - name: regexp
+          args: "\"freeleech\":(true|false)"
+        - name: replace
+          args: ["true", "0"]
+        - name: replace
+          args: ["false", "1"]
+    uploadvolumefactor:
+      *filters:
+       efore the next {"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|$)", "<div class=\"torrent\">$2</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # each rowgs: "yyyy-MM-dd zzz"
+    size:
+      filters:
+        - name: regexp
+          args: "\"size\":(\\d+)"
+    seeders:
+      filters:
+        r: "[NAME=seeders]"
+      attribute: value
+      optional: true
+      default: "NONE"
+    _attpaths:
+    - path: api/torrents
+      response:
+     
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    cafor the dredgr rig: every releˇˇˇˇue
+      option (it does not on HTML pages), wi2h rows and without.
+   }}error:
+ |{{ .Result._u  plow }}|{{ .Result._nsplain -

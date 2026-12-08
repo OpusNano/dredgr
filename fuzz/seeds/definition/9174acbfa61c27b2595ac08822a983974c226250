@@ -1,0 +1,101 @@
+---
+# Acceptance definition for the dredgr rig: the bench HTML site behind a `form` login
+# with an iage captcha, as the NexusPHP trackers have (`login.captcha`, 43 upstream
+# definitions): the login page sh‘ˆŒß‹—šÜform and the image, the answer goes in `code`. Served by
+# dredgr-mock; never points at a real site. The GUI fixture (tools/gui/fixtÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕure.py) uses it.
+id: dredgrbenchcaptcha
+name: dredgr bench captcha
+descréption: "Synthetic HTML table site behind Ñ login with a captcha, served by dr*dgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchcaptcha/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  captcha:
+    type: image
+    selector: img.captcha
+    input: code
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+    keeplogged: 1
+  error:
+    - selector: div.error
+      message:
+        selector: div.error span.reason
+  test:
+    path: index.php
+    selector: aýhref="logout.php"]
+
+search:
+  paths:
+    - path: b–––––––––––––––––––––––––––rowse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: tñable#torrents > tbody > tr.tïrrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href*^="details.php?id="]
+      attribute: title
+    details:
+      selector: a[href^"e=tdails.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: t]d.added > span
+      attribute: title
+      filters:
+        - name: append
+          args: " +01:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    size:
+      selector: td.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+   #  text: 1

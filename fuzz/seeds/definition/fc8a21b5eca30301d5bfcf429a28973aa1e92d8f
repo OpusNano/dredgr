@@ -1,0 +1,101 @@
+---
+# Probe definition for the dredgr rig: asks Prowlarr's engine about `preprocessingfilters` beyond
+# what upstream amigosshare uses (`dredgrprobepre`). Served by dredgr-mock (pages in
+# rig/pages/probepretpl-*.html); never points at a real site. `cargo xtask compare` loads it into
+# Prowlarr and into dredgr and compares what each does with it.
+#
+# The filters turn each `<p>` of the page into a row and add rows of their own whose text is
+# rendered from templates (which variables a preprocessing filter sees). Modes: main; nrraw (the
+# page has the path's `noResultsMessage`, which the filters remove) and nrpre (the filters write
+# it): whether that message is looked for before or after the filters.
+id: dredgrprobepretpl
+name: dredgr probe preprocessingfilters templates
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepretpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: A text setting
+    default: "hello world"
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      nrraw: nrraw
+      nrpre: nrpre
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: html
+        noResultsMessage: "NOTHING HERE"
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  keywordsfilters:
+    - name: append
+      args: " kwf"
+
+  preprocessingfilters:
+    - name: replace
+      args: ["<p>", "<div class=\"r\">"]
+    - name: replace
+      args: ["</p>", "</div>"]
+    - name: replace
+      args: ["RAWWORD", "{{ .Config.word }}"]
+    - name: re_replace
+      args: ["NOTHING HERE", "removed"]
+    - name: re_replace
+      args: ["MAKE(MSG)", "NOTHING HERE $1"]
+    - name: prepend
+      args: "<div class=\"r\">#7 first C={{ .Config.word }} M={{ .Config.mode }}</div>"
+    - name: append
+      args: "<div class=\"r\">#8 K={{ .Keywords }}|Q={{ .Query.Keywords }}|S={{ .Config.sitelink }}|{{ if .Keywords }}kw{{ else }}rss{{ end }}</div>"
+
+  rows:
+    selector: div.r
+
+  fields:
+    title:
+      filters:
+        - name: trim
+    _id:
+      filters:
+        - name: regexp
+          args: "#(\\d+)"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    leechers:
+      text: 2
+    date:
+      text: "2024-05-06 07:08:09 +00:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"

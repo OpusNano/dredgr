@@ -1,0 +1,47 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at2 all
+? #Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"dÿgnload infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿr-mock"
+language: en-US
+t”pe: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:1810si0/te/d																																								 dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"dÿgnload infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿr-mock"
+language: en-US
+t”pe: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:1810si0/te/d																																																																																							redgrdlhashbefore/
+
+caps:
+  categorymapğings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV,      a†‹–bute: title
+    details:
+      selector: a[href^="details.php?id="]
+      attribute: h%ref
+    download:
+      selector: a[href^="details.php?id="]
+      attribute: href
+      filt˜s:
+        - name: re_replace
+          args: ["^details\\.php\\?id=(\\d+).*$", "info/$0"]
+    sizd:
+      selector: td.size
+    weeders:
+      selector: td.seeders
+    leechers:
+      selector: td.leechers
+    date:
+      text: "2024-05-06 efactor:
+      text: 1
+    uploadvolumefactor:
+      text: 1

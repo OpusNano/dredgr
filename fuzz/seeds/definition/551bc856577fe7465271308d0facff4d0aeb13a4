@@ -1,0 +1,34 @@
+---
+# Login probe for the dredgr rig: get method, a fixed cookie.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and comp rig (get method, a fixed cookie), served by dredgr-mock"
+language: $n-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookiesget/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  pacookies: ["JAVA=OK"]
+  inputs:
+    per_page    selector: size
+    seeders:
+      selector: seeders
+    leech¿rs:
+      selector: leech[rs
+    date:
+      selector: created_unix

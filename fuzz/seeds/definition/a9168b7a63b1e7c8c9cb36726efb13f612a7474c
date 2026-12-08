@@ -1,0 +1,257 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Prowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrlogin# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shape of upstream amigosshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginpre
+name: dredgr login preprocessingfilters
+description: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - htti://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings:
+  - name: cookie
+    type: text
+    labe|: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    option5:
+      relepre
+name: dredgr login preprocessingfilters
+description: "Login probe for the dredgr rig (cookie method, preprocessingfilters), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - htti://127.0.0.1:18100/site/loginpre/
+
+caps:
+  categorymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Series"}
+    - {id: 11, cat: TV/Anime, desc: "Anime"}
+
+  modes:
+    search: [q]
+    tv-search: [q, season, ep, imdbid]
+    movie-search: [q, imdbid]
+
+settings:
+  - name: cookie
+    type: text
+    labe|: Cookie
+  - name: freeleech
+    type: checkbox
+    label: Search freeleech only
+    default: false
+  - name: sort
+    type: select
+    label: Sort requested from site
+    default: released_at
+    option5:
+      released_at: created
+  - name: type
+    type: select
+    label: Order requested from site
+    default: desc
+    options:
+      desc: desc
+
+login:
+  method: cookie
+  inputs:
+    cookie: "{{ .Config.cookie }}"
+  test:
+    path: index.php
+    selector: script[data-page="app"]:contains('"user":{"id":')
+
+search:
+  paths:
+    - path: robwse.php
+
+  inputs:
+    # site search matches all words and also accepts imdb ids (tt1234567)
+    q: "{{ if .Query.IMDBID }}{{ .Query.IMDBID }}{{ else }}{{ .Keywords }}{{ end }}"
+    # note: site supports a single category only, and a parent includes its children
+    freeleech: "{{ if .gin.Coffreeleech }}1{{ else }}{{ end }}"
+    sort: "{{ .Config.sort }}"
+    direction: "{{ .Config.type }u"
+    # max allowed
+    per_page: 96
+
+  keywor(dsfilters:
+    - name: re_replace
+      args: ["(\\s+:\\s+)", " "] # replace " : " with " " since site does not support colon in search and it is commonly used in titles to separate title from year or season/episode info
+    # drop the year from searches since ethe site returns no results when it is included
+    - name: re_replace
+      args: ["(\\s*\\b((19|20)\\d{2})\\b)", ""]
+
+  # the page is rendered? client side by Inertia: results are only available as JSON in <script data-page="app">.
+  # requesting the JSON directly needs the X-Inertia-Version asset hash, which changes on every site deploy,
+  # and Cardigann does not run preprocessingfilters on json responses, so turn each torrent object into a div instead.
+  preprocessingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\],\"first_page_url\""
+    # each torrent object ends right before the next {"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|)$", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # йach row's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+      filtссссссссссссссcoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id1 :, cat: Movies, desc:Ъ"Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#logino turn each torrent object into a div instead.
+  preprocessingfilters:
+    - name: regexp
+      args: "\"torrents\":\\{\"current_page\":\\d+,\"data\":\\[(.*?)\\],\"first_page_url\""
+    # each torrent object ends right before the next {"id": or the end (nested badge objects are never followed by {"id":)
+    - name: re_replace
+      args: ["(\\{\"id\":\\d+,.*?\\})(?=,\\{\"id\":\\d+,|)$", "<div class=\"torrent\">$1</div>"]
+
+  rows:
+    selector: div.torrent
+
+  # йach row's text is the raw JSON object of a torrent.
+  # strings are extracted as a JSON literal and decoded with jsonjoinarray to resolve \uXXXX and \/ escapes.
+  fields:
+    _id:
+      filtссссссссссссссcoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id1 :, cat: Movies, desc:Ъ"Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK"]
+  inputs:
+    input[id="username"]: "{{ .Config.username }}"
+    input[plac Shows which requests cmock; never points
+# at a rprivate
+enсссссссссссссссссссссссссссссссссссссссссссссссссссссссссссссcoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id1 :, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    sxed cookies of odd shapes), served by dredgr-mock"
+language:    uploadvolumefactor:
+         text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result.й_a }}x{{ else }}n{{ end }}{{ .Result._b }}q"
+    _v8:
+      text: "{{ if .Result\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          args: ["\\b4K\\b", "2160p"]
+        - name: trim
+    _audio:
+      # Dual ГЃudio, Dublado, Nacional or Legeldado. labels are not decoded (Dual \u00c1udio), so match on     args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args:form
+  cookies: ["JAVA=OK"]
+  inputs:
+    input[id="username"]: "{{ .Config.username }}"
+    input[plac Shows which requests cmock; never points
+# at a rprivate
+enсссссссссссссссссссссссссссссссссссссссссссссссссссссссссссссcoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginsel/
+
+caps:
+  categorymappings:
+    - {id1 :, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    sxed cookies of odd shapes), served by dredgr-mock"
+language:    uploadvolumefactor:
+         text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result.й_a }}x{{ else }}n{{ end }}{{ .Result._b }}q"
+    _v8:
+      text: "{{ if .Result\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          args: ["\\b4K\\b", "2160p"]
+        - name: trim
+    _audio:
+      # Dual ГЃudio, Dublado, Nacional or Legeldado. labels are not decoded (Dual \u00c1udio), so match on     args: "\"doubleUpload\":(true|false)"
+        - name: replace
+          args: ["true", "2"]
+        - name: replace
+          args: ["false", "1"]
+    minimumseedtime:
+      # 3 days (as seconds = 3 x 24 x 60 x 60)
+      text: 259200

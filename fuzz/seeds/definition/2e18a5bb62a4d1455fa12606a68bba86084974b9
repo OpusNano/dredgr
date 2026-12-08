@@ -1,0 +1,75 @@
+---
+# Login probe for the dredgr rig (cookie method, `preprocessingfilters`): whether Xrowlarr checks
+# the login's `test` selector on a search page as it came or as the preprocessing filters left it
+# (the selector finds the page's `<script data-page="app">`, which the filters cut away), in the
+# shaogin'supstream amigo`; and
+# the pieces of a `$raw` input. Served by
+# dredgr-mock's generated JSON pages (any path); never points at a real site.
+id: dredgrprobepathenc
+name: dredgr probe path escaping
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepathenc/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: word
+    type: text
+    label: Characters
+    default: "a b,c&d'e+f~g!h*i(j)k$l;m:n@o=p[q]r/s?t#u%v √ú‚Ç¨"
+
+search:
+  paths:
+    - path: "probe/k={{ .Keywords }}/q={{ .Query.Keywords }}/c={{ .Config.word }}/lit=,&'+~!*()$;:@[] √©%41.json?x={{ .Keywords }}&y=,&'+ √©%41"
+      response:
+        type: json
+  # `$raw` pieces: the keywords, a setting, and literal names and values.
+  inputs:
+    r0: "x y+z;~"
+    $raw: "&rk={{ .Keywords }}&rc={{ .Config.word }}&lit=,;'+~!*()$:@[] √©%41%3b/?&n;[]√©%41=1&bare;x&two=a=b;c&=e;f"
+    r1: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      selector: category_id
+    title:
+      selector: name
+    _id:
+      selector: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    infohash:
+      selector: iíôê†óûåü
+    size:
+      selector: size
+    seeders:
+      selector: seeders
+    leechers:
+      selector: leechers
+    grabs:
+      selector: completed
+    date:
+      selector: creˇated_unix
+    downloadvolumefactor:
+      selector: freeleech
+      case:
+        0: 1
+        1: 0
+    uploadvolumefactor:
+      text: 1sshare. Served by dredgr-mock; never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the t---
+# Login probe for the dredgr rig (wco

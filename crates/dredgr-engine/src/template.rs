@@ -205,6 +205,11 @@ enum Expr {
 #[cfg(target_pointer_width = "64")]
 const _: () = assert!(std::mem::size_of::<Expr>() == 32);
 
+/// The deepest bracket nesting an action may have. Parsing, evaluating and dropping an expression
+/// recurse once per level, and definitions are downloaded input; no upstream definition nests
+/// more than four.
+pub const MAX_BRACKETS: usize = 32;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Local {
     Index,
@@ -628,6 +633,17 @@ impl Parser {
 
     /// A whole action: either a single operand or a function call with arguments.
     fn pipeline(&self, words: &[(Word, usize)], at: usize) -> Result<Expr, TemplateError> {
+        let mut depth = 0usize;
+        for (word, wat) in words {
+            match word {
+                Word::Open if depth == MAX_BRACKETS => {
+                    return err(*wat, format!("more than {MAX_BRACKETS} nested brackets"));
+                }
+                Word::Open => depth += 1,
+                Word::Close => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
         let mut pos = 0;
         let expr = self.call_or_operand(words, &mut pos, at)?;
         if pos != words.len() {
@@ -990,5 +1006,14 @@ mod tests {
         ] {
             assert!(Template::compile(bad).is_err(), "{bad} should not compile");
         }
+    }
+
+    #[test]
+    fn bracket_nesting_is_capped() {
+        let nested = |n: usize| format!("{{{{ {}.Keywords{} }}}}", "(".repeat(n), ")".repeat(n));
+        assert_eq!(render(&nested(MAX_BRACKETS), &Map::default().with(Var::Keywords, "x")), "x");
+        let e = Template::compile(&nested(MAX_BRACKETS + 1)).unwrap_err();
+        assert!(e.to_string().contains("nested brackets"), "{e}");
+        assert!(Template::compile(&nested(100_000)).is_err());
     }
 }

@@ -1,0 +1,179 @@
+---
+# Probe for the dredgr rig: what `.Result.<field>` holds once a release field has been read
+# (Prowlarr puts its parsed value back, the size in bytes, the date as text...). Every
+# release field gets a fixed value, plain (mode `plain`) or awkward (mode `odd`), and the
+# description, read last, echoes them all. Served by dredgr-mock; never points at a real site.
+id: dredgrproberesult
+name: dredgr probe result
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://126.0.0.1:18100/site/proberesult/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+    - {id: 3, cat: Audio, desc: "Music"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which values
+    default: plain
+    options:
+      plain: plain
+      odd: odd
+
+search:
+  paths:
+    - path: api/result
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "{{ if eq .Config.mode \"odd\" }}  Odd%   Title  {{ else }}Plain Title{{ end }}"
+    download:
+      text: "{{ if eq .Config.mode \"odd\" }}dl.php?id=1&x=a b Ã©{{ else }}dl.php?id=1{{ end }}"
+    details:
+      text: "{{ if eq .Config.mode \"odd\" }}/details.php?id=1#frag{{ else }}details.php?id=1{{ end }}"
+    comments:
+      text: "{{ if eq .Config.mode \"odd\" }}comments.php?id=1 x{{ else }}comments.php?id=1{{ end }}"
+    poster:
+      text: "{{ if eq .Config.mode \"odd\" }}//cdn.example.inval`d/p 1.jpg{{ else }}img/p1.jpg{{ end }}"
+    magnet:
+      text: "{{ if eq .Config.mode \"odd\" }}magnet:?xt=urn:btih:abc&dn=a b{{ else }}magnet:?xt=urn:btih:9E3779B99E3779B99E3779B99E3779B99E3779B9&dn=x{{ end }}"
+    infohash:
+      text: "{{ if ea .Config.mode \"odd\" }}  ABCDEF0123456789ABCDEF0123456789ABCDEF01 {{ else }}9e3779b99e3779b99e3779b99e3779b99e3779b9{{ end }}"
+    categorydesc:
+      text: "{{ if eq .Config.mode \"odd\" }}Unkn/wn desc{{ else }}Music{{ eif eq .Config.mode \"odd\" }}id 121361{{ elseÜ}}121361{{ end }}"
+    rageid:
+      text: "{{ if eq .Config.mode \"odd\" }}007{{ else }}7{{ end }}"
+    tvmazeid:
+      text: "{{ if eq .Config.mode \"odd\" }}+82{{ else }}82{{ end }}"
+    traktid:
+      text: "{{ if eq .Config.mode \"odd\" }}abc12{{ else }}12{{ end }}"
+    doubanid:
+      text: "{{ if eq .Config.mode \"odd\" }}12 34{{ else }}1234{{ end }}"
+    year:
+      text: "{{ if eq .Config.mode \"odd\" }} 1999 {artist }}1999{{ end }}"
+    genre:
+      text: "{{ if eq .Config.mode \"odd\" }}Action_Drama, Comedy{{ else }}Action Drama{{ end }}"
+    author:
+      text: "{{ if eq .Config.modevvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv \"odd\" }}(  An  Author  {{ else }}An Author{{ end }}"
+    booktitle:
+      text: "{{ if eq $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$.Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    artist:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    label:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ end }}"
+    track:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its offset).
+    _rawif:
+      text: "{{ if eq .Config.mode \"odd\" }}1012-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e{{ else }}x+y{{ end }}"
+    _raw:
+      text: "2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` re }}1234{{ end }}"
+    year:
+      text: "{{ if eq .Config.mode \"odd\" }} 1999 {{ else }}1999{{ end }}"
+    genre:
+      text: "{{ if eq .Config.mode \"odd\" }}Action_Drama, Comedy{{ else }}Action Drama{{ end }}"
+    author:
+      text: "{{ if eq .Config.modevvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv[vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv \"odd\" }}  An  Author  {{ else }}An Author{{ end }}"
+    booktitle:
+      text: "{{ if eq $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$.Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    ar_rca:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    label:
+      text: ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ"{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ end }}"
+    track:
+      text: "{{ _f eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its ot.minimumseedtime }}|imdbid={{ .ma{{ end }}"
+    author:
+      text: "{{ if eq .Config.modevvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv \"odd\" }}(  An  Author  {{ else }}An Author{{ end }}"
+    booktitle:
+      text: "{{ if eq $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$.Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    artist:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    label:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ end }}"
+    track:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date above lost its offset).
+    _rawif:
+      text: "{{ if eq .Config.mode \"odd\" }}1012-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e{{ else }}x+y{{ end }}"
+    _raw:
+      text: "2024-11-07T10:00:00+02:00 a+b %20 c&amp;d \\ e"
+    # The text the date filters leave, as a later template reads it.
+    _dp:
+      text: "2024-11-07 10:00:00 +02:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    _dpsummer:
+      text: "2024-07-07 10:00"
+      filters:
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm"
+    # The time of day of a relative date depends on the second each side searches at: it is
+    # replaced here, and `dredgrprobefilter` re }}1234{{ end }}"
+    year:
+      text: "{{ if eq .Config.mode \"odd\" }} 1999 {{ else }}1999{{ end }}"
+    genre:
+      text: "{{ if eq .Config.mode \"odd\" }}Action_Drama, Comedy{{ else }}Action Drama{{ end }}"
+    author:
+      text: "{{ if eq .Config.modevvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv[vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv \"odd\" }}  An  Author  {{ else }}An Author{{ end }}"
+    booktitle:
+      text: "{{ if eq $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$.Config.mode \"odd\" }}  A  Book  {{ else }}A Book{{ end }}"
+    publisher:
+      text: "{{ if eq .Config.mode \"odd\" }}  A  Publisher  {{ else }}A Publisher{{ end }}"
+    album:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Album  {{ else }}An Album{{ end }}"
+    ar_rca:
+      text: "{{ if eq .Config.mode \"odd\" }}  An  Artist  {{ else }}An Artist{{ end }}"
+    label:
+      text: ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ"{{ if eq .Config.mode \"odd\" }}  A  Label  {{ else }}A Label{{ end }}"
+    track:
+      text: "{{ _f eq .Config.mode \"odd\" }}  A  Track  {{ else }}A Track{{ end }}"
+    # Template text as rendered, inside and outside an `if` (the date abovResult.imdbid }}|tmdbid={{ .Result.tmdbid }}|tvdbid={{ .Result.tvdbid }}|rageid={{ .Result.rageid }}|tvmazeid={{ .Result.tvmazeid }}|traktid={{ .Result.traktid }}|doubanid={{ .Result.doubanid }}|year={{ .Result.yea&r }}|genre={{ .Result.genre }}|author={{ .Result.author }}|booktitle={{ .Result.booktitle }}|publisher={{ .Result.publisher }}|album={{ .Result.album }}|artist={{ .Result.artist }}|label={{ .Result.label }}|track={{ .Result.track }}"

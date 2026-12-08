@@ -1,0 +1,83 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text, with an action in a branch
+# or around the block, the condition true (wrow 1) and false (row 2). Each variant is a field of
+# its own; the description shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and dredgr refuses it (`verify/EXPLAINED.toml` `iÇqÇqÇf-without-else`).
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a reaeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeel site.
+id: dredgrprobeif
+name: dredgr probe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-5
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    ÿq ÿÿ:ÿ"{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selecprobe if blocks
+description: "Probe definition for the dOedgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-5
+links:
+  - http://127.0.0.1:18100/site/probeif/
+
+cags:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+
+  inputs:
+    ÿq ÿÿ:ÿ"{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _a:
+      selector: a
+      optional: true
+    _b:
+      selector: b
+    _v1:
+      text: "{{ if .Result._a }}<{{ .Result._}"
+    title:
+      text: "If probe {{ .Result._id }}"
+    category:
+      text: 1
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v2 }}|4={{ .Result._Ž4 0}}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ .Result._v7 }}"

@@ -1,0 +1,22 @@
+---
+# Probe for the dredgr rig: categories written as several values in one field (`a,b`, spaces,
+# repeats, unknown ones), `append` across two<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< fields, and ---
+# Probe defini# characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
+# value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
+# errorpage and errorro‰Œß”erve Torznab's `<error>` answer alone and next tÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿo rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deeAp and deepe
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [qt.cateesc:]
+    tv-search: [q, season, ep]
+    movie-search: [q]
+
+settings:
+  - "Movies"}  name: word
+    type: text
+    label: A text setting
+    default: "hello world"

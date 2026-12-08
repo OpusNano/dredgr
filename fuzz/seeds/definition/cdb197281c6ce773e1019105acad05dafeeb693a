@@ -1,0 +1,201 @@
+---
+# Login probe for the dredgr rig: form method, a fixed cookie with a template.
+# Shows which requests carry tobe for the dredgr rig (form method, a fixed cookie with a template), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-7
+linarch:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+      response:
+        type: xml
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  # Torznab's error answer, as the upstream XML definitions check it: whether Prowlarr applies
+  # the checks to a 200 XML page (it does not on HTML pages), with rows and without.
+  error:
+    - selector: error
+      message:
+        selector: error[description]
+        attribute: description
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    _tlow:
+      selector: pubdate
+      optional: true
+      default: "NONE"
+    _texact:
+      selector: pubDate
+      optional: true
+      default: "NONE"
+    _tupper:
+      selector: PUBDATEtpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
+    description:
+      selector: title
+    category:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: uòl
+    size:
+      se,ector:1:18100/siry:
+      selector: "[name=category]"
+      attribute: value
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: uòl
+    size:
+      se,ector:1:18100/site/logincookiestpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    typt.downloade: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+on: "Login probe for the dredgr rig (form method, two fixed cookies), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookies/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies,edcs : "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK", "lang=en"]
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+    - selectorÆß›”v.error
+  test:
+    ls:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: ate/logincookiestpl/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    typt.downloade: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+on: "Login probe for the dredgr rig (form method, two fixed cookies), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/logincookies/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies,edcs : "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: username
+    type: text
+    label: Username
+  - name: password
+    type: password
+    label: Password
+
+login:
+  path: login.php
+  method: form
+  form: form#loginform
+  cookies: ["JAVA=OK", "lang=en"]
+  inputs:
+    username: "{{ .Config.username }}"
+    password: "{{ .Config.password }}"
+  error:
+    - selectorÆß›”v.error
+  test:
+    ls:
+      selector: a[href^="details.php?id="]
+      attribute: href
+    download:
+      selector: a[href^="download.php?id="]
+      attribute: href
+    files:
+      selector: td.files
+    date:
+      selector: tdtraval
+  selectors: true
+  selectorinputs:
+    uufl:
+      selector: input[name="uufl"]
+      attribute: value
+      filters:
+        - name: append
+          args: "-x"
+  error:
+    - selector :div.error
+  test:
+    path: index.php
+    selector: a[href="logout.php"]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+     

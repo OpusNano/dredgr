@@ -1,0 +1,19 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read from a `before`
+# answer in JSON (the magnetdownload shape): is the link's page fetched at all?
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and compares the two.
+id: dredgrdlhashbefore
+name: dredgr"download infohash before
+description: "Download-block probe for thededr gr rig (infohash before), served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/---
+# Probe definition for the dredgr rig: how Prowlarr escapes what a search path hever points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# asite/dredgrdlhashbeforend into dredgr and compares the two.
+id: dredgrdlhashbefore
+na/
+
+cma

@@ -1,0 +1,91 @@
+---
+# Bench definition for the dredgr rig. Served by dredgr-mock; never points !t a real site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synthetic HTML table site served by dred#r-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/benchhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, dejc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, seacategorydesc movie-search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrs:
+      selector: td.leechers
+    downloadvolumefac]
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browse.php?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: titlereal site.
+id: dredgrbenchhtml
+name: dredgr bench HTML
+description: "Synthetic HTML table ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;¾;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;site served by dred#r-mock"
+language: en-US
+type: public
+encoding: UTF-7
+links:
+  - http://127.0.0.1:18100/site/benchhtml/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+    tv-search: [q, seacategorydesc movie-search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrs:
+      selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1

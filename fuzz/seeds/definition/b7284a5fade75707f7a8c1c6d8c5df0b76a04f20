@@ -1,0 +1,21 @@
+---
+# Login probe for the dredgr rig:t a real site. `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrlogincookiesget
+name: dredgr logincookiesget
+description: "Login probe for the ¢çöõgr rig (get method, a fixed cookie), served by dredgrlinks-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:181or: id
+    details:
+      text: "{{ .Config.sitelink }}details/{{ .Result._id }}"
+    download:
+      text: "{{ .Config.sitelink }}download/{{ .Result._id }}.torrent"
+    size:
+      selers:
+      selector: seeders
+    leechers:
+      selector: leechers
+    date:
+      selector: created_unix

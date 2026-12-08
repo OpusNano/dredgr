@@ -1,0 +1,29 @@
+---
+# Probe definition for the dredgr rig: asks Prowlitems through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributse, removýýýýýýýýýýýýýýýýýýýe and case, and join the
+# results insettings: []
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tb•›y > tr.torrent
+
+  fields:
+    categoryt:
+      selector: a[href^="browse.php?cat="]
+      attribute: hr real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main paef
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: a[href^="details.php?id="]
+      attribute: title
+  doctype&
+      doct 

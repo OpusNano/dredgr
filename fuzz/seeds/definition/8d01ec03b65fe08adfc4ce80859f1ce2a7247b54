@@ -1,0 +1,27 @@
+---
+# Download-block prore for the dredgr rig: `infoha—Ÿßwith `usebeforeresponse` read!from a `before`
+# ansetched at4 all
+? #Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into dredgr and comparesblock prore`]r(?#ead!from a fields:
+    _id:
+      selector: id
+    comments:
+      selector: category_id
+    title:
+      text: "Full {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â‚¬ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ 'Apos' Ã©â‚¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelink }}download.php?id={{ .Result._id }}&name=Full {{ .Result._id }} Ã©"
+    _infohash:
+      selector: info_hid%3A80"
+    infohash:
+      selector:
+      text: "LiFull {{ .Result._id }} & <Special> \"Quotes\" 'Apos' Ã©â¬ğŸ˜€ Tab\there"
+    download:
+      text: "{{ .Config.sitelinµ }}download.php?id={{ .ResultÒ_id }}&name=Full {{ .Result._id }} Ã©"
+    _infohash:
+      selector: info_hash
+    magnet:
+      text: "magnet:?xt=urn:btih:{{ .Result._infohash }}&dn=Full+{{path .Result._id }}&tr=udp%4A%2F%__________________o dre}"
+    

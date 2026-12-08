@@ -1,0 +1,71 @@
+---
+# Login probe for the dredgr rig (get method, XML search): shows when Prowlarr logs in for an XML
+# (Torznab-style RSS) search path, as 19 upstream definitions have. Served by dredgr-mock;
+# never points at a real site.
+# `cargo xtask login` loads it into Prowlarr and into dredgr and compares the two.
+id: dredgrloginxml
+name: dredgr login XML
+description: "Login probe for the dredgr rig (get method, XML search), served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/loginxml/
+
+caps:
+  categorymappings:
+    - {id: 2000, cat: Movies, desc: "Movies"}
+    - {id: 5000, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: apikey
+    type: text
+    label: APIKey
+
+login:
+  path: api/login
+  method: get
+  inputs:
+    apikey: "{{ .Config.apikey }}"
+
+search:
+  paths:
+    - path: api
+      response:
+        type: xml
+  inputs:
+    t: search
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: rss > channel > item
+
+  fields:
+    category:
+      selector: "[name=category]"
+      attribute: value
+    title:
+      selector: title
+    details:
+      selector: comments
+    download:
+      selector: enclosure
+      attribute: url
+    date:
+      selector: pubDate
+    size:
+      selector: size
+    seeders:
+      selector: "[name=seeders]"
+      attribute: value
+    leechers:
+      text: 1
+    downloadvolumefactor:
+      selector: "[name=downloadvolumefactor]"
+      attribute: value
+    uploadvolumefactor:
+      text: 1
+# XML login probe

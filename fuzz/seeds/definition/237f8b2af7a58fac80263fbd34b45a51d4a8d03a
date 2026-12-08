@@ -1,0 +1,59 @@
+---
+# Probe definition for the dredgr rig: which of several search paths Prowlarr asks for, depending
+# on what the earlier ones answered. Served by dredgr-mock (rig/pages/probepaths-*.html); never
+# points at a real site. Each mode maps the three paths to pages (see `PATH_PROBES` in
+# xtask/src/compare.rs): rows on each, a page without rows in the middle or first, the same rows
+# three times.
+id: dredgrprobepaths
+name: dredgr probe paths
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probepaths/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which pages
+    default: full
+    options:
+      full: full
+      gap: gap
+      late: late
+      same: same
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}-1.php"
+    - path: "probe/{{ .Config.mode }}-2.php"
+    - path: "probe/{{ .Config.mode }}-3.php"
+
+  rows:
+    selector: "table#t > tbody > tr"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: td.dl a
+      attribute: href
+    size:
+      selector: td.size
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

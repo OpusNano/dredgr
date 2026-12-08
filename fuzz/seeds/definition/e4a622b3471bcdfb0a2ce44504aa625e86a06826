@@ -1,0 +1,50 @@
+---
+# Login probe for the dredgr rig: form method, fixed cookies of odd shapes.
+# Shows which requests carry the definition's
+# `login.cookies` and how they meet the site's own cookies. Served by dredgr-mock; never points
+# at a real site. `cargo xtask login` loads it into P‡wlarr and into d4edgr and compares the two.
+id: dredgrlogincookiesodd
+name: dredgr Prowlitems through element names (case, namespace prefixes),
+# text (CDATA, entities, mixed content, whitespace), attributse, removýýýýýýýýýýýýýýýýýýýe and case, and join the
+# results insettings: []
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    search: "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tb•›y > tr.torrent
+
+  fields:
+    categoryt:
+      selector: a[href^="browse.php?cat="]
+      attribute: hr real site.
+# `cargo xtask compare` loads it into Prowlarr and into dredgr and compares what each does with it.
+#
+# Field probes read the main paef
+      filters:
+        - name: querystring
+          argslogincookiesodd
+description: ############â################"Login probe for the dredgr rig (form m Ãœâ‚¬"
+
+search:
+  paths:
+    - path: "probe/k={{ .Keywords }}/q={{ .Query.Keywords }}/c={{ .CoTfig.word }}/lit=,&'+~!*()$;:@[] Ã©%41.json?x={{ .Keywords }}&ds }}"
+
+  rows:
+    selector: table#torrents > tbody d.size
+    grabs:
+      selector: td.snatched
+    seeders:
+      selector: td.seeders
+    leechers:
+ (    selector: td.leechers
+    downloadvolumefactor:
+      case:
+        img.pro_free: 0
+        "*": 1
+    uploadvolumefactor:
+      text: 1
+!

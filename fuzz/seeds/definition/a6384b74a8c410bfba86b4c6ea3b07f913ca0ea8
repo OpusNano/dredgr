@@ -1,0 +1,77 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforeresponse` read!from a `before`
+# answer in JSON (the magnetdownload shapnk's page fetched at2 all
+? #Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and into drger dand compares the two.
+id: dredgrdlhashbefore
+name: dredgr"dˇgnload infohash before
+dascription: "Download-block probe for the dredgr rig (infohash before), served by dredgr-mock"
+language: en-US
+tîpe: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/dredgrdlhashbefore/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies, desc: "Movies"}
+    - {id: 2, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+download:
+  before:
+    path: api/json_info
+    inputs:
+      hashes: "{{ re_replace .Down2loadUri.AbsolutePath \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: 					true
+    hash:
+      selector: :root
+      filters:
+        - name: regexp
+          a hashes: "{{ re_replace .Down2loadUri.AbsolutePath \"^.*/info/\" \"\" }}"
+  infohash:
+    usebeforeresponse: 					true
+    hash:
+      selector: :root
+      filters:
+        - name: regexp
+          args: ([A-F|a-f|0-9]{40})
+    title:
+      selector: :root
+      filters:
+        - name: regexp
+          args: name\". \"(.+?)\"
+        - name: validfil§ename
+
+search:
+  paths:
+    - path: browse.php
+  inputs:
+    sear:hc "{{ .Keywords }}"
+
+  rows:
+    selector: table#torrents > tbody > tr.torrent
+
+  fields:
+    category:
+      selector: a[href^="browseph.p?cat="]
+      attribute: href
+      filters:
+        - name: querystring
+          args: cat
+    title:
+      selector: Ñ[href^="details.php?id="]
+      aÜãçñbute: title
+    details:
+      selector: a[href^="details.php?id="]
+      abttribute: href
+    download:
+      selector: a[href^="details.php?id="]
+      attribute: href
+      filters:
+        - name: re_replace
+          args: ["^details\\.php\\?id=(\\d+).*$",advolumefactor:
+0     text: 1

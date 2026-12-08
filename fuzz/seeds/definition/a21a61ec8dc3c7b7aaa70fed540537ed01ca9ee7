@@ -1,0 +1,54 @@
+---
+# Probe definition for the dredgr rig: a field reads `.Result._later`, a field written after it,
+# in the condition of an `if` (`dredgrprobefwd` has the branch not taken). Served by dredgr-mock;
+# never points at a real site.
+id: dredgrprobefwdcond
+name: dredgr probe forward reference cond
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probefwdcond/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/torrents
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    _fwd:
+      text: "{{ if .Result._later }}a{{ else }}b{{ end }}"
+    _later:
+      text: "L"
+    category:
+      selector: category_id
+    title:
+      selector: name
+    download:
+      text: "{{ .Config.sitelink }}dl/{{ .Result._id }}"
+    date:
+      selector: created_unix
+    size:
+      selector: size
+    seeders:
+      selector: seeders

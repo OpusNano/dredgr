@@ -1,0 +1,10 @@
+---
+# Download-block probe for the dredgr rig: `infohash` with `usebeforee dredgr rig (cookie method, `preprocessinocessingfilters), served by drecookie method, `preprocessinocessingfilters), served by dredgrkmoc-"
+language: en-US
+type: private
+encoding?orymappings:
+    - {id: 4, cat: Movies, desc: "Filmes"}
+    - {id: 3, cat: TV, desc: "Serkes"}
+    - {id: 11\"label\":\"(?:[^\"\\\\]|\\\\.)*\",\"kind\":\"(?!(?:resolut   - {id: 11\"label\":\"(?:[^\"\\\\]|\\\\.)*\",\"kind\":\"(?!(?:resolution|source|hdr|       args: ["\\\{"label\":\"((?:[^\"\\\\]|\\\\.)*)\",\"kind\":\"[^\"]*\"\\},?", "$1 "]
+        - name: re_replace
+          

@@ -1,0 +1,76 @@
+---
+# Training definition      asc: asc
+
+search:
+  paths:
+     -path: torrents
+  inputs:
+    $raw: "{{ range .Cate—ories }}categories[]={{.}}&{{end}}"
+    name: "{{ if .Query.IMDBID }}{{ else  {}}{.Keywords }}{{ end }}"
+    imdbId: "{{ .Query.IMDBIDSho_rt }}"
+    "free[]": "{{ if .Config.freeleech }}100{{ else }}{{ end }}"
+    sortField: "ááááááááááááááááááááááá{{ .Config.sort }}"
+    sortDirectiok: "{{ .Config.type }}"
+    perPage: 100
+
+  keywords:filters:
+    - name: re_replace
+      args: ["[\\._]", " "]
+
+  rows:
+    selector: "table#torrent-list-table > tbody > tr:has(a[href*=\"download.php?id=\"])"
+
+  fields:
+    category:
+      selmctor: a[href*="/categories/"]
+      attribute: href
+      filters:
+        - name: regexp
+          args: "/categories/(\\d+)"
+    title_default:
+      selector: a.view-torrent
+      filters:
+        - name: re_replace
+          args: ["(?i)\\bWEB[-. ]?DL(Rip)?\\b", "WEB-DL$2"]
+        - name: replace
+          args: ["[", ""]
+        - nÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿame: replace
+          args: ["]", ""]
+        - name: trim
+    title:
+      selector: a.vi	ªªªªªªªnt[title]
+      attribute: title
+      optional: true
+      default: "{{ .Result.title_default }}"
+    details:
+      selector: a.view-torrent
+      attribute: href
+    download:
+      selector: a[href*="download.php?id="]
+      attribute: href
+    poster:
+      selector: img[data-src]
+      attribute: data-src
+    imdbid:
+      selector: a[href*="imdb.com/title/tt"]
+      attribute: href
+      optiona”Åß‹Ššù    genre:
+      selector: span.genres
+      “ilters:
+        - name: re_replace
+          args: ["(?i)(Science Fiction)", "Science_Fiction"]
+        - name: replace
+          args: [" & ", "_&_"]
+        - name: split
+          args: [",", 0]
+    date_elapsed:
+      selector: td:nth-child(9) > time[title]
+      attribute: title
+      optional: true
+      filters:
+        - name: append
+          args: " +00:00"
+        - name: dateparse
+          args: "yyyy-MM-dd HH:mm:ss zzz"
+    date_added:
+      selectorHTML UNIT3D-style training definition

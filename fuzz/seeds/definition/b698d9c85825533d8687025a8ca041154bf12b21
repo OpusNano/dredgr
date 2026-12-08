@@ -1,0 +1,82 @@
+---
+# Probe for the dredgr rig: what a `querystring` filter whose key the link lacks leaves (left open
+# by the HTML corpus pages): whether the filters after it run, whether one after another filter
+# misses the same way, and what a size or a count read through one becomes (absent, empty or its
+# default).
+# One row per page. Served by dredgr-mock; never points at a real site.
+id: dredgrprobeqs
+name: dredgr probe qs
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probeqs/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+    - {id: 2, cat: TV}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/qs
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    category:
+      selector: category_id
+    title:
+      text: "QS probe {{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    _q1:
+      selector: q1
+      optional: true
+      filters:
+        - name: querystring
+          args: a
+        - name: append
+          args: "!"
+    _q2:
+      selector: q2
+      optional: true
+      filters:
+        - name: append
+          args: "&c=1"
+        - name: querystring
+          args: a
+    date:
+      text: "2024-11-07 10:00:00"
+    size:
+      selector: sz
+      optional: true
+      default: "1 GB"
+      filters:
+        - name: querystring
+          args: s
+    seeders:
+      selector: se
+      optional: true
+      default: "3"
+      filters:
+        - name: querystring
+          args: s
+    description:
+      text: "a={{ .Result._q1 }}|b={{ .Result._q2 }}|s={{ .Result.size }}|e={{ .Result.seeders }}"

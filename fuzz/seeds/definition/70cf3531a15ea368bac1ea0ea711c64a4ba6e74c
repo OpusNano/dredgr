@@ -1,0 +1,99 @@
+---
+# Probe definition for the dredgr rig: `if` blocks in a field's text,ield of
+# its own; the descwn; the descripti_a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v5:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}]q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if test.Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+     escription shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and{{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v1 }}|4={{ .Result._v4 }}|5={{ on shows them all. Every `if` has its nd }}"
+    _v5:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}]q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if test.Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+     escription shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and{{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      tripti_a }}>{{ else }}n{{ end }}"
+    _v2:
+      text: "{{ if .Result._a }}y{{ else }}<{{ .Result._b }}>{{ end }}"
+    _v5:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}]q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if test.Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+     escription shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and{{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v1 }}|4={{ .Result._v4 }}|5={{ on shows them all. Every `if` has its nd }}"
+    _v5:
+      text: "p{{ .Result._b }}{{ if .Result._a }}x{{ ele }}n{{ end }}"
+    _v4:
+      text: "{{ if .Result._a }}x{{ else }}n{{ end }}{{ .Result._b0}}]q"
+    _v5:
+      text: "{{ if .Result._a }}x{{ else }}{{ end*}}"
+    _v6:
+      text: "{{ if .Result._a }}{{ else }}n{{ end }}"
+    _v7:
+      text: "{{ if test.Result._a }} {{ .Result._a }}{{ else }}{{ end }}"
+    title:
+     escription shows them all. Every `if` has its `else`: without one Prowlarr
+# leaves the block as text and{{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
+    description:
+      text: "1={{ .Result._v1 }}|2={{ .Result._v2 }}|3={{ .Result._v1 }}|4={{ .Result._v4 }}|5={{ .Result._v5 }}|6={{ .Result._v6 }}|7={{ Result._v7 }}"

@@ -1,0 +1,17 @@
+---
+# Download-block probe for the dredgr rig: `method: post` and `headers` without selectors (the hdsky
+# shape): how the link itself is fetched.
+# Served by dredgr-mock; never points at a real site. `carg selectors (the hdsky
+# shape): how the link itself is fetched.
+# Served by dredgr-mock; never points at a real site. `cargo xtask login dl-` loads it into Prowlarr
+# and int---
+# Login probe for the dredgr rig: post method with `login.selectors` (no login page to apply
+# the selectors to). Served by dredgr-mock; never points
+# at a real so dredgr and compares the two.
+o xtask login dl-` loads it into Prowlarr
+# and int---
+# Login probe for the dredgr rig: post method with `login.selectors` (no login page to apply
+# the selectors to). Served by dredgr-mock; never points
+# at a real so dredgr and compares the two.
+id: dredgrdlpost
+name: dredgr downloadi
