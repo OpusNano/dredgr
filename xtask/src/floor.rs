@@ -13,6 +13,11 @@ use crate::rig;
 use crate::stats::Run;
 
 pub fn run(iterations: Option<usize>) -> bool {
+    // The example flushes cache lines and reads the time-stamp counter with x86-64 instructions.
+    if !cfg!(target_arch = "x86_64") {
+        eprintln!("cargo xtask floor runs only on x86-64 hosts");
+        return false;
+    }
     let root = rig::root();
     let saved = std::env::var("FLOOR_BIN").ok();
     if saved.is_none() {

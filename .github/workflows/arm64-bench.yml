@@ -1,5 +1,6 @@
 # Speed and memory on arm64 hardware: GitHub's ubuntu-24.04-arm runner, by hand only. `bench`:
-# the plain release build's `cargo xtask bench` (every scenario), `decode` and `floor`. `ab`:
+# the plain release build's `cargo xtask bench` (every scenario) and `decode` (`floor` is x86-64
+# only: it flushes cache lines and reads the time-stamp counter). `ab`:
 # `cargo xtask bench --ab <rev A> <rev B> [scenario]`, the two revisions alternated in one job,
 # so their gap can be told from the shared runner's noise. `pgo-ab`: the same with one revision's
 # release build as A and its profile-guided build, trained on this runner, as B. `decode-ab`: the
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "bench: every scenario, decode and floor; ab: two revisions alternated; pgo-ab: release against profile-guided build; decode-ab: the decode example at two revisions alternated"
+        description: "bench: every scenario and decode; ab: two revisions alternated; pgo-ab: release against profile-guided build; decode-ab: the decode example at two revisions alternated"
         type: choice
         options: [bench, ab, pgo-ab, decode-ab]
         default: bench
@@ -88,9 +89,6 @@ jobs:
       - name: Decode
         if: inputs.mode == 'bench' && !cancelled()
         run: cargo xtask decode 2>&1 | tee "$DREDGR_BENCH_DIR/decode.txt"
-      - name: Floor
-        if: inputs.mode == 'bench' && !cancelled()
-        run: cargo xtask floor 2>&1 | tee "$DREDGR_BENCH_DIR/floor.txt"
       - name: A/B
         if: inputs.mode == 'ab'
         env:
