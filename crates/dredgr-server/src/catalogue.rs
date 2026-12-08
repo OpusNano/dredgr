@@ -290,7 +290,7 @@ mod tests {
         let jackett = dir("jackett-taken");
         for name in crate::upstream::TAKEN_DESPITE_BLOCKLIST {
             let from = vendor.join(format!("jackett/{jackett_version}/Jackett/Definitions/{name}"));
-            std::fs::copy(&from, jackett.join(name)).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh jackett)", from.display()));
+            std::fs::copy(&from, jackett.join(name)).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh jackett-definitions)", from.display()));
         }
         let record: serde_json::Value = serde_json::from_str(include_str!("../../../coverage/definitions.json")).expect("record");
         let c = Catalogue::new(vec![root.join("v12"), root.join("v11"), jackett.clone()]);

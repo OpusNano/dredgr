@@ -91,3 +91,4 @@ git -C "$root" config core.abbrev 8
 
 "$root/rig/fetch.sh" definitions
 "$root/rig/fetch.sh" html5lib-tests
+"$root/rig/fetch.sh" jackett-definitions

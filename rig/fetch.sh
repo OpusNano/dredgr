@@ -3,7 +3,7 @@
 # Talks to GitHub only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
-#   rig/fetch.sh prowlarr   # one item: prowlarr | jackett | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
+#   rig/fetch.sh prowlarr   # one item: prowlarr | jackett | jackett-definitions | sonarr | radarr | lidarr | whisparr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: Sonarr v3's API, read as data only)
 #                           #   | prowlarr-src (not in `all`: the native trackers, read as data)
 set -euo pipefail
@@ -44,15 +44,32 @@ fetch_arr() {
 # Jackett's release into vendor/jackett/<version>/Jackett/: the reference for trackers Prowlarr
 # lacks, run only in the rig's namespace.
 fetch_jackett() {
-  local dir="$root/vendor/jackett/$JACKETT_VERSION" name="Jackett.Binaries.LinuxAMDx64.tar.gz"
+  local dir="$root/vendor/jackett/$JACKETT_VERSION"
   if [ -x "$dir/Jackett/jackett" ]; then echo "jackett $JACKETT_VERSION: present"; return; fi
+  jackett_archive
+  tar -xzf "$dir/Jackett.Binaries.LinuxAMDx64.tar.gz" -C "$dir"
+  echo "jackett $JACKETT_VERSION: fetched"
+}
+
+# Only the definitions of the same release, for the tests on machines that cannot run Jackett
+# (the release jobs on macOS and Windows among them).
+fetch_jackett_definitions() {
+  local dir="$root/vendor/jackett/$JACKETT_VERSION"
+  if [ -d "$dir/Jackett/Definitions" ]; then echo "jackett $JACKETT_VERSION definitions: present"; return; fi
+  jackett_archive
+  tar -xzf "$dir/Jackett.Binaries.LinuxAMDx64.tar.gz" -C "$dir" Jackett/Definitions
+  echo "jackett $JACKETT_VERSION definitions: fetched"
+}
+
+jackett_archive() {
+  local dir="$root/vendor/jackett/$JACKETT_VERSION" name="Jackett.Binaries.LinuxAMDx64.tar.gz" got
   mkdir -p "$dir"
   curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o "$dir/$name" \
     "https://github.com/Jackett/Jackett/releases/download/v$JACKETT_VERSION/$name"
-  echo "$JACKETT_SHA256  $dir/$name" | sha256sum -c - >/dev/null \
-    || { echo "jackett: checksum mismatch (got $(sha256sum "$dir/$name" | cut -d' ' -f1))" >&2; exit 1; }
-  tar -xzf "$dir/$name" -C "$dir"
-  echo "jackett $JACKETT_VERSION: fetched"
+  # macOS has shasum but no sha256sum.
+  if command -v sha256sum >/dev/null; then got=$(sha256sum "$dir/$name"); else got=$(shasum -a 256 "$dir/$name"); fi
+  got=${got%% *}
+  [ "$got" = "$JACKETT_SHA256" ] || { echo "jackett: checksum mismatch (got $got)" >&2; exit 1; }
 }
 
 fetch_sonarr() {
@@ -123,6 +140,7 @@ fetch_html5lib_tests() {
 case "${1:-all}" in
   prowlarr) fetch_prowlarr ;;
   jackett) fetch_jackett ;;
+  jackett-definitions) fetch_jackett_definitions ;;
   sonarr) fetch_sonarr ;;
   radarr) fetch_radarr ;;
   lidarr) fetch_lidarr ;;

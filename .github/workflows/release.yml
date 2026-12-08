@@ -305,6 +305,7 @@ jobs:
         run: |
           rig/fetch.sh definitions
           rig/fetch.sh html5lib-tests
+          rig/fetch.sh jackett-definitions
       - name: Tests
         run: |
           mkdir -p .scratch
@@ -370,6 +371,7 @@ jobs:
           for a in 127.0.0.2 127.0.0.3 127.0.0.4; do sudo ifconfig lo0 alias "$a" up; done
           rig/fetch.sh definitions
           rig/fetch.sh html5lib-tests
+          rig/fetch.sh jackett-definitions
       - name: Tests
         run: |
           mkdir -p .scratch
