@@ -7,6 +7,10 @@
 //! Defined here, the linker takes them instead of the C library's (an archive member is only
 //! pulled in for a symbol still undefined; musl's `memmove` would pull its `memcpy` in, so both
 //! are replaced). Every other build uses its C library's.
+//!
+//! They pay: with musl's own, a search's local work took 14% (JSON) to 24% (HTML) longer and a
+//! brotli decode up to 24% longer, and no measured row got faster; numbers in
+//! <https://github.com/OpusNano/dredgr/issues/97>.
 
 use core::arch::asm;
 #[cfg(target_env = "musl")]
