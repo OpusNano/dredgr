@@ -762,6 +762,13 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
     let limit = |k: &str, changes: &mut Vec<String>| count(base.and_then(|b| b.get(k)), k, changes);
     let query_limit = limit("queryLimit", changes);
     let grab_limit = limit("grabLimit", changes);
+    let request_timeout_seconds = limit("queryTimeout", changes).map(u64::from).filter(|s| {
+        let ok = crate::native::indexers::REQUEST_TIMEOUT_S.contains(s);
+        if !ok {
+            changes.push(format!("queryTimeout {s} is not 1 to 86400 seconds: left unset"));
+        }
+        ok
+    });
     let limits_unit = match base.and_then(|b| b.get("limitsUnit")).and_then(Value::as_u64) {
         Some(1) => Some(LimitsUnit::Hour),
         _ => None,
@@ -792,7 +799,7 @@ fn indexer_input(ix: &super::Indexer, kind: IndexerKind, summary: Option<&Summar
         base_url: text("baseUrl").filter(|u| !u.is_empty()),
         settings: None,
         generic: None,
-        request_timeout_seconds: None,
+        request_timeout_seconds,
         tags: None,
         sync_profile_id: Some(ix.app_profile_id),
         enable: Some(ix.enable),
@@ -1019,12 +1026,12 @@ mod tests {
             sync_profiles: vec![PProfile { id: 1, name: "Standard".into(), enable_rss: true, enable_interactive_search: true, enable_automatic_search: true, minimum_seeders: 1 }],
             tags: vec![(1, "tv".into()), (2, "not a label".into()), (3, "TV".into())],
             indexers: vec![
-                indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x", "CAPTCHA": "ACC7Q"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3}})),
+                indexer(1, "Site", "Cardigann", json!({"definitionFile": "site", "extraFieldData": {"username": "me", "freeleech": true, "sort": 0, "order": 5, "info_x": "text", "gone": "x", "CAPTCHA": "ACC7Q"}, "baseSettings": {"limitsUnit": 1, "grabLimit": 3, "queryTimeout": 30}})),
                 indexer(2, "Gone", "Cardigann", json!({"definitionFile": "nowhere"})),
                 indexer(3, "Native", "FileList", json!({})),
                 indexer(4, "Nzb", "Newznab", json!({"baseUrl": "https://nzb.example", "apiPath": "/api", "apiKey": "k", "additionalParameters": "", "vipExpiration": "2027-02-28"})),
                 PIndexer { priority: 0, ..indexer(5, "Bad", "Torznab", json!({"baseUrl": "https://t.example"})) },
-                PIndexer { tags: vec![1, 2], app_profile_id: 9, ..indexer(6, "Feed", "Torznab", json!({"baseUrl": "https://feed.example", "apiKey": "", "vipExpiration": " 2027-02-28 ", "torrentBaseSettings": {"seedRatio": 2.5, "seedTime": -3, "preferMagnetUrl": true}})) },
+                PIndexer { tags: vec![1, 2], app_profile_id: 9, ..indexer(6, "Feed", "Torznab", json!({"baseUrl": "https://feed.example", "apiKey": "", "vipExpiration": " 2027-02-28 ", "torrentBaseSettings": {"seedRatio": 2.5, "seedTime": -3, "preferMagnetUrl": true}, "baseSettings": {"queryTimeout": 0}})) },
             ],
             apps: vec![
                 PApp { id: 1, name: "Sonarr".into(), implementation: "Sonarr".into(), config_contract: String::new(), settings: json!({"prowlarrUrl": "http://dredgr:9797/", "baseUrl": "http://sonarr:8989", "apiKey": "sk", "syncCategories": [5000], "animeSyncCategories": [5070]}), sync_level: 2, tags: vec![] },
@@ -1077,7 +1084,7 @@ mod tests {
         assert_eq!(ix, [1, 4, 6]);
         let site = &p.indexers[0];
         assert_eq!(site.settings, [("username".to_string(), "me".to_string()), ("freeleech".into(), "true".into()), ("sort".into(), "seeders".into())], "select 0 is Prowlarr's first key, not the file's");
-        assert_eq!((site.base_url.as_str(), site.options.grab_limit, site.options.limits_unit), ("https://site.example/", Some(3), crate::config::LimitsUnit::Hour));
+        assert_eq!((site.base_url.as_str(), site.options.grab_limit, site.options.limits_unit, site.request_timeout_s), ("https://site.example/", Some(3), crate::config::LimitsUnit::Hour, Some(30)));
         let site_notes = notes_of(&p, "indexer 1 (Site)");
         assert!(site_notes.iter().any(|(o, w)| *o == Outcome::Changed && w.contains("\"order\"") && w.contains("option 5")), "an index past the options keeps the default: {site_notes:?}");
         assert!(site_notes.iter().any(|(_, w)| w.contains("\"gone\"")), "a setting the definition lost: {site_notes:?}");
@@ -1096,7 +1103,8 @@ mod tests {
         assert_eq!((feed.tags.clone(), feed.sync_profile, feed.options.seed_ratio, feed.options.seed_time_minutes, feed.options.prefer_magnet_url), (vec![1], DEFAULT_PROFILE, Some(2.5), None, true), "tags and profiles not imported left out");
         assert_eq!(feed.torznab.as_ref().map(|g| g.api_key.clone()), Some(None));
         let feed_notes = notes_of(&p, "indexer 6 (Feed)");
-        assert!(feed_notes.iter().any(|(_, w)| w.contains("sync profile 9")) && feed_notes.iter().any(|(_, w)| w.contains("seedTime -3")), "{feed_notes:?}");
+        assert!(feed_notes.iter().any(|(_, w)| w.contains("sync profile 9")) && feed_notes.iter().any(|(_, w)| w.contains("seedTime -3")) && feed_notes.iter().any(|(_, w)| w.contains("queryTimeout 0")), "{feed_notes:?}");
+        assert_eq!(p.indexers.iter().find(|i| i.id == 6).expect("feed").request_timeout_s, None, "a timeout of 0 is left unset, the indexer kept");
 
         assert_eq!(p.apps.iter().map(|a| (a.id, a.dredgr_url.as_str(), a.anime_categories.clone(), a.tags.clone())).collect::<Vec<_>>(), [(1, "http://dredgr:9797", vec![5070], vec![]), (2, "http://localhost:9797", vec![], vec![1])]);
         assert!(notes_of(&p, "app 3 (Sonarr2)")[0].1.starts_with("apiKey"), "an app without a key refused by the API's check");

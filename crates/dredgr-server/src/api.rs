@@ -1129,6 +1129,24 @@ mod tests {
         drop(hung);
     }
 
+    /// An indexer's own request timeout (Prowlarr's `queryTimeout`) cuts a search to a hung
+    /// site at that time, well before the deadline and the stall limit (30 s).
+    #[tokio::test]
+    async fn an_indexers_request_timeout_cuts_a_hung_site() {
+        let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let state = timed_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_secs(60), Some(1));
+        state.indexer(1).expect("indexer").ready().await.expect("definition");
+        let started = std::time::Instant::now();
+        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(http_body_util::Full::new(Bytes::new())).expect("request");
+        let answer = super::handle(Arc::clone(&state), req).await;
+        let took = started.elapsed();
+        assert!(took >= Duration::from_millis(950) && took < Duration::from_secs(5), "answered after {took:?}");
+        assert_ne!(answer.status(), StatusCode::OK, "a hung site is a failure");
+        let why = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.map(|(_, why)| why);
+        assert_eq!(why.as_deref(), Some("the site did not answer within this indexer's limit of 1 s"), "the fixed limit, not the deadline or a learned one");
+        drop(hung);
+    }
+
     /// A client connection that stays quiet is closed after the limit: one that never
     /// sends, one whose request head never ends, and one kept alive after its answer. A request
     /// that takes longer than the limit to answer (a hung site, cut by the deadline) is answered:
@@ -1318,8 +1336,13 @@ mod tests {
     }
 
     fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
+        timed_indexer(base, deadline, None)
+    }
+
+    /// [`one_indexer`] with a fixed request timeout of `timeout_s` seconds.
+    fn timed_indexer(base: String, deadline: Duration, timeout_s: Option<u64>) -> Arc<State> {
         let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: timeout_s, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),

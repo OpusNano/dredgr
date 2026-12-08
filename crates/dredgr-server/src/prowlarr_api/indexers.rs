@@ -560,7 +560,7 @@ mod tests {
         let path = dir.join("cardi.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let cfg = crate::config::IndexerConfig { id: 4, name: "Cardi B".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t"), ("sort", "size"), ("freeleech", "true")]), request_timeout_s: None, tags: vec![2], sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig { id: 4, name: "Cardi B".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t"), ("sort", "size"), ("freeleech", "true")]), request_timeout_s: Some(30), tags: vec![2], sync_profile: 1, options: Default::default(), source: Default::default() };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
         let v = serde_json::to_value(resource(&ix, Some(&ready))).expect("json");
@@ -572,6 +572,8 @@ mod tests {
         assert_eq!((field("definitionFile")["value"].as_str(), field("definitionFile")["hidden"].as_str(), fields[0]["name"].as_str()), (Some("cardi"), Some("hidden"), Some("definitionFile")));
         assert_eq!((&field("sort")["value"], &field("freeleech")["value"], field("sort")["selectOptions"][1]["name"].as_str()), (&serde_json::json!(1), &serde_json::json!(true), Some("Size")));
         assert_eq!((field("username").get("value"), field("password").get("value"), field("password")["privacy"].as_str()), (None, None, Some("password")));
+        let timeout = field("baseSettings.queryTimeout");
+        assert_eq!((timeout["order"].as_u64(), timeout["label"].as_str(), timeout["type"].as_str(), timeout["unit"].as_str(), timeout["advanced"].as_bool(), &timeout["value"]), (Some(5), Some("Query Timeout"), Some("number"), Some("seconds"), Some(true), &serde_json::json!(30)), "after limitsUnit, as Prowlarr 3.1's schema");
         assert!(!v.to_string().contains("alice.b") && !v.to_string().contains("s3cr3t"), "no secret shown: {v}");
         assert!(v["capabilities"]["categories"].as_array().is_some_and(|c| !c.is_empty()), "the definition's categories: {v}");
     }

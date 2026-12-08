@@ -888,6 +888,9 @@ fn bad(detail: impl Into<String>) -> Problem {
     Problem::new(StatusCode::BAD_REQUEST, detail)
 }
 
+/// The fixed request timeouts an indexer may have, in seconds.
+pub(crate) const REQUEST_TIMEOUT_S: std::ops::RangeInclusive<u64> = 1..=86_400;
+
 /// Whether `url` can be an indexer's base URL: `http` or `https`, a host, a port of digits if
 /// any; no user name or password (it would be shown and logged as part of the address), no
 /// query or fragment (paths are joined after it), no spaces or control characters.
@@ -946,7 +949,7 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         return Err(bad(format!("kind: an indexer's kind cannot change (this one is {}); add a new indexer and delete this one.", kind_of(c).word())));
     }
     let timeout = input.request_timeout_seconds;
-    if timeout.is_some_and(|t| !(1..=86_400).contains(&t)) {
+    if timeout.is_some_and(|t| !REQUEST_TIMEOUT_S.contains(&t)) {
         return Err(bad("requestTimeoutSeconds: give 1 to 86400 seconds, or leave it out."));
     }
     let base_url = |default: Option<&String>| -> Result<String, Problem> {
