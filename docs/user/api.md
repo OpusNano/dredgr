@@ -1794,7 +1794,7 @@ Which check found the issue.
 - `webhooksFailing`: Webhooks failing: the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.
 - `backupFailing`: The last scheduled backup failed: it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts.
 - `restartPending`: Settings saved that wait for a restart: the address dredgr listens on or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase` and `urlBaseInUse` of `/settings`).
-- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why). A warning when a folder of the user's own holds one (the custom folder, or one the config lists), a notice when only downloaded ones are refused.
+- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why). A warning when the custom folder (the user's own files) holds one, a notice when only downloaded ones or ones in a folder the config lists are refused.
 
 Type: string, one of `storeStopped`, `indexerDefinitionUnusable`, `noIndexersEnabled`, `indexersFailingLong`, `indexersFailing`, `proxiesFailing`, `indexersVipExpired`, `indexersVipExpiring`, `indexersLeavingRowsOut`, `appsFailingLong`, `appsFailing`, `indexersNotSynced`, `webhooksFailing`, `backupFailing`, `restartPending`, `definitionsRefused`
 

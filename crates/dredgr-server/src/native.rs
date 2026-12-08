@@ -3171,7 +3171,7 @@ mod tests {
                 { "check": "indexerDefinitionUnusable", "level": "error", "message": "Indexers that cannot search, their definition file missing or refused: gone.", "indexers": [9], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
                 { "check": "indexersFailingLong", "level": "error", "message": "Indexers failing for 6 hours or more: probe.", "indexers": [2], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
                 { "check": "indexersFailing", "level": "warning", "message": "Indexers failing: tz.", "indexers": [7], "definitions": [], "apps": [], "proxies": [], "webhooks": [] },
-                { "check": "definitionsRefused", "level": "warning", "message": "Definition files of your own dredgr cannot load, so they are not offered: broken. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
+                { "check": "definitionsRefused", "level": "notice", "message": "Definition files dredgr cannot load in the folders its config lists, so their sites cannot be added: broken. Settings, Definitions says why for each.", "indexers": [], "definitions": ["broken"], "apps": [], "proxies": [], "webhooks": [] },
             ])
         );
         s.indexer(7).expect("indexer 7").record(&Ok(Default::default()), crate::indexer::UnixMs::from_s(now));
@@ -3209,8 +3209,9 @@ mod tests {
     }
 
     /// Settings waiting for a restart are a notice naming both values; refused
-    /// downloaded definitions are a notice with nothing to do, the user's own a warning
-    /// saying what to do; one issue for the check.
+    /// downloaded definitions are a notice with nothing to do, ones in a folder the config
+    /// lists a notice of their own, the user's own a warning saying what to do; one issue for
+    /// the check.
     #[tokio::test]
     async fn health_says_what_waits_and_what_to_do() {
         let checks = |s: Arc<State>| async move {
@@ -3220,8 +3221,8 @@ mod tests {
         };
         let data = std::env::temp_dir().join(format!("dredgr-native-{}-truth", std::process::id()));
         let _ = std::fs::remove_dir_all(&data);
-        let (custom, downloads) = (crate::config::custom_dir(&data), crate::upstream::dir(&data, crate::upstream::PROWLARR));
-        for d in [&custom, &downloads] {
+        let (custom, downloads, listed) = (crate::config::custom_dir(&data), crate::upstream::dir(&data, crate::upstream::PROWLARR), data.join("listed"));
+        for d in [&custom, &downloads, &listed] {
             std::fs::create_dir_all(d).expect("dir");
         }
         crate::upstream::claim(&downloads).expect("a download folder");
@@ -3234,6 +3235,10 @@ mod tests {
         std::fs::write(custom.join("mine.yml"), format!("id: mine\n{broken}")).expect("write");
         let got = checks(state("", system(vec![custom.clone(), downloads.clone()]))).await;
         assert_eq!(got, [("definitionsRefused".into(), "warning".into(), "Definition files of your own dredgr cannot load, so they are not offered: mine. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it. Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why).".into(), json!(["mine", "newly"]))]);
+        std::fs::remove_file(custom.join("mine.yml")).expect("remove");
+        std::fs::write(listed.join("shipped.yml"), format!("id: shipped\n{broken}")).expect("write");
+        let got = checks(state("", system(vec![custom.clone(), downloads.clone(), listed.clone()]))).await;
+        assert_eq!(got, [("definitionsRefused".into(), "notice".into(), "Downloaded definition files dredgr cannot load, so their sites cannot be added: newly. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why). Definition files dredgr cannot load in the folders its config lists, so their sites cannot be added: shipped. Settings, Definitions says why for each.".into(), json!(["newly", "shipped"]))]);
         let s = state("/old", System { data_dir: data.clone(), ..System::default() });
         let got = checks(Arc::clone(&s)).await;
         assert_eq!(got, [("restartPending".into(), "notice".into(), "Saved settings wait for a restart: URL base none (now /old). Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.".into(), json!([]))]);

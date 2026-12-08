@@ -85,9 +85,9 @@ api_enum! {
         /// and `urlBaseInUse` of `/settings`).
         RestartPending = "restartPending",
         /// Files in the definition folders that dredgr's loader refuses: not offered
-        /// (`/definition-files` says why). A warning when a folder of the user's own holds one
-        /// (the custom folder, or one the config lists), a notice when only downloaded ones are
-        /// refused.
+        /// (`/definition-files` says why). A warning when the custom folder (the user's own
+        /// files) holds one, a notice when only downloaded ones or ones in a folder the config
+        /// lists are refused.
         DefinitionsRefused = "definitionsRefused",
     }
 }
@@ -158,11 +158,21 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let data_dir = state.system.data_dir.clone();
     let (unusable, refused) = blocking(move || {
         let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
-        let refused: Vec<(String, bool)> = catalogue
+        let custom = crate::config::custom_dir(&data_dir);
+        let refused: Vec<(String, Origin)> = catalogue
             .files()
             .into_iter()
             .filter(|f| matches!(f.state, crate::catalogue::FileState::Refused(_)))
-            .map(|f| (f.id, crate::upstream::downloaded(&data_dir, &f.path)))
+            .map(|f| {
+                let origin = if f.path.parent() == Some(custom.as_path()) {
+                    Origin::Custom
+                } else if crate::upstream::downloaded(&data_dir, &f.path) {
+                    Origin::Downloaded
+                } else {
+                    Origin::Listed
+                };
+                (f.id, origin)
+            })
             .collect();
         (unusable, refused)
     })
@@ -209,8 +219,8 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     }
     restart(state, &mut issues);
     if !refused.is_empty() {
-        let list = |downloaded: bool| refused.iter().filter(|r| r.1 == downloaded).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ");
-        let (own, got) = (list(false), list(true));
+        let list = |origin: Origin| refused.iter().filter(|r| r.1 == origin).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ");
+        let (own, got, listed) = (list(Origin::Custom), list(Origin::Downloaded), list(Origin::Listed));
         let mut said = Vec::new();
         if !own.is_empty() {
             said.push(format!("Definition files of your own dredgr cannot load, so they are not offered: {own}. Settings, Definitions says why for each: correct the file (dredgr reads it again) or remove it."));
@@ -218,10 +228,24 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
         if !got.is_empty() {
             said.push(format!("Downloaded definition files dredgr cannot load, so their sites cannot be added: {got}. Nothing to do on your side: a later download or dredgr version may load them (Settings, Definitions says why)."));
         }
+        if !listed.is_empty() {
+            said.push(format!("Definition files dredgr cannot load in the folders its config lists, so their sites cannot be added: {listed}. Settings, Definitions says why for each."));
+        }
         let level = if own.is_empty() { HealthLevel::Notice } else { HealthLevel::Warning };
         issues.push(issue(HealthCheck::DefinitionsRefused, level, said.join(" "), Vec::new(), refused.into_iter().map(|r| r.0).collect()));
     }
     Ok(most_severe_first(issues))
+}
+
+/// Where a refused definition file lies, which sets who can act on it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    /// The custom folder: the user's own files.
+    Custom,
+    /// A folder dredgr downloads definitions into.
+    Downloaded,
+    /// A folder the config's `definitions` lists.
+    Listed,
 }
 
 /// Stable: each level keeps the order the issues were found in.
