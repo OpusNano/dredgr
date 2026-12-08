@@ -3,7 +3,8 @@
 # only: it flushes cache lines and reads the time-stamp counter). `ab`:
 # `cargo xtask bench --ab <rev A> <rev B> [scenario]`, the two revisions alternated in one job,
 # so their gap can be told from the shared runner's noise. `pgo-ab`: the same with one revision's
-# release build as A and its profile-guided build, trained on this runner, as B. `decode-ab`: the
+# release build as A and its profile-guided build, trained on this runner, as B, then both
+# builds' start-up rows by turns. `decode-ab`: the
 # `inflate` example (`cargo xtask decode`'s program) built at two revisions, alternated by
 # `cargo xtask floor-ab`, per page and decoder. The bench log and the A/B rounds are
 # uploaded as an artifact; nothing is published. Shared runners are noisy: these are rough numbers
@@ -104,6 +105,22 @@ jobs:
         run: |
           cargo xtask bench --ab --pgo-b "$REV" "$REV" "$SCENARIO" 2>&1 | tee "$DREDGR_BENCH_DIR/pgo-ab.txt"
           ls -l .scratch/ab/bin/*/dredgr target/pgo/cache/*/dredgr | tee "$DREDGR_BENCH_DIR/sizes.txt"
+      # `bench --ab` has no start-up rows: the two builds it kept run `bench a3` (cold page cache)
+      # and `bench a2` (500 indexers) by turns, each row in its own file.
+      - name: Profile-guided start-up
+        if: inputs.mode == 'pgo-ab'
+        run: |
+          a=$(ls .scratch/ab/bin/*/dredgr) b=$(ls target/pgo/cache/*/dredgr)
+          mkdir -p "$DREDGR_BENCH_DIR/startup"
+          for round in 1 2 3; do
+            for side in A B; do
+              bin=$a; [ "$side" = B ] && bin=$b
+              for s in a3 a2; do
+                DREDGR_BIN="$PWD/$bin" BENCH_NO_LOG=1 BENCH_ROWS_OUT="$DREDGR_BENCH_DIR/startup/$round-$side-$s.jsonl" \
+                  cargo xtask bench "$s" 2>&1 | tail -n 20 >> "$DREDGR_BENCH_DIR/startup/$round-$side.log"
+              done
+            done
+          done
       - name: Decode A/B
         if: inputs.mode == 'decode-ab'
         env:
