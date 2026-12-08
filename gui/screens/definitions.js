@@ -35,7 +35,8 @@ export async function render({el, query, signal}) {
   const list_ = h("section", {class: "set-section", "aria-labelledby": "def-files-title"});
   fill(el, h("div", {class: "set-page"}, tabs("definitions"), h("div", {class: "set"},
     h("section", {class: "set-section", "aria-labelledby": "def-source-title"},
-      h("div", {class: "set-section-head"}, h("h2", {id: "def-source-title"}, "Sources")), refresh ? status : null, source?.el),
+      h("div", {class: "set-section-head"}, h("h2", {id: "def-source-title"}, "Sources")),
+      h("p", {class: "muted"}, "dredgr runs definitions written by the Prowlarr/Indexers project and Jackett's contributors. It does not write or ship them."), refresh ? status : null, source?.el),
     files ? list_ : null)));
   ui = {status, list: list_, signal};
   if (source) watch(source, signal);

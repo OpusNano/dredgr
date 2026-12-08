@@ -112,13 +112,18 @@ Without the web page, with dredgr stopped: `dredgr restore <backup>.zip`.
 
 ## Definitions
 
-Put your own definition files (Prowlarr's `.yml` format) in `definitions/custom/` in the data
+dredgr runs Cardigann definitions: `.yml` files in the format the Prowlarr/Indexers project and
+Jackett use. It does not write or ship any. Put your own in `definitions/custom/` in the data
 folder. A file with the same id as a downloaded one replaces it.
 
 dredgr downloads the other definitions every day from the sources in **Definitions sources**, in
 order. By default these are the two projects that write them, straight from GitHub:
-Prowlarr/Indexers first, then Jackett. dredgr keeps updating as long as either one is there. For
-a definition that several hold, the custom folder wins, then the sources in the listed order.
+[Prowlarr/Indexers](https://github.com/Prowlarr/Indexers) first, then
+[Jackett](https://github.com/Jackett/Jackett). Prowlarr/Indexers is itself synced from Jackett
+every day. The definitions are the work of both projects' contributors; the NOTICE file that
+comes with dredgr gives credit and licences. dredgr keeps updating as long as either one is
+there. For a definition that several hold, the custom folder wins, then the sources in the
+listed order.
 Jackett's definitions that Prowlarr/Indexers leaves out on purpose (its blocklist) are not taken,
 unless **Offer blocklisted definitions** is on. Changing that setting downloads Jackett's archive
 again at once; turned off, a blocklisted definition an indexer uses is kept for it but no longer

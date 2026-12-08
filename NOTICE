@@ -20,6 +20,17 @@ In the program
   Prowlarr (https://github.com/Prowlarr/Prowlarr, GPL-3.0) maps them. They are taken as data
   (ids, names, mappings); no Prowlarr code is included.
 
+Downloaded when dredgr runs (not in the program, the packages or the repository)
+--------------------------------------------------------------------------------
+
+- The Cardigann YAML definitions dredgr runs. By default it fetches them from GitHub into the
+  data folder: first from Prowlarr/Indexers (https://github.com/Prowlarr/Indexers), which
+  carries no licence file of its own and is synced daily, with a few exceptions, from Jackett;
+  then from Jackett (https://github.com/Jackett/Jackett, GPL-2.0). Their authors and maintainers
+  hold the rights to them. The definition format began with Cardigann and was extended by Jackett
+  and by Prowlarr. The program embeds only a record of their ids and checksums, with how well
+  dredgr runs each: coverage/definitions.json.
+
 In the repository only (not in the program or the release packages)
 --------------------------------------------------------------------
 
