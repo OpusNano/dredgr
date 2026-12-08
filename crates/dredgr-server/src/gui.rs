@@ -11,7 +11,8 @@
 //!   `{base}/login` (Prowlarr's sign-in page, a bookmark) is sent to `{base}/` too (302).
 //! - An indexer's bare path, `{base}/<id>` and `{base}/<id>/` (a client's connection test asks
 //!   it before `/<id>/api`; Prowlarr answers its web UI there): signed out where sign-in
-//!   is required, Prowlarr's 302 to `{base}/login?returnUrl=<the path>`; else `/<id>` is the
+//!   is required, Prowlarr's 302 to `{base}/login?returnUrl=<the path>` (401 with that
+//!   `Location` to a browser's background request, [`background`]); else `/<id>` is the
 //!   index page as `{base}/` and `/<id>/` is sent to `{base}/` (302): from one level down the
 //!   GUI's relative URLs would miss, and the CSP's `base-uri 'none'` rules out a `<base>`.
 //! - gzip when the client takes it (Vary), else the file through dredgr's own inflate: only the
@@ -52,6 +53,27 @@ pub const HEADERS: [(&str, &str); 4] = [
 /// A hashed asset's cache life: a year, never revalidated.
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
+/// Whether `req` is a browser's background request, which Prowlarr (3.0.2 and later, as ASP.NET
+/// Core tells one) answers 401 where it sends other requests to its sign-in page: the values of
+/// `X-Requested-With` in the query (its name decoded, in any case), or those in the headers,
+/// joined with `,`, are exactly `XMLHttpRequest` (a repeated one is not; recorded by `cargo xt
+/// compare barepaths`).
+fn background<B>(req: &Request<B>) -> bool {
+    const XHR: &str = "XMLHttpRequest";
+    let query: Vec<String> = req
+        .uri()
+        .query()
+        .unwrap_or("")
+        .split('&')
+        .filter_map(|pair| {
+            let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+            crate::api::form_decode(k).eq_ignore_ascii_case("x-requested-with").then(|| crate::api::form_decode(v))
+        })
+        .collect();
+    let header: Vec<&[u8]> = req.headers().get_all("x-requested-with").iter().map(HeaderValue::as_bytes).collect();
+    query.join(",") == XHR || header.join(&b","[..]) == XHR.as_bytes()
+}
+
 /// The answer to `path` (after the URL base) when no other route took it; `sign_in` tells
 /// whether the request must sign in before a page (asked only for an indexer's bare path).
 pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl FnOnce() -> bool) -> Answer {
@@ -80,13 +102,14 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl 
                 Some(q) => format!("{url_base}{path}?{q}"),
                 None => format!("{url_base}{path}"),
             };
-            Some(format!("{url_base}/login?returnUrl={}", escape(&back)))
+            let status = if background(req) { StatusCode::UNAUTHORIZED } else { StatusCode::FOUND };
+            Some((status, format!("{url_base}/login?returnUrl={}", escape(&back))))
         } else {
-            slash.then(|| format!("{url_base}/"))
+            slash.then(|| (StatusCode::FOUND, format!("{url_base}/")))
         };
         match to {
-            Some(to) => {
-                let mut r = empty(StatusCode::FOUND);
+            Some((status, to)) => {
+                let mut r = empty(status);
                 if let Ok(v) = HeaderValue::from_str(&to) {
                     r.headers_mut().insert(LOCATION, v);
                 }

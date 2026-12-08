@@ -4,7 +4,11 @@
 //!
 //! Prowlarr runs with the rig's two indexers; its `config.xml` is changed between starts for
 //! each mode of [`MODES`]. Each answer is kept as its status, `Location` and content type, and
-//! its body as `html` (a page), `empty` or its first bytes. Written to
+//! its body as `html` (a page), `empty` or its first bytes. Each mode also asks `GET` of
+//! `/<id>` and `/<id>/` as a background request of a browser ([`XHR`]: `X-Requested-With:
+//! XMLHttpRequest` as a header or in the query, and spellings that probe how exactly either is
+//! matched), which Prowlarr 3.0.2 and later answer signed out with 401 instead of the 302 to its
+//! sign-in page. Written to
 //! `verify/golden/<prowlarr>/api/barepaths.json`; replayed against dredgr by `replay` below.
 //! Nothing leaves loopback; the run happens inside the rig namespace.
 
@@ -27,6 +31,32 @@ const MODES: [(&str, &str, &str, &str); 4] = [
 /// The paths asked after the URL base; `{id}` is an indexer of the rig, `999` none.
 pub const PATHS: [&str; 7] = ["/{id}", "/{id}/", "/{id}?t=caps", "/999", "/999/", "/", "/login"];
 
+/// Each background-request probe: its name, the query it adds, the `X-Requested-With` headers
+/// it sends.
+pub const XHR: [(&str, &str, &[&str]); 9] = [
+    ("header", "", &["XMLHttpRequest"]),
+    ("header-lower-value", "", &["xmlhttprequest"]),
+    ("header-twice", "", &["XMLHttpRequest", "XMLHttpRequest"]),
+    ("query", "X-Requested-With=XMLHttpRequest", &[]),
+    ("query-lower-key", "x-requested-with=XMLHttpRequest", &[]),
+    ("query-lower-value", "X-Requested-With=xmlhttprequest", &[]),
+    ("query-encoded-key", "X%2DRequested%2DWith=XMLHttpRequest", &[]),
+    ("query-twice", "X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest", &[]),
+    ("header-and-other-query", "X-Requested-With=other", &["XMLHttpRequest"]),
+];
+
+/// The paths the background-request probes ask after the URL base.
+pub const XHR_PATHS: [&str; 2] = ["/{id}", "/{id}/"];
+
+/// `path` with `query` added to its own query, if any.
+pub fn with_query(path: &str, query: &str) -> String {
+    match (query.is_empty(), path.contains('?')) {
+        (true, _) => path.to_string(),
+        (false, true) => format!("{path}&{query}"),
+        (false, false) => format!("{path}?{query}"),
+    }
+}
+
 /// One answer as kept: status, `Location`, content type's essence, the body's kind.
 pub fn kept(status: u16, location: Option<&str>, content_type: Option<&str>, body: &[u8]) -> Value {
     let text = String::from_utf8_lossy(body);
@@ -42,10 +72,11 @@ pub fn kept(status: u16, location: Option<&str>, content_type: Option<&str>, bod
 }
 
 /// A request as a client sends it, no redirect followed, over a plain socket.
-fn ask(method: &str, path: &str) -> Value {
+fn ask(method: &str, path: &str, xhr: &[&str]) -> Value {
     let mut s = std::net::TcpStream::connect(("127.0.0.1", rig::PROWLARR_PORT)).expect("connect to Prowlarr");
     s.set_read_timeout(Some(std::time::Duration::from_secs(20))).expect("timeout");
-    write!(s, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAccept: */*\r\nConnection: close\r\n\r\n", rig::PROWLARR_PORT).expect("send");
+    let xhr: String = xhr.iter().map(|v| format!("X-Requested-With: {v}\r\n")).collect();
+    write!(s, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAccept: */*\r\n{xhr}Connection: close\r\n\r\n", rig::PROWLARR_PORT).expect("send");
     let mut raw = Vec::new();
     s.read_to_end(&mut raw).expect("read the answer");
     let split = raw.windows(4).position(|w| w == b"\r\n\r\n").expect("a header block");
@@ -112,12 +143,22 @@ pub fn run() -> bool {
         for path in PATHS {
             let path = path.replace("{id}", &id.to_string());
             for m in ["GET", "HEAD"] {
-                let a = ask(m, &format!("{base}{path}"));
+                let a = ask(m, &format!("{base}{path}"), &[]);
                 eprintln!("{name}: {m} {base}{path} -> {} {} {}", a["status"], a["location"], a["body"]);
                 answers.push(json!({"method": m, "path": path, "answer": a}));
             }
         }
-        modes.push(json!({"mode": name, "authenticationMethod": method, "authenticationRequired": required, "urlBase": base, "answers": answers}));
+        let mut xhr = Vec::new();
+        for path in XHR_PATHS {
+            let path = path.replace("{id}", &id.to_string());
+            for (probe, query, header) in XHR {
+                let path = with_query(&path, query);
+                let a = ask("GET", &format!("{base}{path}"), header);
+                eprintln!("{name}: {probe} GET {base}{path} -> {} {} {}", a["status"], a["location"], a["body"]);
+                xhr.push(json!({"probe": probe, "method": "GET", "path": path, "headers": header, "answer": a}));
+            }
+        }
+        modes.push(json!({"mode": name, "authenticationMethod": method, "authenticationRequired": required, "urlBase": base, "answers": answers, "xhr": xhr}));
     }
     let doc = json!({"prowlarr": version, "indexer": id, "modes": modes});
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/api"));
@@ -134,7 +175,8 @@ pub fn run() -> bool {
 /// body). Declared (`verify/EXPLAINED.toml`, `bare-indexer-path`): `HEAD` answered as `GET`
 /// (Prowlarr: 401 to every `HEAD`, also signed in or local), and `/<id>/` signed in or local
 /// sent to the GUI (302) where Prowlarr gives its page. `/` and `/login` are dredgr's GUI's
-/// own, recorded only for reference. `/<id>/api` stays the feed.
+/// own, recorded only for reference. `/<id>/api` stays the feed. Every background-request probe
+/// is compared the same way.
 #[cfg(test)]
 mod replay {
     use std::sync::Arc;
@@ -168,7 +210,15 @@ mod replay {
     }
 
     async fn ask(state: &Arc<State>, method: &str, path: &str) -> Value {
-        let req = hyper::Request::builder().method(method).uri(path).header("host", "127.0.0.1:9696").body(Full::new(Bytes::new())).expect("request");
+        ask_with(state, method, path, &[]).await
+    }
+
+    async fn ask_with(state: &Arc<State>, method: &str, path: &str, xhr: &[&str]) -> Value {
+        let mut req = hyper::Request::builder().method(method).uri(path).header("host", "127.0.0.1:9696");
+        for v in xhr {
+            req = req.header("x-requested-with", *v);
+        }
+        let req = req.body(Full::new(Bytes::new())).expect("request");
         let r = api::handle_from(Arc::clone(state), req, Some([127, 0, 0, 1].into())).await;
         let status = r.status().as_u16();
         let location = r.headers().get("location").and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -186,7 +236,7 @@ mod replay {
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/api/barepaths.json"));
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare barepaths`", path.display()))).expect("json");
         let id = golden["indexer"].as_u64().expect("indexer");
-        let mut compared = 0;
+        let (mut compared, mut xhr_compared, mut background) = (0, 0, 0);
         for mode in golden["modes"].as_array().expect("modes") {
             let base = mode["urlBase"].as_str().expect("urlBase");
             let required = match mode["authenticationRequired"].as_str() {
@@ -220,6 +270,23 @@ mod replay {
                 assert_eq!(got, want, "{mode_name}: GET {base}{p}");
                 compared += 1;
             }
+            for a in mode["xhr"].as_array().expect("xhr") {
+                let (probe, p) = (a["probe"].as_str().expect("probe"), a["path"].as_str().expect("path"));
+                let headers: Vec<&str> = a["headers"].as_array().expect("headers").iter().map(|h| h.as_str().expect("header")).collect();
+                let mut want = a["answer"].clone();
+                if let Some(l) = want["location"].as_str() {
+                    want["location"] = Value::from(l.strip_prefix("http://127.0.0.1:9696").expect("a rig URL"));
+                }
+                let got = ask_with(&s, "GET", &format!("{base}{p}"), &headers).await;
+                let mode_name = mode["mode"].as_str().unwrap_or("");
+                if p.split('?').next().is_some_and(|p| p.ends_with('/')) && want["status"] == 200 {
+                    assert_eq!((got["status"].as_u64(), got["location"].as_str()), (Some(302), Some(format!("{base}/").as_str())), "{mode_name} {probe}: GET {base}{p}");
+                    continue;
+                }
+                assert_eq!(got, want, "{mode_name} {probe}: GET {base}{p}");
+                xhr_compared += 1;
+                background += usize::from(want["status"] == 401);
+            }
             // The feed's routes as before: `/<id>/api` and `/<id>/download` are never the GUI.
             for p in [format!("{base}/{id}/api?t=caps&apikey=k"), format!("{base}/{id}/api?t=caps"), format!("{base}/{id}/download?link=x&apikey=k")] {
                 let got = ask(&s, "GET", &p).await;
@@ -229,5 +296,8 @@ mod replay {
         }
         // Signed out: five GET paths a mode; local: three (the two `/<id>/` declared).
         assert_eq!(compared, 2 * 5 + 2 * 3, "answers compared");
+        // Signed out: both paths of every probe; local: `/<id>` only (`/<id>/` declared).
+        assert_eq!(xhr_compared, (2 * 2 + 2) * super::XHR.len(), "background-request probes compared");
+        assert_eq!(background, 2 * 2 * 5, "answered 401: header, query, query-lower-key, query-encoded-key, header-and-other-query");
     }
 }
