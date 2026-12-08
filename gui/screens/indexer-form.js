@@ -202,7 +202,7 @@ function genericForm(el, names, shared, {kind, preset: it = null, ix = null}, si
     g?.apiKeySet ? null : "From your account's page at the site. dredgr keeps it and never shows it again.",
     {set: !!g?.apiKeySet, removable: true, attrs: {required: preset?.apiKeyRequired || null}});
   const params = field("add-params", optional("Additional parameters"),
-    input("add-params", {class: "input mono", value: g?.additionalParameters || ""}), "Added to every search URL as written, such as &extended=1. Usually empty.");
+    input("add-params", {class: "input mono", value: (g ? g.additionalParameters : preset?.additionalParameters) || ""}), "Added to every search URL as written, such as &extended=1. Usually empty.");
   const opts = options({kind, tags: shared.tags, profiles: shared.profiles, ix});
   page(el, signal, {
     ix,

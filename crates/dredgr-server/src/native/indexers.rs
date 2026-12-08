@@ -253,6 +253,9 @@ api_object! {
         /// The additional parameters an indexer of it starts with (appended to every request's
         /// query); null: none.
         pub additional_parameters: Option<String>,
+        /// The standard categories the site is known for (each parent before its
+        /// subcategories), to show before it is added; an indexer of it has the site's own.
+        pub categories: Vec<u32>,
     }
 }
 
@@ -271,6 +274,7 @@ pub(super) async fn list_presets(_call: Call) -> Result<Vec<Preset>, Problem> {
             privacy: Privacy::Private,
             api_key_required: needs_api_key(p.kind, p.base_url),
             additional_parameters: p.additional_parameters.map(str::to_string),
+            categories: p.categories.to_vec(),
         })
         .collect())
 }

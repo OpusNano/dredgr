@@ -289,10 +289,10 @@ mod replay {
     }
 
     /// dredgr's presets are Prowlarr's, in its order: name, kind, base URL, API path,
-    /// description, language, additional parameters; every one private. The schema's own fields are only those dredgr
+    /// description, language, additional parameters, categories (standard ones, named as dredgr's
+    /// table names them); every one private. The schema's own fields are only those dredgr
     /// takes (base URL, API path, key, additional parameters), the limits and options it has
-    /// elsewhere, and the VIP expiry it does not take. Its categories are left out: an added
-    /// indexer has the site's.
+    /// elsewhere, and the VIP expiry it does not take.
     #[test]
     fn the_presets_are_prowlarrs() {
         let (_, doc) = golden();
@@ -304,6 +304,13 @@ mod replay {
                 (p["name"].as_str(), kind, field(p, "baseUrl"), field(p, "apiPath"), p["description"].as_str(), p["language"].as_str(), p["privacy"].as_str(), optional_field(p, "additionalParameters")),
                 (Some(ours.name), ours.kind, ours.base_url, ours.api_path, Some(ours.description), Some(ours.language), Some("private"), ours.additional_parameters),
             );
+            let mut categories = Vec::new();
+            for c in p["categories"].as_array().expect("categories") {
+                categories.push((c["id"].as_u64().expect("id") as u32, c["name"].as_str().expect("name")));
+                categories.extend(c["sub"].as_array().expect("sub").iter().map(|s| (s[0].as_u64().expect("id") as u32, s[1].as_str().expect("name"))));
+            }
+            let named: Vec<(u32, &str)> = ours.categories.iter().map(|c| *dredgr_engine::categories::STANDARD.iter().find(|s| s.0 == *c).expect("a standard category")).collect();
+            assert_eq!(categories, named, "{}: categories", ours.name);
             assert_eq!(p["protocol"], if kind == Kind::Newznab { "usenet" } else { "torrent" }, "{}", ours.name);
             let known = ["baseUrl", "apiPath", "apiKey", "additionalParameters", "vipExpiration", "baseSettings.queryLimit", "baseSettings.grabLimit", "baseSettings.limitsUnit", "baseSettings.queryTimeout"];
             let torrent = ["torrentBaseSettings.appMinimumSeeders", "torrentBaseSettings.seedRatio", "torrentBaseSettings.seedTime", "torrentBaseSettings.packSeedTime", "torrentBaseSettings.preferMagnetUrl"];

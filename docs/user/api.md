@@ -2156,6 +2156,7 @@ A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): whe
 - `apiKeyRequired` (boolean, always present): Whether an indexer of it is refused without an API key (as Prowlarr refuses it).
 - `apiPath` (string, always present): The API's path after the base URL.
 - `baseUrl` (string, always present)
+- `categories` (array of integer, always present): The standard categories the site is known for (each parent before its subcategories), to show before it is added; an indexer of it has the site's own.
 - `description` (string, always present)
 - `id` (string, always present): dredgr's id for it: its name in lower case, other characters as `-`.
 - `kind` ([IndexerKind](#indexerkind), always present)

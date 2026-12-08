@@ -2482,6 +2482,15 @@
           "baseUrl": {
             "type": "string"
           },
+          "categories": {
+            "description": "The standard categories the site is known for (each parent before its subcategories), to show before it is added; an indexer of it has the site's own.",
+            "items": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "description": {
             "type": "string"
           },
@@ -2514,7 +2523,8 @@
           "language",
           "privacy",
           "apiKeyRequired",
-          "additionalParameters"
+          "additionalParameters",
+          "categories"
         ],
         "type": "object"
       },
