@@ -362,7 +362,7 @@ fn groups() -> Vec<Group> {
     // the failure backed the indexer off.
     let ok = |body: String| search_route(200, "application/json", &body);
     let few_json = || serde_json::to_string(&few()).expect("JSON");
-    let failing: [(&'static str, Value); 30] = [
+    let failing: [(&'static str, Value); 31] = [
         ("e401", search_route(401, "application/json", r#"{"status_code":0,"status_message":"Unauthenticated."}"#)),
         ("e403", search_route(403, "text/html", "<html>Forbidden</html>")),
         ("e404", search_route(404, "text/html", "<html>Not found</html>")),
@@ -389,6 +389,7 @@ fn groups() -> Vec<Group> {
         ("charset", search_route(200, "application/json; charset=utf-8", &answer(&few()))),
         ("text-plain", search_route(200, "text/plain", &answer(&few()))),
         ("json-suffix", search_route(200, "application/json-patch+json", &answer(&few()))),
+        ("json-upper", search_route(200, "Application/JSON", &answer(&few()))),
         ("message-ok", ok(format!(r#"{{"status_code":1,"status_message":"All good","results":{}}}"#, few_json()))),
         ("keys-case", ok(format!(r#"{{"STATUS_CODE":1,"Results":{}}}"#, few_json()))),
         ("keys-camel", ok(format!(r#"{{"statusCode":1,"results":{}}}"#, few_json()))),
@@ -635,12 +636,13 @@ mod tests {
     }
 
     /// Failures: 401 asked twice, 5xx three times; "Invalid API Key" in any case, a status of 0
-    /// or none and an answer that is not JSON by its type fail (a status written as text is read);
-    /// every failure the generic ladder (403 too), 429 by its `Retry-After`.
+    /// or none and an answer that is not JSON by its type (`Application/JSON` too) fail (a status
+    /// written as text is read); every failure the generic ladder (403 too), 429 by its
+    /// `Retry-After`.
     #[test]
     fn beyondhd_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e403", 1), ("html", 1), ("text-plain", 1), ("invalid-key-case", 1), ("status-missing", 1), ("results-null", 1)] {
+        for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e403", 1), ("html", 1), ("text-plain", 1), ("invalid-key-case", 1), ("status-missing", 1), ("results-null", 1), ("json-upper", 1)] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), s["upstream"].as_array().map(Vec::len)), (Some(429), Some(asks)), "{g}");
         }

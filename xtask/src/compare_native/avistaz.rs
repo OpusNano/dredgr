@@ -384,7 +384,7 @@ fn groups() -> Vec<Group> {
             ],
         });
     }
-    let failing: [(&'static str, Value); 8] = [
+    let failing: [(&'static str, Value); 9] = [
         ("e404", json_route(None, TORRENTS, 404, &json!({"message": "Not found"}), true)),
         ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
         ("e500", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true)),
@@ -393,6 +393,7 @@ fn groups() -> Vec<Group> {
         ("notjson", json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"data\": [", "needs_session": true})),
         ("nodata", json_route(None, TORRENTS, 200, &json!({"message": "nothing"}), true)),
         ("empty", json_route(None, TORRENTS, 200, &json!({"data": []}), true)),
+        ("json-upper", json!({"path": TORRENTS, "status": 200, "content_type": "Application/JSON", "body": json!({"data": few()}).to_string(), "needs_session": true})),
     ];
     for (n, (name, route)) in failing.into_iter().enumerate() {
         let token = format!("tokf{n}");
@@ -774,12 +775,12 @@ mod tests {
     }
 
     /// Failures: 404 is no releases; a 500 or 503 is asked three times; anything else (429,
-    /// HTML, a broken or `data`-less document, an unknown row type) fails at once. Every failure
-    /// answers 429 "Indexer is disabled till ..." with `Retry-After`.
+    /// HTML, a broken or `data`-less document, an unknown row type, JSON typed `Application/JSON`)
+    /// fails at once. Every failure answers 429 "Indexer is disabled till ..." with `Retry-After`.
     #[test]
     fn failures_answer_as_a_back_off() {
         let doc = golden();
-        for (name, asked) in [("e404", 1), ("e429", 1), ("e500", 3), ("e503-html", 3), ("html", 1), ("notjson", 1), ("nodata", 1), ("row-type", 1), ("empty", 1)] {
+        for (name, asked) in [("e404", 1), ("e429", 1), ("e500", 3), ("e503-html", 3), ("html", 1), ("notjson", 1), ("nodata", 1), ("row-type", 1), ("empty", 1), ("json-upper", 1)] {
             let s = steps(group(&doc, name), "search").next().expect("search");
             assert_eq!(s["upstream"].as_array().map(Vec::len), Some(asked), "{name}");
             let ok = matches!(name, "e404" | "empty");
