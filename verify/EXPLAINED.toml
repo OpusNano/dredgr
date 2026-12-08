@@ -431,6 +431,13 @@ reason = "Names intact: the page means a no-break space, and a literal `&#160;` 
 compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS: Prowlarr's items with the reference expanded equal dredgr's, and must hold it"
 
 [[difference]]
+what = "querystring-site-encoding: a `querystring` key or value whose percent-escapes are not valid UTF-8, on a definition whose `encoding:` is a single-byte one (windows-1251, windows-1252, ISO-8859-2 and the like): a link `details.php?name=Caf%E9` on a windows-1252 site"
+prowlarr = "decodes the escapes as UTF-8 in every encoding and leaves those of bytes that are not UTF-8 as written: `Caf%E9`, and `%CF%F0%E8+%E2%E5%F2` reads `%CF%F0%E8 %E2%E5%F2` on a windows-1251 site (verify/golden/.../feed/probeencdec-rss.json, probeenclatin1dec-rss.json, probeenclatin2dec-rss.json: `q=`)"
+dredgr = "reads every escape of such a key or value in the definition's encoding: `Café`, `При вет`. A key or value whose escapes are all valid UTF-8 decodes as UTF-8 on every site, as in Prowlarr (`%D0%9F` is `П` on a windows-1251 site too); each key and value decides alone; a UTF-8 definition keeps the escapes as written, and code that reads links itself (Anidex) reads them as on a UTF-8 site"
+reason = "Names intact: a site on a single-byte encoding writes its links' escapes in that encoding, so `Caf%E9` is `Café` there, and a title with escapes left in is text no app matches. Text in such an encoding with a letter outside ASCII is almost never valid UTF-8, so links that are UTF-8 (every one recorded) read as before."
+compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS (`rss on probeencdec`, `probeenclatin1dec`, `probeenclatin2dec`: Prowlarr's `q=` decoded in the probe's encoding equals dredgr's, and must be there as written); dredgr-engine filter::tests::querystring_reads_escapes_that_are_not_utf8_in_the_site_encoding, filter::tests::querystring_details"
+
+[[difference]]
 what = "contains-cdata: `:contains()` on an XML element whose text is a CDATA section (`<raw_title><![CDATA[Show 720p]]></raw_title>`, read by showrss's category `case`, dasunerwartete-api's `free_button:contains(Only Upload)` and the `:contains` error checks of dasunerwartete-api and yggreborn-api)"
 prowlarr = "3.1.0.5799 does not see CDATA text (AngleSharp.Xml 1.2 keeps it as its own node and AngleSharp 1.7 made `:contains()` read text nodes only), while the field's text still holds it: `cdc:contains(\"720p\")` finds nothing and the `case` falls to `*` (verify/golden/.../search/probexmlmain-rss.json, row 1; row 2, the same text without CDATA, matches). 2.7.0.5723 saw it"
 dredgr = "reads CDATA as the element's text everywhere, `:contains()` included, as 2.7 did: row 1 matches as row 2 does"

@@ -630,22 +630,36 @@ const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2)]
 ///   1.0 (4.5) has it.
 /// - `contains-cdata`: `:contains("720p")` on an element whose text is CDATA (row 1's `cdc`),
 ///   which Prowlarr 3.1 does not see: its field is `NONE` and its `case` falls to `*` (`sd`).
+/// - `querystring-site-encoding`: a `querystring` value with escapes that are not UTF-8 on a
+///   single-byte site (the encoding probe's `q`), which Prowlarr leaves as written and dredgr
+///   reads in the site's encoding.
 #[cfg(test)]
 const TEXT_WHERE_PROWLARR_DIFFERS: &[(&str, &str, &str)] = &[
     ("rss on probexmldoctype", "&#160;", "\u{a0}"),
     ("rss on probexmlmain", "|NONE|sd", "|a 720p|hd"),
     ("keyword on probexmlmain", "|NONE|sd", "|a 720p|hd"),
+    ("rss on probeencdec", "q=%CF%F0%E8 %E2%E5%F2", "q=При вет"),
+    ("rss on probeencdec", "q=%DE%F3%DF", "q=ЮуЯ"),
+    ("rss on probeencdec", "q=%C3x%C3(", "q=ГxГ("),
+    ("rss on probeenclatin1dec", "q=%CF%F0%E8 %E2%E5%F2", "q=Ïðè âåò"),
+    ("rss on probeenclatin1dec", "q=%DE%F3%DF", "q=Þóß"),
+    ("rss on probeenclatin1dec", "q=%C3x%C3(", "q=ÃxÃ("),
+    ("rss on probeenclatin2dec", "q=%CF%F0%E8 %E2%E5%F2", "q=Ďđč âĺň"),
+    ("rss on probeenclatin2dec", "q=%DE%F3%DF", "q=Ţóß"),
+    ("rss on probeenclatin2dec", "q=%C3x%C3(", "q=ĂxĂ("),
 ];
 
-/// Prowlarr's `items` of `case` with the texts [`TEXT_WHERE_PROWLARR_DIFFERS`] holds for it
+/// Prowlarr's `items` of `case` with each text [`TEXT_WHERE_PROWLARR_DIFFERS`] holds for it
 /// replaced by dredgr's.
 #[cfg(test)]
-fn with_declared_text(case: &str, items: Vec<Item>) -> Result<Vec<Item>, String> {
-    let Some(&(_, theirs, ours)) = TEXT_WHERE_PROWLARR_DIFFERS.iter().find(|(c, _, _)| *c == case) else { return Ok(items) };
-    if !items.iter().any(|i| i.values().any(|v| v.contains(theirs))) {
-        return Err(format!("{case}: in TEXT_WHERE_PROWLARR_DIFFERS, but Prowlarr's items lack {theirs:?}"));
+fn with_declared_text(case: &str, mut items: Vec<Item>) -> Result<Vec<Item>, String> {
+    for &(_, theirs, ours) in TEXT_WHERE_PROWLARR_DIFFERS.iter().filter(|(c, _, _)| *c == case) {
+        if !items.iter().any(|i| i.values().any(|v| v.contains(theirs))) {
+            return Err(format!("{case}: in TEXT_WHERE_PROWLARR_DIFFERS, but Prowlarr's items lack {theirs:?}"));
+        }
+        items = items.into_iter().map(|i| i.into_iter().map(|(k, v)| (k, v.replace(theirs, ours))).collect()).collect();
     }
-    Ok(items.into_iter().map(|i| i.into_iter().map(|(k, v)| (k, v.replace(theirs, ours))).collect()).collect())
+    Ok(items)
 }
 
 /// Cases where Prowlarr fails the search on a row it cannot read and dredgr deliberately leaves

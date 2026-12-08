@@ -327,7 +327,7 @@ impl Filter {
         let name = self.name();
         let render = |t: &Template| t.render(env.ctx).or_else(|e| err(name, e.0));
         Ok(match self {
-            Filter::QueryString(key) => query_lookup(input, key).unwrap_or_default(),
+            Filter::QueryString(key) => query_lookup(input, key, env.encoding).unwrap_or_default(),
             Filter::Prepend(t) => {
                 let mut out = spare();
                 t.render_into(env.ctx, &mut out).or_else(|e| err(name, e.0))?;
@@ -505,7 +505,7 @@ impl Filter {
     /// stand in for it (observed 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`).
     pub fn apply_present(&self, input: String, env: &Env<'_>) -> Result<Option<String>, FilterError> {
         match self {
-            Filter::QueryString(key) => Ok(query_lookup(input, key)),
+            Filter::QueryString(key) => Ok(query_lookup(input, key, env.encoding)),
             _ => self.apply(input, env).map(Some),
         }
     }
@@ -517,19 +517,19 @@ fn query_key(pair: &str) -> &str {
 
 /// The value of `key` in the query part of the link `url`, as the `querystring` filter reads it
 /// (`.NET`'s `ParseQueryString`: keys without regard to case, repeated values joined by commas,
-/// decoded); `None` when the link has no such key. For code that reads links itself (Anidex's
-/// category).
+/// decoded as on a UTF-8 site); `None` when the link has no such key. For code that reads links
+/// itself (Anidex's category).
 pub fn query_value(url: &str, key: &str) -> Option<String> {
-    query_lookup(url.to_string(), key)
+    query_lookup(url.to_string(), key, &crate::encoding::UTF8)
 }
 
 /// The value of `key` in the query part of a URL or relative link. Keys compare without regard to
 /// case; a key given more than once yields its values joined by commas; a missing key yields the
 /// empty string. **Probe**: all three, which follow .NET's `ParseQueryString` collection. Keys
-/// and values are decoded by [`query_decode`]. `None` when the key is missing: no query, and no
-/// key equal to it either decoded or as written (a key with `+` or `%` in it, as written, is
-/// there with an empty value).
-fn query_lookup(mut url: String, key: &str) -> Option<String> {
+/// and values are decoded by [`query_decode`] in `encoding`. `None` when the key is missing: no
+/// query, and no key equal to it either decoded or as written (a key with `+` or `%` in it, as
+/// written, is there with an empty value).
+fn query_lookup(mut url: String, key: &str, encoding: &crate::encoding::Encoding) -> Option<String> {
     let Some((_, query)) = url.split_once('?') else {
         give_back(url);
         return None;
@@ -541,10 +541,10 @@ fn query_lookup(mut url: String, key: &str) -> Option<String> {
     let mut plain: Option<std::ops::Range<usize>> = None;
     for pair in query.split('&') {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        if query_decode(k).eq_ignore_ascii_case(key) {
+        if query_decode(k, encoding).eq_ignore_ascii_case(key) {
             let v_at = base + (v.as_ptr() as usize - query.as_ptr() as usize);
             matches += 1;
-            let decoded = query_decode(v);
+            let decoded = query_decode(v, encoding);
             if matches == 1 && matches!(decoded, std::borrow::Cow::Borrowed(_)) {
                 plain = Some(v_at..v_at + v.len());
             } else {
@@ -615,46 +615,64 @@ fn escape_at(b: &[u8], i: usize) -> Option<u8> {
     Some(hex(b[i + 1])? << 4 | hex(b[i + 2])?)
 }
 
-/// How `querystring` decodes a key or value, in every encoding (observed 2026-11-15, `cargo
-/// xtask compare`, `dredgrprobeenc` mode `dec`): `+` is a space, a run of `%XX` escapes
-/// is UTF-8, and the escapes of bytes that are not valid UTF-8 stay as written (`%CF%F0%E8`
-/// stays, `%C3x` too); characters stand for themselves, and a `%` not followed by two hex
-/// digits stays.
-pub fn query_decode(text: &str) -> std::borrow::Cow<'_, str> {
+/// How `querystring` decodes a key or value (observed 2026-11-15, `cargo xtask compare`,
+/// `dredgrprobeenc` mode `dec`): `+` is a space, a run of `%XX` escapes is UTF-8, and the
+/// escapes of bytes that are not valid UTF-8 stay as written (`%CF%F0%E8` stays, `%C3x` too);
+/// characters stand for themselves, and a `%` not followed by two hex digits stays. Prowlarr does
+/// this in every encoding; dredgr reads every escape of a `text` that has bytes not valid UTF-8
+/// in `encoding` when that is a single-byte one (`%CF%F0%E8` is `При` on a windows-1251 site), so
+/// a text whose escapes are all UTF-8 decodes the same in every encoding
+/// (`verify/EXPLAINED.toml` `querystring-site-encoding`).
+pub fn query_decode<'a>(text: &'a str, encoding: &crate::encoding::Encoding) -> std::borrow::Cow<'a, str> {
     if !text.contains(['%', '+']) {
         return text.into();
     }
+    let (out, all_utf8) = decode_escape_runs(text, push_utf8_or_escapes);
+    if all_utf8 || encoding.is_utf8() {
+        return out.into();
+    }
+    let in_encoding = |run: &[u8], _: &str, out: &mut String| {
+        out.push_str(&encoding.decode(run));
+        true
+    };
+    decode_escape_runs(text, in_encoding).0.into()
+}
+
+/// `text` with `+` as a space and each run of `%XX` escapes as `run` writes it, given the run's
+/// bytes and the escapes as written; and whether `run` answered `true` for every run.
+fn decode_escape_runs(text: &str, mut run: impl FnMut(&[u8], &str, &mut String) -> bool) -> (String, bool) {
     let b = text.as_bytes();
     let mut out = String::with_capacity(b.len());
-    let mut run = Vec::new();
+    let mut bytes = Vec::new();
+    let mut all = true;
     let mut i = 0;
     while i < b.len() {
         if escape_at(b, i).is_some() {
             let start = i;
-            run.clear();
+            bytes.clear();
             while let Some(v) = escape_at(b, i) {
-                run.push(v);
+                bytes.push(v);
                 i += 3;
             }
-            push_utf8_or_escapes(&run, &text[start..i], &mut out);
+            all &= run(&bytes, &text[start..i], &mut out);
             continue;
         }
         let c = text[i..].chars().next().expect("a character boundary");
         out.push(if c == '+' { ' ' } else { c });
         i += c.len_utf8();
     }
-    out.into()
+    (out, all)
 }
 
 /// `bytes`, decoded from the escapes `written` (three characters a byte), as UTF-8: each
-/// invalid sequence as the escapes it was written as.
-fn push_utf8_or_escapes(bytes: &[u8], written: &str, out: &mut String) {
+/// invalid sequence as the escapes it was written as. Whether `bytes` were all valid UTF-8.
+fn push_utf8_or_escapes(bytes: &[u8], written: &str, out: &mut String) -> bool {
     let mut at = 0;
     while at < bytes.len() {
         match std::str::from_utf8(&bytes[at..]) {
             Ok(s) => {
                 out.push_str(s);
-                return;
+                return at == 0;
             }
             Err(e) => {
                 let good = e.valid_up_to();
@@ -666,6 +684,7 @@ fn push_utf8_or_escapes(bytes: &[u8], written: &str, out: &mut String) {
             }
         }
     }
+    false
 }
 
 fn hex(b: u8) -> Option<u8> {
@@ -931,9 +950,13 @@ mod tests {
     }
 
     fn run_with(name: &str, args: &[&str], input: &str, vars: &Vars) -> Result<String, FilterError> {
+        run_in(&crate::encoding::UTF8, name, args, input, vars)
+    }
+
+    fn run_in(encoding: &'static crate::encoding::Encoding, name: &str, args: &[&str], input: &str, vars: &Vars) -> Result<String, FilterError> {
         let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         let f = Filter::compile(name, &args)?;
-        let env = Env { ctx: vars, clock: Clock { now: Timestamp(1_505_762_244), zone: &UTC }, encoding: &crate::encoding::UTF8 };
+        let env = Env { ctx: vars, clock: Clock { now: Timestamp(1_505_762_244), zone: &UTC }, encoding };
         f.apply(input.to_string(), &env)
     }
 
@@ -998,8 +1021,41 @@ mod tests {
         for (value, want) in rows {
             assert_eq!(run("querystring", &["n"], &format!("x.php?n={value}&m=1")), want, "{value}");
         }
-        assert_eq!(query_decode("%E2%82%ACa%E2%82"), "€a%E2%82");
-        assert_eq!(query_decode("%e2%82%ac%FF%41"), "€%FFA");
+        assert_eq!(query_decode("%E2%82%ACa%E2%82", &crate::encoding::UTF8), "€a%E2%82");
+        assert_eq!(query_decode("%e2%82%ac%FF%41", &crate::encoding::UTF8), "€%FFA");
+    }
+
+    #[test]
+    fn querystring_reads_escapes_that_are_not_utf8_in_the_site_encoding() {
+        let q = |encoding: &str, key: &str, link: &str| {
+            let encoding = crate::encoding::lookup(encoding).expect("known encoding");
+            run_in(encoding, "querystring", &[key], link, &Vars(Vec::new())).unwrap()
+        };
+        assert_eq!(q("windows-1252", "name", "details.php?id=7&name=Caf%E9+au+lait"), "Café au lait");
+        assert_eq!(q("windows-1251", "n", "x.php?n=%CF%F0%E8%E2%E5%F2+%EC%E8%F0&m=1"), "Привет мир");
+        assert_eq!(q("ISO-8859-2", "n", "x.php?n=%A3%F3d%BC"), "Łódź");
+        assert_eq!(q("windows-1252", "n", "x.php?n=Caf%e9+100%"), "Café 100%");
+        assert_eq!(q("UTF-8", "n", "x.php?n=Caf%E9"), "Caf%E9");
+        // A text whose escapes are all UTF-8 reads as UTF-8 on any site.
+        assert_eq!(q("windows-1251", "n", "x.php?n=%D0%9F%D1%80%D0%B8"), "При");
+        assert_eq!(q("windows-1252", "n", "x.php?n=Caf%C3%A9"), "Café");
+        assert_eq!(q("windows-1252", "n", "x.php?n=a%2Bb+c%25d%zz%"), "a+b c%d%zz%");
+        // Once one escape is not UTF-8 the whole value is the site's; each value decides alone.
+        assert_eq!(q("windows-1251", "n", "x.php?n=%D0%9F+%CF"), "Рџ П");
+        assert_eq!(q("windows-1251", "a", "x.php?a=%D0%9F&b=%CF"), "П");
+        assert_eq!(q("windows-1252", "n", "x.php?n=%E9&N=%C3%A9"), "é,é");
+        assert_eq!(q("windows-1251", "кат", "x.php?%EA%E0%F2=5"), "5");
+        // The encoding probe's links (`dredgrprobeenc` mode `dec`), where Prowlarr leaves them.
+        let rows = [
+            ("windows-1251", ["При вет", "ЮуЯ", "ГxГ("]),
+            ("ISO-8859-1", ["Ïðè âåò", "Þóß", "ÃxÃ("]),
+            ("ISO-8859-2", ["Ďđč âĺň", "Ţóß", "ĂxĂ("]),
+        ];
+        for (encoding, want) in rows {
+            for (value, want) in ["%CF%F0%E8+%E2%E5%F2", "%DE%F3%DF", "%C3x%C3%28"].into_iter().zip(want) {
+                assert_eq!(q(encoding, "n", &format!("x.php?n={value}&m=1")), want, "{encoding} {value}");
+            }
+        }
     }
 
     #[test]
