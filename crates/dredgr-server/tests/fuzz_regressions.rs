@@ -16,6 +16,8 @@ mod definition;
 mod html;
 #[path = "../../../fuzz/src/http1.rs"]
 mod http1;
+#[path = "../../../fuzz/src/import.rs"]
+mod import;
 #[path = "../../../fuzz/src/inflate.rs"]
 mod inflate;
 #[path = "../../../fuzz/src/json.rs"]
@@ -24,6 +26,8 @@ mod json;
 mod page;
 #[path = "../../../fuzz/src/xml.rs"]
 mod xml;
+#[path = "../../../fuzz/src/zip.rs"]
+mod zip;
 
 fn replay(target: &str, body: fn(&[u8])) {
     let fuzz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz");
@@ -80,4 +84,14 @@ fn json() {
 #[test]
 fn page() {
     replay("page", page::check);
+}
+
+#[test]
+fn zip() {
+    replay("zip", zip::check);
+}
+
+#[test]
+fn import() {
+    replay("import", import::check);
 }

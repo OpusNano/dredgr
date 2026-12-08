@@ -277,15 +277,20 @@ pub struct Backup {
     pub user: Option<User>,
 }
 
-/// The largest file read out of a backup: the database with a long history.
+/// The largest database read out of a backup: one with a long history.
 const LIMIT: usize = 1 << 30;
+
+/// The largest `config.xml` or `INFO` read out of a backup (Prowlarr writes a few hundred bytes
+/// of each), so a small archive cannot unpack them to a gigabyte.
+const SMALL: usize = 16 << 20;
 
 /// Read a backup (the zip's bytes). The database is written to `scratch` (a file path, replaced,
 /// removed afterwards) for SQLite to open.
 pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
     let entries = zip::entries(backup)?;
     let file = |name: &str| -> Result<Option<Vec<u8>>, ImportError> {
-        entries.iter().find(|e| e.name == name).map(|e| zip::read(backup, e, LIMIT)).transpose().map_err(Into::into)
+        let limit = if name == "prowlarr.db" { LIMIT } else { SMALL };
+        entries.iter().find(|e| e.name == name).map(|e| zip::read(backup, e, limit)).transpose().map_err(Into::into)
     };
     let Some(config_xml) = file("config.xml")? else {
         return Err(ImportError("no config.xml in the archive: not a Prowlarr backup".into()));
@@ -649,5 +654,18 @@ mod tests {
         let postgres = zip::tests::stored("config.xml", b"<Config><ApiKey>k</ApiKey></Config>");
         assert!(read(&postgres, &scratch).unwrap_err().0.contains("Postgres"));
         assert!(read(b"not a zip", &scratch).is_err());
+    }
+
+    /// `config.xml` and `INFO` are read only up to [`SMALL`] bytes each.
+    #[test]
+    fn small_files_unpack_to_at_most_small() {
+        let scratch = std::env::temp_dir().join(format!("dredgr-import-small-{}.db", std::process::id()));
+        let huge = vec![b' '; SMALL + 1];
+        let config = zip::tests::archive(&[("config.xml", &huge[..])]);
+        let why = read(&config, &scratch).unwrap_err().0;
+        assert!(why.contains(&format!("config.xml: {} bytes, more than the {SMALL} allowed", SMALL + 1)), "{why}");
+        let info = zip::tests::archive(&[("config.xml", &b"<Config/>"[..]), ("prowlarr.db", b""), ("INFO", &huge[..])]);
+        let why = read(&info, &scratch).unwrap_err().0;
+        assert!(why.contains(&format!("INFO: {} bytes", SMALL + 1)), "{why}");
     }
 }
