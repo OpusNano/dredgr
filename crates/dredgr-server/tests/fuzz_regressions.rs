@@ -1,0 +1,41 @@
+//! Every fuzz target's seed corpus (`fuzz/seeds/<target>/`) and crash reproducers
+//! (`fuzz/regressions/<target>/`) replayed through the target's body on stable, in the normal
+//! test run. The bodies are `fuzz/src/`'s own files, so the fuzzer and this test run the same
+//! code.
+
+use std::fs;
+use std::path::Path;
+
+#[path = "../../../fuzz/src/brotli.rs"]
+mod brotli;
+#[path = "../../../fuzz/src/brotli_reference.rs"]
+mod brotli_reference;
+#[path = "../../../fuzz/src/inflate.rs"]
+mod inflate;
+
+fn replay(target: &str, body: fn(&[u8])) {
+    let fuzz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz");
+    let mut seeds = 0;
+    for dir in ["seeds", "regressions"] {
+        let Ok(entries) = fs::read_dir(fuzz.join(dir).join(target)) else { continue };
+        for entry in entries {
+            let path = entry.expect("a directory entry").path();
+            let input = fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            if std::panic::catch_unwind(|| body(&input)).is_err() {
+                panic!("{target} fails on {}", path.display());
+            }
+            seeds += usize::from(dir == "seeds");
+        }
+    }
+    assert!(seeds > 0, "no seeds for {target} under {}", fuzz.display());
+}
+
+#[test]
+fn inflate() {
+    replay("inflate", inflate::check);
+}
+
+#[test]
+fn brotli() {
+    replay("brotli", brotli::check);
+}

@@ -1,0 +1,42 @@
+# Fuzzing
+
+A [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) crate, outside the main workspace, with
+its own `Cargo.lock` and a pinned nightly (`rust-toolchain.toml`); the main build stays on
+stable. Its `Cargo.lock` starts from the workspace's, so the code fuzzed is built from the
+versions dredgr ships: after a dependency update, copy `../Cargo.lock` over it and build once.
+
+| Target | What it checks |
+|---|---|
+| `brotli` | dredgr's `br` decoding against `brotli-decompressor` 6.3: the same bytes or both reject, and never more output than the limit |
+| `inflate` | dredgr's raw deflate, `deflate` (zlib or raw) and `gzip` decoding against `miniz_oxide`: the same bytes or both reject, and never more output than the limit |
+
+Each target's body is a plain function in `src/` (`fuzz_targets/` only hands it to libFuzzer).
+`crates/dredgr-server/tests/fuzz_regressions.rs` runs every file of `seeds/<target>/` and
+`regressions/<target>/` through those bodies on stable, in the workspace's normal test run.
+
+## Running a target
+
+Once: `cargo install cargo-fuzz` (the toolchain installs itself from `rust-toolchain.toml`).
+From this directory:
+
+```sh
+cargo fuzz run inflate corpus/inflate seeds/inflate -- -max_total_time=600 -fork=4
+```
+
+libFuzzer writes what it finds new to the first directory (`corpus/`, ignored by git) and reads
+the committed seeds from the second. A failing input lands in `artifacts/<target>/`; replay it
+with `cargo fuzz run <target> artifacts/<target>/<file>`.
+
+## After a run
+
+- A failure: fix the cause, then copy the input to `regressions/<target>/` under a name saying
+  what it caught, so the normal test run keeps checking it.
+- New coverage worth keeping: merge the seeds and the corpus into a new, minimal set with
+  libFuzzer's merge (it writes into its first directory), check that no seed is over 512 KiB,
+  then replace `seeds/<target>/` with it:
+
+  ```sh
+  mkdir min && target/x86_64-unknown-linux-gnu/release/inflate -merge=1 min seeds/inflate corpus/inflate
+  find min -size +512k
+  rm -r seeds/inflate && mv min seeds/inflate
+  ```

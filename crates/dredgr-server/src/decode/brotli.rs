@@ -1228,6 +1228,10 @@ fn commands(
 }
 
 #[cfg(test)]
+#[path = "../../../../fuzz/src/brotli_reference.rs"]
+mod reference;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use brotli::enc::BrotliEncoderParams;
@@ -1241,40 +1245,8 @@ mod tests {
         unbrotli(data, &mut out, limit).map(|()| out)
     }
 
-    /// `brotli-decompressor` 6.3 (a later version of the decoder this one replaced), RFC 7932's
-    /// windows only: the
-    /// decoded bytes, or `None` when it refuses the stream or needs more of it.
     fn reference(data: &[u8]) -> Option<Vec<u8>> {
-        use brotli_reference::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
-        let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
-        state.large_window = false;
-        let (mut avail_in, mut in_at, mut total) = (data.len(), 0usize, 0usize);
-        let mut out = Vec::new();
-        loop {
-            let have = out.len();
-            let room = have.max(1 << 16);
-            if have + room > 2 * LIMIT {
-                return None;
-            }
-            out.resize(have + room, 0);
-            let (mut avail_out, mut out_at) = (room, have);
-            let r = BrotliDecompressStream(
-                &mut avail_in,
-                &mut in_at,
-                data,
-                &mut avail_out,
-                &mut out_at,
-                &mut out,
-                &mut total,
-                &mut state,
-            );
-            out.truncate(out_at);
-            match r {
-                BrotliResult::ResultSuccess => return Some(out),
-                BrotliResult::NeedsMoreOutput => {}
-                BrotliResult::NeedsMoreInput | BrotliResult::ResultFailure => return None,
-            }
-        }
+        super::reference::decode(data, LIMIT)
     }
 
     fn encode(input: &[u8], quality: i32, lgwin: i32, mode: BrotliEncoderMode) -> Vec<u8> {

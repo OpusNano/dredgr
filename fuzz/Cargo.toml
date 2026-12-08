@@ -1,0 +1,33 @@
+[package]
+name = "dredgr-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+dredgr-server = { path = "../crates/dredgr-server" }
+# The reference brotli decoder, under the name `crates/dredgr-server`'s tests give it.
+brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
+libfuzzer-sys = "0.4"
+miniz_oxide = "0.9"
+
+# Its own workspace, so the main one stays on stable and never builds libFuzzer.
+[workspace]
+
+[[bin]]
+name = "inflate"
+path = "fuzz_targets/inflate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "brotli"
+path = "fuzz_targets/brotli.rs"
+test = false
+doc = false
+bench = false
