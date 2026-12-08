@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/OpusNano/dredgr/releases/latest"><img src="https://img.shields.io/github/v/release/OpusNano/dredgr" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <a href="https://github.com/OpusNano/dredgr/releases/latest"><img src="https://img.shields.io/github/v/release/OpusNano/dredgr?color=a56400" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a56400" alt="License: MIT"></a>
 </p>
 
 <picture>
