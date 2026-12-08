@@ -140,8 +140,8 @@ api_object! {
         pub links: Vec<String>,
         /// The settings an indexer of it takes, in the definition's order.
         pub settings: Vec<DefinitionSetting>,
-        /// The query limit offered for an indexer of it, the site's own where Prowlarr's add form
-        /// pre-fills one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none.
+        /// The query limit offered for an indexer of it, the site's own where dredgr knows one
+        /// (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none.
         /// Offered only: an add that leaves `queryLimit` out has no limit.
         pub query_limit: Option<u32>,
         /// The grab limit offered for an indexer of it; null for none (no definition has one).
@@ -231,7 +231,7 @@ api_object! {
 }
 
 api_object! {
-    /// A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an
+    /// A Generic Newznab or Torznab site dredgr knows by name: where an
     /// indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and
     /// `generic.additionalParameters` as given here and the site's API key; nothing of the
     /// preset is kept with it.
@@ -248,7 +248,7 @@ api_object! {
         pub language: String,
         /// Who may use the site: an account is needed for every preset.
         pub privacy: Privacy,
-        /// Whether an indexer of it is refused without an API key (as Prowlarr refuses it).
+        /// Whether an indexer of it is refused without an API key.
         pub api_key_required: bool,
         /// The additional parameters an indexer of it starts with (appended to every request's
         /// query); null: none.
@@ -366,7 +366,7 @@ api_object! {
         /// `supportsRedirect` is false.
         pub redirect: bool,
         /// Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false
-        /// for `definition` (its grabs go through dredgr), as in Prowlarr.
+        /// for `definition` (its grabs go through dredgr).
         pub supports_redirect: bool,
         /// The day the user's VIP (or other paid) standing at the site expires, `YYYY-MM-DD` in
         /// dredgr's host's zone; null when not set. `/health/checks` warns in the 7 days before

@@ -397,7 +397,7 @@ pub fn api_key(given: Option<&str>, stored: Option<String>) -> Result<String, St
     match (given, stored) {
         (Some(k), _) => Ok(k.to_string()),
         (None, Some(k)) if !k.trim().is_empty() => Ok(k),
-        _ => Err("no API key: set api_key in the config file or DREDGR_API_KEY, or import a Prowlarr backup (dredgr import <backup.zip>), which brings Prowlarr's".into()),
+        _ => Err("no API key: set api_key in the config file or DREDGR_API_KEY (or run `dredgr import <backup.zip>` to take the key from a Prowlarr backup)".into()),
     }
 }
 

@@ -359,7 +359,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/presets" => list_presets -> Vec<indexers::Preset>,
         id: "listPresets", tag: "definitions", public: false,
         summary: "The Generic Newznab and Torznab sites dredgr knows by name.",
-        description: "Prowlarr's presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
+        description: "Presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
         errors: [],
     },
     route! {
@@ -382,7 +382,7 @@ pub static ROUTES: &[Route] = &[
         id: "createIndexer", tag: "indexers", public: false,
         summary: "Add an indexer.",
         description: "Saves a new indexer and serves it at once; its id is given by dredgr and never given again, even after it is deleted. A definition or native indexer's settings are checked against its definition. An indexer that is enabled is tested first, as `POST /indexers/{id}/test` does, and not saved when the test fails (the detail says why; a site that answers with no releases worked), unless `forceSave` is true; the session of its test's login is kept. A site whose login shows a captcha is saved with `forceSave`, then its captcha answered (`/indexers/{id}/captcha`). Every app not disabled is then synced in the background (`POST /apps/{id}/sync`). The answer is the indexer as `GET /indexers/{id}` shows it.",
-        query: [("forceSave", bool, "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
+        query: [("forceSave", bool, "Save the indexer without testing it. Left out: false.")],
         errors: [
             (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (409, "Another indexer has this name."),
@@ -397,7 +397,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Change an indexer.",
         description: "Saves the indexer as the body gives it and serves it so at once: values left out take their default, except secrets (secret settings and the API key), which keep their value unless given. Unless the body changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /indexers`. A search under way finishes as it started. The session is kept only while the definition, base URL and settings stay the same, and so is a back-off the site caused. An indexer the config file lists is changed in the file, not here. When anything changed, every app not disabled is then synced in the background.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
-        query: [("forceSave", bool, "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
+        query: [("forceSave", bool, "Save the indexer without testing it. Left out: false.")],
         errors: [
             (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (404, "No indexer has this id."),
@@ -413,7 +413,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Change some of an indexer's values.",
         description: "Changes only the values the body gives (a JSON merge patch, RFC 7396, sent as `application/merge-patch+json` or `application/json`) and keeps the others, as the indexer is when the change is made: a change another client made meanwhile is kept. `settings` names only the settings that change. Then as `PUT /indexers/{id}`: unless the patch changes nothing, an indexer that is enabled is tested first and not saved when the test fails, unless `forceSave` is true; when anything changed, every app not disabled is synced in the background. The answer is the indexer as `GET /indexers/{id}` shows it.",
         params: [("id", u32, "The indexer's id, as in its feed's URL (`/{id}/api`).")],
-        query: [("forceSave", bool, "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.")],
+        query: [("forceSave", bool, "Save the indexer without testing it. Left out: false.")],
         errors: [
             (400, "The body is not a patch of an indexer, a value is not one the indexer takes, or its test failed; the detail names it."),
             (404, "No indexer has this id."),
@@ -641,7 +641,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/tags" => create_tag(tags::TagInput) -> tags::Tag, 201,
         id: "createTag", tag: "tags", public: false,
         summary: "Add a tag, or find the one with this label.",
-        description: "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none, as Prowlarr does. A tag's id is never given again, even after it is deleted.",
+        description: "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none. A tag's id is never given again, even after it is deleted.",
         errors: [
             (400, "The body is not a tag, or the label is empty or holds something but letters, digits and `-`."),
             (413, "The body is too large."),
@@ -668,7 +668,7 @@ pub static ROUTES: &[Route] = &[
         "DELETE" "/tags/{id}" => delete_tag -> NoContent, 204,
         id: "deleteTag", tag: "tags", public: false,
         summary: "Delete a tag nothing holds.",
-        description: "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
+        description: "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them).",
         params: [("id", u32, "The tag's id.")],
         errors: [
             (404, "No tag has this id."),
@@ -680,7 +680,7 @@ pub static ROUTES: &[Route] = &[
         "GET" "/proxies" => list_proxies -> Vec<proxies::Proxy>,
         id: "listProxies", tag: "proxies", public: false,
         summary: "Every proxy, with the indexers it carries.",
-        description: "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
+        description: "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
         errors: [],
     },
     route! {
@@ -696,7 +696,7 @@ pub static ROUTES: &[Route] = &[
         id: "createProxy", tag: "proxies", public: false,
         summary: "Add a proxy.",
         description: "Saves a new proxy; its id is given by dredgr and never given again. It is tested first, as `POST /proxies/{id}/test` does, on the indexers it would carry, and not saved when the test fails (the detail says why), unless `forceSave` is true. The indexers sharing one of its tags, unless a proxy of lower id shares one too, reach their sites through it from their next request on (they keep their back-off, session and limits; their definitions are compiled again).",
-        query: [("forceSave", bool, "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.")],
+        query: [("forceSave", bool, "Save the proxy even when its test fails. Left out: false.")],
         errors: [
             (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (409, "Another proxy has this name."),
@@ -711,7 +711,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Change a proxy.",
         description: "Saves the proxy as the body gives it: values left out take their default, except the password, which is kept unless given. Unless the body changes nothing, it is tested first and not saved when the test fails, unless `forceSave` is true, as for `POST /proxies`. The indexers whose proxy this changes go the new way from their next request on.",
         params: [("id", u32, "The proxy's id.")],
-        query: [("forceSave", bool, "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.")],
+        query: [("forceSave", bool, "Save the proxy even when its test fails. Left out: false.")],
         errors: [
             (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (404, "No proxy has this id."),
@@ -760,8 +760,8 @@ pub static ROUTES: &[Route] = &[
         "POST" "/apps" => create_app(apps::AppInput) -> apps::App, 201,
         id: "createApp", tag: "apps", public: false,
         summary: "Add an app.",
-        description: "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. Unless its sync level is `disabled`, the app is tested first, as `POST /apps/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true. Once saved, dredgr syncs it in the background (`POST /apps/{id}/sync`; dredgr's log says what was written). The answer is the app as `GET /apps/{id}` shows it.",
-        query: [("forceSave", bool, "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.")],
+        description: "Saves a new app; its id is given by dredgr and never given again. Values left out take the defaults for the kind of app. Unless its sync level is `disabled`, the app is tested first, as `POST /apps/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true. Once saved, dredgr syncs it in the background (`POST /apps/{id}/sync`; dredgr's log says what was written). The answer is the app as `GET /apps/{id}` shows it.",
+        query: [("forceSave", bool, "Save the app even when its test fails. Left out: false.")],
         errors: [
             (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (409, "Another app has this name."),
@@ -776,7 +776,7 @@ pub static ROUTES: &[Route] = &[
         summary: "Change an app.",
         description: "Saves the app as the body gives it: values left out take their default, except the API key, which is kept unless given. Unless its sync level is `disabled`, the app is tested first and not saved when the test fails, unless `forceSave` is true; once saved, it is synced in the background, as for `POST /apps`.",
         params: [("id", u32, "The app's id.")],
-        query: [("forceSave", bool, "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.")],
+        query: [("forceSave", bool, "Save the app even when its test fails. Left out: false.")],
         errors: [
             (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (404, "No app has this id."),
@@ -790,7 +790,7 @@ pub static ROUTES: &[Route] = &[
         "DELETE" "/apps/{id}" => delete_app -> NoContent, 204,
         id: "deleteApp", tag: "apps", public: false,
         summary: "Delete an app.",
-        description: "Forgets the app. The indexer entries dredgr made in it stay there, as Prowlarr leaves them; delete them in the app if they should go.",
+        description: "Forgets the app. The indexer entries dredgr made in it stay there; delete them in the app if they should go.",
         params: [("id", u32, "The app's id.")],
         errors: [(404, "No app has this id."), (503, "dredgr's store has stopped: nothing can be changed.")],
     },
@@ -805,7 +805,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/apps/{id}/test" => test_app -> apps::AppTest,
         id: "testApp", tag: "apps", public: false,
         summary: "Test an app now.",
-        description: "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app. Sent also while the app is in back-off; the outcome counts for its `status` (a pass ends the back-off and runs a sync it missed meanwhile).",
+        description: "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`): the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app. Sent also while the app is in back-off; the outcome counts for its `status` (a pass ends the back-off and runs a sync it missed meanwhile).",
         params: [("id", u32, "The app's id.")],
         errors: [(404, "No app has this id."), (503, "dredgr's store has stopped.")],
     },
@@ -932,7 +932,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/webhooks/{id}/test" => test_webhook -> webhooks::WebhookTest,
         id: "testWebhook", tag: "webhooks", public: false,
         summary: "Test a webhook now.",
-        description: "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).",
+        description: "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`); the answer says whether the receiver took it, also when it did not (200 all the same).",
         params: [("id", u32, "The webhook's id.")],
         errors: [(404, "No webhook has this id."), (503, "dredgr's store has stopped.")],
     },
@@ -972,7 +972,7 @@ pub static ROUTES: &[Route] = &[
         "POST" "/backups" => make_backup -> backup::ScheduledBackup, 201,
         id: "makeBackup", tag: "system", public: false,
         summary: "Make a backup now, into the backups' folder.",
-        description: "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it), as Prowlarr's Backup Now moves its schedule; with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
+        description: "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it); with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
         errors: [(500, "The backup could not be made or written (the folder cannot be made or written, the disk is full); the detail says why, and the health check `backupFailing` reports it."), (503, "dredgr's store has stopped.")],
     },
     route! {

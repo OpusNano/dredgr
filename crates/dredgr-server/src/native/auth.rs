@@ -66,7 +66,7 @@ api_input! {
     /// The login as it should be; what is left out (or null) stays as it is.
     pub struct AuthInput {
         /// `forms` only with a user, set before or in the same request. `basic` is no longer
-        /// supported (as in Prowlarr).
+        /// supported.
         pub method: Option<Method>,
         pub required: Option<Required>,
         /// The setting `allowedHosts`: host names a local request may name in `Host` under

@@ -26,7 +26,7 @@ api_enum! {
 }
 
 api_enum! {
-    /// How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync levels).
+    /// How far dredgr keeps the app's indexers in step with its own.
     pub enum SyncLevel {
         /// dredgr writes nothing into the app.
         Disabled = "disabled",
@@ -154,7 +154,7 @@ api_input! {
 
 api_object! {
     /// A sync profile: which of the apps' searches the indexers holding it serve, written into
-    /// their entries in the apps (Prowlarr's app profile).
+    /// their entries in the apps.
     pub struct SyncProfile {
         /// The profile's id; 1 is the default, which an indexer has unless it names another and
         /// which is never deleted.

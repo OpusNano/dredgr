@@ -29,7 +29,7 @@ crate::openapi::api_enum! {
         /// A reverse proxy in front of dredgr signs users in; the GUI asks for the API key.
         External = "external",
     }
-    refused: [("basic", "basic is no longer supported (as in Prowlarr): use forms, a login page, or external, a reverse proxy that signs users in")]
+    refused: [("basic", "basic is no longer supported: use forms, a login page, or external, a reverse proxy that signs users in")]
 }
 
 crate::openapi::api_enum! {

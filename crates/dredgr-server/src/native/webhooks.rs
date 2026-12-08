@@ -78,9 +78,9 @@ api_input! {
         pub on_health_issue: Option<bool>,
         /// Left out: true.
         pub on_health_restored: Option<bool>,
-        /// Left out: false (Prowlarr's).
+        /// Left out: false.
         pub include_health_warnings: Option<bool>,
-        /// Left out: false (Prowlarr's).
+        /// Left out: false.
         pub on_grab: Option<bool>,
         /// Left out: none.
         pub tags: Option<Vec<u32>>,

@@ -457,7 +457,7 @@
                 "type": "null"
               }
             ],
-            "description": "`forms` only with a user, set before or in the same request. `basic` is no longer supported (as in Prowlarr)."
+            "description": "`forms` only with a user, set before or in the same request. `basic` is no longer supported."
           },
           "password": {
             "description": "1 to 1024 bytes, no other rule. Hashed (PBKDF2-HMAC-SHA512) before it is kept.",
@@ -687,7 +687,7 @@
             "description": "Who may use the site; null when the definition does not say."
           },
           "queryLimit": {
-            "description": "The query limit offered for an indexer of it, the site's own where Prowlarr's add form pre-fills one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none. Offered only: an add that leaves `queryLimit` out has no limit.",
+            "description": "The query limit offered for an indexer of it, the site's own where dredgr knows one (PassThePopcorn, BroadcasTheNet, FileList: 150 an hour); null for none. Offered only: an add that leaves `queryLimit` out has no limit.",
             "maximum": 4294967295,
             "minimum": 0,
             "type": [
@@ -952,7 +952,7 @@
         "type": "object"
       },
       "GlobalProxy": {
-        "description": "The global proxy: it carries the requests (searches, logins, grabs, caps) of every indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are reached straight; so are the calls to the apps and the download of the upstream definitions (`definitionsUrl`), as Prowlarr's.",
+        "description": "The global proxy: it carries the requests (searches, logins, grabs, caps) of every indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are reached straight; so are the calls to the apps and the download of the upstream definitions (`definitionsUrl`).",
         "properties": {
           "bypass": {
             "description": "Hosts reached straight, not through it: names or addresses, `*` for any run of characters (`*.example.org`, `192.168.1.*`), letter case aside.",
@@ -1004,7 +1004,7 @@
       },
       "GlobalProxyInput": {
         "additionalProperties": false,
-        "description": "The global proxy as it should be, every value but the password, which is kept unless given. Not tested before it is saved (as Prowlarr's). None: `DELETE /settings/globalProxy`.",
+        "description": "The global proxy as it should be, every value but the password, which is kept unless given. Not tested before it is saved. None: `DELETE /settings/globalProxy`.",
         "properties": {
           "bypass": {
             "description": "Hosts reached straight: names or addresses, `*` for any run of characters, no scheme, port or path. Left out: none.",
@@ -1017,7 +1017,7 @@
             ]
           },
           "bypassLocal": {
-            "description": "Whether local addresses (loopback, names without a dot) are reached straight. Left out: true, Prowlarr's default.",
+            "description": "Whether local addresses (loopback, names without a dot) are reached straight. Left out: true.",
             "type": [
               "boolean",
               "null"
@@ -1071,7 +1071,7 @@
         "type": "object"
       },
       "HealthCheck": {
-        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing: the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr: its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone (Prowlarr's rule). Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since (each app that syncs is tested once at start). While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `indexersNotSynced`: Indexers switched on that no app is sent: while an app syncs, every app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so the apps never search them. Indexers whose categories cannot be known without asking the site are left out. Prowlarr has no such check.\n- `webhooksFailing`: Webhooks failing: the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `backupFailing`: The last scheduled backup failed: it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.\n- `restartPending`: Settings saved that wait for a restart: the address dredgr listens on or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase` and `urlBaseInUse` of `/settings`). Prowlarr has no such check.\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why). A warning when a folder of the user's own holds one (the custom folder, or one the config lists), a notice when only downloaded ones are refused.",
+        "description": "Which check found the issue.\n\n- `storeStopped`: dredgr's store has stopped: nothing that changes is saved (indexers, sessions).\n- `indexerDefinitionUnusable`: Indexers whose definition file is missing or refused by dredgr's loader: they cannot search at all.\n- `noIndexersEnabled`: Every indexer is switched off (`enable` false): searches find nothing.\n- `indexersFailingLong`: Indexers failing for 6 hours or more: their last request to the site failed, and none has worked since. Indexers switched off are left out (their back-off is kept, and still holds when they are switched on again).\n- `indexersFailing`: Indexers failing: their last request to the site failed, and none has worked since. While one is in back-off, its searches are answered at once with the back-off notice the apps understand; its `status` says why it failed.\n- `proxiesFailing`: Proxies failing: the last connection dredgr made through each failed at the proxy (no connection to it, no answer in time, credentials refused, an answer that is not its protocol), and none has worked through it since. The global proxy is named too. A site a working proxy cannot reach is that indexer's failure, not the proxy's. Seen on the connections the indexers and apps make anyway, never tested for the check; nothing is known of a proxy after a start until dredgr uses it. A FlareSolverr: its last call or test found it failing (not asked, no answer in its own time, an answer that is not FlareSolverr's, or an error to its test), and it has not answered as FlareSolverr since; a challenge it answered it cannot pass is that indexer's failure.\n- `indexersVipExpired`: Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or before, in dredgr's host's zone. Searches may find less, or the site may limit the account. Indexers switched off are left out.\n- `indexersVipExpiring`: Indexers whose VIP expires within a week: the day it expires is one of the next 7.\n- `indexersLeavingRowsOut`: Indexers whose last search that worked left out rows of the site's answer that could not be read (a field that is not optional found nothing, a value that cannot be read), answering the rest; a page none of whose rows can be read fails the search instead. Often the definition (for a native tracker, dredgr's reader of the site's answer) no longer fits part of the site; dredgr's log names the row and why. Cleared by a search that reads every row; not kept across starts.\n- `appsFailingLong`: Apps failing for 6 hours or more: their last sync or test failed, and none has worked since.\n- `appsFailing`: Apps failing: their last sync or test failed, and none has worked since (each app that syncs is tested once at start). While one is in back-off, the automatic syncs leave it alone; its `status` says why it failed.\n- `indexersNotSynced`: Indexers switched on that no app is sent: while an app syncs, every app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so the apps never search them. Indexers whose categories cannot be known without asking the site are left out.\n- `webhooksFailing`: Webhooks failing: the last sending of an event or test to each failed (no connection, no answer in time, an answer other than 2xx), and none has worked since; the events that failed are not sent again. An error when every webhook that wants events is failing. Not kept across starts.\n- `backupFailing`: The last scheduled backup failed: it could not be made or written to the folder in use, or expired ones could not be removed; the message says why. dredgr tries again within the hour; cleared once a check or a backup made on request (`POST /backups`) works. Not kept across starts.\n- `restartPending`: Settings saved that wait for a restart: the address dredgr listens on or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase` and `urlBaseInUse` of `/settings`).\n- `definitionsRefused`: Files in the definition folders that dredgr's loader refuses: not offered (`/definition-files` says why). A warning when a folder of the user's own holds one (the custom folder, or one the config lists), a notice when only downloaded ones are refused.",
         "enum": [
           "storeStopped",
           "indexerDefinitionUnusable",
@@ -1584,7 +1584,7 @@
             "$ref": "#/components/schemas/IndexerStatus"
           },
           "supportsRedirect": {
-            "description": "Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false for `definition` (its grabs go through dredgr), as in Prowlarr.",
+            "description": "Whether the indexer's kind honours `redirect`: true for `torznab` and `newznab`, false for `definition` (its grabs go through dredgr).",
             "type": "boolean"
           },
           "syncProfileId": {
@@ -2462,7 +2462,7 @@
         "type": "string"
       },
       "Preset": {
-        "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and `generic.additionalParameters` as given here and the site's API key; nothing of the preset is kept with it.",
+        "description": "A Generic Newznab or Torznab site dredgr knows by name: where an indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and `generic.additionalParameters` as given here and the site's API key; nothing of the preset is kept with it.",
         "properties": {
           "additionalParameters": {
             "description": "The additional parameters an indexer of it starts with (appended to every request's query); null: none.",
@@ -2472,7 +2472,7 @@
             ]
           },
           "apiKeyRequired": {
-            "description": "Whether an indexer of it is refused without an API key (as Prowlarr refuses it).",
+            "description": "Whether an indexer of it is refused without an API key.",
             "type": "boolean"
           },
           "apiPath": {
@@ -3809,13 +3809,13 @@
             "type": "string"
           },
           "backupIntervalDays": {
-            "description": "Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr checks once an hour whether one is due: none in the folder made within the interval.",
+            "description": "Days between scheduled backups, 7 by default; 0 makes none. dredgr checks once an hour whether one is due: none in the folder made within the interval.",
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
           },
           "backupRetentionDays": {
-            "description": "Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are removed within the hour, the newest always kept. With backups off, none is removed.",
+            "description": "Days a scheduled backup is kept, 28 by default; older ones are removed within the hour, the newest always kept. With backups off, none is removed.",
             "maximum": 4294967295,
             "minimum": 0,
             "type": "integer"
@@ -4261,7 +4261,7 @@
         "type": "object"
       },
       "SyncLevel": {
-        "description": "How far dredgr keeps the app's indexers in step with its own (Prowlarr's sync levels).\n\n- `disabled`: dredgr writes nothing into the app.\n- `addOnly`: dredgr adds the indexers the app should have and removes those it should not, but leaves the entries it holds as the app has them.\n- `fullSync`: dredgr also writes its values into the entries it holds when they differ.",
+        "description": "How far dredgr keeps the app's indexers in step with its own.\n\n- `disabled`: dredgr writes nothing into the app.\n- `addOnly`: dredgr adds the indexers the app should have and removes those it should not, but leaves the entries it holds as the app has them.\n- `fullSync`: dredgr also writes its values into the entries it holds when they differ.",
         "enum": [
           "disabled",
           "addOnly",
@@ -4293,7 +4293,7 @@
         "type": "object"
       },
       "SyncProfile": {
-        "description": "A sync profile: which of the apps' searches the indexers holding it serve, written into their entries in the apps (Prowlarr's app profile).",
+        "description": "A sync profile: which of the apps' searches the indexers holding it serve, written into their entries in the apps.",
         "properties": {
           "enableAutomaticSearch": {
             "description": "Whether the apps search the indexers on their own (missing and upgrades).",
@@ -4844,7 +4844,7 @@
         "description": "A webhook as it should be: a new one, or every value of one to change (what is left out takes its default), except the password, which is kept unless given.",
         "properties": {
           "includeHealthWarnings": {
-            "description": "Left out: false (Prowlarr's).",
+            "description": "Left out: false.",
             "type": [
               "boolean",
               "null"
@@ -4866,7 +4866,7 @@
             "type": "string"
           },
           "onGrab": {
-            "description": "Left out: false (Prowlarr's).",
+            "description": "Left out: false.",
             "type": [
               "boolean",
               "null"
@@ -5039,11 +5039,11 @@
         ]
       },
       "post": {
-        "description": "Saves a new app; its id is given by dredgr and never given again. Values left out take Prowlarr's defaults for the kind of app. Unless its sync level is `disabled`, the app is tested first, as `POST /apps/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true. Once saved, dredgr syncs it in the background (`POST /apps/{id}/sync`; dredgr's log says what was written). The answer is the app as `GET /apps/{id}` shows it.",
+        "description": "Saves a new app; its id is given by dredgr and never given again. Values left out take the defaults for the kind of app. Unless its sync level is `disabled`, the app is tested first, as `POST /apps/{id}/test` does, and not saved when the test fails (the detail says why), unless `forceSave` is true. Once saved, dredgr syncs it in the background (`POST /apps/{id}/sync`; dredgr's log says what was written). The answer is the app as `GET /apps/{id}` shows it.",
         "operationId": "createApp",
         "parameters": [
           {
-            "description": "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.",
+            "description": "Save the app even when its test fails. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -5152,7 +5152,7 @@
     },
     "/apps/{id}": {
       "delete": {
-        "description": "Forgets the app. The indexer entries dredgr made in it stay there, as Prowlarr leaves them; delete them in the app if they should go.",
+        "description": "Forgets the app. The indexer entries dredgr made in it stay there; delete them in the app if they should go.",
         "operationId": "deleteApp",
         "parameters": [
           {
@@ -5306,7 +5306,7 @@
             }
           },
           {
-            "description": "Save the app even when its test fails, as Prowlarr's `forceSave`. Left out: false.",
+            "description": "Save the app even when its test fails. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -5510,7 +5510,7 @@
     },
     "/apps/{id}/test": {
       "post": {
-        "description": "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`), as Prowlarr's test does: the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app. Sent also while the app is in back-off; the outcome counts for its `status` (a pass ends the back-off and runs a sync it missed meanwhile).",
+        "description": "Asks the app its version and has it test an indexer entry at dredgr's test feed (`{dredgrUrl}/0/api`): the answer says whether the app works with dredgr, also when it does not (`ok` false and the reason: the app cannot be reached, refuses the key, is not Sonarr or Radarr 3 or later, or cannot reach dredgr at `dredgrUrl`). Nothing is written into the app. Sent also while the app is in back-off; the outcome counts for its `status` (a pass ends the back-off and runs a sync it missed meanwhile).",
         "operationId": "testApp",
         "parameters": [
           {
@@ -6117,7 +6117,7 @@
         ]
       },
       "post": {
-        "description": "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it), as Prowlarr's Backup Now moves its schedule; with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
+        "description": "Writes a backup, the archive `GET /backup` sends, to the folder in use as the schedule does, also when none is due or the schedule is off (`backupIntervalDays` 0), and answers it as `GET /backups` lists it. It counts as the schedule's last backup (the next is due an interval after it); with the schedule on, the backups past their retention are then removed, the newest kept. One made in the same second as another replaces it. It works: the health check `backupFailing` ends.",
         "operationId": "makeBackup",
         "responses": {
           "201": {
@@ -7432,7 +7432,7 @@
         "operationId": "createIndexer",
         "parameters": [
           {
-            "description": "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "description": "Save the indexer without testing it. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -7780,7 +7780,7 @@
             }
           },
           {
-            "description": "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "description": "Save the indexer without testing it. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -7912,7 +7912,7 @@
             }
           },
           {
-            "description": "Save the indexer without testing it (Prowlarr refuses one whose test fails even so). Left out: false.",
+            "description": "Save the indexer without testing it. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -8547,7 +8547,7 @@
     },
     "/presets": {
       "get": {
-        "description": "Prowlarr's presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
+        "description": "Presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
         "operationId": "listPresets",
         "responses": {
           "200": {
@@ -8592,7 +8592,7 @@
     },
     "/proxies": {
       "get": {
-        "description": "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing, as in Prowlarr. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
+        "description": "The proxies, by id. An indexer reaches its site (searches, logins, grabs, caps) through the proxy of lowest id that shares a tag with it, or, for the config file's indexers, that the file names it under; a proxy without tags carries nothing. A FlareSolverr is one of them, bound the same way: an indexer it carries has no proxy of its own, and its requests a site's bot check stops are solved by it. Passwords are never shown.",
         "operationId": "listProxies",
         "responses": {
           "200": {
@@ -8639,7 +8639,7 @@
         "operationId": "createProxy",
         "parameters": [
           {
-            "description": "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.",
+            "description": "Save the proxy even when its test fails. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -8902,7 +8902,7 @@
             }
           },
           {
-            "description": "Save the proxy even when its test fails (Prowlarr ignores its `forceSave` for proxies). Left out: false.",
+            "description": "Save the proxy even when its test fails. Left out: false.",
             "in": "query",
             "name": "forceSave",
             "required": false,
@@ -10355,7 +10355,7 @@
         ]
       },
       "post": {
-        "description": "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none, as Prowlarr does. A tag's id is never given again, even after it is deleted.",
+        "description": "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none. A tag's id is never given again, even after it is deleted.",
         "operationId": "createTag",
         "requestBody": {
           "content": {
@@ -10447,7 +10447,7 @@
     },
     "/tags/{id}": {
       "delete": {
-        "description": "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them), as in Prowlarr.",
+        "description": "Deletes the tag; its id is never given again. A tag an indexer, an app or a proxy holds is not deleted: take it off them first (the detail names them).",
         "operationId": "deleteTag",
         "parameters": [
           {
@@ -11160,7 +11160,7 @@
     },
     "/webhooks/{id}/test": {
       "post": {
-        "description": "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`), as Prowlarr's test does; the answer says whether the receiver took it, also when it did not (200 all the same).",
+        "description": "Sends the webhook a `Test` event (`{\"applicationUrl\": \"\", \"eventType\": \"Test\", \"instanceName\": \"dredgr\"}`); the answer says whether the receiver took it, also when it did not (200 all the same).",
         "operationId": "testWebhook",
         "parameters": [
           {

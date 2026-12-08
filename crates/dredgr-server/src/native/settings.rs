@@ -55,10 +55,10 @@ api_object! {
         pub backup_folder: String,
         /// The folder scheduled backups are written to, as dredgr resolves `backupFolder`.
         pub backup_folder_in_use: String,
-        /// Days between scheduled backups, 7 by default (as Prowlarr's); 0 makes none. dredgr
+        /// Days between scheduled backups, 7 by default; 0 makes none. dredgr
         /// checks once an hour whether one is due: none in the folder made within the interval.
         pub backup_interval_days: u32,
-        /// Days a scheduled backup is kept, 28 by default (as Prowlarr's); older ones are
+        /// Days a scheduled backup is kept, 28 by default; older ones are
         /// removed within the hour, the newest always kept. With backups off, none is removed.
         pub backup_retention_days: u32,
         /// How the GUI signs in; the user is `GET /auth`'s and `PUT /auth`'s.
@@ -81,7 +81,7 @@ api_object! {
     /// The global proxy: it carries the requests (searches, logins, grabs, caps) of every
     /// indexer that no proxy of `/proxies` carries, except to the hosts it bypasses, which are
     /// reached straight; so are the calls to the apps and the download of the upstream
-    /// definitions (`definitionsUrl`), as Prowlarr's.
+    /// definitions (`definitionsUrl`).
     pub struct GlobalProxy {
         pub kind: super::proxies::ProxyKind,
         /// A name or an IP address (an IPv6 one without brackets).
@@ -104,7 +104,7 @@ api_object! {
 
 api_input! {
     /// The global proxy as it should be, every value but the password, which is kept unless
-    /// given. Not tested before it is saved (as Prowlarr's). None: `DELETE
+    /// given. Not tested before it is saved. None: `DELETE
     /// /settings/globalProxy`.
     pub struct GlobalProxyInput {
         pub kind: super::proxies::ProxyKind,
@@ -121,7 +121,7 @@ api_input! {
         /// scheme, port or path. Left out: none.
         pub bypass: Option<Vec<String>>,
         /// Whether local addresses (loopback, names without a dot) are reached straight. Left
-        /// out: true, Prowlarr's default.
+        /// out: true.
         pub bypass_local: Option<bool>,
     }
 }

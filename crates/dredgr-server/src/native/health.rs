@@ -47,7 +47,7 @@ api_enum! {
         /// cannot pass is that indexer's failure.
         ProxiesFailing = "proxiesFailing",
         /// Indexers whose VIP (`vipExpiration`) has expired: the day it expires is today or
-        /// before, in dredgr's host's zone (Prowlarr's rule). Searches may find less, or
+        /// before, in dredgr's host's zone. Searches may find less, or
         /// the site may limit the account. Indexers switched off are left out.
         IndexersVipExpired = "indexersVipExpired",
         /// Indexers whose VIP expires within a week: the day it expires is one of the next 7.
@@ -68,7 +68,7 @@ api_enum! {
         /// Indexers switched on that no app is sent: while an app syncs, every
         /// app that syncs leaves them out by its tags or sync categories (`/sync/targets`), so
         /// the apps never search them. Indexers whose categories cannot be known without
-        /// asking the site are left out. Prowlarr has no such check.
+        /// asking the site are left out.
         IndexersNotSynced = "indexersNotSynced",
         /// Webhooks failing: the last sending of an event or test to each failed (no
         /// connection, no answer in time, an answer other than 2xx), and none has worked since;
@@ -78,11 +78,11 @@ api_enum! {
         /// The last scheduled backup failed: it could not be made or written to
         /// the folder in use, or expired ones could not be removed; the message says why. dredgr
         /// tries again within the hour; cleared once a check or a backup made on request
-        /// (`POST /backups`) works. Not kept across starts. Prowlarr has no such check.
+        /// (`POST /backups`) works. Not kept across starts.
         BackupFailing = "backupFailing",
         /// Settings saved that wait for a restart: the address dredgr listens on
         /// or the URL base differs from the one in use (`listen` and `listenInUse`, `urlBase`
-        /// and `urlBaseInUse` of `/settings`). Prowlarr has no such check.
+        /// and `urlBaseInUse` of `/settings`).
         RestartPending = "restartPending",
         /// Files in the definition folders that dredgr's loader refuses: not offered
         /// (`/definition-files` says why). A warning when a folder of the user's own holds one
