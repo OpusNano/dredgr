@@ -38,10 +38,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: arm64-bench
-  cancel-in-progress: false
-
 defaults:
   run:
     shell: bash
