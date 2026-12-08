@@ -2,11 +2,15 @@
 //!
 //! tokio's timer counts in 1 ms ticks: a wait ends at the first tick after its instant and the
 //! runtime parks for whole milliseconds, so a spaced request would go out about a millisecond
-//! late. On Linux the wait also arms a `timerfd` (a high-resolution timer the kernel never fires
-//! early) registered with the runtime's I/O driver, which wakes it as soon as the instant comes;
-//! whichever of the two ends first ends the wait. tokio's own sleep stays in the race, so the wait
-//! works where no `timerfd` could be made, on other systems, and on a paused test clock (the
-//! `timerfd` runs on real time and loses there). Neither ends before the instant.
+//! late; on Windows the park itself is rounded up to the system's timer tick, 15.6 ms by default.
+//! So the wait also arms an operating system timer that wakes it as soon as the instant comes:
+//! on Linux a `timerfd` (a high-resolution timer the kernel never fires early) registered with
+//! the runtime's I/O driver; on Windows a waitable timer created with
+//! `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 version 1803 and Server 2019 or newer)
+//! whose signal the system's thread pool turns into a wake. Whichever of the two ends first ends
+//! the wait. tokio's own sleep stays in the race, so the wait works where no such timer could be
+//! made, on other systems, and on a paused test clock (the system timer runs on real time and
+//! loses there). Neither ends before the instant.
 
 use tokio::time::Instant;
 
@@ -17,20 +21,26 @@ pub async fn sleep_until(at: Instant) {
         return;
     }
     let tick = tokio::time::sleep_until(at);
-    #[cfg(target_os = "linux")]
-    if let Some(fd) = linux::Timer::after(at - now) {
+    #[cfg(any(target_os = "linux", windows))]
+    if let Some(timer) = os::Timer::after(at - now) {
         tokio::pin!(tick);
         tokio::select! {
             biased;
-            // Never before the instant, whatever the two clocks say (they are the same one,
-            // `CLOCK_MONOTONIC`, outside a paused test clock).
-            () = fd.fired() => if Instant::now() < at { tick.await },
+            // Never before the instant, whatever the two clocks say: on Linux they are the same
+            // one, `CLOCK_MONOTONIC`, outside a paused test clock; on Windows the timer counts
+            // interrupt time and tokio's clock the performance counter.
+            () = timer.fired() => if Instant::now() < at { tick.await },
             () = &mut tick => {}
         }
         return;
     }
     tick.await;
 }
+
+#[cfg(target_os = "linux")]
+use linux as os;
+#[cfg(windows)]
+use windows as os;
 
 #[cfg(target_os = "linux")]
 mod linux {
@@ -81,12 +91,96 @@ mod linux {
     }
 }
 
+#[cfg(windows)]
+mod windows {
+    use std::ffi::c_void;
+    use std::os::windows::io::{FromRawHandle, OwnedHandle};
+    use std::ptr::null;
+    use std::sync::Arc;
+    use std::time::Duration;
+    use tokio::sync::Notify;
+    use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Threading::{
+        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateWaitableTimerExW, INFINITE, RegisterWaitForSingleObject, SetWaitableTimer, TIMER_ALL_ACCESS, UnregisterWaitEx, WT_EXECUTEINWAITTHREAD,
+        WT_EXECUTEONLYONCE,
+    };
+
+    /// A one-shot high-resolution waitable timer and the thread-pool wait that signals `fired`
+    /// when it expires. The fields end in this order: the wait is unregistered (blocking until a
+    /// callback that is running has returned) before the timer is closed and `fired` released.
+    pub struct Timer {
+        _wait: Registration,
+        _timer: OwnedHandle,
+        fired: Arc<Notify>,
+    }
+
+    struct Registration(HANDLE);
+
+    // SAFETY: a wait handle names a registration of the process's thread pool, which any thread
+    // may unregister.
+    unsafe impl Send for Registration {}
+    // SAFETY: as above; the handle is only read to unregister it, on drop.
+    unsafe impl Sync for Registration {}
+
+    impl Drop for Registration {
+        fn drop(&mut self) {
+            // SAFETY: the handle came from `RegisterWaitForSingleObject` and is unregistered
+            // once; `INVALID_HANDLE_VALUE` waits for a callback in progress, which only wakes a
+            // task and never waits on this thread.
+            unsafe { UnregisterWaitEx(self.0, INVALID_HANDLE_VALUE) };
+        }
+    }
+
+    /// Runs on the thread-pool wait thread, once the timer has expired.
+    unsafe extern "system" fn expired(context: *mut c_void, _timed_out: bool) {
+        // SAFETY: `context` is the `Notify` the wait was registered with, which the `Timer`
+        // keeps alive until the wait is unregistered.
+        unsafe { &*context.cast::<Notify>() }.notify_one();
+    }
+
+    impl Timer {
+        /// Armed to expire `after` from now; `None` if the system cannot make one (a Windows
+        /// before the high-resolution flag, out of handles): the caller then waits on tokio's
+        /// timer alone.
+        pub fn after(after: Duration) -> Option<Self> {
+            // SAFETY: plain system call with constant flags and no name or attributes; the result is checked.
+            let raw = unsafe { CreateWaitableTimerExW(null(), null(), CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS) };
+            if raw.is_null() {
+                return None;
+            }
+            // SAFETY: `raw` is a handle just created and owned by nobody else.
+            let timer = unsafe { OwnedHandle::from_raw_handle(raw) };
+            let fired = Arc::new(Notify::new());
+            let mut wait: HANDLE = std::ptr::null_mut();
+            // SAFETY: the timer handle is valid; `expired` only reads the `Notify`, which lives as long as the registration (see `Timer`).
+            let registered = unsafe { RegisterWaitForSingleObject(&mut wait, raw, Some(expired), Arc::as_ptr(&fired).cast(), INFINITE, WT_EXECUTEONLYONCE | WT_EXECUTEINWAITTHREAD) };
+            if registered == 0 {
+                return None;
+            }
+            let wait = Registration(wait);
+            // Negative: relative to now, in units of 100 ns, rounded up so it never expires early.
+            let due = -i64::try_from(after.as_nanos().div_ceil(100).max(1)).unwrap_or(i64::MAX);
+            // SAFETY: `due` lives across the call; no period, completion routine or resume.
+            if unsafe { SetWaitableTimer(raw, &due, 0, None, null(), 0) } == 0 {
+                return None;
+            }
+            Some(Timer { _wait: wait, _timer: timer, fired })
+        }
+
+        /// Ends when the timer has expired.
+        pub async fn fired(&self) {
+            self.fired.notified().await;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// Elsewhere than Linux tokio's tick ends the wait; a Windows timer of its own is issue #11.
+    /// Where an operating system timer ends the wait (Linux, Windows) it is within a fraction of a
+    /// millisecond; elsewhere tokio's tick does.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn wakes_on_time_never_early() {
         let mut late = Vec::new();
@@ -98,8 +192,13 @@ mod tests {
             late.push(now - at);
         }
         late.sort();
+        let ms = |d: Duration| d.as_secs_f64() * 1e3;
+        println!("lateness of {} waits: median {:.3} ms, worst {:.3} ms", late.len(), ms(late[late.len() / 2]), ms(late[late.len() - 1]));
         #[cfg(target_os = "linux")]
         assert!(late[10] < Duration::from_micros(300), "median {:?} late, as if on tokio's tick", late[10]);
+        // On the system's 15.6 ms tick the median is past 12 ms; the bound leaves a busy runner room.
+        #[cfg(windows)]
+        assert!(late[10] < Duration::from_millis(4), "median {:?} late, as if on the system's tick", late[10]);
     }
 
     #[tokio::test(start_paused = true)]
