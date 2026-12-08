@@ -91,6 +91,8 @@ is a design problem.
   recording and replay are its proof of correctness and are never skipped.
 - Before pushing: `tools/check.sh --quick` on the commit, plus the replays of what changed;
   `tools/gui/check.sh` when the GUI changed. A correctness problem is fixed before a tag.
+- CI (`.github/workflows/ci.yml`) runs the whole workspace's tests with the replays, doc tests,
+  clippy and shellcheck on every push and pull request; `check.sh --quick` stays the local check.
 - Dev builds and targeted tests while working; rig end-to-end checks use the debug server unless
   timing matters. `cargo xt` for what times nothing, `cargo xtask` for timed tasks.
 - Releases are annotated tags, pushed, on quick-checked code.

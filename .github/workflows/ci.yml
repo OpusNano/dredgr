@@ -1,0 +1,96 @@
+# dredgr's everyday check on every push to main and every pull request: the whole workspace's
+# tests (the replays of verify/golden included), doc tests, clippy and shellcheck. Locally,
+# `tools/check.sh --quick` stays the check before a push.
+#
+# Nothing runs while the repository is private: every job is guarded. Only the workflow's
+# GITHUB_TOKEN, no other secret; every action pinned by commit.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # release.yml's RUST_TOOLCHAIN, moved with it.
+  RUST_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  test:
+    name: tests and replays
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # Saved only by runs on main: the repository's 10 GB cache is shared with the release
+      # jobs, whose entries a pull request's run must not evict.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-nextest@0.9
+      - name: Test material
+        run: |
+          rig/fetch.sh definitions
+          rig/fetch.sh html5lib-tests
+          rig/fetch.sh jackett-definitions
+      - name: Tests
+        run: |
+          mkdir -p .scratch
+          ulimit -Sn 1024
+          failed=0
+          cargo nextest run --workspace --no-fail-fast 2>&1 | tee .scratch/nextest.log || failed=1
+          echo "- tests: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - name: Doc tests
+        run: cargo test --workspace --doc
+
+  lint:
+    name: clippy and shellcheck
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ci-lint
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Shellcheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -x
