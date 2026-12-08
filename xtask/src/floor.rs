@@ -75,16 +75,18 @@ pub fn run(iterations: Option<usize>) -> bool {
 
 /// `cargo xtask floor-ab <a> <b> [rounds] [iterations]`: two saved builds of the `floor` example
 /// run in turn (`a b`, then `b a`, ...), and per stage the median over rounds of each run's p50,
-/// with the change from `a` to `b`. Both builds must come from the configured profile (its loop
-/// alignment).
+/// with the change from `a` to `b`: the median of the rounds' changes (each round pairs two runs
+/// taken back to back), then the lowest and highest round. Both builds must come from the
+/// configured profile (its loop alignment). On a VM, separate runs of one binary differ by
+/// several percent (time the host takes, its caches): only `a` and `b` inside one run compare.
 /// Save a build with `cp target/release/examples/floor <path>` after
 /// `cargo build --release -p dredgr-server --example floor`. Appends nothing.
 pub fn ab(args: &[String]) -> bool {
     let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
-        eprintln!("usage: cargo xtask floor-ab <build a> <build b> [rounds, default 4] [iterations, default 1500]");
+        eprintln!("usage: cargo xtask floor-ab <build a> <build b> [rounds, default 8] [iterations, default 1500]");
         return false;
     };
-    let rounds: usize = args.get(2).and_then(|r| r.parse().ok()).unwrap_or(4);
+    let rounds: usize = args.get(2).and_then(|r| r.parse().ok()).unwrap_or(8);
     let iters = args.get(3).cloned().unwrap_or_else(|| "1500".into());
     let root = rig::root();
     let mut order: Vec<(String, String)> = Vec::new();
@@ -122,25 +124,30 @@ pub fn ab(args: &[String]) -> bool {
     let median = |v: &[f64]| {
         let mut v = v.to_vec();
         v.sort_by(f64::total_cmp);
-        v[v.len() / 2]
+        let n = v.len();
+        if n.is_multiple_of(2) { (v[n / 2 - 1] + v[n / 2]) / 2.0 } else { v[n / 2] }
     };
-    println!("a = {a}\nb = {b}\n{rounds} rounds of {iters} iterations; median of each run's p50 (us), lowest in brackets");
+    println!(
+        "a = {a}\nb = {b}\n{rounds} rounds of {iters} iterations; median of each run's p50 (us); change from a to b: the median \
+         of the rounds' changes, then the lowest and highest round. Where the rounds include 0%, this run does not settle the change."
+    );
     for key in &order {
         let [va, vb] = &p50s[key];
-        if va.is_empty() || vb.is_empty() {
+        if va.len() != vb.len() || va.is_empty() {
             continue;
         }
-        let (ma, mb) = (median(va), median(vb));
-        let low = |v: &[f64]| v.iter().copied().fold(f64::INFINITY, f64::min);
+        let changes: Vec<f64> = va.iter().zip(vb).map(|(a, b)| 100.0 * (b - a) / a).collect();
+        let lowest = changes.iter().copied().fold(f64::INFINITY, f64::min);
+        let highest = changes.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         println!(
-            "{:<16} {:<28} a {:>9.1} ({:>8.1})   b {:>9.1} ({:>8.1})   {:+6.1}%",
+            "{:<16} {:<28} a {:>9.1}   b {:>9.1}   {:+6.1}%  rounds {:+5.1} .. {:+5.1}%",
             key.0,
             key.1,
-            ma,
-            low(va),
-            mb,
-            low(vb),
-            100.0 * (mb - ma) / ma
+            median(va),
+            median(vb),
+            median(&changes),
+            lowest,
+            highest
         );
     }
     true
