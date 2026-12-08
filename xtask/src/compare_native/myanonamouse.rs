@@ -396,6 +396,10 @@ fn groups() -> Vec<Group> {
         ("data-numbers", search_route(200, js, "{\"data\": [1, 2]}")),
         ("data-null-row", search_route(200, js, &format!("{{\"data\": [null, {}]}}", few()[0]))),
         ("trailing", search_route(200, js, &format!("{} x", answer(&few())))),
+        ("trailing-comma", search_route(200, js, &{
+            let b = answer(&few());
+            format!("{},}}", &b[..b.len() - 1])
+        })),
         ("bom", search_route(200, js, &format!("\u{feff}{}", answer(&few())))),
         ("comment", search_route(200, js, &format!("/* x */{}", answer(&few())))),
         ("single-quotes", search_route(200, js, "{'data': [{'id': 4101, 'title': 'Single Book', 'category': 41, 'added': '2026-11-20 12:34:56', 'size': '1 GiB'}]}")),

@@ -134,6 +134,13 @@ reason = "Well-formed XML (as for Generic Torznab and Newznab and for definition
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `bom`)"
 
 [[difference]]
+what = "newtonsoft-charset-unknown: an answer of a tracker Prowlarr reads with Newtonsoft (TorrentPotato, SubsPlease, NZBIndex, the Gazelle trackers, GazelleGames) whose `Content-Type` names a charset dredgr's code pages do not hold (`charset=x-unknown`)"
+prowlarr = "3.1.0.5799 fails the search and backs off when .NET does not know the charset (verify/golden/.../native/torrentpotato.json: `charset-unknown`); it decodes a code page it knows (`latin1`) and reads an answer without a charset as UTF-8 (`latin1-undeclared`)"
+dredgr = "reads the answer as UTF-8, each byte that is not UTF-8 as U+FFFD, as for an answer without a charset; the code pages it knows (those of definitions' `encoding:`) decode as Prowlarr's"
+reason = "A JSON API answers in UTF-8 whatever its header says, and its releases are all there; failing loses every release and backs off from a site that answered (AGENTS.md: every release the tracker shows). It also keeps dredgr from failing on names .NET knows and dredgr does not list (`utf8`, `latin1`, `us-ascii`)."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: torrentpotato `charset-unknown`)"
+
+[[difference]]
 what = "headphones-bad-usenetdate: a Headphones VIP item whose `usenetdate` attribute is not a date (`yesterday`) but whose `pubDate` is"
 prowlarr = "leaves the item out (verify/golden/.../native/headphones.json: `usenetdate-bad`)"
 dredgr = "keeps it, dated by its `pubDate`, as Generic Newznab's"
@@ -201,7 +208,7 @@ what = "torrentscsv-negative-count: a TorrentsCSV torrent whose seeders or times
 prowlarr = "writes the negative number (`seeders` -2, `grabs` -5; verify/golden/.../native/torrentscsv.json: `shapes`, `Completed Negative`)"
 dredgr = "writes 0 for it; the peers stay the sum the site gives (0 for -2 and 2, as Prowlarr's)"
 reason = "As hdbits-negative-count and beyondhd-negative-count: a count of people or downloads below zero is no count, and dredgr's releases hold counts as unsigned numbers."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:seeders`, `attr:grabs`)"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `shapes` `attr:seeders`, `attr:grabs`; `seeders-text-neg`, the count `\"-50\"` as a text)"
 
 [[difference]]
 what = "torrentscsv-peers: a TorrentsCSV torrent whose seeders and leechers sum past a 32-bit number (2,000,000,000 each)"
@@ -1207,7 +1214,7 @@ what = "rows-left-out: a page of a definition's search with a row that cannot be
 prowlarr = "fails the whole search on the first such row (\"Error while parsing field=...\"), and refuses to add an indexer whose test meets one (verify/golden/.../search/probefailfield-rss.json: one row of twelve readable); fails with \"Index was out of range\" on an `after` page whose last torrent lacks its following rows (search/probeafterodd-rss.json); a native tracker's search fails on the first such torrent and the indexer backs off (verify/golden/.../native/<tracker>.json: the cases in xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS, e.g. ptp `upload-null`)"
 dredgr = "leaves such rows out and answers the others; logs a warning with how many rows and why the first could not be read; the `indexersLeavingRowsOut` health check names the indexer until a search reads every row. A page none of whose rows can be read fails the search with the first row's reason, as before; for a native tracker, an answer (BroadcasTheNet: all of a search's calls) none of whose torrents can be read. A value of the wrong kind (a text where a number belongs, an object where a text does) leaves out its torrent (a film's or group's: all of theirs) in the trackers whose readers take each torrent on its own: the Gazelle family (GreatPosterWall, Redacted, Orpheus, Secret Cinema, DICMusic, BrokenStones, AlphaRatio, GazelleGames), PassThePopcorn, BeyondHD, FileList and Nebulance (a torrent not an object too), HDBits (its `imdb` and `tvdb` objects too), M-Team (its `status` too) BroadcasTheNet (a torrent under a key no whole number too) and AnimeBytes (a group of the wrong kind left out with each of its torrents; its editions and files too), and those reading each torrent apart (AvistaZ, CinemaZ, PrivateHD, SceneHD, SpeedApp, TorrentSyndikat, TorrentDay, Uniotaku, MyAnonamouse, NZBIndex, Knaben, TorrentsCSV, SubsPlease; ExoticaZ's `category` object of the wrong kind too); a value of the wrong kind in the answer's own fields fails it in every tracker"
 reason = "One odd row (a torrent without a size, a date the site wrote differently) should not cost the user every other release of the page, nor make the apps back off from a site that answers (AGENTS.md: every release the tracker shows). A definition that no longer fits its site fails on every row, so it is still a failure the apps see; a partial misfit is reported to the user in the log and health checks rather than to the apps."
-compared = "xtask compare.rs LEFT_OUT_WHERE_PROWLARR_FAILS (`rss on probefailfield`: 1 release kept, 11 rows left out, where Prowlarr fails; `rss on probeafterodd`: 2 kept, the incomplete third left out); xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS (766 native cases: the releases kept, the health check naming the indexer); dredgr-native's `a_torrent_that_cannot_be_read_is_left_out` tests and lib::tests; dredgr-engine tests/search.rs a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails, tests/search_html.rs a_row_that_cannot_be_read_is_left_out_of_a_page_with_others, an_incomplete_last_group_of_after_rows_is_left_out and two more; dredgr-server api::tests::a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds"
+compared = "xtask compare.rs LEFT_OUT_WHERE_PROWLARR_FAILS (`rss on probefailfield`: 1 release kept, 11 rows left out, where Prowlarr fails; `rss on probeafterodd`: 2 kept, the incomplete third left out); xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS (786 native cases: the releases kept, the health check naming the indexer); dredgr-native's `a_torrent_that_cannot_be_read_is_left_out` tests and lib::tests; dredgr-engine tests/search.rs a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails, tests/search_html.rs a_row_that_cannot_be_read_is_left_out_of_a_page_with_others, an_incomplete_last_group_of_after_rows_is_left_out and two more; dredgr-server api::tests::a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds"
 
 [[difference]]
 what = "utf8-page-says-so: a page (search, login or download block) of a definition that names a single-byte encoding (windows-1251 and the like) which says it is UTF-8, by a UTF-8 `Content-Type` charset or a UTF-8 byte order mark, and whose bytes are UTF-8"
@@ -1903,11 +1910,19 @@ reason = "The API's types are those Prowlarr reads; a value of another type is a
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-number-text: a TorrentsCSV torrent with a number written as text (`seeders`, `leechers`, `completed`, `size_bytes`, `created_unix` as `\"50\"`)"
-jackett = "fails the whole search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `seeders-text`, `leechers-text`, `completed-text`, `size-text`, `created-text`)"
+what = "jackett-number-text: a TorrentsCSV torrent with a number written as text (`seeders`, `leechers`, `completed`, `size_bytes`, `created_unix` as `\"50\"`; also `\"+50\"`, `\"050\"`, `\"-50\"`)"
+jackett = "fails the whole search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `seeders-text`, `leechers-text`, `completed-text`, `size-text`, `created-text`, `seeders-text-plus`, `seeders-text-zeros`, `seeders-text-neg`, `size-text-plus`)"
 prowlarr = "reads the number (verify/golden/prowlarr-3.1.0.5799/native/torrentscsv.json, the same cases)"
 dredgr = "reads the number, as Prowlarr"
 reason = "The text holds the number the API means; Prowlarr, the apps' reference, reads it."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-not-utf8: a TorrentsCSV answer that is not UTF-8 (a Latin-1 `é`, with `charset=iso-8859-1` or none)"
+jackett = "reads it, each byte that is not UTF-8 as U+FFFD (verify/golden/jackett-0.25.103/native/torrentscsv.json: `latin1`, `latin1-undeclared`)"
+prowlarr = "fails the search: System.Text.Json reads the bytes as UTF-8 whatever the charset (verify/golden/prowlarr-3.1.0.5799/native/torrentscsv.json, the same cases)"
+dredgr = "fails the search, as Prowlarr"
+reason = "Prowlarr, the apps' reference, is followed; TorrentsCSV's API answers in UTF-8, so such an answer is not the API's."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]

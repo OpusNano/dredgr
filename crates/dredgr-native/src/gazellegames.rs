@@ -306,7 +306,7 @@ fn read_passkey(resp: &Response) -> Result<String, SearchError> {
         return Err(SearchError::Login(LoginError::Status(resp.status)));
     }
     let refused = || SearchError::Login(LoginError::Rejected(NO_PASSKEY.into()));
-    let Ok(Item::Is(answer)) = crate::strict::from_slice_newtonsoft::<Item<UserAnswer>>(&resp.body) else { return Err(refused()) };
+    let Ok(Item::Is(answer)) = crate::strict::from_slice_newtonsoft::<Item<UserAnswer>>(&resp.body, resp.header("content-type").unwrap_or("")) else { return Err(refused()) };
     if answer.status.text("status").ok().flatten().as_deref() != Some("success") {
         return Err(refused());
     }
@@ -488,7 +488,7 @@ fn read(t: &GazelleGames, resp: &Response, passkey: &str, requested: &[u32], clo
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body).map_err(|e| SearchError::Response(format!("GazelleGames' answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("GazelleGames' answer is not JSON as expected: {e}")))?;
     let Item::Is(answer) = answer else { return Err(SearchError::Response("GazelleGames' answer cannot be read: it is not an object".into())) };
     // Not `success` (as written), or a `response` that is no object: no releases (observed
     // `failure`, `status-upper`, `response-list`, `response-null`).

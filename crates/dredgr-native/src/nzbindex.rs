@@ -190,7 +190,7 @@ impl SearchRun<'_> {
             // (observed `json-charset` read; `json-upper`, `json-problem`, `text-plain`,
             // `no-type` fail).
             200 if !resp.header("content-type").is_some_and(|t| t.contains("application/json")) => Err(SearchError::Response(format!("NZBIndex answered {}, not JSON", resp.header("content-type").unwrap_or("no content type")))),
-            200 => read(self.t, &resp.body, &self.clock),
+            200 => read(self.t, &resp.body, resp.header("content-type").unwrap_or(""), &self.clock),
             s => Err(SearchError::Status(s)),
         });
     }
@@ -202,11 +202,11 @@ impl SearchRun<'_> {
 
 /// The answer's collections, in its order. A body after a byte order mark fails (observed
 /// `bom` on Prowlarr 3.1, where the other trackers read with Newtonsoft skip it).
-fn read(t: &NzbIndex, body: &[u8], _clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+fn read(t: &NzbIndex, body: &[u8], content_type: &str, _clock: &Clock<'_>) -> Result<Outcome, SearchError> {
     if body.starts_with(b"\xEF\xBB\xBF") {
         return Err(SearchError::Response("NZBIndex's answer is not JSON as expected: it starts with a byte order mark".into()));
     }
-    let answer: Value = crate::strict::from_slice_newtonsoft(body).map_err(|e| SearchError::Response(format!("NZBIndex's answer is not JSON as expected: {e}")))?;
+    let answer: Value = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("NZBIndex's answer is not JSON as expected: {e}")))?;
     let Value::Object(answer) = answer else { return Err(SearchError::Response("NZBIndex's answer is not a JSON object".into())) };
     let error = boolean(answer.get("error")).map_err(|e| SearchError::Response(format!("NZBIndex's answer: error {e}")))?;
     if error {
@@ -416,19 +416,19 @@ mod tests {
         let a = r#"{"id":1,"name":"\"New.mkv\"","posted":200,"size":5,"fileCount":2}"#;
         let b = r#"{"id":"2","name":"\"Old.rar\"","posted":"100","size":6.0,"fileCount":-3}"#;
         let bad = r#"{"id":3,"name":"\"Bad\"","posted":null}"#;
-        let out = read(&t, format!(r#"{{"data":{{"content":[{a},{b},{bad},{{"id":4,"name":"no quotes"}}]}}}}"#).as_bytes(), &c).expect("read");
+        let out = read(&t, format!(r#"{{"data":{{"content":[{a},{b},{bad},{{"id":4,"name":"no quotes"}}]}}}}"#).as_bytes(), "application/json", &c).expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["New", "Old"], "the site's order");
         let new = out.releases.get(0).expect("two");
         assert_eq!((new.guid(), new.details()), (Some("https://nzbindex.com/collection/1"), Some("https://nzbindex.com/collection/1")));
         assert!(out.unread.is_some(), "the null date left out");
         for empty in ["{}", r#"{"data":{"content":null}}"#, r#"{"data":{"content":{}}}"#, r#"{"data":{"CONTENT":[]}}"#, r#"{"error":false,"data":{"content":[]}}"#, r#"{"data":{"content":[],},}"#, r#"/* c */{"data":{}}"#] {
-            assert_eq!(read(&t, empty.as_bytes(), &c).expect(empty).releases.len(), 0, "{empty}");
+            assert_eq!(read(&t, empty.as_bytes(), "application/json", &c).expect(empty).releases.len(), 0, "{empty}");
         }
         for failing in ["", "null", "[]", "<html>", "\u{feff}{}", r#"{"data":null}"#, r#"{"data":[]}"#, r#"{"error":true,"errorMessage":"Invalid API key"}"#, r#"{"error":"true"}"#, r#"{"error":null}"#, r#"{"error":1}"#] {
-            assert!(read(&t, failing.as_bytes(), &c).is_err(), "{failing:?}");
+            assert!(read(&t, failing.as_bytes(), "application/json", &c).is_err(), "{failing:?}");
         }
-        let Err(SearchError::Response(m)) = read(&t, br#"{"error":true,"errorMessage":"Daily limit reached"}"#, &c) else { panic!("an API error") };
+        let Err(SearchError::Response(m)) = read(&t, br#"{"error":true,"errorMessage":"Daily limit reached"}"#, "application/json", &c) else { panic!("an API error") };
         assert_eq!(m, "NZBIndex API error: Daily limit reached");
     }
 

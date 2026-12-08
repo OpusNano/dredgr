@@ -255,6 +255,12 @@ fn groups() -> Vec<Group> {
         ("trailing-text", api_route(200, JSON, &format!("{} x", body(&one())))),
         ("comment", api_route(200, JSON, &format!("/* latest */{}", body(&one())))),
         ("bom", api_route(200, JSON, &format!("\u{feff}{}", body(&one())))),
+        ("trailing-space", api_route(200, JSON, &format!("{} \r\n", body(&one())))),
+        ("latin1", {
+            let mut r = api_route(200, "application/json; charset=iso-8859-1", &body(&one()).replacen("\"show\":\"", "\"show\":\"Caf\u{e9} ", 1));
+            r[0]["body_latin1"] = json!(true);
+            r
+        }),
         ("text-plain", api_route(200, "text/plain", &body(&one()))),
         ("number-body", api_route(200, JSON, "42")),
         ("dup-key", api_route(200, JSON, &{

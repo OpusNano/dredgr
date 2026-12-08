@@ -2,6 +2,7 @@
 //! with its `STJson` (observed BeyondHD, FileList): a number also from a text, no number
 //! for a text, numbers for booleans, keys without case.
 
+use std::borrow::Cow;
 use std::fmt;
 
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
@@ -49,7 +50,8 @@ impl Strict {
         u32::try_from(self.int64::<E>(k)?).map_err(|_| E::custom(format!("`{k}` is out of range")))
     }
 
-    /// A number of any kind (.NET's `double`), also from a text holding one, never null.
+    /// A number of any kind (.NET's `double`), also from a text holding one or naming one
+    /// (`NaN`, `Infinity`, `-Infinity`, case counting), never null.
     pub(crate) fn double<E: de::Error>(self, k: &str) -> Result<f64, E> {
         match self {
             Strict::Int(n) => Ok(n as f64),
@@ -69,9 +71,17 @@ impl Strict {
     }
 }
 
-/// A finite number written as JSON writes one, signs allowed; none for named values (`NaN`,
-/// `Infinity`), which System.Text.Json reads from a text only when told to.
+/// A number in a text as Prowlarr 3.1 reads it (observed AnimeBytes `down-text-*`): written as
+/// JSON writes one, a leading sign, `.5` and an exponent allowed (`+0.5`, `5e-1`), no spaces
+/// (`" 0.5"`) and not empty; or one of the names `NaN`, `Infinity`, `-Infinity` exactly
+/// (`nan` fails).
 fn number_text(t: &str) -> Option<f64> {
+    match t {
+        "NaN" => return Some(f64::NAN),
+        "Infinity" => return Some(f64::INFINITY),
+        "-Infinity" => return Some(f64::NEG_INFINITY),
+        _ => {}
+    }
     let digits = !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'));
     digits.then(|| t.parse::<f64>().ok()).flatten().filter(|f| f.is_finite())
 }
@@ -167,9 +177,12 @@ pub(crate) fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
 /// A value read as Newtonsoft reads it with Prowlarr's settings: trailing commas and comments
 /// (`/* .. */`, `// ..` to the line's end) allowed (observed GreatPosterWall `trailing-comma`,
 /// `comment`), a leading UTF-8 byte order mark skipped (Prowlarr 3.1, `bom` of the Gazelle
-/// trackers, GreatPosterWall, SubsPlease, TorrentPotato; 2.7 refused it).
-pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, serde_json::Error> {
-    let body = without_bom(body);
+/// trackers, GreatPosterWall, SubsPlease, TorrentPotato; 2.7 refused it), text after the value
+/// refused (`trailing-text`; white space after it allowed, `trailing-space`). The body is first
+/// decoded by `content_type` as [`newtonsoft_text`] does.
+pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8], content_type: &str) -> Result<T, serde_json::Error> {
+    let text = newtonsoft_text(body, content_type);
+    let body = without_bom(&text);
     serde_json::from_slice::<T>(body).or_else(|e| {
         let uncommented = without_comments(body);
         let text = uncommented.as_deref().unwrap_or(body);
@@ -179,6 +192,21 @@ pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8])
             None => Err(e),
         }
     })
+}
+
+/// The body as UTF-8, decoded as Prowlarr 3.1 decodes an answer it reads with Newtonsoft: by
+/// the code page `content_type`'s charset names (observed TorrentPotato and the Gazelle
+/// trackers `latin1`, `é` from byte 0xE9), as UTF-8 with U+FFFD for each byte that is not
+/// without one (`latin1-undeclared`). A charset not among [`dredgr_engine::encoding::lookup`]'s
+/// is read as UTF-8 too, where Prowlarr fails one it does not know (EXPLAINED
+/// `newtonsoft-charset-unknown`).
+pub(crate) fn newtonsoft_text<'a>(body: &'a [u8], content_type: &str) -> Cow<'a, [u8]> {
+    let charset = content_type.split(';').skip(1).filter_map(|p| p.split_once('=')).find(|(k, _)| k.trim().eq_ignore_ascii_case("charset"));
+    let encoding = charset.and_then(|(_, v)| dredgr_engine::encoding::lookup(v.trim().trim_matches('"').trim())).unwrap_or(&dredgr_engine::encoding::UTF8);
+    match encoding.decode(body) {
+        Cow::Borrowed(t) => Cow::Borrowed(t.as_bytes()),
+        Cow::Owned(t) => Cow::Owned(t.into_bytes()),
+    }
 }
 
 /// The body without a leading UTF-8 byte order mark.
@@ -521,7 +549,10 @@ mod tests {
         for no in [r#""2.5""#, r#"" 41""#, r#""""#, r#""500 MB""#, r#""3000000000""#, "null"] {
             assert!(value(no).int32::<serde_json::Error>("n").is_err(), "{no}");
         }
-        for no in [r#""NaN""#, r#""Infinity""#, r#""inf""#, r#"" 1""#, r#""""#] {
+        assert!(value(r#""NaN""#).double::<serde_json::Error>("n").is_ok_and(f64::is_nan));
+        assert_eq!(value(r#""-Infinity""#).double::<serde_json::Error>("n").ok(), Some(f64::NEG_INFINITY));
+        assert_eq!(value(r#""+0.5""#).double::<serde_json::Error>("n").ok(), Some(0.5));
+        for no in [r#""nan""#, r#""inf""#, r#""+Infinity""#, r#"" 1""#, r#""""#] {
             assert!(value(no).double::<serde_json::Error>("n").is_err(), "{no}");
         }
         assert!(value(r#""1""#).boolean::<serde_json::Error>("b").is_err());
@@ -530,7 +561,17 @@ mod tests {
 
     #[test]
     fn newtonsoft_skips_a_byte_order_mark() {
-        assert_eq!(from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").ok(), Some(serde_json::json!({"a": 1})));
+        assert_eq!(from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}", "application/json").ok(), Some(serde_json::json!({"a": 1})));
         assert!(from_slice_trailing::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").is_err());
+    }
+
+    #[test]
+    fn newtonsoft_decodes_by_the_charset() {
+        let read = |body: &[u8], ct: &str| from_slice_newtonsoft::<serde_json::Value>(body, ct).ok();
+        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=ISO-8859-1"), Some(serde_json::json!({"t": "Caf\u{e9}"})));
+        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=\"windows-1251\""), Some(serde_json::json!({"t": "Caf\u{439}"})));
+        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json"), Some(serde_json::json!({"t": "Caf\u{fffd}"})));
+        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=x-none"), Some(serde_json::json!({"t": "Caf\u{fffd}"})));
+        assert_eq!(read("{\"t\":\"Caf\u{e9}\"}".as_bytes(), "application/json; charset=utf-8"), Some(serde_json::json!({"t": "Caf\u{e9}"})));
     }
 }

@@ -469,7 +469,7 @@ fn groups() -> Vec<Group> {
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0]).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
-    let failing: [(&'static str, Value); 33] = [
+    let failing: [(&'static str, Value); 36] = [
         ("e400", search_route(400, "application/json", r#"{"status":"failure","error":"bad parameters"}"#)),
         ("e401", search_route(401, "application/json", r#"{"status":"failure","error":"bad credentials"}"#)),
         ("e403", search_route(403, "text/html", "<html>Forbidden</html>")),
@@ -503,6 +503,15 @@ fn groups() -> Vec<Group> {
         ("text-javascript", search_route(200, "text/javascript", &answer(&few()))),
         ("no-type", search_route(200, "", &answer(&few()))),
         ("bom", ok(format!("\u{feff}{}", answer(&few())))),
+        ("trailing-text", ok(format!("{} x", answer(&few())))),
+        ("trailing-space", ok(format!("{} \r\n", answer(&few())))),
+        ("latin1", {
+            // Latin-1 holds no Chinese: those characters are sent as JSON escapes.
+            let text: String = answer(&few()).chars().map(|c| if u32::from(c) > 0xFF { format!("\\u{:04x}", u32::from(c)) } else { c.to_string() }).collect();
+            let mut r = search_route(200, "application/json; charset=iso-8859-1", &text.replacen("\"groupName\":\"", "\"groupName\":\"Caf\u{e9} ", 1));
+            r["body_latin1"] = json!(true);
+            r
+        }),
     ];
     for (name, route) in failing {
         g.push(Group {

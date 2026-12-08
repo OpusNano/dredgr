@@ -348,7 +348,7 @@ fn groups() -> Vec<Group> {
     let ok = |body: String| search_route(200, "application/json", &body);
     let one = || serde_json::to_string(&few()[0].1).expect("JSON");
     let redirect = |to: &str| json!({"method": "GET", "path": API, "status": 302, "content_type": "text/html", "headers": [["Location", to]], "body": "", "needs_session": true});
-    let failing: [(&'static str, Value); 30] = [
+    let failing: [(&'static str, Value); 33] = [
         ("e400", search_route(400, "application/json", r#"{"status":"failure","error":"bad parameters"}"#)),
         ("e401", search_route(401, "application/json", BAD_KEY)),
         ("e403", search_route(403, "text/html", "<html>Forbidden</html>")),
@@ -377,6 +377,13 @@ fn groups() -> Vec<Group> {
         ("type-upper", search_route(200, "Application/JSON", &answer(&few()))),
         ("no-type", search_route(200, "", &answer(&few()))),
         ("bom", ok(format!("\u{feff}{}", answer(&few())))),
+        ("trailing-text", ok(format!("{} x", answer(&few())))),
+        ("trailing-space", ok(format!("{} \r\n", answer(&few())))),
+        ("latin1", {
+            let mut r = search_route(200, "application/json; charset=iso-8859-1", &answer(&few()).replacen("\"Name\":\"", "\"Name\":\"Caf\u{e9} ", 1));
+            r["body_latin1"] = json!(true);
+            r
+        }),
         ("dup-keys", ok(format!(r#"{{"status":"failure","status":"success","response":{{"101":{}}}}}"#, one()))),
         ("keys-upper", ok(format!(r#"{{"STATUS":"success","Response":{{"101":{}}}}}"#, one()))),
     ];

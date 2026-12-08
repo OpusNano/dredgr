@@ -195,7 +195,7 @@ impl SearchRun<'_> {
             return;
         }
         self.result = Some(match resp.status {
-            200 => read(self.t, &resp.body, &self.clock, &self.categories),
+            200 => read(self.t, &resp.body, resp.header("content-type").unwrap_or(""), &self.clock, &self.categories),
             s => Err(SearchError::Status(s)),
         });
     }
@@ -233,13 +233,13 @@ impl<'de> serde::Deserialize<'de> for Answer {
 }
 
 /// The answer's releases, in the API's order.
-fn read(t: &SubsPlease, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+fn read(t: &SubsPlease, body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let text = String::from_utf8_lossy(body);
     // No releases: an empty answer or `[]` (Prowlarr's check, exact).
     if text.trim().is_empty() || text == "[]" {
         return Ok(Outcome::default());
     }
-    let answer: Answer = crate::strict::from_slice_newtonsoft(body).map_err(|e| SearchError::Response(format!("SubsPlease's answer is not JSON as expected: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("SubsPlease's answer is not JSON as expected: {e}")))?;
     let mut releases = Releases::default();
     releases.reserve(answer.0.len() * 3, 256);
     let mut tally = Rows::default();
@@ -464,16 +464,16 @@ mod tests {
         let t = subsplease();
         let c = clock();
         let one = r#""A - 01":{"show":"A","episode":"01","release_date":"2024-03-22T17:01:23Z","page":"a","image_url":"/i.jpg","downloads":[{"res":"1080","magnet":"magnet:?xt=urn:btih:AA&xl=5"},{"res":"720","magnet":"magnet:?xt=urn:btih:BB"}]}"#;
-        let out = read(&t, format!("{{{one}}}").as_bytes(), &c, &[]).expect("read");
+        let out = read(&t, format!("{{{one}}}").as_bytes(), "application/json", &c, &[]).expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["[SubsPlease] A - 01 (1080p)", "[SubsPlease] A - 01 (720p)"]);
-        let bad = read(&t, format!(r#"{{"B":{{"show":"B","episode":null,"downloads":[]}},{one}}}"#).as_bytes(), &c, &[]).expect("the others kept");
+        let bad = read(&t, format!(r#"{{"B":{{"show":"B","episode":null,"downloads":[]}},{one}}}"#).as_bytes(), "application/json", &c, &[]).expect("the others kept");
         assert_eq!(bad.releases.len(), 2);
         for empty in ["", " \n", "[]", "{}"] {
-            assert_eq!(read(&t, empty.as_bytes(), &c, &[]).expect(empty).releases.len(), 0, "{empty:?}");
+            assert_eq!(read(&t, empty.as_bytes(), "application/json", &c, &[]).expect(empty).releases.len(), 0, "{empty:?}");
         }
         for failing in ["[ ]", "[]\n", "null", "42"] {
-            assert!(read(&t, failing.as_bytes(), &c, &[]).is_err(), "{failing:?}");
+            assert!(read(&t, failing.as_bytes(), "application/json", &c, &[]).is_err(), "{failing:?}");
         }
     }
 }

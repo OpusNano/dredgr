@@ -322,6 +322,24 @@ fn groups() -> Vec<Group> {
         })),
         ("comment", api_route(200, JSON, &format!("/* results */{}", one()))),
         ("bom", api_route(200, JSON, &format!("\u{feff}{}", one()))),
+        ("trailing-text", api_route(200, JSON, &format!("{} x", one()))),
+        ("trailing-html", api_route(200, JSON, &format!("{}<!-- 0.012s -->", one()))),
+        ("trailing-space", api_route(200, JSON, &format!("{} \r\n", one()))),
+        ("latin1", {
+            let mut r = api_route(200, "application/json; charset=iso-8859-1", &one().replacen("\"release_name\":\"", "\"release_name\":\"Caf\u{e9} ", 1));
+            r[0]["body_latin1"] = json!(true);
+            r
+        }),
+        ("charset-unknown", {
+            let mut r = api_route(200, "application/json; charset=x-unknown", &one().replacen("\"release_name\":\"", "\"release_name\":\"Caf\u{e9} ", 1));
+            r[0]["body_latin1"] = json!(true);
+            r
+        }),
+        ("latin1-undeclared", {
+            let mut r = api_route(200, JSON, &one().replacen("\"release_name\":\"", "\"release_name\":\"Caf\u{e9} ", 1));
+            r[0]["body_latin1"] = json!(true);
+            r
+        }),
     ];
     for (name, route) in failing {
         let mut s = site_with(route);
@@ -345,6 +363,10 @@ fn groups() -> Vec<Group> {
     type Change = fn(&mut Value);
     let variants: Vec<(&'static str, Change)> = vec![
         ("seeders-text", |v| v["seeders"] = json!("50")),
+        ("seeders-text-fraction", |v| v["seeders"] = json!("50.0")),
+        ("seeders-text-empty", |v| v["seeders"] = json!("")),
+        ("seeders-text-space", |v| v["seeders"] = json!(" 50 ")),
+        ("seeders-text-plus", |v| v["seeders"] = json!("+50")),
         ("seeders-float", |v| v["seeders"] = json!(50.0)),
         ("seeders-null", |v| v["seeders"] = Value::Null),
         ("seeders-big", |v| v["seeders"] = json!(3_000_000_000u64)),

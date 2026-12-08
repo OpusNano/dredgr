@@ -151,7 +151,7 @@ impl SearchRun<'_> {
         assert_eq!(self.state, State::Wait, "TorrentPotato: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
-            200 => read(&resp.body, &self.clock, &self.categories),
+            200 => read(&resp.body, resp.header("content-type").unwrap_or(""), &self.clock, &self.categories),
             s => Err(SearchError::Status(s)),
         });
     }
@@ -162,13 +162,13 @@ impl SearchRun<'_> {
 }
 
 /// The answer's results, newest first.
-fn read(body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+fn read(body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let not_read = |why: &str| SearchError::Response(format!("TorrentPotato's answer cannot be read: {why}"));
     // No body is no answer: no releases (Newtonsoft's null; observed `empty-body`).
     if body.iter().all(u8::is_ascii_whitespace) {
         return Ok(Outcome::default());
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(body).map_err(|e| SearchError::Response(format!("TorrentPotato's answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("TorrentPotato's answer is not JSON as expected: {e}")))?;
     let answer = match answer {
         Item::Is(a) => a,
         Item::Null => return Ok(Outcome::default()),

@@ -375,11 +375,17 @@ macro_rules! num_attr {
         }
     };
 }
+/// An infinity is written as XML Schema writes one (`INF`, `-INF`), as Prowlarr's feed does
+/// (observed AnimeBytes `down-text-inf`).
 macro_rules! double_attr {
     ($out:ident, $name:literal, $value:expr) => {
         if let Some(v) = $value {
             $out.push_str(attr!($name));
-            push_dotnet_double(v, $out);
+            if v.is_infinite() {
+                $out.push_str(if v > 0.0 { "INF" } else { "-INF" });
+            } else {
+                push_dotnet_double(v, $out);
+            }
             $out.push_str(ATTR_END);
         }
     };

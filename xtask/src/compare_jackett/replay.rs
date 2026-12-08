@@ -67,6 +67,16 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "modes-a", "q-accent", DREDGR, "EXPLAINED torrentscsv-combining-term: dredgr asks the site for a term of two letters once composed, Prowlarr and Jackett nothing"),
     ("torrentscsv", "torrent-number", "keyword", DREDGR, ROWS),
     ("torrentscsv", "seeders-text", "seeders-text", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "seeders-text-plus", "seeders-text-plus", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "seeders-text-zeros", "seeders-text-zeros", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "seeders-text-neg", "seeders-text-neg", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "size-text-plus", "size-text-plus", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "seeders-text-fraction", "seeders-text-fraction", DREDGR, ROWS),
+    ("torrentscsv", "seeders-text-empty", "seeders-text-empty", DREDGR, ROWS),
+    ("torrentscsv", "seeders-text-space", "seeders-text-space", DREDGR, ROWS),
+    ("torrentscsv", "seeders-text-exp", "seeders-text-exp", DREDGR, ROWS),
+    ("torrentscsv", "latin1", "keyword", BOTH, NOT_UTF8),
+    ("torrentscsv", "latin1-undeclared", "keyword", BOTH, NOT_UTF8),
     ("torrentscsv", "seeders-float", "seeders-float", DREDGR, ROWS),
     ("torrentscsv", "seeders-big", "seeders-big", DREDGR, ROWS),
     ("torrentscsv", "leechers-text", "leechers-text", BOTH, NUMBER_TEXT),
@@ -275,6 +285,7 @@ const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett and dre
 const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
 const JSON_CASE: &str = "EXPLAINED json-type-case: `Application/JSON` read as JSON, as Jackett; Prowlarr fails the search";
 const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";
+const NOT_UTF8: &str = "EXPLAINED jackett-not-utf8: Jackett reads a TorrentsCSV answer that is not UTF-8, each such byte as U+FFFD; Prowlarr and dredgr fail the search";
 const NUMBER_TEXT: &str = "EXPLAINED jackett-number-text: Jackett fails TorrentsCSV's search on a number written as text; Prowlarr and dredgr read the number";
 const HASH: &str = "EXPLAINED jackett-hash-from-magnet: Jackett takes the info hash of a hit without one from its magnet";
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";

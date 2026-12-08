@@ -526,7 +526,7 @@ fn groups() -> Vec<Group> {
     }
     // Each in a group of its own: a failure backs the indexer off. `@` marks a group's field,
     // the rest a torrent's.
-    let variants: [(&'static str, &'static str, Value); 66] = [
+    let variants: [(&'static str, &'static str, Value); 77] = [
         ("year-number", "@Year", json!(2019)),
         ("year-null", "@Year", Value::Null),
         ("year-empty", "@Year", json!("")),
@@ -557,6 +557,17 @@ fn groups() -> Vec<Group> {
         ("id-text", "ID", json!("1001")),
         ("id-null", "ID", Value::Null),
         ("down-text", "RawDownMultiplier", json!("0")),
+        ("down-text-fraction", "RawDownMultiplier", json!("0.5")),
+        ("down-text-empty", "RawDownMultiplier", json!("")),
+        ("down-text-space", "RawDownMultiplier", json!(" 0.5")),
+        ("down-text-plus", "RawDownMultiplier", json!("+0.5")),
+        ("down-text-exp", "RawDownMultiplier", json!("5e-1")),
+        ("down-text-dot", "RawDownMultiplier", json!(".5")),
+        ("down-text-nan", "RawDownMultiplier", json!("NaN")),
+        ("down-text-inf", "RawDownMultiplier", json!("Infinity")),
+        ("down-text-ninf", "RawDownMultiplier", json!("-Infinity")),
+        ("down-text-nan-lower", "RawDownMultiplier", json!("nan")),
+        ("up-text-nan", "RawUpMultiplier", json!("NaN")),
         ("down-null", "RawDownMultiplier", Value::Null),
         ("down-half", "RawDownMultiplier", json!(0.5)),
         ("up-float", "RawUpMultiplier", json!(1.5)),

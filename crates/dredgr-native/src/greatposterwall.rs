@@ -457,7 +457,7 @@ fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], rss:
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body).map_err(|e| SearchError::Response(format!("GreatPosterWall's answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("GreatPosterWall's answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("GreatPosterWall's answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;

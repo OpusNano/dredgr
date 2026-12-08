@@ -1,5 +1,5 @@
 {
-  "digest": "49c5d05eadeb08f27ddae0b5d14a6fa3a34929b9",
+  "digest": "222839c73c7624c6c491ce8cb177433b3e81f64d",
   "groups": [
     {
       "base": "http://127.11.243.118:18100/",
@@ -12,7 +12,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -43,7 +43,7 @@
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719857,
           "body": null,
           "case": "rss",
           "headers": [
@@ -80,13 +80,13 @@
               "guid": "http://127.11.243.118:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:22 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:57 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
             }
           ],
-          "ms": 316,
+          "ms": 314,
           "params": [
             [
               "t",
@@ -98,7 +98,7 @@
           "upstream": []
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -181,7 +181,7 @@
               "type": "public"
             }
           ],
-          "ms": 378,
+          "ms": 364,
           "params": [
             [
               "t",
@@ -217,7 +217,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "q-special",
           "headers": [
@@ -336,7 +336,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719858,
           "body": null,
           "case": "spaces",
           "headers": [
@@ -455,7 +455,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "q-tab",
           "headers": [
@@ -538,7 +538,7 @@
               "type": "public"
             }
           ],
-          "ms": 303,
+          "ms": 310,
           "params": [
             [
               "t",
@@ -574,7 +574,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "q-blank",
           "headers": [
@@ -611,7 +611,7 @@
               "guid": "http://127.11.243.118:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:24 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:58 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
@@ -633,7 +633,7 @@
           "upstream": []
         },
         {
-          "at": 1796560764,
+          "at": 1796719859,
           "body": null,
           "case": "q-two",
           "headers": [
@@ -671,7 +671,7 @@
           "upstream": []
         },
         {
-          "at": 1796560765,
+          "at": 1796719859,
           "body": null,
           "case": "q-three",
           "headers": [
@@ -790,7 +790,7 @@
           ]
         },
         {
-          "at": 1796560765,
+          "at": 1796719859,
           "body": null,
           "case": "q-two-padded",
           "headers": [
@@ -828,7 +828,7 @@
           "upstream": []
         },
         {
-          "at": 1796560765,
+          "at": 1796719860,
           "body": null,
           "case": "q-two-dots",
           "headers": [
@@ -911,7 +911,7 @@
               "type": "public"
             }
           ],
-          "ms": 304,
+          "ms": 303,
           "params": [
             [
               "t",
@@ -947,7 +947,7 @@
           ]
         },
         {
-          "at": 1796560766,
+          "at": 1796719860,
           "body": null,
           "case": "q-cjk-two",
           "headers": [
@@ -985,7 +985,7 @@
           "upstream": []
         },
         {
-          "at": 1796560766,
+          "at": 1796719860,
           "body": null,
           "case": "q-cjk-three",
           "headers": [
@@ -1104,7 +1104,7 @@
           ]
         },
         {
-          "at": 1796560766,
+          "at": 1796719860,
           "body": null,
           "case": "q-emoji",
           "headers": [
@@ -1142,7 +1142,7 @@
           "upstream": []
         },
         {
-          "at": 1796560766,
+          "at": 1796719861,
           "body": null,
           "case": "q-emoji-one",
           "headers": [
@@ -1179,7 +1179,7 @@
               "guid": "http://127.11.243.118:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:26 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:51:01 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
@@ -1201,7 +1201,7 @@
           "upstream": []
         },
         {
-          "at": 1796560767,
+          "at": 1796719861,
           "body": null,
           "case": "q-accent",
           "headers": [
@@ -1223,7 +1223,7 @@
             ]
           ],
           "items": [],
-          "ms": 303,
+          "ms": 301,
           "params": [
             [
               "t",
@@ -1251,13 +1251,13 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719856,
           "body": null,
           "case": "tv-rss",
           "headers": [
@@ -1294,13 +1294,13 @@
               "guid": "http://127.11.243.220:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:22 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:56 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
             }
           ],
-          "ms": 332,
+          "ms": 327,
           "params": [
             [
               "t",
@@ -1312,7 +1312,7 @@
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719857,
           "body": null,
           "case": "tv-q",
           "headers": [
@@ -1431,7 +1431,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "tv-season",
           "headers": [
@@ -1514,7 +1514,7 @@
               "type": "public"
             }
           ],
-          "ms": 307,
+          "ms": 305,
           "params": [
             [
               "t",
@@ -1554,7 +1554,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "tv-season-ep",
           "headers": [
@@ -1681,7 +1681,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719858,
           "body": null,
           "case": "tv-ep-only",
           "headers": [
@@ -1764,7 +1764,7 @@
               "type": "public"
             }
           ],
-          "ms": 303,
+          "ms": 302,
           "params": [
             [
               "t",
@@ -1804,7 +1804,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "tv-daily",
           "headers": [
@@ -1931,7 +1931,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "tv-season-only",
           "headers": [
@@ -2050,7 +2050,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719859,
           "body": null,
           "case": "tv-ep-no-q",
           "headers": [
@@ -2087,7 +2087,7 @@
               "guid": "http://127.11.243.220:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:24 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:59 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
@@ -2109,7 +2109,7 @@
           "upstream": []
         },
         {
-          "at": 1796560764,
+          "at": 1796719859,
           "body": null,
           "case": "tv-short-q",
           "headers": [
@@ -2232,7 +2232,7 @@
           ]
         },
         {
-          "at": 1796560765,
+          "at": 1796719859,
           "body": null,
           "case": "tv-big",
           "headers": [
@@ -2315,7 +2315,7 @@
               "type": "public"
             }
           ],
-          "ms": 304,
+          "ms": 303,
           "params": [
             [
               "t",
@@ -2359,7 +2359,7 @@
           ]
         },
         {
-          "at": 1796560765,
+          "at": 1796719860,
           "body": "<error code=\"203\" description=\"Function Not Available: imdbid is not supported for TV search by this indexer\" />",
           "case": "tv-imdb",
           "headers": [
@@ -2413,13 +2413,13 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719856,
           "body": null,
           "case": "movie-rss",
           "headers": [
@@ -2456,13 +2456,13 @@
               "guid": "http://127.11.80.103:18100/",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:22 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:56 +0100",
               "size": "0",
               "title": "[NOT IMPLEMENTED] Empty search is unsupported in this indexer",
               "type": "public"
             }
           ],
-          "ms": 331,
+          "ms": 329,
           "params": [
             [
               "t",
@@ -2474,7 +2474,7 @@
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719857,
           "body": null,
           "case": "movie-q",
           "headers": [
@@ -2557,7 +2557,7 @@
               "type": "public"
             }
           ],
-          "ms": 375,
+          "ms": 365,
           "params": [
             [
               "t",
@@ -2593,7 +2593,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "movie-year",
           "headers": [
@@ -2676,7 +2676,7 @@
               "type": "public"
             }
           ],
-          "ms": 306,
+          "ms": 305,
           "params": [
             [
               "t",
@@ -2716,7 +2716,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": "<error code=\"201\" description=\"torrentscsv does not support the requested query. Please check the capabilities (t=caps) and make sure the search mode and parameters are supported.\" />",
           "case": "movie-imdb",
           "headers": [
@@ -2738,7 +2738,7 @@
             ]
           ],
           "items": null,
-          "ms": 302,
+          "ms": 301,
           "params": [
             [
               "t",
@@ -2754,7 +2754,7 @@
           "upstream": []
         },
         {
-          "at": 1796560763,
+          "at": 1796719858,
           "body": "<error code=\"201\" description=\"torrentscsv does not support the requested query. Please check the capabilities (t=caps) and make sure the search mode and parameters are supported.\" />",
           "case": "music",
           "headers": [
@@ -2776,7 +2776,7 @@
             ]
           ],
           "items": null,
-          "ms": 302,
+          "ms": 301,
           "params": [
             [
               "t",
@@ -2792,7 +2792,7 @@
           "upstream": []
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": "<error code=\"201\" description=\"torrentscsv does not support the requested query. Please check the capabilities (t=caps) and make sure the search mode and parameters are supported.\" />",
           "case": "book",
           "headers": [
@@ -2842,13 +2842,13 @@
         },
         {
           "body": null,
-          "ms": 335,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
         },
         {
-          "at": 1796560762,
+          "at": 1796719856,
           "body": null,
           "case": "all",
           "headers": [
@@ -2885,7 +2885,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:22 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:56 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -3011,7 +3011,7 @@
               "type": "public"
             }
           ],
-          "ms": 404,
+          "ms": 395,
           "params": [
             [
               "t",
@@ -3047,7 +3047,7 @@
           ]
         },
         {
-          "at": 1796560762,
+          "at": 1796719857,
           "body": null,
           "case": "other",
           "headers": [
@@ -3084,7 +3084,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:22 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:57 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -3250,7 +3250,7 @@
           ]
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "other-misc",
           "headers": [
@@ -3292,7 +3292,7 @@
           "upstream": []
         },
         {
-          "at": 1796560763,
+          "at": 1796719857,
           "body": null,
           "case": "movies",
           "headers": [
@@ -3334,7 +3334,7 @@
           "upstream": []
         },
         {
-          "at": 1796560763,
+          "at": 1796719858,
           "body": null,
           "case": "custom",
           "headers": [
@@ -3376,7 +3376,7 @@
           "upstream": []
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "movies-and-other",
           "headers": [
@@ -3413,7 +3413,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:24 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:58 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -3539,7 +3539,7 @@
               "type": "public"
             }
           ],
-          "ms": 306,
+          "ms": 305,
           "params": [
             [
               "t",
@@ -3579,7 +3579,7 @@
           ]
         },
         {
-          "at": 1796560764,
+          "at": 1796719858,
           "body": null,
           "case": "tv-other",
           "headers": [
@@ -3616,7 +3616,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:24 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:50:58 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -3742,7 +3742,7 @@
               "type": "public"
             }
           ],
-          "ms": 304,
+          "ms": 303,
           "params": [
             [
               "t",
@@ -3794,13 +3794,13 @@
         },
         {
           "body": null,
-          "ms": 341,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
         },
         {
-          "at": 1796560767,
+          "at": 1796719861,
           "body": null,
           "case": "limit",
           "headers": [
@@ -3837,7 +3837,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:27 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:51:01 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -3863,7 +3863,7 @@
               "type": "public"
             }
           ],
-          "ms": 434,
+          "ms": 413,
           "params": [
             [
               "t",
@@ -3903,7 +3903,7 @@
           ]
         },
         {
-          "at": 1796560767,
+          "at": 1796719862,
           "body": null,
           "case": "offset",
           "headers": [
@@ -3945,7 +3945,7 @@
           "upstream": []
         },
         {
-          "at": 1796560768,
+          "at": 1796719862,
           "body": null,
           "case": "offset-past",
           "headers": [
@@ -3999,13 +3999,13 @@
         },
         {
           "body": null,
-          "ms": 337,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
         },
         {
-          "at": 1796560768,
+          "at": 1796719861,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -4042,7 +4042,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000045384540f",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:39:28 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:51:01 +0100",
               "size": "1000",
               "title": "Future Dated Thing",
               "type": "public"
@@ -4168,7 +4168,7 @@
               "type": "public"
             }
           ],
-          "ms": 412,
+          "ms": 397,
           "params": [
             [
               "t",
@@ -4215,7 +4215,7 @@
         },
         {
           "body": null,
-          "ms": 312,
+          "ms": 308,
           "status": 204,
           "step": "test",
           "upstream": []
@@ -4233,7 +4233,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -4242,7 +4242,7 @@
           "step": "site"
         },
         {
-          "at": 1796560769,
+          "at": 1796719863,
           "body": null,
           "case": "shapes",
           "headers": [
@@ -4703,7 +4703,7 @@
               "type": "public"
             }
           ],
-          "ms": 432,
+          "ms": 404,
           "params": [
             [
               "t",
@@ -4751,7 +4751,7 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -4761,7 +4761,7 @@
           "step": "force"
         },
         {
-          "at": 1796560771,
+          "at": 1796719864,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -4783,7 +4783,7 @@
             ]
           ],
           "items": [],
-          "ms": 424,
+          "ms": 399,
           "params": [
             [
               "t",
@@ -4831,7 +4831,7 @@
         },
         {
           "body": null,
-          "ms": 337,
+          "ms": 334,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -4841,7 +4841,7 @@
           "step": "force"
         },
         {
-          "at": 1796560771,
+          "at": 1796719865,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -4884,7 +4884,7 @@
               "type": "public"
             }
           ],
-          "ms": 429,
+          "ms": 399,
           "params": [
             [
               "t",
@@ -4932,7 +4932,7 @@
         },
         {
           "body": null,
-          "ms": 349,
+          "ms": 334,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -4945,7 +4945,7 @@
           "step": "site"
         },
         {
-          "at": 1796560772,
+          "at": 1796719865,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -5028,7 +5028,7 @@
               "type": "public"
             }
           ],
-          "ms": 413,
+          "ms": 398,
           "params": [
             [
               "t",
@@ -5076,7 +5076,7 @@
         },
         {
           "body": null,
-          "ms": 345,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -5085,7 +5085,7 @@
           "step": "site"
         },
         {
-          "at": 1796560773,
+          "at": 1796719866,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Object reference not set to an instance of an object.\" />",
           "case": "keyword",
           "headers": [
@@ -5107,7 +5107,7 @@
             ]
           ],
           "items": null,
-          "ms": 413,
+          "ms": 397,
           "params": [
             [
               "t",
@@ -5146,7 +5146,7 @@
           "step": "site"
         },
         {
-          "at": 1796560774,
+          "at": 1796719867,
           "body": null,
           "case": "after",
           "headers": [
@@ -5229,7 +5229,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 321,
           "params": [
             [
               "t",
@@ -5277,7 +5277,7 @@
         },
         {
           "body": null,
-          "ms": 340,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -5286,7 +5286,7 @@
           "step": "site"
         },
         {
-          "at": 1796560774,
+          "at": 1796719868,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -5308,7 +5308,7 @@
             ]
           ],
           "items": null,
-          "ms": 419,
+          "ms": 402,
           "params": [
             [
               "t",
@@ -5347,7 +5347,7 @@
           "step": "site"
         },
         {
-          "at": 1796560775,
+          "at": 1796719868,
           "body": null,
           "case": "after",
           "headers": [
@@ -5430,7 +5430,7 @@
               "type": "public"
             }
           ],
-          "ms": 323,
+          "ms": 321,
           "params": [
             [
               "t",
@@ -5478,7 +5478,7 @@
         },
         {
           "body": null,
-          "ms": 336,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -5487,7 +5487,7 @@
           "step": "site"
         },
         {
-          "at": 1796560775,
+          "at": 1796719869,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -5509,7 +5509,7 @@
             ]
           ],
           "items": null,
-          "ms": 429,
+          "ms": 395,
           "params": [
             [
               "t",
@@ -5548,7 +5548,7 @@
           "step": "site"
         },
         {
-          "at": 1796560776,
+          "at": 1796719869,
           "body": null,
           "case": "after",
           "headers": [
@@ -5631,7 +5631,7 @@
               "type": "public"
             }
           ],
-          "ms": 328,
+          "ms": 320,
           "params": [
             [
               "t",
@@ -5679,7 +5679,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -5688,7 +5688,7 @@
           "step": "site"
         },
         {
-          "at": 1796560777,
+          "at": 1796719869,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -5710,7 +5710,7 @@
             ]
           ],
           "items": null,
-          "ms": 428,
+          "ms": 394,
           "params": [
             [
               "t",
@@ -5749,7 +5749,7 @@
           "step": "site"
         },
         {
-          "at": 1796560777,
+          "at": 1796719869,
           "body": null,
           "case": "after",
           "headers": [
@@ -5832,7 +5832,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 321,
           "params": [
             [
               "t",
@@ -5889,7 +5889,7 @@
           "step": "site"
         },
         {
-          "at": 1796560777,
+          "at": 1796719870,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -5911,7 +5911,7 @@
             ]
           ],
           "items": null,
-          "ms": 3326,
+          "ms": 3321,
           "params": [
             [
               "t",
@@ -5988,7 +5988,7 @@
           "step": "site"
         },
         {
-          "at": 1796560781,
+          "at": 1796719873,
           "body": null,
           "case": "after",
           "headers": [
@@ -6071,7 +6071,7 @@
               "type": "public"
             }
           ],
-          "ms": 318,
+          "ms": 321,
           "params": [
             [
               "t",
@@ -6119,7 +6119,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 336,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -6128,7 +6128,7 @@
           "step": "site"
         },
         {
-          "at": 1796560778,
+          "at": 1796719871,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -6150,7 +6150,7 @@
             ]
           ],
           "items": null,
-          "ms": 4527,
+          "ms": 4625,
           "params": [
             [
               "t",
@@ -6227,7 +6227,7 @@
           "step": "site"
         },
         {
-          "at": 1796560783,
+          "at": 1796719876,
           "body": null,
           "case": "after",
           "headers": [
@@ -6310,7 +6310,7 @@
               "type": "public"
             }
           ],
-          "ms": 321,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -6358,7 +6358,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -6367,7 +6367,7 @@
           "step": "site"
         },
         {
-          "at": 1796560779,
+          "at": 1796719872,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -6389,7 +6389,7 @@
             ]
           ],
           "items": null,
-          "ms": 411,
+          "ms": 393,
           "params": [
             [
               "t",
@@ -6428,7 +6428,7 @@
           "step": "site"
         },
         {
-          "at": 1796560780,
+          "at": 1796719873,
           "body": null,
           "case": "after",
           "headers": [
@@ -6511,7 +6511,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -6568,7 +6568,7 @@
           "step": "site"
         },
         {
-          "at": 1796560780,
+          "at": 1796719872,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -6590,7 +6590,7 @@
             ]
           ],
           "items": null,
-          "ms": 397,
+          "ms": 392,
           "params": [
             [
               "t",
@@ -6629,7 +6629,7 @@
           "step": "site"
         },
         {
-          "at": 1796560781,
+          "at": 1796719873,
           "body": null,
           "case": "after",
           "headers": [
@@ -6712,7 +6712,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -6760,7 +6760,7 @@
         },
         {
           "body": null,
-          "ms": 335,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -6769,7 +6769,7 @@
           "step": "site"
         },
         {
-          "at": 1796560783,
+          "at": 1796719876,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -6791,7 +6791,7 @@
             ]
           ],
           "items": null,
-          "ms": 434,
+          "ms": 395,
           "params": [
             [
               "t",
@@ -6830,7 +6830,7 @@
           "step": "site"
         },
         {
-          "at": 1796560783,
+          "at": 1796719876,
           "body": null,
           "case": "after",
           "headers": [
@@ -6913,7 +6913,7 @@
               "type": "public"
             }
           ],
-          "ms": 323,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -6961,7 +6961,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -6970,7 +6970,7 @@
           "step": "site"
         },
         {
-          "at": 1796560784,
+          "at": 1796719876,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -7013,7 +7013,7 @@
               "type": "public"
             }
           ],
-          "ms": 398,
+          "ms": 391,
           "params": [
             [
               "t",
@@ -7052,7 +7052,7 @@
           "step": "site"
         },
         {
-          "at": 1796560784,
+          "at": 1796719876,
           "body": null,
           "case": "after",
           "headers": [
@@ -7135,7 +7135,7 @@
               "type": "public"
             }
           ],
-          "ms": 309,
+          "ms": 307,
           "params": [
             [
               "t",
@@ -7183,7 +7183,7 @@
         },
         {
           "body": null,
-          "ms": 328,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -7192,7 +7192,7 @@
           "step": "site"
         },
         {
-          "at": 1796560784,
+          "at": 1796719876,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -7235,7 +7235,7 @@
               "type": "public"
             }
           ],
-          "ms": 403,
+          "ms": 392,
           "params": [
             [
               "t",
@@ -7274,7 +7274,7 @@
           "step": "site"
         },
         {
-          "at": 1796560785,
+          "at": 1796719877,
           "body": null,
           "case": "after",
           "headers": [
@@ -7357,7 +7357,7 @@
               "type": "public"
             }
           ],
-          "ms": 309,
+          "ms": 308,
           "params": [
             [
               "t",
@@ -7405,7 +7405,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -7414,7 +7414,7 @@
           "step": "site"
         },
         {
-          "at": 1796560787,
+          "at": 1796719879,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -7457,7 +7457,7 @@
               "type": "public"
             }
           ],
-          "ms": 403,
+          "ms": 393,
           "params": [
             [
               "t",
@@ -7496,7 +7496,7 @@
           "step": "site"
         },
         {
-          "at": 1796560787,
+          "at": 1796719879,
           "body": null,
           "case": "after",
           "headers": [
@@ -7579,7 +7579,7 @@
               "type": "public"
             }
           ],
-          "ms": 309,
+          "ms": 307,
           "params": [
             [
               "t",
@@ -7627,7 +7627,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -7636,7 +7636,7 @@
           "step": "site"
         },
         {
-          "at": 1796560787,
+          "at": 1796719880,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -7679,7 +7679,7 @@
               "type": "public"
             }
           ],
-          "ms": 402,
+          "ms": 386,
           "params": [
             [
               "t",
@@ -7718,7 +7718,7 @@
           "step": "site"
         },
         {
-          "at": 1796560787,
+          "at": 1796719880,
           "body": null,
           "case": "after",
           "headers": [
@@ -7801,7 +7801,7 @@
               "type": "public"
             }
           ],
-          "ms": 308,
+          "ms": 307,
           "params": [
             [
               "t",
@@ -7849,7 +7849,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -7858,7 +7858,7 @@
           "step": "site"
         },
         {
-          "at": 1796560788,
+          "at": 1796719880,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -7880,7 +7880,7 @@
             ]
           ],
           "items": null,
-          "ms": 409,
+          "ms": 391,
           "params": [
             [
               "t",
@@ -7919,7 +7919,7 @@
           "step": "site"
         },
         {
-          "at": 1796560788,
+          "at": 1796719880,
           "body": null,
           "case": "after",
           "headers": [
@@ -8002,7 +8002,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -8050,7 +8050,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -8059,7 +8059,7 @@
           "step": "site"
         },
         {
-          "at": 1796560789,
+          "at": 1796719880,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Object reference not set to an instance of an object.\" />",
           "case": "keyword",
           "headers": [
@@ -8081,7 +8081,7 @@
             ]
           ],
           "items": null,
-          "ms": 401,
+          "ms": 389,
           "params": [
             [
               "t",
@@ -8120,7 +8120,7 @@
           "step": "site"
         },
         {
-          "at": 1796560789,
+          "at": 1796719880,
           "body": null,
           "case": "after",
           "headers": [
@@ -8203,7 +8203,7 @@
               "type": "public"
             }
           ],
-          "ms": 321,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -8251,7 +8251,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -8260,7 +8260,7 @@
           "step": "site"
         },
         {
-          "at": 1796560790,
+          "at": 1796719883,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Object reference not set to an instance of an object.\" />",
           "case": "keyword",
           "headers": [
@@ -8282,7 +8282,7 @@
             ]
           ],
           "items": null,
-          "ms": 403,
+          "ms": 405,
           "params": [
             [
               "t",
@@ -8321,7 +8321,7 @@
           "step": "site"
         },
         {
-          "at": 1796560791,
+          "at": 1796719883,
           "body": null,
           "case": "after",
           "headers": [
@@ -8404,7 +8404,7 @@
               "type": "public"
             }
           ],
-          "ms": 320,
+          "ms": 323,
           "params": [
             [
               "t",
@@ -8452,7 +8452,7 @@
         },
         {
           "body": null,
-          "ms": 329,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -8461,7 +8461,7 @@
           "step": "site"
         },
         {
-          "at": 1796560790,
+          "at": 1796719883,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Object reference not set to an instance of an object.\" />",
           "case": "keyword",
           "headers": [
@@ -8483,7 +8483,7 @@
             ]
           ],
           "items": null,
-          "ms": 405,
+          "ms": 411,
           "params": [
             [
               "t",
@@ -8522,7 +8522,7 @@
           "step": "site"
         },
         {
-          "at": 1796560791,
+          "at": 1796719884,
           "body": null,
           "case": "after",
           "headers": [
@@ -8605,7 +8605,7 @@
               "type": "public"
             }
           ],
-          "ms": 319,
+          "ms": 320,
           "params": [
             [
               "t",
@@ -8662,7 +8662,7 @@
           "step": "site"
         },
         {
-          "at": 1796560792,
+          "at": 1796719883,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -8684,7 +8684,7 @@
             ]
           ],
           "items": [],
-          "ms": 393,
+          "ms": 387,
           "params": [
             [
               "t",
@@ -8723,7 +8723,7 @@
           "step": "site"
         },
         {
-          "at": 1796560792,
+          "at": 1796719884,
           "body": null,
           "case": "after",
           "headers": [
@@ -8854,7 +8854,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -8863,7 +8863,7 @@
           "step": "site"
         },
         {
-          "at": 1796560792,
+          "at": 1796719884,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The JSON value could not be converted to System.Collections.Generic.IReadOnlyCollection`1[Jackett.Common.Indexers.Definitions.TorrentsCSVTorrent]. Path: $.torrents | LineNumber: 0 | BytePositionInLine: 13.\" />",
           "case": "keyword",
           "headers": [
@@ -8885,7 +8885,7 @@
             ]
           ],
           "items": null,
-          "ms": 417,
+          "ms": 406,
           "params": [
             [
               "t",
@@ -8924,7 +8924,7 @@
           "step": "site"
         },
         {
-          "at": 1796560793,
+          "at": 1796719884,
           "body": null,
           "case": "after",
           "headers": [
@@ -9055,7 +9055,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -9064,7 +9064,7 @@
           "step": "site"
         },
         {
-          "at": 1796560794,
+          "at": 1796719886,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -9107,7 +9107,7 @@
               "type": "public"
             }
           ],
-          "ms": 402,
+          "ms": 404,
           "params": [
             [
               "t",
@@ -9146,7 +9146,7 @@
           "step": "site"
         },
         {
-          "at": 1796560795,
+          "at": 1796719887,
           "body": null,
           "case": "after",
           "headers": [
@@ -9229,7 +9229,7 @@
               "type": "public"
             }
           ],
-          "ms": 308,
+          "ms": 309,
           "params": [
             [
               "t",
@@ -9277,7 +9277,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 333,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -9286,7 +9286,7 @@
           "step": "site"
         },
         {
-          "at": 1796560794,
+          "at": 1796719887,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Error: No data returned!\" />",
           "case": "keyword",
           "headers": [
@@ -9308,7 +9308,7 @@
             ]
           ],
           "items": null,
-          "ms": 409,
+          "ms": 404,
           "params": [
             [
               "t",
@@ -9347,7 +9347,7 @@
           "step": "site"
         },
         {
-          "at": 1796560795,
+          "at": 1796719887,
           "body": null,
           "case": "after",
           "headers": [
@@ -9430,7 +9430,7 @@
               "type": "public"
             }
           ],
-          "ms": 317,
+          "ms": 316,
           "params": [
             [
               "t",
@@ -9478,7 +9478,7 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -9487,7 +9487,7 @@
           "step": "site"
         },
         {
-          "at": 1796560795,
+          "at": 1796719887,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The JSON value could not be converted to Jackett.Common.Indexers.Definitions.TorrentsCSVTorrent. Path: $.torrents[0] | LineNumber: 0 | BytePositionInLine: 14.\" />",
           "case": "keyword",
           "headers": [
@@ -9509,7 +9509,7 @@
             ]
           ],
           "items": null,
-          "ms": 448,
+          "ms": 401,
           "params": [
             [
               "t",
@@ -9548,7 +9548,7 @@
           "step": "site"
         },
         {
-          "at": 1796560796,
+          "at": 1796719888,
           "body": null,
           "case": "after",
           "headers": [
@@ -9631,7 +9631,7 @@
               "type": "public"
             }
           ],
-          "ms": 326,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -9679,7 +9679,7 @@
         },
         {
           "body": null,
-          "ms": 334,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -9688,7 +9688,7 @@
           "step": "site"
         },
         {
-          "at": 1796560796,
+          "at": 1796719887,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The JSON value could not be converted to Jackett.Common.Indexers.Definitions.TorrentsCSVResponse. Path: $ | LineNumber: 0 | BytePositionInLine: 1.\" />",
           "case": "keyword",
           "headers": [
@@ -9710,7 +9710,7 @@
             ]
           ],
           "items": null,
-          "ms": 403,
+          "ms": 396,
           "params": [
             [
               "t",
@@ -9749,7 +9749,7 @@
           "step": "site"
         },
         {
-          "at": 1796560797,
+          "at": 1796719888,
           "body": null,
           "case": "after",
           "headers": [
@@ -9832,7 +9832,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -9880,7 +9880,7 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -9889,7 +9889,7 @@
           "step": "site"
         },
         {
-          "at": 1796560798,
+          "at": 1796719890,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -9911,7 +9911,7 @@
             ]
           ],
           "items": null,
-          "ms": 410,
+          "ms": 400,
           "params": [
             [
               "t",
@@ -9950,7 +9950,7 @@
           "step": "site"
         },
         {
-          "at": 1796560799,
+          "at": 1796719890,
           "body": null,
           "case": "after",
           "headers": [
@@ -10033,7 +10033,7 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 320,
           "params": [
             [
               "t",
@@ -10081,7 +10081,7 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10090,7 +10090,7 @@
           "step": "site"
         },
         {
-          "at": 1796560798,
+          "at": 1796719891,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. LineNumber: 0 | BytePositionInLine: 120.\" />",
           "case": "keyword",
           "headers": [
@@ -10112,7 +10112,7 @@
             ]
           ],
           "items": null,
-          "ms": 422,
+          "ms": 418,
           "params": [
             [
               "t",
@@ -10151,7 +10151,7 @@
           "step": "site"
         },
         {
-          "at": 1796560799,
+          "at": 1796719891,
           "body": null,
           "case": "after",
           "headers": [
@@ -10234,7 +10234,7 @@
               "type": "public"
             }
           ],
-          "ms": 317,
+          "ms": 319,
           "params": [
             [
               "t",
@@ -10282,7 +10282,7 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10291,7 +10291,7 @@
           "step": "site"
         },
         {
-          "at": 1796560799,
+          "at": 1796719891,
           "body": null,
           "case": "keyword",
           "headers": [
@@ -10334,7 +10334,7 @@
               "type": "public"
             }
           ],
-          "ms": 401,
+          "ms": 399,
           "params": [
             [
               "t",
@@ -10373,7 +10373,7 @@
           "step": "site"
         },
         {
-          "at": 1796560800,
+          "at": 1796719891,
           "body": null,
           "case": "after",
           "headers": [
@@ -10456,7 +10456,7 @@
               "type": "public"
             }
           ],
-          "ms": 310,
+          "ms": 308,
           "params": [
             [
               "t",
@@ -10504,7 +10504,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10513,7 +10513,7 @@
           "step": "site"
         },
         {
-          "at": 1796560800,
+          "at": 1796719891,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '/' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -10535,7 +10535,7 @@
             ]
           ],
           "items": null,
-          "ms": 410,
+          "ms": 404,
           "params": [
             [
               "t",
@@ -10574,7 +10574,7 @@
           "step": "site"
         },
         {
-          "at": 1796560800,
+          "at": 1796719891,
           "body": null,
           "case": "after",
           "headers": [
@@ -10657,7 +10657,7 @@
               "type": "public"
             }
           ],
-          "ms": 324,
+          "ms": 321,
           "params": [
             [
               "t",
@@ -10705,7 +10705,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 337,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10714,7 +10714,7 @@
           "step": "site"
         },
         {
-          "at": 1796560802,
+          "at": 1796719894,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '0xEF' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.\" />",
           "case": "keyword",
           "headers": [
@@ -10736,7 +10736,7 @@
             ]
           ],
           "items": null,
-          "ms": 420,
+          "ms": 407,
           "params": [
             [
               "t",
@@ -10775,7 +10775,7 @@
           "step": "site"
         },
         {
-          "at": 1796560802,
+          "at": 1796719894,
           "body": null,
           "case": "after",
           "headers": [
@@ -10858,7 +10858,1075 @@
               "type": "public"
             }
           ],
-          "ms": 322,
+          "ms": 319,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.75.19:18100/",
+      "host": "127.11.75.19",
+      "name": "trailing-text",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 330,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719894,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): 'x' is invalid after a single JSON value. Expected end of data. LineNumber: 0 | BytePositionInLine: 259.\" />",
+          "case": "keyword",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 401,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/8072f9bbf6116c6ee7134ffa7e13cb69c3991650",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719895,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:magneturl": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b&dn=Dune+Part+Two+2024+2160p+UHD+BluRay+x265-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.75.19:18100/search?q=Dune%20Part%20Two%202024%202160p%20UHD%20BluRay%20x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "grabs": "4000",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372&dn=Sousou+no+Frieren+S01E28+1080p+WEB+H264-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.75.19:18100/search?q=Sousou%20no%20Frieren%20S01E28%201080p%20WEB%20H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "grabs": "1200",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.75.19:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 315,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.206.128:18100/",
+      "host": "127.11.206.128",
+      "name": "trailing-html",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 326,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719895,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): '&lt;' is invalid after a single JSON value. Expected end of data. LineNumber: 0 | BytePositionInLine: 258.\" />",
+          "case": "keyword",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 401,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/c1f5f09d8165318581e6f164e7df4432494a6d97",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719895,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:magneturl": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b&dn=Dune+Part+Two+2024+2160p+UHD+BluRay+x265-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.206.128:18100/search?q=Dune%20Part%20Two%202024%202160p%20UHD%20BluRay%20x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "grabs": "4000",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372&dn=Sousou+no+Frieren+S01E28+1080p+WEB+H264-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.206.128:18100/search?q=Sousou%20no%20Frieren%20S01E28%201080p%20WEB%20H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "grabs": "1200",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.206.128:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 317,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.186.192:18100/",
+      "host": "127.11.186.192",
+      "name": "trailing-space",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 327,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719895,
+          "body": null,
+          "case": "keyword",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.186.192:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 389,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/1f0ff8c61ccc2fd0286db3fc235148a614235075",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719895,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:magneturl": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b&dn=Dune+Part+Two+2024+2160p+UHD+BluRay+x265-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.186.192:18100/search?q=Dune%20Part%20Two%202024%202160p%20UHD%20BluRay%20x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "grabs": "4000",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372&dn=Sousou+no+Frieren+S01E28+1080p+WEB+H264-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.186.192:18100/search?q=Sousou%20no%20Frieren%20S01E28%201080p%20WEB%20H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "grabs": "1200",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.186.192:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 307,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.99.204:18100/",
+      "host": "127.11.99.204",
+      "name": "latin1",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 329,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719898,
+          "body": null,
+          "case": "keyword",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Caf%EF%BF%BD+Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.99.204:18100/search?q=Caf%EF%BF%BD%20Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Caf� Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 396,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/4e0e9f33c023004037beda726a73fe97508a027c",
+              "content_type": "application/json; charset=iso-8859-1",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719898,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:magneturl": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b&dn=Dune+Part+Two+2024+2160p+UHD+BluRay+x265-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.99.204:18100/search?q=Dune%20Part%20Two%202024%202160p%20UHD%20BluRay%20x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "grabs": "4000",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372&dn=Sousou+no+Frieren+S01E28+1080p+WEB+H264-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.99.204:18100/search?q=Sousou%20no%20Frieren%20S01E28%201080p%20WEB%20H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "grabs": "1200",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.99.204:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 308,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b4e5c4a9698d67a39cbf28736e1b4c4c11dbbec4",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.96.136:18100/",
+      "host": "127.11.96.136",
+      "name": "latin1-undeclared",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 329,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719898,
+          "body": null,
+          "case": "keyword",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Caf%EF%BF%BD+Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.96.136:18100/search?q=Caf%EF%BF%BD%20Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Caf� Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 395,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/4e0e9f33c023004037beda726a73fe97508a027c",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719899,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/rss+xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "00000000000000000000000000000001daa66d2b",
+              "attr:magneturl": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b&dn=Dune+Part+Two+2024+2160p+UHD+BluRay+x265-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "150",
+              "attr:seeders": "120",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.96.136:18100/search?q=Dune%20Part%20Two%202024%202160p%20UHD%20BluRay%20x265-GRP",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-bittorrent",
+              "grabs": "4000",
+              "guid": "magnet:?xt=urn:btih:00000000000000000000000000000001daa66d2b",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000013c6ef372",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372&dn=Sousou+no+Frieren+S01E28+1080p+WEB+H264-GRP&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "57",
+              "attr:seeders": "50",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.96.136:18100/search?q=Sousou%20no%20Frieren%20S01E28%201080p%20WEB%20H264-GRP",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-bittorrent",
+              "grabs": "1200",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000013c6ef372",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+              "type": "public"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:infohash": "000000000000000000000000000000009e3779b9",
+              "attr:magneturl": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9&dn=Some+Artist+-+Some+Album+(2023)+%5BFLAC%5D&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.space%3A6969%2Fannounce&tr=udp%3A%2F%2Fvito-tracker.duckdns.org%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.theoks.net%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.srv00.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.qu.ax%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.corpscorp.online%3A80%2Fannounce",
+              "attr:peers": "3",
+              "attr:seeders": "3",
+              "attr:uploadvolumefactor": "1",
+              "category": "8000",
+              "comments": "http://127.11.96.136:18100/search?q=Some%20Artist%20-%20Some%20Album%20(2023)%20[FLAC]",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-bittorrent",
+              "grabs": "17",
+              "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
+              "jackettindexer": "Torrents.csv",
+              "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some Artist - Some Album (2023) [FLAC]",
+              "type": "public"
+            }
+          ],
+          "ms": 309,
           "params": [
             [
               "t",
@@ -10906,7 +11974,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10915,7 +11983,7 @@
           "step": "site"
         },
         {
-          "at": 1796560802,
+          "at": 1796719898,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
           "case": "seeders-text",
           "headers": [
@@ -10937,7 +12005,7 @@
             ]
           ],
           "items": null,
-          "ms": 424,
+          "ms": 413,
           "params": [
             [
               "t",
@@ -10975,6 +12043,638 @@
       ]
     },
     {
+      "base": "http://127.11.79.248:18100/",
+      "host": "127.11.79.248",
+      "name": "seeders-text-fraction",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 327,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719899,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-fraction",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 420,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/cd5215cc3a1e35a346f5ad0e2226d95c25100059",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.241.77:18100/",
+      "host": "127.11.241.77",
+      "name": "seeders-text-empty",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 330,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719901,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-empty",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 410,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/48e05e4dd453fa05a36c724bd3b37ca4b310ee1e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.212.87:18100/",
+      "host": "127.11.212.87",
+      "name": "seeders-text-space",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 328,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719902,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-space",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 412,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/25368e49f3466a5fdedd303516dd63d9cb068e48",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.213.52:18100/",
+      "host": "127.11.213.52",
+      "name": "seeders-text-plus",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 328,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719902,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-plus",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 406,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/47c4bcaf50367d5c28524d80ddccf06a8cc812d2",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.205.122:18100/",
+      "host": "127.11.205.122",
+      "name": "seeders-text-zeros",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 326,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719902,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-zeros",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 414,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/3bc0b557494ea9599c71ffa43e3c4885e4bcfceb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.93.111:18100/",
+      "host": "127.11.93.111",
+      "name": "seeders-text-exp",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 332,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719905,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-exp",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 419,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/18e5c6aeea729e7ccafe301bf1fbabf73ab1b3b9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.174.207:18100/",
+      "host": "127.11.174.207",
+      "name": "seeders-text-neg",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 329,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719905,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "seeders-text-neg",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 410,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/b61ca4515e7d20752e88600f1a7ff55dbf602fd8",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.11.92.77:18100/",
+      "host": "127.11.92.77",
+      "name": "size-text-plus",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "body": null,
+          "ms": 330,
+          "status": 204,
+          "step": "add",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796719905,
+          "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
+          "case": "size-text-plus",
+          "headers": [
+            [
+              "cache-control",
+              "no-store,no-cache"
+            ],
+            [
+              "content-type",
+              "application/xml; charset=utf-8"
+            ],
+            [
+              "pragma",
+              "no-cache"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "items": null,
+          "ms": 410,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "status": 400,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "torrentscsv/f6ce8727a54dd416febaac49ebf5edc693a95bfc",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "*/*"
+                ],
+                [
+                  "accept-language",
+                  "*"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/service/search?size=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "base": "http://127.11.198.42:18100/",
       "host": "127.11.198.42",
       "name": "seeders-float",
@@ -10985,7 +12685,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -10994,7 +12694,7 @@
           "step": "site"
         },
         {
-          "at": 1796560803,
+          "at": 1796719905,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Either the JSON value is not in a supported format, or is out of bounds for an Int32.\" />",
           "case": "seeders-float",
           "headers": [
@@ -11016,7 +12716,7 @@
             ]
           ],
           "items": null,
-          "ms": 424,
+          "ms": 433,
           "params": [
             [
               "t",
@@ -11064,7 +12764,7 @@
         },
         {
           "body": null,
-          "ms": 339,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11073,7 +12773,7 @@
           "step": "site"
         },
         {
-          "at": 1796560804,
+          "at": 1796719908,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Either the JSON value is not in a supported format, or is out of bounds for an Int32.\" />",
           "case": "seeders-big",
           "headers": [
@@ -11095,7 +12795,7 @@
             ]
           ],
           "items": null,
-          "ms": 423,
+          "ms": 408,
           "params": [
             [
               "t",
@@ -11143,7 +12843,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11152,7 +12852,7 @@
           "step": "site"
         },
         {
-          "at": 1796560805,
+          "at": 1796719908,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
           "case": "leechers-text",
           "headers": [
@@ -11174,7 +12874,7 @@
             ]
           ],
           "items": null,
-          "ms": 428,
+          "ms": 407,
           "params": [
             [
               "t",
@@ -11222,7 +12922,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11231,7 +12931,7 @@
           "step": "site"
         },
         {
-          "at": 1796560806,
+          "at": 1796719909,
           "body": null,
           "case": "leechers-neg",
           "headers": [
@@ -11314,7 +13014,7 @@
               "type": "public"
             }
           ],
-          "ms": 421,
+          "ms": 395,
           "params": [
             [
               "t",
@@ -11362,7 +13062,7 @@
         },
         {
           "body": null,
-          "ms": 333,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11371,7 +13071,7 @@
           "step": "site"
         },
         {
-          "at": 1796560807,
+          "at": 1796719909,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
           "case": "completed-text",
           "headers": [
@@ -11393,7 +13093,7 @@
             ]
           ],
           "items": null,
-          "ms": 415,
+          "ms": 416,
           "params": [
             [
               "t",
@@ -11441,7 +13141,7 @@
         },
         {
           "body": null,
-          "ms": 329,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11450,7 +13150,7 @@
           "step": "site"
         },
         {
-          "at": 1796560807,
+          "at": 1796719912,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'True' as a number.\" />",
           "case": "completed-bool",
           "headers": [
@@ -11472,7 +13172,7 @@
             ]
           ],
           "items": null,
-          "ms": 431,
+          "ms": 411,
           "params": [
             [
               "t",
@@ -11520,7 +13220,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 335,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11529,7 +13229,7 @@
           "step": "site"
         },
         {
-          "at": 1796560809,
+          "at": 1796719912,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'Null' as a number.\" />",
           "case": "size-null",
           "headers": [
@@ -11551,7 +13251,7 @@
             ]
           ],
           "items": null,
-          "ms": 446,
+          "ms": 404,
           "params": [
             [
               "t",
@@ -11599,7 +13299,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11608,7 +13308,7 @@
           "step": "site"
         },
         {
-          "at": 1796560809,
+          "at": 1796719912,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
           "case": "size-text",
           "headers": [
@@ -11630,7 +13330,7 @@
             ]
           ],
           "items": null,
-          "ms": 435,
+          "ms": 407,
           "params": [
             [
               "t",
@@ -11678,7 +13378,7 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11687,7 +13387,7 @@
           "step": "site"
         },
         {
-          "at": 1796560810,
+          "at": 1796719912,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Either the JSON value is not in a supported format, or is out of bounds for an Int64.\" />",
           "case": "size-float",
           "headers": [
@@ -11709,7 +13409,7 @@
             ]
           ],
           "items": null,
-          "ms": 425,
+          "ms": 411,
           "params": [
             [
               "t",
@@ -11757,7 +13457,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11766,7 +13466,7 @@
           "step": "site"
         },
         {
-          "at": 1796560811,
+          "at": 1796719915,
           "body": null,
           "case": "size-neg",
           "headers": [
@@ -11849,7 +13549,7 @@
               "type": "public"
             }
           ],
-          "ms": 405,
+          "ms": 396,
           "params": [
             [
               "t",
@@ -11897,7 +13597,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11906,7 +13606,7 @@
           "step": "site"
         },
         {
-          "at": 1796560812,
+          "at": 1796719915,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Either the JSON value is not in a supported format, or is out of bounds for an Int64.\" />",
           "case": "size-huge",
           "headers": [
@@ -11928,7 +13628,7 @@
             ]
           ],
           "items": null,
-          "ms": 421,
+          "ms": 405,
           "params": [
             [
               "t",
@@ -11976,7 +13676,7 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -11985,7 +13685,7 @@
           "step": "site"
         },
         {
-          "at": 1796560813,
+          "at": 1796719915,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'Null' as a number.\" />",
           "case": "created-null",
           "headers": [
@@ -12007,7 +13707,7 @@
             ]
           ],
           "items": null,
-          "ms": 413,
+          "ms": 431,
           "params": [
             [
               "t",
@@ -12055,7 +13755,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12064,7 +13764,7 @@
           "step": "site"
         },
         {
-          "at": 1796560813,
+          "at": 1796719916,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'String' as a number.\" />",
           "case": "created-text",
           "headers": [
@@ -12086,7 +13786,7 @@
             ]
           ],
           "items": null,
-          "ms": 419,
+          "ms": 417,
           "params": [
             [
               "t",
@@ -12134,7 +13834,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 333,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12143,7 +13843,7 @@
           "step": "site"
         },
         {
-          "at": 1796560814,
+          "at": 1796719919,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Either the JSON value is not in a supported format, or is out of bounds for an Int64.\" />",
           "case": "created-float",
           "headers": [
@@ -12213,7 +13913,7 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 334,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12222,7 +13922,7 @@
           "step": "site"
         },
         {
-          "at": 1796560816,
+          "at": 1796719919,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Value to add was out of range. (Parameter 'value')\" />",
           "case": "created-ms",
           "headers": [
@@ -12244,7 +13944,7 @@
             ]
           ],
           "items": null,
-          "ms": 403,
+          "ms": 399,
           "params": [
             [
               "t",
@@ -12292,7 +13992,7 @@
         },
         {
           "body": null,
-          "ms": 329,
+          "ms": 331,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12301,7 +14001,7 @@
           "step": "site"
         },
         {
-          "at": 1796560816,
+          "at": 1796719919,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The added or subtracted value results in an un-representable DateTime. (Parameter 'value')\" />",
           "case": "created-far",
           "headers": [
@@ -12323,7 +14023,7 @@
             ]
           ],
           "items": null,
-          "ms": 407,
+          "ms": 398,
           "params": [
             [
               "t",
@@ -12371,7 +14071,7 @@
         },
         {
           "body": null,
-          "ms": 329,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12380,7 +14080,7 @@
           "step": "site"
         },
         {
-          "at": 1796560816,
+          "at": 1796719919,
           "body": null,
           "case": "created-last",
           "headers": [
@@ -12417,7 +14117,7 @@
               "guid": "magnet:?xt=urn:btih:000000000000000000000000000000009e3779b9",
               "jackettindexer": "Torrents.csv",
               "order": "title guid jackettindexer type comments pubDate size grabs description link category enclosure attr:category attr:seeders attr:peers attr:infohash attr:magneturl attr:downloadvolumefactor attr:uploadvolumefactor",
-              "pubDate": "Sun, 06 Dec 2026 13:40:17 +0100",
+              "pubDate": "Tue, 08 Dec 2026 09:51:59 +0100",
               "size": "412000000",
               "title": "Some Artist - Some Album (2023) [FLAC]",
               "type": "public"
@@ -12463,7 +14163,7 @@
               "type": "public"
             }
           ],
-          "ms": 408,
+          "ms": 392,
           "params": [
             [
               "t",
@@ -12511,7 +14211,7 @@
         },
         {
           "body": null,
-          "ms": 332,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12520,7 +14220,7 @@
           "step": "site"
         },
         {
-          "at": 1796560818,
+          "at": 1796719923,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The added or subtracted value results in an un-representable DateTime. (Parameter 'value')\" />",
           "case": "created-before-one",
           "headers": [
@@ -12542,7 +14242,7 @@
             ]
           ],
           "items": null,
-          "ms": 406,
+          "ms": 398,
           "params": [
             [
               "t",
@@ -12590,7 +14290,7 @@
         },
         {
           "body": null,
-          "ms": 335,
+          "ms": 330,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12599,7 +14299,7 @@
           "step": "site"
         },
         {
-          "at": 1796560819,
+          "at": 1796719922,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'Number' as a string.\" />",
           "case": "name-number",
           "headers": [
@@ -12621,7 +14321,7 @@
             ]
           ],
           "items": null,
-          "ms": 414,
+          "ms": 424,
           "params": [
             [
               "t",
@@ -12678,7 +14378,7 @@
           "step": "site"
         },
         {
-          "at": 1796560819,
+          "at": 1796719922,
           "body": null,
           "case": "name-missing",
           "headers": [
@@ -12789,7 +14489,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 327,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12798,7 +14498,7 @@
           "step": "site"
         },
         {
-          "at": 1796560820,
+          "at": 1796719922,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): Cannot get the value of a token type 'Number' as a string.\" />",
           "case": "hash-number",
           "headers": [
@@ -12820,7 +14520,7 @@
             ]
           ],
           "items": null,
-          "ms": 419,
+          "ms": 407,
           "params": [
             [
               "t",
@@ -12868,7 +14568,7 @@
         },
         {
           "body": null,
-          "ms": 331,
+          "ms": 333,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -12877,7 +14577,7 @@
           "step": "site"
         },
         {
-          "at": 1796560821,
+          "at": 1796719925,
           "body": null,
           "case": "hash-missing",
           "headers": [
@@ -12958,7 +14658,7 @@
               "type": "public"
             }
           ],
-          "ms": 405,
+          "ms": 403,
           "params": [
             [
               "t",
@@ -13006,7 +14706,7 @@
         },
         {
           "body": null,
-          "ms": 327,
+          "ms": 326,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -13015,7 +14715,7 @@
           "step": "site"
         },
         {
-          "at": 1796560823,
+          "at": 1796719926,
           "body": null,
           "case": "key-case",
           "headers": [
@@ -13098,7 +14798,7 @@
               "type": "public"
             }
           ],
-          "ms": 402,
+          "ms": 397,
           "params": [
             [
               "t",
@@ -13146,7 +14846,7 @@
         },
         {
           "body": null,
-          "ms": 330,
+          "ms": 328,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -13155,7 +14855,7 @@
           "step": "site"
         },
         {
-          "at": 1796560823,
+          "at": 1796719926,
           "body": null,
           "case": "key-twice",
           "headers": [
@@ -13286,7 +14986,7 @@
         },
         {
           "body": null,
-          "ms": 327,
+          "ms": 329,
           "status": 204,
           "step": "add",
           "upstream": []
@@ -13295,7 +14995,7 @@
           "step": "site"
         },
         {
-          "at": 1796560823,
+          "at": 1796719926,
           "body": "<error code=\"900\" description=\"Jackett.Common.IndexerException: Exception (torrentscsv): The JSON value could not be converted to Jackett.Common.Indexers.Definitions.TorrentsCSVTorrent. Path: $.torrents[0] | LineNumber: 0 | BytePositionInLine: 36.\" />",
           "case": "not-object",
           "headers": [
@@ -13317,7 +15017,7 @@
             ]
           ],
           "items": null,
-          "ms": 407,
+          "ms": 405,
           "params": [
             [
               "t",
