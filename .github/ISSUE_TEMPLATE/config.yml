@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/OpusNano/dredgr/security/advisories/new
+    about: A way to reach someone's data, keys or machine. Please don't open a public issue for it.
+  - name: Install and start-up problems
+    url: https://github.com/OpusNano/dredgr/blob/main/docs/user/install.md#problems
+    about: Where the log is, and fixes for the usual install problems.

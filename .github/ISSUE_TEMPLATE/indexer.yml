@@ -1,0 +1,71 @@
+name: An indexer fails or gives wrong results
+description: One site's test or search fails, or its results are missing, wrong or from another site.
+title: "Indexer: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before you paste anything**, remove passwords, API keys, cookies, passkeys and tracker user names. They hide in `dredgr.json`, Compose and env files, `curl` commands and download links. Never attach `dredgr.db` or a backup.
+
+        A page saved from the site, a HAR file or a screenshot of its search page holds your passkey, user name or cookies: don't attach one. We ask when needed and say how to clean it.
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: As named in Add indexer. Say so if it is your own definition.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong, and since when?
+      description: The error the Test shows, or which fields of which results are wrong.
+    validations:
+      required: true
+  - type: dropdown
+    id: elsewhere
+    attributes:
+      label: Does the same site work in Prowlarr or Jackett right now?
+      options:
+        - Not tried
+        - Yes, it works there
+        - No, it fails there too
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and platform
+      description: From Health → System (Version and Platform), or `dredgr --version`.
+      placeholder: 1.3.0, linux, x86_64
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How does dredgr run?
+      options:
+        - Docker or Compose
+        - Unraid
+        - TrueNAS SCALE
+        - Linux
+        - Windows
+        - macOS
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: |
+        The Logs screen shows them and where the file is; `docker logs dredgr` in a container. For more detail, set Log level to Debug in Settings (or `DREDGR_LOG_LEVEL=debug`) and try again. The log does not hide every secret: read each line before you paste it.
+      render: text
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Secrets
+      options:
+        - label: I removed passwords, API keys, cookies and passkeys from everything above.
+          required: true
