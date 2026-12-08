@@ -64,8 +64,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { libc: glibc, target: aarch64-unknown-linux-gnu }
-          - { libc: static, target: aarch64-unknown-linux-musl }
+          # The glibc build is profile-guided, trained in the rig on this runner as on x86_64;
+          # the static one is the plain release build.
+          - { libc: glibc, target: aarch64-unknown-linux-gnu, package: "cargo xtask package" }
+          - { libc: static, target: aarch64-unknown-linux-musl, package: "cargo xt package aarch64-unknown-linux-musl" }
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
     permissions:
@@ -85,6 +87,7 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.target }}
+          components: llvm-tools
       # The dependencies' builds and the registry (the action keeps nothing else), saved by
       # runs on main, such as the dry run before a tag, and restored by the tag's run: a run can
       # read its own ref's caches and main's, so a tag's own would serve nothing later.
@@ -106,8 +109,8 @@ jobs:
             --target ${{ matrix.target }} 2>&1 | tee .scratch/nextest.log || failed=1
           echo "- tests, ${{ matrix.target }}: $(grep -E '^ +Summary' .scratch/nextest.log | sed 's/^ *//')" >>"$GITHUB_STEP_SUMMARY"
           exit "$failed"
-      - name: Package (plain release build)
-        run: cargo xt package ${{ matrix.target }}
+      - name: Package
+        run: ${{ matrix.package }}
       - name: Speed and memory sanity run
         run: tools/release/sanity.sh >>"$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -116,6 +119,9 @@ jobs:
           path: target/package/dredgr-*.tar.gz
           if-no-files-found: error
           compression-level: 0
+      # As in the x86_64 jobs: no build optimised by this run's training may stand in for a later one.
+      - name: The profile-guided builds left out of the cache
+        run: rm -rf target/pgo
 
   armv7:
     # 32-bit ARM: no such runner (GitHub's arm64 ones cannot run 32-bit code), so
