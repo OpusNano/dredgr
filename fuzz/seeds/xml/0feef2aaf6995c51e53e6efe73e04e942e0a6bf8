@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q,album,artist,year" />
+    <audio-search available="yes" supportedParams="q,album,artist,year" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies" />
+    <category id="3000" name="Audio" />
+    <category id="4000" name="PC">
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7030" name="Books/Comics" />
+    </category>
+    <category id="124607" name="Anthology" />
+    <category id="109503" name="Artbook" />
+    <category id="127133" name="BD Special" />
+    <category id="103559" name="DVD Special" />
+    <category id="128047" name="Game" />
+    <category id="128047" name="Game" />
+    <category id="152251" name="Game Visual Novel" />
+    <category id="152251" name="Game Visual Novel" />
+    <category id="119769" name="Light Novel" />
+    <category id="125781" name="Manga" />
+    <category id="115148" name="Manhwa" />
+    <category id="131709" name="Movie" />
+    <category id="127296" name="Music" />
+    <category id="115774" name="ONA" />
+    <category id="100952" name="Oneshot" />
+    <category id="147079" name="OVA" />
+    <category id="165271" name="TV Series" />
+    <category id="163112" name="TV Special" />
+  </categories>
+  <tags />
+</caps>

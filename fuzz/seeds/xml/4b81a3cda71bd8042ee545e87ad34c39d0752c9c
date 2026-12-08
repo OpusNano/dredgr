@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid" />
+    <movie-search available="yes" supportedParams="q,imdbid" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1040" name="Console/XBox" />
+      <subcat id="1090" name="Console/Other" />
+      <subcat id="1180" name="Console/PS4" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2010" name="Movies/Foreign" />
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+      <subcat id="2050" name="Movies/BluRay" />
+      <subcat id="2060" name="Movies/3D" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV" />
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books">
+      <subcat id="7010" name="Books/Mags" />
+      <subcat id="7020" name="Books/EBook" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100001" name="DVD-R Swesub" />
+    <category id="100002" name="DVD-R TV" />
+    <category id="100011" name="E-tidningar" />
+    <category id="100003" name="eBok" />
+    <category id="100004" name="Film 1080" />
+    <category id="100005" name="Film 3D" />
+    <category id="100024" name="Film 4K" />
+    <category id="100006" name="Film 720" />
+    <category id="100007" name="Film Bluray" />
+    <category id="100023" name="FLAC" />
+    <category id="100009" name="Ljudböcker" />
+    <category id="100012" name="MP3" />
+    <category id="100010" name="Musikvideos" />
+    <category id="100019" name="Nintendo" />
+    <category id="100014" name="Övrigt" />
+    <category id="100015" name="PC-Spel" />
+    <category id="100017" name="Playstation" />
+    <category id="100013" name="Pod" />
+    <category id="100016" name="Program" />
+    <category id="100025" name="Subpacks" />
+    <category id="100008" name="Svensk TV" />
+    <category id="100018" name="TV" />
+    <category id="100026" name="TV DK" />
+    <category id="100028" name="TV FI" />
+    <category id="100027" name="TV NO" />
+    <category id="100020" name="Xbox" />
+    <category id="100021" name="Xvid" />
+    <category id="100022" name="XXX" />
+  </categories>
+  <tags />
+</caps>

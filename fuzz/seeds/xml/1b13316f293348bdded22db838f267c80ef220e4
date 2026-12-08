@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="3000" name="Audio" />
+    <category id="4000" name="PC">
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4060" name="PC/Mobile-iOS" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100006" name="Audio" />
+    <category id="100005" name="Graphics" />
+    <category id="100003" name="iOS Apps" />
+    <category id="100004" name="iOS Games" />
+    <category id="100001" name="MacOS Apps" />
+    <category id="100002" name="MacOS Games" />
+    <category id="100008" name="Other" />
+    <category id="100007" name="Tutorials" />
+  </categories>
+  <tags />
+</caps>

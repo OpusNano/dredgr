@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss [
+<!ENTITY big "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search availabxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxle="yes" supportedParams="q" searchEngine="raw" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,tmdbid" searchEngine="raw" />
+    <movie-search available="yes" supממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממממportedParams="q,imdbid,tmdbid" searchEngine="raw" />
+    <music-search available="yes" supportedParams="q" searchEngine="raw" />
+    <audio-search available="yes" supportedParams="q" searchEngine="raw" />
+    <book-search available="yes" supportedParams="q" searchEngine="raw" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+xxxxxxxxxxxxxx      <subcat id="1030" name="Console/Wii" />
+      <subcat id="1040" name="Console/XBox" />
+      <subcat id="1090" name="Console/Other" />
+      <suxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxbcat id="1180" name="Console/PS4" />
+    </category>
+    <categxxo

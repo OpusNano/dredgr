@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies">
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3010" name="Audio/MP3" />
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3050" name="Audio/Other" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4060" name="PC/Mobile-iOS" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books">
+      <subcat id="7040" name="Books/Technical" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100001" name="@พระมหากษัตริย์ (@King)" />
+    <category id="100075" name="OS วินโดว์/ออฟฟิศ (OS Windows/Office)" />
+    <category id="100901" name="XXX-Anime" />
+    <category id="100907" name="XXX-Asia" />
+    <category id="100906" name="XXX-Asia censored" />
+    <category id="100910" name="XXX-clip" />
+    <category id="100902" name="XXX-Game" />
+    <category id="100908" name="XXX-Gay" />
+    <category id="100905" name="XXX-Guava" />
+    <category id="100904" name="XXX-Japan" />
+    <category id="100903" name="XXX-Japan censored" />
+    <category id="100912" name="XXX-magazine" />
+    <category id="100911" name="XXX-pictures" />
+    <category id="100010" name="การ์ตูน/อนิเมชั่น (Cartoons/Animation)" />
+    <category id="100009" name="กีฬา/ฟุตบอล (Sports/Football)" />
+    <category id="100007" name="เกมส์ (Games)" />
+    <category id="100110" name="เกมส์มือถือ (Mobile Games)" />
+    <category id="100040" name="คลิป (Clips)" />
+    <category id="100016" name="คอนเสิร์ต (Concert)" />
+    <category id="100003" name="คาราโอเกะ/MV (Karaoke/MV)" />
+    <category id="100008" name="ซอฟต์แวร์ (Software)" />
+    <category id="100070" name="ซอฟต์แวร์ AntiVirus/Antispyware (Software AntiVirus/Antispyware)" />
+    <category id="100100" name="ซอฟต์แวร์ มือถือ/ธีม/ริงโทน/mv (Software Mobile/Theme/Ringtone/MV)" />
+    <category id="100085" name="ซอฟต์แวร์ แม็ค (Mac Software)" />
+    <category id="100105" name="ซอฟต์แวร์ ลินุกซ์ (Linux Software)" />
+    <category id="100056" name="ดิกชันเนอรี่/แผนที่ (Dictionary/Map)" />
+    <category id="100019" name="ทอล์คโชว์/ตลก/วิทยุ (Talk Show/Comedy/Radio)" />
+    <category id="100020" name="ทั่วไป (General)" />
+    <category id="100055" name="แท็ปเล็ต/iPhone (Tablet/iPhone)" />
+    <category id="100021" name="ธรรมะ (Dharma)" />
+    <category id="100002" name="เพลง (Music)" />
+    <category id="100130" name="เพลงคุณภาพสูง (Lossless) (High Quality Music (Lossless))" />
+    <category id="100060" name="ฟอนต์/ไอคอน/คลิปอาร์ท/เทมเพลท (Fonts/Icons/Clip Art/Templates)" />
+    <category id="100090" name="ภาพยนตร์ 4K UHD (4K UHD Movies)" />
+    <category id="100091" name="ภาพยนตร์ DVD (DVD Movies)" />
+    <category id="100092" name="ภาพยนตร์ Hi-Def (Hi-Def Movies)" />
+    <category id="100089" name="ภาพยนตร์ VCD (VCD Movies)" />
+    <category id="100093" name="แม่และเด็ก@/สื่อเรียนรู้สำหรับเด็ก (Mother and Child@/Learning Materials for Children)" />
+    <category id="100004" name="รายการทีวี/วาไรตี้/เกมโชว์ (TV Shows/Variety/Game Shows)" />
+    <category id="100050" name="รูปภาพ (Images)" />
+    <category id="100018" name="เว็บไซต์ (Website)" />
+    <category id="100017" name="สารคดี (Documentary)" />
+    <category id="100011" name="สื่อเรียนรู้/หนังสือ/Ebook (Learning Materials/Books/Ebook)" />
+    <category id="100005" name="หนังชุด/ซีรีส์ [เกาหลี] (Movies/Series [Korea])" />
+    <category id="100054" name="หนังชุด/ซีรีส์ [จีน] (Movies/Series [China])" />
+    <category id="100051" name="หนังชุด/ซีรีส์ [ญี่ปุ่น] (Movies/Series [Japan])" />
+    <category id="100052" name="หนังชุด/ซีรีส์ [ฝรั่ง] (Movies/Series [Western])" />
+    <category id="100057" name="หนังชุด/ซีรีส์ [อื่นๆ] (Movies/Series [other])" />
+    <category id="100053" name="หนังชุด/ซีรีส์/ละคร [ไทย] (Movie Series/Series/Drama [Thai])" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="3000" name="Audio" />
+    <category id="100051" name="Acoustic" />
+    <category id="100004" name="Alternate" />
+    <category id="100047" name="Alternate Country" />
+    <category id="100007" name="Americana" />
+    <category id="100045" name="Avantgarde" />
+    <category id="100023" name="Bluegrass" />
+    <category id="100010" name="Blues" />
+    <category id="100017" name="Brit Pop" />
+    <category id="100042" name="Celtic Soul" />
+    <category id="100024" name="Chanson" />
+    <category id="100025" name="Classic" />
+    <category id="100055" name="Classical" />
+    <category id="100044" name="Club Rock" />
+    <category id="100003" name="Country" />
+    <category id="100041" name="Dancefloor" />
+    <category id="100049" name="Desert Surf" />
+    <category id="100048" name="Drum'n'Bass" />
+    <category id="100053" name="Electronica" />
+    <category id="100026" name="Ethno" />
+    <category id="100009" name="Folk" />
+    <category id="100012" name="Funk" />
+    <category id="100019" name="Garage Rock" />
+    <category id="100027" name="Gospel" />
+    <category id="100028" name="Gothic Rock" />
+    <category id="100040" name="Grunge" />
+    <category id="100061" name="Hard Rock" />
+    <category id="100059" name="Hardcore" />
+    <category id="100034" name="Heavy Metal" />
+    <category id="100029" name="HipHop" />
+    <category id="100030" name="House" />
+    <category id="100031" name="Industrial" />
+    <category id="100057" name="Irish Folk" />
+    <category id="100050" name="Jam Bands" />
+    <category id="100002" name="Jazz" />
+    <category id="100060" name="Jazz Fusion" />
+    <category id="100018" name="Kraut Rock" />
+    <category id="100032" name="Latin Music" />
+    <category id="100033" name="Mainstream" />
+    <category id="100046" name="New German Wave" />
+    <category id="100005" name="New Wave" />
+    <category id="100014" name="Pop" />
+    <category id="100013" name="Progressive Rock" />
+    <category id="100058" name="Psychedelic" />
+    <category id="100006" name="Punk" />
+    <category id="100035" name="Rap" />
+    <category id="100036" name="Rave" />
+    <category id="100021" name="Reggae" />
+    <category id="100001" name="Rock" />
+    <category id="100020" name="Rock'n'Roll" />
+    <category id="100008" name="Singer/Songwriter" />
+    <category id="100022" name="Ska" />
+    <category id="100037" name="Skiffle" />
+    <category id="100011" name="Soul" />
+    <category id="100054" name="Southern Rock" />
+    <category id="100038" name="Swing" />
+    <category id="100039" name="Techno" />
+    <category id="100043" name="Tin Pan Alley" />
+    <category id="100052" name="Unplugged" />
+    <category id="100015" name="West Coast" />
+    <category id="100016" name="World Music" />
+    <category id="100056" name="Zydeco" />
+  </categories>
+  <tags />
+</caps>

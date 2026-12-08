@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1020" name="Console/PSP" />
+      <subcat id="1050" name="Console/XBox 360" />
+      <subcat id="1080" name="Console/PS3" />
+      <subcat id="1090" name="Console/Other" />
+      <subcat id="1180" name="Console/PS4" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2010" name="Movies/Foreign" />
+      <subcat id="2020" name="Movies/Other" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3010" name="Audio/MP3" />
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4020" name="PC/ISO" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4060" name="PC/Mobile-iOS" />
+      <subcat id="4070" name="PC/Mobile-Android" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5020" name="TV/Foreign" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7010" name="Books/Mags" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100500" name=" |-  Уральские Пельмени" />
+    <category id="100452" name=" |- ♫ Classical (оцифровки)" />
+    <category id="100312" name=" |- ♫ Classics in processing (Hi-Res)" />
+    <category id="100451" name=" |- ♫ Easy Listening (оцифровки)" />
+    <category id="100326" name=" |- ♫ Rock (оцифровки)" />
+    <category id="100337" name=" |- ♫ Детективы  Дарьи Донцовой" />
+    <category id="100232" name=" |- ♫ Детективы, приключения, триллеры" />
+    <category id="100236" name=" |- ♫ Джаз и Блюз&#x9;Hi-Res" />
+    <category id="100554" name=" |- ♫ Джаз и блюз (оцифровки)" />
+    <category id="100330" name=" |- ♫ Зарубежная поп музыка (оцифровки)" />
+    <category id="100210" name=" |- ♫ Зарубежные авторы. Романы, повести, рассказы" />
+    <category id="100455" name=" |- ♫ Зарубежный и Отечественный Metal (оцифровки)" />
+    <category id="100463" name=" |- ♫ История" />
+    <category id="100175" name=" |- ♫ Любовно-фантастический роман" />
+    <category id="100233" name=" |- ♫ Любовные романы" />
+    <category id="100176" name=" |- ♫ Мистика, фантастика, ужасы" />
+    <category id="100498" name=" |- ♫ Остальные жанры Hi-Res" />
+    <category id="100235" name=" |- ♫ Поп-музыка Hi-Res" />
+    <category id="100237" name=" |- ♫ Рок-музыка Hi-Res" />
+    <category id="100335" name=" |- ♫ Русская литература ХХ-ХХI века" />
+    <category id="100331" name=" |- ♫ Русский рок (оцифровки)" />
+    <category id="100453" name=" |- ♫ Шансон и авторская песня (оцифровки" />
+    <category id="100325" name=" |- ♫ Электронная музыка (оцифрофки)" />
+    <category id="100238" name=" |- ♫ Электронная музыка Hi-Res" />
+    <category id="100488" name=" |- ⚽ Футбол" />
+    <category id="100483" name=" |- ⛷️ Сноуборд" />
+    <category id="100343" name=" |- 🎵 МУЗЫКА ИИ и НЕЙРОСЕТЕЙ (MP3, FLAC)" />
+    <category id="100231" name=" |- 🎵 Сборники и альбомы выходившие неофициальными изданиями." />
+    <category id="100485" name=" |- 🎾 Теннис" />
+    <category id="100484" name=" |- 🎿 Лыжи" />
+    <category id="100487" name=" |- 🏀 Баскетбол" />
+    <category id="100510" name=" |- 🏍️ Мотоспорт" />
+    <category id="100486" name=" |- 🏒 Хоккей" />
+    <category id="100490" name=" |- 💪 Рестлинг" />
+    <category id="100491" name=" |- 🤼‍♂️ Смешанные единоборства и K-1" />
+    <category id="100492" name=" |- 🥊 Бокс" />
+    <category id="1004�и)" />
+    <category id="100337" name=" |- ♫ Детективы  Дарьи Донцовой" />
+    <category id="100232" name=" |- ♫ Детективы, приключения, триллеры" />
+    <category id="100236" name=" |- ♫ Джаз и Блюз&#x9;Hi-Res" />
+    <category id="100454" name=" |- ♫ Джаз и блюз (оцифровки)" />
+    <category id="100330" name=" |- ♫ Зарубежная поп музыка (оцифровки)" />
+    <category id="100210" name=" |- ♫ Зарубежные авторы. Романы, повести, рассказы" />
+    <category id="100455" name=" |- ♫ Зарубежный и Отечественный Metal (оцифровки)" />
+    <category id="100464" name=" |- ♫ История" />
+    <category id="100175" name=" |- ♫ Любовно-фантастический роман" />
+    <category id="100233" name=" |- ♫ Любовные романы" /�
+    <category id="100176" name=" |- ♫ Мистика, фантастика, ужасы" п-музыка Hi-Res" />
+    <category id="100237" name=" |- ♫ Рок-музыка Hi-Res" />
+    <category id="100335" name=" |- ♫ Русская литература ХХ-ХХI века" />
+    <category id="100331" name=" |- ♫ Русский рок (оцифровки)" />
+    <category id="100453" name=" |- ♫ Шансон и авторская песня (оцифровки" />
+    <category id="100325" name=" |- ♫ Электронная музыка (оцифрофки)" />
+    <category id="100238" name=" |- ♫ Электронная музыка Hi-Res" />
+    <category id="100488" name=" |- � |- 🎵 Сборники и альбомы выходившие неофициальными изданиями." />
+    <category id="100485" name=" |- 🎾 Теннис" />
+    <category id="100484" name=" |- 🎿 Лыжи" />
+    <category id="100487" name=" |- 🏀 Баскетбол" />
+    <category id="100510" name=" |- 🏍️ Мотоспорт" />
+    <category id="100486" name=" |- 🏒 Хоккей" />
+    <category id="100490" name=" |- 💪 Рестлинг" />
+    <category id="100491" name=" |- 🤼‍♂️ Смешанные един�me=" |- Фильмы (HDvideo)" />
+    <category id="100016" name=" |- Фильмы (HDv<category id="100076" name="Опе <tags />
+</caps>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="6000" name="XXX">
+      <subcat id="6070" name="XXX/Other" />
+    </category>
+    <category id="100058" name="Amateur/Mainstream" />
+    <category id="100060" name="Anime Comics" />
+    <category id="100073" name="Asian Femdom" />
+    <category id="100061" name="Audio" />
+    <category id="100078" name="EBook" />
+    <category id="100074" name="Female Muscles" />
+    <category id="100059" name="Femdom" />
+    <category id="100062" name="Femdom Vip" />
+    <category id="100063" name="Fetish" />
+    <category id="100068" name="Fetish Vip" />
+    <category id="100076" name="Game" />
+    <category id="100064" name="Gts-Vore-Crush" />
+    <category id="100072" name="Images" />
+    <category id="100069" name="Lezdom" />
+    <category id="100000" name="Other" />
+    <category id="100070" name="Pov" />
+    <category id="100065" name="Scat" />
+    <category id="100071" name="Strapon" />
+    <category id="100066" name="Transdom" />
+    <category id="100077" name="Unknown &amp; Low Quality" />
+    <category id="100075" name="Virtual Reality" />
+  </categories>
+  <tags />
+</caps>

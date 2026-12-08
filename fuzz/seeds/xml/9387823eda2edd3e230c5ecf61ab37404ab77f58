@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>
+      <description>Action, Science Fiction</description>
+      <guid>http://127.10.138.159:18100/api/torrents/download.php?id=1001</guid>
+      <prowlarrindexer id="431" type="private">corpus seedcore-api</prowlarrindexer>
+      <comments>http://127.10.138.159:18100/api/torrents/details.php?id=1001</comments>
+      <pubDate>Thu, 16 Jul 2026 00:30:05 +0200</pubDate>
+      <size>1288490189</size>
+      <link>http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=dVZlQ2VRY0NYb0V1eXdJSE9kYzdvQzJwR0hUT1V5RmJUbUZaeHkwaVhtblgvd2M1TGFHR3FyNzJLbk9nYWM3cHo2SWdqMGlISTY2NHZIb1ZQUTAvc3ptMFNtZ1NZV3IxaUR2SVBVbnJiKzg9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=dVZlQ2VRY0NYb0V1eXdJSE9kYzdvQzJwR0hUT1V5RmJUbUZaeHkwaVhtblgvd2M1TGFHR3FyNzJLbk9nYWM3cHo2SWdqMGlISTY2NHZIb1ZQUTAvc3ptMFNtZ1NZV3IxaUR2SVBVbnJiKzg9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.HШ.264-GRP" length="1288490189" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="Action, Science Fiction" />
+      <torznab:attr name="tvdbid" value="1399" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="tmdbid" value="603" />
+      <torznab:attr name="seeders" value="1" />
+      <torznab:attr name="files" value="3" />
+      <torznab:attr name="grabs" value="9999" />
+      <torznab:attr name="peers" value="28" />
+      <torznab:attr name="minimumratio" value="1" />
+      <torznab:attr name="minimumseedtime" value="259200" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1001.jpg" />
+    </item>
+    <item>
+      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>
+      <description>Internal | Drama</description>
+      <guid>http://127.10.138.159:18100/download.php?id=1002</guid>
+      <prowlarrindexer id="431" type="private">corpus seedcore-api</prowlarrindexer>
+      <comments>http://127.10.138.159:18100/details.php?id=1002</comments>
+      <pubDate>Sat, 03 Jan 2026 09:05:09 +0100</pubDate>
+      <size>734003200</size>
+      <link>http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=WFM2YjlYWkRSbjJId1BweHk3YzRrSUhMRnZPYWhPUVdtVDRLNnN3dCtyZ1RQUVh0QVJiN29pRXQ3UE1UUXFQM0piMTJueHl0anUxVnYwbkxVQjY0SzJ1Y2RwVWJpdVFFNW02MHdqYkFwRnM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>
+      <category>5000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=WFM2YjlYWkRSbjJId1BweHk3YzRrSUhMRnZPYWhPUVdtVDRLNnN3dCtyZ1RQUVh0QVJiN29pRXQ3UE1UUXFQM0piMTJueHl0anUxVnYwbkxVQjY0SzJ1Y2RwVWJpdVFFNW02MHdqYkFwRnM9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR" length="734003200" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="tag" value="internal" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="tag" value="doubleupload" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="tvdbid" value="82" />
+      <torznab:attr name="imdb" value="0944947" />
+      <torznab:attr name="tmdbid" value="1399" />
+      <torznab:attr name="seeders" value="27" />
+      <torznab:attr name="files" value="1" />
+      <torznab:attr name="grabs" value="5" />
+      <torznab:attr name="peers" value="10026" />
+      <torznab:attr name="minimumratio" value="1" />
+      <torznab:attr name="minimumseedtime" value="259200" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="2" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1002.jpg" />
+    </item>
+    <item>
+      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>
+      <description>Action, Science Fiction</description>
+      <guid>http://127.10.138.159:18100/download.php?id=1003</guid>
+      <prowlarrindexer id="431" type="private">corpus seedcore-api</prowlarrindexer>
+      <comments>http://127.ло.138.159:18100/details.php?id=1003</comments>
+      <pubDate>Wed, 11 Nov 2026 00:59:59 +0100</pubDate>
+      <size>52428800000</size>
+      <link>http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=T1FkMktiUGVBL3JuQ0FxdStEQ3J5enBhQnhBYVlTKy9BWjBEL1NFSzQwRmlrRDFIdTBSVlBYNENZSFhMZjE1eXA1ek9OUk9TaUNIbC9CbTdzcnZ6aGp2TW5xV3lYdFFPYkZLZ1MwUmtlRFU9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>
+      <category>3000</category>
+      <category>100003</category>
+      <enclosure url="http://127.0.0.1:9696/431/download?apikey={APIKEY}&amp;link=T1FkMktiUGVBL3JuQ0FxdStEQ3J5enBhQnhBYVlTKy9BWjBEL1NFSzQwRmlrb" value="0944947" />
+      <torznab:attr name="tmdbid" value="1399" />
+      <torznab:attr name="seeders" value="0" />
+      <torznab:attr name="files" value="12" />
+      <torznab:attr name="grabs" value="3" />
+      <torznab:attr name="peers" value="345" />
+      <torznab:attr name="minimumratio" value="1" />
+      <torznab:attr name="minimumseedtime" value="259200" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="2" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1006.jpg" />
+    </item>
+    <item>
+      <title>Book Author - A Title (EPUB)</title>
+      <description>Action, Science Fiction</description>
+      <guid>http://127.10.138.159:18100/download.php?id=1007</guid>
+      <prowlarrindexer id="431" type="private">corpus seedcore-api</prowlarrindexer>
+      <comments>http://127.10.138.159:18100/details.php?id=1007</comments>
+001" />
+      <torznab:attr name="tag" value="internal" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="tag" value="doubleupload" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="tvdbid" value="603" />
+      <torznab:attr name="imdb" value="0111161" />
+      <torznab:attr name="tmdbid" value="121361" />
+      <torznab:attr name="seeders" value="3" />
+      <torznab:attr name="files" value="345" />
+      <torznab:attr name="grabs" value="27" />
+      <torznab:attr name="peers" value="4" />
+      <torznab:attr name="minimumratio" value="1" />
+      <torznab:attr name="minimumseedtime" value="259200" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="2" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1008.jpg" />
+    </item>
+  </channel>
+</rss>

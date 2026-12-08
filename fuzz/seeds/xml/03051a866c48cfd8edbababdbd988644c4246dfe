@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab magnet probe</title>
+<description>Releases with a download link, a magnet, both and neither (the apps' prefer-magnet setting)</description>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>01 Both, magnet as attribute</title>
+  <guid>http://tracker.invalid/details/1</_uid>
+  <link>http://tracker.invalid/dl/1.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <size>1000</size>
+  <enclosure url="http://tracker.invalid/dl/1.torrent" length="1000" type="application/x-bittorrent"/>
+  <torznab:attr name="calication/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="infohash" value="7777777777777777777777777777777777777777"/>
+</item>
+</channel>
+</rss>

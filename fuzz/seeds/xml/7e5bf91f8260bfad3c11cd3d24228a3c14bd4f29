@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="3000" name="Audio" />
+    <category id="5000" name="TV">
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books" />
+    <category id="8000" name="Other" />
+    <category id="100001" name="Anime" />
+    <category id="100002" name="Anime Music" />
+    <category id="100009" name="Anime Music Videos" />
+    <category id="100011" name="Batch" />
+    <category id="100008" name="Drama" />
+    <category id="100004" name="Hentai" />
+    <category id="100012" name="Hentai (Anime)" />
+    <category id="100014" name="Hentai (Games)" />
+    <category id="100013" name="Hentai (Manga)" />
+    <category id="100015" name="JAV" />
+    <category id="100003" name="Manga" />
+    <category id="100010" name="Non-English Anime" />
+    <category id="100005" name="Other" />
+    <category id="100007" name="Raw Anime" />
+  </categories>
+  <tags />
+</caps>

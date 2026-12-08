@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"
+?><!-- a comment  
+
+ before the root -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Ato?m" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channal>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item class="c" id="i1">
+  <title>Probe Title 1</title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  &gt; &quot;d&quot; &apos;e&apos; &#233; &#x2C<;0A/ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e15/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel<WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW/link>
+<it„em class="c" id=<?xml version="1.0"$encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="httpnel</link>
+<item class="c" id="i1">
+  <title>Probe Title 1</title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:0p://x/details.php?id=1&amp;h0000</pubDate>
+   i 

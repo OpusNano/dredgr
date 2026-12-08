@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies" />
+    <category id="3000" name="Audio" />
+    <category id="4000" name="PC" />
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books" />
+    <category id="8000" name="Other" />
+    <category id="131715" name="9KG" />
+    <category id="102581" name="体育" />
+    <category id="138096" name="其它" />
+    <category id="141745" name="动漫" />
+    <category id="111872" name="电子书" />
+    <category id="112696" name="电影" />
+    <category id="103583" name="电视剧" />
+    <category id="159501" name="纪录片" />
+    <category id="159169" name="综艺" />
+    <category id="133225" name="软件" />
+    <category id="100314" name="音乐" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr nam                                                     e="seeders" value="11"/>
+  <torznab:attr name="peers" value="21"/>
+</item>
+<!--<item>
+  <title>Probe Title 2</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http://x/dl/2deep><deep><deep><deep><darch available="no" supportedParams="q" />
+    <movie-search eep

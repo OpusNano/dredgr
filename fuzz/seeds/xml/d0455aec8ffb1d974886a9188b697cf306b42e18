@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="4000" name="PC">
+      <subcat id="4020" name="PC/ISO" />
+    </category>
+    <category id="102002" name="4MLinux" />
+    <category id="100017" name="Abora OS" />
+    <category id="100013" name="Absolute" />
+    <category id="102311" name="AlmaLinux OS" />
+    <category id="102003" name="Alpine Linux" />
+    <category id="102004" name="ALT Linux" />
+    <category id="102292" name="Anarchy Linux" />
+    <category id="102005" name="Android x86" />
+    <category id="100008" name="AnduinOS" />
+    <category id="102006" name="Antergos" />
+    <category id="102263" name="Antivirus Live CD" />
+    <category id="102007" name="AntiX" />
+    <category id="100016" name="AOSC OS" />
+    <category id="102289" name="APODIO" />
+    <category id="100039" name="Arch Linux" />
+    <category id="102009" name="Archbang" />
+    <category id="100006" name="ArchEZ" />
+    <category id="102212" name="ArchLabs" />
+    <category id="102183" name="Archman" />
+    <category id="102196" name="ArcoLinux" />
+    <category id="100033" name="Argent Linux" />
+    <category id="102216" name="Artix Linux" />
+    <category id="102227" name="AryaLinux" />
+    <category id="102288" name="Audiophile Linux" />
+    <category id="100056" name="Austrumi" />
+    <category id="102012" name="AV Linux" />
+    <category id="100051" name="AxOS" />
+    <category id="101231" name="Backbox" />
+    <category id="102219" name="BackSlash Linux" />
+    <category id="100043" name="Basalt Linux" />
+    <category id="102237" name="Batocera Linux" />
+    <category id="102252" name="BBQLinux" />
+    <category id="102272" name="BeeFree OS" />
+    <category id="102017" name="Berry Linux" />
+    <category id="102301" name="Berserk Arch" />
+    <category id="102243" name="BicomSystems PBXware" />
+    <category id="102275" name="BigLinux" />
+    <category id="102286" name="BitKey" />
+    <category id="102020" name="BlackArch" />
+    <category id="102283" name="Blackhat-Global OS" />
+    <category id="102021" name="Blacklab" />
+    <category id="101238" name="BlackPanther OS" />
+    <category id="102262" name="BlackWeb" />
+    <category id="102022" name="Blag" />
+    <category id="100079" name="BlankOn" />
+    <category id="102182" name="Bluestar Linux" />
+    <category id="102309" name="Blunux" />
+    <category id="102023" name="Bodhi" />
+    <category id="102260" name="BSD Router Project" />
+    <category id="102205" name="BunsenLabs" />
+    <category id="102026" name="Cae" />
+    <category id="101220" name="Caine" />
+    <category id="102028" name="Calculate Linux" />
+    <category id="100036" name="CarotOS" />
+    <category id="100027" name="CatOS" />
+    <category id="100102" name="CentOS" />
+    <category id="101216" name="Chakra" />
+    <category id="102033" name="Chapeau" />
+    <category id="100050" name="Circle Linux" />
+    <category id="102253" name="Clear Linux" />
+    <category id="102264" name="ClearOS" />
+    <category id="100107" name="Clonezilla" />
+    <category id="102248" name="ClonOS" />
+    <category id="100044" name="CloudLinux OS" />
+    <category id="102257" name="Condres OS" />
+    <category id="102036" name="Connochaet" />
+    <category id="102037" name="Container Linux" />
+    <category id="100121" name="Crunchbang" />
+    <category id="100122" name="Crux" />
+    <category id="102273" name="Cryptocurrency OS" />
+    <category id="102245" name="Cucumber Linux" />
+    <category id="100123" name="Damnsmall" />
+    <category id="100128" name="Debian" />
+    <category id="100131" name="Deepin" />
+    <category id="102038" name="Deft" />
+    <category id="102192" name="Devuan" />
+    <category id="102306" name="DietPi" />
+    <category id="102287" name="Doge Linux" />
+    <category id="102308" name="Dr.Parted Live" />
+    <category id="100144" name="DragonFly BSD" />
+    <category id="100005" name="DragonOS" />
+    <category id="102215" name="Dragora GNU/Linux" />
+    <category id="102307" name="Drauger OS" />
+    <category id="102285" name="DRBL Live" />
+    <category id="102226" name="DuZeru OS" />
+    <category id="100148" name="Dynebolic" />
+    <category id="102261" name="Eagle Mode" />
+    <category id="102265" name="EasyNAS" />
+    <category id="102259" name="EasyOS" />
+    <category id="100155" name="Edubuntu" />
+    <category id="102040" name="Elastix" />
+    <category id="102041" name="Elementary OS" />
+    <category id="100161" name="Elive" />
+    <category id="102042" name="Emmabuntus" />
+    <category id="102231" name="Emmi OS" />
+    <category id="102278" name="EndeavourOS" />
+    <category id="100164" name="Endian" />
+    <category id="102179" name="Endless OS" />
+    <category id="102310" name="EnigmarsOS" />
+    <category id="102223" name="Enso OS" />
+    <category id="100034" name="ENux" />
+    <category id="102043" name="Exe GNU/Linux" />
+    <category id="102045" name="Extix" />
+    <category id="100009" name="Ezarcher" />
+    <category id="102220" name="Fatdog64 Linux" />
+    <category id="100178" name="Fedora" />
+    <category id="102194" name="Feren OS" />
+    <category id="100181" name="Finnix" />
+    <category id="102266" name="Forensic Hard Copy" />
+    <category id="100190" name="FreeBSD" />
+    <category id="100197" name="Freespire" />
+    <category id="101210" name="Fuduntu" />
+    <category id="102046" name="FuguIta" />
+    <category id="102290" name="FuryBSD" />
+    <category id="100052" name="FUSS" />
+    <category id="102256" name="G4L" />
+    <category id="100015" name="Galactic Mandate Linux" />
+    <category id="102235" name="GALPon MiniNo" />
+    <category id="102299" name="Garuda Linux" />
+    <category id="102214" name="GeckoLinux" />
+    <category id="100203" name="GeeXboX" />
+    <category id="100206" name="Gentoo" />
+    <category id="102048" name="GhostBSD" />
+    <category id="100210" name="Gnewsense" />
+    <category id="100047" name="GNU/Linux KDu" />
+    <category id="100022" name="GNUSlashLinux" />
+    <category id="100216" name="GoboLinux" />
+    <category id="101212" name="GParted" />
+    <category id="100220" name="Greenie Linux" />
+    <category id="100221" name="Grml" />
+    <category id="102280" name="GroovyArcade" />
+    <category id="102228" name="Guix System" />
+    <category id="100011" name="HackerOS" />
+    <category id="102049" name="Haiku" />
+    <category id="102050" name="Handy" />
+    <category id="102276" name="Hanthana Linux" />
+    <category id="102186" name="HardenedBSD" />
+    <category id="102200" name="Heads" />
+    <category id="100021" name="Helwan Linux" />
+    <category id="102293" name="Hiren's BootCD+PE" />
+    <category id="102166" name="Huayra Linux" />
+    <category id="100031" name="Hybrid-d77" />
+    <category id="102244" name="Hyperbola GNU" />
+    <category id="100020" name="Infinity Linux" />
+    <category id="100045" name="InstantOS" />
+    <category id="100252" name="IPFire" />
+    <category id="100030" name="Kader⁴²" />
+    <category id="102294" name="Kaisen Linux" />
+    <category id="102051" name="Kali" />
+    <category id="102052" name="KaOS" />
+    <category id="102053" name="Karoshi" />
+    <category id="102181" name="KDE Neon" />
+    <category id="100023" name="KibaOS" />
+    <category id="100277" name="Knoppix" />
+    <category id="102054" name="Kolibri" />
+    <category id="100287" name="Kubuntu" />
+    <category id="102057" name="Kwort Linux" />
+    <category id="102058" name="Kxstudio" />
+    <category id="100053" name="LajtLinux" />
+    <category id="102258" name="Lakka" />
+    <category id="102176" name="LibreELEC" />
+    <category id="102061" name="LinHES" />
+    <category id="102242" name="Linspire" />
+    <category id="100311" name="Linux" />
+    <category id="102239" name="Linux Kodachi" />
+    <category id="101234" name="Linux Lite" />
+    <category id="100347" name="Linux Mint" />
+    <category id="100304" name="LinuxConsole" />
+    <category id="102063" name="Linuxfx" />
+    <category id="102064" name="Liquid Lemur" />
+    <category id="102191" name="Live Raizo" />
+    <category id="100316" name="Livecd" />
+    <category id="101218" name="Lubuntu" />
+    <category id="102068" name="LXLE" />
+    <category id="100041" name="Lyra OS" />
+    <category id="102296" name="Mabox Linux" />
+    <category id="101228" name="Mageia" />
+    <category id="100010" name="MagOS Linux" />
+    <category id="102071" name="MakuluLinux" />
+    <category id="102073" name="Manjaro" />
+    <category id="100028" name="Maple Linux" />
+    <category id="100343" name="MidnightBSD" />
+    <category id="102075" name="Minino" />
+    <category id="102076" name="Minix" />
+    <category id="102300" name="MocaccinoOS" />
+    <category id="100019" name="MODICIA O.S." />
+    <category id="102163" name="MOFO Linux" />
+    <category id="102241" name="MorpheusArch Linux" />
+    <category id="100369" name="Musix" />
+    <category id="102177" name="MX Linux" />
+    <category id="100373" name="Mythbuntu" />
+    <category id="100025" name="NagisinnraLinux" />
+    <category id="102302" name="NakeDeb" />
+    <category id="102217" name="Namib GNU/Linux" />
+    <category id="102078" name="NAS4Free" />
+    <category id="100048" name="Neko-Void" />
+    <category id="102079" name="Neptune" />
+    <category id="100380" name="NetBSD" />
+    <category id="102080" name="Nethserver" />
+    <category id="102081" name="Netrunner" />
+    <category id="102190" name="Nitrux" />
+    <category id="102084" name="NixOS" />
+    <category id="102254" name="NomadBSD" />
+    <category id="100391" name="Nst" />
+    <category id="102086" name="Nutyx" />
+    <category id="102240" name="Obarun" />
+    <category id="100057" name="Omarchy" />
+    <category id="102211" name="Omarine" />
+    <category id="100401" name="OpenBSD" />
+    <category id="102089" name="Openelec" />
+    <category id="102090" name="OpenIndiana" />
+    <category id="100029" name="openKylin" />
+    <category id="100007" name="Openmamba GNU/Linux" />
+    <category id="102091" name="OpenMandriva Lx" />
+    <category id="102092" name="Openmediavault" />
+    <category id="102093" name="Opensuse" />
+    <category id="102203" name="OPNsense" />
+    <category id="101237" name="Oracle Linux" />
+    <category id="102234" name="OSGeoLive" />
+    <category id="102096" name="OSMC" />
+    <category id="100004" name="Other distros" />
+    <category id="102218" name="OviOS Linux" />
+    <category id="100416" name="Paldo" />
+    <category id="102098" name="Parabola GNU/Linux" />
+    <category id="100419" name="Pardus" />
+    <category id="102162" name="Parrot" />
+    <category id="100420" name="Parsix" />
+    <category id="100421" name="Partedmagic" />
+    <category id="100422" name="Pcbsd" />
+    <category id="100423" name="PCLinuxOS" />
+    <category id="100046" name="PelandukOS" />
+    <category id="100429" name="Pentoo" />
+    <category id="100430" name="Peppermint" />
+    <category id="100432" name="Pfsense" />
+    <category id="100054" name="PH4NTXM" />
+    <category id="102233" name="PI MusicBox" />
+    <category id="102101" name="Pinguy OS" />
+    <category id="102102" name="Pisi Linux" />
+    <category id="100441" name="Plamo Linux" />
+    <category id="102103" name="Plop" />
+    <category id="101235" name="Point Linux" />
+    <category id="102207" name="Pop!_OS" />
+    <category id="102106" name="Porteus" />
+    <category id="102107" name="Porteus Kiosk" />
+    <category id="102209" name="PrimTux" />
+    <category id="102247" name="Project Trident" />
+    <category id="100059" name="Proton OS" />
+    <category id="101230" name="Proxmox" />
+    <category id="100452" name="Puppy" />
+    <category id="102221" name="PureOS" />
+    <category id="102108" name="Q4OS" />
+    <category id="100058" name="Quarkos" />
+    <category id="102109" name="Qubes" />
+    <category id="100455" name="Quirky" />
+    <category id="102180" name="RancherOS" />
+    <category id="102201" name="Raspberry Digital" />
+    <category id="102199" name="Raspberry Slideshow" />
+    <category id="102110" name="Raspbian" />
+    <category id="102111" name="Reactos" />
+    <category id="102232" name="RebeccaBlackOS" />
+    <category id="102112" name="Rebellin" />
+    <category id="102236" name="Reborn OS" />
+    <category id="102274" name="Redcore Linux" />
+    <category id="100458" name="Redhat" />
+    <category id="102202" name="Refracta" />
+    <category id="102291" name="RegataOS" />
+    <category id="102114" name="Rescatux" />
+    <category id="102305" name="Rescuezilla" />
+    <category id="102270" name="Resilient Linux" />
+    <category id="102116" name="Robolinux" />
+    <category id="100032" name="Rocky Linux" />
+    <category id="101223" name="Rosa" />
+    <category id="102117" name="Runtu" />
+    <category id="100014" name="Sabayon" />
+    <category id="102118" name="Salentos" />
+    <category id="100477" name="Salix" />
+    <category id="100482" name="Scientific Linux" />
+    <category id="102304" name="Security Onion" />
+    <category id="102119" name="SELKS" />
+    <category id="102250" name="Septor" />
+    <category id="100040" name="Shanios" />
+    <category id="100489" name="SharkLinux" />
+    <category id="102121" name="Siduction" />
+    <category id="102122" name="Simplicity Linux" />
+    <category id="102164" name="Skywave Linux" />
+    <category id="100493" name="Slackel" />
+    <category id="100495" name="Slackware" />
+    <category id="100499" name="Slax" />
+    <category id="102303" name="Slimbook OS" />
+    <category id="100055" name="Sloth OS" />
+    <category id="102124" name="SmartOS" />
+    <category id="102125" name="Smeserver" />
+    <category id="100505" name="Smoothwall Express" />
+    <category id="100506" name="Sms" />
+    <category id="102126" name="Solus" />
+    <category id="102127" name="Solydxk" />
+    <category id="100012" name="Spaced Linux" />
+    <category id="101236" name="SparkyLinux" />
+    <category id="102297" name="SpiralLinux" />
+    <category id="102225" name="Star" />
+    <category id="100018" name="StartOS" />
+    <category id="102132" name="Steamos" />
+    <category id="102174" name="Super Grub2 Disk" />
+    <category id="100049" name="Super Lite Linux" />
+    <category id="102134" name="SuperX" />
+    <category id="102189" name="SwagArch" />
+    <category id="102267" name="Symphony OS" />
+    <category id="102295" name="SysLinuxOS" />
+    <category id="102135" name="SystemRescueCD" />
+    <category id="102136" name="Tails" />
+    <category id="102170" name="TalkingArch" />
+    <category id="102188" name="TENS" />
+    <category id="100542" name="Thinstation" />
+    <category id="102138" name="Tinycore" />
+    <category id="102279" name="TinyPaw Linux" />
+    <category id="100550" name="Trisquel" />
+    <category id="100194" name="TrueNAS" />
+    <category id="102195" name="TrueOS" />
+    <category id="102271" name="Tsurugi Linux" />
+    <category id="100026" name="TTOS Linux" />
+    <category id="102140" name="TurnKey" />
+    <category id="102206" name="UBOS" />
+    <category id="100563" name="Ubuntu" />
+    <category id="102198" name="Ubuntu Budgie" />
+    <category id="102284" name="Ubuntu Cinnamon" />
+    <category id="102249" name="Ubuntu DesktopPack" />
+    <category id="102143" name="Ubuntu Gnome" />
+    <category id="102144" name="Ubuntu Kylin" />
+    <category id="102145" name="Ubuntu Mate" />
+    <category id="100564" name="Ubuntu Studio" />
+    <category id="100001" name="Ubuntu Unity" />
+    <category id="102277" name="Ultimate Boot CD" />
+    <category id="100569" name="Ultimate Edition" />
+    <category id="100531" name="Uncategorized" />
+    <category id="102222" name="Univention Corporate Server" />
+    <category id="102149" name="Untangle NG Firewall" />
+    <category id="102173" name="Uruk GNU/Linux" />
+    <category id="100002" name="VailuxOS" />
+    <category id="100038" name="Valtux OS" />
+    <category id="100579" name="Vector" />
+    <category id="100003" name="Ventoy" />
+    <category id="102282" name="Virage" />
+    <category id="100037" name="Vitalinux" />
+    <category id="102151" name="Void Linux" />
+    <category id="102152" name="Volumio" />
+    <category id="102153" name="Voyager Live" />
+    <category id="102154" name="VyOS" />
+    <category id="102298" name="WattOS" />
+    <category id="102281" name="Web Security Dojo" />
+    <category id="102246" name="Whonix" />
+    <category id="102155" name="Wifislax" />
+    <category id="102251" name="XigmaNAS" />
+    <category id="102229" name="XiVa Studio" />
+    <category id="100607" name="Xubuntu" />
+    <category id="100024" name="ZelixOS" />
+    <category id="100612" name="Zen" />
+    <category id="102159" name="Zentyal" />
+    <category id="100346" name="Zenwalk GNU Linux" />
+    <category id="102160" name="Zeroshell" />
+    <category id="102193" name="Zevenet" />
+    <category id="101233" name="Zorin" />
+  </categories>
+  <tags />
+</caps>

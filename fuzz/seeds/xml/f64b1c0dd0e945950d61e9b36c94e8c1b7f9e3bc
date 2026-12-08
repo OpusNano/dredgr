@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies" />
+    <category id="3000" name="Audio" />
+    <category id="4000" name="PC" />
+    <category id="5000" name="TV" />
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books" />
+    <category id="8000" name="Other" />
+    <category id="165524" name="Apps" />
+    <category id="160714" name="Books" />
+    <category id="110205" name="Games" />
+    <category id="112696" name="Movies" />
+    <category id="100314" name="Music" />
+    <category id="138096" name="Other" />
+    <category id="103583" name="TV" />
+    <category id="103510" name="XXX" />
+  </categories>
+  <tags />
+</caps>

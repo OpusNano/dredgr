@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="50" max="50" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies" />
+    <category id="5000" name="TV">
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7030" name="Books/Comics" />
+      <subcat id="7060" name="Books/Foreign" />
+    </category>
+    <category id="153635" name="Anime &gt; Movie" />
+    <category id="115039" name="Anime &gt; Music" />
+    <category id="127438" name="Anime &gt; ONA" />
+    <category id="127941" name="Anime &gt; OVA" />
+    <category id="107494" name="Anime &gt; Special" />
+    <category id="143862" name="Anime &gt; TV" />
+    <category id="143504" name="Anime &gt; TV Short" />
+    <category id="161606" name="Manga &gt; Manga" />
+    <category id="146444" name="Manga &gt; Novel" />
+    <category id="136365" name="Manga &gt; One-Shot" />
+  </categories>
+  <tags />
+</caps>

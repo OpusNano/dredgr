@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1030" name="Console/Wii" />
+      <subcat id="1080" name="Console/PS3" />
+      <subcat id="1140" name="Console/XBox One" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2020" name="Movies/Other" />
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+      <subcat id="2050" name="Movies/BluRay" />
+      <subcat id="2070" name="Movies/DVD" />
+      <subcat id="2080" name="Movies/WEB-DL" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3010" name="Audio/MP3" />
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4020" name="PC/ISO" />
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4060" name="PC/Mobile-iOS" />
+      <subcat id="4070" name="PC/Mobile-Android" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5010" name="TV/WEB-DL" />
+      <subcat id="5040" name="TV/HD" />
+      <subcat id="5045" name="TV/UHD" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX">
+      <subcat id="6040" name="XXX/x264" />
+      <subcat id="6045" name="XXX/UHD" />
+      <subcat id="6050" name="XXX/Pack" />
+      <subcat id="6060" name="XXX/ImageSet" />
+      <subcat id="6070" name="XXX/Other" />
+      <subcat id="6080" name="XXX/SD" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7020" name="Books/EBook" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100052" name="1080p H265" />
+    <category id="100102" name="3D STL" />
+    <category id="100051" name="720p H265" />
+    <category id="100044" name="Android" />
+    <category id="100056" name="Anime" />
+    <category id="100026" name="Animirano" />
+    <category id="100041" name="AudioBook" />
+    <category id="100087" name="BD 25" />
+    <category id="100088" name="BD 50" />
+    <category id="100050" name="BluRay 1080p" />
+    <category id="100097" name="BluRay 2160p" />
+    <category id="100072" name="BluRay 720p" />
+    <category id="100073" name="BluRay Remux" />
+    <category id="100101" name="BRRip" />
+    <category id="100100" name="BRRip 1080p" />
+    <category id="100099" name="BRRip 720p" />
+    <category id="100096" name="Dokumentarna Serija" />
+    <category id="100095" name="Dokumentarni Film" />
+    <category id="100077" name="DrSi" />
+    <category id="100085" name="DVD 5" />
+    <category id="100086" name="DVD 9" />
+    <category id="100039" name="eKnjige" />
+    <category id="100054" name="Glasba FLAC" />
+    <category id="100053" name="Glasba MP3" />
+    <category id="100016" name="HD 1080p" />
+    <category id="100049" name="HD 2160p" />
+    <category id="100015" name="HD 720p" />
+    <category id="100075" name="HDTV 1080p" />
+    <category id="100024" name="HDTV 720p" />
+    <category id="100045" name="iOS" />
+    <category id="100062" name="Koncerti" />
+    <category id="100047" name="Linux" />
+    <category id="100046" name="Mac" />
+    <category id="100042" name="Music DVD" />
+    <category id="100030" name="Nintendo" />
+    <category id="100029" name="PC ISO" />
+    <category id="100031" name="Playstation" />
+    <category id="100038" name="Programi" />
+    <category id="100083" name="Repack" />
+    <category id="100040" name="Slike" />
+    <category id="100093" name="SLOSiNH" />
+    <category id="100037" name="Sport" />
+    <category id="100023" name="TV" />
+    <category id="100082" name="TV BluRay 1080p" />
+    <category id="100098" name="TV BluRay 2160p" />
+    <category id="100081" name="TV BluRay 720p" />
+    <category id="100079" name="TV WEB 1080p" />
+    <category id="100080" name="TV WEB 2160p" />
+    <category id="100078" name="TV WEB 720p" />
+    <category id="100076" name="TV WEB/Rip" />
+    <category id="100091" name="UHD 100" />
+    <category id="100089" name="UHD 50" />
+    <category id="100090" name="UHD 66" />
+    <category id="100074" name="UHD Remux" />
+    <category id="100043" name="Videospoti" />
+    <category id="100055" name="WEB 1080p" />
+    <category id="100071" name="WEB 2160p" />
+    <category id="100021" name="WEB 720p" />
+    <category id="100020" name="WEB/Rip" />
+    <category id="100034" name="Xbox" />
+    <category id="100014" name="XviD" />
+    <category id="100068" name="XXX 1080p" />
+    <category id="100069" name="XXX 2160p" />
+    <category id="100066" name="XXX 480p" />
+    <category id="100067" name="XXX 720p" />
+    <category id="100061" name="XXX Packs" />
+    <category id="100060" name="XXX Revije" />
+    <category id="100084" name="XXX Slike" />
+  </categories>
+  <tags />
+</caps>

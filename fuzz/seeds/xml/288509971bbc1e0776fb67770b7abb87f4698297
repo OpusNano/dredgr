@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="6000" name="XXX">
+      <subcat id="6080" name="XXX/SD" />
+      <subcat id="6090" name="XXX/WEB-DL" />
+    </category>
+    <category id="106000" name="XXX" />
+    <category id="106080" name="XXX/SD" />
+    <category id="106090" name="XXX/WEB-DL" />
+  </categories>
+  <tags />
+</caps>

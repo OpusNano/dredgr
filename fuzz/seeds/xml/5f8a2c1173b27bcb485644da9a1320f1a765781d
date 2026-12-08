@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
+<channel>
+<title>dredgr Newznab probe</title>
+<description>Usenet items with every field and the edges of each</description>
+<linattr name="category" value="5000"/>
+  <newznab:attr name="category" value="5040"/>
+  <newznab:attr name="size" value="1500000000"/>
+  <newznab:attr name="files" value="40"/>
+  <newznab:attr name="grabs" value="12"/>
+  <new																																																																														znab:attrhemas/2015/feed" name="size" value="10001"/>
+</item>
+<item>
+  <title>11 Language element, no azb/aaaa12.nzb<!--ngth="12000" type="application/x-nzb"/>
+  8newznab:attr="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat hannel>
+</rss>

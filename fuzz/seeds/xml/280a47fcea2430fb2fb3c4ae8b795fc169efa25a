@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1001</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1001</comments>
+      <pubDate>Thu, 16 Jul 2026 07:30:05 +0200</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=SmlseFVsVzRyeDJsbnR0ZFNObXdIN2NmcGwvengzMGMwL1BGQ2xBN2N3QW1reC9WVjRmcmpqa1RrZk82K3RCSmlUcExTMGJiWFhjREoxSE5LN1JCdmc9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=SmlseFVsVzRyeDJsbnR0ZFNObXdIN2NmcGwvengzMGMwL1BGQ2xBN2N3QW1reC9WVjRmcmpqa1RrZk82K3RCSmlUcExTMGJiWFhjREoxSE5LN1JCdmc9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="tag" value="doubleupload" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="3" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="345" />
+      <torznab:attr name="peers" value="4" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="2" />
+    </item>
+    <item>
+      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1002</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1002</comments>
+      <pubDate>Sat, 03 Jan 2026 16:05:09 +0100</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=TTNRZFl4U2IrNFpaM04xa25Lc0NpMEo3SklNUnVGeFN1TWpwMHNqN3pxa3JBQ3lRU1NjRWxVK3FML3BkQlhWV3AyTzEyVkhrdEJ1ME1HWExYZTJKZHc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>
+      <category>2000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=TTNRZFl4U2IrNFpaM04xa25Lc0NpMEo3SklNUnVGeFN1TWpwMHNqN3pxa3JBQ3lRU1NjRWxVK3FML3BkQlhWV3AyTzEyVkhrdEJ1ME1HWExYZTJKZHc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="0944947" />
+      <torznab:attr name="seeders" value="1" />
+      <torznab:attr name="files" value="345" />
+      <torznab:attr name="grabs" value="3" />
+      <torznab:attr name="peers" value="28" />
+      <torznab:attr name="downloadvolumefactor" value="0.9" />
+      <torznab:attr name="uploadvolumefactor" value="1.1" />
+    </item>
+    <item>
+      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1003</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1003</comments>
+      <pubDate>Wed, 11 Nov 2026 07:59:59 +0100</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=Z1VCclZjcXAraUVRMmNoZmZUdVJVUWU4UE1YRllFdFM5bGFHRGNLc0llaHM0QXFSY3BtMDlhVlQ2RnpJZG5RQ0x2SitkelZISjlFeGt2YVRteFBsRWc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>
+      <category>2000</category>
+      <category>100003</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=Z1VCclZjcXAraUVRMmNoZmZUdVJVUWU4UE1YRllFdFM5bGFHRGNLc0llaHM0QXFSY3BtMDlhVlQ2RnpJZG5RQ0x2SitkelZISjlFeGt2YVRteFBsRWc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100003" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="10872600" />
+      <torznab:attr name="seeders" value="27" />
+      <torznab:attr name="files" value="3" />
+      <torznab:attr name="grabs" value="1" />
+      <torznab:attr name="peers" value="10026" />
+      <torznab:attr name="downloadvolumefactor" value="0.8" />
+      <torznab:attr name="uploadvolumefactor" value="1.2" />
+    </item>
+    <item>
+      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1004</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1004</comments>
+      <pubDate>Sun, 29 Mar 2026 10:30:00 +0200</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=Z2NockFaaTJ5ZkJGRTFnelZEYWkwZk5Nc0lpQXVQS1ZGSUZLdkdvZVI2anh0VEJUU3l4bkg1eHhLN2hFcG8vb21BR2hVS0svaUFFaWV1N1pBTkFvTHc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>
+      <category>2000</category>
+      <category>100004</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=Z2NockFaaTJ5ZkJGRTFnelZEYWkwZk5Nc0lpQXVQS1ZGSUZLdkdvZVI2anh0VEJUU3l4bkg1eHhLN2hFcG8vb21BR2hVS0svaUFFaWV1N1pBTkFvTHc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100004" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="0111161" />
+      <torznab:attr name="seeders" value="9999" />
+      <torznab:attr name="files" value="1" />
+      <torznab:attr name="grabs" value="27" />
+      <torznab:attr name="peers" value="10004" />
+      <torznab:attr name="downloadvolumefactor" value="0.7" />
+      <torznab:attr name="uploadvolumefactor" value="1.3" />
+    </item>
+    <item>
+      <title>Another.Movie.2023.720p.BluRay.x264-OTHER</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1005</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1005</comments>
+      <pubDate>Wed, 16 Jul 2025 07:30:05 +0200</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=ZkZqRjBrWEpCcnluT0YzSGJ5UG41TkpmNTEzRStEM2YwM1duQXhUVjVGSFJPc0dINFNWUWIwckd4eHhXME1nSjJ2azZWT05EMmRYbHJUeWkrVTRIaVE9PQ&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER</link>
+      <category>2000</category>
+      <category>100005</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=ZkZqRjBrWEpCcnluT0YzSGJ5UG41TkpmNTEzRStEM2YwM1duQXhUVjVGSFJPc0dINFNWUWIwckd4eHhXME1nSjJ2azZWT05EMmRYbHJUeWkrVTRIaVE9PQ&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100005" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="files" value="27" />
+      <torznab:attr name="grabs" value="9999" />
+      <torznab:attr name="peers" value="17" />
+      <torznab:attr name="downloadvolumefactor" value="0.6" />
+      <torznab:attr name="uploadvolumefactor" value="1.4" />
+    </item>
+    <item>
+      <title>Daily Show 2024 01 15 480p</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1006</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1006</comments>
+      <pubDate>Fri, 03 Jan 2025 16:05:09 +0100</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=aUtBd0o4UnBkUUs2aWtyOVZBZUUvL2prTTN3TUxTUFZmbmRYZmdoVXA5M3ZTaHVyVzZSSHNraDlZaEJNVGdJZ3JPbzhyZ2l6WU9uVWFTWDFQM1hydnc9PQ&amp;file=Daily+Show+2024+01+15+480p</link>
+      <category>2000</category>
+      <category>100006</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=aUtBd0o4UnBkUUs2aWtyOVZBZUUvL2prTTN3TUxTUFZmbmRYZmdoVXA5M3ZTaHVyVzZSSHNraDlZaEJNVGdJZ3JPbzhyZ2l6WU9uVWFTWDFQM1hydnc9PQ&amp;file=Daily+Show+2024+01+15+480p" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100006" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="0944947" />
+      <torznab:attr name="seeders" value="12" />
+      <torznab:attr name="files" value="9999" />
+      <torznab:attr name="grabs" value="5" />
+      <torznab:attr name="peers" value="12" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Book Author - A Title (EPUB)</title>
+      <description />
+      <guid>http://127.10.45.21:18100/download.php?id=1007</guid>
+      <prowlarrindexer id="94" type="private">corpus cinemageddon</prowlarrindexer>
+      <comments>http://127.10.45.21:18100/details.php?id=1007</comments>
+      <pubDate>Tue, 11 Nov 2025 07:59:59 +0100</pubDate>
+      <size>11534336</size>
+      <link>http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=aVlDcmRGbjA5enZKSThhVk8xam9pTkpRQk9VTmFyMGJVd1VsQkVSdGdZRnJPalluR0RhSjhOS1BndkFmS0JuL0Q1bHFndmpJcS9MaE13QzJER0xXYnc9PQ&amp;file=Book+Author+-+A+Title+(EPUB)</link>
+      <category>2000</category>
+      <category>100007</category>
+      <enclosure url="http://127.0.0.1:9696/94/download?apikey={APIKEY}&amp;link=aVlDcmRGbjA5enZKSThhVk8xam9pTkpRQk9VTmFyMGJVd1VsQkVSdGdZRnJPalluR0RhSjhOS1BndkFmS0JuL0Q1bHFndmpJcS9MaE13QzJER0xXYnc9PQ&amp;file=Book+Author+-+A+Title+(EPUB)" length="11534336" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100007" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="imdb" value="10872600" />
+      <torznab:attr name="seeders" value="0" />
+      <torznab:attr name="files" value="5" />
+      <torznab:attr name="grabs" value="12" />
+      <torznab:attr name="peers" value="345" />
+      <torznab:attr name="downloadvolumefactor" value="0.9" />
+      <torznab:attr name="uploadvolumefactor" value="1.1" />
+    </item>
+  </channel>
+</rss>

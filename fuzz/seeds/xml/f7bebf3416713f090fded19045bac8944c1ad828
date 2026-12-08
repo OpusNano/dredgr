@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies" />
+    <category id="3000" name="Audio" />
+    <category id="5000" name="TV" />
+    <category id="100001" name="Films" />
+    <category id="100003" name="Retro Classic" />
+    <category id="100003" name="Retro, Classic" />
+    <category id="100002" name="Series" />
+  </categories>
+  <tags />
+</caps>

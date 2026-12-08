@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" 444444444444444444444444444444444444444/>
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,doubanid" />
+    <movie-search available="ye available="yes" supportedParams="q" />
+    <audategory>
+    <category id="5001" name="TV">
+      <subcat id="5060" name="TV/Sport" 
+    <cat <category id="100403" name="TV Shows/综艺" />
+  </categories>
+  <tags />
+</caps>

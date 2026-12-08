@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid" />
+    <movie-search available="yes" supportedParams="q,imdbid" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies">
+      <subcat id="2010" name="Movies/Foreign" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3060" name="Audio/Foreign" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5020" name="TV/Foreign" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="8000" name="Other" />
+    <category id="100006" name="Anime" />
+    <category id="100001" name="Cine Arg." />
+    <category id="100002" name="Cine Int." />
+    <category id="100007" name="Deportes" />
+    <category id="100011" name="DVD-R" />
+    <category id="100012" name="Juegos" />
+    <category id="100009" name="Musica Arg." />
+    <category id="100010" name="Musica Int." />
+    <category id="100015" name="Otros" />
+    <category id="100013" name="Software Arg." />
+    <category id="100014" name="Software Int." />
+    <category id="100016" name="Subpacks" />
+    <category id="100003" name="TV Arg." />
+    <category id="100004" name="TV Int." />
+    <category id="100008" name="Video Clips" />
+    <category id="100005" name="XXX" />
+  </categories>
+  <tags />
+</caps>

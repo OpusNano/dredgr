@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1010" name="Console/NDS" />
+      <subcat id="1040" name="Console/XBox" />
+      <subcat id="1080" name="Console/PS3" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2050" name="Movies/BluRay" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3010" name="Audio/MP3" />
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX">
+      <subcat id="6010" name="XXX/DVD" />
+      <subcat id="6060" name="XXX/ImageSet" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7010" name="Books/Mags" />
+      <subcat id="7020" name="Books/EBook" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="100035" name="Dokumentarci Filmi" />
+    <category id="100045" name="E-Knjige" />
+    <category id="100046" name="E-Revije" />
+    <category id="100050" name="Erotika" />
+    <category id="100034" name="Filmi BluRay" />
+    <category id="100033" name="Filmi DVD" />
+    <category id="100032" name="Filmi Xvid" />
+    <category id="100039" name="Glasba FLAC" />
+    <category id="100038" name="Glasba MP3" />
+    <category id="100047" name="Igre Nintendo" />
+    <category id="100040" name="Igre PC" />
+    <category id="100041" name="Igre PS3" />
+    <category id="100043" name="Igre Xbox" />
+    <category id="100037" name="Koncerti" />
+    <category id="100051" name="Ostalo" />
+    <category id="100044" name="Programi" />
+    <category id="100036" name="Risanke" />
+    <category id="100049" name="Slike" />
+    <category id="100053" name="Sport" />
+    <category id="100048" name="TV-Rip" />
+    <category id="100052" name="VIP" />
+  </categories>
+  <tags />
+</caps>

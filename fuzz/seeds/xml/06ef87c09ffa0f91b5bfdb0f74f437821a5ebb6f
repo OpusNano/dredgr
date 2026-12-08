@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" searchEngine="raw" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,tmdbid" searchEngine="raw" />
+    <movie-search available="yes" supportedParams="q,imdbid,tmdbid" searchEngine="raw" />
+    <music-search available="yes" supportedParams="q" searchEngine="raw" />
+    <audio-search available="yes" supportedParams="q" searchEngine="raw" />
+    <book-search available="yes" supportedParams="q" searchEngine="raw" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies">
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5030" name="TV/SD" />
+      <subcat id="5040" name="TV/HD" />
+      <subcat id="5045" name="TV/UHD" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7010" name="Books/Mags" />
+      <subcat id="7020" name="Books/EBook" />
+      <subcat id="7030" name="Books/Comics" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="105070" name="Animation" />
+    <category id="108000" name="Autres" />
+    <category id="107030" name="BD / Comics" />
+    <category id="101000" name="Consoles" />
+    <category id="107020" name="eBooks" />
+    <category id="102000" name="Films" />
+    <category id="102040" name="Films HD" />
+    <category id="102030" name="Films SD" />
+    <category id="102045" name="Films UHD" />
+    <category id="104050" name="Jeux" />
+    <category id="107000" name="Livres" />
+    <category id="103030" name="Livres audio" />
+    <category id="104000" name="Logiciels" />
+    <category id="104030" name="Logiciels macOS" />
+    <category id="104040" name="Logiciels mobiles" />
+    <category id="103000" name="Musique" />
+    <category id="103040" name="Musique lossless" />
+    <category id="107010" name="Presse" />
+    <category id="105000" name="Séries" />
+    <category id="105040" name="Séries HD" />
+    <category id="105030" name="Séries SD" />
+    <category id="105045" name="Séries UHD" />
+    <category id="105060" name="Sport" />
+  </categories>
+  <tags />
+</caps>

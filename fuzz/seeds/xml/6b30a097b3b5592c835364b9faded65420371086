@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<error code="500" description="HTTP request failed: [404:NotFound] [GET] at [http://127.5.83.161:18100/site/dlbeforegetabs/download.php?id=1/thanksaction=say_thanks&amp;id=1&amp;x=y]" />

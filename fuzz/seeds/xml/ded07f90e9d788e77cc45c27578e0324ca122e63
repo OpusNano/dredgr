@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>QS probe 1</title>
+      <description>a=|b=|s=1073741824|e=</description>
+      <guid>http://127.0.9.68:18100/site/probeqs9/api/dl.php?id=1</guid>
+      <prowlarrindexer id="91" type="private">probeqs9</prowlarrindexer>
+      <comments>http://127.0.9.68:18100/site/probeqs9/api/details.php?id=1</comments>
+      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>
+      <size>1073741824</size>
+      <link>http://127.0.0.1:9696/91/download?apikey={APIKEY}&amp;link=QTBlcWxBQ0oyUEFNeXBkWHZZOW5PY0pJSlJpTXpsZGdPZnVQaVBEOU5NbnMxbVpiZVFNTEZEcnBnSm92REFyNmVpd0lFRXBqMnpEcnVKV2pacU50b3pEYTYrTHlOMGgzalpOWnAxMHN3aHM9&amp;file=QS+probe+1</link>
+      <category>2000</category>
+      <enclosure url="http://127.0.0.1:9696/91/download?apikey={APIKEY}&amp;link=QTBlcWxBQ0oyUEFNeXBkWHZZOW5PY0pJSlJpTXpsZGdPZnVQaVBEOU5NbnMxbVpiZVFNTEZEcnBnSm92REFyNmVpd0lFRXBqMnpEcnVKV2pacU50b3pEYTYrTHlOMGgzalpOWnAxMHN3aHM9&amp;file=QS+probe+1" length="1073741824" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="genre" value="" />
+    </item>
+  </channel>
+</rss>

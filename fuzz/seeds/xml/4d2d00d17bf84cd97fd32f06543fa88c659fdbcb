@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1020" name="Console/PSP" />
+      <subcat id="1030" name="Console/Wii" />
+      <subcat id="1040" name="Console/XBox" />
+      <subcat id="1050" name="Console/XBox 360" />
+      <subcat id="1080" name="Console/PS3" />
+      <subcat id="1090" name="Console/Other" />
+      <subcat id="1180" name="Console/PS4" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+      <subcat id="2050" name="Movies/BluRay" />
+      <subcat id="2060" name="Movies/3D" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4070" name="PC/Mobile-Android" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5030" name="TV/SD" />
+      <subcat id="5040" name="TV/HD" />
+      <subcat id="5045" name="TV/UHD" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX">
+      <subcat id="6010" name="XXX/DVD" />
+      <subcat id="6040" name="XXX/x264" />
+      <subcat id="6050" name="XXX/Pack" />
+      <subcat id="6070" name="XXX/Other" />
+      <subcat id="6080" name="XXX/SD" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7020" name="Books/EBook" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="100139" name="App Android Apps" />
+    <category id="100009" name="App Linux" />
+    <category id="100010" name="App Mac" />
+    <category id="100011" name="App Other" />
+    <category id="100012" name="App Win" />
+    <category id="100094" name="Doku Audio" />
+    <category id="100092" name="Doku Avi" />
+    <category id="100013" name="Doku DVD-R" />
+    <category id="100014" name="Doku HD" />
+    <category id="100136" name="Doku Pack" />
+    <category id="100015" name="Doku SD" />
+    <category id="100135" name="Doku UHD" />
+    <category id="100016" name="Game Misc" />
+    <category id="100144" name="Game Nintendo Switch" />
+    <category id="100017" name="Game PC" />
+    <category id="100018" name="Game PS2" />
+    <category id="100019" name="Game PS3" />
+    <category id="100143" name="Game PS4/PS5" />
+    <category id="100020" name="Game PSP" />
+    <category id="100021" name="Game PSX" />
+    <category id="100022" name="Game Wii" />
+    <category id="100023" name="Game XBOX" />
+    <category id="100024" name="Game XBOX360" />
+    <category id="100107" name="Internt'l A-Book" />
+    <category id="100105" name="Internt'l Doku" />
+    <category id="100115" name="Internt'l DVD-R" />
+    <category id="100106" name="Internt'l E-Book" />
+    <category id="100104" name="Internt'l Misc" />
+    <category id="100098" name="Internt'l Movie HD" />
+    <category id="100103" name="Internt'l Movie SD" />
+    <category id="100099" name="Internt'l Serie HD" />
+    <category id="100102" name="Internt'l Serie SD" />
+    <category id="100131" name="Internt'l Serie UHD" />
+    <category id="100140" name="Movie 3D" />
+    <category id="100026" name="Movie 4K" />
+    <category id="100142" name="Movie Anime" />
+    <category id="100138" name="Movie BluRay" />
+    <category id="100114" name="Movie DVD-R" />
+    <category id="100032" name="Movie HD" />
+    <category id="100124" name="Movie Kids" />
+    <category id="100122" name="Movie Klassiker" />
+    <category id="100141" name="Movie Klassiker 4K/UHD" />
+    <category id="100127" name="Movie Pack" />
+    <category id="100028" name="Movie SD" />
+    <category id="100048" name="Music Album" />
+    <category id="100049" name="Music Charts" />
+    <category id="100110" name="Music DVD-R" />
+    <category id="100128" name="Music EP" />
+    <category id="100121" name="Music Flac" />
+    <category id="100125" name="Music Kids" />
+    <category id="100145" name="Music Mix" />
+    <category id="100137" name="Music OST" />
+    <category id="100052" name="Music Pack" />
+    <category id="100053" name="Music Sampler" />
+    <category id="100054" name="Music Single" />
+    <category id="100109" name="Music Video HD" />
+    <category id="100055" name="Music Video SD" />
+    <category id="100120" name="Music Xmas" />
+    <category id="100133" name="Serien Anime" />
+    <category id="100056" name="Serien DVD-R" />
+    <category id="100057" name="Serien HD" />
+    <category id="100126" name="Serien Kids" />
+    <category id="100123" name="Serien Klassiker" />
+    <category id="100059" name="Serien Pack" />
+    <category id="100060" name="Serien SD" />
+    <category id="100132" name="Serien UHD" />
+    <category id="100063" name="Sonstiges A-Book" />
+    <category id="100096" name="Sonstiges E-Book" />
+    <category id="100071" name="Sonstiges Other" />
+    <category id="100134" name="Sonstiges Pack" />
+    <category id="100069" name="Sonstiges Tutorial" />
+    <category id="100117" name="Sport DVD-R" />
+    <category id="100061" name="Sport HD" />
+    <category id="100062" name="Sport SD" />
+    <category id="100113" name="XXX DVD-R" />
+    <category id="100073" name="XXX HD" />
+    <category id="100074" name="XXX Other" />
+    <category id="100075" name="XXX Pack" />
+    <category id="100076" name="XXX SD" />
+  </categories>
+  <tags />
+</caps>

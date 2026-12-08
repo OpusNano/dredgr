@@ -14,6 +14,8 @@ mod brotli_reference;
 mod html;
 #[path = "../../../fuzz/src/inflate.rs"]
 mod inflate;
+#[path = "../../../fuzz/src/xml.rs"]
+mod xml;
 
 fn replay(target: &str, body: fn(&[u8])) {
     let fuzz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz");
@@ -45,4 +47,9 @@ fn brotli() {
 #[test]
 fn html() {
     replay("html", html::check);
+}
+
+#[test]
+fn xml() {
+    replay("xml", xml::check);
 }

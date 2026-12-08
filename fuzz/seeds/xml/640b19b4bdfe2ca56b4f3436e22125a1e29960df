@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies">
+      <subcat id="2030" name="Movies/SD" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3050" name="Audio/Other" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4070" name="PC/Mobile-Android" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5020" name="TV/Foreign" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books">
+      <subcat id="7020" name="Books/EBook" />
+      <subcat id="7050" name="Books/Other" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="100009" name="AntiVirus/Antispyware" />
+    <category id="100017" name="font/icon/source" />
+    <category id="100004" name="Game/Pc/Ps/Xbox" />
+    <category id="100003" name="Game/PSP/ND/Mobile" />
+    <category id="100019" name="Hi-Def/Blu Ray" />
+    <category id="100006" name="MV/karaoke" />
+    <category id="100008" name="OS Windows/Office" />
+    <category id="100022" name="XviD/DivX/AVI/RM" />
+    <category id="100035" name="XXX (censor)" />
+    <category id="100034" name="XXX (uncensor)" />
+    <category id="100037" name="XXX cartoon/book/pic" />
+    <category id="100036" name="XXX Clip" />
+    <category id="100038" name="XXX Gay/Lesbian" />
+    <category id="100002" name="การ์ตูน/อนิเมชั่น" />
+    <category id="100024" name="กีฬา/ฟุตบอล" />
+    <category id="100033" name="คลิปทั่วไป" />
+    <category id="100013" name="คอนเสิร์ต" />
+    <category id="100010" name="ซอฟแวร์ มือถือ/ธีม" />
+    <category id="100011" name="ซอฟแวร์ แม็ค/ลินุกซ์" />
+    <category id="100012" name="ซอฟแวร์ทั่วไป" />
+    <category id="100014" name="ทอล์คโชว์/ตลก/วิทยุ" />
+    <category id="100015" name="ทั่วไป" />
+    <category id="100016" name="ธรรมะ" />
+    <category id="100001" name="พระมหากษัตริย์" />
+    <category id="100007" name="เพลง" />
+    <category id="100018" name="ภาพยนตร์ 4K UHD" />
+    <category id="100020" name="ภาพยนตร์ DVD" />
+    <category id="100021" name="ภาพยนตร์ VCD" />
+    <category id="100023" name="รายการทีวี/วาไรตี้" />
+    <category id="100025" name="รูปภาพ/วอลเปเปอร์" />
+    <category id="100026" name="สารคดี" />
+    <category id="100005" name="สื่อเรียนรู้/แม่และเด็ก" />
+    <category id="100027" name="สื่อเรียนรู้/หนังสือ/Ebook" />
+    <category id="100028" name="หนังชุด/ซีรีส์ [เกาหลี]" />
+    <category id="100030" name="หนังชุด/ซีรีส์ [จีน]" />
+    <category id="100029" name="หนังชุด/ซีรีส์ [ญี่ปุ่น]" />
+    <category id="100032" name="หนังชุด/ซีรีส์ [ไทย]" />
+    <category id="100031" name="หนังชุด/ซีรีส์ [ฝรั่ง]" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies" />
+    <category id="4000" name="PC" />
+    <category id="5000" name="TV" />
+    <category id="6000" name="XXX">
+      <subcat id="6060" name="XXX/ImageSet" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7030" name="Books/Comics" />
+    </category>
+    <category id="100069" name="AI" />
+    <category id="100062" name="Amateur" />
+    <category id="100029" name="Anal" />
+    <category id="100046" name="Anime Games" />
+    <category id="100030" name="Asian" />
+    <category id="100043" name="Bareback" />
+    <category id="100019" name="BDSM" />
+    <category id="100017" name="Bears" />
+    <category id="100059" name="Bisexual" />
+    <category id="100044" name="Black" />
+    <category id="100050" name="Books &amp; Magazines" />
+    <category id="100009" name="Chubbies" />
+    <category id="100007" name="Clips" />
+    <category id="100048" name="Comic &amp; Yaoi" />
+    <category id="100005" name="Daddies / Sons" />
+    <category id="100067" name="Dildos" />
+    <category id="100066" name="Fan Sites" />
+    <category id="100034" name="Fetish" />
+    <category id="100068" name="Fisting" />
+    <category id="100027" name="Grey / Older" />
+    <category id="100032" name="Group-Sex" />
+    <category id="100063" name="Homemade" />
+    <category id="100012" name="Hunks" />
+    <category id="100033" name="Images" />
+    <category id="100053" name="Interracial" />
+    <category id="100057" name="Jocks" />
+    <category id="100035" name="Latino" />
+    <category id="100036" name="Mature" />
+    <category id="100058" name="Media Programs" />
+    <category id="100037" name="Member" />
+    <category id="100054" name="Middle Eastern" />
+    <category id="100038" name="Military" />
+    <category id="100039" name="Oral-Sex" />
+    <category id="100064" name="Scat" />
+    <category id="100056" name="Softcore" />
+    <category id="100040" name="Solo" />
+    <category id="100061" name="Straight older" />
+    <category id="100060" name="Straight younger" />
+    <category id="100045" name="Themed Movie" />
+    <category id="100047" name="Trans" />
+    <category id="100070" name="Trans/FTM" />
+    <category id="100001" name="TV / Episodes" />
+    <category id="100041" name="Twinks" />
+    <category id="100042" name="Vintage" />
+    <category id="100051" name="Voyeur" />
+    <category id="100065" name="Wrestling and Sports" />
+    <category id="100028" name="Youngblood" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>Custom category 1</title>
+      <description />
+      <guid>http://tracker.invalid/details/1</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>1000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=bEFLZk9sbHh6SktFdlNaQ2hHQ21aK0FZamc0RDFjVllmRHZhM0QvMXp1Q3VNNVRkbnFYd3YxT1dLY0hYNjEwWWcxdGdkQUN5TkJ1MGxteUhvNG0rcHc9PQ&amp;file=Custom+category+1</link>
+      <category>8000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=bEFLZk9sbHh6SktFdlNaQ2hHQ21aK0FZamc0RDFjVllmRHZhM0QvMXp1Q3VNNVRkbnFYd3YxT1dLY0hYNjEwWWcxdGdkQUN5TkJ1MGxteUhvNG0rcHc9PQ&amp;file=Custom+category+1" length="1000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="1" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="1" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 11</title>
+      <description />
+      <guid>http://tracker.invalid/details/11</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>11000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=ampqQlA0MkNsSFBscTA3cm94d0djWUsvc2txZXI4a21mZWtOMko5UDQwdytVUDJPT2pWVmUwVDZ0blJ5UEt0SENjMW9tNmlqVkV4OUxKcno4alEyRGc9PQ&amp;file=Custom+category+11</link>
+      <category>8010</category>
+      <category>100011</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=ampqQlA0MkNsSFBscTA3cm94d0djWUsvc2txZXI4a21mZWtOMko5UDQwdytVUDJPT2pWVmUwVDZ0blJ5UEt0SENjMW9tNmlqVkV4OUxKcno4alEyRGc9PQ&amp;file=Custom+category+11" length="11000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8010" />
+      <torznab:attr name="category" value="100011" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="11" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="11" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 5000</title>
+      <description />
+      <guid>http://tracker.invalid/details/5000</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>5000000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=VlBJenExUCt2Znd0V2RiVDd2SmN4b3VFVVphTWxmYml3OTYrbzZlMy9mU2FITmtUdFh2bkRPY0hDQ1djOC9qK1VSLzhDUzBtb055ZVVyc0o5Zm5PL1E9PQ&amp;file=Custom+category+5000</link>
+      <category>5000</category>
+      <category>105000</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=VlBJenExUCt2Znd0V2RiVDd2SmN4b3VFVVphTWxmYml3OTYrbzZlMy9mU2FITmtUdFh2bkRPY0hDQ1djOC9qK1VSLzhDUzBtb055ZVVyc0o5Zm5PL1E9PQ&amp;file=Custom+category+5000" length="5000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="105000" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="5000" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="5000" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 5070</title>
+      <description />
+      <guid>http://tracker.invalid/details/5070</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>5070000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=S0I1bmlpdld0UEtXTFdqcGcyakovcEdSQWZJdGwzMEUzZG4vNjYwTEJGZEJ5bjJoN2ZyeGVCeS9wWWVicXA1M3IrNis2TlVyM0p4aHI0SlBpbUFKL1E9PQ&amp;file=Custom+category+5070</link>
+      <category>5070</category>
+      <category>105070</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=S0I1bmlpdld0UEtXTFdqcGcyakovcEdSQWZJdGwzMEUzZG4vNjYwTEJGZEJ5bjJoN2ZyeGVCeS9wWWVicXA1M3IrNis2TlVyM0p4aHI0SlBpbUFKL1E9PQ&amp;file=Custom+category+5070" length="5070000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5070" />
+      <torznab:attr name="category" value="105070" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="5070" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="5070" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 5999</title>
+      <description />
+      <guid>http://tracker.invalid/details/5999</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>5999000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=UHVVM21PVURwdHZJNmhUMFhBY2RuRU1WZXM4ZDZCZDhFbFZiZmtiSzIvczFqRC9zQU1RU0tIZ01wRXF5bDVVQ3ZDTk5mZ2hVR1FtNzN5R3NITmJnUWc9PQ&amp;file=Custom+category+5999</link>
+      <category>5050</category>
+      <category>105999</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=UHVVM21PVURwdHZJNmhUMFhBY2RuRU1WZXM4ZDZCZDhFbFZiZmtiSzIvczFqRC9zQU1RU0tIZ01wRXF5bDVVQ3ZDTk5mZ2hVR1FtNzN5R3NITmJnUWc9PQ&amp;file=Custom+category+5999" length="5999000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5050" />
+      <torznab:attr name="category" value="105999" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="5999" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="5999" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 2000</title>
+      <description />
+      <guid>http://tracker.invalid/details/2000</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>2000000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=OVVISDJMMmJyTFdMVERHcXpRQ0tlRGpta0gyeHNHOXc2VDJ5d3BKZlJYZTJiS0t2TTBiaHZ1Qms3d0F4MHlyU1JhVjR3SitSQlV4OTYxZ04zNC82Z3c9PQ&amp;file=Custom+category+2000</link>
+      <category>2000</category>
+      <category>102000</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=OVVISDJMMmJyTFdMVERHcXpRQ0tlRGpta0gyeHNHOXc2VDJ5d3BKZlJYZTJiS0t2TTBiaHZ1Qms3d0F4MHlyU1JhVjR3SitSQlV4OTYxZ04zNC82Z3c9PQ&amp;file=Custom+category+2000" length="2000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="102000" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="2000" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="2000" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 2040</title>
+      <description />
+      <guid>http://tracker.invalid/details/2040</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>2040000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=NTNSaFZVOGE2UG5XOVZYSTNYZlZHUmVjWWNMK2paZUxkK0NtRytYWFBXQ0xNSUZmZy9MQ29jMDlJVDNyRE8yZVZpZ1lqa2V4ZzJBK2w5MXdoRUFacGc9PQ&amp;file=Custom+category+2040</link>
+      <category>2040</category>
+      <category>102040</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=NTNSaFZVOGE2UG5XOVZYSTNYZlZHUmVjWWNMK2paZUxkK0NtRytYWFBXQ0xNSUZmZy9MQ29jMDlJVDNyRE8yZVZpZ1lqa2V4ZzJBK2w5MXdoRUFacGc9PQ&amp;file=Custom+category+2040" length="2040000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2040" />
+      <torznab:attr name="category" value="102040" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="2040" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="2040" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 100001</title>
+      <description />
+      <guid>http://tracker.invalid/details/100001</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>100001000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=THF1S3FLNjZHdTRGbzhRWFdjVVVyVVIyVWNtSWlBUlc0MCtRSXZpWXkxMDUwa2g5aFJucFQyTXNnZXN2TlIzZFlmdDV4emZKaFJmTFVyWFZ2NXpLYnc9PQ&amp;file=Custom+category+100001</link>
+      <category>8000</category>
+      <category>200001</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=THF1S3FLNjZHdTRGbzhRWFdjVVVyVVIyVWNtSWlBUlc0MCtRSXZpWXkxMDUwa2g5aFJucFQyTXNnZXN2TlIzZFlmdDV4emZKaFJmTFVyWFZ2NXpLYnc9PQ&amp;file=Custom+category+100001" length="100001000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="200001" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="100001" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="100001" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 7020</title>
+      <description />
+      <guid>http://tracker.invalid/details/7020</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>7020000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=SXBZRkhUcHNOSkxCS28xOXBIUXlIOW4reFhjLzNPY29KZThyd25TcGFVUW9BRXN3NG1SeXdjRFk2c2JGNVlqNlUzK3Vqa1pmNFdoZ2Z0QnhYUlNjckE9PQ&amp;file=Custom+category+7020</link>
+      <category>7020</category>
+      <category>107020</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=SXBZRkhUcHNOSkxCS28xOXBIUXlIOW4reFhjLzNPY29KZThyd25TcGFVUW9BRXN3NG1SeXdjRFk2c2JGNVlqNlUzK3Vqa1pmNFdoZ2Z0QnhYUlNjckE9PQ&amp;file=Custom+category+7020" length="7020000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="7020" />
+      <torznab:attr name="category" value="107020" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="7020" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="7020" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 8010</title>
+      <description />
+      <guid>http://tracker.invalid/details/8010</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>8010000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=MkRQOFVPS1VqVWFXZzNlcXpqenlaVnJqVkM3UGFkTS8wOSs3OFdsMWRENUxlemJhOWZLUjhyMTlHNVNkVG1JdzlUYVNMeUhOTFA3ZTFXNmlHdWljdmc9PQ&amp;file=Custom+category+8010</link>
+      <category>8010</category>
+      <category>108010</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=MkRQOFVPS1VqVWFXZzNlcXpqenlaVnJqVkM3UGFkTS8wOSs3OFdsMWRENUxlemJhOWZLUjhyMTlHNVNkVG1JdzlUYVNMeUhOTFA3ZTFXNmlHdWljdmc9PQ&amp;file=Custom+category+8010" length="8010000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8010" />
+      <torznab:attr name="category" value="108010" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="8010" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="8010" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Custom category 3</title>
+      <description />
+      <guid>http://tracker.invalid/details/3</guid>
+      <prowlarrindexer id="7" type="private">tzcustom</prowlarrindexer>
+      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+      <size>3000</size>
+      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=QzRIK3FHZytUK2xnSGlMSzVBMGxLRkdEbmJyb0ZqM0NlSFNuQkdEV0txSnVsaUNOblV5ai9nS0RyNnZadGFVak84M3FnOGNYdWJ1M1lPTFpyaDRQNUE9PQ&amp;file=Custom+category+3</link>
+      <category>2000</category>
+      <category>100003</category>
+      <enclosure url="http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=QzRIK3FHZytUK2xnSGlMSzVBMGxLRkdEbmJyb0ZqM0NlSFNuQkdEV0txSnVsaUNOblV5ai9nS0RyNnZadGFVak84M3FnOGNYdWJ1M1lPTFpyaDRQNUE9PQ&amp;file=Custom+category+3" length="3000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100003" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="3" />
+      <torznab:attr name="files" value="0" />
+      <torznab:attr name="grabs" value="0" />
+      <torznab:attr name="peers" value="3" />
+      <torznab:attr name="infohash" value="" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+  </channel>
+</rss>

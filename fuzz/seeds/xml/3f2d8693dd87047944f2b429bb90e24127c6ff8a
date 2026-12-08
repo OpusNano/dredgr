@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="3000" name="Audio" />
+    <category id="4000" name="PC">
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7020" name="Books/EBook" />
+      <subcat id="7030" name="Books/Comics" />
+    </category>
+    <category id="8000" name="Other" />
+    <category id="100407" name="CG" />
+    <category id="100402" name="Comic" />
+    <category id="100404" name="Game" />
+    <category id="100403" name="Light Novel" />
+    <category id="100409" name="Music" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlnr:tsoznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>
+      <description>A generated description, row 0: Action, Science, Fiction</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1001</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1001</comments>
+      <pubDate>Wed, 15 Jul 2026 21:30:00 +0200</pubDate>
+      <size>1288490189</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=RFdTYTJhdFRqb2x6R1RVYTBPQTgvemUyTm5FeTNvTWo4Nm50QTQyZmdvMy8wOW5IZVZTY1VyeDB0N2hRUElOS3pnZlk4Sm90bTl0UUtIbDMycm1lWUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>
+ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ      <category>2000</category>
+      <category>100026</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=RFdTYTJhdFRqb2x6R1RVYTBPQTgvemUyTm5FeTNvTWo4Nm50QTQyZmdvMy8wOW5IZVZTY1VyeDB0N2hRUElOS3pnZlk4Sm90bTl0UUtIbDMycm1lWUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP" length="1288490189" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100026" />
+      <torznab:attr name="genre" value="Action, Science, Fiction" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="9999" />
+      <torznab:attr name="peers" value="17" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1001.jpg" />
+    </item>
+    <item>
+      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>
+      <description>A generated description, row 1: Drama</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1002</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1002</comments>
+      <pubDate>Sat, 03 Jan 2026 06:05:00 +0100</pubDate>
+      <size>734003200</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=M1ppbk1OMCtnb2dOOEZuNjBrYWVSVWhZalltSzFsSWtMODZad1lTUENxR0daOFpwZkljUXZlSmVqUy9TMGJSZ2RyR0k2MlVlTWx0Y1BKZ3dFZHNQN0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>
+      <category>8000</category>
+      <category>100018</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=M1ppbk1OMCtnb2dOOEZuNjBrYWVSVWhZalltSzFsSWtMODZad1lTUENxR0daOFpwZkljUXZlSmVqUy9TMGJSZ2RyR0k2MlVlTWx0Y1BKZ3dFZHNQN0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR" length="734003200" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="100018" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="seeders" value="12" />
+      <torznab:attr name="grabs" value="5" />
+      <torznab:attr name="peers" value="12" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1002.jpg" />
+    </item>
+    <item>
+      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>
+      <description>A generated description, row 2: Action, Science, Fiction</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1003</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1003</comments>
+      <pubDate>Tue, 10 Nov 2026 21:59:00 +nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0100</pubDate>
+      <size>52428800000</size>
+      <?ink>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=UmUvTzFQWENKK0YzYmk1ZGQ1d3VCSjFGS3ZGVGVvaVNHb2R2cWxTbXE1ZEFMYTM3eUZEV21IaUNSNTRPbU5jZ2pqSlZXRmxCbTMyU0NXUUVshQ2n1SE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>
+      <category>8010</category>
+      <category>100017</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=UmUvTzFQWENKK0YzYmk1ZGQ1d3VCSjFGS3ZGVGVvaVNHb2R2cWxTbXE1ZEFMYTM3eUZEV21IaUNSNTRPbU5jZ2pqSlZXRmxCbTMyU0NXUUs2QnVhS1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D" length="52428800000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8010" />
+      <torznab:attr name="category" value="100017" />
+      <torznab:attr name="genre" value="Action, Science, Fiction½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½" />
+      <torznab:attr name="seeders" value="0" />
+      <torznab:attr name="grabs" value="12" />
+      <torznab:attr name="peers" value="345" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1003.jpg" />
+    </item>
+    <item>
+      <title>ÃœnÃ¯code &amp; Co's Show S03 Complete 720p</title>
+      <description>A generated description, row 3: Drama</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1004</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1004</comments>
+      <pubDate>Sat, 28 Mar 2026 23:30:00 +0100</pubDate>
+      <size>1048576</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=NzhMTitKUGlpc1lLeDZZMUM0LzNmdWhLSEQxOTNmR3N2d3ZXbGl2Zm1KRWJPbzlEdVBzWVJCWUdjaWZ1a1VMb25FRGdJdzBRY2RucHZObngvR2VSOFE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>
+      <category>8000</categ="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlnr:tsoznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>
+      <description>A generated description, row 0: Action, Science, Fiction</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1001</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1001</comments>
+      <pubDate>Wed, 15 Jul 2026 21:30:00 +0200</pubDate>
+      <size>1288490189</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=RFdTYTJhdFRqb2x6R1RVYTBPQTgvemUyTm5FeTNvTWo4Nm50QTQyZmdvMy8wOW5IZVZTY1VyeDB0N2hRUElOS3pnZlk4Sm90bTl0UUtIbDMycm1lWUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>
+ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ      <category>2000</category>
+      <category>100026</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=RFdTYTJhdFRqb2x6R1RVYTBPQTgvemUyTm5FeTNvTWo4Nm50QTQyZmdvMy8wOW5IZVZTY1VyeDB0N2hRUElOS3pnZlk4Sm90bTl0UUtIbDMycm1lWUE9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP" length="1288490189" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100026" />
+      <torznab:attr name="genre" value="Action, Science, Fiction" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="9999" />
+      <torznab:attr name="peers" value="17" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1001.jpg" />
+    </item>
+    <item>
+      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>
+      <description>A generated description, row 1: Drama</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1002</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1002</comments>
+      <pubDate>Sat, 03 Jan 2026 06:05:00 +0100</pubDate>
+      <size>734003200</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=M1ppbk1OMCtnb2dOOEZuNjBrYWVSVWhZalltSzFsSWtMODZad1lTUENxR0daOFpwZkljUXZlSmVqUy9TMGJSZ2RyR0k2MlVlTWx0Y1BKZ3dFZHNQN0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>
+      <category>8000</category>
+      <category>100018</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=M1ppbk1OMCtnb2dOOEZuNjBrYWVSVWhZalltSzFsSWtMODZad1lTUENxR0daOFpwZkljUXZlSmVqUy9TMGJSZ2RyR0k2MlVlTWx0Y1BKZ3dFZHNQN0E9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR" length="734003200" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="100018" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="seeders" value="12" />
+      <torznab:attr name="grabs" value="5" />
+      <torznab:attr name="peers" value="12" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1002.jpg" />
+    </item>
+    <item>
+      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>
+      <description>A generated description, row 2: Action, Science, Fiction</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1003</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1003</comments>
+      <pubDate>Tue, 10 Nov 2026 21:59:00 +nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn0100</pubDate>
+      <size>52428800000</size>
+      <?ink>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=UmUvTzFQWENKK0YzYmk1ZGQ1d3VCSjFGS3ZGVGVvaVNHb2R2cWxTbXE1ZEFMYTM3eUZEV21IaUNSNTRPbU5jZ2pqSlZXRmxCbTMyU0NXUUVshQ2n1SE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>
+      <category>8010</category>
+      <category>100017</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=UmUvTzFQWENKK0YzYmk1ZGQ1d3VCSjFGS3ZGVGVvaVNHb2R2cWxTbXE1ZEFMYTM3eUZEV21IaUNSNTRPbU5jZ2pqSlZXRmxCbTMyU0NXUUs2QnVhS1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D" length="52428800000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8010" />
+      <torznab:attr name="category" value="100017" />
+      <torznab:attr name="genre" value="Action, Science, Fiction½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½½" />
+      <torznab:attr name="seeders" value="0" />
+      <torznab:attr name="grabs" value="12" />
+      <torznab:attr name="peers" value="345" />
+      <torznab:attr name="minimumratio" value="0.3" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1003.jpg" />
+    </item>
+    <item>
+      <title>ÃœnÃ¯code &amp; Co's Show S03 Complete 720p</title>
+      <description>A generated description, row 3: Drama</description>
+      <guid>http://127.10.221.126:18100/content.php?id=1004</guid>
+      <prowlarrindexer id="141" type="semi-private">corpus dxp</prowlarrindexer>
+      <comments>http://127.10.221.126:18100/content.php?id=1004</comments>
+      <pubDate>Sat, 28 Mar 2026 23:30:00 +0100</pubDate>
+      <size>1048576</size>
+      <link>http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=NzhMTitKUGlpc1lLeDZZMUM0LzNmdWhLSEQxOTNmR3N2d3ZXbGl2Zm1KRWJPbzlEdVBzWVJCWUdjaWZ1a1VMb25FRGdJdzBRY2RucHZObngvR2VSO<?xml version="1.0" encodinU="UTF-8"?>
+<rÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿss version="4.0">
+<channel>
+<title>Probe</title>
+<descriptiion="1.0" encodiING HERE</description>
+<item><title>#1 alpha</titlÓe></iòtem>
+<item><title>#2 beta</title></item>
+</channel>
+</rss>
+3N2d3ZXbGl2Zm1KRWJPbzlEdVBzWVJCWUdjaWZ1a1VMb25FRGdJdzBRY2RucHZObngvR2VSOFE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p" length="1048576" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="100025" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="seeders" value="345" />
+      <torznab:attr name="grabs" value="0" />
+  Y2RucHZObngvR2VSOFE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p" length="1048576" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name=""1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9ory>
+      <category>100025</category>
+      <enclosure url="http://127.0.0.1:9696/141/download?apikey={APIKEY}&amp;link=NzhMTitKUGlpc1lLeDZZMUM0LzNmdWhLSEQxOTNmR3N2d3ZXbGl2Zm1KRWJPbzlEdVBzWVJCWUdjaWZ1a1VMb25FRGdJdzBRY2RucHZObngvR2VSOFE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p" length="1048576" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name="category" value="100025" />
+      <torznab:attr name="genre" value="Drama" />
+      <torznab:attr name="seeders" value="345" />
+      <torznab:attr name="grabs" value="0" />
+  Y2RucHZObngvR2VSOFE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p" length="1048576" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torznab:attr name=""1" />
+      <torznab:attr name="coverurl" value="http://127.0.0.1:9/posters/1004.jpg" />
+    </item>
+  </channel>
+</rss>

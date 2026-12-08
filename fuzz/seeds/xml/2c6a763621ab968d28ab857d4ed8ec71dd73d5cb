@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="6000" name="XXX">
+      <subcat id="6040" name="XXX/x264" />
+      <subcat id="6045" name="XXX/UHD" />
+      <subcat id="6050" name="XXX/Pack" />
+      <subcat id="6060" name="XXX/ImageSet" />
+      <subcat id="6070" name="XXX/Other" />
+      <subcat id="6080" name="XXX/SD" />
+      <subcat id="6090" name="XXX/WEB-DL" />
+    </category>
+    <category id="100002" name="XXX 1080p/FullHD" />
+    <category id="100004" name="XXX 2160p/UHD/4K" />
+    <category id="100000" name="XXX 480p/SD" />
+    <category id="100001" name="XXX 720p/HD" />
+    <category id="100005" name="XXX IMAGESET" />
+    <category id="100003" name="XXX Movies/DVD/WEB" />
+    <category id="100007" name="XXX Pack/MegaPack" />
+    <category id="100006" name="XXX VR/VirtualReality" />
+  </categories>
+  <tags />
+</caps>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</titl  e>
+  <item>
+      <title>No link probe 1</title>
+      <descriptionrznab:attr name="category" value="2000" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="3" />
+      <torznab:attr name="peers" value="3" />
+    </item>
+  </channel>
+</rss>

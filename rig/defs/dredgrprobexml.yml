@@ -16,6 +16,8 @@
 # value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
 # errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows. `cdc`:
 # `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
+# Modes deep and deeper nest elements 512 and 513 deep; entityfit and entitybig expand entities
+# to 10,000,000 and 10,000,001 characters.
 id: dredgrprobexml
 name: dredgr probe XML
 description: "Probe definition for the dredgr rig, served by dredgr-mock"
@@ -70,6 +72,10 @@ settings:
       norows: norows
       garbage: garbage
       empty: empty
+      deep: deep
+      deeper: deeper
+      entityfit: entityfit
+      entitybig: entitybig
 
 search:
   paths:

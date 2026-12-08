@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>action|Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=2000,100001|h=39323eac0ccb939e3441cf20f7b5e000d21508d7|t=action|Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK||D1|WEB-DL|star|zero|z!|FE|1</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/1.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindexer>
+      <comments>http://127.0.4.202:18100/site/value202/api/probe/details.php?id=1</comments>
+      <pubDate>Thu, 07 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1500000000</size>
+      <link>http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=N05WbzRrS0xOdjU5N1VHQ2VTOSt3VUtQdVBZRnhnL2VSaEQyL3RJLzczeDc1MUR1cG0wQzUxcEwrY2taSDlXLzRVMzB3c2Z1UHlXZGFQRGdjVktNTkM5M3hTSTNGVytSck9YeTRsQVFsVjQ9&amp;file=action%7CMock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD1%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C1</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=N05WbzRrS0xOdjU5N1VHQ2VTOSt3VUtQdVBZRnhnL2VSaEQyL3RJLzczeDc1MUR1cG0wQzUxcEwrY2taSDlXLzRVMzB3c2Z1UHlXZGFQRGdjVktNTkM5M3hTSTNGVytSck9YeTRsQVFsVjQ9&amp;file=action%7CMock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD1%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C1" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="7" />
+      <torznab:attr name="peers" value="8" />
+      <torznab:attr name="infohash" value="39323eac0ccb939e3441cf20f7b5e000d21508d7" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+    <item>
+      <title>action|Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=5000,100002|h=ad729a0ed2742ed6b1c1d9e1047015088a73c54e|t=action|Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK||D2|WEB-DL|star|zero|z!|FE|2</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/2.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindexer>
+      <comments>http://127.0.4.202:18100/site/value202/api/probe/details.php?id=2</comments>
+      <pubDate>Thu, 07 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1500000000</size>
+      <link>http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=WlVma0d4ZWd5UzRkRGc3T0NJdDhVNURXT3gwUSs4bHJ3TU1oaEN1VkhiUVlSbW1NZHJmZlNEZFRTZWprTk5IZ25YeFdycERDZDhlcWZ4ak5sY0VsM1hudCtVQTU5dWMxSU16ZHZZTjhqNzQ9&amp;file=action%7CMock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD2%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C2</link>
+      <category>5000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=WlVma0d4ZWd5UzRkRGc3T0NJdDhVNURXT3gwUSs4bHJ3TU1oaEN1VkhiUVlSbW1NZHJmZlNEZFRTZWprTk5IZ25YeFdycERDZDhlcWZ4ak5sY0VsM1hudCtVQTU5dWMxSU16ZHZZTjhqNzQ9&amp;file=action%7CMock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD2%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C2" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="108" />
+      <torznab:attr name="peers" value="21" />
+      <torznab:attr name="infohash" value="ad729a0ed2742ed6b1c1d9e1047015088a73c54e" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+    <item>
+      <title>action|Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=5000,100002|h=324a329f5fff3a9db25169e65f62fcab2fed1440|t=action|Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK||D3|WEB-DL|star|zero|z!|FE|3</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/3.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindexer>
+      <comments>http://127.0.4.202:18100/site/value202/api/probe/details.php?id=3</comments>
+      <pubDate>Thu, 07 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1500000000</size>
+      <link>http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=SzdrRm9INytyUm82WU84NllTQnpuN2hKMW9uVEhTMzNvOFpmUmV5WTM2Y0JCRzRBZCtnUk1ackhoZWtIYnBEbldsM2ZmZUlhY096MmZEUXBMckU0WkFOL1F1cUZPWThXRGVVSXphNXgvN0k9&amp;file=action%7CMock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD3%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C3</link>
+      <category>5000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=SzdrRm9INytyUm82WU84NllTQnpuN2hKMW9uVEhTMzNvOFpmUmV5WTM2Y0JCRzRBZCtnUk1ackhoZWtIYnBEbldsM2ZmZUlhY096MmZEUXBMckU0WkFOL1F1cUZPWThXRGVVSXphNXgvN0k9&amp;file=action%7CMock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD3%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C3" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="209" />
+      <torznab:attr name="peers" value="34" />
+      <torznab:attr name="infohash" value="324a329f5fff3a9db25169e65f62fcab2fed1440" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+    <item>
+      <title>action|Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=2000,100001|h=8aa716ae1c81121310048fbd9ab3edd2457db7b1|t=action|Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK||D4|WEB-DL|star|zero|z!|FE|4</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/4.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindexer>
+      <comments>http://127.0.4.202:18100/site/value202/api/probe/details.php?id=4</comments>
+      <pubDate>Thu, 07 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1500000000</size>
+      <link>http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=WDh2Y0twQWY2Wi8zT2l2Zmo5N0g1TS9ESkQrS0dYVGFYK3FxUjRrWnhHL2FhdSszcFZXV0tjTXpJVXhyRDA1NUxBL3lXTy9IZzlVU0U2QXZtd2NRVTNpTVpESFZJQnVxNFhuV25sWE1SZjA9&amp;file=action%7CMock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD4%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C4</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=WDh2Y0twQWY2Wi8zT2l2Zmo5N0g1TS9ESkQrS0dYVGFYK3FxUjRrWnhHL2FhdSszcFZXV0tjTXpJVXhyRDA1NUxBL3lXTy9IZzlVU0U2QXZtd2NRVTNpTVpESFZJQnVxNFhuV25sWE1SZjA9&amp;file=action%7CMock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD4%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C4" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="310" />
+      <torznab:attr name="peers" value="47" />
+      <torznab:attr name="infohash" value="8aa716ae1c81121310048fbd9ab3edd2457db7b1" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+    <item>
+      <title>action|Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=5000,100002|h=ef07317f2e2ffaa077db6a9035cec73f118e5e1e|t=action|Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK||D5|WEB-DL|star|one|o!|FE|5</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/5.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindeIKEY}&amp;link=THRBNjZkU1BnamUwdWRPUGxOcHdmWVVqNURlYnJRSHR0b05mbzFyUU9yRHdLdEg5R2txWHpyc1M2UUJGaFU1UTBidXdiK1dEbHltaENQQnlqcS9UWGJ3SXhwbTBBQnhUNjBnRG91NmV1Mmc9&amp;file=action%7CMock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD11%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C11" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="1017" />
+      <torznab:attr name="peers" value="18" />
+      <torznab:attr name="infohash" value="f0c146bf981dddc494c4e0ed7f3e26aa9d72651b" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+    <item>
+      <title>action|Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12</title>
+      <description>|g=Action
+Drama|s=1500000000|n=5|d=Thu, 07 Nov 2024 11:00:00 +1|f=1|u=1.5|i=133093|c=5000,100002|h=fe6f8c1972be923989c24871265f9b2a6a8fc0a8|t=action|Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK||D12|WEB-DL|star|zero|z!|FE|12</description>
+      <guid>http://127.0.4.202:18100/site/value202/download/12.torrent</guid>
+      <prowlarrindexer id="472" type="public">value202</prowlarrindexer>
+      <comments>http://127.0.4.202:18100/site/value202/api/probe/details.php?id=12</comments>
+      <pubDate>Thu, 07 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1500000000</size>
+      <link>http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=d0Z4c0NaOTlKMFZlV1M4cUE3ZW9TaFhqY0FDL3ZZTXBGcTQ4NzAwVVlJeXBNV2trTzRJTGFrSTZPejRzQkRCL3FXZm5SbTc3SUFxdHI3YlpGa05GWHE3bzlySFRrMDV2Y1BpTkN3VVFLdkE9&amp;file=action%7CMock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD12%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C12</link>
+      <category>5000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/472/download?apikey={APIKEY}&amp;link=d0Z4c0NaOTlKMFZlV1M4cUE3ZW9TaFhqY0FDL3ZZTXBGcTQ4NzAwVVlJeXBNV2trTzRJTGFrSTZPejRzQkRCL3FXZm5SbTc3SUFxdHI3YlpGa05GWHE3bzlySFRrMDV2Y1BpTkN3VVFLdkE9&amp;file=action%7CMock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK%7C%7CD12%7CWEB-DL%7Cstar%7Czero%7Cz!%7CFE%7C12" length="1500000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="genre" value="Action&#xA;Drama" />
+      <torznab:attr name="imdb" value="0133093" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="1118" />
+      <torznab:attr name="peers" value="31" />
+      <torznab:attr name="infohash" value="fe6f8c1972be923989c24871265f9b2a6a8fc0a8" />
+      <torznab:attr name="minimumratio" value="0.8" />
+      <torznab:attr name="minimumseedtime" value="3600" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+      <torznab:attr name="uploadvolumefactor" value="1.5" />
+    </item>
+  </channel>
+</rss>

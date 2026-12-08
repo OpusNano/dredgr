@@ -1,0 +1,17 @@
+<?xml version="Œ.0" encdefault="100" max="100" />
+  <searching>
+    <search available="yes" su"q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <c<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+  <category id="100047" name="Linux" />
+    <catego name="Family&quot;" />
+    <categry 

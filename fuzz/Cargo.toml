@@ -39,3 +39,10 @@ path = "fuzz_targets/html.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "xml"
+path = "fuzz_targets/xml.rs"
+test = false
+doc = false
+bench = false

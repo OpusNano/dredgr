@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="100017" name="4K" />
+    <category id="100009" name="Amateur - Full" />
+    <category id="100016" name="Blu-ray" />
+    <category id="100013" name="Career Set" />
+    <category id="100019" name="Documentary" />
+    <category id="100008" name="DVD" />
+    <category id="100010" name="Foreign - Excellent" />
+    <category id="100011" name="Foreign - Fair" />
+    <category id="100006" name="Foreign - Good" />
+    <category id="100012" name="Foreign - Poor" />
+    <category id="100001" name="Full - Excellent" />
+    <category id="100003" name="Full - Fair" />
+    <category id="100002" name="Full - Good" />
+    <category id="100004" name="Full - Poor" />
+    <category id="100014" name="HD" />
+    <category id="100018" name="Instructional" />
+    <category id="100007" name="Misc" />
+  </categories>
+  <tags />
+</caps>

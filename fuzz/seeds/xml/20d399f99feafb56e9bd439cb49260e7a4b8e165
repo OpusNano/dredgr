@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies">
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2060" name="Movies/3D" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4010" name="PC/0day" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books" />
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="100106" name="UnlimitZ Pink (Cartoon)" />
+    <category id="100104" name="UnlimitZ Pink (Censored)" />
+    <category id="100116" name="UnlimitZ Pink (Game)" />
+    <category id="100117" name="UnlimitZ Pink (Rated R)" />
+    <category id="100105" name="UnlimitZ Pink (Uncensored)" />
+    <category id="100093" name="การ์ตูน [Cartoon]" />
+    <category id="100112" name="กีฬา [Sport]" />
+    <category id="100092" name="เกมส์ (non PC) [games]" />
+    <category id="100091" name="เกมส์ (PC) [games]" />
+    <category id="100090" name="ซีรีย์ (หนังชุด) [Series]" />
+    <category id="100084" name="ธรรมะ [Dharma]" />
+    <category id="100082" name="โปรแกรมที่ใช้บน (Linux)" />
+    <category id="100083" name="โปรแกรมที่ใช้บน (Windows)" />
+    <category id="100100" name="โปรแกรมที่ใช้บน (มือถือ) [mobiles]" />
+    <category id="100110" name="เพลงไทย [Thai music]" />
+    <category id="100101" name="ฟอนต์/ไอคอน/คลิปอาร์ท/เทมเพลท [Fonts, icons, clip art]" />
+    <category id="100089" name="ภาพยนตร์  DVD Master [movies]" />
+    <category id="100120" name="ภาพยนตร์ 3D [ movies]" />
+    <category id="100114" name="ภาพยนตร์ DVD Modified [movies]" />
+    <category id="100098" name="ภาพยนตร์ DVD Zoom [movies]" />
+    <category id="100107" name="ภาพยนตร์ DVD/VCD Rip [movies]" />
+    <category id="100103" name="ภาพยนตร์ Hi-DeF [movies]" />
+    <category id="100113" name="ภาพยนตร์ mini Hi-Def [movies]" />
+    <category id="100088" name="ภาพยนตร์ VCD Master [movies]" />
+    <category id="100115" name="ภาพยนตร์ VCD Modified [movies]" />
+    <category id="100099" name="ภาพยนตร์ VCD Zoom [movies]" />
+    <category id="100111" name="มิวสิค วีดีโอ/การแสดงสด/คาราโอเกะ/ทอล์คโชว์ [music video]" />
+    <category id="100081" name="ระบบปฏิบัติการ [PC]" />
+    <category id="100097" name="รายการทีวี [TV]" />
+    <category id="100118" name="รายการวิทยุ [radio]" />
+    <category id="100094" name="รูปภาพ (ไม่โป๊,ไม่วาบหวิว) [pictures]" />
+    <category id="100119" name="เลขเด็ด เลขดัง [lucky number]" />
+    <category id="100096" name="สารคดี [documentary]" />
+    <category id="100087" name="หนังสือ/สื่อการเรียนรู้/นวนิยาย [books]" />
+    <category id="100108" name="อื่นๆ [other]" />
+  </categories>
+  <tags />
+</caps>

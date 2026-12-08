@@ -1,0 +1,518 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" searchEngine="raw" />
+    <tv-search available="yes" supportedParams="q,season,ep" searchEngine="raw" />
+    <movie-search available="yes" supportedParams="q" searchEngine="raw" />
+    <music-search available="yes" supportedParams="q" searchEngine="raw" />
+    <audio-search available="yes" supportedParams="q" searchEngine="raw" />
+    <book-search available="yes" supportedParams="q" searchEngine="raw" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console">
+      <subcat id="1010" name="Console/NDS" />
+      <subcat id="1020" name="Console/PSP" />
+      <subcat id="1030" name="Console/Wii" />
+      <subcat id="1040" name="Console/XBox" />
+      <subcat id="1050" name="Console/XBox 360" />
+      <subcat id="1080" name="Console/PS3" />
+      <subcat id="1090" name="Console/Other" />
+      <subcat id="1120" name="Console/PS Vita" />
+      <subcat id="1180" name="Console/PS4" />
+    </category>
+    <category id="2000" name="Movies">
+      <subcat id="2010" name="Movies/Foreign" />
+      <subcat id="2020" name="Movies/Other" />
+      <subcat id="2040" name="Movies/HD" />
+      <subcat id="2045" name="Movies/UHD" />
+      <subcat id="2060" name="Movies/3D" />
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3010" name="Audio/MP3" />
+      <subcat id="3020" name="Audio/Video" />
+      <subcat id="3030" name="Audio/Audiobook" />
+      <subcat id="3040" name="Audio/Lossless" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4030" name="PC/Mac" />
+      <subcat id="4040" name="PC/Mobile-Other" />
+      <subcat id="4050" name="PC/Games" />
+      <subcat id="4060" name="PC/Mobile-iOS" />
+      <subcat id="4070" name="PC/Mobile-Android" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5020" name="TV/Foreign" />
+      <subcat id="5030" name="TV/SD" />
+      <subcat id="5040" name="TV/HD" />
+      <subcat id="5045" name="TV/UHD" />
+      <subcat id="5050" name="TV/Other" />
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7010" name="Books/Mags" />
+      <subcat id="7020" name="Books/EBook" />
+      <subcat id="7030" name="Books/Comics" />
+      <subcat id="7040" name="Books/Technical" />
+      <subcat id="7050" name="Books/Other" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="101279" name="|- [Аудио] lossless-аудиокниги" />
+    <category id="102127" namg="|- [Аудио] Азиатская подростковая литература, ранобэ, веб-новеллы" />
+    <category id="100716" name="|- [Аудио] Бизнес" />
+    <category id="101036" name="|- [Аудио] Биографии и мемуары" />
+    <category id="100490" name="|- [Аудио] Детская литература" />
+    <category id="100530" name="|- [Аудио] Другие традиционные религии" />
+    <category id="100399" name="|- [Аудио] Зарубежная литература" />
+    <category id="102388" name="|- [Аудио] Зарубежная фантастика, фэнтези, мистика, ужасы, фанфики" />
+    <category id="100499" name="|- [Аудио] Зарубежные детективы, приключения, триллеры, боевики" />
+    <category id="102342" name="|- [Аудио] Ислам" />
+    <category id="100400" name="|- [Аудио] История, культурология, философия" />
+    <category id="101350" name="|- [Аудио] Книги по медицине" />
+    <category id="100661" name="|- [Аудио] Любовно-фантастический роман" />
+    <category id="100401" name="|- [Аудио] Некондиционные раздачи" />
+    <category id="102152" name="|- [Аудио] Нетрадиционные религиозно-философские учения" />
+    <category id="100695" name="|- [Аудио] Поэзия" />
+    <category id="102325" name="|- [Аудио] Православие" />
+    <category id="100574" name="|- [Аудио] Радиоспектакли и литературные чтения" />
+    <category id="102165" name="|- [Аудио] Разное" />
+    <category id="102387" name="|- [Аудио] Российская фантастика, фэнтези, мистика, ужасы, фанфики" />
+    <category id="102137" name="|- [Аудио] Российские детективы, приключения, триллеры, боевики" />
+    <category id="100402" name="|- [Аудио] Русская литература" />
+    <category id="102348" name="|- [Аудио] Сборники/разное Фантастика, фэнтези, мистика, ужасы, фанфики" />
+    <category id="100467" name="|- [Аудио] Современные любовные романы" />
+    <category id="100403" name="|- [Аудио] Учебная и научно-популярная литература" />
+    <category id="102107" name="|- [Видео Религия] Ислам" />
+    <category id="101453" name="|- [Видео Религия] Культы и новые религиозные движения" />
+    <category id="100294" name="|- [Видео Религия] Религии Индии, Тибета и Восточной Азии" />
+    <category id="101475" name="|- [Видео Религия] Христианство" />
+    <category id="102537" name="|- [Видео Юмор] Stand-up comedy" />
+    <category id="101186" name="|- [Видео Юмор] Вечерний Квартал" />
+    <category id="101481" name="|- [Видео Юмор] Детские телешоу" />
+    <category id="101569" name="|- [Видео Юмор] Званый ужин" />
+    <category id="101959" name="|- [Видео Юмор] Интеллектуальные игры и викторины" />
+    <category id="100113" name="|- [Видео Юмор] КВН" />
+    <category id="100882" name="|- [Видео Юмор] Кривое Зеркало / Городок / В Городке" />
+    <category id="101482" name="|- [Видео Юмор] Ледовые шоу" />
+    <category id="100393" name="|- [Видео Юмор] Музыкальные шоу" />
+    <category id="100115" name="|- [Видео Юмор] Пост КВН" />
+    <category id="100939" name="|- [Видео Юмор] Реалити и ток-шоу / номинации / показы" />
+    <category id="100114" name="|- [Видео Юмор] Сатирики и юмористы" />
+    <category id="100827" name="|- [Видео Юмор] Танцевальные шоу, концерты, выступления" />
+    <category id="100532" name="|- [Видео Юмор] Украинские Шоу" />
+    <category id="100137" name="|- [Видео Юмор] Фильмы со смешным переводом (пародии)" />
+    <category id="100373" name="|- [Видео Юмор] Хорошие Шутки" />
+    <category id="101484" name="|- [Видео Юмор] Цирк" />
+    <category id="101485" name="|- [Видео Юмор] Школа злословия" />
+    <category id="100249" name="|- [Док] BBC" />
+    <category id="100552" name="|- [Док] Discovery" />
+    <category id="100500" name="|- [Док] National Geographic" />
+    <category id="102178" name="|- [Док] Аварии / Катастрофы / Катаклизмы" />
+    <category id="100821" name="|- [Док] Авиация" />
+    <category id="102168" name="|- [Док] Альтернативная история и наука" />
+    <category id="101469" name="|- [Док] Архитектура и строительство" />
+    <category id="100671" name="|- [Док] Биографии. Личности и кумиры" />
+    <category id="101280" name="|- [Док] Битва экстрасенсов / Теория невероятности / Искатели / Галилео" />
+    <category id="102160" name="|- [Док] Внежанровая документалистика" />
+    <category id="100097" name="|- [Док] Военное дело" />
+    <category id="100672" name="|- [Док] Всё о доме, быте и дизайне" />
+    <category id="100851" name="|- [Док] Вторая мировая война" />
+    <category id="101467" name="|- [Док] Информационно-аналитические и общественно-политические передачи" />
+    <category id="102538" name="|- [Док] Искусство, история искусств" />
+    <category id="102112" name="|- [Док] История: Древний мир / Античность / Средневековье" />
+    <category id="101327" name="|- [Док] История: Новое и Новейшее время" />
+    <category id="102177" name="|- [Док] Кинематограф и мультипликация" />
+    <category id="102076" name="|- [Док] Космос" />
+    <category id="100251" name="|- [Док] Криминальная документалистика" />
+    <category id="100656" name="|- [Док] Мастера искусств Театра и Кино" />
+    <category id="102139" name="|- [Док] Медицина" />
+    <category id="102159" name="|- [Док] Музыка" />
+    <category id="100056" name="|- [Док] Научно-популярные фильмы" />
+    <category id="10ты и Media CD)" />
+    <category id="101681" name="|- Альтернативные исторические теории" />
+    <category id="100875" name="|- Американский футбол" />
+    <category id="101265" name="|- Английский язык (для взрослых)" />
+    <category id="102358" name="|- Английский язык (для детей)" />
+    <category id="101614" name="|- Англия" />
+    <category id="101084" name="|- Анимация" />
+    <category id="101577" name="|- Анимация (Арт-хаус и авторское кино)" />
+    <category id="100599" name="|- Аниме (DVD)" />
+    <category id="101105" name="|- Аниме (HD Video)" />
+    <category id="102491" name="|- Аниме (QC подраздел)" />
+    <category id="101389" name="|- Аниме (основной подраздел)" />
+    <category id="101391" name="|- Аниме (плеерный подраздел)" />
+    <category id="102535" name="|- Аниме для iPod, iPhone, iPad" />
+    <category id="102186" name="|- Аниме для PSP" />
+    <category id="102118" name="|- Антологии и сборники игр" />
+    <category id="101852" name="|- Апмиксы-Upmixes/Даунмиксы-Downmix" />
+    <category id="101673" name="|- Арабский язык" />
+    <category id="102431" name="|- Аранжировки музыки из игр (lossy и lossless)" />
+    <category id="100127" name="|- Аркады" />
+    <category id="100572" name="|- Арт-хаус и авторское кино (DVD Video)" />
+    <category id="102339" name="|- Арт-хаус и авторское кино (HD Video)" />
+    <category id="100271" name="|- Арт-хаус и авторское кино (UHD Video)" />
+    <category id="102484" name="|- Артбуки и журналы (Аниме)" />
+    <category id="102319" name="|- Археология" />
+    <category id="101030" name="|- Архиваторы и файловые менеджеры" />
+    <category id="102031" name="|- Архитектура / Строительство / Инженерные сети / Ландшафтный дизайн" />
+    <category id="102422" name="|- Астрология" />
+    <category id="102192" name="|- Астрономия" />
+    <category id="102543" name="|- Атеизм. Научный атеизм" />
+    <category id="101508" name="|- Атласы и карты современные (после 1950 г.)" />
+    <category id="101509" name="|- Атласы и карты старинные (до 1950 г.)" />
+    <category id="100148" name="|- Аудио" />
+    <category id="101495" name="|- Аудио и видео ролики (Приколы и юмор)" />
+    <category id="101372" name="|- Аудио редакторы и конвертеры (Mac OS)" />
+    <category id="101065" name="|- Ауִио- и видео-, CD- проигрыватели и каталогизаторы" />
+    <category id="101909" name="|- Аудиокниги (AAC, ALAC)" />
+    <category id="101501" name="|- Аудиокниги на английском языке" />
+    <category id="100525" name="|- Аудиокниги на других иностранных языках" />
+    <category id="101580" name="|- Аудиокниги на немецком языке" />
+    <category id="102124" name="|- Бадминтон/Настольный теннис" />
+    <category id="102352" name="|- Балет и современная хореография (DVD Видео)" />
+    <category id="101777" name="|- Балет и современная хореография (HD Видео)" />
+    <category id="101990" name="|- Балет и современная хореография (Видео)" />
+    <category id="101257" name="|- Бальные танцы" />
+    <category id="102486" name="|- Баскетбол. Волейбол. Гандбол. Водное поло. Регби. Хоккей на траве" />
+    <category id="102073" name="|- Бейсбол" />
+    <category id="102065" name="|- Беременность, роды, материнство" />
+    <category id="100184" name="|- Бесстыжие / Shameless (US)" />
+    <category id="101336" name="|- Биатлон" />
+    <category id="102079" name="|- Биатлон" />
+    <category id="101238" name="|- Библиотеки (зеркала сетевых библиотек/коллекций)" />
+    <category id="101193" name="|- Библиотеки и проекты для архитекторов и дизайнеров интерьеров" />
+    <category id="102421" name="|- Библиотеки и саундбанки для сэмплеров, пресеты для синтезаторов" />
+    <category id="101674" name="|- Библиотеки сэмплов" />
+    <category id="100764" name="|- Бизнес, менеджмент" />
+    <category id="100978" name="|- Бильярд" />
+    <category id="101337" name="|- Биографии и мемуары военных деятелей" />
+    <category id="101278" name="|- Биографии. Личности и кумиры (HD Video)" />
+    <category id="102027" name="|- Биология / Экология" />
+    <category id="102194" name="|- Бисероплетение. Ювелирика. Украшения из проволоки." />
+    <category id="101434" name="|- Бобслей / Санный спорт / Скелетон" />
+    <category id="101546" name="|- Бодибилдинг" />
+    <category id="101188" name="|- Бодибилдинг/Силовые виды спорта" />
+    <category id="102056" name="|- Боевые искусства, единоборства" />
+    <category id="101667" name="|- Бокс" />
+    <category id="102338" name="|- Бокс. Борьба Вольная и Греко-римская. Дзюдо. Карате. Тхэквондо" />
+    <category id="102522" name="|- Бокс. Борьба Вольная и Греко-римская. Дзюдо. Карате. Тхэквондо" />
+    <category id="102418" name="|- Бумажный арт" />
+    <category id="102544" name="|- Ван-Пис" />
+    <category id="101425" name="|- Веб-дизайн и программирование" />
+    <category id="101359" name="|- Веб-сериалы, Вебизоды к сериалам и Пилотные серии сериалов" />
+    <category id="100262" name="|- Велоспорт" />
+    <category id="102103" name="|- Велоспорт. Академическая гребля. Гребля на байдарках и каноэ" />
+    <category id="102482" name="|- Велоспорт. Академическая гребля. Гребля на байдарках и каноэ" />
+    <category id="102131" name="|- Ветеринария, разное" />
+    <category id="100807" name="|- Видео" />
+    <category id="100286" name="|- Видео в формате 3GP для мобильных" />
+    <category id="102487" name="|- Видео для PS Vita" />
+    <category id="101926" name="|- Видео для PS3 и других консолей" />
+    <category id="100700" name="|- Видео для PSP" />
+    <category id="100287" name="|- Видео для смартфонов и КПК" />
+    <category id="101090" name="|- Видео- Аудио- конверторы" />
+    <category id="101552" name="|- Видео- и фотосъёмка" />
+    <category id="102415" name="|- Видеопрохождения игр" />
+    <category id="101980" name="|- Видеоуроки по вождению транспортных средств" />
+    <category id="101981" name="|- Видеоуроки по ремонту транспортных средств" />
+    <category id="100900" name="|- Визуальные новеллы" />
+    <category id="101171" name="|- Викинги / Vikings" />
+    <category id="101669" name="|- Викинги / Vikings (HD Video)" />
+    <category id="101587" name="|- Вин чун" />
+    <category id="101979" name="|- Виртуальная автошкола" />
+    <category id="101027" name="|- Виртуальные инструменты и синтезаторы" />
+    <category id="101204" name="|- Виртуальные студии, секвенсоры и аудиоредакторы" />
+    <category id="101417" name="|- Во все тяжкие / Breaking Bad" />
+    <category id="100334" name="|- Водный транспорт" />
+    <category id="102021" name="|- Военная история" />
+    <category id="101216" name="|- Военная песня, марши (lossless)" />
+    <category id="101223" name="|- Военная песня, марши (lossy)" />
+    <category id="101447" name="|- Военная техника" />
+    <category id="101281" name="|- Военное дело (HD Video)" />
+    <category id="102309" name="|- Вокальная и хоровая музыка (lossy)" />
+    <category id="100556" name="|- Вокальная музыка (lossless)" />
+    <category id="101326" name="|- Волейбол/Гандбол" />
+    <category id="101400" name="|- Воспитание и развитие" />
+    <category id="102379" name="|- Восточноазиатская поп-музыка (DVD Видео)" />
+    <category id="102351" name="|- Восточноазиатская Поп-музыка (HD Видео)" />
+    <category id="101330" name="|- Восточноазиатская поп-музыка (lossless)" />
+    <category id="101331" name="|- Восточноазиатская поп-музыка (lossy)" />
+    <category id="102378" name="|- Восточноазиатская поп-музыка (Видео)" />
+    <category id="101714" name="|- Восточноазиатский рок (lossless)" />
+    <category id="101715" name="|- Восточноазиатский рок (lossy)" />
+    <category id="101131" name="|- Восточноевропейский фолк (lossless)" />
+    <category id="101130" name="|- Восточноевропейский фолк (lossy)" />
+    <category id="102360" name="|- Восточные языки (для детей)" />
+    <category id="101060" name="|- Всё для дома: кройка, шитьё, кулинария" />
+    <category id="101511" name="|- Встроенная автомобильная навигация" />
+    <category id="101446" name="|- Вышивание" />
+    <category id="100753" name="|- Вязание" />
+    <category id="101642" name="|- Гандам" />
+    <category id="102029" name="|- География / Геология / Геодезия" />
+    <category id="101630" name="|- Германия" />
+    <category id="102113" name="|- Гимнастика. Прыжки на батуте. Фехтование. Стрельба. Современное пя.." />
+    <category id="101470" name="|- Гимнастика/Соревнования по танцам" />
+    <category id="101507" name="|- ГИС (Геоинформационные системы)" />
+    <category id="102455" name="|- Горные лыжи / Сноубординг / Фристайл" />
+    <category id="100635" name="|- Горячие Новинки" />
+    <category id="101235" name="|- Грайндхаус" />
+    <category id="101670" name="|- Грайндхаус (DVD Video)" />
+    <category id="100194" name="|- Грайндхаус (HD Video)" />
+    <category id="101428" name="|- Графика, обработка видео" />
+    <category id="101081" name="|- Графические редакторы" />
+    <category id="101548" name="|- Дерево- и металлообработка" />
+    <category id="101520" name="|- Деревообработка" />
+    <category id="102044" name="|- Детектив, боевик" />
+    <category id="101666" name="|- Детские отечественные фильмы" />
+    <category id="102304" name="|- Джаз и Блюз (DVD Видео)" />
+    <category id="102306" name="|- Джаз и Блюз (HD Видео)" />
+    <category id="102302" name="|- Джаз и Блюз (Hi-Res stereo)" />
+    <category id="102305" name="|- Джаз и Блюз (Видео)" />
+    <category id="102303" name="|- Джаз и Блюз (многоканальная музыка)" />
+    <category id="102262" name="|- Джаз и Блюз (Неофициальные DVD Видео)" />
+    <category id="102301" name="|- Джаз и блюз (оцифровки)" />
+    <category id="101594" name="|- Джиу-джитсу" />
+    <category id="101591" name="|- Дзюдо и самбо" />
+    <category id="359" name="|- Другие европейские языки (для детей)" />
+    <category id="101555" name="|- Другие музыкальные инструменты" />
+    <category id="100980" name="|- Другие направления (Ноты, табулатуры)" />
+    <category id="101616" name="|- Другие национальные чемпионаты и кубки" />
+    <category id="101473" name="|- Другие ОС и ПО под них" />
+    <category id="101423" name="|- Другие программы" />
+    <category id="101374" name="|- Другие программы (Mac OS)" />
+    <category id="101395" name="|- Духовные песнопения и музыка (lossless)" />
+    <category id="101396" name="|- Духовные песнопения и музыка (lossy)" />
+    <category id="101617" name="|- Еврокубки" />
+    <category id="101987" name="|- Еврокубки 2011-2023" />
+    <category id="101491" name="|- Еврокубки 2023-2024" />
+    <category id="101442" name="|- Еврокубки 2024-2025" />
+    <category id="101102" name="|- Европейские сериалы" />
+    <category id="101459" name="|- Европейские сериалы (HD Video)" />
+    <category id="102003" name="|- Европейский клубный баскетбол" />
+    <category id="102110" name="|- Естествознание, наука и техника (HD Video)" />
+    <category id="102494" name="|- Железнодорожное дело" />
+    <category id="101431" name="|- Железо (книги о ПК)" />
+    <category id="101408" name="|- Женская версия" />
+    <category id="102039" name="|- Женский роман" />
+    <category id="101643" name="|- Живопись, Графика, Скульптура, Digital Art" />
+    <category id="100031" name="|- Журналы и газеты (общий раздел)" />
+    <category id="101970" name="|- Журналы по авто/мото" />
+    <category id="102032" name="|- Журналы: научные, научно-популярные, радио и др." />
+    <category id="101133" name="|- Западноевропейский фолк (lossless)" />
+    <category id="101132" name="|- Западноевропейский фолк (lossy)" />
+    <category id="102264" name="|- Зарубежная и Отечественная Поп-музыка (Неофициальные DVD Видео)" />
+    <category id="102261" name="|- Зарубежная и Отечественная Рок-музыка (Неофициальные DVD Видео)" />
+    <category id="102041" name="|- Зарубежная литература (XX и XXI век)" />
+    <category id="102042" name="|- Зарубежная литература (до 1900 г.)" />
+    <category id="102508" name="|- Зарубежная поп-музыка (HD Видео)" />
+    <category id="100429" name="|- Зарубежная поп-музыка (lossless)" />
+    <category id="100428" name="|- Зарубежная поп-музыка (lossy)" />
+    <category id="101444" name="|- Зарубежная поп-музыка (оцифровки)" />
+    <category id="101362" name="|- Зарубежная поп-музыка (сборники) (lossy)" />
+    <category id="100986" name="|- Зарубежная Поп-музыка, Eurodance, Disco (DVD Видео)" />
+    <category id="100431" name="|- Зарубежная Поп-музыка, Eurodance, Disco (Видео)" />
+    <category id="101756" name="|- Зарубежная рок-музыка (оцифровки)" />
+    <category id="102080" name="|- Зарубежная фантастика / фэнтези / мистика" />
+    <category id="100101" name="|- Зарубежное кино (DVD Video)" />
+    <category id="100313" name="|- Зарубежное кино (HD Video)" />
+    <category id="101457" name="|- Зарубежное кино (UHD Video)" />
+    <category id="100119" name="|- Зарубежные сериалы (UHD Video)" />
+    <category id="100166" name="|- Зарубежные фильмы без перевода" />
+    <category id="101790" name="|- Зарубежный Alternative, Punk, Independent (DVD Видео)" />
+    <category id="101789" name="|- Зарубежный Alternative, Punk, Independent (Видео)" />
+    <category id="101788" name="|- Зарубежный Metal (DVD Видео)" />
+    <category id="101665" name="|- Зарубежный R'n'B (lossless)" />
+    <category id="101172" name="|- Зарубежный R'n'B (lossy)" />
+    <category id="101783" name="|- Зарубежный Rock (DVD Видео)" />
+    <category id="102288" name="|- Зарубежный блюз (lossy)" />
+    <category id="102289" name="|- Зарубежный блюз (сборники; Tribute VA) (lossless)" />
+    <category id="102287" name="|- Зарубежный джаз (lossy)" />
+    <category id="101766" name="|- Зарубежный и Отечественный Metal (оцифровки)" />
+    <category id="101228" name="|- Зарубежный и Отечественный Шансон, Авторская и Военная песня (DVD Видео)" />
+    <category id="101227" name="|- Зарубежный и Отечественный Шансон, Авторская и Военная песня (Видео)" />
+    <category id="101795" name="|- Зарубежный рок (HD Видео)" />
+    <category id="100909" name="|- Зарубежный Рэп, Хип-Хоп (lossless)" />
+    <category id="100446" name="|- Зарубежный Рэп, Хип-Хоп (lossy)" />
+    <category id="101452" name="|- Зарубежный шансон (lossless)" />
+    <category id="101219" name="|- Зарубежный шансон (lossy)" />
+    <category id="100855" name="|- Звуки природы" />
+    <category id="100809" name="|- Звуковые дорожки (Аниме)" />
+    <category id="100185" name="|- Звуковые дорожки и Переводы" />
+    <category id="101010" name="|- Звуковые эффекты" />
+    <category id="102138" name="|- Здоровье" />
+    <category id="100486" name="|- Зимние виды спорта" />
+    <category id="102447" name="|- Знаменитости и кумиры" />
+    <category id="102017" name="|- Игра на бас-гитаре" />
+    <category id="101554" name="|- Игра на гитаре" />
+    <category id="101449" name="|- Игра престолов / Game of Thrones" />
+    <category id="100265" name="|- Игра престолов / Game of Thrones (HD Video)" />
+    <category id="102443" name="|- Игровые виды спорта" />
+    <category id="101116" name="|- Игры PS1 для PSP" />
+    <category id="102149" name="|- Игры для Android" />
+    <category id="101003" name="|- Игры для iOS" />
+    <category id="102059" name="|- Игры для Linux с Wine, DOSBox и другими" />
+    <category id="100637" name="|- Игры для Mac с Wineskin, DOSBox, Cider и другими" />
+    <category id="102420" name="|- Игры для Oculus Quest" />
+    <category id="101004" name="|- Игры для Symbian" />
+    <category id="101002" name="|- Игры для Windows Mobile" />
+    <category id="101041" name="|- Изменение интерфейса ОС Windows" />
+    <category id="100505" name="|- Индийское кино" />
+    <category id="102220" name="|- Индийское кино (DVD Video)" />
+    <category id="100140" name="|- Индийское кино (HD Video)" />
+    <category id="101626" name="|- Инженерные и научные программы (видеоуроки)" />
+    <category id="101433" name="|- Инженерные и научные программы (книги)" />
+    <category id="100484" name="|- Иностранные короткометражные мультфильмы" />
+    <category id="102258" name="|- Иностранные короткометражные мультфильмы (DVD)" />
+    <category id="102365" name="|- Иностранные короткометражные мультфильмы (HD Video)" />
+    <category id="100209" name="|- Иностранные мультфильмы" />
+    <category id="100521" name="|- Иностранные мультфильмы (DVD)" />
+    <category id="100930" name="|- Иностранные мультфильмы (HD Video)" />
+    <category id="100450" name="|- Инструментальная поп-музыка (оцифровки)" />
+    <category id="102439" name="|- Интерактивные обучающие и развивающие материалы" />
+    <category id="102323" name="|- Информационно-аналитические и общественно-политические (HD Video)" />
+    <category id="101034" name="|- Информация и диагностика" />
+    <category id="101684" name="|- Искусствоведение. Культурология" />
+    <category id="102216" name="|- Ислам" />
+    <category id="101623" name="|- Испания" />
+    <category id="101531" name="|- Испанские сериалы" />
+    <category id="101358" name="|- Испанский язык" />
+    <category id="101341" name="|- Исторические источники (документы)" />
+    <category id="101967" name="|- Исторические источники (книги, периодика)" />
+    <category id="102049" name="|- Исторические персоны" />
+    <category id="102166" name="|- История (HD Video)" />
+    <category id="102452" name="|- История Азии и Африки" />
+    <category id="102445" name="|- История Америки, Австралии, Океании" />
+    <category id="102437" name="|- История Второй мировой войны" />
+    <category id="102427" name="|- История Европы" />
+    <category id="102444" name="|- История Нового и Новейшего времени" />
+    <category id="102435" name="|- История России" />
+    <category id="100667" name="|- История России до 1917 года" />
+    <category id="101335" name="|- История России после 1991 года" />
+    <category id="102453" name="|- История стран бывшего СССР" />
+    <category id="101615" name="|- Италия" />
+    <category id="101753" name="|- Итальянская поп-музыка (lossless)" />
+    <category id="100735" name="|- Итальянская поп-музыка (lossy)" />
+    <category id="100721" name="|- Итальянские сериалы" />
+    <category id="102363" name="|- Итальянский язык" />
+    <category id="101597" name="|- Йога" />
+    <category id="102311" name="|- Камерная и сольная инструментальная музыка (lossy)" />
+    <category id="100558" name="|- Камерная инструментальная музыка (lossless)" />
+    <category id="102377" name="|- Караоке" />
+    <category id="101588" name="|- Каратэ" />
+    <category id="100848" name="|- Картинки" />
+    <category id="102406" name="|- Карточный домик (HD Video)" />
+    <category id="100273" name="|- Карточный Домик / House of Cards" />
+    <category id="101510" name="|- Карты прочие (астрономические, исторические, тематические)" />
+    <category id="101526" name="|- Карты, снабженные программной оболочкой" />
+    <category id="101064" name="|- Каталогизаторы и просмотрщики графики" />
+    <category id="101008" name="|- Квесты в стиле &quot;Поиск предметов&quot;" />
+    <category id="102016" name="|- Керлинг" />
+    <category id="100941" name="|- Кино СССР" />
+    <category id="102157" name="|- Кино, театр, ТВ, мультипликация, цирк" />
+    <category id="100717" name="|- Китайские сериалы" />
+    <category id="101269" name="|- Китайский язык" />
+    <category id="100504" name="|- Клан Сопрано / The Sopranos" />
+    <category id="102384" name="|- Классика в современной обработке, Classical Crossover (DVD Видео)" />
+    <category id="100969" name="|- Классика в современной обработке, Classical Crossover (lossy и lossless)" />
+    <category id="101793" name="|- Классика в современной обработке, Classical Crossover (Видео)" />
+    <category iLd="101884" name="|- Классика и классика в современной обработке (Hi-Res stereo)" />
+    <category id="101164" name="|- Классика и классика в современной обработке (многоканальная музыка)" />
+    <category id="101660" name="|- Классика и классика в современной обработке (оцифровки)" />
+    <category id="100187" name="|- Классика мирового кинематографа" />
+    <category id="100905" name="|- Классика мирового кинематографа (DVD Video)" />
+    <category id="102199" name="|- Классика мирового кинематографа (HD Video)" />
+    <category id="100775" name="|- Классика мирового кинематографа (UHD Video)" />
+    <category id="100984" name="|- Классическая и современная академическая музыка (DVD Видео)" />
+    <category id="101812" name="|- Классическая и современная академическая музыка (HD Видео)" />
+    <category id="100445" name="|- Классическая и современная академическая музыка (Видео)" />
+    <category id="102263" name="|- Классическая музыка, Опера, Балет, Мюзикл (Неофициальные DVD Видео)" />
+    <category id="101675" name="|- Классические единоборства" />
+    <category id="102133" name="|- Клиническая медицина до 1980 год" />
+    <category id="102313" name="|- Клиническая медицина после 2000 год" />
+    <category id="102130" name="|- Клиническая медицина с 1980 по 2000 год" />
+    <category id="101977" name="|- Книги по ремонту/обслуживанию/эксплуатации ТС" />
+    <category id="101412" name="|- Коллекционирование и вспомогательные ист. дисциплины" />
+    <category id="102464" name="|- Комиксы других издательств" />
+    <category id="102463" name="|- Комиксы издательства DC" />
+    <category id="102462" name="|- Комиксы издательства Marvel" />
+    <category id="102473" name="|- Комиксы на других языках" />
+    <category id="102461" name="|- Комиксы на русском языке" />
+    <category id="101056" name="|- Компоненты для сред программирования" />
+    <category id="101432" name="|- Компьютерные журналы и приложения к ним" />
+    <category id="101560" name="|- Компьютерные сети и безопасность" />
+    <category id="101759" name="|- Конверсии Blu-Ray, ADVD и DVD-Audio" />
+    <category id="100453" name="|- Конверсии Quadraphonic" />
+    <category id="101170" name="|- Конверсии SACD" />
+    <category id="102308" name="|- Концерт для инструмента с оркестром (lossless)" />
+    <category id="102350" name="|- Конькобежный спорт / Шорт-трек" />
+    <category id="100915" name="|- Корейские сериалы" />
+    <category id="101242" name="|- Корейские сериалы (HD Video)" />
+    <category id="102459" name="|- Короткий метр" />
+    <category id="101543" name="|- Короткий метр (Арт-хаус и авторское кино)" />
+    <category id="102195" name="|- Красота. Уход. Домоводство" />
+    <category id="102163" name="|- Криминальная документалистика (HD Video)" />
+    <category id="102224" name="|- Кружевоплетение" />
+    <category id="101568" name="|- Кулинария" />
+    <category id="102432" name="|- Кулинария (газеты и журналы)" />
+    <category id="101961" name="|- Кулинария (книги)" />
+    <category id="102441" name="|- Кулинария. Цветоводство. Домоводство" />
+    <category id="102442" name="|- Культура. Искусство. История" />
+    <category id="102007" name="|- КХЛ" />
+    <category id="100714" name="|- Латиноамериканская поп-музыка (lossless)" />
+    <category id="102232" name="|- Латиноамериканская поп-музыка (lossy)" />
+    <category id="101477" name="|- Легкая атлетика. Плавание. Гимнастика. Тяжелая атлетика. Гребля" />
+    <category id="102475" name="|- Легкая атлетика. Плавание. Прыжки в воду. Синхронное плавание" />
+    <category id="102493" name="|- Легкая атлетика. Плавание. Прыжки в воду. Синхронное плавание. Гим.." />
+    <category id="100528" name="|- Лёгкая атлетика/Водные виды спорта" />
+    <category id="100592" name="|- Лига Наций" />
+    <category id="102525" name="|- Лингвистика" />
+    <category id="102193" name="|- Литературные журналы" />
+    <category id="102524" name="|- Литературоведение" />
+    <category id="102204" name="|- Логические игры" />
+    <category id="102171" name="|- Лыжные гонки" />
+    <category id="101167" name="|- Любительские видеоклипы" />
+    <category id="100808" name="|- Любительские фотографии" />
+    <category id="102465" name="|- Манга (на иностранных языках)" />
+    <category id="100281" name="|- Манга (на русском языке)" />
+    <category id="101685" name="|- Маркетинг" />
+    <category id="102136" name="|- Массаж" />
+    <category id="102028" name="|- Математика" />
+    <category id="100839" name="|- Материалы для создания меню и обложек DVD" />
+    <category id="102030" name="|- Машиностроение" />
+    <category id="102129" name="|- Медико-биологические науки" />
+    <category id="102134" name="|- Медицина - интерактивный софт" />
+    <category id="102135" name="|- Медицина и стоматология" />
+    <category id="101801" name="|- Международные отношения. Дипломатия" />
+    <category id="102001" name="|- Международные соревнования" />
+    <category id="102014" name="|- Международные турниры" />
+    <category id="102006" name="|- Международные турниры" />
+    <category id="101226" name="|- Менестрели и ролевики (lossy и lossless)" />
+    <category id="102254" name="|- Металлургия / Материаловедение" />
+    <category id="101349" name="|- Методология и философия исторической науки" />
+    <category id="102376" name="|- Механика, сопротивление материалов" />
+    <category id="102099" name="|- Милитария" />
+    <category id="101697" name="|- Мини-футбол/Пляжный футбол" />
+    <category id="100468" name="|- Минусовки (lossy и lossless)" />
+    <category id="102146" name="|- Миссии, трафик, звуки, паки и утилиты для FS2004, FSX, P3D" />
+    <category id="100754" name="|- Многопредметные коллекции (подборки)" />
+    <category id="102521" name="|- Мода. Стиль. Этикет" />
+    <category id="100565" name="|- Моделизм" />
+    <category id="100188" name="|- Московские тайны" />
+    <category id="101986" name="|- Мотоспорт" />
+    <category id="101927" name="|- Музыка lossless (ALAC)" />
+    <category id="102240" name="|- Музыка Lossy (AAC-iTunes)" />
+    <category id="102248" name="|- Музыка Lossy (AAC)" />
+    <category id="102244" name="|- Музыка Lossy (AAC) (Singles, EPs)" />
+    <category id="102018" name="|- Музыка для бальных танцев (lossy и lossless)" />
+    <category id="100974" name="|- Музыка других жанров (оцифровки)" />
+    <category id="101781" name="|- Музыка других жанров, Разножанровые сборные концерты (HD видео)" />
+    <category id="100988" name="|- Музыка других жанров, Советская эстрада, ретро, романсы (DVD Видео)" />
+    <category id="100475" name="|- Музыка других жанров, Советская эстрада, ретро, романсы (Видео)" />
+    <category id="102512" name="|- Музыка разных жанров (Hi-Res stereo и многоканальная музыка)" />
+    <category id="102074" name="

@@ -128,7 +128,7 @@ impl tokenizer::Sink for Checker {
 /// Every node's links agree with its neighbours', the tree has no cycle, every element's position
 /// is right, and the document's walks see what the links say. For HTML, no element has an
 /// attribute twice.
-fn check_tree(doc: &Document, html: bool) {
+pub(crate) fn check_tree(doc: &Document, html: bool) {
     let count = doc.node_count();
     assert!(matches!(doc.kind(DOCUMENT), Kind::Document) && doc.parent(DOCUMENT).is_none());
     for id in 0..count {

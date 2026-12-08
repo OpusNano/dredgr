@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>No link probe 1</title>
+      <description />
+      <guid />
+      <prowlarrindexer id="47" type="private">probenolink7</prowlarrindexer>
+      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>
+      <size>1073741824</size>
+      <link></link>
+      <category>2000</category>
+      <enclosure url="" length="1073741824" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="3" />
+      <torznab:attr name="peers" value="3" />
+    </item>
+  </channel>
+</rss>

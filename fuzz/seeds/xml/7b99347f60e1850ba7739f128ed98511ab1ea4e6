@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid,doubanid" />
+    <movie-search available="yes" supportedParams="q,imdbid,doubanid" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies">
+      <subcat id="2050" name="Movies/BluRay" />
+    </category>
+    <category id="3000" name="Audio">
+      <subcat id="3020" name="Audio/Video" />
+    </category>
+    <category id="4000" name="PC">
+      <subcat id="4050" name="PC/Games" />
+    </category>
+    <category id="5000" name="TV">
+      <subcat id="5060" name="TV/Sport" />
+      <subcat id="5070" name="TV/Anime" />
+      <subcat id="5080" name="TV/Documentary" />
+    </category>
+    <category id="7000" name="Books" />
+    <category id="8000" name="Other" />
+    <category id="100405" name="Animations/动漫" />
+    <category id="100414" name="Apps/软件" />
+    <category id="100424" name="Blu-Ray原盘" />
+    <category id="100411" name="Books/文档" />
+    <category id="100404" name="Documentaries/纪录片" />
+    <category id="100410" name="Games/游戏" />
+    <category id="100409" name="Misc/其他" />
+    <category id="100401" name="Movies/电影" />
+    <category id="100408" name="Music/音乐" />
+    <category id="100406" name="MusicVideo/音乐MV" />
+    <category id="100407" name="Sports/运体" />
+    <category id="100402" name="TV Series/剧集" />
+    <category id="100403" name="TV Shows/综艺" />
+  </categories>
+  <tags />
+</caps>

@@ -930,6 +930,10 @@ const XML_PROBE_MODES: &[&str] = &[
     "norows",
     "garbage",
     "empty",
+    "deep",
+    "deeper",
+    "entityfit",
+    "entitybig",
 ];
 
 /// Cases where Prowlarr fails the search and dredgr deliberately reads the page, with the number

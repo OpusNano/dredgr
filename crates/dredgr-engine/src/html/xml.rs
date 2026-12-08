@@ -26,6 +26,8 @@
 //! subset Prowlarr 3.1 reads, but it leaves a character reference in a declared entity's value as
 //! text, which dredgr expands (`xml-entity-char-ref`).
 
+use std::collections::{HashMap, HashSet};
+
 use super::tree::T;
 use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
 
@@ -59,7 +61,10 @@ pub(super) fn parse_named(text: &str, qualified: bool) -> Result<Document, XmlEr
         i: 0,
         doc: Document::with_capacity(text.len()),
         open: Vec::new(),
-        entities: Vec::new(),
+        entities: HashMap::new(),
+        from_entities: 0,
+        attr_names: Vec::new(),
+        attr_set: HashSet::new(),
         root_seen: false,
         qualified,
     };
@@ -74,12 +79,32 @@ struct Reader<'a> {
     doc: Document,
     /// Open elements: node and the name as written (for the end tag's check).
     open: Vec<(NodeId, &'a str)>,
-    /// General entities of the internal subset: name and replacement text.
-    entities: Vec<(&'a str, String)>,
+    /// General entities of the internal subset by name: replacement text and its length in
+    /// UTF-16 code units.
+    entities: HashMap<&'a str, (String, usize)>,
+    /// UTF-16 code units the references to `entities` have added so far.
+    from_entities: usize,
+    /// The names of the start tag's first [`LINEAR_ATTRS`] attributes, as written.
+    attr_names: Vec<&'a str>,
+    /// The names of all the start tag's attributes once it has more than [`LINEAR_ATTRS`].
+    attr_set: HashSet<&'a str>,
     root_seen: bool,
     /// Names keep their prefix ([`parse_named`]).
     qualified: bool,
 }
+
+/// The deepest element nesting read, the root element being at depth 1; a deeper element fails
+/// the document, as in Prowlarr 3.1 (AngleSharp.Xml; `dredgrprobexml` modes deep and deeper).
+pub const MAX_DEPTH: usize = 512;
+
+/// The most text, in UTF-16 code units, that references to the internal subset's entities may
+/// add to a document; past it the document fails, as in Prowlarr 3.1 (AngleSharp.Xml;
+/// `dredgrprobexml` modes entityfit and entitybig). It bounds the work a page of short references
+/// to a long entity can make.
+pub const MAX_FROM_ENTITIES: usize = 10_000_000;
+
+/// Attributes of one tag compared one by one for duplicates; from this many on, by hash.
+const LINEAR_ATTRS: usize = 16;
 
 #[inline]
 fn is_name_start(c: u8) -> bool {
@@ -297,8 +322,13 @@ impl<'a> Reader<'a> {
                 "amp" => "&",
                 "quot" => "\"",
                 "apos" => "'",
-                _ => match self.entities.iter().find(|(n, _)| *n == name) {
-                    Some((_, v)) => {
+                _ => match self.entities.get(name) {
+                    Some((v, units)) => {
+                        self.from_entities += units;
+                        if self.from_entities > MAX_FROM_ENTITIES {
+                            self.i = at;
+                            return self.err("entities expand to too much text");
+                        }
                         out.push_str(v);
                         return Ok(());
                     }
@@ -336,9 +366,14 @@ impl<'a> Reader<'a> {
         if self.open.is_empty() && self.root_seen {
             return self.err("a second root element");
         }
+        if self.open.len() >= MAX_DEPTH {
+            return self.err("elements nested too deeply");
+        }
         self.i += 1;
         let raw = self.name()?;
         let first = self.doc.attrs.len() as u32;
+        self.attr_names.clear();
+        self.attr_set.clear();
         loop {
             let had_ws = self.skip_ws();
             match self.s.get(self.i) {
@@ -365,7 +400,7 @@ impl<'a> Reader<'a> {
             let mut value = String::with_capacity(end - self.i);
             self.decode(end, &mut value, true)?;
             self.i = end + 1;
-            if self.doc.attrs[first as usize..].iter().any(|[n, _]| self.doc.str(*n) == name) {
+            if self.duplicate_attr(name) {
                 return self.err("duplicate attribute");
             }
             let n = self.doc.push_str(name);
@@ -390,6 +425,21 @@ impl<'a> Reader<'a> {
             self.open.push((id, raw));
         }
         Ok(())
+    }
+
+    /// Whether the start tag being read already has an attribute `name`; if not, it now has.
+    fn duplicate_attr(&mut self, name: &'a str) -> bool {
+        if self.attr_names.len() < LINEAR_ATTRS {
+            if self.attr_names.contains(&name) {
+                return true;
+            }
+            self.attr_names.push(name);
+            return false;
+        }
+        if self.attr_set.is_empty() {
+            self.attr_set.extend(self.attr_names.iter().copied());
+        }
+        !self.attr_set.insert(name)
     }
 
     fn end_tag(&mut self) -> Result<(), XmlError> {
@@ -496,9 +546,12 @@ impl<'a> Reader<'a> {
                 self.i = close + 1;
                 if let Some(v) = value
                     && !parameter
-                    && !self.entities.iter().any(|(n, _)| *n == name)
                 {
-                    self.entities.push((name, v));
+                    // XML 1.0 4.2: the first declaration of an entity binds it.
+                    self.entities.entry(name).or_insert_with(|| {
+                        let units = v.encode_utf16().count();
+                        (v, units)
+                    });
                 }
             } else if self.starts(b"<!") {
                 self.i += 2;
@@ -588,6 +641,60 @@ mod tests {
             Document::parse_xml("<!DOCTYPE rss PUBLIC \"-//N//DTD RSS 0.91//EN\" \"http://x/rss-0.91.dtd\"><rss/>")
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn nesting_up_to_the_cap() {
+        let nest = |n: usize| format!("{}x{}", "<e>".repeat(n), "</e>".repeat(n));
+        let doc = Document::parse_xml(&nest(MAX_DEPTH)).unwrap();
+        assert_eq!(doc.text(first(&doc, "e")), "x");
+        let err = Document::parse_xml(&nest(MAX_DEPTH + 1)).unwrap_err();
+        assert_eq!((err.what, err.at), ("elements nested too deeply", 3 * MAX_DEPTH));
+        let empty_at_the_cap = format!("{}<f/>{}", "<e>".repeat(MAX_DEPTH), "</e>".repeat(MAX_DEPTH));
+        assert!(Document::parse_xml(&empty_at_the_cap).is_err());
+    }
+
+    fn with_entity(value: &str, refs: usize) -> String {
+        format!("<!DOCTYPE r [<!ENTITY v \"{value}\">]><r a=\"&v;\">{}</r>", "&v;".repeat(refs))
+    }
+
+    #[test]
+    fn text_from_entities_up_to_the_cap() {
+        // One reference in the attribute, the rest in the text.
+        let value = "x".repeat(10_000);
+        let doc = Document::parse_xml(&with_entity(&value, MAX_FROM_ENTITIES / 10_000 - 1)).unwrap();
+        assert_eq!(doc.text(first(&doc, "r")).len(), MAX_FROM_ENTITIES - 10_000);
+        let err = Document::parse_xml(&with_entity(&value, MAX_FROM_ENTITIES / 10_000)).unwrap_err();
+        assert_eq!(err.what, "entities expand to too much text");
+        // Counted in UTF-16 code units: a character outside the BMP is two.
+        let wide = "\u{1F600}".repeat(5_000);
+        assert!(Document::parse_xml(&with_entity(&wide, MAX_FROM_ENTITIES / 10_000 - 1)).is_ok());
+        assert!(Document::parse_xml(&with_entity(&wide, MAX_FROM_ENTITIES / 10_000)).is_err());
+        // Predefined entities and character references are not counted.
+        let plain = format!("<r>{}</r>", "&amp;&#120;".repeat(MAX_FROM_ENTITIES / 2 + 1));
+        assert!(Document::parse_xml(&plain).is_ok());
+    }
+
+    #[test]
+    fn many_entities() {
+        let n = 50_000;
+        let decls: String = (0..n).map(|k| format!("<!ENTITY e{k} \"{k},\">")).collect();
+        let refs: String = (0..n).rev().map(|k| format!("&e{k};")).collect();
+        let doc = Document::parse_xml(&format!("<!DOCTYPE r [{decls}<!ENTITY e0 \"later\">]><r>{refs}</r>")).unwrap();
+        let text = doc.text(first(&doc, "r"));
+        assert!(text.starts_with(&format!("{},", n - 1)) && text.ends_with(",1,0,"), "{}", &text[text.len() - 20..]);
+    }
+
+    #[test]
+    fn many_attributes() {
+        let attrs: String = (0..5_000).map(|k| format!(" a{k}=\"{k}\"")).collect();
+        let doc = Document::parse_xml(&format!("<r{attrs}/>")).unwrap();
+        assert_eq!(doc.attr(first(&doc, "r"), "a4999"), Some("4999"));
+        for dup in ["a0", "a15", "a16", "a4999"] {
+            let err = Document::parse_xml(&format!("<r{attrs} {dup}=\"x\"/>")).unwrap_err();
+            assert_eq!(err.what, "duplicate attribute", "{dup}");
+        }
+        assert!(Document::parse_xml(&format!("<r><s{attrs}/><s{attrs}/></r>")).is_ok());
     }
 
     #[test]

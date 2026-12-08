@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep" />
+    <movie-search available="yes" supportedParams="q" />
+    <music-search available="yes" supportedParams="q" />
+    <audio-search available="yes" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="1000" name="Console" />
+    <category id="2000" name="Movies">
+      <subcat id="2045" name="Movies/UHD" />
+    </category>
+    <category id="3000" name="Audio" />
+    <category id="5000" name="TV">
+      <subcat id="5040" name="TV/HD" />
+    </category>
+    <category id="6000" name="XXX" />
+    <category id="7000" name="Books" />
+    <category id="100077" name="4K UHD / 3D" />
+    <category id="100016" name="Animasyon" />
+    <category id="100031" name="Belgesel" />
+    <category id="100044" name="E-BooK / Eğitim" />
+    <category id="100001" name="Filmler" />
+    <category id="100007" name="Müzik" />
+    <category id="100002" name="Oyun / Program" />
+    <category id="100048" name="Televizyon" />
+    <category id="100038" name="Türk Filmi" />
+    <category id="100040" name="Türkçe Film" />
+    <category id="100020" name="Türkçe MüziK" />
+    <category id="100049" name="Tv HD" />
+    <category id="100112" name="XxX" />
+    <category id="100050" name="Yab@ncı Dizi" />
+    <category id="100046" name="Yab@ncı MüziK" />
+    <category id="100113" name="Yabancı Dil" />
+    <category id="100051" name="Yerli Dizi" />
+  </categories>
+  <tags />
+</caps>

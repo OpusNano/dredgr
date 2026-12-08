@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+rznab:ype="application/x-bittorrent"/>
+  <raw_title>RAW3</ra"÷_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="13"/>
+  <torznab:attr name="peers" value="23"/>
+</item>
+</channel>
+</rss>

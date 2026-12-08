@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="yes" supportedParams="q,season,ep,imdbid" />
+    <movie-search available="yes" supportedParams="q,imdbid" />
+    <music-search available="no" supportedParams="q" />
+    <audio-search available="no" supportedParams="q" />
+    <book-search available="yes" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="2000" name="Movies">
+      <subcat id="2070" name="Movies/DVD" />
+    </category>
+    <category id="4000" name="PC" />
+    <category id="5000" name="TV">
+      <subcat id="5070" name="TV/Anime" />
+    </category>
+    <category id="6000" name="XXX">
+      <subcat id="6010" name="XXX/DVD" />
+      <subcat id="6050" name="XXX/Pack" />
+      <subcat id="6060" name="XXX/ImageSet" />
+    </category>
+    <category id="7000" name="Books">
+      <subcat id="7030" name="Books/Comics" />
+    </category>
+    <category id="8000" name="Other">
+      <subcat id="8010" name="Other/Misc" />
+    </category>
+    <category id="125421" name="Amateur" />
+    <category id="115097" name="Anal" />
+    <category id="128534" name="Anime" />
+    <category id="164066" name="Applications" />
+    <category id="135525" name="Asian" />
+    <category id="114875" name="Asian-BL" />
+    <category id="126773" name="Bareback" />
+    <category id="159605" name="Bears" />
+    <category id="126279" name="Bisexual" />
+    <category id="155357" name="Black-Men" />
+    <category id="145702" name="Chubs" />
+    <category id="158891" name="Clips" />
+    <category id="154978" name="Comedy" />
+    <category id="159456" name="Comics" />
+    <category id="122629" name="Coming-Out" />
+    <category id="151897" name="Cross-Generation" />
+    <category id="138708" name="Documentary" />
+    <category id="145077" name="Drama" />
+    <category id="137293" name="DVD-R" />
+    <category id="102529" name="DVD-R" />
+    <category id="158090" name="Fetish" />
+    <category id="109430" name="Gay-Movies" />
+    <category id="134007" name="Group-Sex" />
+    <category id="153009" name="HD-Movies" />
+    <category id="154298" name="Hunks" />
+    <category id="133372" name="Images" />
+    <category id="117893" name="Interracial" />
+    <category id="119776" name="Jocks" />
+    <category id="128147" name="Latino" />
+    <category id="104531" name="Mature" />
+    <category id="159480" name="Member" />
+    <category id="115001" name="MiddleEast" />
+    <category id="164395" name="Military" />
+    <category id="164037" name="Misc" />
+    <category id="127146" name="Muscle" />
+    <category id="139274" name="NonPorn" />
+    <category id="138235" name="Oral-Sex" />
+    <category id="111714" name="Porn" />
+    <category id="118510" name="Short-Film" />
+    <category id="146175" name="Softcore" />
+    <category id="138667" name="Solo" />
+    <category id="106393" name="Thriller" />
+    <category id="137581" name="Transsexual" />
+    <category id="119616" name="TV-Episode" />
+    <category id="136935" name="Twinks" />
+    <category id="141085" name="Vintage" />
+    <category id="160421" name="Wrestling" />
+  </categories>
+  <tags />
+</caps>

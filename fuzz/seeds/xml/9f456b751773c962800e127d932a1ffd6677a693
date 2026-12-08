@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server title="Prowlarr" />
+  <limits default="100" max="100" />
+  <searching>
+    <search available="yes" supportedParams="q" />
+    <tv-search available="no" supportedParams="q" />
+    <movie-search available="no" supportedParams="q" />
+    <music-search available="yes" supportedParams="q,artist" />
+    <audio-search available="yes" supportedParams="q,artist" />
+    <book-search available="no" supportedParams="q" />
+  </searching>
+  <categories>
+    <category id="3000" name="Audio" />
+    <category id="100030" name="(tm) mixes" />
+    <category id="100031" name="(tm) ONLY" />
+    <category id="100006" name="breaks" />
+    <category id="100003" name="chillout" />
+    <category id="100011" name="classic" />
+    <category id="100019" name="dark" />
+    <category id="100008" name="deep house" />
+    <category id="100010" name="drum&amp;bass" />
+    <category id="100020" name="dubstep" />
+    <category id="100002" name="electro" />
+    <category id="100017" name="electro-tribe" />
+    <category id="100004" name="house" />
+    <category id="100018" name="mega-pack" />
+    <category id="100012" name="minimal" />
+    <category id="100022" name="misc" />
+    <category id="100014" name="progressive" />
+    <category id="100016" name="psy-goa trance" />
+    <category id="100015" name="tech house" />
+    <category id="100009" name="techno" />
+    <category id="100007" name="trance" />
+    <category id="100001" name="tribal" />
+    <category id="100005" name="video" />
+  </categories>
+  <tags />
+</caps>

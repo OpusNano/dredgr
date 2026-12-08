@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>Lead1_bold__and{TAB}tab|x1{NBSP}y|!|!|abcd|xvar s = 1;.a{color:red}z|xz|A &amp; B &lt;c&gt; "d" é é€|{{ .Config.word }}|DEF|!|DEF|self|desc|star|star||first|rowhit|DFLT|cv+f|a|first|LEAF|LEAF|C
+  
+   Lead1 bold  and	tab  
+ 
+ x1 y 
+abcd
+xvar s = 1;.a{color:red}z
+xz
+
+   
+A &amp; B &lt;c&gt; "d" é é€
+{{ .Config.word }}
+CTEXT IN
+LEAF
+ABCI
+firstsecond
+Probe Title 1 DL 
+1.1GB
+ 11 
+1
+Nov 1
+JUNK
+ROWMARKa|BCI|GONE|ROWMARK|GONE|LEAF|</title>
+      <description>Probe &amp; Title 1</description>
+      <guid>http://127.0.5.13:18100/dl/1.torrent</guid>
+      <prowlarrindexer id="512" type="public">probehtmlnoattrreq</prowlarrindexer>
+      <comments>http://127.0.5.13:18100/site/probehtmlnoattrreq/probe/details.php?id=1&amp;hit=1</comments>
+      <pubDate>Fri, 01 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1181116006</size>
+      <link>http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=ZjFKUStqWW1pdjZpdWtta01JMlM1WEJRWWdtU0JCdEVTckpmZ0RBbElJRDdJdHZLV3lWV3JaZmZtRzNhSW9YeFlSQmU5MVVMQy9PR2lNUFoxWEh6YXc9PQ&amp;file=Lead1_bold__and%7BTAB%7Dtab%7Cx1%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+1%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Ca%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead1+bold++and%09tab++%0A+%0A%C2%A0x1%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+1%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+1+DL+%0A1.1GB%0A+11+%0A1%0ANov+1%0AJUNK%0AROWMARKa%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=ZjFKUStqWW1pdjZpdWtta01JMlM1WEJRWWdtU0JCdEVTckpmZ0RBbElJRDdJdHZLV3lWV3JaZmZtRzNhSW9YeFlSQmU5MVVMQy9PR2lNUFoxWEh6YXc9PQ&amp;file=Lead1_bold__and%7BTAB%7Dtab%7Cx1%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+1%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Ca%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead1+bold++and%09tab++%0A+%0A%C2%A0x1%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+1%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+1+DL+%0A1.1GB%0A+11+%0A1%0ANov+1%0AJUNK%0AROWMARKa%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C" length="1181116006" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="11" />
+      <torznab:attr name="peers" value="12" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>Lead2_bold__and{TAB}tab|x2{NBSP}y|!|!|abcd|xvar s = 2;.a{color:red}z|xz|A &amp; B &lt;c&gt; "d" é é€|{{ .Config.word }}|DEF|!|DEF|self|desc|star|star||first|rowhit|DFLT|cv+f|b|first|LEAF|LEAF|C
+  
+   Lead2 bold  and	tab  
+ 
+ x2 y 
+abcd
+xvar s = 2;.a{color:red}z
+xz
+
+   
+A &amp; B &lt;c&gt; "d" é é€
+{{ .Config.word }}
+CTEXT IN
+LEAF
+ABCI
+firstsecond
+Probe Title 2 DL 
+1.2GB
+ 12 
+2
+Nov 2
+JUNK
+ROWMARKb|BCI|GONE|ROWMARK|GONE|LEAF|</title>
+      <description>Probe &amp; Title 2</description>
+      <guid>http://127.0.5.13:18100/dl/2.torrent</guid>
+      <prowlarrindexer id="512" type="public">probehtmlnoattrreq</prowlarrindexer>
+      <comments>http://127.0.5.13:18100/site/probehtmlnoattrreq/probe/details.php?id=2&amp;hit=1</comments>
+      <pubDate>Sat, 02 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1288490188</size>
+      <link>http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=Qm5YbmQzd1VadDhEaVFDc0VjdVlTTEFXM2ZSV3lTeFZQRkZmUlYvZVY1QlpHbTBmVmZ5OFZTRGtreDB5VTg1aFBuQmRqK0RqTUg4V3V6QnpMUnhvMHc9PQ&amp;file=Lead2_bold__and%7BTAB%7Dtab%7Cx2%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+2%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Cb%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead2+bold++and%09tab++%0A+%0A%C2%A0x2%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+2%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+2+DL+%0A1.2GB%0A+12+%0A2%0ANov+2%0AJUNK%0AROWMARKb%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C</link>
+      <category>5000</category>
+      <category>100002</category>
+      <enclosure url="http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=Qm5YbmQzd1VadDhEaVFDc0VjdVlTTEFXM2ZSV3lTeFZQRkZmUlYvZVY1QlpHbTBmVmZ5OFZTRGtreDB5VTg1aFBuQmRqK0RqTUg4V3V6QnpMUnhvMHc9PQ&amp;file=Lead2_bold__and%7BTAB%7Dtab%7Cx2%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+2%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Cb%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead2+bold++and%09tab++%0A+%0A%C2%A0x2%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+2%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+2+DL+%0A1.2GB%0A+12+%0A2%0ANov+2%0AJUNK%0AROWMARKb%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C" length="1288490188" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5000" />
+      <torznab:attr name="category" value="100002" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="12" />
+      <torznab:attr name="peers" value="14" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+    </item>
+    <item>
+      <title>Lead3_bold__and{TAB}tab|x3{NBSP}y|!|!|abcd|xvar s = 3;.a{color:red}z|xz|A &amp; B &lt;c&gt; "d" é é€|{{ .Config.word }}|DEF|!|DEF|self|desc|star|star||first|rowhit|DFLT|cv+f|c|first|LEAF|LEAF|C
+  
+   Lead3 bold  and	tab  
+ 
+ x3 y 
+abcd
+xvar s = 3;.a{color:red}z
+xz
+
+   
+A &amp; B &lt;c&gt; "d" é é€
+{{ .Config.word }}
+CTEXT IN
+LEAF
+ABCI
+firstsecond
+Probe Title 3 DL 
+1.3GB
+ 13 
+3
+Nov 3
+JUNK
+ROWMARKc|BCI|GONE|ROWMARK|GONE|LEAF|</title>
+      <description>Probe &amp; Title 3</description>
+      <guid>http://127.0.5.13:18100/dl/3.torrent</guid>
+      <prowlarrindexer id="512" type="public">probehtmlnoattrreq</prowlarrindexer>
+      <comments>http://127.0.5.13:18100/site/probehtmlnoattrreq/probe/details.php?id=3&amp;hit=1</comments>
+      <pubDate>Sun, 03 Nov 2024 11:00:00 +0100</pubDate>
+      <size>1395864371</size>
+      <link>http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=T1g0SHBpZUtTbzExNXYwREpORW1qVHhzY0RyOHNpNC9sVDNYR3Fka0ZnSGw3SGFzVy8zYmNGaUpuWFNCeEFyWisrU2RjaXI0azVVTXoyQktkai9Gdmc9PQ&amp;file=Lead3_bold__and%7BTAB%7Dtab%7Cx3%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+3%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Cc%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead3+bold++and%09tab++%0A+%0A%C2%A0x3%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+3%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+3+DL+%0A1.3GB%0A+13+%0A3%0ANov+3%0AJUNK%0AROWMARKc%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C</link>
+      <category>2000</category>
+      <category>100001</category>
+      <enclosure url="http://127.0.0.1:9696/512/download?apikey={APIKEY}&amp;link=T1g0SHBpZUtTbzExNXYwREpORW1qVHhzY0RyOHNpNC9sVDNYR3Fka0ZnSGw3SGFzVy8zYmNGaUpuWFNCeEFyWisrU2RjaXI0azVVTXoyQktkai9Gdmc9PQ&amp;file=Lead3_bold__and%7BTAB%7Dtab%7Cx3%7BNBSP%7Dy%7C!%7C!%7Cabcd%7Cxvar+s+%3D+3%3B.a%7Bcolor%3Ared%7Dz%7Cxz%7CA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%7C%7B%7B+.Config.word+%7D%7D%7CDEF%7C!%7CDEF%7Cself%7Cdesc%7Cstar%7Cstar%7C%7Cfirst%7Crowhit%7CDFLT%7Ccv%2Bf%7Cc%7Cfirst%7CLEAF%7CLEAF%7CC%0A++%0A+++Lead3+bold++and%09tab++%0A+%0A%C2%A0x3%C2%A0y%C2%A0%0Aabcd%0Axvar+s+%3D+3%3B.a%7Bcolor%3Ared%7Dz%0Axz%0A%0A+++%0AA+%26+B+%3Cc%3E+%22d%22+%C3%A9+%C3%A9%E2%82%AC%0A%7B%7B+.Config.word+%7D%7D%0ACTEXT+IN%0ALEAF%0AABCI%0Afirstsecond%0AProbe+Title+3+DL+%0A1.3GB%0A+13+%0A3%0ANov+3%0AJUNK%0AROWMARKc%7CBCI%7CGONE%7CROWMARK%7CGONE%7CLEAF%7C" length="1395864371" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="2000" />
+      <torznab:attr name="category" value="100001" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="13" />
+      <torznab:attr name="peers" value="16" />
+      <torznab:attr name="downloadvolumefactor" value="1" />
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" />
+    <title>Prowlarr</title>
+    <item>
+      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>
+      <description />
+      <guid>http://127.10.33.211:18100/download.php/1001</g-----------------------------------------------------------------------------------------------------uid>
+      <prowlarrindexer id="354" type="private">corpus peersfm</prowlarrindexer>
+      <comments>http://127.10.33.211:18100/details.php?id=1001</comments>
+      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate!
+      <size>1288490189</size>
+      <link>http://127.0.0.1:9696/354/download?aYzZEUya2hjWVFBSEdmTjBRQ0hYU0kwVFZLVXJSMzduM3R4UTR0MFNsWDdwL1NYbkE9PQ&amp;file=ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿThe.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP" length="1288490189" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="5070" />
+      <torznab:attr name="category" value="100018" />
+      <torznab:attr name="tag" value="freeleech" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="345" />
+      <torznab:attr name="grabs" value="12" />
+      <torznab:attr name="peers" value="348" />
+      <torznab:attr name="minimumratio" value="0.5" />
+      <torznab:attr name="downloadvolumefactor" value="0" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+    <item>
+      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>
+      <description />
+      <guid>http://127.10.33.211:1810tdUlXGbTZWUUUxbUM3VEtWQWxudG1lcFJ4L1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>
+      <category>5000</category>
+      <cateWHArWGN4NlFpdE41NkhWQWJlT3IwZ25xTG9TQWdpVzRPc3dQLzJ1WGxwY2k3Nnh6U05rNDFNWDcvMkYyR3dGbTZWUUUxbUM3VEtWQWxudG1lcFJ4L1E9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D" length="52428800000" type="application/x-bittorrent" />
+      <qorznab:attr name="category" value="5000" />
+      <torznab:attrp.BluRay.x264-OTHER" length="4700000000" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="8000" />
+      <torzry>4030</catego>y   
+r   <category>100015</category>
+      <enclosure url="http://127.0.0.1:9696/354/download?apikey={APIKEY}&amp;link=Mk1ZMngxUHkvYVdvQ25ldzJwMUdrbFh6RmN0SmxCVm51c3dySnBGVUhjbUFKalpoUE50MytJK1Q3UUZJV0pGMDRDOEo1Rys2bTFXVU1LL3JmbE1TZGc9PQ&amp;file=Daily+Show+2024+01+15+480p" length="123456" type="application/x-bittorrent" />
+      <torznab:attr name="category" value="4030" />
+      <torznab:attr name="category" value="100015" />
+      <torznab:attr name="genre" value="" />
+      <torznab:attr name="seeders" value="5" />
+      <torznab:attr name="grabs" value="27" />
+      <torznab:attr name="peers" value="17" />
+      <torznab:attr name="minimumratio" value="0.5" />
+      <torznab:attr name="downloadvolumefactor" value="0.25" />
+      <torznab:attr name="uploadvolumefactor" value="1" />
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<error code="500" description="HTTP request failed: [500:InternalServerError] [POST] at [http://127.5.254.161:18100/site/dlbefore500/thanks.php]" />

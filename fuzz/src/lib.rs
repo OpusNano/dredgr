@@ -7,3 +7,4 @@ pub mod brotli;
 pub mod brotli_reference;
 pub mod html;
 pub mod inflate;
+pub mod xml;
