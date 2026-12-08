@@ -610,7 +610,7 @@ impl Transport {
             Some(roots) => crate::tls::config(roots.clone(), accepted),
             None => {
                 let (roots, shared) = crate::tls::system().await.map_err(TransportError::Tls)?;
-                if accepted.is_empty() { shared } else { crate::tls::config(roots, accepted) }
+                if accepted.is_empty() { shared } else { crate::tls::system_config(roots, accepted) }
             }
         };
         Ok(self.tls.get_or_init(|| made).clone())

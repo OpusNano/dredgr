@@ -4,7 +4,9 @@
 //! `SSL_CERT_DIR` when set, else the distribution's bundle and certificate directory
 //! (`rustls-native-certs`, OpenSSL's rules). A CA the user added to the system is trusted; a
 //! system without CA certificates cannot reach HTTPS sites, and the failure says so. The store
-//! is read once, on the first HTTPS connection (not at start), on a blocking thread.
+//! is read once, on the first HTTPS connection (not at start), on a blocking thread. On Windows
+//! the roots are those of the system's stores, and a chain they do not complete is put to the
+//! system's chain engine, which installs a root Windows has not fetched yet ([`system_config`]).
 //!
 //! What the site sees: TLS 1.3 or 1.2, ring's default suites (AES-GCM and ChaCha20-Poly1305,
 //! ECDHE only), SNI for names (not for IP addresses), ALPN `http/1.1`, session resumption from an
@@ -42,17 +44,75 @@ pub type Thumbprint = [u8; 20];
 /// keeps its own session cache: a session made under one indexer's exceptions is never resumed
 /// by another.
 pub fn config(roots: Arc<RootCertStore>, accepted: &[Thumbprint]) -> Arc<ClientConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let builder = ClientConfig::builder_with_provider(provider.clone()).with_safe_default_protocol_versions().expect("ring supports the default protocol versions");
-    let mut c = if accepted.is_empty() {
-        builder.with_root_certificates(roots).with_no_client_auth()
-    } else {
-        let system = WebPkiServerVerifier::builder_with_provider(roots, provider).build().expect("a store with roots (`roots` refuses an empty one)");
-        builder.dangerous().with_custom_certificate_verifier(Arc::new(Excepting { system, accepted: accepted.to_vec() })).with_no_client_auth()
-    };
+    made(webpki(roots), accepted)
+}
+
+/// [`config`] for the system's roots, as [`system`] reads them. On Windows a chain they do not
+/// complete is also put to the system's chain engine ([`Installing`]); elsewhere this is
+/// [`config`].
+pub fn system_config(roots: Arc<RootCertStore>, accepted: &[Thumbprint]) -> Arc<ClientConfig> {
+    #[cfg(windows)]
+    return made(Arc::new(Installing::new(roots)), accepted);
+    #[cfg(not(windows))]
+    config(roots, accepted)
+}
+
+fn webpki(roots: Arc<RootCertStore>) -> Arc<WebPkiServerVerifier> {
+    WebPkiServerVerifier::builder_with_provider(roots, Arc::new(rustls::crypto::ring::default_provider())).build().expect("a store with roots (`roots` refuses an empty one)")
+}
+
+fn made(system: Arc<dyn ServerCertVerifier>, accepted: &[Thumbprint]) -> Arc<ClientConfig> {
+    let builder = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider())).with_safe_default_protocol_versions().expect("ring supports the default protocol versions");
+    let verifier: Arc<dyn ServerCertVerifier> = if accepted.is_empty() { system } else { Arc::new(Excepting { system, accepted: accepted.to_vec() }) };
+    let mut c = builder.dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth();
     c.alpn_protocols = vec![b"http/1.1".to_vec()];
     c.resumption = Resumption::store(Arc::new(Sessions::new(SITES)));
     Arc::new(c)
+}
+
+/// The roots read from the Windows stores, and where they lack a chain's root, Windows' own
+/// chain engine (`CertGetCertificateChain`, through `rustls-platform-verifier`). A fresh Windows
+/// holds only a few roots and installs the others from Windows Update when its chain engine first
+/// needs one (automatic root update); without asking the engine, a site under such a root stays
+/// unknown until other software on the machine has reached one. The engine's answer may take a
+/// download (up to its 10 s timeout, on the thread doing the handshake); once installed, a root
+/// is in the stores and the engine answers from them. It also checks the site's certificate for
+/// revocation, as Windows does for its own connections.
+#[cfg(windows)]
+#[derive(Debug)]
+struct Installing {
+    read: Arc<WebPkiServerVerifier>,
+    engine: rustls_platform_verifier::Verifier,
+}
+
+#[cfg(windows)]
+impl Installing {
+    fn new(roots: Arc<RootCertStore>) -> Installing {
+        let engine = rustls_platform_verifier::Verifier::new(Arc::new(rustls::crypto::ring::default_provider())).expect("the Windows verifier is made without system calls");
+        Installing { read: webpki(roots), engine }
+    }
+}
+
+#[cfg(windows)]
+impl ServerCertVerifier for Installing {
+    fn verify_server_cert(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], server_name: &ServerName<'_>, ocsp: &[u8], now: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+        match self.read.verify_server_cert(end_entity, intermediates, server_name, ocsp, now) {
+            Err(rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer)) => self.engine.verify_server_cert(end_entity, intermediates, server_name, ocsp, now),
+            other => other,
+        }
+    }
+
+    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.read.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.read.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.read.supported_verify_schemes()
+    }
 }
 
 /// The sites a [`Sessions`] keeps sessions for: more than a user's indexers and their other hosts
@@ -185,7 +245,7 @@ pub fn thumbprints(listed: &[String]) -> Vec<Thumbprint> {
 /// The system's validation, and where it refuses, the certificates a definition names.
 #[derive(Debug)]
 struct Excepting {
-    system: Arc<WebPkiServerVerifier>,
+    system: Arc<dyn ServerCertVerifier>,
     accepted: Vec<Thumbprint>,
 }
 
@@ -371,7 +431,7 @@ pub async fn system() -> Result<System, String> {
     if let Some(c) = SYSTEM.get() {
         return c.clone();
     }
-    let built = tokio::task::spawn_blocking(|| roots(rustls_native_certs::load_native_certs().certs).map(|r| (r.clone(), config(r, &[]))))
+    let built = tokio::task::spawn_blocking(|| roots(rustls_native_certs::load_native_certs().certs).map(|r| (r.clone(), system_config(r, &[]))))
         .await
         .unwrap_or_else(|e| Err(format!("reading the system's root certificates failed: {e}")));
     SYSTEM.get_or_init(|| built).clone()
@@ -613,6 +673,49 @@ fn sessions_resume_across_many_sites() {
     assert!(!visit("e.sites.test"), "e new; b, used longest ago, forgotten");
     assert!(visit("c.sites.test") && visit("a.sites.test") && visit("d.sites.test"), "c, a and d kept");
     assert!(!visit("b.sites.test"), "b forgotten");
+}
+
+/// The system's trust accepts what its roots sign and refuses what they do not, also on Windows,
+/// where the refusal is the chain engine's: the test CA is in no Windows store and Windows
+/// Update has no such root to install. A definition's thumbprints still accept a site the roots
+/// refuse. In memory, no sockets.
+#[cfg(test)]
+#[test]
+fn system_trust_is_the_roots_and_the_systems() {
+    fn handshake(client: Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>) -> Result<(), rustls::Error> {
+        let mut c = rustls::ClientConnection::new(client, server_name("localhost").unwrap()).unwrap();
+        let mut s = rustls::ServerConnection::new(server.clone()).unwrap();
+        let mut wire = Vec::new();
+        while c.is_handshaking() {
+            wire.clear();
+            while c.wants_write() {
+                c.write_tls(&mut wire).unwrap();
+            }
+            let mut rest = &wire[..];
+            while !rest.is_empty() {
+                s.read_tls(&mut rest).unwrap();
+                s.process_new_packets()?;
+            }
+            wire.clear();
+            while s.wants_write() {
+                s.write_tls(&mut wire).unwrap();
+            }
+            let mut rest = &wire[..];
+            while !rest.is_empty() {
+                c.read_tls(&mut rest).unwrap();
+                c.process_new_packets()?;
+            }
+        }
+        Ok(())
+    }
+    let pki = testing::pki();
+    let unrelated = roots(vec![pki.ders[2].clone()]).unwrap();
+    let unknown = Err(rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer));
+    assert_eq!(handshake(system_config(pki.roots.clone(), &[]), &pki.site), Ok(()), "signed by a root");
+    assert_eq!(handshake(system_config(unrelated.clone(), &[]), &pki.site), unknown, "signed by no root here or the system's");
+    assert_eq!(handshake(config(unrelated.clone(), &[]), &pki.site), unknown, "the roots given only");
+    let listed = thumbprints(&[dredgr_engine::sha1::sha1(&pki.ders[0]).iter().map(|b| format!("{b:02x}")).collect()]);
+    assert_eq!(handshake(system_config(unrelated, &listed), &pki.site), Ok(()), "the site's thumbprint listed");
 }
 
 /// What reading this system's store costs: `cargo test --release -p dredgr-server

@@ -45,6 +45,8 @@ mimalloc = { version = "0.1.52", default-features = false }
 # memory, the reverse lookup); already in that build through tokio and mio. Not in a Unix build.
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Networking_WinSock", "Win32_System_ProcessStatus", "Win32_System_Services", "Win32_System_Threading", "Win32_System_Time"] }
+# Asks Windows' chain engine about a root its stores do not hold yet (`src/tls.rs`).
+rustls-platform-verifier = { version = "0.7", default-features = false }
 
 [build-dependencies]
 # Reads the coverage record into a table compiled in (`build.rs`); build time only.
