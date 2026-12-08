@@ -92,11 +92,13 @@ errors and the kB received (`work` in the log), so a fast row that did no work s
 median and range of the rounds' p50, errors and work per side, and "no measurable difference"
 when the gap between the medians is within the larger range; its rounds are kept under
 `ab/` in the bench directory, not in the log. `bench --ab --pgo` compares the profile-guided
-builds instead, built from each revision's worktree through `pgo`'s cache. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
+builds instead, built from each revision's worktree through `pgo`'s cache; `--pgo-b` only B's,
+so one commit's release and profile-guided builds can be compared. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
 Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
 arm64 hardware: `gh workflow run arm64-bench.yml` runs every scenario, `decode` and `floor` on
 GitHub's arm64 runner (`-f mode=ab -f rev_a=<rev> -f rev_b=<rev> [-f scenario=<s>]`: `bench --ab`
-there); the log comes back as an artifact. A shared runner is noisy: rough numbers, not the log's.
+there; `-f mode=pgo-ab [-f rev_a=<rev>]`: `bench --ab --pgo-b`, trained on the runner); the log
+comes back as an artifact. A shared runner is noisy: rough numbers, not the log's.
 
 **Full benchmark run**, before a release. Set `CARGO_BUILD_JOBS=4` for every command, or
 fat-LTO builds run out of memory. Bench the PGO build: the plain one reads 10 to 17% slower.

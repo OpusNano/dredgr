@@ -1,25 +1,27 @@
 # Speed and memory on arm64 hardware: GitHub's ubuntu-24.04-arm runner, by hand only. `bench`:
 # the plain release build's `cargo xtask bench` (every scenario), `decode` and `floor`. `ab`:
 # `cargo xtask bench --ab <rev A> <rev B> [scenario]`, the two revisions alternated in one job,
-# so their gap can be told from the shared runner's noise. The bench log and the A/B rounds are
+# so their gap can be told from the shared runner's noise. `pgo-ab`: the same with one revision's
+# release build as A and its profile-guided build, trained on this runner, as B. The bench log and the A/B rounds are
 # uploaded as an artifact; nothing is published. Shared runners are noisy: these are rough numbers
 # from real arm64 hardware, kept out of the benchmark machine's bench log.
 #
 # Nothing runs while the repository is private. Only the workflow's GITHUB_TOKEN, no other secret;
 # every action pinned by commit.
 #   gh workflow run arm64-bench.yml [-f mode=ab -f rev_a=<rev> -f rev_b=<rev> -f scenario=<s>]
+#   gh workflow run arm64-bench.yml -f mode=pgo-ab [-f rev_a=<rev>] [-f scenario=<s>]
 name: arm64-bench
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "bench: every scenario, decode and floor; ab: two revisions alternated"
+        description: "bench: every scenario, decode and floor; ab: two revisions alternated; pgo-ab: release against profile-guided build"
         type: choice
-        options: [bench, ab]
+        options: [bench, ab, pgo-ab]
         default: bench
       rev_a:
-        description: "ab: revision A"
+        description: "ab: revision A; pgo-ab: the revision (default HEAD)"
         type: string
         default: ""
       rev_b:
@@ -64,6 +66,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: llvm-tools
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: arm64-bench
@@ -92,9 +95,20 @@ jobs:
           REV_B: ${{ inputs.rev_b }}
           SCENARIO: ${{ inputs.scenario }}
         run: cargo xtask bench --ab "$REV_A" "$REV_B" "$SCENARIO" 2>&1 | tee "$DREDGR_BENCH_DIR/ab.txt"
+      - name: Profile-guided A/B
+        if: inputs.mode == 'pgo-ab'
+        env:
+          REV: ${{ inputs.rev_a || 'HEAD' }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          cargo xtask bench --ab --pgo-b "$REV" "$REV" "$SCENARIO" 2>&1 | tee "$DREDGR_BENCH_DIR/pgo-ab.txt"
+          ls -l .scratch/ab/bin/*/dredgr target/pgo/cache/*/dredgr | tee "$DREDGR_BENCH_DIR/sizes.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: arm64-${{ inputs.mode }}
           path: .scratch/arm64-bench
           if-no-files-found: error
+      # As in the release workflow: profile-guided builds never come from the cache.
+      - name: The profile-guided builds left out of the cache
+        run: rm -rf target/pgo

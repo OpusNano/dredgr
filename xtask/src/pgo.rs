@@ -7,16 +7,17 @@
 //!    `shapes+bench+corpus`); it writes its counts when it exits on SIGTERM.
 //! 3. Merge them with `llvm-profdata` (`rustup component add llvm-tools`) into
 //!    `target/pgo/dredgr.profdata`.
-//! 4. For the glibc build, trace a start-up alone (`pgo train startup`: started with the bench's
-//!    indexers, left idle until its memory settles) and list the functions it ran in
-//!    `target/pgo/startup.order`, which the linker lays out first ([`startup_order`]).
+//! 4. For the x86_64 glibc build (linked by lld), trace a start-up alone (`pgo train startup`:
+//!    started with the bench's indexers, left idle until its memory settles) and list the
+//!    functions it ran in `target/pgo/startup.order`, which the linker lays out first
+//!    ([`startup_order`]).
 //! 5. Build `dredgr` with `-Cprofile-use` into `target/pgo/use`, alone: built with an example,
 //!    Cargo turns on the dev-dependencies' features too (tokio's `test-util`), which changes the
 //!    hash in every dependent crate's symbol names, so no function of dredgr's own crates would
 //!    find its counts. [`same_crates`] checks it.
-//! 6. For the glibc build, start that build as in step 4 under `perf record` of its page faults,
-//!    add the functions where it fetched code outside the order (the standard library's, C, ones
-//!    merged in the final build), and link again, a few rounds ([`fault_order`]).
+//! 6. For the x86_64 glibc build, start that build as in step 4 under `perf record` of its page
+//!    faults, add the functions where it fetched code outside the order (the standard library's,
+//!    C, ones merged in the final build), and link again, a few rounds ([`fault_order`]).
 //!
 //! `cargo xtask pgo [set] musl` does the same for the static build (`x86_64-unknown-linux-musl`):
 //! trained on this machine as the glibc build is, the result in
@@ -35,9 +36,13 @@ use std::process::Command;
 
 use crate::rig;
 
-/// The flags every build of this repo carries (`.cargo/config.toml`); an explicit
-/// `RUSTFLAGS` replaces them, so they are named again.
-const BASE_FLAGS: &str = "-C llvm-args=-align-loops=64";
+/// The flags every build of this repo carries on this host (`.cargo/config.toml`, x86_64's
+/// only); an explicit `RUSTFLAGS` replaces them, so they are named again.
+const BASE_FLAGS: &str = if cfg!(target_arch = "x86_64") { "-C llvm-args=-align-loops=64" } else { "" };
+
+/// Whether the host's glibc build is linked by lld, which reads the start-up order: Rust's
+/// default linker on x86_64 Linux only; elsewhere the system's GNU ld, which ignores the file.
+const LLD_LINKS_GLIBC: bool = cfg!(all(target_arch = "x86_64", target_os = "linux"));
 
 /// The static build's target (`cargo xtask pgo musl`): its training runs on this processor, so
 /// only x86_64's (the arm64 builds ship plain).
@@ -212,11 +217,10 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     eprintln!("[pgo] merged {} profile(s) of training set {set} into {}", profiles.len(), merged.display());
 
-    // The glibc build is linked by lld (Rust's default there), which lays out the functions the
-    // start-up trace ran first, together; the static build's GNU ld does not read the file.
+    // lld lays out the functions the start-up trace ran first, together.
     let order = match target {
-        None => Some(startup_order(&root, &pgo, &exe, &out(&gen_target).join("dredgr"), &profdata)?),
-        Some(_) => None,
+        None if LLD_LINKS_GLIBC => Some(startup_order(&root, &pgo, &exe, &out(&gen_target).join("dredgr"), &profdata)?),
+        _ => None,
     };
 
     eprintln!("[pgo] building with the profile...");
