@@ -1,0 +1,100 @@
+# Speed and memory on arm64 hardware: GitHub's ubuntu-24.04-arm runner, by hand only. `bench`:
+# the plain release build's `cargo xtask bench` (every scenario), `decode` and `floor`. `ab`:
+# `cargo xtask bench --ab <rev A> <rev B> [scenario]`, the two revisions alternated in one job,
+# so their gap can be told from the shared runner's noise. The bench log and the A/B rounds are
+# uploaded as an artifact; nothing is published. Shared runners are noisy: these are rough numbers
+# from real arm64 hardware, kept out of the benchmark machine's bench log.
+#
+# Nothing runs while the repository is private. Only the workflow's GITHUB_TOKEN, no other secret;
+# every action pinned by commit.
+#   gh workflow run arm64-bench.yml [-f mode=ab -f rev_a=<rev> -f rev_b=<rev> -f scenario=<s>]
+name: arm64-bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "bench: every scenario, decode and floor; ab: two revisions alternated"
+        type: choice
+        options: [bench, ab]
+        default: bench
+      rev_a:
+        description: "ab: revision A"
+        type: string
+        default: ""
+      rev_b:
+        description: "ab: revision B"
+        type: string
+        default: ""
+      scenario:
+        description: "ab: the bench scenario (default b)"
+        type: string
+        default: b
+
+permissions: {}
+
+concurrency:
+  group: arm64-bench
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  bench:
+    name: arm64 ${{ inputs.mode }}
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      DREDGR_BENCH_DIR: ${{ github.workspace }}/.scratch/arm64-bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # `bench --ab` builds each revision from a worktree of it.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: arm64-bench
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Machine
+        run: |
+          tools/release/setup.sh
+          mkdir -p "$DREDGR_BENCH_DIR"
+          { uname -a; nproc; free -m; lscpu; rustc --version; git rev-parse HEAD; } | tee "$DREDGR_BENCH_DIR/machine.txt"
+      - name: Build
+        run: cargo build --quiet --release -p dredgr-server -p dredgr-mock
+      - name: Bench
+        if: inputs.mode == 'bench'
+        run: cargo xtask bench 2>&1 | tee "$DREDGR_BENCH_DIR/bench.txt"
+      - name: Decode
+        if: inputs.mode == 'bench' && !cancelled()
+        run: cargo xtask decode 2>&1 | tee "$DREDGR_BENCH_DIR/decode.txt"
+      - name: Floor
+        if: inputs.mode == 'bench' && !cancelled()
+        run: cargo xtask floor 2>&1 | tee "$DREDGR_BENCH_DIR/floor.txt"
+      - name: A/B
+        if: inputs.mode == 'ab'
+        env:
+          REV_A: ${{ inputs.rev_a }}
+          REV_B: ${{ inputs.rev_b }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: cargo xtask bench --ab "$REV_A" "$REV_B" "$SCENARIO" 2>&1 | tee "$DREDGR_BENCH_DIR/ab.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: arm64-${{ inputs.mode }}
+          path: .scratch/arm64-bench
+          if-no-files-found: error
