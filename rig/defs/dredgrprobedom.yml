@@ -1,0 +1,167 @@
+---
+# Probe for the dredgr rig: how Prowlarr's HTML parser builds the tree where AngleSharp changed
+# in Prowlarr 3.1. Mode deep: 600 nested `div`s (`#d1` to `#d600`, the 506th 512 elements deep)
+# with a `span` at the bottom: where a nesting limit starts and where it puts the deeper ones.
+# Mode shadow: a declarative shadow root (`<template shadowrootmode="open">`) before an `i`, next
+# to a plain `template`. Mode xmp: an `xmp` inside a `select`. Mode main serves a page without
+# them. Each field's result is shown in the description. Served by dredgr-mock; never points at
+# a real site.
+id: dredgrprobedom
+name: dredgr probe DOM
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probedom/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      deep: deep
+      shadow: shadow
+      xmp: xmp
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "table#t > tbody > tr.r"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    _dany:
+      selector: td.p span
+      optional: true
+      default: "NONE"
+    _dlast:
+      selector: div.last > span
+      optional: true
+      default: "NONE"
+    _dnest:
+      selector: div.mid > div > div.last > span
+      optional: true
+      default: "NONE"
+    _dafter:
+      selector: td.p > i
+      optional: true
+      default: "NONE"
+    _dpar:
+      selector: "div:has(> span)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _dpar600:
+      selector: "div:has(> #d600)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d503:
+      selector: "#d503 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d504:
+      selector: "#d504 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d505:
+      selector: "#d505 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d506:
+      selector: "#d506 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d507:
+      selector: "#d507 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d508:
+      selector: "#d508 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d509:
+      selector: "#d509 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _d510:
+      selector: "#d510 > div"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _sfirst:
+      selector: div.s > i:first-child
+      optional: true
+      default: "NONE"
+    _snext:
+      selector: div.s > template + i
+      optional: true
+      default: "NONE"
+    _sb:
+      selector: div.s b
+      optional: true
+      default: "NONE"
+    _sdiv:
+      selector: div.s
+      optional: true
+      default: "NONE"
+    _tfirst:
+      selector: div.t > i:first-child
+      optional: true
+      default: "NONE"
+    _tb:
+      selector: div.t b
+      optional: true
+      default: "NONE"
+    _tdiv:
+      selector: div.t
+      optional: true
+      default: "NONE"
+    _xmp:
+      selector: td.p xmp
+      optional: true
+      default: "NONE"
+    _xb:
+      selector: td.p select b
+      optional: true
+      default: "NONE"
+    _xsel:
+      selector: td.p select
+      optional: true
+      default: "NONE"
+    description:
+      text: "dany={{ .Result._dany }}|dlast={{ .Result._dlast }}|dnest={{ .Result._dnest }}|dafter={{ .Result._dafter }}|dpar={{ .Result._dpar }}|dpar600={{ .Result._dpar600 }}|d503={{ .Result._d503 }}|d504={{ .Result._d504 }}|d505={{ .Result._d505 }}|d506={{ .Result._d506 }}|d507={{ .Result._d507 }}|d508={{ .Result._d508 }}|d509={{ .Result._d509 }}|d510={{ .Result._d510 }}|sfirst={{ .Result._sfirst }}|snext={{ .Result._snext }}|sb={{ .Result._sb }}|sdiv={{ .Result._sdiv }}|tfirst={{ .Result._tfirst }}|tb={{ .Result._tb }}|tdiv={{ .Result._tdiv }}|xmp={{ .Result._xmp }}|xb={{ .Result._xb }}|xsel={{ .Result._xsel }}|"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

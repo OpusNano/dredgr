@@ -215,6 +215,8 @@ pub(crate) struct Builder {
     doc: Document,
     info: Vec<Info>,
     templates: Vec<(NodeId, NodeId)>,
+    /// Elements given a declarative shadow root: a second one is an ordinary template.
+    shadow_hosts: Vec<NodeId>,
     open: Vec<NodeId>,
     active: Vec<Formatting>,
     head: Option<NodeId>,
@@ -282,6 +284,7 @@ impl Builder {
             doc,
             info,
             templates: Vec::new(),
+            shadow_hosts: Vec::new(),
             open: Vec::with_capacity(32),
             active: Vec::new(),
             head: None,
@@ -406,6 +409,26 @@ impl Builder {
 
     fn template_contents(&self, id: NodeId) -> NodeId {
         self.templates.iter().find(|&&(t, _)| t == id).map(|&(_, c)| c).expect("every template has contents")
+    }
+
+    /// The element a `<template shadowrootmode="open|closed">` becomes the declarative shadow
+    /// root of, as HTML's "in head" insertion mode and `attachShadow` have it: the current node
+    /// when it is not the root, may host a shadow root and has none yet. That template is then
+    /// kept out of the tree with its contents, so selectors do not reach them and the host's
+    /// children and text are as if it were not there (Prowlarr 3.1, AngleSharp 1.8.6).
+    fn declarative_shadow_host(&self, t: &StartTag<'_>) -> Option<NodeId> {
+        if !(self.attr_is(t, "shadowrootmode", "open") || self.attr_is(t, "shadowrootmode", "closed")) || self.open.len() < 2 {
+            return None;
+        }
+        let host = self.current();
+        let can_host = self.info[host].ns == Ns::Html
+            && match self.tag(host) {
+                T::Article | T::Aside | T::Blockquote | T::Body | T::Div | T::Footer | T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 | T::Header | T::Main | T::Nav | T::P
+                | T::Section | T::Span => true,
+                T::Other => is_custom_element_name(self.local(host)),
+                _ => false,
+            };
+        (can_host && !self.shadow_hosts.contains(&host)).then_some(host)
     }
 
     fn detach(&mut self, id: NodeId) {
@@ -609,8 +632,20 @@ impl Builder {
         if self.is(parent, T::Template) { (self.template_contents(parent), None) } else { (parent, before) }
     }
 
+    /// The place for a new element: the appropriate place, except that once 512 elements are open
+    /// it goes beside the current node instead of inside it, so nothing is deeper than 512
+    /// (Prowlarr 3.1, AngleSharp 1.8.6's `MaximumDepth`; browsers limit nesting the same way).
+    /// Text and comments still go inside.
+    fn element_place(&self) -> (NodeId, Option<NodeId>) {
+        const MAXIMUM_DEPTH: usize = 512;
+        match self.doc.parent(self.current()) {
+            Some(parent) if self.open.len() >= MAXIMUM_DEPTH => self.place(Some(parent)),
+            _ => self.place(None),
+        }
+    }
+
     fn insert_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
-        let at = self.place(None);
+        let at = self.element_place();
         let id = self.create_element_at(t, ns, Some(at));
         self.open.push(id);
         id
@@ -746,7 +781,7 @@ impl Builder {
         }
         for k in i..self.active.len() {
             let Formatting::Element(_, src) = self.active[k] else { continue };
-            let at = self.place(None);
+            let at = self.element_place();
             let id = self.clone_element(src);
             self.insert_at(at, id);
             self.open.push(id);
@@ -1309,7 +1344,13 @@ impl Builder {
                     Done
                 }
                 T::Template => {
-                    self.insert_html(t);
+                    if let Some(host) = self.declarative_shadow_host(t) {
+                        self.shadow_hosts.push(host);
+                        let id = self.create_element(t, Ns::Html);
+                        self.open.push(id);
+                    } else {
+                        self.insert_html(t);
+                    }
                     self.active.push(Formatting::Marker);
                     self.frameset_ok = false;
                     self.mode = Mode::InTemplate;
@@ -2122,6 +2163,12 @@ impl Builder {
                     Again
                 }
                 T::Script | T::Template => self.in_head(tok),
+                // Inserted with its content as raw text, not ignored as HTML has it (Prowlarr
+                // 3.1, AngleSharp 1.7.2).
+                T::Xmp => {
+                    self.raw_text(t, State::Rawtext);
+                    Done
+                }
                 _ => Done,
             },
             Tok::End(t, _) => match t {
@@ -2568,6 +2615,13 @@ impl Sink for Builder {
     fn attrs(&mut self) -> Attrs<'_> {
         Attrs { text: &mut self.doc.strings, spans: &mut self.doc.attrs }
     }
+}
+
+/// Whether a lowercase local name is a valid custom element name (HTML's "valid custom element
+/// name", whose characters it reads as any but ASCII upper case).
+fn is_custom_element_name(name: &str) -> bool {
+    const RESERVED: [&str; 8] = ["annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph"];
+    name.starts_with(|c: char| c.is_ascii_lowercase()) && name.contains('-') && !name.contains(|c: char| c.is_ascii_uppercase()) && !RESERVED.contains(&name)
 }
 
 #[cfg(test)]

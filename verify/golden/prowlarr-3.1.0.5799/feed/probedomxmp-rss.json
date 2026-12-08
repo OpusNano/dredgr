@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Row 1</title>\n      <description>dany=NONE|dlast=NONE|dnest=NONE|dafter=after|dpar=NONE|dpar600=NONE|d503=NONE|d504=NONE|d505=NONE|d506=NONE|d507=NONE|d508=NONE|d509=NONE|d510=NONE|sfirst=NONE|snext=NONE|sb=NONE|sdiv=NONE|tfirst=NONE|tb=NONE|tdiv=NONE|xmp=&lt;b&gt;x&lt;/b&gt;|xb=NONE|xsel=&lt;b&gt;x&lt;/b&gt;|</description>\n      <guid>http://127.0.5.38:18100/site/probedomxmp/probe/dl.php?id=1</guid>\n      <prowlarrindexer id=\"537\" type=\"public\">probedomxmp</prowlarrindexer>\n      <comments>http://127.0.5.38:18100/site/probedomxmp/probe/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/537/download?apikey={APIKEY}&amp;link=TEF3R3FkZmRDdDVSNWY2ZFB1RlFBV0hkL1BwVURnV0E2OGxhUXVDNm10WWRxc2NYZWNRWU1MSUxnQmZGMElMMFVUcVRDbERTVUtIVE5wU3I4SnpqU2NMdHNFS3JFaVFsNGhnNS9jRm5uYVU9&amp;file=Row+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/537/download?apikey={APIKEY}&amp;link=TEF3R3FkZmRDdDVSNWY2ZFB1RlFBV0hkL1BwVURnV0E2OGxhUXVDNm10WWRxc2NYZWNRWU1MSUxnQmZGMElMMFVUcVRDbERTVUtIVE5wU3I4SnpqU2NMdHNFS3JFaVFsNGhnNS9jRm5uYVU9&amp;file=Row+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n    <item>\n      <title>Row 9</title>\n      <description>dany=NONE|dlast=NONE|dnest=NONE|dafter=NONE|dpar=NONE|dpar600=NONE|d503=NONE|d504=NONE|d505=NONE|d506=NONE|d507=NONE|d508=NONE|d509=NONE|d510=NONE|sfirst=NONE|snext=NONE|sb=NONE|sdiv=NONE|tfirst=NONE|tb=NONE|tdiv=NONE|xmp=NONE|xb=NONE|xsel=NONE|</description>\n      <guid>http://127.0.5.38:18100/site/probedomxmp/probe/dl.php?id=9</guid>\n      <prowlarrindexer id=\"537\" type=\"public\">probedomxmp</prowlarrindexer>\n      <comments>http://127.0.5.38:18100/site/probedomxmp/probe/details.php?id=9</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/537/download?apikey={APIKEY}&amp;link=RWU3NTY2bzdkcFF5blkyc0VBV3NlRXdpMjNBQVJJcDVmZmh5bU00VTdMb0J1bTFYQy9MaUxGSnUxU255Uzd3N3lpcllhNmQzNGdNRm9sTnAzNERadi9wUTI1dEVZVHBDdFVOTUY5czhaQTQ9&amp;file=Row+9</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/537/download?apikey={APIKEY}&amp;link=RWU3NTY2bzdkcFF5blkyc0VBV3NlRXdpMjNBQVJJcDVmZmh5bU00VTdMb0J1bTFYQy9MaUxGSnUxU255Uzd3N3lpcllhNmQzNGdNRm9sTnAzNERadi9wUTI1dEVZVHBDdFVOTUY5czhaQTQ9&amp;file=Row+9\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobedom",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 537,
+  "prowlarr": "3.1.0.5799",
+  "query": "/537/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probedomxmp",
+  "status": 200
+}

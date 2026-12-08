@@ -29,6 +29,7 @@ bc" e=""/>
   <Upper>UP</Upper>
   <free_button>Only Upload</free_button>
   <raw_title>RAW1</raw_title>
+  <cdc><![CDATA[a 720p]]></cdc>
   <k class="kc" id="kid">K1</k>
   <crlf>a
 bc</crlf>
@@ -67,6 +68,7 @@ bc" e=""/>
   <Upper>UP</Upper>
   <free_button>Only Upload</free_button>
   <raw_title>RAW2</raw_title>
+  <cdc>a 720p</cdc>
   <k class="kc" id="kid">K2</k>
   <crlf>a
 bc</crlf>

@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Daily Show 2024.01.15</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=10</guid>\n      <prowlarrindexer id=\"594\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/594/download?apikey={APIKEY}&amp;link=eTNETmE5V1FZR2NyTlBoeGV3YzZzRmd4Mnk4cE1pL1I0WkllSkgyNlcxZjZXV3JZRmt2NVdFbzc3Sm1GQlo3S1AxK1puYWJWZDZBei81bHJGd3h4QlJFWC84SVhtSlU1dk44SW1MSjdXTlk9&amp;file=Daily+Show+2024.01.15</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/594/download?apikey={APIKEY}&amp;link=eTNETmE5V1FZR2NyTlBoeGV3YzZzRmd4Mnk4cE1pL1I0WkllSkgyNlcxZjZXV3JZRmt2NVdFbzc3Sm1GQlo3S1AxK1puYWJWZDZBei81bHJGd3h4QlJFWC84SVhtSlU1dk44SW1MSjdXTlk9&amp;file=Daily+Show+2024.01.15\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Daily Show 2024.01.15</title>\n      <description />\n      <guid>http://127.0.9.202:18100/site/probeandmatchkw/api/dl.php?id=10</guid>\n      <prowlarrindexer id=\"601\" type=\"private\">probeandmatchkw</prowlarrindexer>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/601/download?apikey={APIKEY}&amp;link=QnI4amFKK0gzSjRnZ1lsTElJdDVLRTlhY3hpUlpMR2MrcCtBRGhkVDVhdnVtMjlYb0twSVREL2V0V0Jvc0QyYm9RcjM0U3VNdXJ1ZWRBMWlnN2FnOWNZRmJVN2RxYUtLc3c4MUVVV2lrdU09&amp;file=Daily+Show+2024.01.15</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/601/download?apikey={APIKEY}&amp;link=QnI4amFKK0gzSjRnZ1lsTElJdDVLRTlhY3hpUlpMR2MrcCtBRGhkVDVhdnVtMjlYb0twSVREL2V0V0Jvc0QyYm9RcjM0U3VNdXJ1ZWRBMWlnN2FnOWNZRmJVN2RxYUtLc3c4MUVVV2lrdU09&amp;file=Daily+Show+2024.01.15\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
   "case": "tv-daily",
   "definition": "dredgrprobeandmatchkw",
   "headers": [
@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 594,
+  "indexer_id": 601,
   "prowlarr": "3.1.0.5799",
-  "query": "/594/api?t=tvsearch&q=Daily+Show&season=2024&ep=01%2F15&extended=1&apikey={APIKEY}",
+  "query": "/601/api?t=tvsearch&q=Daily+Show&season=2024&ep=01%2F15&extended=1&apikey={APIKEY}",
   "site": "probeandmatchkw",
   "status": 200
 }

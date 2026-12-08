@@ -428,7 +428,14 @@ what = "xml-entity-char-ref: a general entity declared in an XML page's DOCTYPE 
 prowlarr = "3.1.0.5799 puts the reference in as text: `Probe&nbsp;Title` reads `Probe&#160;Title` (verify/golden/.../search/probexmldoctype-rss.json; 2.7.0.5723 failed every page with an internal subset)"
 dredgr = "expands the reference where the entity is declared, as XML 1.0 (4.5) has it: a no-break space"
 reason = "Names intact: the page means a no-break space, and a literal `&#160;` in a title is text no app matches; it is the title the page gives with `&#160;` written in place."
-compared = "xtask compare.rs CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT: Prowlarr's items with the reference expanded equal dredgr's, and must hold it"
+compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS: Prowlarr's items with the reference expanded equal dredgr's, and must hold it"
+
+[[difference]]
+what = "contains-cdata: `:contains()` on an XML element whose text is a CDATA section (`<raw_title><![CDATA[Show 720p]]></raw_title>`, read by showrss's category `case`, dasunerwartete-api's `free_button:contains(Only Upload)` and the `:contains` error checks of dasunerwartete-api and yggreborn-api)"
+prowlarr = "3.1.0.5799 does not see CDATA text (AngleSharp.Xml 1.2 keeps it as its own node and AngleSharp 1.7 made `:contains()` read text nodes only), while the field's text still holds it: `cdc:contains(\"720p\")` finds nothing and the `case` falls to `*` (verify/golden/.../search/probexmlmain-rss.json, row 1; row 2, the same text without CDATA, matches). 2.7.0.5723 saw it"
+dredgr = "reads CDATA as the element's text everywhere, `:contains()` included, as 2.7 did: row 1 matches as row 2 does"
+reason = "Right answer: a CDATA section is text in XML (XML 1.0, 2.7), and the definition means the title it reads; a site switching its titles to CDATA would otherwise lose showrss's HD category or a free-leech mark, and an API's error in CDATA would read as no results instead of a failure the apps back off from."
+compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS (`rss on probexmlmain`, `keyword on probexmlmain`: Prowlarr's `|NONE|sd` read as dredgr's `|a 720p|hd`, and must be there); dredgr-engine tests/search_html.rs contains_sees_cdata_text"
 
 [[difference]]
 what = "a template with `or` over three calls: `{{ if or (eq .Query.Type \"movie\") (eq .Query.Type \"tvsearch\") (eq .Query.Type \"book\") }}` (world-of-tomorrow-api's `t` input until Prowlarr/Indexers a7fbc17ab of 2026-11-24 took the third call out; no upstream definition has one now)"

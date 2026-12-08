@@ -354,3 +354,68 @@ fn rintornet_description_with_a_comma_keeps_its_category() {
     let want: Vec<(String, Vec<u32>)> = descs.iter().enumerate().map(|(i, (_, custom))| (format!("Release {i}"), vec![6000, *custom])).collect();
     assert_eq!(got, want);
 }
+
+/// The fields `title` joins, each optional with `NONE` for nothing found, then [`BASE`]. A
+/// selector ending `@name` reads that attribute.
+fn probe_fields(selectors: &[&str]) -> String {
+    let mut fields = String::new();
+    for (i, sel) in selectors.iter().enumerate() {
+        let (sel, attribute) = sel.split_once('@').map_or((*sel, String::new()), |(s, a)| (s, format!("      attribute: {a}\n")));
+        fields += &format!("    _f{i}:\n      selector: \"{}\"\n{attribute}      optional: true\n      default: NONE\n", sel.replace('"', "\\\""));
+    }
+    let joined: Vec<String> = (0..selectors.len()).map(|i| format!("{{{{ .Result._f{i} }}}}")).collect();
+    format!("{fields}    title:\n      text: \"{}\"\n{BASE}", joined.join("|"))
+}
+
+/// A `<template shadowrootmode>` on an element that may host a shadow root is kept out of the
+/// tree with its contents: its next sibling is the host's first child, and the host's text
+/// leaves it out, as Prowlarr 3.1 (golden `search/probedomshadow-rss.json`). A plain template,
+/// one on an element that may not host one (a `td`) and a second one on the same host stay
+/// children, their contents out of reach as before.
+#[test]
+fn a_declarative_shadow_root_is_out_of_the_tree() {
+    let fields = probe_fields(&["div.s > i:first-child", "div.s > template + i", "div.s b", "div.s", "div.t > i:first-child", "div.t", "td.c > i:first-child", "div.c > template + i", "span.d > i:first-child"]);
+    let def = compile(&fields, "    selector: tr");
+    let row = "<tr><td><div class=\"s\"><template shadowrootmode=\"open\"><b>x</b></template><i>y</i></div>\
+               <div class=\"t\"><template><b>u</b></template><i>v</i></div></td>\
+               <td class=\"c\"><template shadowrootmode=\"closed\">w</template><i>c</i></td>\
+               <td><div class=\"c\"><template shadowrootmode=\"open\"></template><template shadowrootmode=\"open\"></template><i>z</i></div>\
+               <span class=\"d\"><template shadowrootmode=\"CLOSED\">q</template><i>d</i></span></td></tr>";
+    assert_eq!(titles(&def, &page(row)), ["y|NONE|NONE|y|NONE|v|NONE|z|d"]);
+}
+
+/// An `xmp` inside a `select` is inserted, its content raw text, as Prowlarr 3.1 (golden
+/// `search/probedomxmp-rss.json`); the HTML standard ignores the tag there.
+#[test]
+fn an_xmp_inside_a_select_keeps_its_content_as_text() {
+    let def = compile(&probe_fields(&["td xmp", "td select b", "td select", "td > i"]), "    selector: tr");
+    assert_eq!(titles(&def, &page("<tr><td><select><xmp><b>x</b></xmp></select><i>after</i></td></tr>")), ["<b>x</b>|NONE|<b>x</b>|after"]);
+}
+
+/// `:contains()` on an XML path sees text written as CDATA, as the field's text does, also split
+/// between CDATA and plain text (`verify/EXPLAINED.toml` `contains-cdata`: Prowlarr 3.1 does not).
+#[test]
+fn contains_sees_cdata_text() {
+    let fields = "    _c:\n      selector: \"t:contains(\\\"720p\\\")\"\n      optional: true\n      default: NONE\n    _k:\n      selector: t\n      case:\n        \":contains(\\\"720p\\\")\": hd\n        \"*\": sd\n    title:\n      text: \"{{ .Result._c }}|{{ .Result._k }}\"\n";
+    let text = format!(
+        "---\nid: t\nname: t\ndescription: t\nlanguage: en-US\ntype: public\nencoding: UTF-8\nlinks:\n  - {SITE}\n\
+         caps:\n  categorymappings:\n    - {{id: 1, cat: Movies, desc: \"Movies\"}}\n  modes:\n    search: [q]\n\
+         settings: []\nsearch:\n  paths:\n    - path: browse.php\n      response:\n        type: xml\n  rows:\n    selector: \"rss > channel > item\"\n  fields:\n{fields}{BASE}"
+    );
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"));
+    let feed = "<?xml version=\"1.0\"?><rss><channel><item><t><![CDATA[a 720p]]></t></item><item><t>b <![CDATA[72]]>0p</t></item><item><t><![CDATA[c 1080p]]></t></item></channel></rss>";
+    assert_eq!(titles(&def, feed), ["a 720p|hd", "b 720p|hd", "NONE|sd"]);
+}
+
+/// Once 512 elements are open, a new element goes beside the current node, not inside it, as
+/// Prowlarr 3.1 (golden `search/probedomdeep-rss.json`): with `html`, `body`, `table`, `tbody`,
+/// `tr` and `td` open, `#d506` is the 512th, and every element after it is its sibling. Text
+/// still goes into its element.
+#[test]
+fn nothing_nests_deeper_than_512() {
+    let divs: String = (1..=600).map(|k| format!("<div id=\"d{k}\">")).collect();
+    let row = format!("<tr><td>{divs}<span>bottom</span>{}<i>after</i></td></tr>", "</div>".repeat(600));
+    let fields = probe_fields(&["td span", "div:has(> span)@id", "div:has(> #d600)@id", "td > i", "#d504 > div@id", "#d505 > div@id", "#d506 > div@id", "#d507 > div@id"]);
+    let def = compile(&fields, "    selector: tr");
+    assert_eq!(titles(&def, &page(&row)), ["bottom|d505|d505|after|d505|d506|NONE|NONE"]);
+}

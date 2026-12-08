@@ -515,8 +515,8 @@ fn count(text: &str) -> Result<u64, SearchError> {
 }
 
 /// An element's inside as HTML, the way Prowlarr's `InnerHtml` writes it: text with `&`, `<`,
-/// `>` and no-break spaces escaped, elements with their attributes (`"`, `&` and no-break spaces
-/// escaped), void elements without an end tag.
+/// `>` and no-break spaces escaped, elements with their attributes (`"`, `&`, `<`, `>` and
+/// no-break spaces escaped: AngleSharp 1.8.6 and later), void elements without an end tag.
 fn inner_html(doc: &Document, id: NodeId, out: &mut String) {
     const VOID: &[&str] = &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
     for child in doc.children(id) {
@@ -549,6 +549,8 @@ fn inner_html(doc: &Document, id: NodeId, out: &mut String) {
                         match c {
                             '&' => out.push_str("&amp;"),
                             '"' => out.push_str("&quot;"),
+                            '<' => out.push_str("&lt;"),
+                            '>' => out.push_str("&gt;"),
                             '\u{a0}' => out.push_str("&nbsp;"),
                             c => out.push(c),
                         }
@@ -645,7 +647,7 @@ mod tests {
     use dredgr_engine::login::{LoginError, Session};
     use dredgr_engine::search::{Method, Query, Response, SearchError, SearchType};
 
-    use super::{NOT_RESULTS, PreToMe, UNKNOWN, error_text, read};
+    use super::{NOT_RESULTS, PreToMe, UNKNOWN, age, error_text, read};
     use crate::{Inner, NativeRun, run_blocking};
 
     const BASE: &str = "https://pretome.info/";
@@ -684,6 +686,15 @@ mod tests {
         assert_eq!(s(SearchType::Search, "", "", vec![custom_id("cat[]=7")]), at("&cat[]=7&tags=&tf=all"));
         assert_eq!(s(SearchType::Search, "", "", vec![3010, 9999]), at("&cat[]=6&tags=MP3%2CV2%2C320kbps&tf=any"));
         assert_eq!(s(SearchType::Search, "", "", vec![100_099]), None);
+    }
+
+    /// The age cell as AngleSharp 1.8.6 and later write it: `<` and `>` escaped in attribute
+    /// values as in text (golden `date-span-lt`).
+    #[test]
+    fn the_age_is_the_cells_inside_as_html() {
+        let doc = Document::parse("<table><tr><td><span title=\"a<b>c &amp; d\">5&nbsp;hours</span><br>ago <i>1 < 2</i></td></tr></table>");
+        let cell = dredgr_engine::css::Selector::new("td").unwrap().select_first(&doc, doc.root_element().unwrap()).unwrap();
+        assert_eq!(age(&doc, cell), "<span title=\"a&lt;b&gt;c &amp; d\">5&nbsp;hours</span> ago <i>1 &lt; 2</i>");
     }
 
     fn row(cat: &str, name: &str, date: &str) -> String {

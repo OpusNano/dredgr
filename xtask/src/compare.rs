@@ -562,6 +562,7 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobeselres", &[("main", "main")]),
     ("dredgrprobepre", &[("main", "main"), ("nomatch", "nomatch"), ("empty", "empty")]),
     ("dredgrprobepretpl", &[("main", "main"), ("nrraw", "nrraw"), ("nrpre", "nrpre")]),
+    ("dredgrprobedom", &[("main", "main"), ("deep", "deep"), ("shadow", "shadow"), ("xmp", "xmp")]),
 ];
 
 /// A row of `dredgrprobecats`: the members it sets, with their values.
@@ -621,23 +622,30 @@ const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "
 /// starts with a byte order mark.
 const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2)];
 
-/// Cases where Prowlarr reads a general entity of the DOCTYPE's internal subset with the
-/// character references of its value left as text, and dredgr expands them where the entity is
-/// declared, as XML 1.0 (4.5) has it (`verify/EXPLAINED.toml` `xml-entity-char-ref`): (case, the
-/// reference as Prowlarr leaves it, the character it stands for). Prowlarr's items must hold the
-/// reference, else the entry is stale.
+/// Cases whose Prowlarr items hold a text that dredgr deliberately reads otherwise
+/// (`verify/EXPLAINED.toml`): (case, Prowlarr's text, dredgr's). Prowlarr's items must hold the
+/// text, else the entry is stale.
+/// - `xml-entity-char-ref`: a general entity of the DOCTYPE's internal subset, whose character
+///   references Prowlarr leaves as text and dredgr expands where the entity is declared, as XML
+///   1.0 (4.5) has it.
+/// - `contains-cdata`: `:contains("720p")` on an element whose text is CDATA (row 1's `cdc`),
+///   which Prowlarr 3.1 does not see: its field is `NONE` and its `case` falls to `*` (`sd`).
 #[cfg(test)]
-const CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT: &[(&str, &str, &str)] = &[("rss on probexmldoctype", "&#160;", "\u{a0}")];
+const TEXT_WHERE_PROWLARR_DIFFERS: &[(&str, &str, &str)] = &[
+    ("rss on probexmldoctype", "&#160;", "\u{a0}"),
+    ("rss on probexmlmain", "|NONE|sd", "|a 720p|hd"),
+    ("keyword on probexmlmain", "|NONE|sd", "|a 720p|hd"),
+];
 
-/// Prowlarr's `items` of `case` with the references [`CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT`]
-/// holds for it expanded.
+/// Prowlarr's `items` of `case` with the texts [`TEXT_WHERE_PROWLARR_DIFFERS`] holds for it
+/// replaced by dredgr's.
 #[cfg(test)]
-fn with_char_refs_expanded(case: &str, items: Vec<Item>) -> Result<Vec<Item>, String> {
-    let Some(&(_, reference, character)) = CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT.iter().find(|(c, _, _)| *c == case) else { return Ok(items) };
-    if !items.iter().any(|i| i.values().any(|v| v.contains(reference))) {
-        return Err(format!("{case}: in CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT, but Prowlarr expands {reference}"));
+fn with_declared_text(case: &str, items: Vec<Item>) -> Result<Vec<Item>, String> {
+    let Some(&(_, theirs, ours)) = TEXT_WHERE_PROWLARR_DIFFERS.iter().find(|(c, _, _)| *c == case) else { return Ok(items) };
+    if !items.iter().any(|i| i.values().any(|v| v.contains(theirs))) {
+        return Err(format!("{case}: in TEXT_WHERE_PROWLARR_DIFFERS, but Prowlarr's items lack {theirs:?}"));
     }
-    Ok(items.into_iter().map(|i| i.into_iter().map(|(k, v)| (k, v.replace(reference, character))).collect()).collect())
+    Ok(items.into_iter().map(|i| i.into_iter().map(|(k, v)| (k, v.replace(theirs, ours))).collect()).collect())
 }
 
 /// Cases where Prowlarr fails the search on a row it cannot read and dredgr deliberately leaves
@@ -974,7 +982,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobecats", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobecats", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobedom", "dredgrprobediacritics"]
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
             .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
@@ -2221,7 +2229,7 @@ mod replay {
                         failures.push(why);
                         Vec::new()
                     });
-                    let items = with_char_refs_expanded(&case, items).unwrap_or_else(|why| {
+                    let items = with_declared_text(&case, items).unwrap_or_else(|why| {
                         failures.push(why);
                         Vec::new()
                     });

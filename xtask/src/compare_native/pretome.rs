@@ -467,6 +467,7 @@ fn groups() -> Vec<Group> {
         ("date-absolute", |r| r.date = "2026-11-21<br>18:45:00".into()),
         ("date-blank", |r| r.date = String::new()),
         ("date-span", |r| r.date = "<span title=\"2026-11-21 18:45\">5 hours</span><br>ago".into()),
+        ("date-span-lt", |r| r.date = "<span title=\"a<b>c\">5 hours</span><br>ago".into()),
         ("date-nbsp", |r| r.date = "5&nbsp;hours<br>ago".into()),
         ("date-upper", |r| r.date = "5 HOURS<br>AGO".into()),
         ("size-mib", |r| r.size = "1,234.56 MiB"),

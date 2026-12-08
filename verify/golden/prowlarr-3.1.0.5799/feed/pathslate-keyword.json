@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 533,
+  "indexer_id": 540,
   "prowlarr": "3.1.0.5799",
-  "query": "/533/api?t=search&q=hello+world&extended=1&apikey={APIKEY}",
+  "query": "/540/api?t=search&q=hello+world&extended=1&apikey={APIKEY}",
   "site": "pathslate",
   "status": 200
 }

@@ -14,7 +14,8 @@
 # DOCTYPE (RSS 0.91's public one; an internal subset, its entity unused) and pages with control
 # characters (raw, and as a character reference), a duplicate attribute, an unquoted attribute
 # value, `<` in an attribute value and an undeclared namespace prefix ask the same. Modes
-# errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows.
+# errorpage and errorrows serve Torznab's `<error>` answer alone and next to rows. `cdc`:
+# `:contains()` on text written as CDATA (row 1) and plain (row 2), as showrss's category reads.
 id: dredgrprobexml
 name: dredgr probe XML
 description: "Probe definition for the dredgr rig, served by dredgr-mock"
@@ -319,8 +320,19 @@ search:
       case:
         "[name=peers]": "peers"
         "*": "star"
+    _cdcont:
+      selector: "cdc:contains(\"720p\")"
+      optional: true
+      default: "NONE"
+    _cdcase:
+      selector: cdc
+      optional: true
+      default: "NONE"
+      case:
+        ":contains(\"720p\")": "hd"
+        "*": "sd"
     title:
-      text: "{{ .Result._raw }}|{{ .Result._tlow }}|{{ .Result._texact }}|{{ .Result._tupper }}|{{ .Result._uplow }}|{{ .Result._nsplain }}|{{ .Result._nsesc }}|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|{{ .Result._empty }}|{{ .Result._emptypair }}|{{ .Result._spaces }}|{{ .Result._attrent }}|{{ .Result._attrws }}|{{ .Result._attrsp }}|{{ .Result._attrcr }}|{{ .Result._attre }}|{{ .Result._contains }}|{{ .Result._cls }}|{{ .Result._hash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}"
+      text: "{{ .Result._raw }}|{{ .Result._tlow }}|{{ .Result._texact }}|{{ .Result._tupper }}|{{ .Result._uplow }}|{{ .Result._nsplain }}|{{ .Result._nsesc }}|{{ .Result._nsprefix }}|{{ .Result._attrnamecase }}|{{ .Result._attrvalcase }}|{{ .Result._attrvali }}|{{ .Result._attrget }}|{{ .Result._dup }}|{{ .Result._ws }}|{{ .Result._cdata }}|{{ .Result._cdmix }}|{{ .Result._ent }}|{{ .Result._mixed }}|{{ .Result._script }}|{{ .Result._empty }}|{{ .Result._emptypair }}|{{ .Result._spaces }}|{{ .Result._attrent }}|{{ .Result._attrws }}|{{ .Result._attrsp }}|{{ .Result._attrcr }}|{{ .Result._attre }}|{{ .Result._contains }}|{{ .Result._cls }}|{{ .Result._hash }}|{{ .Result._crlf }}|{{ .Result._tpl }}|{{ .Result._rm }}|{{ .Result._rmgone }}|{{ .Result._nested }}|{{ .Result._nestedchild }}|{{ .Result._link }}|{{ .Result._scope }}|{{ .Result._self }}|{{ .Result._case }}|{{ .Result._casens }}|{{ .Result._cdcont }}|{{ .Result._cdcase }}"
     description:
       selector: title
     category:

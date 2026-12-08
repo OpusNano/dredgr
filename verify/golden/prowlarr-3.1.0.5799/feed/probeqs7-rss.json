@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 86,
+  "indexer_id": 89,
   "prowlarr": "3.1.0.5799",
-  "query": "/86/api?t=search&extended=1&apikey={APIKEY}",
+  "query": "/89/api?t=search&extended=1&apikey={APIKEY}",
   "site": "probeqs7",
   "status": 200
 }

@@ -20,9 +20,9 @@
       "Kestrel"
     ]
   ],
-  "indexer_id": 591,
+  "indexer_id": 598,
   "prowlarr": "3.1.0.5799",
-  "query": "/591/api?t=movie&q=x&year=1999&extended=1&apikey={APIKEY}",
+  "query": "/598/api?t=movie&q=x&year=1999&extended=1&apikey={APIKEY}",
   "site": "probeif",
   "status": 200
 }
