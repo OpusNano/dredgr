@@ -15,6 +15,7 @@ dredgr-server = { path = "../crates/dredgr-server" }
 brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
 bytes = "1"
 http-body-util = "0.1"
+httparse = "1.10"
 hyper = { version = "1", default-features = false, features = ["client", "http1"] }
 libfuzzer-sys = "0.4"
 miniz_oxide = "0.9"
@@ -90,6 +91,48 @@ bench = false
 [[bin]]
 name = "import"
 path = "fuzz_targets/import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bencode"
+path = "fuzz_targets/bencode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "percent"
+path = "fuzz_targets/percent.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "links"
+path = "fuzz_targets/links.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "proxy"
+path = "fuzz_targets/proxy.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "checksum"
+path = "fuzz_targets/checksum.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mem"
+path = "fuzz_targets/mem.rs"
 test = false
 doc = false
 bench = false

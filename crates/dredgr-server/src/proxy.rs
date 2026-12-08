@@ -32,7 +32,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
 use tokio::net::TcpStream;
 
 use crate::transport::TransportError;
@@ -576,8 +576,9 @@ pub fn split_host(host: &str, tls: bool) -> (&str, u16) {
 
 /// Open a tunnel through `proxy` (connected on `tcp`) to `host:port`. The site's address when
 /// dredgr knows it (an address in the URL, or SOCKS4's own lookup), for the certificate
-/// validation setting; a name the proxy resolves is not known.
-pub fn tunnel<'a>(tcp: &'a mut TcpStream, proxy: &'a Proxy, host: &'a str, port: u16) -> Tunnel<'a> {
+/// validation setting; a name the proxy resolves is not known. On success nothing after the
+/// proxy's answer has been read from `tcp`.
+pub fn tunnel<'a, S: Stream>(tcp: &'a mut S, proxy: &'a Proxy, host: &'a str, port: u16) -> Tunnel<'a> {
     Box::pin(open(tcp, proxy, host, port))
 }
 
@@ -586,7 +587,12 @@ pub fn tunnel<'a>(tcp: &'a mut TcpStream, proxy: &'a Proxy, host: &'a str, port:
 pub type Tunnel<'a> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<IpAddr>, TransportError>> + Send + 'a>>;
 
-async fn open(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
+/// A connection to a proxy: a `TcpStream`, or the fuzz tests' scripted proxy.
+pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
+
+impl<S: AsyncRead + AsyncWrite + Unpin + Send> Stream for S {}
+
+async fn open(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
     let literal = host.parse::<IpAddr>().ok();
     match proxy.kind {
         Kind::Http => connect(tcp, proxy, host, port).await.map(|()| literal),
@@ -645,7 +651,7 @@ fn broken(proxy: &Proxy, e: std::io::Error) -> TransportError {
 /// The longest answer head to a `CONNECT` read.
 const MAX_CONNECT_HEAD: usize = 16 * 1024;
 
-async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<(), TransportError> {
+async fn connect(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Result<(), TransportError> {
     let target = if host.contains(':') { format!("[{host}]:{port}") } else { format!("{host}:{port}") };
     let mut head = format!("CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n");
     if let Some(auth) = proxy.basic() {
@@ -690,7 +696,7 @@ async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> R
     }
 }
 
-async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
+async fn socks4(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
     // The site's IPv4 address, resolved here (SOCKS4 has no names).
     let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| {
         TransportError::Unreached(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address()))
@@ -717,7 +723,7 @@ async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Re
 
 /// SOCKS5's greeting: the methods offered, the one chosen, and the credentials (RFC 1929) when
 /// it chose them.
-async fn socks5_greet(tcp: &mut TcpStream, proxy: &Proxy) -> Result<(), TransportError> {
+async fn socks5_greet(tcp: &mut impl Stream, proxy: &Proxy) -> Result<(), TransportError> {
     let with_credentials = !proxy.username.is_empty();
     let greeting: &[u8] = if with_credentials { &[5, 2, 0, 2] } else { &[5, 1, 0] };
     tcp.write_all(greeting).await.map_err(|e| broken(proxy, e))?;
@@ -753,7 +759,7 @@ async fn socks5_greet(tcp: &mut TcpStream, proxy: &Proxy) -> Result<(), Transpor
 }
 
 async fn socks5(
-    tcp: &mut TcpStream,
+    tcp: &mut impl Stream,
     proxy: &Proxy,
     host: &str,
     port: u16,

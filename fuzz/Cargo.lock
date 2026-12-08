@@ -196,6 +196,7 @@ dependencies = [
  "dredgr-engine",
  "dredgr-server",
  "http-body-util",
+ "httparse",
  "hyper",
  "libfuzzer-sys",
  "miniz_oxide",
