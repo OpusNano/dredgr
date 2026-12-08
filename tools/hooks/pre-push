@@ -5,10 +5,17 @@
 # hit means: fix the cause (scrub the fixture, keep the key out of the log) and rewrite the
 # unpushed commit; never bypass the check. A known harmless value is listed, with its reason, in
 # tools/hooks/allowed-secrets.txt.
+#
+# It also checks the size of each file under verify/golden/ that the pushed commits add or change:
+# a warning above 25 MiB, a refusal above 50 MiB, where GitHub starts warning (it rejects files
+# over 100 MiB). Golden answers stay in plain git for their diffs and grep, so they must stay small
+# enough for it.
 set -u
 zero=0000000000000000000000000000000000000000
 allow="$(dirname "$0")/allowed-secrets.txt"
 pattern='(passkey|torrent_pass|pass_key|authkey|rsskey|torrentkey)[^A-Za-z0-9]{1,4}[A-Za-z0-9]{16,}|(apikey|api_key|x-api-key)[^A-Za-z0-9]{1,4}[0-9a-fA-F]{32}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|(set-)?cookie:.{0,40}=[A-Za-z0-9%]{24,}|\btk_[A-Za-z0-9]{29}\b|bearer [A-Za-z0-9._~+/-]{20,}'
+golden_warn=$((25 * 1024 * 1024))
+golden_max=$((50 * 1024 * 1024))
 found=0
 while read -r _lref lsha _rref rsha; do
     [ "$lsha" = "$zero" ] && continue
@@ -21,5 +28,18 @@ while read -r _lref lsha _rref rsha; do
         git log --format='  in %h %s' -S "$hit" "$range" | head -3 >&2
         found=1
     done <<< "$hits"
+    if [ "$rsha" = "$zero" ]; then revs=("$lsha" --not "--remotes=${1:-origin}"); else revs=("$range"); fi
+    while read -r sha size path; do
+        [ -z "$sha" ] && continue
+        mib=$(( (size + 1024 * 1024 - 1) / (1024 * 1024) ))
+        if [ "$size" -gt "$golden_max" ]; then
+            echo "pre-push: refused, $path is $mib MiB, over the 50 MiB limit for golden files" >&2
+            found=1
+        elif [ "$size" -gt "$golden_warn" ]; then
+            echo "pre-push: warning, $path is $mib MiB, over 25 MiB; 50 MiB is refused" >&2
+        fi
+    done < <(git log --format= --raw --no-abbrev --no-renames --diff-filter=AM "${revs[@]}" -- verify/golden/ \
+        | awk -F'\t' '{ split($1, f, " "); if (!seen[f[4]]++) print f[4] "\t" $2 }' \
+        | git cat-file --batch-check='%(objectname) %(objectsize) %(rest)')
 done
 exit "$found"

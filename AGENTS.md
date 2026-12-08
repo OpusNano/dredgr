@@ -8,6 +8,8 @@ clients: dredgr syncs its indexers to them. It can import a Prowlarr setup.
 How to run things: `docs/RUNNING.md`. What dredgr does and does not do: `docs/FEATURES.md`.
 Protocol evidence from outside the repo: `docs/research/`. Open work: GitHub Issues on
 OpusNano/dredgr, grouped in milestones; a commit that finishes an issue says `Fixes #<n>`.
+`git clone --filter=blob:none https://github.com/OpusNano/dredgr.git` downloads past versions of
+files only when needed, which keeps the first clone small.
 
 Layout: `crates/dredgr-engine` runs Cardigann definitions (a standalone library),
 `crates/dredgr-native` holds the trackers written in code, `crates/dredgr-server` is the service
@@ -70,7 +72,10 @@ is a design problem.
 ## The rig
 
 - Namespace: `rig/ns.sh up`, then `rig/in.sh <command>`; loopback only. `rig/fetch.sh` fills
-  `vendor/` (never committed) with the upstream versions pinned in `rig/pins.env`.
+  `vendor/` (never committed) with the upstream versions pinned in `rig/pins.env`. A new Prowlarr
+  pin replaces the `verify/golden/prowlarr-<version>/` folder instead of adding a second one next
+  to it: each full set adds about 60 MB to the history. The pre-push check warns about a golden
+  file over 25 MiB and refuses one over 50 MiB.
 - Benches: the bench log (`log.jsonl` in `$DREDGR_BENCH_DIR`, default `bench/`, which git
   ignores) is append-only; a correction is a note beside it, never an edit. Run nothing else
   CPU-heavy meanwhile; a row with `others_cores` above 0.1 is not evidence. Prowlarr is measured
