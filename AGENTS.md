@@ -1,8 +1,11 @@
 # dredgr
 
-An indexer manager written from scratch in Rust: a faster, leaner, more reliable replacement for
-Prowlarr. Sonarr, Radarr and the other *arr apps must be able to use dredgr where they use Prowlarr
-today and notice only that it is quicker and breaks less.
+An independent indexer manager written from scratch in Rust: fast, lean and honest about
+failures. It runs the Cardigann definitions of the Prowlarr Indexers project (and Jackett's) next
+to trackers written in code, serves Sonarr, Radarr and the other *arr apps over Torznab/Newznab,
+syncs to them, and can import an existing Prowlarr setup. It has its own design, API, web page
+and priorities. Where it speaks Prowlarr's language (a Prowlarr-shaped `/api/v1` for the dashboards
+and monitoring tools that read it, the import) that is compatibility, not identity.
 
 How to run things: `docs/RUNNING.md`. What dredgr does and does not do: `docs/FEATURES.md`.
 Protocol evidence from outside the repo: `docs/research/`. Open work: GitHub Issues on
@@ -37,8 +40,20 @@ is a design problem.
 - In order: (1) the goals above: dredgr may work completely differently from Prowlarr as long as
   the apps, every indexer's results and what users rely on work. (2) Our own evidence: specs, the
   apps' source, the tracker's own pages and API, tests. (3) Prowlarr as the fallback reference when
-  that runs out: follow it unless it is provably wrong for the user. Each deliberate difference
-  goes in `verify/EXPLAINED.toml` with its evidence.
+  that runs out, but only where something outside dredgr depends on matching it (next point):
+  follow it unless it is provably wrong for the user.
+- Prowlarr is the reference for these, and only these:
+  - what the Cardigann definitions mean and how they behave when run (they are written for
+    Prowlarr's engine and used unchanged);
+  - the protocol and edge cases of trackers written in code;
+  - what the *arr apps are sent and read: the Torznab/Newznab feeds, grabs, app sync;
+  - the Prowlarr-compatible `/api/v1` routes, the webhook format and the backup import, which
+    exist so existing tools and setups keep working.
+  A difference in any of these goes in `verify/EXPLAINED.toml` with its evidence.
+- Everything else is dredgr's own, decided on the goals above and not by what Prowlarr does:
+  dredgr's own API, the web page (layout, wording, features), settings and defaults of its own
+  features, logs, health messages, structure. Prowlarr is not the model for them and a
+  difference needs no entry.
 - Do NOT read Prowlarr's source to decide dredgr's structure or general logic. DO study the
   contract: Torznab/Newznab specs, the *arr apps' source, Prowlarr's public docs and API, the
   Cardigann definitions and schema.
@@ -128,10 +143,10 @@ pedantic or style lints, with the reason.
 
 ## Scope
 
-In: everything Prowlarr does as an indexer manager. Out: IRC announces, media management,
-downloading, download clients, Postgres, self-update, notification providers. When in doubt,
-leave it out. API-first, OpenAPI generated from code. The definition engine must be usable as a
-standalone library. dredgr always identifies as dredgr, never as Prowlarr (Prowlarr's shapes and
-routes, `appName` `dredgr`); Torznab/Newznab per indexer is the universal surface and must be
-flawless; push sync only to the *arr family, no per-client integrations; a Prowlarr-locked client
-gets an upstream request, not a dredgr change.
+In: an indexer manager for the *arr apps, which includes what people use Prowlarr for as one.
+Out: IRC announces, media management, downloading, download clients, Postgres, self-update,
+notification providers. When in doubt, leave it out. API-first, OpenAPI generated from code. The
+definition engine must be usable as a standalone library. dredgr always identifies as dredgr,
+never as Prowlarr (Prowlarr's shapes and routes, `appName` `dredgr`); Torznab/Newznab per indexer
+is the universal surface and must be flawless; push sync only to the *arr family, no per-client
+integrations; a Prowlarr-locked client gets an upstream request, not a dredgr change.
