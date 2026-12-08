@@ -80,7 +80,8 @@ pub fn run(iterations: Option<usize>) -> bool {
 /// configured profile (its loop alignment). On a VM, separate runs of one binary differ by
 /// several percent (time the host takes, its caches): only `a` and `b` inside one run compare.
 /// Save a build with `cp target/release/examples/floor <path>` after
-/// `cargo build --release -p dredgr-server --example floor`. Appends nothing.
+/// `cargo build --release -p dredgr-server --example floor`. Builds of the `inflate` example
+/// compare the same way, per page and decoder. Appends nothing.
 pub fn ab(args: &[String]) -> bool {
     let (Some(a), Some(b)) = (args.first(), args.get(1)) else {
         eprintln!("usage: cargo xtask floor-ab <build a> <build b> [rounds, default 8] [iterations, default 1500]");
@@ -108,7 +109,7 @@ pub fn ab(args: &[String]) -> bool {
             };
             for line in String::from_utf8_lossy(&out.stdout).lines() {
                 let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
-                let key = (v["page"].as_str().unwrap_or("").to_string(), v["stage"].as_str().unwrap_or("").to_string());
+                let key = (v["page"].as_str().unwrap_or("").to_string(), v["stage"].as_str().or(v["decoder"].as_str()).unwrap_or("").to_string());
                 let mut samples: Vec<f64> = v["samples_us"].as_array().map(|s| s.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
                 if samples.is_empty() {
                     continue;
@@ -140,7 +141,7 @@ pub fn ab(args: &[String]) -> bool {
         let lowest = changes.iter().copied().fold(f64::INFINITY, f64::min);
         let highest = changes.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         println!(
-            "{:<16} {:<28} a {:>9.1}   b {:>9.1}   {:+6.1}%  rounds {:+5.1} .. {:+5.1}%",
+            "{:<16} {:<46} a {:>9.1}   b {:>9.1}   {:+6.1}%  rounds {:+5.1} .. {:+5.1}%",
             key.0,
             key.1,
             median(va),

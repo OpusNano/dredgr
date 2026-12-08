@@ -257,9 +257,10 @@ const fn crc_tables() -> [[u32; 256]; 8] {
     t
 }
 
-/// CRC-32 (ISO 3309, gzip's): by carry-less multiplication where the processor has it
-/// (`PCLMULQDQ`, folding 64 bytes a step, the method of Intel's "Fast CRC Computation for
-/// Generic Polynomials Using PCLMULQDQ"), eight bytes a step by tables otherwise and for the
+/// CRC-32 (ISO 3309, gzip's): on x86_64 by carry-less multiplication where the processor has
+/// it (`PCLMULQDQ`, folding 64 bytes a step, the method of Intel's "Fast CRC Computation for
+/// Generic Polynomials Using PCLMULQDQ"), on arm64 by the CRC32X instruction where the
+/// processor has it (optional in ARMv8.0), eight bytes a step by tables otherwise and for the
 /// tail.
 pub fn crc32(data: &[u8]) -> u32 {
     crc32_update(0, data)
@@ -274,6 +275,11 @@ pub fn crc32_update(crc: u32, data: &[u8]) -> u32 {
         // SAFETY: the features the function is compiled for were detected just above.
         let c = unsafe { clmul::crc32(!crc, &data[..whole]) };
         return !crc32_tables(c, &data[whole..]);
+    }
+    #[cfg(target_arch = "aarch64")]
+    if data.len() >= 8 && std::arch::is_aarch64_feature_detected!("crc") {
+        // SAFETY: the feature the function is compiled for was detected just above.
+        return !unsafe { armv8::crc32(!crc, data) };
     }
     !crc32_tables(!crc, data)
 }
@@ -357,6 +363,25 @@ mod clmul {
         let x2 = _mm_clmulepi64_si128(_mm_and_si128(x1, mask), p, 0x10);
         let x2 = _mm_clmulepi64_si128(_mm_and_si128(x2, mask), p, 0x00);
         _mm_extract_epi32(_mm_xor_si128(x1, x2), 1) as u32
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+mod armv8 {
+    use std::arch::aarch64::{__crc32b, __crc32d};
+
+    /// The CRC register `c` (not inverted) after `data`, by the CRC32X instruction eight bytes
+    /// a step (its polynomial is gzip's 0x04c11db7, bit-reflected) and CRC32B for the tail.
+    #[target_feature(enable = "crc")]
+    pub(super) unsafe fn crc32(mut c: u32, data: &[u8]) -> u32 {
+        let (chunks, tail) = data.as_chunks::<8>();
+        for ch in chunks {
+            c = __crc32d(c, u64::from_le_bytes(*ch));
+        }
+        for &x in tail {
+            c = __crc32b(c, x);
+        }
+        c
     }
 }
 
@@ -1270,7 +1295,7 @@ mod tests {
     }
 
     #[test]
-    fn crc32_by_multiplication_equals_the_tables() {
+    fn crc32_by_instructions_equals_the_tables() {
         let mut r = Rng(3);
         let data: Vec<u8> = (0..5100).map(|_| r.next() as u8).collect();
         for len in (0..300).chain([1000, 1023, 1024, 4095, 4999]) {
