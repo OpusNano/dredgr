@@ -24,7 +24,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/OpusNano/dredgr/issues</Support>
   <Project>https://github.com/OpusNano/dredgr</Project>
-  <Overview>An indexer manager for Sonarr, Radarr, Lidarr, Readarr and the other *arr apps. It serves each indexer to the apps as a Torznab or Newznab feed and keeps the apps' indexer lists in step. Coming from Prowlarr, it imports a Prowlarr backup (indexers, apps and the API key), so the apps keep working unchanged. One small program, no runtime, no database server. First start: give an API key below, or leave it empty and import a Prowlarr backup first (see the project's install guide, "Unraid").</Overview>
+  <Overview>A fast, lean indexer manager with a web UI built in. It serves each indexer as a Torznab or Newznab feed, for the *arr apps (Sonarr, Radarr, Lidarr and more) and anything else that speaks them, has its own OpenAPI-documented API, and keeps the *arr apps' indexer lists in step. It imports a Prowlarr backup (indexers, apps and the API key), so the apps keep working unchanged. One small program, no runtime, no database server. First start: give an API key below, or leave it empty and import a Prowlarr backup first (see the project's install guide, "Unraid").</Overview>
   <Category>Downloaders: Tools:</Category>
   <WebUI>http://[IP]:[PORT:9696]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/OpusNano/dredgr/main/packaging/unraid/dredgr.xml</TemplateURL>

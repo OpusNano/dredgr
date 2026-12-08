@@ -48,7 +48,7 @@ ENV DREDGR_DATA_DIR=/data DREDGR_LISTEN=0.0.0.0:9696
 VOLUME /data
 EXPOSE 9696
 LABEL org.opencontainers.image.title="dredgr" \
-      org.opencontainers.image.description="A fast, lean indexer manager for Sonarr, Radarr and the other *arr apps" \
+      org.opencontainers.image.description="A fast, lean indexer manager, written from scratch in Rust. One program with a web UI built in." \
       org.opencontainers.image.source="https://github.com/OpusNano/dredgr" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="$VERSION" \

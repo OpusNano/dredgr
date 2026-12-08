@@ -1,7 +1,9 @@
 # What dredgr does and does not do
 
-dredgr is an indexer manager for Sonarr, Radarr and the other *arr apps, and nothing else. If you
-use Prowlarr today, you can import its setup and keep your indexers working in the apps.
+dredgr is an indexer manager. It serves your trackers and Usenet indexers as Torznab and Newznab
+feeds and through its own OpenAPI-documented API, to the *arr apps and anything else that uses
+them. If you use Prowlarr today, you can import its setup and keep your indexers working in the
+apps.
 
 ## What it does
 
@@ -17,9 +19,9 @@ use Prowlarr today, you can import its setup and keep your indexers working in t
   lacks.
 - Generic Newznab (all Usenet indexers), generic Torznab, Torrent RSS feeds and TorrentPotato.
 
-**Serving the *arr apps**
-- A Torznab/Newznab feed per indexer, with download paths the apps read as they read Prowlarr's,
-  on port 9696 by default.
+**Feeds**
+- A Torznab/Newznab feed per indexer, on port 9696 by default. Its download paths are the ones an
+  imported Prowlarr setup's apps already use.
 - Download proxying or redirects, URL base, API key by query or header.
 - Per-indexer query and grab limits, seed ratio and time, minimum seeders, prefer magnet,
   priority, tags and VIP expiry warnings.
