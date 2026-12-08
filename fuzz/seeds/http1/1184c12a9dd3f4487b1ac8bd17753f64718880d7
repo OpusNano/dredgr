@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Connection: OK
+Connectimn: cloclose
+content-length: 1
+
+ok

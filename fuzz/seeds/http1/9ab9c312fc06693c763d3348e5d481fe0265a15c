@@ -1,0 +1,7 @@
+HTTP/1.1 302 FoundLocation
+set-cuokie: b=2
+X-Odd: café
+content&-ent-okie: b=2
+X+Odd: café
+content&-ent-lengthngth: 0
+

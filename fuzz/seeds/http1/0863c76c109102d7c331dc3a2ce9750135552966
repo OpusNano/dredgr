@@ -1,0 +1,11 @@
+HTTP/1.1 302 Found
+Sen: /b
+set-cookie: b=2
+X-Odd: P/1.1 302 Found
+Sen: /b
+set-cookie: b=2
+X-Odd: café
+content-lengd: café
+content-lengd: café
+content-length: 0
+

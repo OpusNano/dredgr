@@ -1,0 +1,10 @@
+HTTP/1.1 302 Found
+Set$Cookie: a=еееееееееееееееееееееееееееееееееее
+7ocation: /b
+set-cookie: b=2
+X-Odd: cafУtion: /b
+setation: /b
+set-cookie: b=2-cookie: b=2
+X-Odd: cafУЉ
+content-length: 0
+

@@ -1,0 +1,20 @@
+HTTP/1.1 302 FouÉê+ 
+Se$CSe$Cnt-length: 0ªªªªªªªªªªªªªªookie: a=1*
+7ocation: /b
+set-cookie: b=2
+X-Odd: cafÃ©
+content-length:aaaaaHTTP/1.1 302 FouÉê+ 
+Se$CSe$Cnt-length: 0ªªªªªªªªªªªªª1*
+7ocation: /b
+set-cookie: b=2
+X-Odd: cafÃ©
+content-length:aaaaaHTTP/1.1 302 FouÉê+ 
+Se$CSe$Cnt-length: 0ªªªªªªªªªookie: a=1*
+7ocation: /b
+set-cookie: b=2
+X-Odd: cafÃ©
+content-length:aaaaaaaa: v
+x-49: v
+x-99:ng: chÿaaa: v
+x-49: v
+x-99:ng: chÿÿÿÿ200 OK

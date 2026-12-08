@@ -13,9 +13,13 @@ dredgr-engine = { path = "../crates/dredgr-engine" }
 dredgr-server = { path = "../crates/dredgr-server" }
 # The reference brotli decoder, under the name `crates/dredgr-server`'s tests give it.
 brotli-reference = { package = "brotli-decompressor", version = "6.3.1" }
+bytes = "1"
+http-body-util = "0.1"
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
 libfuzzer-sys = "0.4"
 miniz_oxide = "0.9"
 serde_json = "1"
+tokio = { version = "1", default-features = false, features = ["rt", "time", "test-util"] }
 
 # Its own workspace, so the main one stays on stable and never builds libFuzzer.
 [workspace]
@@ -65,6 +69,13 @@ bench = false
 [[bin]]
 name = "json"
 path = "fuzz_targets/json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http1"
+path = "fuzz_targets/http1.rs"
 test = false
 doc = false
 bench = false

@@ -1,0 +1,9 @@
+HTTP/1.1 200 OKOK
+transfer-encoding: chu\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\c\\\\\\\\\\\\\\\\\\\\(\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\okÿÿÿÿÿet-Cookie: a=1
+LHocation: /b
+set-cookie:ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿúÿÿÿÿÿÿÿÿTP/1.\\\\okÿÿÿÿÿet-Cookie: a=1
+LHocation: /b
+set-cookie:ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿTP/1.1 200 OKOK
+transfer-encoding: chu\\\\\\\\\\t-,Cookie a:=1
+LHocation: /b
+set-cookie:ÿÿÿÿÿÿing

@@ -1,0 +1,6 @@
+HTTP/1.1 302 Found
+Set-e: ooCkia=1
+Location: /b
+set-cookie: b=4
+X-Odd:-Odd: café
+content-length:

@@ -1,0 +1,23 @@
+HTTP/1.1 302 Found
+Sen: /b
+set-cookie: b=2
+`-Odrd: P/1-1 302 Found
+Sen: /b
+Zset-cookie: b=2
+X-Odd: cafÉ
+contejt-$engd: café
+content-lex-0ngokie: b=2-
+okie: b=3
+`-Odd: P/1.1 302 Found
+Sen: /b
+Zset-cookie: b=2content-lengtd: café
+cookie: b=2
+`-lex-0ngokie:  b=2
+X-Odd: café
+contejt-$engd: café
+content-lex-0ngokie: b=2
+okze: b=3
+`-Odd: P/1.1 302 Fouhd
+Sen: /b
+Zset-cookie: jjjjjjjjjmjjjjjnjjjjjjjjjjjjjjj�jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjdD: P/2.1 302:-lengt!h: 0
+

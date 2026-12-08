@@ -14,6 +14,8 @@ mod brotli_reference;
 mod definition;
 #[path = "../../../fuzz/src/html.rs"]
 mod html;
+#[path = "../../../fuzz/src/http1.rs"]
+mod http1;
 #[path = "../../../fuzz/src/inflate.rs"]
 mod inflate;
 #[path = "../../../fuzz/src/json.rs"]
@@ -63,6 +65,11 @@ fn html() {
 #[test]
 fn xml() {
     replay("xml", xml::check);
+}
+
+#[test]
+fn http1() {
+    replay("http1", http1::check);
 }
 
 #[test]

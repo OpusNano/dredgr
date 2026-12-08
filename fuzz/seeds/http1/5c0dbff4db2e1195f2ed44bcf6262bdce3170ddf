@@ -1,0 +1,24 @@
+HTTP/1.1 302 Found
+Sen: /b
+set-cookie: b=2
+`-Odd: P/1.1 302 Found
+Sen: /b
+Zset-cookie: b=2
+X-Odd: café
+content-lengd: café
+content-lex-0ngokie: b=2
+`-Odd: P/1.1 302 Found
+Sen: /b
+Zset-cookie: b=2
+X-Odd: café
+content-lengd: café
+content-lex-0ngd: café
+cookie: b=2
+`-Odd: P/1.1 302 Found
+Sen: /b
+Zset-cookie: b=2content-lengtd: café
+cookie: b=2
+`-Odd: P/1.1 302 Found
+Sen: /b
+Zset-cookie: b=2content-lengt!h: 0
+

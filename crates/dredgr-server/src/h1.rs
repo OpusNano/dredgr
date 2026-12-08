@@ -254,59 +254,73 @@ pub async fn write_all(conn: &mut Conn, mut bytes: &[u8]) -> Result<(), Transpor
 /// into is zeroed first).
 const TLS_READ: usize = 16 * 1024;
 
-/// Read once into `buf`'s spare room (at most `limit` bytes), waiting for the socket as long as
-/// needed; with `stall`, fail once no byte has come for that long. Returns 0 at the end of the
-/// stream (TLS: also when the site closed the socket without saying so first, as .NET's reader
-/// and most clients take it; a body whose length was announced still fails short).
-async fn read_some(
-    conn: &mut Conn,
-    buf: &mut Vec<u8>,
-    limit: usize,
-    mut stall: Option<&mut Stall<'_>>,
-) -> Result<usize, TransportError> {
-    match conn {
-        Conn::Plain(stream) => loop {
-            match stream.try_read_buf(&mut (&mut *buf).limit(limit)) {
-                Ok(n) => {
-                    if let Some(s) = stall {
-                        s.last = Instant::now();
-                    }
-                    return Ok(n);
-                }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
-                Err(e) => return Err(io_broken(e)),
-            }
-            wait_readable(stream, stall.as_deref_mut()).await?;
-        },
-        Conn::Tls(t) => {
-            let mut ended = false;
-            loop {
-                use io::Read as _;
-                let at = buf.len();
-                // Room for what rustls holds (zeroed first): one byte when it holds none, to learn
-                // whether the stream ended.
-                buf.resize(at + limit.min(TLS_READ).min(t.plain.max(1)), 0);
-                let read = t.tls.reader().read(&mut buf[at..]);
-                buf.truncate(at + *read.as_ref().unwrap_or(&0));
-                match read {
+/// Where an answer's bytes come from: a connection to a site ([`Conn`]), or anything else that
+/// serves bytes in pieces, so that the framing can be tested without a socket.
+pub trait Source {
+    /// Read once, appending at most `limit` bytes (`limit` > 0) to `buf`, waiting as long as
+    /// needed; with `stall`, fail with [`TransportError::Timeout`] once no byte has come for that
+    /// long. Returns 0 at the end of the stream.
+    fn read_some(
+        &mut self,
+        buf: &mut Vec<u8>,
+        limit: usize,
+        stall: Option<&mut Stall<'_>>,
+    ) -> impl Future<Output = Result<usize, TransportError>> + Send;
+}
+
+/// The end of the stream: TLS also when the site closed the socket without saying so first, as
+/// .NET's reader and most clients take it (a body whose length was announced still fails short).
+impl Source for Conn {
+    async fn read_some(
+        &mut self,
+        buf: &mut Vec<u8>,
+        limit: usize,
+        mut stall: Option<&mut Stall<'_>>,
+    ) -> Result<usize, TransportError> {
+        match self {
+            Conn::Plain(stream) => loop {
+                match stream.try_read_buf(&mut (&mut *buf).limit(limit)) {
                     Ok(n) => {
-                        t.plain = t.plain.saturating_sub(n);
+                        if let Some(s) = stall {
+                            s.last = Instant::now();
+                        }
                         return Ok(n);
                     }
-                    Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
                     Err(e) => return Err(io_broken(e)),
                 }
-                match take_records(t)? {
-                    Some(n) => {
-                        ended = n == 0;
-                        if let Some(s) = stall.as_deref_mut() {
-                            s.last = Instant::now();
+                wait_readable(stream, stall.as_deref_mut()).await?;
+            },
+            Conn::Tls(t) => {
+                let mut ended = false;
+                loop {
+                    use io::Read as _;
+                    let at = buf.len();
+                    // Room for what rustls holds (zeroed first): one byte when it holds none, to learn
+                    // whether the stream ended.
+                    buf.resize(at + limit.min(TLS_READ).min(t.plain.max(1)), 0);
+                    let read = t.tls.reader().read(&mut buf[at..]);
+                    buf.truncate(at + *read.as_ref().unwrap_or(&0));
+                    match read {
+                        Ok(n) => {
+                            t.plain = t.plain.saturating_sub(n);
+                            return Ok(n);
                         }
-                        flush_tls(t).await?;
+                        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                        Err(e) => return Err(io_broken(e)),
                     }
-                    None => wait_readable(&t.tcp, stall.as_deref_mut()).await?,
+                    match take_records(t)? {
+                        Some(n) => {
+                            ended = n == 0;
+                            if let Some(s) = stall.as_deref_mut() {
+                                s.last = Instant::now();
+                            }
+                            flush_tls(t).await?;
+                        }
+                        None => wait_readable(&t.tcp, stall.as_deref_mut()).await?,
+                    }
                 }
             }
         }
@@ -337,7 +351,7 @@ async fn wait_readable(stream: &TcpStream, stall: Option<&mut Stall<'_>>) -> Res
 }
 
 /// The body's stall limit: the time of the last byte read, and the one timer that checks it.
-struct Stall<'a> {
+pub struct Stall<'a> {
     limit: Duration,
     last: Instant,
     sleep: Pin<&'a mut Sleep>,
@@ -345,7 +359,7 @@ struct Stall<'a> {
 
 /// Read and parse the answer's head. `buf` receives the bytes read so far; on return, the head
 /// is removed from its front and what follows it (the start of the body) is left.
-pub async fn read_head(stream: &mut Conn, buf: &mut Vec<u8>) -> Result<Head, TransportError> {
+pub async fn read_head(stream: &mut impl Source, buf: &mut Vec<u8>) -> Result<Head, TransportError> {
     buf.clear();
     buf.reserve(HEAD_READ);
     loop {
@@ -366,7 +380,7 @@ pub async fn read_head(stream: &mut Conn, buf: &mut Vec<u8>) -> Result<Head, Tra
             buf.reserve(buf.capacity().min(MAX_HEAD - buf.len()));
         }
         let room = buf.capacity() - buf.len();
-        if read_some(stream, buf, room, None).await? == 0 {
+        if stream.read_some(buf, room, None).await? == 0 {
             return Err(broken("connection closed before message completed"));
         }
     }
@@ -497,7 +511,7 @@ fn content_length(v: &[u8], mut before: Option<u64>) -> Option<u64> {
 /// and whether the connection ended cleanly at its end (nothing read beyond it), so that it can
 /// carry another request.
 pub async fn read_body(
-    stream: &mut Conn,
+    stream: &mut impl Source,
     head: &Head,
     buf: &mut Vec<u8>,
     stall: Duration,
@@ -521,7 +535,7 @@ pub async fn read_body(
             buf.clear();
             while body.len() < n {
                 let room = n - body.len();
-                if read_some(stream, &mut body, room, Some(&mut stall)).await? == 0 {
+                if stream.read_some(&mut body, room, Some(&mut stall)).await? == 0 {
                     return Err(broken(
                         "error reading a body from connection: end of file before message length reached",
                     ));
@@ -539,7 +553,7 @@ pub async fn read_body(
                     body.reserve(body.len().clamp(HEAD_READ, 1 << 20));
                 }
                 let room = body.capacity() - body.len();
-                if read_some(stream, &mut body, room, Some(&mut stall)).await? == 0 {
+                if stream.read_some(&mut body, room, Some(&mut stall)).await? == 0 {
                     return Ok((body, false));
                 }
             }
@@ -685,7 +699,7 @@ impl Chunked {
 }
 
 async fn read_chunked(
-    stream: &mut Conn,
+    stream: &mut impl Source,
     buf: &mut Vec<u8>,
     stall: &mut Stall<'_>,
 ) -> Result<(Vec<u8>, bool), TransportError> {
@@ -722,7 +736,7 @@ async fn read_chunked(
                 body.reserve(want);
             }
             let room = want.min(body.capacity() - body.len());
-            let n = read_some(stream, &mut body, room, Some(stall)).await?;
+            let n = stream.read_some(&mut body, room, Some(stall)).await?;
             if n == 0 {
                 return Err(broken("error reading a body from connection: unexpected end of file"));
             }
@@ -736,7 +750,7 @@ async fn read_chunked(
         } else {
             buf.reserve(HEAD_READ);
             let room = buf.capacity() - buf.len();
-            if read_some(stream, buf, room, Some(stall)).await? == 0 {
+            if stream.read_some(buf, room, Some(stall)).await? == 0 {
                 return Err(broken("error reading a body from connection: unexpected end of file"));
             }
         }

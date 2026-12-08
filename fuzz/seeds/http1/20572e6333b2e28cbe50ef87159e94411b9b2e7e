@@ -1,0 +1,4 @@
+HTTP/1.1 302 Fnd
+Set-Cookie: a=0
+Location: /b
+set-cuokie: b/=

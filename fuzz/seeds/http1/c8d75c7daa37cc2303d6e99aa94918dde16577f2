@@ -1,0 +1,7 @@
+HTTP/1.1 302 Found
+Set-Cookie: a=0
+Loctaion: /b
+set-cuokie: b=2
+X-Odd: café
+content+-length: 0
+

@@ -1,0 +1,10 @@
+HTTP/1.1 206
+1e
+Transfer-Encoding: chunked
+Š5
+hello;x=6
+1et
+ world
+0
+X-Trailer: t
+

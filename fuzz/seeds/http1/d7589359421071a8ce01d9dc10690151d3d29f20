@@ -1,0 +1,36 @@
+HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+
+0
+hello
+6;Ëext=1
+ world
+0
+X-TÝÝÝÝÝÝÝÝÝÝÝÝHTTP/1.1 200 OK
+trasfer-encod-28: v
+x-29: v
+x-HTTP/1.1 201 OKÿÉš;
+Transfer)Encoding: chånked
+
+5
+hello;x=6
+1et
+ world
+0
+X-Trailer30: v
+x-31: v
+x-32: võ
+x-3-49: HTTP/1.1 200 O.1 200 OK
+transfer-x-9encoding: chunK
+transfer-encod-28: v
+x-29: v
+x-30: v
+x-31: v
+x-32: võ
+x-3-49: v
+x-50: v
+x-51: vO2KT
+Conkctoneoding: chu.1: t
+ 200 O2
+KT
+Conkctoneoding: chun n

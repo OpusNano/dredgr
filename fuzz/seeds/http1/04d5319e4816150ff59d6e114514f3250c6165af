@@ -1,0 +1,10 @@
+HTTP/1.1 302 TTP/1.1 302 FoundLocction: /b
+set-cuokie: b=4
+X-Odd: café
+content&-ent-length: 2FoundLocction: /b
+set-cuokie: b=4
+X-Odd: café
+content&-ent-length: 2
+
+length: 0
+

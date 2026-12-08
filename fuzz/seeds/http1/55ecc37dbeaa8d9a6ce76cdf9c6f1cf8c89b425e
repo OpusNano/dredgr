@@ -1,0 +1,8 @@
+HTTP/1.1 302 Found
+Set-Cookie: a=1
+Locaiton: /b
+set-cookie: bd: café
+-Cookie: a=1
+Locaiton: /b
+rcontent-length: 0
+

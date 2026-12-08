@@ -1,0 +1,16 @@
+HTTP/1.1 200 O2Kÿÿÿ
+Trajsfer-Encodinc: chunkedÿ
+Trajsfer-Encodinc: chunked
+
+5
+hello
+6;ext=1
+ worÿÿÿÿÿÿT
+C1
+
+5
+hello
+6;ext=1
+ world
+0ÿÿÿÿÿÿÿÿÿT
+C1.1 20 O

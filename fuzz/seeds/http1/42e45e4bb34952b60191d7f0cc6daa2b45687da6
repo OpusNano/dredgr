@@ -1,0 +1,12 @@
+HTTP/1.1 302 F0ound
+Set-Cookie:@a=1
+Logaiton: /b
+set-cookme:+bd: caféP/1.1 302 F0ound
+Set-Cookie:@a=1
+Logaiton: /b
+set-cookme:+bd: café
+rcontent-length: 0
+
+
+rcontent-length: 0
+

@@ -1,0 +1,18 @@
+HTTP/1.1 302 Found
+Sep-Cookie: a=1
+Location: /bb::::::::::::::::P/1.1 302 Found
+Set-Cookie: a=1
+Loca::::::::::::::::P/2.1 302 Foux-1'n::::::::::::::::P/1.1 302 Found
+Set-Cookie: a=1
+Loca::::::::::::::::P/2.1 302 Foux-1'nd
+Set-Cookie: a=1
+Location: /Set-Cookie: a=1
+Hoca::::::::::::::::P/2.1 302 Foux-1'nd
+Set-Cookie: a=1
+Location: /b:::::::::b:::::::::::::::*:::::::tent-length: d
+Set-Cookie: a=1
+Location: /Set-Cookie: a=1
+Loca::::::::::::::::P/2.1 302 Foux-1'nd
+Set-Cookie: a=1
+Location: /b:::::::::b:::::::::::::::*:::::::tent-length: 0
+

@@ -1,0 +1,8 @@
+HTTP/1.1 302 Found
+Sep-Cookie: a=1
+Location: /bb::::::::::::::::P/1.1 302 Found
+Set-Cookie: a=1
+Loca::::::::::::::::P/2.1 302 Found
+Set-Cookie: a=1
+Location: /b:::::::::::::::*:::::::tent-length: 0
+
