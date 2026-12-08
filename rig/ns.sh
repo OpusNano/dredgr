@@ -26,11 +26,11 @@ case "${1:-status}" in
     if alive; then
       ns="$(readlink "/proc/$(cat "$pidfile")/ns/net")"
       for p in /proc/[0-9]*; do
-        [ "$(readlink "$p/ns/net" 2>/dev/null)" = "$ns" ] && kill "${p#/proc/}" 2>/dev/null || true
+        if [ "$(readlink "$p/ns/net" 2>/dev/null)" = "$ns" ]; then kill "${p#/proc/}" 2>/dev/null || true; fi
       done
       sleep 0.5
       for p in /proc/[0-9]*; do
-        [ "$(readlink "$p/ns/net" 2>/dev/null)" = "$ns" ] && kill -9 "${p#/proc/}" 2>/dev/null || true
+        if [ "$(readlink "$p/ns/net" 2>/dev/null)" = "$ns" ]; then kill -9 "${p#/proc/}" 2>/dev/null || true; fi
       done
     fi
     rm -f "$pidfile"; echo "namespace down" ;;

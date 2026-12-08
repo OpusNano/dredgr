@@ -82,10 +82,10 @@ started=$SECONDS
     progress=.rig/gui/check/progress
     times=.rig/gui/check/times
     mkdir -p .rig/gui/check
-    [ -n "$state" ] && [ "$(head -n 1 "$progress" 2>/dev/null)" = "$state" ] || {
+    if [ -z "$state" ] || [ "$(head -n 1 "$progress" 2>/dev/null)" != "$state" ]; then
         echo "${state:-none}" >"$progress"
         rm -rf .rig/gui/shots/current
-    }
+    fi
     n=$(jq -r '.parts | length' "$plan" 2>/dev/null || echo 0)
     [ "$n" -gt 0 ] || [ "$mode" = quick ] || bad "the plan has no parts"
     partial=

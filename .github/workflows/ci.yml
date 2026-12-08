@@ -93,4 +93,6 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Shellcheck
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck -x
+        run: |
+          shellcheck --version | sed -n 2p
+          git ls-files -z '*.sh' | xargs -0 shellcheck -x
