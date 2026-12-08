@@ -57,6 +57,9 @@ jobs:
       contents: read
     env:
       DREDGR_BENCH_DIR: ${{ github.workspace }}/.scratch/arm64-bench
+      # `.cargo/config.toml` runs aarch64 binaries under qemu, for x86_64 hosts; here they run
+      # natively. Cargo takes no empty runner, and `env` runs its arguments unchanged.
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER: env
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
