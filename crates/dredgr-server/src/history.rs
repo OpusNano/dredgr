@@ -48,7 +48,7 @@ crate::openapi::api_enum! {
         Shared = "shared",
         /// Answered without asking the site: a page past the first of an indexer that does not
         /// page; a grab handed out as the release's magnet link or as a redirect to the site's
-        /// link (counted as Prowlarr counts them).
+        /// link.
         NotAsked = "none",
     }
 }

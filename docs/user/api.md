@@ -2740,13 +2740,13 @@ Whether the site was asked for this entry.
 
 - `asked`: The site was asked.
 - `shared`: An identical search under way or just finished answered it: the site was asked once for both.
-- `none`: Answered without asking the site: a page past the first of an indexer that does not page; a grab handed out as the release's magnet link or as a redirect to the site's link (counted as Prowlarr counts them).
+- `none`: Answered without asking the site: a page past the first of an indexer that does not page; a grab handed out as the release's magnet link or as a redirect to the site's link.
 
 Type: string, one of `asked`, `shared`, `none`
 
 ### Validation
 
-Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and `127.0.0.1`.
+Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked.
 
 - `enabled`: Every other certificate is checked.
 - `disabledForLocalAddresses`: Not checked for sites the connection reached at a local address (the user's own servers on the LAN).

@@ -4701,7 +4701,7 @@
         "type": "object"
       },
       "Upstream": {
-        "description": "Whether the site was asked for this entry.\n\n- `asked`: The site was asked.\n- `shared`: An identical search under way or just finished answered it: the site was asked once for both.\n- `none`: Answered without asking the site: a page past the first of an indexer that does not page; a grab handed out as the release's magnet link or as a redirect to the site's link (counted as Prowlarr counts them).",
+        "description": "Whether the site was asked for this entry.\n\n- `asked`: The site was asked.\n- `shared`: An identical search under way or just finished answered it: the site was asked once for both.\n- `none`: Answered without asking the site: a page past the first of an indexer that does not page; a grab handed out as the release's magnet link or as a redirect to the site's link.",
         "enum": [
           "asked",
           "shared",
@@ -4710,7 +4710,7 @@
         "type": "string"
       },
       "Validation": {
-        "description": "Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check `localhost` and `127.0.0.1`.\n\n- `enabled`: Every other certificate is checked.\n- `disabledForLocalAddresses`: Not checked for sites the connection reached at a local address (the user's own servers on the LAN).\n- `disabled`: Never checked.",
+        "description": "Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`, `[::1]`, and reached at a loopback address) are not checked.\n\n- `enabled`: Every other certificate is checked.\n- `disabledForLocalAddresses`: Not checked for sites the connection reached at a local address (the user's own servers on the LAN).\n- `disabled`: Never checked.",
         "enum": [
           "enabled",
           "disabledForLocalAddresses",

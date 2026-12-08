@@ -215,8 +215,7 @@ impl ServerCertVerifier for Excepting {
 crate::openapi::api_enum! {
     /// Which sites' certificates are checked (Prowlarr's setting, Settings, General, and its
     /// values). Under every value, sites addressed as this machine (`localhost`, `127.0.0.1`,
-    /// `[::1]`, and reached at a loopback address) are not checked, as Prowlarr does not check
-    /// `localhost` and `127.0.0.1`.
+    /// `[::1]`, and reached at a loopback address) are not checked.
     pub enum Validation {
         /// Every other certificate is checked.
         Enabled = "enabled",
