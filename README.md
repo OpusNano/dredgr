@@ -5,8 +5,8 @@
 <h1 align="center">dredgr</h1>
 
 <p align="center">
-  A fast, lean indexer manager for Sonarr, Radarr and the other *arr apps.<br>
-  One program with a web page built in, written from scratch in Rust.
+  A fast, lean indexer manager, written from scratch in Rust.<br>
+  One program with a web UI built in.
 </p>
 
 <p align="center">
@@ -21,16 +21,20 @@
 
 ## What it does
 
+dredgr searches your torrent trackers and Usenet indexers and serves each one as a Torznab or
+Newznab feed. Sonarr, Radarr, Lidarr, Whisparr and anything else that speaks those protocols can
+use them. Everything dredgr does is also in its own API: [the routes](docs/user/api.md) and the
+[OpenAPI document](crates/dredgr-server/src/openapi.json) for tools that generate clients.
+
 - **Every indexer.** Cardigann definitions, built-in trackers such as PassThePopcorn and
   BroadcasTheNet, generic Torznab and Newznab, Torrent RSS. See [Definitions](#definitions).
-- **Made for the *arr apps.** A Torznab/Newznab feed per indexer for Sonarr, Radarr, Lidarr and
-  Whisparr, and app sync that adds your indexers to them and keeps them in step.
+- **Keeps the *arr apps in step.** App sync adds your indexers to Sonarr, Radarr, Lidarr and
+  Whisparr and updates them when you change something.
 - **Small and fast.** One 12 MB program. 12 MB of memory when idle. Starts in milliseconds.
 - **Honest.** A login page or bot check counts as a failure, so the apps back off.
 - **Polite.** The same search from several apps is sent to a site once. Limits and `Retry-After`
   are honoured.
-- **Web page built in.** Search, history, stats, health and backups. Light and dark.
-- **An API.** dredgr's own, with an OpenAPI description.
+- **Web UI built in.** Search, history, stats, health and backups. Light and dark.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/search-dark.png">
@@ -40,19 +44,15 @@
 ## Coming from Prowlarr
 
 dredgr imports a Prowlarr backup: indexers with their ids and logins, apps, tags, proxies and the
-API key. Sonarr, Radarr, Lidarr and Whisparr keep working without a change. It also answers the
-parts of Prowlarr's API that dashboards and monitoring tools read, so those can keep using it. See
-[move from Prowlarr](docs/user/switching.md).
+API key. Your apps keep working without a change. See [move from Prowlarr](docs/user/switching.md).
 
 ## Get started
 
 1. **Install** it: [install guide](docs/user/install.md). Docker, Unraid, TrueNAS, Linux,
    Windows and macOS.
 2. **Open** `http://<server>:9696`.
-3. **Add** your indexers and apps: [setup guide](docs/user/configuration.md).
-
-**Using Prowlarr today?** Skip step 3 and import its backup instead:
-[move from Prowlarr](docs/user/switching.md).
+3. **Add** your indexers and apps ([setup guide](docs/user/configuration.md)), or import a
+   Prowlarr backup.
 
 ## Measured
 
@@ -68,23 +68,12 @@ The same scenarios, run in dredgr's test rig against dredgr and against Prowlarr
 
 ## Definitions
 
-dredgr runs Cardigann YAML definitions: the files that tell it how to search a site, log in and
-read the results. It does not write them and does not ship them. It downloads them from GitHub
-while it runs, keeps them up to date and runs them as they are.
-
-- **[Prowlarr/Indexers](https://github.com/Prowlarr/Indexers)** is the default source. Its
-  contributors write and maintain the definitions Prowlarr uses, in the format that Cardigann
-  began and that Jackett and Prowlarr have each extended.
-- **[Jackett](https://github.com/Jackett/Jackett)** is the second source. Prowlarr/Indexers is
-  synced from Jackett every day, with a few exceptions, so most definitions are Jackett's
-  contributors' work too. dredgr also offers the few of Jackett's that Prowlarr/Indexers leaves
-  out.
-
-dredgr could not offer this many sites without that work, and the thanks are theirs. Each
-repository sets the terms of its definitions: Jackett is GPL-2.0, and Prowlarr/Indexers states no
-licence of its own. No definition is in dredgr's release packages; they are downloaded to your
-data folder. [NOTICE](NOTICE) lists the few places the repository itself holds any. To use other
-sources or your own files, see [setup](docs/user/configuration.md#definitions).
+dredgr runs Cardigann YAML definitions, the files that tell it how to search a site. It does not
+write or ship them: it downloads them while it runs, from the
+[Prowlarr/Indexers](https://github.com/Prowlarr/Indexers) project and
+[Jackett](https://github.com/Jackett/Jackett). Their contributors made this many sites possible,
+and the thanks are theirs. Licences and details: [NOTICE](NOTICE). Other sources or your own
+files: [setup](docs/user/configuration.md#definitions).
 
 ## Docs
 
