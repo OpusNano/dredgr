@@ -1,7 +1,8 @@
 # dredgr
 
-dredgr searches your trackers and Usenet indexers for Sonarr, Radarr, Lidarr and Whisparr.
-It is a drop-in replacement for Prowlarr.
+dredgr is an indexer manager. It searches your trackers and Usenet indexers for Sonarr, Radarr,
+Lidarr and Whisparr, and keeps those apps in step with your indexers. It can import an existing
+Prowlarr setup.
 
 | I want to | Read |
 |---|---|

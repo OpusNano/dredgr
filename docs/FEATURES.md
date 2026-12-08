@@ -1,22 +1,25 @@
 # What dredgr does and does not do
 
-dredgr is an indexer manager and nothing else. If you use Prowlarr with Sonarr and Radarr today,
-you can switch to dredgr, keep your indexers working in the apps and lose nothing you rely on.
+dredgr is an indexer manager for Sonarr, Radarr and the other *arr apps, and nothing else. If you
+use Prowlarr today, you can import its setup and keep your indexers working in the apps.
 
 ## What it does
 
 **Indexers**
-- Prowlarr's Cardigann definitions (schema v11 and v12): HTML, JSON and XML sites, every login
-  method, image-captcha logins. Downloaded from Prowlarr/Indexers and Jackett on GitHub (or any
-  sources set, in order), cached and refreshed on a schedule, each source on its own; works
-  offline from the cache. Your own definitions folder too.
+- Cardigann definitions (schema v11 and v12), as the Prowlarr Indexers project and Jackett write
+  them: HTML, JSON and XML sites, every login method, image-captcha logins. dredgr does not ship
+  them: it downloads them from Prowlarr/Indexers and Jackett on GitHub (or any sources set, in
+  order), caches and refreshes them on a schedule, each source on its own; works offline from the
+  cache. Your own definitions folder too.
 - A definition dredgr cannot fully understand is refused and reported, never run half-understood.
-- Built-in trackers that Prowlarr writes in code, such as PassThePopcorn, BroadcasTheNet, HDBits,
-  the AvistaZ family, AnimeBytes, Redacted, MyAnonamouse and the rest Prowlarr offers.
+- Built-in trackers written in code, such as PassThePopcorn, BroadcasTheNet, HDBits, the AvistaZ
+  family, AnimeBytes, Redacted, MyAnonamouse and the others Prowlarr writes in code, and a few it
+  lacks.
 - Generic Newznab (all Usenet indexers), generic Torznab, Torrent RSS feeds and TorrentPotato.
 
 **Serving the *arr apps**
-- The same Torznab/Newznab feed and download paths as Prowlarr, on the same port (9696).
+- A Torznab/Newznab feed per indexer, with download paths the apps read as they read Prowlarr's,
+  on port 9696 by default.
 - Download proxying or redirects, URL base, API key by query or header.
 - Per-indexer query and grab limits, seed ratio and time, minimum seeders, prefer magnet,
   priority, tags and VIP expiry warnings.
@@ -25,12 +28,14 @@ you can switch to dredgr, keep your indexers working in the apps and lose nothin
 **App sync**
 - Sonarr (v3, v4), Radarr, Lidarr and Whisparr.
 - Sync levels (off, add and remove only, full) and sync profiles.
-- Syncs on change and on a schedule; takes over the entries Prowlarr created in the apps.
+- Syncs on change and on a schedule; takes over the entries Prowlarr created in the apps, after an
+  import.
 
 **Reliability**
 - Indexer health, growing back-off and a manual retest.
-- Never sends a site more requests than Prowlarr would; honours `Retry-After`. The same search
-  from several apps is sent upstream once.
+- Sends a site no more requests than a search needs (in the rig never more than Prowlarr sends for
+  the same search); honours `Retry-After`. The same search from several apps is sent upstream
+  once.
 - A hung or slow indexer is cut off and reported as a failure, never as "no results".
 - A login page, bot check or site error message counts as a failure. A single unreadable row is
   left out and logged; the rest of the page is kept.
@@ -39,7 +44,8 @@ you can switch to dredgr, keep your indexers working in the apps and lose nothin
 
 **API, search and monitoring**
 - dredgr's own HTTP API with an OpenAPI description; live updates over server-sent events.
-- The main read routes of Prowlarr's API (status, health, indexers, stats, search).
+- A subset of Prowlarr's `/api/v1` (status, health, indexer list and status, stats, search,
+  backups), for dashboards and monitoring tools made for Prowlarr.
 - Search across all indexers, with results streamed as each indexer answers.
 - History of searches and grabs, per-indexer and per-app stats, health checks, logs.
 - A Prometheus metrics endpoint, per-request timings, webhooks for health issues and grabs.
@@ -48,8 +54,8 @@ you can switch to dredgr, keep your indexers working in the apps and lose nothin
 - One program with SQLite built in; nothing else to install or run.
 - Linux (x86_64, arm64, 32-bit ARM), Windows, macOS, container images, Unraid and TrueNAS SCALE.
 - Settings by file and environment variables.
-- Imports a Prowlarr backup: indexers with their ids, credentials and logins, apps, profiles,
-  tags, proxies and the API key.
+- Imports a Prowlarr backup, to move over from it: indexers with their ids, credentials and
+  logins, apps, profiles, tags, proxies and the API key.
 - Backups on a schedule or on request, and restore.
 - A built-in web page; API key and sign-in (forms, external, or off for local addresses).
 

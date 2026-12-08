@@ -24,7 +24,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/OpusNano/dredgr/issues</Support>
   <Project>https://github.com/OpusNano/dredgr</Project>
-  <Overview>An indexer manager for Sonarr, Radarr, Lidarr, Readarr and the other *arr apps, used in place of Prowlarr: the apps add it the same way and search through it. It imports a Prowlarr backup (indexers, apps and the API key), so the apps keep working unchanged. One small program, no runtime, no database server. First start: give an API key below, or leave it empty and import a Prowlarr backup first (see the project's install guide, "Unraid").</Overview>
+  <Overview>An indexer manager for Sonarr, Radarr, Lidarr, Readarr and the other *arr apps. It serves each indexer to the apps as a Torznab or Newznab feed and keeps the apps' indexer lists in step. Coming from Prowlarr, it imports a Prowlarr backup (indexers, apps and the API key), so the apps keep working unchanged. One small program, no runtime, no database server. First start: give an API key below, or leave it empty and import a Prowlarr backup first (see the project's install guide, "Unraid").</Overview>
   <Category>Downloaders: Tools:</Category>
   <WebUI>http://[IP]:[PORT:9696]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/OpusNano/dredgr/main/packaging/unraid/dredgr.xml</TemplateURL>
@@ -33,7 +33,7 @@
   <PostArgs/>
   <CPUset/>
   <Requires>The appdata folder must belong to nobody:users (99:100), which Unraid's own tools give it; the container runs as that user, not as root.</Requires>
-  <Config Name="Web UI and API port" Target="9696" Default="9696" Mode="tcp" Description="The port the apps and the web UI use (Prowlarr's)." Type="Port" Display="always" Required="true" Mask="false">9696</Config>
+  <Config Name="Web UI and API port" Target="9696" Default="9696" Mode="tcp" Description="The port the apps and the web UI use. Keep 9696 to take over from a Prowlarr that used it." Type="Port" Display="always" Required="true" Mask="false">9696</Config>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/dredgr" Mode="rw" Description="Everything dredgr keeps: its store, API key, log and backups." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/dredgr</Config>
   <Config Name="API key" Target="DREDGR_API_KEY" Default="" Mode="" Description="The key the apps send with every request. Empty after importing a Prowlarr backup: the backup's key is used. A key given here wins over the imported one." Type="Variable" Display="always" Required="false" Mask="true"/>
 </Container>

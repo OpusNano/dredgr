@@ -1,7 +1,8 @@
 # Move from Prowlarr
 
-dredgr takes Prowlarr's backup. It keeps Prowlarr's address, API key and indexer ids.
-Sonarr, Radarr, Lidarr and Whisparr keep working. You change nothing in them.
+dredgr is a separate program, not a new version of Prowlarr. It can import Prowlarr's backup, so
+you do not set everything up again. The import keeps Prowlarr's address, API key and indexer ids:
+Sonarr, Radarr, Lidarr and Whisparr keep working and you change nothing in them.
 
 It takes about 5 minutes.
 
@@ -78,12 +79,12 @@ each app where dredgr is:
 With **Full sync**, dredgr moves the app's entries to the new address. With **Add and remove**,
 change the URL of each entry in the app yourself.
 
-## Dashboards and mobile apps
+## Dashboards and monitoring tools
 
-Homepage, Homarr, nzb360, LunaSea and other tools that use Prowlarr's API keep working. Give
-them dredgr's address and API key.
+dredgr answers part of Prowlarr's API, so tools made for Prowlarr that only read it, such as
+Homepage, Homarr and Exportarr, can use dredgr. Give them dredgr's address and API key.
 
-dredgr answers these of Prowlarr's routes: `/ping`, `/api`, `/api/v1/system/status`,
+The routes it answers: `/ping`, `/api`, `/api/v1/system/status`,
 `/api/v1/indexer` (the list), `/api/v1/indexerstatus`, `/api/v1/indexer/testall`,
 `/api/v1/health`, `/api/v1/indexerstats`, `/api/v1/search` (`GET`) and
 `/api/v1/system/backup` (list, delete, restore).
