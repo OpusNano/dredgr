@@ -1,0 +1,13 @@
+‚<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss [
+<!ELEMENT rss ANY>
+<!ENTITY 00</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http://x/dl/2.torrent" type="application/x-bittorrent"/>
+  <rhw_title>RAW2</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="12"/>
+  <torznab:attr name="peers" value="22"/>
+</item>
+</channel>
+</rss>

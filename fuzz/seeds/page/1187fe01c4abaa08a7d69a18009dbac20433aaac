@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "h  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</raw_title>.  <torznab:attr name="category" v1alue="1dl"><a href="/dl€<!DOCTYPE h?id=4">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=5">C:|À|Á|Â|Ã|Ä|Å|Æ|Ç|È|É|Ê|Ë|Ì|Í|Î|Ï|</a></td><td><a class="dl" href="dl.p5hp?id=4">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=6">D:ÊÐ|Ñ|Ò|Ó|Ö|Õ|Ö|×|Ø|Ù|Ú|Û|Ü|Ý|Þ|ß|</a></td><td><a class="dl" href="dl.php?id=6">get</a></t<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="11"/>
+  <tor/2znab:attr name="peers" value="21"/>
+</item>
+<item>
+  <title>Probe&#1;Title 2</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Frd></tr>
+<tr class="r"><td><a class=".tt" "/>
+  <torznab:attr name="seeders" value="11"/>
+  <torznab:attr name="peers" value="21"/>
+</item>
+<item>
+  <title>Problue="21"/>
+</item>
+<item>
+  <title>Probe Title 2</title>
+  <comments>details.php?id=2</craw_titlsize>1121116006</size>
+  <enclosure url="0hrent"/>
+  <raw_title>RAW2</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="12"/>
+  <torznab:attr name="peers" value="22"/>
+</item>
+</channel>
+</rss>

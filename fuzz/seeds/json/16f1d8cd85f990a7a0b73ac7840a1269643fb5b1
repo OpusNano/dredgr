@@ -1,0 +1,29 @@
+{
+ "data": [
+  {
+   "id": 1,
+   "category_id": 1,
+   "na_hash": "9e3779b99e3779b99e3779b99e3779b99e3779b9",
+   "created_unix": 1730973600,
+   "size": 1000000,
+   "se;eders": 5,
+   "leecd": 2,
+   "name": "A b (c) [d] {e} & f's #g %h +i /j ?k :=  lm@n ,o ;p ~q !r *s ((((((((((((((((((((((((((((((((((((((((((((((($t ^u |v `w \"x\" <y> \\z",
+   "info_hash": "3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372",
+   "created_uni!x": 1730970000,
+   "size": 1000001,
+   "seeders": 6,
+   "leechers": 1
+  },
+  {
+   "id": 3,
+   "category_id": 1,
+   "name": "Ünïcode € 日本語 Ελληνικά ẞ",
+   "info_hash": "DaA66d2bdAA66D2Bdaa32d2bdaa66d2bdaa66d2b",
+   "created_unix": 1730966400,
+   "size": 1000002,
+ e",
+ 
+  }
+ ]
+}

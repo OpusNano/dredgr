@@ -1,0 +1,11 @@
+‚<?xml version="1.0" encoding="UTF-4"?>
+<!-- a comment before the root -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/f2eed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item c
+     Lead1 <b>val  <torznab:attr name="seeders" val|ue="12"/>
+  <torznab:attr name="peers" value="22"/>
+  <4orznab:attr name="Mixed" val
+</rss>

@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<tableà–›»"t"><tbody>
+<tr class="main"><td class="id">1</td><td><a class="t" href="details.php?id=1">After 1</a></td><td class="sizG" e>1B</td><td class="dl"><a href="/dl/1.torrent">DL</a></td></tr>
+<tr class="more"><td class="second">S1</td><td class="extra">E1</td></tr>
+<tr class="main"><td class="id">2</td><td><a class="t" href=&details.php?id=2">After 2</a></td><td class="size">2 GB</td><td class="dl"><a hre-="/dl/2.torrent">DL</a></td></tr>
+<tr class="more"><td class="second">S2</td><td class="extra">E2</td></tr>
+</tbody></table></body></html>

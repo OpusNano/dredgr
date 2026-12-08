@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
+<channel>
+<title>dredgr Newznab probe</title>
+<description>Usenet items with every field and the edges of each</description>
+<link>http://usenet.invalid/</link>
+<newznab:response offset="0" total="12"/>
+<item>
+  <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>
+  <guid isPermaLink="true">http://usenet.invalid/details/aaaa1</guid>
+  <link>http://usenet.invalid/getnzb/aaaa1.torrent&amp;i=1&amp;r=x</link>
+  <comments>http://usenet.invalid/details/aaaa1#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <category>TV &gt; HD</category>
+  <description>Every field</description>
+  <enclosure url="http://usenet.invalid/getnzb/aaaa1.torrent&amp;i=1&amp;r=x" length="1500000000" type="application/x-bittorrent"/>
+  <newznab:attr name="category" value="5000"/>
+  <newznab:attr name="category" value="5040"/>
+  <newznab:attr name="size" value="1500000000"/>
+  <newznab:attr name="files" value="40"/>
+  <newznab:attr name="grabs" value="12"/>
+  <newznab:attr name="poster" value="poster@example.invalid"/>
+  <newznab:attr name="group" value="alt.binaries.teevee"/>
+  <newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>
+  <newznab:attr name="imdb" value="0944947"/>
+  <newznab:attr name="tvdbid" value="121361"/>
+  <newznab:attr name="rageid" value="24493"/>
+  <newznab:attr name="tvmazeid" value="82"/>
+  <newznab:attr name="tmdbid" value="1399"/>
+  <newznab:attr name="traktid" value="1390"/>
+  <newznab:attr name="season" value="S01"/>
+  <newznab:attr name="episode" value="E02"/>
+  <newznab:attr name="coverurl" value="http://usenet.invalid/covers/1.jpg"/>
+  <newznab:attr name="language" value="English, French"/>
+  <newznab:attr name="password" value="0"/>
+  <newznab:attr name="seeders" value="99"/>
+</item>
+<item>
+  <title>02 Size from enclosure, no usenetdate</title>
+  <guid>http://usenet.invalid/details/aaaa2</guid>
+  <link>

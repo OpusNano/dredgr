@@ -1,0 +1,27 @@
+„<?xml versiÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supported5999</guid>
+  <link>http://tracker.invalid/download/5999.torrent</link>
+ Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/6000.torrent" length="5999000" type="application/x-bittorrent"/>
+  <toon="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="0.8.0" title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration available="no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supported5999</guid>
+  <link>http://tracker.invalid/download/5999.torrent</link>
+  <pubDate>Tue, 05available="no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supported5999</guid>
+  <link>http://tracker.invalid/download/5999.torrent</link>
+ Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/6000.torrent" length="5999000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5999"/>
+  <torznab:attr name="size" value="5999ubcat id="5030" name="SD"/><subcat id="5040" name="HD"/></category>
+  </categories>
+</caps>

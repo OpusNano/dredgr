@@ -1,0 +1,7 @@
+‡<!DOCTYPE html>
+<html><head><title>Picks</title></head><body>
+<table id="t">
+<tr class="r"><td><a class="t" href="details.php?id=1">With the link</a><a class="edit" href="edit.php?id=1">edit</a></td><td class="a">cell a ">With the link</a><a class="edit" href="edit.php?id=1">edit</a></td><td class="a">cell a 1</td><td class="b">cell b 1</td><td><a class="dl" href="dl.php?id=1">get</a></td></tr>
+<tr clas a 2</td><td class="b">ce open="/td><td><a class="dl" href="dl.php?id=2">get<¯a></td></tr>
+</table>
+</body></html>

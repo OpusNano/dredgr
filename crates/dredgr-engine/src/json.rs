@@ -434,8 +434,8 @@ impl<'a> Reader<'a, '_> {
         let h = self
             .b
             .get(self.pos..self.pos + 4)
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u32::from_str_radix(h, 16).ok());
+            .filter(|h| h.iter().all(u8::is_ascii_hexdigit))
+            .map(|h| h.iter().fold(0, |v, &d| v * 16 + char::from(d).to_digit(16).expect("a hex digit")));
         match h {
             Some(v) => {
                 self.pos += 4;
@@ -1358,6 +1358,16 @@ mod tests {
             assert_eq!(g, w, "line {}", k + 1);
         }
         assert_eq!(got.lines().count(), want.lines().count());
+    }
+
+    #[test]
+    fn a_unicode_escape_takes_exactly_four_hex_digits() {
+        let clock = Clock { now: crate::date::Timestamp(0), zone: &crate::date::UTC };
+        let text = |t: &str| parse(t, &clock).map(|d| d.root().text()).map_err(|e| e.message);
+        assert_eq!(text(r#""\u00e9\u00C9""#).as_deref(), Ok("éÉ"));
+        for bad in [r#""\u+0e9""#, r#""\u-0e9""#, r#""\u 0e9""#, r#""\u0e9""#, r#""\ud800\u+c00""#] {
+            assert!(text(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

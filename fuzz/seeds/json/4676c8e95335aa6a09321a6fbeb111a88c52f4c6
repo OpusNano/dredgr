@@ -1,0 +1,22 @@
+{
+ "data": [
+  {
+   "id": 1,
+   "category_i": "78dde6e478dde6e478dde6e478dde6e478dde6e4",
+   "created_unix": 1730962800,
+   "size": 1000003,
+   "seeders": 1000003,
+   "seeders": 8,
+   "leechers": 3
+  },
+  {
+   "id": 5,
+   "categoryb\there",
+   "info_hash": "1715609d1715609d1715609d1715609d1715609d",
+   "created_unix": 1730959200,
+   "size": 1000004,
+   "seeders": 9,
+   "leechers": 4
+  }
+ ]
+}

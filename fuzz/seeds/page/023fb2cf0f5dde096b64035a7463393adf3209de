@@ -1,0 +1,44 @@
+„<!DOCTYPE html>
+<hthml<>ead><metadiv class="error">Search failed: <b>too many</b>  requeGsts </div>
+<table id="t"><thead><tr class="r head"><td>not a row: thead</td></tr></thead><tbody>
+<tr class="r" id="row1">
+<td class="cat"><a href="browse.php?cat=1">C</a></td>
+<td class="ws">  
+   Lead1 <b>bold</b>  and	tab  
+ </td>
+<td class="nb">&nbsp;x1&nbsp;y&nbsp;</td>
+<td class="br">a<br>b<p>c</p>d</td>
+<td class="sc">x<script>var s = 1;</script><style>.a{color:red}</style>z</td>
+<td class="cm">x<!-- .idden -->z</td>
+<td class="empty"></td>
+<td class="spaces">   </td>
+<td class="ent">A &amp; B &lt;c&gt; &quot;d&quot; &#233; &eacute;&#x20AC;</td>
+<td class="tpl">{{ .Config.word }}</td>
+<td class="c" <enclosurdata-e="">CTEXT <span class="inner">IN</span></td>
+<td class="leaf">LEAF</td>
+<td class="rm"><a href="#">A</a>B<img src="x.gif">C<i>I</i></td>
+<"leaf">LEAF</td>
+<td class="rm"><a href="#">A</a>B<img src="x.gif">C<i>I</i></td>
+<td class="m"><span class="m">first</span><span class="m">second</span></td>
+<td class="links"><a class="t" title="Probe &amobe"/>
+  <limits max="100" dšfault="100"/>
+ commentsion days="4000"/>
+  <registration available="no" open="no"/>
+  <searching>
+    <search available="yes" supportedParams="q"/>
+  ~ <tv-search availAble="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search avap; Title 1" href="details.php?id=1&amp;hit=1">Probe Title 1</a> <a class="dl" href="/dl/1.torrent">DL</a> </>dt
+<td class="size">1.1<br>GB</td>
+<td class="seeders"> 11 </td„<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</ra

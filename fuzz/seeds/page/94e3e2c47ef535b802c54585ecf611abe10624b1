@@ -1,0 +1,52 @@
+€<!DOCTYPE html><html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<div class="error">Search failed: <b>too many</b>  requests </div>
+<table id="t"><thead><tr class="r head"><td>not a row: thead</td></tr></thead><tbodaf">LEAF</td>
+<td class="rm"><a 3779b9",
+   "created_unix": 1730973600,
+   "size": 1000000,
+   "seeders": 5,
+   "leechers": 0
+  },
+  {
+   "id": 2,
+   "category_id": 2,
+   "name": "A b (c) [d] {e} & f's #g %h +i /j ?k :l =m @n ,o ;p ~q !r *s $t ^u |v `w \"x\" <y> \\z",
+   "info_hash": "3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372",
+   "created_unix"clas>IN</span></td>
+<td class="leaf">LEAF</td>
+<td class="rm"><a 3779b9",
+   "created_unix": 1730973600,
+   "size": 1000000,
+   "seeders": 5,
+   "leechers": 0
+  },
+  {
+   "id": 2,
+   "category_id": 2,
+   "name": "A b (c) [d] {e} & f's #g %h +i /j ?k :l =m @n ,o ;p ~q !r *s $t ^u |v `w \"x\" <y> \\z",
+   "info_hash": "3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372",
+   "created_unix": 1730970000,
+   "size": 1000001,
+   "seeders": 6,
+   "leechers": 1
+  },
+  {
+   "id": 3,
+   inner2</nested></nested>
+ </title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent?a=1&amp;b=2" length="1111116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead1 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x1</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  !ent>A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<td class="mark">ROWMARKa</td>
+</tr>
+</tbody></table></body></html>

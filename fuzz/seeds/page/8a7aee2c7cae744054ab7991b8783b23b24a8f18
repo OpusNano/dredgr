@@ -1,0 +1,25 @@
+<!DOCTYPE htmo>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<table id="t"><tbody>‚<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="0.8.0" title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration available="no" open="no"/>
+  <searching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search av
+<tr class="dh"><td colspan="3">2024-11-05</td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=1">Dated 1</a></td><td class="size">1 GB</td><td><a class="dl" href="/dl/1.torrent">DL</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=2">Dated 2</a></td><td class="size">2 GB</td><td><a class="dl" href="/dl/2.torrent">DL</a></td></tr>
+<tr class="dh"><td colspan="3">2024-11-04</td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=3">Dated 3</a></td><td class="size">3 GB</tailable="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="2000" name="Movies"><subcass PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://td="5040" name="HD</tbody></table></body>"/></</html>c
+ategory>
+  </categories>
+</caps>

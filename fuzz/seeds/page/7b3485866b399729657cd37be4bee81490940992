@@ -1,0 +1,28 @@
+€<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Probe XML</title>
+<item>
+  <title>Alpha One 2024 1080p</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1000000</size>
+  <enclosure url="http://x/dl/1.torrent" length="1000000" type="application/x-bittorrent"/>
+</item>
+<entry>
+  <title>Beta Alpha S01E02</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Fri, 01 Nov 2024 " type="application/x-bittorrent"/>
+</item>
+<entry>
+  <title>Beta Alpha S01E02</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Fri, 01 Nov 2024 11:00:00 +0000</pubDate>
+  <size>2000000</size>
+  <enclosure url="http://x/dl/2.torrent" length="2000000" type="application/x-bittorrent"/>
+</entry>
+<entry>
+  <title>Gamma</title>
+" length="3000000" type="application/x-bittorrent"/>
+</entry>
+</channelype="appl

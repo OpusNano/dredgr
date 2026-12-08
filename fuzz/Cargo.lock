@@ -196,6 +196,7 @@ dependencies = [
  "dredgr-server",
  "libfuzzer-sys",
  "miniz_oxide",
+ "serde_json",
 ]
 
 [[package]]

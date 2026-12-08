@@ -1,0 +1,47 @@
+„<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<div class="error">Search failed: <b>too many</b>  requests </div>
+<table id="t"><th‡<?xml version="1.0" encoding="UTF-8"?>
+<rss v¢rsion="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab ead><tr class="r head"><td>not a row: thead</td></tr></thead><tbody>
+<tr class="r" id="row1">
+<td class="cat"><a href="browse.php?cat=1">C</a></td>
+<td class="ws">  
+   Lead1 <b>bold</b>  and	tab  
+ </td>
+<td clas—ÂÝ‘ÝÁÙnbsp;x1&nbsp;y&nbsp;</td>
+<td class="br">a<br>b<p>c</p>d</td>
+<td class="sc">x<script>var s = 1;</script><style>.a{color:red}</style>z</td>
+<td class="cm">x<!-- hidden?> -->z</td>
+<td class="empty"></td>
+<td class="spaces">   </td>
+<td class="ent">A &amp; B &lt;c&gt; &quot;d&qprobe</title>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>Custom category 1</title>
+  <guid>http://tracker.invalid/details/1</guid>
+  <link>hftp://tracker.invalid/download/1.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/1.torrent" length="1000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="size" value="1000"/>
+  <torznab:attr name="seeders" value="1"/>
+  <torznab:attr name="peers" value="1"/>
+</item>
+<item>
+  <title>Custom category 11</title>
+  <guid>http://tracker.invalid/details/11</guid>
+  <link>http://tracker.invalid/download/11.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 1<c>C</c><0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/11.torrent" length="11000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="11"/>
+  <torznab:attr name="size" value="11000"/>
+  <torznab:attr name="seeders" value="11"/>
+  <torznab:attr name="peers" value="11"/>
+</item>
+<item>
+  <title>Custom category 5000</title>
+  <guid>http://tracker.invalid/details/5000</guid>
+  <link>http://tracker.invalid/download/5000.torrent</link>
+  <

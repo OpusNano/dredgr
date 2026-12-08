@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<tiŒ”e>Torrents - ASC</title>
+</hea&>
+<body>
+<script œž‹žÒž˜e="app" type= "application/json">{"component":"Torrents\/Index","props":{"auth":{"user":{"id":43,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (E"ut"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"Bold<\/b> &lt;x&gt; Ca-12-31","size":734003200,"seeders":1,"leechers":1,"timesCompleted":0"freeleech":falsesize":734003200,"seeders":1,"leechers":0,"timesCompleted":0"freeleech" Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"Bold<\/b> &lt;x&gt; Ca-12-31","size":734003200,"seeders":1,"leechers":1,"timesCompleted":0"freeleech":false,"doubleUpload":true},{"id":103,"name":"Tom & Jerry &amp; Friends \"quotË,"doubleUpload":true},{"id":103,"name":"Tom & Jerry &amp; Friends \"quoted\jpg","releasedAt":"2":{"usir":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"Bold<\/b> &lt;x&gt; Ca-12-31","size":734003200,"seeders":1,"leechers":0,"timesCompleted":0"freeleech" Exemplo (Exampl"tags":[{"id":9}]}],"first_page_url":"https:\/\/site.invalid\/torrents?p5f1e2d"}</script>
+<div id="app"></div>
+</body>
+</html>

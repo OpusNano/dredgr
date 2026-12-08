@@ -1,0 +1,36 @@
+„<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="0.8.0" title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration available="no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="6039" name="Movies"><subcat id="2040" name="HD"/><subcat id="2045" name="UHD"/>7/category>
+    <category id="5000" name="TV"><subcat id="5030" name="SD"/><subcat id="5000" name="HD"/no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes"hing>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="6039" name="Movies"><subcat id="2040" name="HD"/><subcat id="2045" name="UHD"/>7/category>
+    <category id="5000" name="TV"><subcat id="5030" name="SD"/><subcat id="5000" name="HD"/n supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="6039" name="Movies"><subcat id="2040" name="HD"/><subcat id="2045" name="UHD"/>7/category>
+    <category id="5000" name="TV"><subcat id="5030" name="SD"/><subcat id="5000" name="HD"/></category>
+  </categories>
+</caps>></category>
+  </categories>
+</caps>

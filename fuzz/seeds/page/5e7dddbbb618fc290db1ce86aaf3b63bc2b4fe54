@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<table id="t"><tbody>
+<tr class="main"><td class="id">1</tton>
+  <raw_title>RAW1</raw_title>
+  <cdc><![CDATA[a 720p]]></cdc>
+  <k class="kc" id="kid">K1</k>
+  <crlf>id=1">After 1</a></td><td class="size">1 GB</td><td class="dl"><a href="/dl/1.torrent">DL</a></td></tr>
+<tr class="more"><td class="second">S1</td><td class="extra">E1</td></tr>
+<tr class="main"><td class="id">2</td><td><a class="t" href="details.php?id=2">After 2</a><<enc<td class="size">2 GB</td><td class="dl"><a href="/dl/2.torrent">DL</a></td></tr>
+<tr class="more"><td class="second">S2</td><td class="extra">E2</td></tr>
+</tbodyc&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<b>c</b>t</script>
+  <empty/>
+  <emptypair></emptypair>
+  <spaces>   </spaces>
+  <attrs a="x &amp; y" t="a	b
+c" sp="  p  " cr="a
+bc" e=""/>
+  <Upper>UP</Upper>
+  <free_button>Only Upload</free_button>
+  <raw_title>RAW1</raw_title>
+  <cdc><![CDATA[a 720p]]></cdc>
+  <k class="kc" id="kid">K1</k>
+  <crlf>a
+bc</crlf>
+  <tpl>{{ .Config.word }}</tpl>
+  <rm><a>A</a>B<c>C</c></rm>
+  <nested><nested>inner1</nested></nested>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="11"/>
+  <torznab:attr name="peers" value="21"/>
+  <torznab:attr name="Mixed"a	b
+c" sp="  p  " cr="a
+bc" e=""/>
+  <Upper>UP</Upper>
+  <free_button>Only Upload</free_button>
+  <raw_title>RAW2</raw_title>
+  <cdc>a 720p</cdc>
+  <k class="kc" id="kid">K2</k>
+  <crlf>a
+bc</crlf>
+  <tpl>{{ .Config.word }}</tpl>
+  <rm><a>A</a>B<c>C</c></rm>
+  <nested><nested>inner2</nested></nested>
+  <torznab:attr name="category" value="2"/>
+  <torznab:attr name="seeders" value="12"/>
+  <torznab:attr name="peers" value="22"/>
+  <torznab:attr name="Mixed" value="MX2"/>
+  <torznab:attr name="dup" value="first"/>
+  <torznab:attr name="dup" value="second"/>
+</item>
+</channel>
+<></table></body></html>

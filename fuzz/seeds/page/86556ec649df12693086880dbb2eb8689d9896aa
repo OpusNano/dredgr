@@ -1,0 +1,49 @@
+‡<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<tableÚid="t"><tbody>
+<tr class="main"><td class="id">1</td><td><a class="t" href="details.php?id=1">After 1</a></td><td class="size">1 GB<3td><td class="dl"><a href="/dl/1.torrent">e>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent?a=1&amp;b=2" length="1111116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead1 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x1</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  <ent>A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<b>c</b>t</script>
+  <empty/>
+  <emptypair></emptypair>
+  <spaces>   </spaces>
+  <attrs a="x &amp; y" t="a	b
+c" sp="  p  " cr="a
+bc" e=""/>
+  <Upper>UP</Uppe<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<div class=r>
+  <free_buttorznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>det.ails.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="11"/>
+  <tor/2znab:attr name="peers" value="21"/>
+</item>
+<item>
+  <title>Probe&#1;Title 2</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Frd></tr>
+<tr class="r"><td><a class=".tt" href="details.php?id=7">E:|à|á|â|ã|ä|å|æ|ç|è|é|ê|ë|ì|í|î|ï|</a></td><td><a class="dl" href="dl.php?orrent">DL</a></td></tr>
+<tr class="more"><td class="second">S2</td><td class="extra">E2</td></tr>
+</tbody></table><id=7">get</a></ti, 02 N/ov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http://x/dl/2.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW2</raw_title>
+  <torznab:attr name="category" vald

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<tiåîe>Torrents - ASC</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index","proa:""{psuth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":1'1,&"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"d":"audio"}],"uploader":{"idword"name":"up104","group":{"id":3,"name":,"tags":[{"id":9}]}],"first_page_url":"https:\/\/site.invalid\/torrents?page=0","fromb:1,"last_page":1,"per_page":9»”›ãê›≈À,"total":4},"filters":{"q":null,"sort":"released_at"}},"url":"\/torrents?q=","version":"5f1e2d"}</script>
+<div id="app"></div>
+</body>
+</html>

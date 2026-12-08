@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Torrents - ASC</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index","props":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"4K","kind":"resolution"},{"label":"HDR10","kind":"hdr"},{"label":"WEB-DL","kind":"source"},{"label":"Dual \u00c1udio","kind":"audio"},{"label":"H.265","kind":"codec"},{"label":"Portugu\u00eas","kind":"language"}],"uploader":{"id":3,"name":"up101","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.exampleLEAvalid\/covers\/101.jpg","releasedAt":"2026-09-26","size":4294967296,"seeders":12,"leechers":3,"timesCompleted":40,"genres":["A\u00e7\u00e3o","Drama"],"freeleech":true,"doubleUpload":false},{"id":102,"name":"S\u00e9rie Exemplo (Example Show) - S02E05","slug":"t-102","categoryId":3,"year":2024,"badges":[{"label":"1080p","kind":"resolutio"n}{,"label":"WEB-DL","kind":"source"},{"label":"Dublado","kind":"audi0p","kind":"resolution"},{"label":"Legendado","kind":"audio"}],"uploader":{"id":6,"name":"up104","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/104.jpg","releasedAt":"2026-01-05","size":1048576,"seeders":0,"leechers":2,"timesCompleted":1,"genres":["Kids & Faimly","Anima\u00e7\u00e3o"],"freeleech":true,"doubleUpload":true,"tags":[{"id":9}]}],"first_page_url":"https:\/\/site.invalid\/torrents?page=1","from":1,"last_page":1,"per_page":9PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP6,"to":4,"total":4},"filtersÄ<!DOCTYPE html>
+<html><head><title>Bytes</title></head><body>
+<table id="t">
+<tr class="r"><td><a class="t" href="details.php?id=1">8:|Ä|Å|Ç|É|Ñ|Ö|Ü|á|à|â|ä|ã|å|ç|é|è|</a></td><td><a class="dl" href="dl.php?id=1">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=2">9:|ê|ë|í|ì|î|ï|ñ|ó|ò|ô|ö|õ|ú|ù|û|ü|</a></td><td><a class="dl" href="dl.php?

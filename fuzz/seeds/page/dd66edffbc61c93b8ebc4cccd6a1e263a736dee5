@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html><head><title> одировка</title></head><body>
+<table id="t">
+<tr class="r"><td><a class="t" href="details.php?id=1">ѕривет, мир! ®жик є1 Ђв туманеї Ч 2024</a></td><td><a class="dl" href="dl.php?id=1&amp;f=®жик">скачать</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=2">—езон 1 сери€ 2 И Й Щ Е</a></td><td><a class="dl" href="dl.php?id=2">скачать</a></td></tr>
+</table>
+</body></html>

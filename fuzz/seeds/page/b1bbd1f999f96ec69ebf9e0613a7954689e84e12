@@ -1,0 +1,46 @@
+‡<?xml version="1.0" encoding="UTF-8"?>
+<rss v¢rsion="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab probe</title>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>Custom category 1</title>
+  <guid>http://tracker.invalid/details/1</guid>
+  <link>hftp=//tracker.invalid/download/1.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/1.torrent" length="1000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="size" value="1000"/>
+  <torznab:attr name="seeders" value="1"/>
+  <torznab:attr name="peers" value="1"/>
+</item>
+<item>
+  <title>Custom category 11</title>
+  <guid>http://tracker.invalid/details/11</guid>
+  <link>http://tracker.invalid/download/11.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +Ê000</pubDate>
+  <enclosure url="http://tracker.invalid/download/11.torrent" length="11000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="11"/>
+  <torznab:attr name="size" value="11000"/>
+  <torznab:attr name="seeders" value="11"/>
+  <torznab:attr namï»¿e="peers" value="11"/>
+</<channel>
+<title>dredgr Torznab probe</title>
+<link>http://tracker.invalid/</link>
+<item>
+  <title>Custom category 1</title>
+  <guid>http://tracker.invalid/details/1</guid>
+  <link>hftp=//tracker.invalid/download/1.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/download/1.torrent" length="1000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="size" value="1000"/>
+  <torznab:attr name="seeders" value="1"/>
+  <torznab:attr name="peers" value="1"/>
+</item>
+<item>
+  <title>Custom category 11</title>
+  <guid>http://tracker.invalid/details/11</guid>
+  <link>http://tracker.invalid/download/11.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +Ê000</pubDate>
+  <enclosure url="http://tracker.invalid/download/11.to

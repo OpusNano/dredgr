@@ -1,0 +1,49 @@
+„<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW1</raw_title>
+  <torz€<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Probe</title></head><body>
+<table id="t"><thead><tr class="r head"><td>not a row: thead</td></tr></thead><tbody>
+<tr class="r" id="row1">
+<td class="cat"><a href="browse.php?cat=1">C</a></td>
+<td class="ws">  
+   Lead1 <b>bold</b>  and	tab  
+ </td>
+<td class="nb">&nbsp;x1&nbsp;y&nbsp;</td>
+<td class="br">a<br>b<p>c</p>d</td>
+<td class="sc">x<script>var s = 1;</script><style>.a{color:red}</style>z</td>
+<td class="cm">x<!-- hidden -->z</td>
+<td claŒÂßempty"></td>
+<td class="spaces">   </td>
+<td class="ent">A &amp; B &lt;c&gt; &quot;d&quot; &#233; &eacute;&#x20AC;</td>
+<td class="tpl">{{ .Config.word }}</td>
+<td class="c" data-e="">CTEXT <span class="inner">IN</span></td>
+<td class="leaf">LEAF</td>
+<td class="rm"><a href="#">A</a>B<img src="x.gif">C<i>I</i></td>
+<td class="m"><span class="m">first</span><span class="m">second</span></td>
+<td class="links"><a class="t" title="Probe &amp; Title 1" href="details.php?id=1&amp;hit=1">Probe Title 1</a> <a class="dl" href="/dl/1.torrent">DL</a> </td>
+<td class="size">1–1<br>GB</td>
+<td class="seeders"> 11 </td>
+<td class="leechers">1</td>
+<td class="date" title="2024-11-01 10:00:00">Nov 1</td>
+<td class="junk">JUNK</td>
+<td class="mark">ROWMARKa</td>
+</tr>
+<tr class="r" id="row2">
+<td clanab:attr name="category" value="1"/>
+  <torznab:atss="cat"><a href="browse.php?cat=2">C</a></td>
+<td class="ws">  
+   Lead2 <b>tr name="seeders" value="11"bold</b>  and	tab  
+ </td>
+<td class="nb">&nbsp;x2&nbsp;y&nbsp;</td>
+<td/>
+  <torznab:attr

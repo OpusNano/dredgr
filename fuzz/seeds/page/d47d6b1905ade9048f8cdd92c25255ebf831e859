@@ -1,0 +1,18 @@
+‚<?xml version="1.0" encoding="UTF-8"?>
+<!-- a comment before the root -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item class="c" id="i1">
+  <title>Probe Title 1</title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  <comments>details.php?id=1</comments>
+f  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent?a=1&amp;b=2" length="11111"/>
+  <torznab:attr name="dup" value="second"/>
+</item>
+</channel>
+</rss>

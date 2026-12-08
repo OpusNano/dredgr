@@ -1,0 +1,14 @@
+{
+ "data": [
+  {
+   "id": 1,
+   "category_id": 1,
+   "name": "Empty hash",
+   "info_hash": "",
+   "created_unix": 1730973600,
+   "size": 1000000,
+   "seeders": 5,
+   "leechers": 0
+  }
+ ]
+}

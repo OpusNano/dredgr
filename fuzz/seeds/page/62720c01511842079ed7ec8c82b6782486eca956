@@ -1,0 +1,53 @@
+„<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2 version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</sifffffffp://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</li="21"/>
+</item>
+<item>
+  <title>Probe & Title 2</title>
+  <comments>details.php?id=2</comments>
+  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http:/>
+  <enclosure url="http://x/dl/1.torrent" tri, 03"Nov 2024 10:00:00 +0000</pubDate>
+  <size>1131116006</size>
+  <enclosure url="http://x/dl/3.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW3</raw_title>
+  <torznab:attr name="category" v_cmalue="1"/>
+  <torznab:attr name="seeders" value="13"/>
+  <torznab:attr na/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item>
+  <title>Probe Title 1</title>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubD[te>
+  <size>1111116006</sifffffffp://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</li="21"/>
+</item>
+<item>
+  <title>Probe & Title 2</title>
+  <comments>details.php?id=2</comvents>
+  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http:/>
+  <enclosure url="http://x/dl/1.torrent" tri, 03 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1131116006</size>
+  <enclosure url="http:N//x/dl/3.torrent" type="application/x-bittorrent"/>
+  <raw_title>RAW3</raw_title>
+  <torznab:attr name="category" v_cmalue="1"/>
+  <torznab:attr name="seeders" value="13"/>
+  <torznab:attr name="peers" value="23"/

@@ -16,6 +16,10 @@ mod definition;
 mod html;
 #[path = "../../../fuzz/src/inflate.rs"]
 mod inflate;
+#[path = "../../../fuzz/src/json.rs"]
+mod json;
+#[path = "../../../fuzz/src/page.rs"]
+mod page;
 #[path = "../../../fuzz/src/xml.rs"]
 mod xml;
 
@@ -59,4 +63,14 @@ fn html() {
 #[test]
 fn xml() {
     replay("xml", xml::check);
+}
+
+#[test]
+fn json() {
+    replay("json", json::check);
+}
+
+#[test]
+fn page() {
+    replay("page", page::check);
 }

@@ -1,0 +1,48 @@
+„<?xml version="1.0" encoding="UTF-8"?>
+<caps>
+  <server version="0.8.0" title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration availabla="no" open="no"/>
+ » <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search availabl_caseordere="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category.0" encoding="UTF-8"?>
+<caps>
+  <server version="0.8.0" title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration availabla="no" open="no"/>
+ » <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search availabl_caseordere="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="6039" name="Movies"><subcat id="2040" name="HD"/><subcat id title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration availabla="no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supportedParams="q"/>
+    <tv-search available="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categoripportedParams="q"/>
+    <tv-search availabl_caseordere="yes" supportedParams="q,rid,tvdbid,season,ep"/>
+    <movie-search available="yes" supportedParams="q,imdbid"/>
+    <audio-search available="no" supportedParams=""/>
+  </searching>
+  <categories>
+    <category id="6039" name="Movies"><subcat id="2040" name="HD"/><subcat id title="dredgr Newznab probe"/>
+  <limits max="100" default="100"/>
+  <retention days="4000"/>
+  <registration availabla="no" open="no"/>
+  <sÿÿÿÿÿÿÿÿearching>
+    <search available="yes" supp

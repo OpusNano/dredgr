@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab probe</title>
+<description>Items with every field and the edges of each</description>
+<link>http://tracker.invalid/</link>
+<torznab:response offset="0" total="26"/>
+<item>
+  <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>
+  <guid isPermaLink="true">http://tracker.invalid/details/1</guid>
+  <link>http://tracker.invalid/download/1.torrent?key=x</link>
+  <comments>http://tracker.invalid/details/1#comments</comments>
+  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>
+  <size>1500000000</size>
+  <description>A description with &lt;b&gt;markup&lt;/b&gt;</description>
+  <enclosure url="http://tracker.invalid/download/1.torrent?key=x" length="1500000000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="category" value="5040"/>
+  <torznab:attr name="size" value="1500000000"/>
+  <torznab:attr name="seeders" value="10"/>
+  <torznab:attr name="leechers" value="5"/>
+  <torznab:attr name="grabs" value="3"/>
+  <!DOCTYPE<torznab:attr name="files" value="2"/>
+  <torznab:attr name="infohash" value="ABCDEF0123456789ABCDEF0123456789ABCDEF01"/>
+  <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&amp;dn=x"/>
+  <torznab:attr name="imdbid" value="tt0944947"/>
+  <torznab:attr name="tmdbid" value="1399"/>
+  <torznab:attr name="tvdbid" value="121361"/>
+  <torznab:attr name="tvmazeid" value="82"/>
+  <torznab:attr name="traktid" value="1390"/>
+  <torznab:attr name="rageid" value="24493"/>
+  <torznab:attr name="coverurl" value="http://tracker.invalid/poster/1.jpg"/>
+  <torznab:attr name="downloadvolumefactor" value="0.5"/>
+  <torznab:attr name="uploadvolumefactor" value="2"/>
+  <torznab:attr name="tag" value="internal"/>
+  <torznab:attr name="tag" value="freeleech"/>
+  <torznab:attr name="minimumratio" value="1"/>
+  <torznab:attr name="minimumseedti

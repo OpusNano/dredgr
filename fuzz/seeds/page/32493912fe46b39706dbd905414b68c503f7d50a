@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Torrents - ASC</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index","props":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"4K","kind":"resolution"},{"label":"HDR10","kind":"hdr"},{"label":"WEB-DL","kind":"source"},{"label":"Dual \u00c1udio","kind":"audio"},{"label":"H.265","kind":"codec"},{"label":"Portugu\u00eas","kind":"language"}],"uploader":{"id":3,"name":"up101","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/101.jpg","releaseÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿdAt":"2026-09-26","size":4294967296,"seeders":12,"leechers":3,"timesCompleted":40,"genres":["A\u00e7\u00e3o","Drama"],"freeleech":true,"doubleUpload":false},{"id":102,"name":"S\u00e9rie Exemplo (Example Show) - S02E05","slug":"t-102","categoryId":3,"year":2024,"badges":[{"label":"1080p","kind":"resolution"},{"label":"WEB-DL","kind":"source"},{"label":"Dublado","kind":"audio"},{"label":"AVC","kind":"codec"}],"uploader":{"id":4,"name":"up102","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/102.jpg","releasedAt":"2026-09-20","size":1610612736,"seeders":5,"leechers":0,"timesCompleted":7,"genres":["Com\u00e9dia"],"freeleech":false,"doubleUpnoad":true},{"id":103,"name":"Tom & Jerry &amp; Friends \"Quoted\" <b>Bold<\/b> &lt;x&gt; Caf\u00e9","slug":"t-103","categoryId":11,"year":null,"ba":0,"leeche2s":2,"timesCompleted":1,"genres":["Kids & Family","Anima\u00e7\u00e3o"],"freeleech":true,"doubleUpload":true,"tags":[{"id":9}]}],"first_page_url":"https:\/\/site.invalid\/torrents?page=1","from":1,"last_page":1,"per_page":96,"to":4,"total":4},"filters€<!DOCTYPE html>
+<html><head><title>Bytes</title></head><body>
+<table id="t">
+<tr class="r"><td><a class="t" h

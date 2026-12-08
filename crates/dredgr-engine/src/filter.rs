@@ -559,9 +559,10 @@ fn query_lookup(mut url: String, key: &str, encoding: &crate::encoding::Encoding
     let mut matches = 0;
     let mut plain: Option<std::ops::Range<usize>> = None;
     for pair in query.split('&') {
-        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        let pair_at = base + (pair.as_ptr() as usize - query.as_ptr() as usize);
+        let (k, v) = pair.split_once('=').unwrap_or((pair, &pair[pair.len()..]));
         if query_decode(k, encoding).eq_ignore_ascii_case(key) {
-            let v_at = base + (v.as_ptr() as usize - query.as_ptr() as usize);
+            let v_at = pair_at + (v.as_ptr() as usize - pair.as_ptr() as usize);
             matches += 1;
             let decoded = query_decode(v, encoding);
             if matches == 1 && matches!(decoded, std::borrow::Cow::Borrowed(_)) {
@@ -1278,6 +1279,9 @@ mod tests {
         assert_eq!(run("querystring", &["category[0]"], "b.php?category%5B0%5D=7"), "7");
         assert_eq!(run("querystring", &["cat"], "browse.php"), "");
         assert_eq!(run("querystring", &["cat"], "browse.php?dog=1"), "");
+        assert_eq!(query_value("b.php?id=1&cat", "cat").as_deref(), Some(""));
+        assert_eq!(query_value("b.php?cat&id=1", "CAT").as_deref(), Some(""));
+        assert_eq!(query_value("b.php?cat&cat=2", "cat").as_deref(), Some(",2"));
         // Observed in Prowlarr 2.7.0, the same in every encoding: escapes of bytes that
         // are not UTF-8 stay as written.
         let rows = [

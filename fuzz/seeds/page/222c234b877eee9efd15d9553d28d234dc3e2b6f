@@ -1,0 +1,30 @@
+‚<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>dredgr Torznab magnet probe</titl  <enclosure url="magnet:?xt=urn:btih:2222222222222222222222222222222222222222&amp;dn=two" length="2000" type="application/ˆÍbittorrent;x-scheme-handler/magnet"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="seeders" value="2"/>
+</item>
+<item>
+  <title>03 Download only</title>
+  <guid>http://tracker.invalid/details/3</guid>
+valid/dl/6.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/dl/6.torrent" length="6000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="magneturl" value="magnet:?xt=urn:btih:6666666666666666666666666666666666666666&amp;dn=six"/>
+</item>
+<item>
+  <title>07 Download and infohash, no magnet</title>
+  <guid>http://tracker.invalid/details/7</guid>
+  <link>http://tracker.ifvalid/dl/7.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 and infohash, no magnet</title>
+  <guid>http://tracker.invalid/details/7</guid>
+  <link>http://tracker.invalid/dl/7.torrent</link>
+  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>
+  <enclosure url="http://tracker.invalid/dl/7.torrent" alid/dl/7.torrent" length="7000" type="application/x-bittorrent"/>
+  <torznab:attr name="category" value="5000"/>
+  <torznab:attr name="infohash" value="7777777777777777777777777777777777777777"/>
+</item>
+</channel>
+</rss>

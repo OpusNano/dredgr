@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<tiŒ”e>Torrents - ASCë</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index","props":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"Bold<\/b> &lt;x&gt; Caf">
+<tiŒ”e>Torrents - ASC</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index","props":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"name":"Filme Exemplo (Example Movie)","slug":"t-101","categoryId":4,"year":2024,"badges":[{"label":"Bold<\/b> &lt;x&gt; Caf\u00e9","slug":"t-103","categoryId":11,"year":null,"badges":[],"uploader":{"id":5,"name":"up103","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/103.jpg","releasedAt":"2025-12-31","size":734003200,"seeders":1,"leechers":1,"timesCompleted":0,"genres":[],"freeleech":false,"doubleUpload":false},{"id":104,"name":"Brace } and ] \u00e9","slug":"t-103","categoryId":11,"year":null,"badges":[],"uploader":{"id":5,"name":"up103","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/103.jpg","releasedAt":"2025-12-31","size":734003200,"seeders":1,"leechers":1,"timesCompleted":0,"genres":[],"freeleech":false,"doubleUpload":false},{"id":104,"name":"Brace } and ] test [2160p] (Chaves) - S01","slug":"t-104","categoryId":3,"year":1998,"badges":[{"label":"720p","kind":"resolution"},{"laname":"up103","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/103.jpg","releasedAt":"2025-12-31","size":734003200,"seeders":1,"leechers":1,"timesCompleted":0,"genres":[],"freeleech":false,"doubleUpload":false},{"id":104,"name":"Brace } and ] \u00e9","slug":"t-100e3o"],"freeleech":true,"doubleUpload":true,"tags":[{"id":9}]}],"first_page_url":"https:\/\/site.invalid\

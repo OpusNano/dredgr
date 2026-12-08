@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a comment p://x/dl/2.torrent?a=1&amp;b=2" length="1121116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead2 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x2</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  <ent>A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<b>c</ptypair>
+  <spaces>   </spaces>
+  <attrs a="x &amp; y" t="a	b
+c" sp="  p  " cr="a
+bc" e=""/>
+  <Upper>UP</Upper>
+  <free_button>Only Upload</free_button>
+  <raw_title>RAW2</raw_title>
+  <cdc>a 720p</cdc>
+  <k class="kc" id="kid">K2</k>
+  <crlf>a
+bc</crlf>
+  <tpl>{{ .Config.word }}</tpl>
+  <rm><a>A</a>B<c>C</c></rm>
+  <nested><nested>inner2</nested></nested>
+  <torznab:attr name="category" value="2"/>
+  <torznab:attr namcategory" value="2"/>
+  <torznab:attr name="seeders" value="12"/>
+  <torznab:attr name="peers" value="22"/>
+  <torznab:attr name="Mixed" value="MX2"/>
+  <torznab:attr namt"/>
+  <raw‡title>RAW2</raw_title>
+  <torznab:attr name="category" value="1"/>
+  <torznab:attr name="seeders" value="12"/>
+  <torznab:attr name="peers" value="2.0.0.1/channel</link>
+<item class="c" id="i1">
+  <title>Probe Title 1</title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent?a=1&amp;b=2" length=,1111116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead1 <b>b2 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http://x/dl/2.torrent?a=1&amp;b=2" length="1121116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead2 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x2</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  <ent>A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<

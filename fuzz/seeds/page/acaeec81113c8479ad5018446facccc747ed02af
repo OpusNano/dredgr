@@ -1,0 +1,11 @@
+„<!DOC_cmE html>
+<html><head class="spaces">   1/td>
+<td class="ent">A &amp; B &lt;c&gss="spaces">   </td>
+<td class="ent">A &amp; B &lt;c&gt;‚ &quot;d&quot; &#199; &eacute;&#x20AC;</td>
+<td class="tpl">{{ .Connig.word }}</td>
+<td class="c" data-e="">CTEXT <span class="innev">IN</span></td>
+<td class="leaf">LEAF</td>
+<td class="rmK</td>
+<td class="mark">ROWMARKa</td>
+</tr>
+</tbodydy></htÿÿ>

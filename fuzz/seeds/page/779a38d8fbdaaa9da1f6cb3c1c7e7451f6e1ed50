@@ -1,0 +1,58 @@
+‚<?xml version="1.0" encoding="UTF-8"?>
+<!-- a comment before the root -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+<channel>
+<title>Probe XML</title>
+<link>http://127.0.0.1/channel</link>
+<item class="c" id="i1">
+  <title>Probe Title 1</title>
+  <guid>http://x/details.php?id=1</guid>
+  <link>http://x/details.php?id=1&amp;hit=1</link>
+  <comments>details.php?id=1</comments>
+  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1111116006</size>
+  <enclosure url="http://x/dl/1.torrent?a=1&amp;b=2" length="1111116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead1 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x1</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  <ent>A &amp; B &lt"/>
+  <torznab:attr name="Mixed" value="MX1"/>
+  <torznab:attr name="dup" value="first"/>
+  <torznab:attr name="dup" value="second"/>
+</item>
+<item class="c" id="i2">
+  <title>Probe Title 2</title>
+  <guid>http://x/details.php?id=2</guid>
+  <link>http://x/details.php?id=2&amp;hit=1</link>
+  <comments>details.php?id=2</comments>
+  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>
+  <size>1121116006</size>
+  <enclosure url="http://x/dl/2.torrent?a=1&amp;b=2" length="1121116006" type="application/x-bittorrent"/>
+  <ws>
+     Lead2 <b>bold</b>  and	tab
+  </ws>
+  <cdata><![CDATA[ <b>x2</b> &amp; y ]]></cdata>
+  <cdmix>a<![CDATA[<c>]]>b</cdmix>
+  <ent>A &amp; B &lt;c&gt; &quot;d&quot; &apos;e&apos; &#233; &#x20AC;</ent>
+  <mixed>a<y>b</y>c<br/>d<!-- hidden -->e<?pi x?>f</mixed>
+  <script>s<b>c</b>t</script>
+  <empty/>
+  <emptypair></emptypair>
+  <spaces>   </spaces>
+  <attrs a="x &amp; y" t="a	b
+c" sp="  p  " cr="a
+bc" e=""/>
+  <Upper>UP</Upper>
+  <free_button>Only Upload</free_button>
+  <raw_title>RAW2</raw_title>
+  <cdc>a 720p</cdc>
+  <k class="kc" id="kid">K2</k>
+  <crlf>a
+bc</crlf>
+  <tpl>{{ .Config.word }}</tpl>
+  <rm><a>A</a>B<c>C</c></rm>
+  <nested><nested>inner2</nested></nested>
+  <torznab:attr name="category" value="2"/>
+  <torznab:a

@@ -8,4 +8,6 @@ pub mod brotli_reference;
 pub mod definition;
 pub mod html;
 pub mod inflate;
+pub mod json;
+pub mod page;
 pub mod xml;

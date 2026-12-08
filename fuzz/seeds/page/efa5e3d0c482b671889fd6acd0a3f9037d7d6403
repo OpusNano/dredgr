@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><head><title>Dates</title></head><body>
+<table id="t">
+<tr class="r"><td><a class="t" href="details.php?id=1">2024-11-07T10:00:00Z</a></td><td class="d">2024-11-07T10:00:00Z</td><td><a class="dl" href="dl.php?id=1">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=2">2024-11-07T10:00:00+02:00</a></td><td class="d">2024-11-07T10:00:00+02:00</td><td><a class="dl" href="dl.php?id=2">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=3">2024-11-07T10:00:00-05:00</a></td><td class="d">2024-11-07T10:00:00-05:00</td><td><a class="dl" href="dl.php?id=3">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=4">2024-11-07T10:00:00+0200</a></td><td class="d">2024-11-07T10:00:00+0200</td><td><a class="dl" href="dl.php?id=4">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=5">2024-11-07T10:00:00.123Z</a></td><td class="d">2024-11-07T10:00:00.123Z</td><td><a class="dl" href="dl.php?id=5">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=6">2024-11-07T10:00:00</a></td><td class="d">2024-11-07T10:00:00</td><td><a class="dl" href="dl.php?id=6">get</a></td></tr>
+<tr class="r"><td><a class="t" href="details.php?id=7">2024-07-07T10:00:00+02:00</a></td><td class="d">2024-07-07T10:00:00+02:00</td><td><a class="dl" href="dl.php?id=7">get</a></td></tr>
+</table>
+</body></html>

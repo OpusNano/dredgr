@@ -1,0 +1,12 @@
+‡<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Torrents - ASC</title>
+</head>
+<body>
+<div class="torrent">{"id":555,"name":"Decoy (Server Side)","categoryId":4,"releasedAt":"2026-02-02","size":1,"seeders":1,"leechers":1,"timesCompleted":1,"genres":[],"freeleech":false,"doubleUpload":false}</div>
+<script data-page="app" type="application/json">{"component":"Dashboard","props":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"news":{"data":[]},"filters":{"q":null,"sort":"released_at"}},"url":"\/torrents?q=","version":"5f1e2d"}</script>
+<div id="app"></div>
+</body>
+</html>

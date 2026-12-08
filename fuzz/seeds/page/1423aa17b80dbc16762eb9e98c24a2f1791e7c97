@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<tiåîe>Torrents - ASC</title>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"Torrents\/Index"download.php?id=,"pross":{"auth":{"user":{"id":42,"name":"bob","roles":["member"]}},"torrents":{"current_page":1,"data":[{"id":101,"kind":"audio"}],"uploader":{"id":6,"name":"up104","group":{"id":3,"name":"Uploaders"}},"cover":"https:\/\/img.example.invalid\/covers\/104.jpg","releasedAt":"2026-01-05","size":1048576,"seeders":0,"leechers":2,"timesCompleted":1,"genres":["Kids & Family","Anima\u00e7\u00e3o"],"freeleech":true,"doubleUêìêûõ›≈Ñrue,"tags":[~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~{"id":9}]}],"first_page_url":"https:\/\/site.invalid\/torrents?page=1","from":1,"last_page":1,"per_page":96,"to":4,"total":4},"filters":{"q":null,"sort":"released_at"}},"url":"\/torrents?q=","version":"5f1e2d"}</script>
+<div id="app"></div>
+</body>
+</html>
