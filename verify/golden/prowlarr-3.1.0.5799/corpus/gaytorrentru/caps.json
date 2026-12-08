@@ -1,0 +1,601 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"100069\" name=\"AI\" />\n    <category id=\"100062\" name=\"Amateur\" />\n    <category id=\"100029\" name=\"Anal\" />\n    <category id=\"100046\" name=\"Anime Games\" />\n    <category id=\"100030\" name=\"Asian\" />\n    <category id=\"100043\" name=\"Bareback\" />\n    <category id=\"100019\" name=\"BDSM\" />\n    <category id=\"100017\" name=\"Bears\" />\n    <category id=\"100059\" name=\"Bisexual\" />\n    <category id=\"100044\" name=\"Black\" />\n    <category id=\"100050\" name=\"Books &amp; Magazines\" />\n    <category id=\"100009\" name=\"Chubbies\" />\n    <category id=\"100007\" name=\"Clips\" />\n    <category id=\"100048\" name=\"Comic &amp; Yaoi\" />\n    <category id=\"100005\" name=\"Daddies / Sons\" />\n    <category id=\"100067\" name=\"Dildos\" />\n    <category id=\"100066\" name=\"Fan Sites\" />\n    <category id=\"100034\" name=\"Fetish\" />\n    <category id=\"100068\" name=\"Fisting\" />\n    <category id=\"100027\" name=\"Grey / Older\" />\n    <category id=\"100032\" name=\"Group-Sex\" />\n    <category id=\"100063\" name=\"Homemade\" />\n    <category id=\"100012\" name=\"Hunks\" />\n    <category id=\"100033\" name=\"Images\" />\n    <category id=\"100053\" name=\"Interracial\" />\n    <category id=\"100057\" name=\"Jocks\" />\n    <category id=\"100035\" name=\"Latino\" />\n    <category id=\"100036\" name=\"Mature\" />\n    <category id=\"100058\" name=\"Media Programs\" />\n    <category id=\"100037\" name=\"Member\" />\n    <category id=\"100054\" name=\"Middle Eastern\" />\n    <category id=\"100038\" name=\"Military\" />\n    <category id=\"100039\" name=\"Oral-Sex\" />\n    <category id=\"100064\" name=\"Scat\" />\n    <category id=\"100056\" name=\"Softcore\" />\n    <category id=\"100040\" name=\"Solo\" />\n    <category id=\"100061\" name=\"Straight older\" />\n    <category id=\"100060\" name=\"Straight younger\" />\n    <category id=\"100045\" name=\"Themed Movie\" />\n    <category id=\"100047\" name=\"Trans\" />\n    <category id=\"100070\" name=\"Trans/FTM\" />\n    <category id=\"100001\" name=\"TV / Episodes\" />\n    <category id=\"100041\" name=\"Twinks\" />\n    <category id=\"100042\" name=\"Vintage\" />\n    <category id=\"100051\" name=\"Voyeur\" />\n    <category id=\"100065\" name=\"Wrestling and Sports\" />\n    <category id=\"100028\" name=\"Youngblood\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "gaytorrentru",
+  "file": "v11/gaytorrentru.yml",
+  "inputs": "fe7ce61e658561e30cdd6698e63e8b5e8edb2f50",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100069,
+          "name": "AI",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": "Amateur",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Anal",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Anime Games",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Asian",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Bareback",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "BDSM",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Bears",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Bisexual",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Black",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100050,
+          "name": "Books & Magazines",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Chubbies",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Clips",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Comic & Yaoi",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Daddies / Sons",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Dildos",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Fan Sites",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Fetish",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "Fisting",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Grey / Older",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Group-Sex",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Homemade",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Hunks",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Images",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Interracial",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Jocks",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Latino",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Mature",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Media Programs",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Member",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Middle Eastern",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Military",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Oral-Sex",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Scat",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Softcore",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Solo",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Straight older",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Straight younger",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Themed Movie",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Trans",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "Trans/FTM",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "TV / Episodes",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Twinks",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Vintage",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Voyeur",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Wrestling and Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Youngblood",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "gaytorrentru",
+    "description": "GayTorrent.ru is a Private Torrent Tracker for GAY 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "gaytorrentru"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "User-Agent",
+        "name": "useragent",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the User-Agent",
+        "name": "info_useragent",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>From the same place you fetched the cookie,</li><li>Find <b>'user-agent:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole user-agent string <i>(everything after 'user-agent: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Hidden categories",
+        "name": "info_hidden",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Results for categories hidden in account profile will not be visible."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Download Ratio",
+        "name": "info_limit",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "GayTorrent.ru has a daily download slot limit as defined by your ratio, your uploads, your donations, etc. If downloads <b>fail</b> then you have exceeded your allocation. Access the web site to find more info <a href=\"https://www.gaytor.rent/rationator.php\" target=\"_blank\">here</a>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 8,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 9,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Unused accounts (both upload and download are zero) are disabled by the system after 60 days of no login. Used accounts with prior activity (upload and/or download) are disabled by the system after 240 days of no login."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.152.75:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#gaytorrentru",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://www.gaytorrent.ru/"
+    ],
+    "name": "GAYtorrent.ru",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "gaytorrent ru",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "cf3e50a931b5746969e570d57ef745b19ca91b5b",
+  "status": 200
+}

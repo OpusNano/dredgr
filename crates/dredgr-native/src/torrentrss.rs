@@ -61,7 +61,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["torrentrss-shape-per-answer", "torrentrss-stable-guid", "torrentrss-sizes", "torrentrss-counts", "torrentrss-dates", "torrentrss-text", "torrentrss-html-first", "torrentrss-cookie-secret", "rows-left-out"],
     pages: false,
     lengths: &[],

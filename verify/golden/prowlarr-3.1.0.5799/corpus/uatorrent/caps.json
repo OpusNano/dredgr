@@ -1,0 +1,493 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100016\" name=\"Аніме\" />\n    <category id=\"100023\" name=\"Архів\" />\n    <category id=\"100029\" name=\"Концерти, відеокліпи\" />\n    <category id=\"100042\" name=\"Озвучений Документальне HD\" />\n    <category id=\"100015\" name=\"Озвучений Документальне SD\" />\n    <category id=\"100157\" name=\"Озвучений Документальне UHD\" />\n    <category id=\"100043\" name=\"Озвучений контент Мультсеріали HD\" />\n    <category id=\"100011\" name=\"Озвучений контент Мультсеріали SD\" />\n    <category id=\"100041\" name=\"Озвучений контент Мультфільми HD\" />\n    <category id=\"100010\" name=\"Озвучений контент Мультфільми SD\" />\n    <category id=\"100155\" name=\"Озвучений контент Мультфільми UHD\" />\n    <category id=\"100175\" name=\"Озвучений контент Новинки фільмів HD, UHD\" />\n    <category id=\"100044\" name=\"Озвучений контент Серіали HD\" />\n    <category id=\"100014\" name=\"Озвучений контент Серіали SD\" />\n    <category id=\"100152\" name=\"Озвучений контент Серіали UHD\" />\n    <category id=\"100174\" name=\"Озвучений контент Субтитровані фільми\" />\n    <category id=\"100012\" name=\"Озвучений контент Фільми HD\" />\n    <category id=\"100013\" name=\"Озвучений контент Фільми SD\" />\n    <category id=\"100147\" name=\"Озвучений контент Фільми UHD\" />\n    <category id=\"100030\" name=\"Теле-Шоу\" />\n    <category id=\"100039\" name=\"Українські документальні HD, UHD\" />\n    <category id=\"100009\" name=\"Українські документальні SD\" />\n    <category id=\"100036\" name=\"Українські мультсеріали HD, UHD\" />\n    <category id=\"100006\" name=\"Українські мультсеріали SD\" />\n    <category id=\"100035\" name=\"Українські мультфільми HD, UHD\" />\n    <category id=\"100005\" name=\"Українські мультфільми SD\" />\n    <category id=\"100038\" name=\"Українські серіали HD, UHD\" />\n    <category id=\"100008\" name=\"Українські серіали SD\" />\n    <category id=\"100037\" name=\"Українські фільми HD, UHD\" />\n    <category id=\"100007\" name=\"Українські фільми SD\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "uatorrent",
+  "file": "v11/uatorrent.yml",
+  "inputs": "85db327b9462fd52208bb0bf33b352e35eec1c57",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100037,
+          "name": "Українські фільми HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Українські фільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100038,
+          "name": "Українські серіали HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Українські серіали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Українські мультфільми HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Українські мультфільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Українські мультсеріали HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Українські мультсеріали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Українські документальні HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Українські документальні SD",
+          "subCategories": []
+        },
+        {
+          "id": 100175,
+          "name": "Озвучений контент Новинки фільмів HD, UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100147,
+          "name": "Озвучений контент Фільми UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Озвучений контент Фільми HD",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Озвучений контент Фільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": "Озвучений контент Субтитровані фільми",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": "Озвучений контент Серіали UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Озвучений контент Серіали HD",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Озвучений контент Серіали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": "Озвучений контент Мультфільми UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Озвучений контент Мультфільми HD",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Озвучений контент Мультфільми SD",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Озвучений контент Мультсеріали HD",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Озвучений контент Мультсеріали SD",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Аніме",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": "Озвучений Документальне UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Озвучений Документальне HD",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Озвучений Документальне SD",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100029,
+          "name": "Концерти, відеокліпи",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Теле-Шоу",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Архів",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "uatorrent",
+    "description": "UATorrent is a UKRAINIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "uatorrent"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.103.170:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#uatorrent",
+    "language": "uk-UA",
+    "legacyUrls": [],
+    "name": "UATorrent",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "uatorrent",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "709cc60464510a416461d99754bea5cc952dd9fb",
+  "status": 200
+}

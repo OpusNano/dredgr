@@ -1,0 +1,3962 @@
+{
+  "clock_offset_s": 226800,
+  "digest": "9ead37a8557105f2382d89331fb8c19e1ef3513c",
+  "groups": [
+    {
+      "base": "http://127.12.227.185:18100/",
+      "host": "127.12.227.185",
+      "name": "c-401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 143,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 356,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.227.185:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/c6fb12f93a30296f19e2ba8b02004740c3ff313d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802388,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:03:12 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 476,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/143/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/c6fb12f93a30296f19e2ba8b02004740c3ff313d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796802390,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:47:30 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:03:12 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:47:30Z",
+            "initialFailure": "2026-12-09T07:46:30Z",
+            "mostRecentFailure": "2026-12-09T07:46:30Z"
+          },
+          "items": null,
+          "ms": 506,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/143/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/f301f0b682be746376e879dcdfad7512dadae771",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802392,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:47:30 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:03:12 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:47:30Z",
+            "initialFailure": "2026-12-09T07:46:30Z",
+            "mostRecentFailure": "2026-12-09T07:46:30Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/143/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:47:30 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:03:12 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:47:30Z",
+            "initialFailure": "2026-12-09T07:46:30Z",
+            "mostRecentFailure": "2026-12-09T07:46:30Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/940d225fb03bc4f938024304d0abbbfd4284df94",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:03:12 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:47:30Z",
+            "initialFailure": "2026-12-09T07:46:30Z",
+            "mostRecentFailure": "2026-12-09T07:46:30Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796802455,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.227.185:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.227.185:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-401",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 351,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/143/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/c6fb12f93a30296f19e2ba8b02004740c3ff313d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.28.168:18100/",
+      "host": "127.12.28.168",
+      "name": "c-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 144,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 336,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.28.168:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/a917d8ff492bc9a95c258828f4f42907656d4d2f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802459,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/144/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/a917d8ff492bc9a95c258828f4f42907656d4d2f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796802461,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:48:41 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:48:41Z",
+            "initialFailure": "2026-12-09T07:47:41Z",
+            "mostRecentFailure": "2026-12-09T07:47:41Z"
+          },
+          "items": null,
+          "ms": 499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/144/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/459a0c3458ad683861825f638042f45e4155313e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802463,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:48:41 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:48:41Z",
+            "initialFailure": "2026-12-09T07:47:41Z",
+            "mostRecentFailure": "2026-12-09T07:47:41Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/144/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 08:48:41 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:48:41Z",
+            "initialFailure": "2026-12-09T07:47:41Z",
+            "mostRecentFailure": "2026-12-09T07:47:41Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/8a93d62bde0ab43dfc3bc24028c5f1578acc4a2e",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:05 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T07:48:41Z",
+            "initialFailure": "2026-12-09T07:47:41Z",
+            "mostRecentFailure": "2026-12-09T07:47:41Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796802526,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.28.168:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.28.168:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-403",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 350,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/144/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/a917d8ff492bc9a95c258828f4f42907656d4d2f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.62.101:18100/",
+      "host": "127.12.62.101",
+      "name": "c-429",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 145,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 332,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.62.101:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/36d7f87243d7e3fdfb690845ca03869220abddee",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802530,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 491,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/145/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/36d7f87243d7e3fdfb690845ca03869220abddee",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796802532,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:48:52 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:48:52Z",
+            "initialFailure": "2026-12-09T07:48:52Z",
+            "mostRecentFailure": "2026-12-09T07:48:52Z"
+          },
+          "items": null,
+          "ms": 492,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/145/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/76249d2bdd16576afa965c6aa1fc74c0a29f1b82",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796802534,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:48:52 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:48:52Z",
+            "initialFailure": "2026-12-09T07:48:52Z",
+            "mostRecentFailure": "2026-12-09T07:48:52Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/145/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:48:52 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:48:52Z",
+            "initialFailure": "2026-12-09T07:48:52Z",
+            "mostRecentFailure": "2026-12-09T07:48:52Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/b45ec9b45e11a2402af9f38214431801ae71e377",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 03:04:58 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:48:52Z",
+            "initialFailure": "2026-12-09T07:48:52Z",
+            "mostRecentFailure": "2026-12-09T07:48:52Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796806136,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.62.101:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.62.101:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 348,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/145/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/36d7f87243d7e3fdfb690845ca03869220abddee",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.160.198:18100/",
+      "host": "127.12.160.198",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 146,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 329,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.160.198:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/843da65cc83e79f1e44f62f610a9256023476e60",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806140,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/146/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/843da65cc83e79f1e44f62f610a9256023476e60",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796806142,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:54:02 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:54:02Z",
+            "initialFailure": "2026-12-09T08:49:02Z",
+            "mostRecentFailure": "2026-12-09T08:49:02Z"
+          },
+          "items": null,
+          "ms": 491,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/146/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/76249d2bdd16576afa965c6aa1fc74c0a29f1b82",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806144,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:54:02 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:54:02Z",
+            "initialFailure": "2026-12-09T08:49:02Z",
+            "mostRecentFailure": "2026-12-09T08:49:02Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/146/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:54:02 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:54:02Z",
+            "initialFailure": "2026-12-09T08:49:02Z",
+            "mostRecentFailure": "2026-12-09T08:49:02Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/d716721d5d5a27baefe69e2f39d24fd89ae42ebd",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:04:51 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:54:02Z",
+            "initialFailure": "2026-12-09T08:49:02Z",
+            "mostRecentFailure": "2026-12-09T08:49:02Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796806446,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.160.198:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.160.198:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 342,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/146/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/843da65cc83e79f1e44f62f610a9256023476e60",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.136.179:18100/",
+      "host": "127.12.136.179",
+      "name": "c-503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 147,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 334,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.136.179:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/7db58e6a4b8532949a2c2dfce5fc930f25112e98",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806450,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 491,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/147/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/7db58e6a4b8532949a2c2dfce5fc930f25112e98",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796806452,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:55:19 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:55:19Z",
+            "initialFailure": "2026-12-09T08:54:19Z",
+            "mostRecentFailure": "2026-12-09T08:54:19Z"
+          },
+          "items": null,
+          "ms": 7079,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/147/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/0cacafb5ef3aa59587afd004245e0ba634ca93c9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            },
+            {
+              "body": null,
+              "body_file": "nebulance-clock/0cacafb5ef3aa59587afd004245e0ba634ca93c9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            },
+            {
+              "body": null,
+              "body_file": "nebulance-clock/0cacafb5ef3aa59587afd004245e0ba634ca93c9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806461,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:55:19 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:55:19Z",
+            "initialFailure": "2026-12-09T08:54:19Z",
+            "mostRecentFailure": "2026-12-09T08:54:19Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/147/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:55:19 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:55:19Z",
+            "initialFailure": "2026-12-09T08:54:19Z",
+            "mostRecentFailure": "2026-12-09T08:54:19Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/7a70356722875fbe2ed997073b5b3aa399e0ae5c",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:09:44 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:55:19Z",
+            "initialFailure": "2026-12-09T08:54:19Z",
+            "mostRecentFailure": "2026-12-09T08:54:19Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796806524,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.136.179:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.136.179:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-503",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 379,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/147/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/7db58e6a4b8532949a2c2dfce5fc930f25112e98",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.243.214:18100/",
+      "host": "127.12.243.214",
+      "name": "c-error-200",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 148,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 328,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": true,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvMazeId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.243.214:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/b9633694025732955628da5dbe875910f50f34e7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806528,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/148/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/b9633694025732955628da5dbe875910f50f34e7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796806530,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:56:30 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:56:30Z",
+            "initialFailure": "2026-12-09T08:55:30Z",
+            "mostRecentFailure": "2026-12-09T08:55:30Z"
+          },
+          "items": null,
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/148/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/2b7143427c552f84ee13b7df5d646544d528ebb9",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        },
+        {
+          "at": 1796806532,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:56:30 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:56:30Z",
+            "initialFailure": "2026-12-09T08:55:30Z",
+            "mostRecentFailure": "2026-12-09T08:55:30Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/148/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 09:56:30 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:56:30Z",
+            "initialFailure": "2026-12-09T08:55:30Z",
+            "mostRecentFailure": "2026-12-09T08:55:30Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "nebulance-clock/d76690191cdabef9ccdb437f5aefbbab0a66770c",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:10:37 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-09T08:56:30Z",
+            "initialFailure": "2026-12-09T08:55:30Z",
+            "mostRecentFailure": "2026-12-09T08:55:30Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796806595,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 04:11:30 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5101",
+              "description": "",
+              "enclosure": "length=2147488749 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Tue, 10 Nov 2026 13:34:56 +0100",
+              "size": "2147488749",
+              "title": "Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:imdb": "0320037",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5045",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5102",
+              "description": "",
+              "enclosure": "length=2147488750 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:genre attr:imdb attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Thu, 12 Nov 2026 09:00:00 +0100",
+              "size": "2147488750",
+              "title": "Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "2",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:minimumratio": "0",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:tvmazeid": "83",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030",
+              "comments": "http://127.12.243.214:18100/torrents.php?id=5103",
+              "description": "",
+              "enclosure": "length=2147488751 type=application/x-bittorrent",
+              "guid": "http://127.12.243.214:18100/torrents.php?id=5103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:genre attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private nebulance-c-error-200",
+              "pubDate": "Sun, 01 Nov 2026 01:00:00 +0100",
+              "size": "2147488751",
+              "title": "Some.Show.S01E03.480p.WEBRip.x264-GRP"
+            }
+          ],
+          "ms": 344,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "query": "/148/api?t=search&q=Some+Show&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nebulance-clock/b9633694025732955628da5dbe875910f50f34e7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search&age=%3E0&release=Some+Show&api_key=dredgr-apikey-fake-0000-0001&per_page=100"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "Nebulance",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": true,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId",
+        "tvMazeId"
+      ]
+    },
+    "configContract": "NebulanceSettings",
+    "definitionName": "Nebulance",
+    "description": "Nebulance (NBL) is a ratioless Private Torrent Tracker for TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "API Key from User Settings > Api Keys. Key must have List and Download permissions",
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apiKey",
+        "order": 1,
+        "privacy": "apiKey",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Nebulance",
+    "implementationName": "Nebulance",
+    "indexerUrls": [
+      "https://nebulance.io/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#nebulance",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "Nebulance",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "nebulance",
+    "supportsPagination": true,
+    "supportsRedirect": true,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apiKey",
+    "baseSettings",
+    "baseUrl",
+    "torrentBaseSettings"
+  ],
+  "tracker": "nebulance"
+}

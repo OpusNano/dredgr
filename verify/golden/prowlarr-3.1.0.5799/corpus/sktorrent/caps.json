@@ -1,0 +1,472 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,genre\" />\n    <movie-search available=\"yes\" supportedParams=\"q,genre\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100003\" name=\"Filmy 3D\" />\n    <category id=\"100029\" name=\"Filmy 3D Blu-ray\" />\n    <category id=\"100031\" name=\"Filmy bez titulků\" />\n    <category id=\"100028\" name=\"Filmy Blu-ray\" />\n    <category id=\"100001\" name=\"Filmy CZ/SK dabing\" />\n    <category id=\"100020\" name=\"Filmy DVD\" />\n    <category id=\"100019\" name=\"Filmy HD\" />\n    <category id=\"100014\" name=\"Filmy Kamera\" />\n    <category id=\"100005\" name=\"Filmy Kreslené\" />\n    <category id=\"100015\" name=\"Filmy s titulkama\" />\n    <category id=\"100043\" name=\"Filmy UHD\" />\n    <category id=\"100030\" name=\"Hry na Konzole\" />\n    <category id=\"100037\" name=\"Hry na Linux\" />\n    <category id=\"100059\" name=\"Hry na Mac\" />\n    <category id=\"100018\" name=\"Hry na Windows\" />\n    <category id=\"100002\" name=\"Hudba\" />\n    <category id=\"100022\" name=\"Hudba DJ's Mix\" />\n    <category id=\"100026\" name=\"Hudební videa\" />\n    <category id=\"100023\" name=\"Knihy a Časopisy\" />\n    <category id=\"100024\" name=\"Mluvené slovo\" />\n    <category id=\"100027\" name=\"Mobil, PDA\" />\n    <category id=\"100058\" name=\"Neschválené\" />\n    <category id=\"100025\" name=\"Ostatní\" />\n    <category id=\"100021\" name=\"Programy\" />\n    <category id=\"100045\" name=\"Soundtrack\" />\n    <category id=\"100017\" name=\"TV Dokument\" />\n    <category id=\"100042\" name=\"TV Pořad\" />\n    <category id=\"100016\" name=\"TV Seriál\" />\n    <category id=\"100044\" name=\"TV Sport\" />\n    <category id=\"100063\" name=\"VR Hry\" />\n    <category id=\"100009\" name=\"xXx\" />\n    <category id=\"100060\" name=\"xXx hry (18+)\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "sktorrent",
+  "file": "v11/sktorrent.yml",
+  "inputs": "7840c3527bf2649e1676d820ec89c15db8e8e221",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "xXx",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Knihy a Časopisy",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Ostatní",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Filmy CZ/SK dabing",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Filmy Kreslené",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Filmy Kamera",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Filmy s titulkama",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Filmy DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Filmy bez titulků",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Filmy 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Filmy HD",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Filmy Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Filmy 3D Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Filmy UHD",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100018,
+          "name": "Hry na Windows",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Hry na Konzole",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Hry na Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Hry na Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "xXx hry (18+)",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "VR Hry",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100016,
+          "name": "TV Seriál",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "TV Dokument",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "TV Pořad",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "TV Sport",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100002,
+          "name": "Hudba",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Hudba DJ's Mix",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Mluvené slovo",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Hudební videa",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Soundtrack",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Programy",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Mobil, PDA",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Neschválené",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "genre"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "genre"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "sktorrent",
+    "description": "Sk-CzTorrent is a CZECH/SLOVAK Semi-Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "sktorrent"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.191.51:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#sktorrent",
+    "language": "cs-CZ",
+    "legacyUrls": [
+      "http://sktorrent.eu/torrent/",
+      "http://sktorrent.eu/"
+    ],
+    "name": "Sk-CzTorrent",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "sk cztorrent",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "c00f6cbc3a580de5b7e9737c8316b641f5e177de",
+  "status": 200
+}

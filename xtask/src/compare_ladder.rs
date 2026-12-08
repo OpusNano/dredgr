@@ -500,7 +500,7 @@ pub(crate) mod replay {
     #[test]
     fn the_stepped_clock_records_the_ladder_as_real_time_does() {
         for (real, stepped) in [("ladder.json", "ladder-stepped.json"), ("ladder-grace.json", "ladder-grace-stepped.json")] {
-            assert_eq!(golden(real)["clock"], serde_json::Value::Null, "{real} is the real-time recording");
+            assert_eq!(golden(real)["clock"], "real", "{real} is the real-time recording");
             assert_eq!(golden(stepped)["clock"], "stepped", "{stepped}");
             assert_eq!(rungs(stepped), rungs(real), "{stepped} against {real}");
         }

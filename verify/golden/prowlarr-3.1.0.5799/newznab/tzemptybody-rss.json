@@ -1,0 +1,61 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:38:14 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 15,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632634,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/26/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tzemptybody",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 0,
+      "body_file": "bodies/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzemptybody/api?t=search&extended=1"
+    }
+  ]
+}

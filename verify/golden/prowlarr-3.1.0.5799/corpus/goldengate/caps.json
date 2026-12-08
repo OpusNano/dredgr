@@ -1,0 +1,806 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1020\" name=\"Console/PSP\" />\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1080\" name=\"Console/PS3\" />\n      <subcat id=\"1090\" name=\"Console/Other\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n      <subcat id=\"7050\" name=\"Books/Other\" />\n    </category>\n    <category id=\"100186\" name=\"Anime 4K\" />\n    <category id=\"100183\" name=\"Anime HD\" />\n    <category id=\"100213\" name=\"Anime Pack HD\" />\n    <category id=\"100184\" name=\"Anime SD\" />\n    <category id=\"100189\" name=\"Anime Serie\" />\n    <category id=\"100212\" name=\"Anime Serie HD\" />\n    <category id=\"100214\" name=\"Anime UHD\" />\n    <category id=\"100009\" name=\"App Linux\" />\n    <category id=\"100010\" name=\"App Mac\" />\n    <category id=\"100011\" name=\"App Other\" />\n    <category id=\"100012\" name=\"App Win\" />\n    <category id=\"100221\" name=\"Doku HD\" />\n    <category id=\"100235\" name=\"Doku Serie\" />\n    <category id=\"100218\" name=\"Game Nintendo Switch\" />\n    <category id=\"100017\" name=\"Game PC\" />\n    <category id=\"100120\" name=\"Game PlayStation\" />\n    <category id=\"100020\" name=\"Game PSP\" />\n    <category id=\"100022\" name=\"Game Wii\" />\n    <category id=\"100024\" name=\"Game XBOX\" />\n    <category id=\"100222\" name=\"Kids HD\" />\n    <category id=\"100259\" name=\"Kids HDR\" />\n    <category id=\"100258\" name=\"Kids UHD\" />\n    <category id=\"100157\" name=\"Klassiker HD\" />\n    <category id=\"100208\" name=\"Movie 4 K\" />\n    <category id=\"100217\" name=\"Movie BluRay\" />\n    <category id=\"100114\" name=\"Movie DVD\" />\n    <category id=\"100250\" name=\"Movie Englisch\" />\n    <category id=\"100032\" name=\"Movie HD\" />\n    <category id=\"100124\" name=\"Movie HD-&gt;Pack\" />\n    <category id=\"100026\" name=\"Movie HDR\" />\n    <category id=\"100028\" name=\"Movie SD\" />\n    <category id=\"100196\" name=\"Movie UHD\" />\n    <category id=\"100204\" name=\"Movie UHD Pack\" />\n    <category id=\"100048\" name=\"Music Album\" />\n    <category id=\"100049\" name=\"Music Charts\" />\n    <category id=\"100148\" name=\"Music Discography\" />\n    <category id=\"100253\" name=\"Music KI/Mp3\" />\n    <category id=\"100125\" name=\"Music Mixe\" />\n    <category id=\"100126\" name=\"Music Mp3/Flac\" />\n    <category id=\"100052\" name=\"Music Pack\" />\n    <category id=\"100054\" name=\"Music Single\" />\n    <category id=\"100055\" name=\"Music Video\" />\n    <category id=\"100244\" name=\"Releaser BD\" />\n    <category id=\"100239\" name=\"Releaser DVD\" />\n    <category id=\"100245\" name=\"Releaser UHD\" />\n    <category id=\"100056\" name=\"Serien DVD\" />\n    <category id=\"100057\" name=\"Serien HD\" />\n    <category id=\"100059\" name=\"Serien HD-&gt;Pack\" />\n    <category id=\"100257\" name=\"Serien HDR\" />\n    <category id=\"100060\" name=\"Serien SD\" />\n    <category id=\"100215\" name=\"Serien UHD\" />\n    <category id=\"100203\" name=\"Serien UHD Pack\" />\n    <category id=\"100063\" name=\"Sonstiges A-Book\" />\n    <category id=\"100096\" name=\"Sonstiges E-Book\" />\n    <category id=\"100229\" name=\"Sonstiges E-Paper\" />\n    <category id=\"100071\" name=\"Sonstiges Other\" />\n    <category id=\"100051\" name=\"Sonstiges Sport\" />\n    <category id=\"100069\" name=\"Sonstiges Tutorial\" />\n    <category id=\"100228\" name=\"TV Comic\" />\n    <category id=\"100256\" name=\"TV Doku\" />\n    <category id=\"100226\" name=\"TV Film\" />\n    <category id=\"100223\" name=\"TV Serie\" />\n    <category id=\"100113\" name=\"XXX DVD\" />\n    <category id=\"100073\" name=\"XXX HD\" />\n    <category id=\"100075\" name=\"XXX Pack\" />\n    <category id=\"100076\" name=\"XXX SD\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "goldengate",
+  "file": "v11/goldengate.yml",
+  "inputs": "32ce4736ea635e3c6356627ff83f15ff1e0a4cce",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100032,
+          "name": "Movie HD",
+          "subCategories": []
+        },
+        {
+          "id": 100208,
+          "name": "Movie 4 K",
+          "subCategories": []
+        },
+        {
+          "id": 100196,
+          "name": "Movie UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100217,
+          "name": "Movie BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100250,
+          "name": "Movie Englisch",
+          "subCategories": []
+        },
+        {
+          "id": 100204,
+          "name": "Movie UHD Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100124,
+          "name": "Movie HD->Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "Movie DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Movie SD",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Movie HDR",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100257,
+          "name": "Serien HDR",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Serien HD",
+          "subCategories": []
+        },
+        {
+          "id": 100215,
+          "name": "Serien UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Serien HD->Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": "Serien UHD Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Serien DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Serien SD",
+          "subCategories": []
+        },
+        {
+          "id": 100212,
+          "name": "Anime Serie HD",
+          "subCategories": []
+        },
+        {
+          "id": 100183,
+          "name": "Anime HD",
+          "subCategories": []
+        },
+        {
+          "id": 100214,
+          "name": "Anime UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100213,
+          "name": "Anime Pack HD",
+          "subCategories": []
+        },
+        {
+          "id": 100189,
+          "name": "Anime Serie",
+          "subCategories": []
+        },
+        {
+          "id": 100184,
+          "name": "Anime SD",
+          "subCategories": []
+        },
+        {
+          "id": 100186,
+          "name": "Anime 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100258,
+          "name": "Kids UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100259,
+          "name": "Kids HDR",
+          "subCategories": []
+        },
+        {
+          "id": 100222,
+          "name": "Kids HD",
+          "subCategories": []
+        },
+        {
+          "id": 100226,
+          "name": "TV Film",
+          "subCategories": []
+        },
+        {
+          "id": 100256,
+          "name": "TV Doku",
+          "subCategories": []
+        },
+        {
+          "id": 100223,
+          "name": "TV Serie",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7050,
+              "name": "Books/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100228,
+          "name": "TV Comic",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": "Klassiker HD",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100253,
+          "name": "Music KI/Mp3",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": "Music Mp3/Flac",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Music Album",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Music Charts",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": "Music Discography",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Music Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Music Single",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Music Mixe",
+          "subCategories": []
+        },
+        {
+          "id": 100239,
+          "name": "Releaser DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100244,
+          "name": "Releaser BD",
+          "subCategories": []
+        },
+        {
+          "id": 100245,
+          "name": "Releaser UHD",
+          "subCategories": []
+        },
+        {
+          "id": 100221,
+          "name": "Doku HD",
+          "subCategories": []
+        },
+        {
+          "id": 100235,
+          "name": "Doku Serie",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1080,
+              "name": "Console/PS3",
+              "subCategories": []
+            },
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            },
+            {
+              "id": 1020,
+              "name": "Console/PSP",
+              "subCategories": []
+            },
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            },
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100120,
+          "name": "Game PlayStation",
+          "subCategories": []
+        },
+        {
+          "id": 100218,
+          "name": "Game Nintendo Switch",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100017,
+          "name": "Game PC",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Game PSP",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Game Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Game XBOX",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "App Win",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "App Other",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "App Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "App Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Sonstiges Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100229,
+          "name": "Sonstiges E-Paper",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Sonstiges A-Book",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "Sonstiges E-Book",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Sonstiges Tutorial",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Sonstiges Other",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            },
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100075,
+          "name": "XXX Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "XXX HD",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "XXX DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "XXX SD",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "goldengate",
+    "description": "Golden Gate (GG) is a Private GERMAN tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "goldengate"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Anzahl der Torrents beim Durchsuchen</b> <i>Torrents per page:</i> setting to <b>60</b> on your account profile. The default is <i>15</i>."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.202.212:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#goldengate",
+    "language": "de-DE",
+    "legacyUrls": [
+      "https://the-brothers.bounceme.net/"
+    ],
+    "name": "Golden Gate (GG)",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "golden gate gg",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "f2e61888c6bcaf83176653ad163fa0b2d33c2285",
+  "status": 200
+}

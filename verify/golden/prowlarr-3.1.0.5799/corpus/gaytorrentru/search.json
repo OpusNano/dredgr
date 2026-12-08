@@ -1,0 +1,1377 @@
+{
+  "answers": "e98a2631be12248b5c618f12b3f6f074be1eaa08",
+  "answers_l3": "3434252a5be55c5526b9b82b5132b877b8e4b879",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=hello+world&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=hello+world&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7030"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c50=1&c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c50=1&c48=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100069"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c69=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c69=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5000,6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c69=1&c62=1&c29=1&c46=1&c30=1&c43=1&c19=1&c17=1&c59=1&c44=1&c9=1&c7=1&c5=1&c67=1&c66=1&c34=1&c68=1&c27=1&c32=1&c63=1&c12=1&c33=1&c53=1&c57=1&c35=1&c36=1&c37=1&c54=1&c38=1&c39=1&c64=1&c56=1&c40=1&c61=1&c60=1&c47=1&c70=1&c1=1&c41=1&c42=1&c51=1&c65=1&c28=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?c69=1&c62=1&c29=1&c46=1&c30=1&c43=1&c19=1&c17=1&c59=1&c44=1&c9=1&c7=1&c5=1&c67=1&c66=1&c34=1&c68=1&c27=1&c32=1&c63=1&c12=1&c33=1&c53=1&c57=1&c35=1&c36=1&c37=1&c54=1&c38=1&c39=1&c64=1&c56=1&c40=1&c61=1&c60=1&c47=1&c70=1&c1=1&c41=1&c42=1&c51=1&c65=1&c28=1&search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "3000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S01E02&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S01E02&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S03&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Show+S03&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=Daily+Show+2024.01.15&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=Daily+Show+2024.01.15&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Matrix&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=The+Matrix&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?search=x&view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    },
+    {
+      "asked": 1796638421,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.152.75:18100/download.php?id=1001&amp;n=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP.torrent&amp;p=dodownload</guid>\n      <prowlarrindexer id=\"177\" type=\"private\">corpus gaytorrentru</prowlarrindexer>\n      <comments>http://127.10.152.75:18100/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=emlPaExkL21IWkZ3VnNLTG1NckxQRzdJOHF4ZktFaHdrSEZxdTZGbTFETUxxdHc2dDdpYTB0VUgvQWNmVjJHeXFmTmx1eVR3eVZsQ1BmYnY4b1QyVGlyekVHNmJNUU85R0l3TGNDKzd2V3UrMTgzaHlqQjI0Y1JXaEhOYzJoZ0ZpendXSzY1N21SdU5PVkh5SmU3cjNieitKWXE0RWI5bWZmdGcwWllWaURseHlicUVjeVNzUkQwNDc4QUN1SnpG&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>100069</category>\n      <enclosure url=\"http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=emlPaExkL21IWkZ3VnNLTG1NckxQRzdJOHF4ZktFaHdrSEZxdTZGbTFETUxxdHc2dDdpYTB0VUgvQWNmVjJHeXFmTmx1eVR3eVZsQ1BmYnY4b1QyVGlyekVHNmJNUU85R0l3TGNDKzd2V3UrMTgzaHlqQjI0Y1JXaEhOYzJoZ0ZpendXSzY1N21SdU5PVkh5SmU3cjNieitKWXE0RWI5bWZmdGcwWllWaURseHlicUVjeVNzUkQwNDc4QUN1SnpG&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100069\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"https://pic.gaytor.rent/tpics/http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.152.75:18100/download.php?id=1002&amp;n=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR.torrent&amp;p=dodownload</guid>\n      <prowlarrindexer id=\"177\" type=\"private\">corpus gaytorrentru</prowlarrindexer>\n      <comments>http://127.10.152.75:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 07:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=VG40dTBydHVxZmJPNW4yT2YvN0VTeGZDRjl4ZmNtVEtOWWZiM3ZBR2FPYmRrdy9XYy9Qenk5SWtyRjRuVnNWRm45RGMxYUpKUmF4djJFckY5a0NDR2Y0bmp0UmxReUlPOTQ5WDU1RVZqditkdHVJRDNtTkRFT3ZwRkRWSVVwZXZMeHQxVkg3aWFLR1VaMlo1YXRwT1lObTRxQkZxTmg4c2FhbjVsZy9vS1VFPQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>100062</category>\n      <enclosure url=\"http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=VG40dTBydHVxZmJPNW4yT2YvN0VTeGZDRjl4ZmNtVEtOWWZiM3ZBR2FPYmRrdy9XYy9Qenk5SWtyRjRuVnNWRm45RGMxYUpKUmF4djJFckY5a0NDR2Y0bmp0UmxReUlPOTQ5WDU1RVZqditkdHVJRDNtTkRFT3ZwRkRWSVVwZXZMeHQxVkg3aWFLR1VaMlo1YXRwT1lObTRxQkZxTmg4c2FhbjVsZy9vS1VFPQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100062\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"https://pic.gaytor.rent/tpics/http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.152.75:18100/download.php?id=1003&amp;n=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D.torrent&amp;p=dodownload</guid>\n      <prowlarrindexer id=\"177\" type=\"private\">corpus gaytorrentru</prowlarrindexer>\n      <comments>http://127.10.152.75:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 22:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=UVh5cW55eG1MZFMvV2dOa0twcTBqWXM4bGJnRUhSK3dwSk1TNGN1S0NJL1h1SXI0eFVyRDVNTWR4cXRUWE9jS3NueWZFMjBsZ2h0aFhaS2N0M2Q1cmt3SHRoNllKS29yeDVoK0ZCTEp4TXNXUjZzU0xGZzNHdDJ3UlZDSWVMM2l2eU0xVzltUFNpcFpBL2hUZ2pJMDIyZlk1ckE3M2FnYU5pOHBGWWNPSGpFNXdhUmttWC9rRWZXUGdvOEJZSlgr&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>100029</category>\n      <enclosure url=\"http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=UVh5cW55eG1MZFMvV2dOa0twcTBqWXM4bGJnRUhSK3dwSk1TNGN1S0NJL1h1SXI0eFVyRDVNTWR4cXRUWE9jS3NueWZFMjBsZ2h0aFhaS2N0M2Q1cmt3SHRoNllKS29yeDVoK0ZCTEp4TXNXUjZzU0xGZzNHdDJ3UlZDSWVMM2l2eU0xVzltUFNpcFpBL2hUZ2pJMDIyZlk1ckE3M2FnYU5pOHBGWWNPSGpFNXdhUmttWC9rRWZXUGdvOEJZSlgr&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100029\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"https://pic.gaytor.rent/tpics/http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.152.75:18100/download.php?id=1004&amp;n=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p.torrent&amp;p=dodownload</guid>\n      <prowlarrindexer id=\"177\" type=\"private\">corpus gaytorrentru</prowlarrindexer>\n      <comments>http://127.10.152.75:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 00:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=eGxyaW9ta0JKTGhjV0tHS2hZSGlrZ0FyeFBCRzdoTFN3RTQ2dVBmM0cwcVlMQTIzbUFWU2hZUHBTcmVRNWZ6SzNEVmd6b21UOXdsekhiZGYyR1d1Ym80dXlZbklXYmxUWUhXbTA5bUloTW1aMnRXU0RxYlZub1QxeDdRM2FEdmpuTzRCS3dyNEhyTVRidzVZUWpkWnc2elN1VXZnTTFhYzZGS2h1WmM1MWFiN2hJbm9aVzJlY2I4U0k1NzBialpt&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100046</category>\n      <enclosure url=\"http://127.0.0.1:9696/177/download?apikey={APIKEY}&amp;link=eGxyaW9ta0JKTGhjV0tHS2hZSGlrZ0FyeFBCRzdoTFN3RTQ2dVBmM0cwcVlMQTIzbUFWU2hZUHBTcmVRNWZ6SzNEVmd6b21UOXdsekhiZGYyR1d1Ym80dXlZbklXYmxUWUhXbTA5bUloTW1aMnRXU0RxYlZub1QxeDdRM2FEdmpuTzRCS3dyNEhyTVRidzVZUWpkWnc2elN1VXZnTTFhYzZGS2h1WmM1MWFiN2hJbm9aVzJlY2I4U0k1NzBialpt&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100046\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"0\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"https://pic.gaytor.rent/tpics/http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638424,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table id=\"browsetable\"><tbody><tr class=\"browse_row\"><td><div class=\"browsedesc\"><span>A generated description, row 0</span></div></td><td><a href=\"browse.php?cat=69\"></a></td><td><a href=\"details.php?id=1001\" data-hover-thumbs=\"p&quot;:&quot;http://127.0.0.1:9/posters/1001.jpg&quot;\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><div class=\"ttimes\">27</div></td><td><div class=\"tfiles\">9999</div></td><td><div class=\"tsize\">1288490189</div></td><td><a href=\"&amp;toseeders=1\">12</a></td><td><a href=\"&amp;todlers=1\">0</a></td><td><div class=\"tadded\"><time>2026-07-1522:30:05</time></div></td><td><font>FREELEECH ! </font></td></tr>\n<tr class=\"browse_row\"><td><div class=\"browsedesc\"><span>A generated description, row 1</span></div></td><td><a href=\"browse.php?cat=62\"></a></td><td><a href=\"details.php?id=1002\" data-hover-thumbs=\"p&quot;:&quot;http://127.0.0.1:9/posters/1002.jpg&quot;\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><div class=\"ttimes\">9999</div></td><td><div class=\"tfiles\">5</div></td><td><div class=\"tsize\">734003200</div></td><td><a href=\"&amp;toseeders=1\">0</a></td><td><a href=\"&amp;todlers=1\">345</a></td><td><div class=\"tadded\"><time>2026-01-0308:05:09</time></div></td></tr>\n<tr class=\"browse_row\"><td><div class=\"browsedesc\"><span>A generated description, row 2</span></div></td><td><a href=\"browse.php?cat=29\"></a></td><td><a href=\"details.php?id=1003\" data-hover-thumbs=\"p&quot;:&quot;http://127.0.0.1:9/posters/1003.jpg&quot;\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><div class=\"ttimes\">5</div></td><td><div class=\"tfiles\">12</div></td><td><div class=\"tsize\">52428800000</div></td><td><a href=\"&amp;toseeders=1\">345</a></td><td><a href=\"&amp;todlers=1\">3</a></td><td><div class=\"tadded\"><time>2026-11-1023:59:59</time></div></td><td><font>FREELEECH ! </font></td></tr>\n<tr class=\"browse_row\"><td><div class=\"browsedesc\"><span>A generated description, row 3</span></div></td><td><a href=\"browse.php?cat=46\"></a></td><td><a href=\"details.php?id=1004\" data-hover-thumbs=\"p&quot;:&quot;http://127.0.0.1:9/posters/1004.jpg&quot;\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td><div class=\"ttimes\">12</div></td><td><div class=\"tfiles\">0</div></td><td><div class=\"tsize\">1048576</div></td><td><div class=\"tadded\"><time>2026-03-2901:30:00</time></div></td><td><font>FREELEECH ! </font></td></tr>\n</tbody></table><a href=\"/logout.php\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "referer",
+              "http://127.10.152.75:18100/search.php?view=legacy"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?view=legacy&setview=1&incldead=1&inname=1&page=0&orderby=added&sort=desc"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 24,
+  "definition": "gaytorrentru",
+  "file": "v11/gaytorrentru.yml",
+  "indexer": {
+    "id": 177,
+    "name": "corpus gaytorrentru"
+  },
+  "inputs": "64dfdf2b25b6f961131a956b64bca37c52ab8b26",
+  "inputs_l3": "b154b439d4570e93bc1393f94c504b050bbe831a",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [
+    [
+      "cookie",
+      "dredgr=placeholder"
+    ],
+    [
+      "useragent",
+      "dredgr"
+    ]
+  ],
+  "sha1": "cf3e50a931b5746969e570d57ef745b19ca91b5b",
+  "url": "http://127.10.152.75:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

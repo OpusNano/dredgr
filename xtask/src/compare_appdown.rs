@@ -3,7 +3,7 @@
 //! dredgr's.
 //!
 //! Prowlarr runs on the stepped clock with Generic Torznab indexers on mock
-//! sites, real Sonarr 4 and Radarr 6 behind the sync recording's logging proxy
+//! sites, real Sonarr 4 and Radarr 7 behind the sync recording's logging proxy
 //! (`compare_sync::Proxy`). The proxy in front of Sonarr can play the app down: it reads each
 //! request, records it (status 0) and closes the connection without an answer, so every attempt
 //! Prowlarr makes is seen.

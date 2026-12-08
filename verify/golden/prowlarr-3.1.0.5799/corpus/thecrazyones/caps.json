@@ -1,0 +1,718 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1020\" name=\"Console/PSP\" />\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1080\" name=\"Console/PS3\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6050\" name=\"XXX/Pack\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7050\" name=\"Books/Other\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100123\" name=\"Anime Alles\" />\n    <category id=\"100009\" name=\"App Linux\" />\n    <category id=\"100010\" name=\"App Mac\" />\n    <category id=\"100011\" name=\"App Other\" />\n    <category id=\"100012\" name=\"App Win\" />\n    <category id=\"100014\" name=\"Doku HD\" />\n    <category id=\"100121\" name=\"Doku Pack\" />\n    <category id=\"100015\" name=\"Doku SD\" />\n    <category id=\"100017\" name=\"Game PC\" />\n    <category id=\"100120\" name=\"Game PlayStation\" />\n    <category id=\"100020\" name=\"Game PSP\" />\n    <category id=\"100022\" name=\"Game Wii\" />\n    <category id=\"100016\" name=\"Game Wimmelbild\" />\n    <category id=\"100024\" name=\"Game XBOX\" />\n    <category id=\"100107\" name=\"Internt'l A-Book\" />\n    <category id=\"100105\" name=\"Internt'l Doku\" />\n    <category id=\"100115\" name=\"Internt'l DVD\" />\n    <category id=\"100106\" name=\"Internt'l E-Book\" />\n    <category id=\"100104\" name=\"Internt'l Misc\" />\n    <category id=\"100098\" name=\"Internt'l Movie HD\" />\n    <category id=\"100103\" name=\"Internt'l Movie SD\" />\n    <category id=\"100099\" name=\"Internt'l Serie HD\" />\n    <category id=\"100102\" name=\"Internt'l Serie SD\" />\n    <category id=\"100026\" name=\"Movie 3D\" />\n    <category id=\"100122\" name=\"Movie 4K\" />\n    <category id=\"100114\" name=\"Movie DVD\" />\n    <category id=\"100032\" name=\"Movie HD\" />\n    <category id=\"100118\" name=\"Movie Klassiker\" />\n    <category id=\"100124\" name=\"Movie Pack\" />\n    <category id=\"100028\" name=\"Movie SD\" />\n    <category id=\"100048\" name=\"Music Album\" />\n    <category id=\"100126\" name=\"Music Audio\" />\n    <category id=\"100049\" name=\"Music Charts\" />\n    <category id=\"100125\" name=\"Music Mixe\" />\n    <category id=\"100052\" name=\"Music Pack\" />\n    <category id=\"100054\" name=\"Music Single\" />\n    <category id=\"100055\" name=\"Music Video\" />\n    <category id=\"100152\" name=\"Serien DVD\" />\n    <category id=\"100139\" name=\"Serien HD\" />\n    <category id=\"100060\" name=\"Serien Klassiker\" />\n    <category id=\"100059\" name=\"Serien Pack\" />\n    <category id=\"100057\" name=\"Serien SD\" />\n    <category id=\"100063\" name=\"Sonstiges A-Book\" />\n    <category id=\"100096\" name=\"Sonstiges E-Book\" />\n    <category id=\"100071\" name=\"Sonstiges Other\" />\n    <category id=\"100069\" name=\"Sonstiges Tutorial\" />\n    <category id=\"100061\" name=\"Sport Other\" />\n    <category id=\"100113\" name=\"XXX DVD\" />\n    <category id=\"100073\" name=\"XXX HD\" />\n    <category id=\"100075\" name=\"XXX Pack\" />\n    <category id=\"100076\" name=\"XXX SD\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "thecrazyones",
+  "file": "v11/thecrazyones.yml",
+  "inputs": "777bed6987af54e5faa2fd8b377f48bd68563fe8",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100123,
+          "name": "Anime Alles",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100122,
+          "name": "Movie 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "Movie DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": "Movie Klassiker",
+          "subCategories": []
+        },
+        {
+          "id": 100124,
+          "name": "Movie Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Movie SD",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Movie HD",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Movie 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": "Serien DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100139,
+          "name": "Serien HD",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Serien Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Serien SD",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Serien Klassiker",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "Doku Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Doku HD",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Doku SD",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100012,
+          "name": "App Win",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "App Other",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "App Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "App Linux",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1080,
+              "name": "Console/PS3",
+              "subCategories": []
+            },
+            {
+              "id": 1020,
+              "name": "Console/PSP",
+              "subCategories": []
+            },
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            },
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100120,
+          "name": "Game PlayStation",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Game Wimmelbild",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Game PC",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Game PSP",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Game Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Game XBOX",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100048,
+          "name": "Music Album",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Music Charts",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Music Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "Music Single",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Music Video",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Music Mixe",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": "Music Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Sport Other",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "Sonstiges A-Book",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7050,
+              "name": "Books/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100096,
+          "name": "Sonstiges E-Book",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": "Sonstiges Tutorial",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Sonstiges Other",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Internt'l Serie SD",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "Internt'l Movie HD",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "Internt'l Serie HD",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "Internt'l Doku",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "Internt'l Movie SD",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": "Internt'l Misc",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "Internt'l E-Book",
+          "subCategories": []
+        },
+        {
+          "id": 100107,
+          "name": "Internt'l A-Book",
+          "subCategories": []
+        },
+        {
+          "id": 100115,
+          "name": "Internt'l DVD",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6050,
+              "name": "XXX/Pack",
+              "subCategories": []
+            },
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            },
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100073,
+          "name": "XXX HD",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "XXX Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "XXX SD",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "XXX DVD",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "thecrazyones",
+    "description": "The Crazy Ones is a Private GERMAN Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "thecrazyones"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Pin",
+        "name": "pin",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Anzahl der Torrents beim Durchsuchen</b> <i>Torrents per page:</i> setting to <b>60</b> on your account profile. The default is <i>15</i>."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.159.220:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#thecrazyones",
+    "language": "de-DE",
+    "legacyUrls": [],
+    "name": "The Crazy Ones",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "crazy ones",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "864d41f3f127ad674beaaf7998871d9511ad614e",
+  "status": 200
+}

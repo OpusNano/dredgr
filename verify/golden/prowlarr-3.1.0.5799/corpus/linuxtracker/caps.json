@@ -1,0 +1,2001 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4020\" name=\"PC/ISO\" />\n    </category>\n    <category id=\"102002\" name=\"4MLinux\" />\n    <category id=\"100017\" name=\"Abora OS\" />\n    <category id=\"100013\" name=\"Absolute\" />\n    <category id=\"102311\" name=\"AlmaLinux OS\" />\n    <category id=\"102003\" name=\"Alpine Linux\" />\n    <category id=\"102004\" name=\"ALT Linux\" />\n    <category id=\"102292\" name=\"Anarchy Linux\" />\n    <category id=\"102005\" name=\"Android x86\" />\n    <category id=\"100008\" name=\"AnduinOS\" />\n    <category id=\"102006\" name=\"Antergos\" />\n    <category id=\"102263\" name=\"Antivirus Live CD\" />\n    <category id=\"102007\" name=\"AntiX\" />\n    <category id=\"100016\" name=\"AOSC OS\" />\n    <category id=\"102289\" name=\"APODIO\" />\n    <category id=\"100039\" name=\"Arch Linux\" />\n    <category id=\"102009\" name=\"Archbang\" />\n    <category id=\"100006\" name=\"ArchEZ\" />\n    <category id=\"102212\" name=\"ArchLabs\" />\n    <category id=\"102183\" name=\"Archman\" />\n    <category id=\"102196\" name=\"ArcoLinux\" />\n    <category id=\"100033\" name=\"Argent Linux\" />\n    <category id=\"102216\" name=\"Artix Linux\" />\n    <category id=\"102227\" name=\"AryaLinux\" />\n    <category id=\"102288\" name=\"Audiophile Linux\" />\n    <category id=\"100056\" name=\"Austrumi\" />\n    <category id=\"102012\" name=\"AV Linux\" />\n    <category id=\"100051\" name=\"AxOS\" />\n    <category id=\"101231\" name=\"Backbox\" />\n    <category id=\"102219\" name=\"BackSlash Linux\" />\n    <category id=\"100043\" name=\"Basalt Linux\" />\n    <category id=\"102237\" name=\"Batocera Linux\" />\n    <category id=\"102252\" name=\"BBQLinux\" />\n    <category id=\"102272\" name=\"BeeFree OS\" />\n    <category id=\"102017\" name=\"Berry Linux\" />\n    <category id=\"102301\" name=\"Berserk Arch\" />\n    <category id=\"102243\" name=\"BicomSystems PBXware\" />\n    <category id=\"102275\" name=\"BigLinux\" />\n    <category id=\"102286\" name=\"BitKey\" />\n    <category id=\"102020\" name=\"BlackArch\" />\n    <category id=\"102283\" name=\"Blackhat-Global OS\" />\n    <category id=\"102021\" name=\"Blacklab\" />\n    <category id=\"101238\" name=\"BlackPanther OS\" />\n    <category id=\"102262\" name=\"BlackWeb\" />\n    <category id=\"102022\" name=\"Blag\" />\n    <category id=\"100079\" name=\"BlankOn\" />\n    <category id=\"102182\" name=\"Bluestar Linux\" />\n    <category id=\"102309\" name=\"Blunux\" />\n    <category id=\"102023\" name=\"Bodhi\" />\n    <category id=\"102260\" name=\"BSD Router Project\" />\n    <category id=\"102205\" name=\"BunsenLabs\" />\n    <category id=\"102026\" name=\"Cae\" />\n    <category id=\"101220\" name=\"Caine\" />\n    <category id=\"102028\" name=\"Calculate Linux\" />\n    <category id=\"100036\" name=\"CarotOS\" />\n    <category id=\"100027\" name=\"CatOS\" />\n    <category id=\"100102\" name=\"CentOS\" />\n    <category id=\"101216\" name=\"Chakra\" />\n    <category id=\"102033\" name=\"Chapeau\" />\n    <category id=\"100050\" name=\"Circle Linux\" />\n    <category id=\"102253\" name=\"Clear Linux\" />\n    <category id=\"102264\" name=\"ClearOS\" />\n    <category id=\"100107\" name=\"Clonezilla\" />\n    <category id=\"102248\" name=\"ClonOS\" />\n    <category id=\"100044\" name=\"CloudLinux OS\" />\n    <category id=\"102257\" name=\"Condres OS\" />\n    <category id=\"102036\" name=\"Connochaet\" />\n    <category id=\"102037\" name=\"Container Linux\" />\n    <category id=\"100121\" name=\"Crunchbang\" />\n    <category id=\"100122\" name=\"Crux\" />\n    <category id=\"102273\" name=\"Cryptocurrency OS\" />\n    <category id=\"102245\" name=\"Cucumber Linux\" />\n    <category id=\"100123\" name=\"Damnsmall\" />\n    <category id=\"100128\" name=\"Debian\" />\n    <category id=\"100131\" name=\"Deepin\" />\n    <category id=\"102038\" name=\"Deft\" />\n    <category id=\"102192\" name=\"Devuan\" />\n    <category id=\"102306\" name=\"DietPi\" />\n    <category id=\"102287\" name=\"Doge Linux\" />\n    <category id=\"102308\" name=\"Dr.Parted Live\" />\n    <category id=\"100144\" name=\"DragonFly BSD\" />\n    <category id=\"100005\" name=\"DragonOS\" />\n    <category id=\"102215\" name=\"Dragora GNU/Linux\" />\n    <category id=\"102307\" name=\"Drauger OS\" />\n    <category id=\"102285\" name=\"DRBL Live\" />\n    <category id=\"102226\" name=\"DuZeru OS\" />\n    <category id=\"100148\" name=\"Dynebolic\" />\n    <category id=\"102261\" name=\"Eagle Mode\" />\n    <category id=\"102265\" name=\"EasyNAS\" />\n    <category id=\"102259\" name=\"EasyOS\" />\n    <category id=\"100155\" name=\"Edubuntu\" />\n    <category id=\"102040\" name=\"Elastix\" />\n    <category id=\"102041\" name=\"Elementary OS\" />\n    <category id=\"100161\" name=\"Elive\" />\n    <category id=\"102042\" name=\"Emmabuntus\" />\n    <category id=\"102231\" name=\"Emmi OS\" />\n    <category id=\"102278\" name=\"EndeavourOS\" />\n    <category id=\"100164\" name=\"Endian\" />\n    <category id=\"102179\" name=\"Endless OS\" />\n    <category id=\"102310\" name=\"EnigmarsOS\" />\n    <category id=\"102223\" name=\"Enso OS\" />\n    <category id=\"100034\" name=\"ENux\" />\n    <category id=\"102043\" name=\"Exe GNU/Linux\" />\n    <category id=\"102045\" name=\"Extix\" />\n    <category id=\"100009\" name=\"Ezarcher\" />\n    <category id=\"102220\" name=\"Fatdog64 Linux\" />\n    <category id=\"100178\" name=\"Fedora\" />\n    <category id=\"102194\" name=\"Feren OS\" />\n    <category id=\"100181\" name=\"Finnix\" />\n    <category id=\"102266\" name=\"Forensic Hard Copy\" />\n    <category id=\"100190\" name=\"FreeBSD\" />\n    <category id=\"100197\" name=\"Freespire\" />\n    <category id=\"101210\" name=\"Fuduntu\" />\n    <category id=\"102046\" name=\"FuguIta\" />\n    <category id=\"102290\" name=\"FuryBSD\" />\n    <category id=\"100052\" name=\"FUSS\" />\n    <category id=\"102256\" name=\"G4L\" />\n    <category id=\"100015\" name=\"Galactic Mandate Linux\" />\n    <category id=\"102235\" name=\"GALPon MiniNo\" />\n    <category id=\"102299\" name=\"Garuda Linux\" />\n    <category id=\"102214\" name=\"GeckoLinux\" />\n    <category id=\"100203\" name=\"GeeXboX\" />\n    <category id=\"100206\" name=\"Gentoo\" />\n    <category id=\"102048\" name=\"GhostBSD\" />\n    <category id=\"100210\" name=\"Gnewsense\" />\n    <category id=\"100047\" name=\"GNU/Linux KDu\" />\n    <category id=\"100022\" name=\"GNUSlashLinux\" />\n    <category id=\"100216\" name=\"GoboLinux\" />\n    <category id=\"101212\" name=\"GParted\" />\n    <category id=\"100220\" name=\"Greenie Linux\" />\n    <category id=\"100221\" name=\"Grml\" />\n    <category id=\"102280\" name=\"GroovyArcade\" />\n    <category id=\"102228\" name=\"Guix System\" />\n    <category id=\"100011\" name=\"HackerOS\" />\n    <category id=\"102049\" name=\"Haiku\" />\n    <category id=\"102050\" name=\"Handy\" />\n    <category id=\"102276\" name=\"Hanthana Linux\" />\n    <category id=\"102186\" name=\"HardenedBSD\" />\n    <category id=\"102200\" name=\"Heads\" />\n    <category id=\"100021\" name=\"Helwan Linux\" />\n    <category id=\"102293\" name=\"Hiren's BootCD+PE\" />\n    <category id=\"102166\" name=\"Huayra Linux\" />\n    <category id=\"100031\" name=\"Hybrid-d77\" />\n    <category id=\"102244\" name=\"Hyperbola GNU\" />\n    <category id=\"100020\" name=\"Infinity Linux\" />\n    <category id=\"100045\" name=\"InstantOS\" />\n    <category id=\"100252\" name=\"IPFire\" />\n    <category id=\"100030\" name=\"Kader⁴²\" />\n    <category id=\"102294\" name=\"Kaisen Linux\" />\n    <category id=\"102051\" name=\"Kali\" />\n    <category id=\"102052\" name=\"KaOS\" />\n    <category id=\"102053\" name=\"Karoshi\" />\n    <category id=\"102181\" name=\"KDE Neon\" />\n    <category id=\"100023\" name=\"KibaOS\" />\n    <category id=\"100277\" name=\"Knoppix\" />\n    <category id=\"102054\" name=\"Kolibri\" />\n    <category id=\"100287\" name=\"Kubuntu\" />\n    <category id=\"102057\" name=\"Kwort Linux\" />\n    <category id=\"102058\" name=\"Kxstudio\" />\n    <category id=\"100053\" name=\"LajtLinux\" />\n    <category id=\"102258\" name=\"Lakka\" />\n    <category id=\"102176\" name=\"LibreELEC\" />\n    <category id=\"102061\" name=\"LinHES\" />\n    <category id=\"102242\" name=\"Linspire\" />\n    <category id=\"100311\" name=\"Linux\" />\n    <category id=\"102239\" name=\"Linux Kodachi\" />\n    <category id=\"101234\" name=\"Linux Lite\" />\n    <category id=\"100347\" name=\"Linux Mint\" />\n    <category id=\"100304\" name=\"LinuxConsole\" />\n    <category id=\"102063\" name=\"Linuxfx\" />\n    <category id=\"102064\" name=\"Liquid Lemur\" />\n    <category id=\"102191\" name=\"Live Raizo\" />\n    <category id=\"100316\" name=\"Livecd\" />\n    <category id=\"101218\" name=\"Lubuntu\" />\n    <category id=\"102068\" name=\"LXLE\" />\n    <category id=\"100041\" name=\"Lyra OS\" />\n    <category id=\"102296\" name=\"Mabox Linux\" />\n    <category id=\"101228\" name=\"Mageia\" />\n    <category id=\"100010\" name=\"MagOS Linux\" />\n    <category id=\"102071\" name=\"MakuluLinux\" />\n    <category id=\"102073\" name=\"Manjaro\" />\n    <category id=\"100028\" name=\"Maple Linux\" />\n    <category id=\"100343\" name=\"MidnightBSD\" />\n    <category id=\"102075\" name=\"Minino\" />\n    <category id=\"102076\" name=\"Minix\" />\n    <category id=\"102300\" name=\"MocaccinoOS\" />\n    <category id=\"100019\" name=\"MODICIA O.S.\" />\n    <category id=\"102163\" name=\"MOFO Linux\" />\n    <category id=\"102241\" name=\"MorpheusArch Linux\" />\n    <category id=\"100369\" name=\"Musix\" />\n    <category id=\"102177\" name=\"MX Linux\" />\n    <category id=\"100373\" name=\"Mythbuntu\" />\n    <category id=\"100025\" name=\"NagisinnraLinux\" />\n    <category id=\"102302\" name=\"NakeDeb\" />\n    <category id=\"102217\" name=\"Namib GNU/Linux\" />\n    <category id=\"102078\" name=\"NAS4Free\" />\n    <category id=\"100048\" name=\"Neko-Void\" />\n    <category id=\"102079\" name=\"Neptune\" />\n    <category id=\"100380\" name=\"NetBSD\" />\n    <category id=\"102080\" name=\"Nethserver\" />\n    <category id=\"102081\" name=\"Netrunner\" />\n    <category id=\"102190\" name=\"Nitrux\" />\n    <category id=\"102084\" name=\"NixOS\" />\n    <category id=\"102254\" name=\"NomadBSD\" />\n    <category id=\"100391\" name=\"Nst\" />\n    <category id=\"102086\" name=\"Nutyx\" />\n    <category id=\"102240\" name=\"Obarun\" />\n    <category id=\"100057\" name=\"Omarchy\" />\n    <category id=\"102211\" name=\"Omarine\" />\n    <category id=\"100401\" name=\"OpenBSD\" />\n    <category id=\"102089\" name=\"Openelec\" />\n    <category id=\"102090\" name=\"OpenIndiana\" />\n    <category id=\"100029\" name=\"openKylin\" />\n    <category id=\"100007\" name=\"Openmamba GNU/Linux\" />\n    <category id=\"102091\" name=\"OpenMandriva Lx\" />\n    <category id=\"102092\" name=\"Openmediavault\" />\n    <category id=\"102093\" name=\"Opensuse\" />\n    <category id=\"102203\" name=\"OPNsense\" />\n    <category id=\"101237\" name=\"Oracle Linux\" />\n    <category id=\"102234\" name=\"OSGeoLive\" />\n    <category id=\"102096\" name=\"OSMC\" />\n    <category id=\"100004\" name=\"Other distros\" />\n    <category id=\"102218\" name=\"OviOS Linux\" />\n    <category id=\"100416\" name=\"Paldo\" />\n    <category id=\"102098\" name=\"Parabola GNU/Linux\" />\n    <category id=\"100419\" name=\"Pardus\" />\n    <category id=\"102162\" name=\"Parrot\" />\n    <category id=\"100420\" name=\"Parsix\" />\n    <category id=\"100421\" name=\"Partedmagic\" />\n    <category id=\"100422\" name=\"Pcbsd\" />\n    <category id=\"100423\" name=\"PCLinuxOS\" />\n    <category id=\"100046\" name=\"PelandukOS\" />\n    <category id=\"100429\" name=\"Pentoo\" />\n    <category id=\"100430\" name=\"Peppermint\" />\n    <category id=\"100432\" name=\"Pfsense\" />\n    <category id=\"100054\" name=\"PH4NTXM\" />\n    <category id=\"102233\" name=\"PI MusicBox\" />\n    <category id=\"102101\" name=\"Pinguy OS\" />\n    <category id=\"102102\" name=\"Pisi Linux\" />\n    <category id=\"100441\" name=\"Plamo Linux\" />\n    <category id=\"102103\" name=\"Plop\" />\n    <category id=\"101235\" name=\"Point Linux\" />\n    <category id=\"102207\" name=\"Pop!_OS\" />\n    <category id=\"102106\" name=\"Porteus\" />\n    <category id=\"102107\" name=\"Porteus Kiosk\" />\n    <category id=\"102209\" name=\"PrimTux\" />\n    <category id=\"102247\" name=\"Project Trident\" />\n    <category id=\"100059\" name=\"Proton OS\" />\n    <category id=\"101230\" name=\"Proxmox\" />\n    <category id=\"100452\" name=\"Puppy\" />\n    <category id=\"102221\" name=\"PureOS\" />\n    <category id=\"102108\" name=\"Q4OS\" />\n    <category id=\"100058\" name=\"Quarkos\" />\n    <category id=\"102109\" name=\"Qubes\" />\n    <category id=\"100455\" name=\"Quirky\" />\n    <category id=\"102180\" name=\"RancherOS\" />\n    <category id=\"102201\" name=\"Raspberry Digital\" />\n    <category id=\"102199\" name=\"Raspberry Slideshow\" />\n    <category id=\"102110\" name=\"Raspbian\" />\n    <category id=\"102111\" name=\"Reactos\" />\n    <category id=\"102232\" name=\"RebeccaBlackOS\" />\n    <category id=\"102112\" name=\"Rebellin\" />\n    <category id=\"102236\" name=\"Reborn OS\" />\n    <category id=\"102274\" name=\"Redcore Linux\" />\n    <category id=\"100458\" name=\"Redhat\" />\n    <category id=\"102202\" name=\"Refracta\" />\n    <category id=\"102291\" name=\"RegataOS\" />\n    <category id=\"102114\" name=\"Rescatux\" />\n    <category id=\"102305\" name=\"Rescuezilla\" />\n    <category id=\"102270\" name=\"Resilient Linux\" />\n    <category id=\"102116\" name=\"Robolinux\" />\n    <category id=\"100032\" name=\"Rocky Linux\" />\n    <category id=\"101223\" name=\"Rosa\" />\n    <category id=\"102117\" name=\"Runtu\" />\n    <category id=\"100014\" name=\"Sabayon\" />\n    <category id=\"102118\" name=\"Salentos\" />\n    <category id=\"100477\" name=\"Salix\" />\n    <category id=\"100482\" name=\"Scientific Linux\" />\n    <category id=\"102304\" name=\"Security Onion\" />\n    <category id=\"102119\" name=\"SELKS\" />\n    <category id=\"102250\" name=\"Septor\" />\n    <category id=\"100040\" name=\"Shanios\" />\n    <category id=\"100489\" name=\"SharkLinux\" />\n    <category id=\"102121\" name=\"Siduction\" />\n    <category id=\"102122\" name=\"Simplicity Linux\" />\n    <category id=\"102164\" name=\"Skywave Linux\" />\n    <category id=\"100493\" name=\"Slackel\" />\n    <category id=\"100495\" name=\"Slackware\" />\n    <category id=\"100499\" name=\"Slax\" />\n    <category id=\"102303\" name=\"Slimbook OS\" />\n    <category id=\"100055\" name=\"Sloth OS\" />\n    <category id=\"102124\" name=\"SmartOS\" />\n    <category id=\"102125\" name=\"Smeserver\" />\n    <category id=\"100505\" name=\"Smoothwall Express\" />\n    <category id=\"100506\" name=\"Sms\" />\n    <category id=\"102126\" name=\"Solus\" />\n    <category id=\"102127\" name=\"Solydxk\" />\n    <category id=\"100012\" name=\"Spaced Linux\" />\n    <category id=\"101236\" name=\"SparkyLinux\" />\n    <category id=\"102297\" name=\"SpiralLinux\" />\n    <category id=\"102225\" name=\"Star\" />\n    <category id=\"100018\" name=\"StartOS\" />\n    <category id=\"102132\" name=\"Steamos\" />\n    <category id=\"102174\" name=\"Super Grub2 Disk\" />\n    <category id=\"100049\" name=\"Super Lite Linux\" />\n    <category id=\"102134\" name=\"SuperX\" />\n    <category id=\"102189\" name=\"SwagArch\" />\n    <category id=\"102267\" name=\"Symphony OS\" />\n    <category id=\"102295\" name=\"SysLinuxOS\" />\n    <category id=\"102135\" name=\"SystemRescueCD\" />\n    <category id=\"102136\" name=\"Tails\" />\n    <category id=\"102170\" name=\"TalkingArch\" />\n    <category id=\"102188\" name=\"TENS\" />\n    <category id=\"100542\" name=\"Thinstation\" />\n    <category id=\"102138\" name=\"Tinycore\" />\n    <category id=\"102279\" name=\"TinyPaw Linux\" />\n    <category id=\"100550\" name=\"Trisquel\" />\n    <category id=\"100194\" name=\"TrueNAS\" />\n    <category id=\"102195\" name=\"TrueOS\" />\n    <category id=\"102271\" name=\"Tsurugi Linux\" />\n    <category id=\"100026\" name=\"TTOS Linux\" />\n    <category id=\"102140\" name=\"TurnKey\" />\n    <category id=\"102206\" name=\"UBOS\" />\n    <category id=\"100563\" name=\"Ubuntu\" />\n    <category id=\"102198\" name=\"Ubuntu Budgie\" />\n    <category id=\"102284\" name=\"Ubuntu Cinnamon\" />\n    <category id=\"102249\" name=\"Ubuntu DesktopPack\" />\n    <category id=\"102143\" name=\"Ubuntu Gnome\" />\n    <category id=\"102144\" name=\"Ubuntu Kylin\" />\n    <category id=\"102145\" name=\"Ubuntu Mate\" />\n    <category id=\"100564\" name=\"Ubuntu Studio\" />\n    <category id=\"100001\" name=\"Ubuntu Unity\" />\n    <category id=\"102277\" name=\"Ultimate Boot CD\" />\n    <category id=\"100569\" name=\"Ultimate Edition\" />\n    <category id=\"100531\" name=\"Uncategorized\" />\n    <category id=\"102222\" name=\"Univention Corporate Server\" />\n    <category id=\"102149\" name=\"Untangle NG Firewall\" />\n    <category id=\"102173\" name=\"Uruk GNU/Linux\" />\n    <category id=\"100002\" name=\"VailuxOS\" />\n    <category id=\"100038\" name=\"Valtux OS\" />\n    <category id=\"100579\" name=\"Vector\" />\n    <category id=\"100003\" name=\"Ventoy\" />\n    <category id=\"102282\" name=\"Virage\" />\n    <category id=\"100037\" name=\"Vitalinux\" />\n    <category id=\"102151\" name=\"Void Linux\" />\n    <category id=\"102152\" name=\"Volumio\" />\n    <category id=\"102153\" name=\"Voyager Live\" />\n    <category id=\"102154\" name=\"VyOS\" />\n    <category id=\"102298\" name=\"WattOS\" />\n    <category id=\"102281\" name=\"Web Security Dojo\" />\n    <category id=\"102246\" name=\"Whonix\" />\n    <category id=\"102155\" name=\"Wifislax\" />\n    <category id=\"102251\" name=\"XigmaNAS\" />\n    <category id=\"102229\" name=\"XiVa Studio\" />\n    <category id=\"100607\" name=\"Xubuntu\" />\n    <category id=\"100024\" name=\"ZelixOS\" />\n    <category id=\"100612\" name=\"Zen\" />\n    <category id=\"102159\" name=\"Zentyal\" />\n    <category id=\"100346\" name=\"Zenwalk GNU Linux\" />\n    <category id=\"102160\" name=\"Zeroshell\" />\n    <category id=\"102193\" name=\"Zevenet\" />\n    <category id=\"101233\" name=\"Zorin\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "linuxtracker",
+  "file": "v11/linuxtracker.yml",
+  "inputs": "69c7346c085d778625e9d79f262b1071169bcaa0",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4020,
+              "name": "PC/ISO",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102002,
+          "name": "4MLinux",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Abora OS",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Absolute",
+          "subCategories": []
+        },
+        {
+          "id": 102311,
+          "name": "AlmaLinux OS",
+          "subCategories": []
+        },
+        {
+          "id": 102003,
+          "name": "Alpine Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102004,
+          "name": "ALT Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102292,
+          "name": "Anarchy Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102005,
+          "name": "Android x86",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "AnduinOS",
+          "subCategories": []
+        },
+        {
+          "id": 102006,
+          "name": "Antergos",
+          "subCategories": []
+        },
+        {
+          "id": 102263,
+          "name": "Antivirus Live CD",
+          "subCategories": []
+        },
+        {
+          "id": 102007,
+          "name": "AntiX",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "AOSC OS",
+          "subCategories": []
+        },
+        {
+          "id": 102289,
+          "name": "APODIO",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Arch Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102009,
+          "name": "Archbang",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "ArchEZ",
+          "subCategories": []
+        },
+        {
+          "id": 102212,
+          "name": "ArchLabs",
+          "subCategories": []
+        },
+        {
+          "id": 102183,
+          "name": "Archman",
+          "subCategories": []
+        },
+        {
+          "id": 102196,
+          "name": "ArcoLinux",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Argent Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102216,
+          "name": "Artix Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102227,
+          "name": "AryaLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102288,
+          "name": "Audiophile Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "Austrumi",
+          "subCategories": []
+        },
+        {
+          "id": 102012,
+          "name": "AV Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "AxOS",
+          "subCategories": []
+        },
+        {
+          "id": 101231,
+          "name": "Backbox",
+          "subCategories": []
+        },
+        {
+          "id": 102219,
+          "name": "BackSlash Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Basalt Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102237,
+          "name": "Batocera Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102252,
+          "name": "BBQLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102272,
+          "name": "BeeFree OS",
+          "subCategories": []
+        },
+        {
+          "id": 102017,
+          "name": "Berry Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102301,
+          "name": "Berserk Arch",
+          "subCategories": []
+        },
+        {
+          "id": 102243,
+          "name": "BicomSystems PBXware",
+          "subCategories": []
+        },
+        {
+          "id": 102275,
+          "name": "BigLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102286,
+          "name": "BitKey",
+          "subCategories": []
+        },
+        {
+          "id": 102020,
+          "name": "BlackArch",
+          "subCategories": []
+        },
+        {
+          "id": 102283,
+          "name": "Blackhat-Global OS",
+          "subCategories": []
+        },
+        {
+          "id": 102021,
+          "name": "Blacklab",
+          "subCategories": []
+        },
+        {
+          "id": 101238,
+          "name": "BlackPanther OS",
+          "subCategories": []
+        },
+        {
+          "id": 102262,
+          "name": "BlackWeb",
+          "subCategories": []
+        },
+        {
+          "id": 102022,
+          "name": "Blag",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": "BlankOn",
+          "subCategories": []
+        },
+        {
+          "id": 102182,
+          "name": "Bluestar Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102309,
+          "name": "Blunux",
+          "subCategories": []
+        },
+        {
+          "id": 102023,
+          "name": "Bodhi",
+          "subCategories": []
+        },
+        {
+          "id": 102260,
+          "name": "BSD Router Project",
+          "subCategories": []
+        },
+        {
+          "id": 102205,
+          "name": "BunsenLabs",
+          "subCategories": []
+        },
+        {
+          "id": 102026,
+          "name": "Cae",
+          "subCategories": []
+        },
+        {
+          "id": 101220,
+          "name": "Caine",
+          "subCategories": []
+        },
+        {
+          "id": 102028,
+          "name": "Calculate Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "CarotOS",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "CatOS",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "CentOS",
+          "subCategories": []
+        },
+        {
+          "id": 101216,
+          "name": "Chakra",
+          "subCategories": []
+        },
+        {
+          "id": 102033,
+          "name": "Chapeau",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "Circle Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102253,
+          "name": "Clear Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102264,
+          "name": "ClearOS",
+          "subCategories": []
+        },
+        {
+          "id": 100107,
+          "name": "Clonezilla",
+          "subCategories": []
+        },
+        {
+          "id": 102248,
+          "name": "ClonOS",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "CloudLinux OS",
+          "subCategories": []
+        },
+        {
+          "id": 102257,
+          "name": "Condres OS",
+          "subCategories": []
+        },
+        {
+          "id": 102036,
+          "name": "Connochaet",
+          "subCategories": []
+        },
+        {
+          "id": 102037,
+          "name": "Container Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "Crunchbang",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "Crux",
+          "subCategories": []
+        },
+        {
+          "id": 102273,
+          "name": "Cryptocurrency OS",
+          "subCategories": []
+        },
+        {
+          "id": 102245,
+          "name": "Cucumber Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": "Damnsmall",
+          "subCategories": []
+        },
+        {
+          "id": 100128,
+          "name": "Debian",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": "Deepin",
+          "subCategories": []
+        },
+        {
+          "id": 102038,
+          "name": "Deft",
+          "subCategories": []
+        },
+        {
+          "id": 102192,
+          "name": "Devuan",
+          "subCategories": []
+        },
+        {
+          "id": 102306,
+          "name": "DietPi",
+          "subCategories": []
+        },
+        {
+          "id": 102287,
+          "name": "Doge Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102308,
+          "name": "Dr.Parted Live",
+          "subCategories": []
+        },
+        {
+          "id": 100144,
+          "name": "DragonFly BSD",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "DragonOS",
+          "subCategories": []
+        },
+        {
+          "id": 102215,
+          "name": "Dragora GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102307,
+          "name": "Drauger OS",
+          "subCategories": []
+        },
+        {
+          "id": 102285,
+          "name": "DRBL Live",
+          "subCategories": []
+        },
+        {
+          "id": 102226,
+          "name": "DuZeru OS",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": "Dynebolic",
+          "subCategories": []
+        },
+        {
+          "id": 102261,
+          "name": "Eagle Mode",
+          "subCategories": []
+        },
+        {
+          "id": 102265,
+          "name": "EasyNAS",
+          "subCategories": []
+        },
+        {
+          "id": 102259,
+          "name": "EasyOS",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": "Edubuntu",
+          "subCategories": []
+        },
+        {
+          "id": 102040,
+          "name": "Elastix",
+          "subCategories": []
+        },
+        {
+          "id": 102041,
+          "name": "Elementary OS",
+          "subCategories": []
+        },
+        {
+          "id": 100161,
+          "name": "Elive",
+          "subCategories": []
+        },
+        {
+          "id": 102042,
+          "name": "Emmabuntus",
+          "subCategories": []
+        },
+        {
+          "id": 102231,
+          "name": "Emmi OS",
+          "subCategories": []
+        },
+        {
+          "id": 102278,
+          "name": "EndeavourOS",
+          "subCategories": []
+        },
+        {
+          "id": 100164,
+          "name": "Endian",
+          "subCategories": []
+        },
+        {
+          "id": 102179,
+          "name": "Endless OS",
+          "subCategories": []
+        },
+        {
+          "id": 102310,
+          "name": "EnigmarsOS",
+          "subCategories": []
+        },
+        {
+          "id": 102223,
+          "name": "Enso OS",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "ENux",
+          "subCategories": []
+        },
+        {
+          "id": 102043,
+          "name": "Exe GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102045,
+          "name": "Extix",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Ezarcher",
+          "subCategories": []
+        },
+        {
+          "id": 102220,
+          "name": "Fatdog64 Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100178,
+          "name": "Fedora",
+          "subCategories": []
+        },
+        {
+          "id": 102194,
+          "name": "Feren OS",
+          "subCategories": []
+        },
+        {
+          "id": 100181,
+          "name": "Finnix",
+          "subCategories": []
+        },
+        {
+          "id": 102266,
+          "name": "Forensic Hard Copy",
+          "subCategories": []
+        },
+        {
+          "id": 100190,
+          "name": "FreeBSD",
+          "subCategories": []
+        },
+        {
+          "id": 100197,
+          "name": "Freespire",
+          "subCategories": []
+        },
+        {
+          "id": 101210,
+          "name": "Fuduntu",
+          "subCategories": []
+        },
+        {
+          "id": 102046,
+          "name": "FuguIta",
+          "subCategories": []
+        },
+        {
+          "id": 102290,
+          "name": "FuryBSD",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "FUSS",
+          "subCategories": []
+        },
+        {
+          "id": 102256,
+          "name": "G4L",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Galactic Mandate Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102235,
+          "name": "GALPon MiniNo",
+          "subCategories": []
+        },
+        {
+          "id": 102299,
+          "name": "Garuda Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102214,
+          "name": "GeckoLinux",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": "GeeXboX",
+          "subCategories": []
+        },
+        {
+          "id": 100206,
+          "name": "Gentoo",
+          "subCategories": []
+        },
+        {
+          "id": 102048,
+          "name": "GhostBSD",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": "Gnewsense",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "GNU/Linux KDu",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "GNUSlashLinux",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": "GoboLinux",
+          "subCategories": []
+        },
+        {
+          "id": 101212,
+          "name": "GParted",
+          "subCategories": []
+        },
+        {
+          "id": 100220,
+          "name": "Greenie Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100221,
+          "name": "Grml",
+          "subCategories": []
+        },
+        {
+          "id": 102280,
+          "name": "GroovyArcade",
+          "subCategories": []
+        },
+        {
+          "id": 102228,
+          "name": "Guix System",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "HackerOS",
+          "subCategories": []
+        },
+        {
+          "id": 102049,
+          "name": "Haiku",
+          "subCategories": []
+        },
+        {
+          "id": 102050,
+          "name": "Handy",
+          "subCategories": []
+        },
+        {
+          "id": 102276,
+          "name": "Hanthana Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102186,
+          "name": "HardenedBSD",
+          "subCategories": []
+        },
+        {
+          "id": 102200,
+          "name": "Heads",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Helwan Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102293,
+          "name": "Hiren's BootCD+PE",
+          "subCategories": []
+        },
+        {
+          "id": 102166,
+          "name": "Huayra Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Hybrid-d77",
+          "subCategories": []
+        },
+        {
+          "id": 102244,
+          "name": "Hyperbola GNU",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Infinity Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "InstantOS",
+          "subCategories": []
+        },
+        {
+          "id": 100252,
+          "name": "IPFire",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Kader⁴²",
+          "subCategories": []
+        },
+        {
+          "id": 102294,
+          "name": "Kaisen Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102051,
+          "name": "Kali",
+          "subCategories": []
+        },
+        {
+          "id": 102052,
+          "name": "KaOS",
+          "subCategories": []
+        },
+        {
+          "id": 102053,
+          "name": "Karoshi",
+          "subCategories": []
+        },
+        {
+          "id": 102181,
+          "name": "KDE Neon",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "KibaOS",
+          "subCategories": []
+        },
+        {
+          "id": 100277,
+          "name": "Knoppix",
+          "subCategories": []
+        },
+        {
+          "id": 102054,
+          "name": "Kolibri",
+          "subCategories": []
+        },
+        {
+          "id": 100287,
+          "name": "Kubuntu",
+          "subCategories": []
+        },
+        {
+          "id": 102057,
+          "name": "Kwort Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102058,
+          "name": "Kxstudio",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "LajtLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102258,
+          "name": "Lakka",
+          "subCategories": []
+        },
+        {
+          "id": 102176,
+          "name": "LibreELEC",
+          "subCategories": []
+        },
+        {
+          "id": 102061,
+          "name": "LinHES",
+          "subCategories": []
+        },
+        {
+          "id": 102242,
+          "name": "Linspire",
+          "subCategories": []
+        },
+        {
+          "id": 100311,
+          "name": "Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102239,
+          "name": "Linux Kodachi",
+          "subCategories": []
+        },
+        {
+          "id": 101234,
+          "name": "Linux Lite",
+          "subCategories": []
+        },
+        {
+          "id": 100347,
+          "name": "Linux Mint",
+          "subCategories": []
+        },
+        {
+          "id": 100304,
+          "name": "LinuxConsole",
+          "subCategories": []
+        },
+        {
+          "id": 102063,
+          "name": "Linuxfx",
+          "subCategories": []
+        },
+        {
+          "id": 102064,
+          "name": "Liquid Lemur",
+          "subCategories": []
+        },
+        {
+          "id": 102191,
+          "name": "Live Raizo",
+          "subCategories": []
+        },
+        {
+          "id": 100316,
+          "name": "Livecd",
+          "subCategories": []
+        },
+        {
+          "id": 101218,
+          "name": "Lubuntu",
+          "subCategories": []
+        },
+        {
+          "id": 102068,
+          "name": "LXLE",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Lyra OS",
+          "subCategories": []
+        },
+        {
+          "id": 102296,
+          "name": "Mabox Linux",
+          "subCategories": []
+        },
+        {
+          "id": 101228,
+          "name": "Mageia",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "MagOS Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102071,
+          "name": "MakuluLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102073,
+          "name": "Manjaro",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Maple Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100343,
+          "name": "MidnightBSD",
+          "subCategories": []
+        },
+        {
+          "id": 102075,
+          "name": "Minino",
+          "subCategories": []
+        },
+        {
+          "id": 102076,
+          "name": "Minix",
+          "subCategories": []
+        },
+        {
+          "id": 102300,
+          "name": "MocaccinoOS",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "MODICIA O.S.",
+          "subCategories": []
+        },
+        {
+          "id": 102163,
+          "name": "MOFO Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102241,
+          "name": "MorpheusArch Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100369,
+          "name": "Musix",
+          "subCategories": []
+        },
+        {
+          "id": 102177,
+          "name": "MX Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100373,
+          "name": "Mythbuntu",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "NagisinnraLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102302,
+          "name": "NakeDeb",
+          "subCategories": []
+        },
+        {
+          "id": 102217,
+          "name": "Namib GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102078,
+          "name": "NAS4Free",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Neko-Void",
+          "subCategories": []
+        },
+        {
+          "id": 102079,
+          "name": "Neptune",
+          "subCategories": []
+        },
+        {
+          "id": 100380,
+          "name": "NetBSD",
+          "subCategories": []
+        },
+        {
+          "id": 102080,
+          "name": "Nethserver",
+          "subCategories": []
+        },
+        {
+          "id": 102081,
+          "name": "Netrunner",
+          "subCategories": []
+        },
+        {
+          "id": 102190,
+          "name": "Nitrux",
+          "subCategories": []
+        },
+        {
+          "id": 102084,
+          "name": "NixOS",
+          "subCategories": []
+        },
+        {
+          "id": 102254,
+          "name": "NomadBSD",
+          "subCategories": []
+        },
+        {
+          "id": 100391,
+          "name": "Nst",
+          "subCategories": []
+        },
+        {
+          "id": 102086,
+          "name": "Nutyx",
+          "subCategories": []
+        },
+        {
+          "id": 102240,
+          "name": "Obarun",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Omarchy",
+          "subCategories": []
+        },
+        {
+          "id": 102211,
+          "name": "Omarine",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": "OpenBSD",
+          "subCategories": []
+        },
+        {
+          "id": 102089,
+          "name": "Openelec",
+          "subCategories": []
+        },
+        {
+          "id": 102090,
+          "name": "OpenIndiana",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "openKylin",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Openmamba GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102091,
+          "name": "OpenMandriva Lx",
+          "subCategories": []
+        },
+        {
+          "id": 102092,
+          "name": "Openmediavault",
+          "subCategories": []
+        },
+        {
+          "id": 102093,
+          "name": "Opensuse",
+          "subCategories": []
+        },
+        {
+          "id": 102203,
+          "name": "OPNsense",
+          "subCategories": []
+        },
+        {
+          "id": 101237,
+          "name": "Oracle Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102234,
+          "name": "OSGeoLive",
+          "subCategories": []
+        },
+        {
+          "id": 102096,
+          "name": "OSMC",
+          "subCategories": []
+        },
+        {
+          "id": 102218,
+          "name": "OviOS Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100416,
+          "name": "Paldo",
+          "subCategories": []
+        },
+        {
+          "id": 102098,
+          "name": "Parabola GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100419,
+          "name": "Pardus",
+          "subCategories": []
+        },
+        {
+          "id": 102162,
+          "name": "Parrot",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": "Parsix",
+          "subCategories": []
+        },
+        {
+          "id": 100421,
+          "name": "Partedmagic",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": "Pcbsd",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": "PCLinuxOS",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "PelandukOS",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": "Pentoo",
+          "subCategories": []
+        },
+        {
+          "id": 100430,
+          "name": "Peppermint",
+          "subCategories": []
+        },
+        {
+          "id": 100432,
+          "name": "Pfsense",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "PH4NTXM",
+          "subCategories": []
+        },
+        {
+          "id": 102233,
+          "name": "PI MusicBox",
+          "subCategories": []
+        },
+        {
+          "id": 102101,
+          "name": "Pinguy OS",
+          "subCategories": []
+        },
+        {
+          "id": 102102,
+          "name": "Pisi Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100441,
+          "name": "Plamo Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102103,
+          "name": "Plop",
+          "subCategories": []
+        },
+        {
+          "id": 101235,
+          "name": "Point Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102207,
+          "name": "Pop!_OS",
+          "subCategories": []
+        },
+        {
+          "id": 102106,
+          "name": "Porteus",
+          "subCategories": []
+        },
+        {
+          "id": 102107,
+          "name": "Porteus Kiosk",
+          "subCategories": []
+        },
+        {
+          "id": 102209,
+          "name": "PrimTux",
+          "subCategories": []
+        },
+        {
+          "id": 102247,
+          "name": "Project Trident",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Proton OS",
+          "subCategories": []
+        },
+        {
+          "id": 101230,
+          "name": "Proxmox",
+          "subCategories": []
+        },
+        {
+          "id": 100452,
+          "name": "Puppy",
+          "subCategories": []
+        },
+        {
+          "id": 102221,
+          "name": "PureOS",
+          "subCategories": []
+        },
+        {
+          "id": 102108,
+          "name": "Q4OS",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Quarkos",
+          "subCategories": []
+        },
+        {
+          "id": 102109,
+          "name": "Qubes",
+          "subCategories": []
+        },
+        {
+          "id": 100455,
+          "name": "Quirky",
+          "subCategories": []
+        },
+        {
+          "id": 102180,
+          "name": "RancherOS",
+          "subCategories": []
+        },
+        {
+          "id": 102201,
+          "name": "Raspberry Digital",
+          "subCategories": []
+        },
+        {
+          "id": 102199,
+          "name": "Raspberry Slideshow",
+          "subCategories": []
+        },
+        {
+          "id": 102110,
+          "name": "Raspbian",
+          "subCategories": []
+        },
+        {
+          "id": 102111,
+          "name": "Reactos",
+          "subCategories": []
+        },
+        {
+          "id": 102232,
+          "name": "RebeccaBlackOS",
+          "subCategories": []
+        },
+        {
+          "id": 102112,
+          "name": "Rebellin",
+          "subCategories": []
+        },
+        {
+          "id": 102236,
+          "name": "Reborn OS",
+          "subCategories": []
+        },
+        {
+          "id": 102274,
+          "name": "Redcore Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100458,
+          "name": "Redhat",
+          "subCategories": []
+        },
+        {
+          "id": 102202,
+          "name": "Refracta",
+          "subCategories": []
+        },
+        {
+          "id": 102291,
+          "name": "RegataOS",
+          "subCategories": []
+        },
+        {
+          "id": 102114,
+          "name": "Rescatux",
+          "subCategories": []
+        },
+        {
+          "id": 102305,
+          "name": "Rescuezilla",
+          "subCategories": []
+        },
+        {
+          "id": 102270,
+          "name": "Resilient Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102116,
+          "name": "Robolinux",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Rocky Linux",
+          "subCategories": []
+        },
+        {
+          "id": 101223,
+          "name": "Rosa",
+          "subCategories": []
+        },
+        {
+          "id": 102117,
+          "name": "Runtu",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Sabayon",
+          "subCategories": []
+        },
+        {
+          "id": 102118,
+          "name": "Salentos",
+          "subCategories": []
+        },
+        {
+          "id": 100477,
+          "name": "Salix",
+          "subCategories": []
+        },
+        {
+          "id": 100482,
+          "name": "Scientific Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102304,
+          "name": "Security Onion",
+          "subCategories": []
+        },
+        {
+          "id": 102119,
+          "name": "SELKS",
+          "subCategories": []
+        },
+        {
+          "id": 102250,
+          "name": "Septor",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Shanios",
+          "subCategories": []
+        },
+        {
+          "id": 100489,
+          "name": "SharkLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102121,
+          "name": "Siduction",
+          "subCategories": []
+        },
+        {
+          "id": 102122,
+          "name": "Simplicity Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102164,
+          "name": "Skywave Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100493,
+          "name": "Slackel",
+          "subCategories": []
+        },
+        {
+          "id": 100495,
+          "name": "Slackware",
+          "subCategories": []
+        },
+        {
+          "id": 100499,
+          "name": "Slax",
+          "subCategories": []
+        },
+        {
+          "id": 102303,
+          "name": "Slimbook OS",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Sloth OS",
+          "subCategories": []
+        },
+        {
+          "id": 102124,
+          "name": "SmartOS",
+          "subCategories": []
+        },
+        {
+          "id": 102125,
+          "name": "Smeserver",
+          "subCategories": []
+        },
+        {
+          "id": 100505,
+          "name": "Smoothwall Express",
+          "subCategories": []
+        },
+        {
+          "id": 100506,
+          "name": "Sms",
+          "subCategories": []
+        },
+        {
+          "id": 102126,
+          "name": "Solus",
+          "subCategories": []
+        },
+        {
+          "id": 102127,
+          "name": "Solydxk",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Spaced Linux",
+          "subCategories": []
+        },
+        {
+          "id": 101236,
+          "name": "SparkyLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102297,
+          "name": "SpiralLinux",
+          "subCategories": []
+        },
+        {
+          "id": 102225,
+          "name": "Star",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "StartOS",
+          "subCategories": []
+        },
+        {
+          "id": 102132,
+          "name": "Steamos",
+          "subCategories": []
+        },
+        {
+          "id": 102174,
+          "name": "Super Grub2 Disk",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Super Lite Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102134,
+          "name": "SuperX",
+          "subCategories": []
+        },
+        {
+          "id": 102189,
+          "name": "SwagArch",
+          "subCategories": []
+        },
+        {
+          "id": 102267,
+          "name": "Symphony OS",
+          "subCategories": []
+        },
+        {
+          "id": 102295,
+          "name": "SysLinuxOS",
+          "subCategories": []
+        },
+        {
+          "id": 102135,
+          "name": "SystemRescueCD",
+          "subCategories": []
+        },
+        {
+          "id": 102136,
+          "name": "Tails",
+          "subCategories": []
+        },
+        {
+          "id": 102170,
+          "name": "TalkingArch",
+          "subCategories": []
+        },
+        {
+          "id": 102188,
+          "name": "TENS",
+          "subCategories": []
+        },
+        {
+          "id": 100542,
+          "name": "Thinstation",
+          "subCategories": []
+        },
+        {
+          "id": 102138,
+          "name": "Tinycore",
+          "subCategories": []
+        },
+        {
+          "id": 102279,
+          "name": "TinyPaw Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100550,
+          "name": "Trisquel",
+          "subCategories": []
+        },
+        {
+          "id": 100194,
+          "name": "TrueNAS",
+          "subCategories": []
+        },
+        {
+          "id": 102195,
+          "name": "TrueOS",
+          "subCategories": []
+        },
+        {
+          "id": 102271,
+          "name": "Tsurugi Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "TTOS Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102140,
+          "name": "TurnKey",
+          "subCategories": []
+        },
+        {
+          "id": 102206,
+          "name": "UBOS",
+          "subCategories": []
+        },
+        {
+          "id": 100563,
+          "name": "Ubuntu",
+          "subCategories": []
+        },
+        {
+          "id": 102198,
+          "name": "Ubuntu Budgie",
+          "subCategories": []
+        },
+        {
+          "id": 102284,
+          "name": "Ubuntu Cinnamon",
+          "subCategories": []
+        },
+        {
+          "id": 102249,
+          "name": "Ubuntu DesktopPack",
+          "subCategories": []
+        },
+        {
+          "id": 102143,
+          "name": "Ubuntu Gnome",
+          "subCategories": []
+        },
+        {
+          "id": 102144,
+          "name": "Ubuntu Kylin",
+          "subCategories": []
+        },
+        {
+          "id": 102145,
+          "name": "Ubuntu Mate",
+          "subCategories": []
+        },
+        {
+          "id": 100564,
+          "name": "Ubuntu Studio",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Ubuntu Unity",
+          "subCategories": []
+        },
+        {
+          "id": 102277,
+          "name": "Ultimate Boot CD",
+          "subCategories": []
+        },
+        {
+          "id": 100569,
+          "name": "Ultimate Edition",
+          "subCategories": []
+        },
+        {
+          "id": 102222,
+          "name": "Univention Corporate Server",
+          "subCategories": []
+        },
+        {
+          "id": 102149,
+          "name": "Untangle NG Firewall",
+          "subCategories": []
+        },
+        {
+          "id": 102173,
+          "name": "Uruk GNU/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "VailuxOS",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Valtux OS",
+          "subCategories": []
+        },
+        {
+          "id": 100579,
+          "name": "Vector",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Ventoy",
+          "subCategories": []
+        },
+        {
+          "id": 102282,
+          "name": "Virage",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Vitalinux",
+          "subCategories": []
+        },
+        {
+          "id": 102151,
+          "name": "Void Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102152,
+          "name": "Volumio",
+          "subCategories": []
+        },
+        {
+          "id": 102153,
+          "name": "Voyager Live",
+          "subCategories": []
+        },
+        {
+          "id": 102154,
+          "name": "VyOS",
+          "subCategories": []
+        },
+        {
+          "id": 102298,
+          "name": "WattOS",
+          "subCategories": []
+        },
+        {
+          "id": 102281,
+          "name": "Web Security Dojo",
+          "subCategories": []
+        },
+        {
+          "id": 102246,
+          "name": "Whonix",
+          "subCategories": []
+        },
+        {
+          "id": 102155,
+          "name": "Wifislax",
+          "subCategories": []
+        },
+        {
+          "id": 102251,
+          "name": "XigmaNAS",
+          "subCategories": []
+        },
+        {
+          "id": 102229,
+          "name": "XiVa Studio",
+          "subCategories": []
+        },
+        {
+          "id": 100607,
+          "name": "Xubuntu",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "ZelixOS",
+          "subCategories": []
+        },
+        {
+          "id": 100612,
+          "name": "Zen",
+          "subCategories": []
+        },
+        {
+          "id": 102159,
+          "name": "Zentyal",
+          "subCategories": []
+        },
+        {
+          "id": 100346,
+          "name": "Zenwalk GNU Linux",
+          "subCategories": []
+        },
+        {
+          "id": 102160,
+          "name": "Zeroshell",
+          "subCategories": []
+        },
+        {
+          "id": 102193,
+          "name": "Zevenet",
+          "subCategories": []
+        },
+        {
+          "id": 101233,
+          "name": "Zorin",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Other distros",
+          "subCategories": []
+        },
+        {
+          "id": 100531,
+          "name": "Uncategorized",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "linuxtracker",
+    "description": "LinuxTracker is a Public Linux ISO Torrent Repository",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "linuxtracker"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.177.85:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#linuxtracker",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "LinuxTracker",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "linuxtracker",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "fc860e4518fd582a4caf0e9644de6f0e87dc56ef",
+  "status": 200
+}

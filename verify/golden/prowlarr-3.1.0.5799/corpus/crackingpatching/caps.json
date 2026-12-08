@@ -1,0 +1,371 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"123433\" name=\"Adobe Software\" />\n    <category id=\"132287\" name=\"Adobe Tools\" />\n    <category id=\"148100\" name=\"Android\" />\n    <category id=\"133515\" name=\"Animations/ 3D Graphics\" />\n    <category id=\"122961\" name=\"Antivirus\" />\n    <category id=\"150843\" name=\"CD/ DVD Burners\" />\n    <category id=\"138732\" name=\"Compression Tools\" />\n    <category id=\"139593\" name=\"Converters\" />\n    <category id=\"129333\" name=\"Crack &amp; Serials\" />\n    <category id=\"140834\" name=\"Downloader\" />\n    <category id=\"156448\" name=\"Drivers Update\" />\n    <category id=\"110205\" name=\"Games\" />\n    <category id=\"113032\" name=\"Home\" />\n    <category id=\"106065\" name=\"IDM\" />\n    <category id=\"125206\" name=\"IDM Crack/ Patch\" />\n    <category id=\"149033\" name=\"iOS/ MAC OS X\" />\n    <category id=\"119996\" name=\"Keygen / Loader\" />\n    <category id=\"106000\" name=\"KeyGen / Serial\" />\n    <category id=\"146972\" name=\"Microsoft Office\" />\n    <category id=\"128992\" name=\"Multimedia\" />\n    <category id=\"138096\" name=\"Other\" />\n    <category id=\"133925\" name=\"PDF Tools\" />\n    <category id=\"163085\" name=\"Photo Editing Tools\" />\n    <category id=\"118514\" name=\"Recovery Software\" />\n    <category id=\"163796\" name=\"Request Crack/ Patch\" />\n    <category id=\"157419\" name=\"Screen Recorders\" />\n    <category id=\"160558\" name=\"Security\" />\n    <category id=\"106057\" name=\"System Optimizers\" />\n    <category id=\"134700\" name=\"Uncategorized\" />\n    <category id=\"157663\" name=\"VPN\" />\n    <category id=\"114251\" name=\"Windows\" />\n    <category id=\"163084\" name=\"Windows App\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "crackingpatching",
+  "file": "v11/crackingpatching.yml",
+  "inputs": "0322f0dee8cea437b3b484631688e5961f557e67",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 123433,
+          "name": "Adobe Software",
+          "subCategories": []
+        },
+        {
+          "id": 132287,
+          "name": "Adobe Tools",
+          "subCategories": []
+        },
+        {
+          "id": 148100,
+          "name": "Android",
+          "subCategories": []
+        },
+        {
+          "id": 133515,
+          "name": "Animations/ 3D Graphics",
+          "subCategories": []
+        },
+        {
+          "id": 122961,
+          "name": "Antivirus",
+          "subCategories": []
+        },
+        {
+          "id": 150843,
+          "name": "CD/ DVD Burners",
+          "subCategories": []
+        },
+        {
+          "id": 138732,
+          "name": "Compression Tools",
+          "subCategories": []
+        },
+        {
+          "id": 139593,
+          "name": "Converters",
+          "subCategories": []
+        },
+        {
+          "id": 129333,
+          "name": "Crack & Serials",
+          "subCategories": []
+        },
+        {
+          "id": 140834,
+          "name": "Downloader",
+          "subCategories": []
+        },
+        {
+          "id": 156448,
+          "name": "Drivers Update",
+          "subCategories": []
+        },
+        {
+          "id": 110205,
+          "name": "Games",
+          "subCategories": []
+        },
+        {
+          "id": 113032,
+          "name": "Home",
+          "subCategories": []
+        },
+        {
+          "id": 106065,
+          "name": "IDM",
+          "subCategories": []
+        },
+        {
+          "id": 125206,
+          "name": "IDM Crack/ Patch",
+          "subCategories": []
+        },
+        {
+          "id": 149033,
+          "name": "iOS/ MAC OS X",
+          "subCategories": []
+        },
+        {
+          "id": 119996,
+          "name": "Keygen / Loader",
+          "subCategories": []
+        },
+        {
+          "id": 106000,
+          "name": "KeyGen / Serial",
+          "subCategories": []
+        },
+        {
+          "id": 146972,
+          "name": "Microsoft Office",
+          "subCategories": []
+        },
+        {
+          "id": 128992,
+          "name": "Multimedia",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 138096,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 133925,
+          "name": "PDF Tools",
+          "subCategories": []
+        },
+        {
+          "id": 163085,
+          "name": "Photo Editing Tools",
+          "subCategories": []
+        },
+        {
+          "id": 118514,
+          "name": "Recovery Software",
+          "subCategories": []
+        },
+        {
+          "id": 163796,
+          "name": "Request Crack/ Patch",
+          "subCategories": []
+        },
+        {
+          "id": 157419,
+          "name": "Screen Recorders",
+          "subCategories": []
+        },
+        {
+          "id": 160558,
+          "name": "Security",
+          "subCategories": []
+        },
+        {
+          "id": 106057,
+          "name": "System Optimizers",
+          "subCategories": []
+        },
+        {
+          "id": 134700,
+          "name": "Uncategorized",
+          "subCategories": []
+        },
+        {
+          "id": 157663,
+          "name": "VPN",
+          "subCategories": []
+        },
+        {
+          "id": 114251,
+          "name": "Windows",
+          "subCategories": []
+        },
+        {
+          "id": 163084,
+          "name": "Windows App",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "crackingpatching",
+    "description": "CrackingPatching is a Public tracker for Software and Apps",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "crackingpatching"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.225.56:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#crackingpatching",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "CrackingPatching",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "crackingpatching",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "b36a907bda182e3f7a2246dee69a66a277f613c6",
+  "status": 200
+}

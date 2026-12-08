@@ -1,0 +1,135 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=iso-8859-2",
+    "text/html; charset=iso-8859-2"
+  ],
+  "definition": "dredgrprobeenc",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.12:18100/site/probeenchdrlatin2/probe/hdrlatin2/details.php?id=1",
+      "description": "u=%A8%E6+U%3F%88+%3F+%3F+La c=Привет, мир! Ёжик №1 «в тумане» — 2024 f= t=Привет, мир! Ёжик №1 «в тумане» — 2024 d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.12:18100/site/probeenchdrlatin2/probe/hdrlatin2/dl.php?id=1&f=%D0%81%D0%B6%D0%B8%D0%BA",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeenchdrlatin2",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Привет, мир! Ёжик №1 «в тумане» — 2024"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.12:18100/site/probeenchdrlatin2/probe/hdrlatin2/details.php?id=2",
+      "description": "u=%A8%E6+U%3F%88+%3F+%3F+La c=Сезон 1 серия 2 € ‰ ™ … f= t=Сезон 1 серия 2 € ‰ ™ … d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.12:18100/site/probeenchdrlatin2/probe/hdrlatin2/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeenchdrlatin2",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Сезон 1 серия 2 € ‰ ™ …"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.12:18100/site/probeenchdrlatin2/post/details.php?id=1",
+      "description": "u=%A8%E6+U%3F%88+%3F+%3F+La c=Привет, мир! Ёжик №1 «в тумане» — 2024 f= t=Привет, мир! Ёжик №1 «в тумане» — 2024 d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.12:18100/site/probeenchdrlatin2/post/dl.php?id=1&f=%D0%81%D0%B6%D0%B8%D0%BA",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeenchdrlatin2",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Привет, мир! Ёжик №1 «в тумане» — 2024"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.12:18100/site/probeenchdrlatin2/post/details.php?id=2",
+      "description": "u=%A8%E6+U%3F%88+%3F+%3F+La c=Сезон 1 серия 2 € ‰ ™ … f= t=Сезон 1 серия 2 € ‰ ™ … d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.12:18100/site/probeenchdrlatin2/post/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeenchdrlatin2",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Сезон 1 серия 2 € ‰ ™ …"
+    }
+  ],
+  "now": 1796632415,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    {
+      "latin1": "<!DOCTYPE html>\n<html><head><title>Êîäèðîâêà</title></head><body>\n<table id=\"t\">\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">Ïðèâåò, ìèð! ¨æèê ¹1 «â òóìàíå»  2024</a></td><td><a class=\"dl\" href=\"dl.php?id=1&amp;f=¨æèê\">ñêà÷àòü</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Ñåçîí 1 ñåðèÿ 2    </a></td><td><a class=\"dl\" href=\"dl.php?id=2\">ñêà÷àòü</a></td></tr>\n</table>\n</body></html>\n"
+    },
+    {
+      "latin1": "<!DOCTYPE html>\n<html><head><title>Êîäèðîâêà</title></head><body>\n<table id=\"t\">\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">Ïðèâåò, ìèð! ¨æèê ¹1 «â òóìàíå»  2024</a></td><td><a class=\"dl\" href=\"dl.php?id=1&amp;f=¨æèê\">ñêà÷àòü</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Ñåçîí 1 ñåðèÿ 2    </a></td><td><a class=\"dl\" href=\"dl.php?id=2\">ñêà÷àòü</a></td></tr>\n</table>\n</body></html>\n"
+    }
+  ],
+  "settings": [
+    [
+      "mode",
+      "hdrlatin2"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeenchdrlatin2/probe/hdrlatin2/?x=1"
+    },
+    {
+      "body": "x=1",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ],
+        [
+          "content-type",
+          "application/x-www-form-urlencoded"
+        ],
+        [
+          "content-length",
+          "3"
+        ]
+      ],
+      "method": "POST",
+      "uri": "/site/probeenchdrlatin2/post/hdrlatin2"
+    }
+  ],
+  "url": "http://127.0.8.12:18100/site/probeenchdrlatin2/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -812,15 +812,16 @@ mod tests {
 
     /// Failures: a status other than 200 (401 asked twice, 5xx three times), a redirect followed
     /// to a page not of `application/json` (the type's case kept, a charset allowed), JSON
-    /// Newtonsoft refuses (a BOM, the wrong kind for a typed field, no `results`) fail the search
+    /// Newtonsoft refuses (the wrong kind for a typed field, no `results`) fail the search
     /// and back the indexer off; a status other than `success`, no `response` or no rows are no
     /// releases. A grab failing (but 404, answered 410) backs off; a magnet is answered 301.
     #[test]
     fn redacted_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for g in ["e400", "e401", "e403", "e404", "e429", "e500", "e503", "redirect-login", "redirect-other", "html", "notjson", "response-list", "results-null", "results-missing", "list", "empty-body", "text-plain", "type-upper", "no-type", "bom"] {
+        for g in ["e400", "e401", "e403", "e404", "e429", "e500", "e503", "redirect-login", "redirect-other", "html", "notjson", "response-list", "results-null", "results-missing", "list", "empty-body", "text-plain", "type-upper", "no-type"] {
             assert_eq!((step(&doc, g, "search", Some("keyword"))["status"].as_u64(), step(&doc, g, "search", Some("after"))["status"].as_u64()), (Some(429), Some(429)), "{g}");
         }
+        assert_eq!((step(&doc, "bom", "search", Some("keyword"))["status"].as_u64(), step(&doc, "bom", "search", Some("after"))["status"].as_u64()), (Some(200), Some(200)), "bom: skipped on 3.1");
         for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e429", 1), ("redirect-other", 5)] {
             assert_eq!(upstream(step(&doc, g, "search", Some("keyword"))).len(), asks, "{g}");
         }

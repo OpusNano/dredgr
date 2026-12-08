@@ -1,0 +1,704 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1010\" name=\"Console/NDS\" />\n      <subcat id=\"1020\" name=\"Console/PSP\" />\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n      <subcat id=\"1050\" name=\"Console/XBox 360\" />\n      <subcat id=\"1180\" name=\"Console/PS4\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5020\" name=\"TV/Foreign\" />\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100070\" name=\"APPLICATIONS - Linux\" />\n    <category id=\"100071\" name=\"APPLICATIONS - Mac\" />\n    <category id=\"100029\" name=\"APPLICATIONS - Mobile\" />\n    <category id=\"100028\" name=\"APPLICATIONS - PC\" />\n    <category id=\"100030\" name=\"APPLICATIONS - Sonstige\" />\n    <category id=\"100036\" name=\"AUDIO - Flac\" />\n    <category id=\"100015\" name=\"AUDIO - Hoerbuecher\" />\n    <category id=\"100016\" name=\"AUDIO - Hoerspiele\" />\n    <category id=\"100014\" name=\"AUDIO - Musik\" />\n    <category id=\"100058\" name=\"AUDIO - Musikvideos\" />\n    <category id=\"100042\" name=\"AUDIO/Soundtracks\" />\n    <category id=\"100072\" name=\"GAMES - NDS\" />\n    <category id=\"100068\" name=\"GAMES - PDA / Handy\" />\n    <category id=\"100059\" name=\"GAMES - PlayStation\" />\n    <category id=\"100003\" name=\"GAMES - Sonstige\" />\n    <category id=\"100063\" name=\"GAMES - Wii\" />\n    <category id=\"100067\" name=\"GAMES - XBOX 360\" />\n    <category id=\"100001\" name=\"GAMES- PC\" />\n    <category id=\"100060\" name=\"GAMES- PSP\" />\n    <category id=\"100022\" name=\"MISC - EBooks\" />\n    <category id=\"100024\" name=\"MISC - Sonstiges\" />\n    <category id=\"100025\" name=\"MISC- Tonspuren\" />\n    <category id=\"100102\" name=\"MOVIES - 1080p\" />\n    <category id=\"100106\" name=\"MOVIES - 3D\" />\n    <category id=\"100109\" name=\"MOVIES - 4K\" />\n    <category id=\"100101\" name=\"MOVIES - 720p\" />\n    <category id=\"100103\" name=\"MOVIES - AVCHD\" />\n    <category id=\"100104\" name=\"MOVIES - Blu Ray\" />\n    <category id=\"100007\" name=\"MOVIES - DVD\" />\n    <category id=\"100037\" name=\"MOVIES - DVD Spezial\" />\n    <category id=\"100041\" name=\"MOVIES - International\" />\n    <category id=\"100008\" name=\"MOVIES - SD\" />\n    <category id=\"100110\" name=\"TV/Serien - 4K\" />\n    <category id=\"100108\" name=\"TV/Serien - Anime\" />\n    <category id=\"100052\" name=\"TV/Serien - Doku HD\" />\n    <category id=\"100051\" name=\"TV/Serien - Doku SD\" />\n    <category id=\"100066\" name=\"TV/Serien - International\" />\n    <category id=\"100053\" name=\"TV/Serien - Serien Complete Packs\" />\n    <category id=\"100049\" name=\"TV/Serien - Serien DVD\" />\n    <category id=\"100020\" name=\"TV/Serien - Serien HD 1080p\" />\n    <category id=\"100019\" name=\"TV/Serien - Serien HD 720p\" />\n    <category id=\"100018\" name=\"TV/Serien - Serien SD\" />\n    <category id=\"100054\" name=\"TV/Serien - Sport\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "newheaven",
+  "file": "v11/newheaven.yml",
+  "inputs": "3ae5f5bb5941001db1af8498c18c63b148d49819",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "GAMES- PC",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1180,
+              "name": "Console/PS4",
+              "subCategories": []
+            },
+            {
+              "id": 1020,
+              "name": "Console/PSP",
+              "subCategories": []
+            },
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            },
+            {
+              "id": 1050,
+              "name": "Console/XBox 360",
+              "subCategories": []
+            },
+            {
+              "id": 1010,
+              "name": "Console/NDS",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": "GAMES - Sonstige",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "GAMES - PlayStation",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "GAMES- PSP",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "GAMES - Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "GAMES - XBOX 360",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": "GAMES - PDA / Handy",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "GAMES - NDS",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100007,
+          "name": "MOVIES - DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "MOVIES - SD",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "MOVIES - DVD Spezial",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "MOVIES - International",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "MOVIES - 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "MOVIES - 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "MOVIES - AVCHD",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": "MOVIES - Blu Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "MOVIES - 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100109,
+          "name": "MOVIES - 4K",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100014,
+          "name": "AUDIO - Musik",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "AUDIO - Hoerbuecher",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "AUDIO - Hoerspiele",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "AUDIO - Flac",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "AUDIO/Soundtracks",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "AUDIO - Musikvideos",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5020,
+              "name": "TV/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100018,
+          "name": "TV/Serien - Serien SD",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "TV/Serien - Serien HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "TV/Serien - Serien HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "TV/Serien - Serien DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "TV/Serien - Doku SD",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "TV/Serien - Doku HD",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "TV/Serien - Serien Complete Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "TV/Serien - Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "TV/Serien - International",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "TV/Serien - 4K",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100022,
+          "name": "MISC - EBooks",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "MISC - Sonstiges",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "MISC- Tonspuren",
+          "subCategories": []
+        },
+        {
+          "id": 100108,
+          "name": "TV/Serien - Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "APPLICATIONS - PC",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "APPLICATIONS - Mobile",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "APPLICATIONS - Sonstige",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "APPLICATIONS - Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "APPLICATIONS - Mac",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "newheaven",
+    "description": "New Heaven is a GERMAN Private tracker for MOVIES / AUDIO / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "newheaven"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Layout Manager Settings",
+        "name": "info_general",
+        "order": 0,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Go to <b>Usercenter</b>-><b>Einstellungen</b>, scroll down to <b>Layout Manager</b> and ensure <b>Comments</b>-, <b>Files</b>- and <b>Snatcher</b>-Anzeige are set to <b>anzeigen</b>, so that the number of files, grabs, seeders and leechers can be correctly detected."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 2,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter OnlyUpload only",
+        "name": "onlyupload",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About Freeleech and OnlyUpload at NewHeaven",
+        "name": "info_free",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ul><li>FreeLeech are torrents where neither the download or upload is counted. (On the Jackett dashboard search results these are tagged as NoUpload).</li><li>OnlyUpload are torrents where download is not counted but upload is. Good for building your Ratio up. (On the Jackett dashboard search results these are tagged as Freeleech).</li></ul>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "none",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.254.34:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#newheaven",
+    "language": "de-DE",
+    "legacyUrls": [
+      "https://torrentheaven.myfqdn.info/"
+    ],
+    "name": "New Heaven",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "new heaven",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "dc257c508b09c9edc4930e6a4fdd889d36da6845",
+  "status": 200
+}

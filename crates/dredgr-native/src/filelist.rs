@@ -44,7 +44,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://filelist.io", "https://filelist.ro/", "http://filelist.ro/", "http://flro.org/", "https://flro.org/"],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "filelist-negative-values", "filelist-big-counts"],
     pages: false,
     lengths: &[],
@@ -567,7 +567,7 @@ mod tests {
         for ok in [r#","download_link":null"#, r#","moderated":"x""#, r#","extra":{"a":[1]}"#, r#","NAME":"Some Film 1""#] {
             assert!(read_page(&t, &page(&[torrent(1, ok)]), None).is_ok(), "{ok}");
         }
-        for bad in [r#","id":"3""#, r#","id":-1"#, r#","id":null"#, r#","id":3.5"#, r#","name":42"#, r#","imdb":111161"#, r#","freeleech":"1""#, r#","freeleech":null"#, r#","freeleech":2"#, r#","doubleup":"true""#, r#","internal":null"#, r#","upload_date":null"#, r#","upload_date":"yesterday""#, r#","upload_date":"2026-11-10T12:34:56Z""#, r#","upload_date":"2026-11-10 12:34:56 +01:00""#, r#","upload_date":1762770000"#, r#","category":4"#, r#","small_description":null"#, r#","small_description":5"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","seeders":"30""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","times_completed":null"#, r#","files":-1"#, r#","files":null"#] {
+        for bad in [r#","id":"three""#, r#","id":-1"#, r#","id":null"#, r#","id":3.5"#, r#","name":42"#, r#","imdb":111161"#, r#","freeleech":"1""#, r#","freeleech":null"#, r#","freeleech":2"#, r#","doubleup":"true""#, r#","internal":null"#, r#","upload_date":null"#, r#","upload_date":"yesterday""#, r#","upload_date":"2026-11-10T12:34:56Z""#, r#","upload_date":"2026-11-10 12:34:56 +01:00""#, r#","upload_date":1762770000"#, r#","category":4"#, r#","small_description":null"#, r#","small_description":5"#, r#","size":"1 GB""#, r#","size":5.5"#, r#","size":null"#, r#","seeders":"thirty""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","times_completed":null"#, r#","files":-1"#, r#","files":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), None).is_err(), "{bad}");
             // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
@@ -640,7 +640,7 @@ mod tests {
         assert_eq!((dropped.releases.len(), dropped.unread.map(|u| u.rows)), (0, Some(1)));
         assert_eq!(answer(&[torrent(1, "")]).expect("read").unread, None);
         // A torrent not an object, or of a value of the wrong kind.
-        let kinds = answer(&["null".into(), torrent(2, ""), "7".into(), torrent(4, r#","seeders":"9""#)]).expect("read");
+        let kinds = answer(&["null".into(), torrent(2, ""), "7".into(), torrent(4, r#","seeders":"nine""#)]).expect("read");
         assert_eq!(kinds.unread, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() }));
     }
 }

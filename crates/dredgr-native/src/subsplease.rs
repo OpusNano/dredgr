@@ -37,7 +37,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://subsplease.nocensor.space/"],
     privacy: Privacy::Public,
     settings: &[],
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "subsplease-no-date", "magnet-in-backoff"],
     pages: false,
     lengths: &[],
@@ -472,7 +472,7 @@ mod tests {
         for empty in ["", " \n", "[]", "{}"] {
             assert_eq!(read(&t, empty.as_bytes(), &c, &[]).expect(empty).releases.len(), 0, "{empty:?}");
         }
-        for failing in ["[ ]", "[]\n", "null", "42", "\u{feff}{}"] {
+        for failing in ["[ ]", "[]\n", "null", "42"] {
             assert!(read(&t, failing.as_bytes(), &c, &[]).is_err(), "{failing:?}");
         }
     }

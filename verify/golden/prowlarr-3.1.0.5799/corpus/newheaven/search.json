@@ -1,0 +1,1422 @@
+{
+  "answers": "a658231b3db47c58e6c8359214055294b7c2bee8",
+  "answers_l3": "c58b46cbb94066ef4d886cc2a3d6912c994de77e",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=hello+world&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=hello+world&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=Hello%2C+World!+(2024)+-+%DCn%EFcode+%26+more%27s&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=Hello%2C+World!+(2024)+-+%DCn%EFcode+%26+more%27s&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&dirs68=1&dirs28=1&dirs29=1&dirs30=1&dirs70=1&dirs71=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&dirs68=1&dirs28=1&dirs29=1&dirs30=1&dirs70=1&dirs71=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "1040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100001"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4030,4050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&dirs71=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&dirs1=1&dirs71=1&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Show+S01E02&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Show+S01E02&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Show+S03&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Show+S03&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=Daily+Show+2024.01.15&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=Daily+Show+2024.01.15&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Matrix&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=The+Matrix&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&searchstring=x&type=2&do_search=suchen&time=0&details=title&page=0"
+        }
+      ]
+    },
+    {
+      "asked": 1796638426,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=download&amp;id=1001</guid>\n      <prowlarrindexer id=\"317\" type=\"private\">corpus newheaven</prowlarrindexer>\n      <comments>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001</comments>\n      <pubDate>Mon, 07 Dec 2026 22:30:00 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=ZUFwUnAzbUxmbVVtWHRiSEMyQ2ZKY0pTK0lYNXRENDVQNVlXeFROSERUR2JTTUdoekxrU1BMY0FFSUs2dExsa3hhTXhwaW9pZmhrdmxDVHZkWjNqMzZxcVZ0UjQ1ampyVTdpUTRZS3JJOGgxRURYSUxKWUJ6VlhtRlZvT3dRLzVPQ1dINlpPY3ZmRTNSS1dyRSs0c21RPT0&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>4050</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=ZUFwUnAzbUxmbVVtWHRiSEMyQ2ZKY0pTK0lYNXRENDVQNVlXeFROSERUR2JTTUdoekxrU1BMY0FFSUs2dExsa3hhTXhwaW9pZmhrdmxDVHZkWjNqMzZxcVZ0UjQ1ampyVTdpUTRZS3JJOGgxRURYSUxKWUJ6VlhtRlZvT3dRLzVPQ1dINlpPY3ZmRTNSS1dyRSs0c21RPT0&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.8\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=download&amp;id=1002</guid>\n      <prowlarrindexer id=\"317\" type=\"private\">corpus newheaven</prowlarrindexer>\n      <comments>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=SndoUm1FaVlVWWhGY0ZVaHdncitjRUhwNGZoa2VRRFZrYjB4Kzh1YmluRUdkY2RidWM2cXN1dW53OWdJaEZlSkxiWUZSM0lXeGJyVk5WdjRIQkNLUVdKa2dLQnNoaWtHNi9HWnNnZ29QZnBRTG9kWUdSY3FlUmtnNm5RaU8zUzNGeWJCYUlEYkJxMkVnM056MEh3cVNBPT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>1000</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=SndoUm1FaVlVWWhGY0ZVaHdncitjRUhwNGZoa2VRRFZrYjB4Kzh1YmluRUdkY2RidWM2cXN1dW53OWdJaEZlSkxiWUZSM0lXeGJyVk5WdjRIQkNLUVdKa2dLQnNoaWtHNi9HWnNnZ29QZnBRTG9kWUdSY3FlUmtnNm5RaU8zUzNGeWJCYUlEYkJxMkVnM056MEh3cVNBPT0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1000\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0944947\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.8\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.25\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=download&amp;id=1003</guid>\n      <prowlarrindexer id=\"317\" type=\"private\">corpus newheaven</prowlarrindexer>\n      <comments>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1003</comments>\n      <pubDate>Mon, 07 Dec 2026 23:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=anpTZnFlZ3d5eE4zQnBjaGlQSk1hS2drbEovNEFVSDFyMWlOWTRIU0lNeGp0VTFPNFhnQ2dSbkRVZUJOa1V4a0MwOG1IMDAwVlRrZitIVTYzc1ZnRFpRS0hHVFBmZW8wc0FDSHd4bmFidVM5MWYrcThCQ2hkbE5XeXZDeTZYdE5yNnBWc29NU0k2Sk5jcWZ5N3BsbWRnPT0&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>1180</category>\n      <category>100059</category>\n      <enclosure url=\"http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=anpTZnFlZ3d5eE4zQnBjaGlQSk1hS2drbEovNEFVSDFyMWlOWTRIU0lNeGp0VTFPNFhnQ2dSbkRVZUJOa1V4a0MwOG1IMDAwVlRrZitIVTYzc1ZnRFpRS0hHVFBmZW8wc0FDSHd4bmFidVM5MWYrcThCQ2hkbE5XeXZDeTZYdE5yNnBWc29NU0k2Sk5jcWZ5N3BsbWRnPT0&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1180\" />\n      <torznab:attr name=\"category\" value=\"100059\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"10872600\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.8\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>1</title>\n      <description />\n      <guid>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=download&amp;id=1004</guid>\n      <prowlarrindexer id=\"317\" type=\"private\">corpus newheaven</prowlarrindexer>\n      <comments>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=NzdFQ0ZEamVZZ1ZsV2pqekVxdUVDSHFIQW0wMUJteUNYYkRNdFlQM0dIL1BlNjJVV1dtVWF4aER5bFVkbHJVenhBUVRqWnNIOGQvbXRuU0ROb1FmbTQzUHhIN2piRHcxV05BaUlQS1QxMi9YT0RUMjloQTc1YnhFZnVFTGg2N0tDc0FRdXRqTDhVd0kzeEFzZXVBei9RPT0&amp;file=1</link>\n      <category>1020</category>\n      <category>100060</category>\n      <enclosure url=\"http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=NzdFQ0ZEamVZZ1ZsV2pqekVxdUVDSHFIQW0wMUJteUNYYkRNdFlQM0dIL1BlNjJVV1dtVWF4aER5bFVkbHJVenhBUVRqWnNIOGQvbXRuU0ROb1FmbTQzUHhIN2piRHcxV05BaUlQS1QxMi9YT0RUMjloQTc1YnhFZnVFTGg2N0tDc0FRdXRqTDhVd0kzeEFzZXVBei9RPT0&amp;file=1\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1020\" />\n      <torznab:attr name=\"category\" value=\"100060\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0111161\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.8\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n    <item>\n      <title>Another.Movie.2023.720p.BluRay.x264-OTHER</title>\n      <description />\n      <guid>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=download&amp;id=1005</guid>\n      <prowlarrindexer id=\"317\" type=\"private\">corpus newheaven</prowlarrindexer>\n      <comments>http://127.10.254.34:18100/index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1005</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:48 +0000</pubDate>\n      <size>0</size>\n      <link>http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=OHhuTTFsN0s4T1JMNXJhelNvUUVWZG5iNWpFT1F0TFhKQXRCakR0Z2Y4M1VyWUViZXpFcTh3T05kTkdTN0c5Qnc4TWlVVTlud01VNmJLUGxwbGtueUdKekVWR0tlYXhpRWlRUXRoTzFVTEN0TGw5SFZkWlBFc1lKSkNOZzBYOEJ5cVRncnNQZkQ0bDkzcEVpSFVPblRnPT0&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER</link>\n      <category>1030</category>\n      <category>100063</category>\n      <enclosure url=\"http://127.0.0.1:9696/317/download?apikey={APIKEY}&amp;link=OHhuTTFsN0s4T1JMNXJhelNvUUVWZG5iNWpFT1F0TFhKQXRCakR0Z2Y4M1VyWUViZXpFcTh3T05kTkdTN0c5Qnc4TWlVVTlud01VNmJLUGxwbGtueUdKekVWR0tlYXhpRWlRUXRoTzFVTEN0TGw5SFZkWlBFc1lKSkNOZzBYOEJ5cVRncnNQZkQ0bDkzcEVpSFVPblRnPT0&amp;file=Another.Movie.2023.720p.BluRay.x264-OTHER\" length=\"0\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1030\" />\n      <torznab:attr name=\"category\" value=\"100063\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"25\" />\n      <torznab:attr name=\"peers\" value=\"0\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.8\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.25\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 5,
+        "rows_read_by_dredgr": 5
+      },
+      "items": 5,
+      "now": 1796638435,
+      "page": {
+        "body": {
+          "latin1": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table class=\"torrenttable\"><tbody><tr><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=search&amp;dir=1\"></a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001\" onmouseover=\"return buildTable('The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP',\"></a></td><td>1288490189</td><td><a href=\"imdb.com/title/tt?url=tt0133093\"></a></td><td><font><a></a>Heute 22:30</font></td><td>0</td><td><a href=\"#filelist\">12</a></td><td><a href=\"#seeders\">0</a></td><td><a href=\"#leechers\">345</a></td><td><div>50% DL </div></td><td><img src=\"/freeleech.png\"></td></tr>\n<tr><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=search&amp;dir=3\"></a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001\" onmouseover=\"return buildTable('A Movie (1999) 2160p UHD BluRay x265 HDR',\"></a></td><td>734003200</td><td><a href=\"imdb.com/title/tt?url=tt0944947\"></a></td><td><font><a></a>03.01.2026 08:05</font></td><td>345</td><td><a href=\"#filelist\">0</a></td><td><a href=\"#seeders\">345</a></td><td><a href=\"#leechers\">3</a></td><td><div>25% DL </div></td><td><div>200% UP </div></td></tr>\n<tr><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=search&amp;dir=59\"></a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001\" onmouseover=\"return buildTable('Artist Name - Album Title (2024) [FLAC 24-96]',\"></a></td><td>52428800000</td><td><a href=\"imdb.com/title/tt?url=tt10872600\"></a></td><td><font><a></a>Heute 23:59</font></td><td>3</td><td><a href=\"#filelist\">345</a></td><td><a href=\"#seeders\">3</a></td><td><a href=\"#leechers\">1</a></td><td><img src=\"/onlyup.png\"></td></tr>\n<tr><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=search&amp;dir=60\"></a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1004\">Þórður &amp; Ñandú Ünïcode &amp; Co's S03 Complete 720p &#8364;</a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1001\" onmouseover=\"return buildTable('1',\"></a></td><td>1048576</td><td><a href=\"imdb.com/title/tt?url=tt0111161\"></a></td><td><font><a></a>29.03.2026 01:30</font></td><td>1</td><td><a href=\"#filelist\">3</a></td><td><a href=\"#seeders\">1</a></td><td><a href=\"#leechers\">27</a></td><td><div>200% UP </div></td></tr>\n<tr><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=search&amp;dir=63\"></a></td><td><a href=\"index.php?strWebValue=torrent&amp;strWebAction=details&amp;id=1005\">Another.Movie.2023.720p.BluRay.x264-OTHER</a></td><td>4700000000</td><td><a href=\"imdb.com/title/tt?url=tt0133093\"></a></td><td>27</td><td><a href=\"#filelist\">1</a></td><td><div>25% DL </div></td><td><img src=\"/freeleech.png\"></td></tr>\n</tbody></table><a href=\"index.php?strWebValue=account&amp;strWebAction=logout1001\"></a></body></html>\n"
+        },
+        "content_type": "text/html; charset=iso-8859-1"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/index.php?strWebValue=torrent&strWebAction=search&sort=torrent_added&by=d&type=2&do_search=suchen&time=0&details=title&page=3"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 26,
+  "definition": "newheaven",
+  "file": "v11/newheaven.yml",
+  "indexer": {
+    "id": 317,
+    "name": "corpus newheaven"
+  },
+  "inputs": "1f3d136224db159914dff9ee572693c322b0a18d",
+  "inputs_l3": "01f92f554ff9a614affe842c694beb7722326a4e",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=iso-8859-1"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [
+    [
+      "cookie",
+      "dredgr=placeholder"
+    ]
+  ],
+  "sha1": "dc257c508b09c9edc4930e6a4fdd889d36da6845",
+  "url": "http://127.10.254.34:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

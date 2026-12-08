@@ -553,8 +553,8 @@ mod tests {
         assert_ne!(key.seal(3, base, "magnet:?xt=urn:btih:a"), key.seal(3, base, "magnet:?xt=urn:btih:b"));
     }
 
-    /// A link Prowlarr minted (recorded: `verify/golden/prowlarr-2.7.0.5723/feed/
-    /// probeenc1255bytes-enc-keyword.json`; the key from that rig Prowlarr's `Config` table,
+    /// A link Prowlarr minted (recorded from Prowlarr 2.7.0.5723 in the rig, its feed answer
+    /// for `probeenc1255bytes`; the key from that rig Prowlarr's `Config` table,
     /// loopback only) opens to the site's link; another key, an altered link, a link of dredgr's
     /// own and a key Prowlarr does not make open nothing.
     #[test]

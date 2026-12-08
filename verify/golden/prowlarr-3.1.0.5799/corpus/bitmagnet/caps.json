@@ -1,0 +1,395 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6070\" name=\"XXX/Other\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"103030\" name=\"audiobook\" />\n    <category id=\"107000\" name=\"book\" />\n    <category id=\"107030\" name=\"comic\" />\n    <category id=\"107020\" name=\"ebook\" />\n    <category id=\"104050\" name=\"game\" />\n    <category id=\"102000\" name=\"movie\" />\n    <category id=\"102060\" name=\"movie_3d\" />\n    <category id=\"102040\" name=\"movie_hd\" />\n    <category id=\"102030\" name=\"movie_sd\" />\n    <category id=\"102045\" name=\"movie_uhd\" />\n    <category id=\"103000\" name=\"music\" />\n    <category id=\"104000\" name=\"software\" />\n    <category id=\"105000\" name=\"tv_show\" />\n    <category id=\"105040\" name=\"tv_show_hd\" />\n    <category id=\"105030\" name=\"tv_show_sd\" />\n    <category id=\"105045\" name=\"tv_show_uhd\" />\n    <category id=\"108000\" name=\"Unknown\" />\n    <category id=\"106000\" name=\"xxx\" />\n    <category id=\"106070\" name=\"xxx_other\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "bitmagnet",
+  "file": "v11/bitmagnet.yml",
+  "inputs": "337bb4911ff59f357c303031d877e9bc5f03cd5b",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102000,
+          "name": "movie",
+          "subCategories": []
+        },
+        {
+          "id": 102030,
+          "name": "movie_sd",
+          "subCategories": []
+        },
+        {
+          "id": 102040,
+          "name": "movie_hd",
+          "subCategories": []
+        },
+        {
+          "id": 102045,
+          "name": "movie_uhd",
+          "subCategories": []
+        },
+        {
+          "id": 102060,
+          "name": "movie_3d",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 103000,
+          "name": "music",
+          "subCategories": []
+        },
+        {
+          "id": 103030,
+          "name": "audiobook",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 104000,
+          "name": "software",
+          "subCategories": []
+        },
+        {
+          "id": 104050,
+          "name": "game",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 105000,
+          "name": "tv_show",
+          "subCategories": []
+        },
+        {
+          "id": 105030,
+          "name": "tv_show_sd",
+          "subCategories": []
+        },
+        {
+          "id": 105040,
+          "name": "tv_show_hd",
+          "subCategories": []
+        },
+        {
+          "id": 105045,
+          "name": "tv_show_uhd",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6070,
+              "name": "XXX/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 106000,
+          "name": "xxx",
+          "subCategories": []
+        },
+        {
+          "id": 106070,
+          "name": "xxx_other",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 107000,
+          "name": "book",
+          "subCategories": []
+        },
+        {
+          "id": 107020,
+          "name": "ebook",
+          "subCategories": []
+        },
+        {
+          "id": 107030,
+          "name": "comic",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 108000,
+          "name": "Unknown",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId",
+        "tmdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId",
+        "tmdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "bitmagnet",
+    "description": "BitMagnet is a self-hosted BitTorrent DHT search engine",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "bitmagnet"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.234.6:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#bitmagnet",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "BitMagnet (Local DHT)",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "bitmagnet local dht",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "522f331e8aa18786cbce0ae35ea789c1142ae1d8",
+  "status": 200
+}

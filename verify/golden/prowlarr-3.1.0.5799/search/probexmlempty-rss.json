@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobexml",
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:34:28 due to recent failures.\" />",
+  "now": 1796632408,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    ""
+  ],
+  "settings": [
+    [
+      "mode",
+      "empty"
+    ]
+  ],
+  "status": 429,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probexmlempty/probe/empty.php"
+    }
+  ],
+  "url": "http://127.0.7.34:18100/site/probexmlempty/",
+  "zone": "the rig's local zone, Central European time"
+}

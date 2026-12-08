@@ -1,4 +1,4 @@
-//! Prowlarr's presets of Generic Newznab and Torznab: the Usenet sites (and two
+//! Prowlarr's presets of Generic Newznab and Torznab: the Usenet sites (and three
 //! torrent sites) it knows by name, each a base URL and API path to start an indexer from. Data
 //! from Prowlarr's public schema API (`/api/v1/indexer/schema`, recorded by `cargo xt compare
 //! presets`, checked against it by `compare_presets::replay`). A preset is only where an add
@@ -23,32 +23,36 @@ pub struct Preset {
     pub api_path: &'static str,
     pub description: &'static str,
     pub language: &'static str,
+    /// What the preset fills in as the indexer's additional parameters (appended to every
+    /// request's query), if anything.
+    pub additional_parameters: Option<&'static str>,
 }
 
 const NEWZNAB: &str = "Newznab is an API search specification for Usenet";
 
 /// Every preset, in Prowlarr's order (its schema's). All are private sites.
 pub const PRESETS: &[Preset] = &[
-    Preset { id: "abnzb", name: "abNZB", kind: Kind::Newznab, base_url: "https://abnzb.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "althub", name: "altHUB", kind: Kind::Newznab, base_url: "https://api.althub.co.za", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "animetosho-usenet", name: "AnimeTosho (Usenet)", kind: Kind::Newznab, base_url: "https://feed.animetosho.org", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "dognzb", name: "DOGnzb", kind: Kind::Newznab, base_url: "https://api.dognzb.cr", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "drunkenslug", name: "DrunkenSlug", kind: Kind::Newznab, base_url: "https://drunkenslug.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "gingadaddy", name: "GingaDADDY", kind: Kind::Newznab, base_url: "https://www.gingadaddy.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "miatrix", name: "Miatrix", kind: Kind::Newznab, base_url: "https://www.miatrix.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "newz69", name: "Newz69", kind: Kind::Newznab, base_url: "https://newz69.keagaming.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "ninjacentral", name: "NinjaCentral", kind: Kind::Newznab, base_url: "https://ninjacentral.co.za", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzb-life", name: "Nzb.life", kind: Kind::Newznab, base_url: "https://api.nzb.life", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbcat", name: "NZBCat", kind: Kind::Newznab, base_url: "https://nzb.cat", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbfinder", name: "NZBFinder", kind: Kind::Newznab, base_url: "https://nzbfinder.ws", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbgeek", name: "NZBgeek", kind: Kind::Newznab, base_url: "https://api.nzbgeek.info", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbnoob", name: "NzbNoob", kind: Kind::Newznab, base_url: "https://www.nzbnoob.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbndx", name: "NZBNDX", kind: Kind::Newznab, base_url: "https://www.nzbndx.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbplanet", name: "NzbPlanet", kind: Kind::Newznab, base_url: "https://api.nzbplanet.net", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "nzbstars", name: "NZBStars", kind: Kind::Newznab, base_url: "https://nzbstars.com", api_path: "/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "tabula-rasa", name: "Tabula Rasa", kind: Kind::Newznab, base_url: "https://www.tabula-rasa.pw", api_path: "/api/v1/api", description: NEWZNAB, language: "en-US" },
-    Preset { id: "animetosho", name: "AnimeTosho", kind: Kind::Torznab, base_url: "https://feed.animetosho.org", api_path: "/api", description: "Anime NZB/DDL mirror", language: "en-US" },
-    Preset { id: "torrent-network", name: "Torrent Network", kind: Kind::Torznab, base_url: "https://tntracker.org", api_path: "/api/torznab/api", description: "Torrent Network (TN) is a GERMAN Private site for TV / MOVIES / GENERAL", language: "de-DE" },
+    Preset { id: "abnzb", name: "abNZB", kind: Kind::Newznab, base_url: "https://abnzb.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "althub", name: "altHUB", kind: Kind::Newznab, base_url: "https://api.althub.co.za", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "animetosho-usenet", name: "AnimeTosho (Usenet)", kind: Kind::Newznab, base_url: "https://feed.animetosho.org", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "dognzb", name: "DOGnzb", kind: Kind::Newznab, base_url: "https://api.dognzb.cr", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "drunkenslug", name: "DrunkenSlug", kind: Kind::Newznab, base_url: "https://drunkenslug.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "gingadaddy", name: "GingaDADDY", kind: Kind::Newznab, base_url: "https://www.gingadaddy.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "miatrix", name: "Miatrix", kind: Kind::Newznab, base_url: "https://www.miatrix.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "newz69", name: "Newz69", kind: Kind::Newznab, base_url: "https://newz69.keagaming.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "ninjacentral", name: "NinjaCentral", kind: Kind::Newznab, base_url: "https://ninjacentral.co.za", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzb-life", name: "Nzb.life", kind: Kind::Newznab, base_url: "https://api.nzb.life", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbcat", name: "NZBCat", kind: Kind::Newznab, base_url: "https://nzb.cat", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbfinder", name: "NZBFinder", kind: Kind::Newznab, base_url: "https://nzbfinder.ws", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbgeek", name: "NZBgeek", kind: Kind::Newznab, base_url: "https://api.nzbgeek.info", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbnoob", name: "NzbNoob", kind: Kind::Newznab, base_url: "https://www.nzbnoob.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbndx", name: "NZBNDX", kind: Kind::Newznab, base_url: "https://www.nzbndx.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbplanet", name: "NzbPlanet", kind: Kind::Newznab, base_url: "https://api.nzbplanet.net", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "nzbstars", name: "NZBStars", kind: Kind::Newznab, base_url: "https://nzbstars.com", api_path: "/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "tabula-rasa", name: "Tabula Rasa", kind: Kind::Newznab, base_url: "https://www.tabula-rasa.pw", api_path: "/api/v1/api", description: NEWZNAB, language: "en-US", additional_parameters: None },
+    Preset { id: "animetosho", name: "AnimeTosho", kind: Kind::Torznab, base_url: "https://feed.animetosho.org", api_path: "/api", description: "Anime NZB/DDL mirror", language: "en-US", additional_parameters: None },
+    Preset { id: "anthelion", name: "Anthelion", kind: Kind::Torznab, base_url: "https://anthelion.me", api_path: "/api.php", description: "Anthelion (ANT) is a Private Torrent Tracker for MOVIES", language: "en-US", additional_parameters: Some("&usetoken=none&freetorrent=") },
+    Preset { id: "torrent-network", name: "Torrent Network", kind: Kind::Torznab, base_url: "https://tntracker.org", api_path: "/api/torznab/api", description: "Torrent Network (TN) is a GERMAN Private site for TV / MOVIES / GENERAL", language: "de-DE", additional_parameters: None },
 ];
 
 /// What a Generic Newznab base URL must not contain, in lower case, to be added without an API

@@ -1,0 +1,786 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1090\" name=\"Console/Other\" />\n      <subcat id=\"1180\" name=\"Console/PS4\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4060\" name=\"PC/Mobile-iOS\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5050\" name=\"TV/Other\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6045\" name=\"XXX/UHD\" />\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6070\" name=\"XXX/Other\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n      <subcat id=\"7050\" name=\"Books/Other\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100209\" name=\"3D\" />\n    <category id=\"100306\" name=\"Android\" />\n    <category id=\"100408\" name=\"Android\" />\n    <category id=\"100300\" name=\"Applications\" />\n    <category id=\"100100\" name=\"Audio\" />\n    <category id=\"100102\" name=\"Audio Books\" />\n    <category id=\"100199\" name=\"Audio Other\" />\n    <category id=\"100210\" name=\"CAM/TS\" />\n    <category id=\"100602\" name=\"Comics\" />\n    <category id=\"100604\" name=\"Covers\" />\n    <category id=\"100601\" name=\"E-books\" />\n    <category id=\"100104\" name=\"FLAC\" />\n    <category id=\"100400\" name=\"Games\" />\n    <category id=\"100504\" name=\"Games\" />\n    <category id=\"100499\" name=\"Games Other\" />\n    <category id=\"100206\" name=\"Handheld\" />\n    <category id=\"100304\" name=\"Handheld\" />\n    <category id=\"100406\" name=\"Handheld\" />\n    <category id=\"100207\" name=\"HD - Movies\" />\n    <category id=\"100505\" name=\"HD - Movies\" />\n    <category id=\"100208\" name=\"HD - TV shows\" />\n    <category id=\"100305\" name=\"IOS (iPad/iPhone)\" />\n    <category id=\"100407\" name=\"IOS (iPad/iPhone)\" />\n    <category id=\"100302\" name=\"Mac\" />\n    <category id=\"100402\" name=\"Mac\" />\n    <category id=\"100204\" name=\"Movie Clips\" />\n    <category id=\"100506\" name=\"Movie Clips\" />\n    <category id=\"100201\" name=\"Movies\" />\n    <category id=\"100501\" name=\"Movies\" />\n    <category id=\"100202\" name=\"Movies DVDR\" />\n    <category id=\"100502\" name=\"Movies DVDR\" />\n    <category id=\"100101\" name=\"Music\" />\n    <category id=\"100203\" name=\"Music Videos\" />\n    <category id=\"100600\" name=\"Other\" />\n    <category id=\"100399\" name=\"Other OS\" />\n    <category id=\"100699\" name=\"Other Other\" />\n    <category id=\"100401\" name=\"PC\" />\n    <category id=\"100605\" name=\"Physibles\" />\n    <category id=\"100503\" name=\"Pictures\" />\n    <category id=\"100603\" name=\"Pictures\" />\n    <category id=\"100500\" name=\"Porn\" />\n    <category id=\"100599\" name=\"Porn other\" />\n    <category id=\"100403\" name=\"PSx\" />\n    <category id=\"100103\" name=\"Sound Clips\" />\n    <category id=\"100205\" name=\"TV Shows\" />\n    <category id=\"100211\" name=\"UHD/4k - Movies\" />\n    <category id=\"100507\" name=\"UHD/4k - Movies\" />\n    <category id=\"100212\" name=\"UHD/4k - TV shows\" />\n    <category id=\"100303\" name=\"UNIX\" />\n    <category id=\"100200\" name=\"Video\" />\n    <category id=\"100299\" name=\"Video Other\" />\n    <category id=\"100405\" name=\"Wii\" />\n    <category id=\"100301\" name=\"Windows\" />\n    <category id=\"100404\" name=\"XBOX360\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "thepiratebay",
+  "file": "v11/thepiratebay.yml",
+  "inputs": "0ce4039005798711f18c45997d77aa7d9e4a0874",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100100,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Audio Books",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "Sound Clips",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": "FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100199,
+          "name": "Audio Other",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100200,
+          "name": "Video",
+          "subCategories": []
+        },
+        {
+          "id": 100201,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100202,
+          "name": "Movies DVDR",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": "Music Videos",
+          "subCategories": []
+        },
+        {
+          "id": 100204,
+          "name": "Movie Clips",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100205,
+          "name": "TV Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100206,
+          "name": "Handheld",
+          "subCategories": []
+        },
+        {
+          "id": 100207,
+          "name": "HD - Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100208,
+          "name": "HD - TV shows",
+          "subCategories": []
+        },
+        {
+          "id": 100209,
+          "name": "3D",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": "CAM/TS",
+          "subCategories": []
+        },
+        {
+          "id": 100211,
+          "name": "UHD/4k - Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100212,
+          "name": "UHD/4k - TV shows",
+          "subCategories": []
+        },
+        {
+          "id": 100299,
+          "name": "Video Other",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4060,
+              "name": "PC/Mobile-iOS",
+              "subCategories": []
+            },
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100300,
+          "name": "Applications",
+          "subCategories": []
+        },
+        {
+          "id": 100301,
+          "name": "Windows",
+          "subCategories": []
+        },
+        {
+          "id": 100302,
+          "name": "Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100303,
+          "name": "UNIX",
+          "subCategories": []
+        },
+        {
+          "id": 100304,
+          "name": "Handheld",
+          "subCategories": []
+        },
+        {
+          "id": 100305,
+          "name": "IOS (iPad/iPhone)",
+          "subCategories": []
+        },
+        {
+          "id": 100306,
+          "name": "Android",
+          "subCategories": []
+        },
+        {
+          "id": 100399,
+          "name": "Other OS",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1180,
+              "name": "Console/PS4",
+              "subCategories": []
+            },
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            },
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            },
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100400,
+          "name": "Games",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100402,
+          "name": "Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100403,
+          "name": "PSx",
+          "subCategories": []
+        },
+        {
+          "id": 100404,
+          "name": "XBOX360",
+          "subCategories": []
+        },
+        {
+          "id": 100405,
+          "name": "Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100406,
+          "name": "Handheld",
+          "subCategories": []
+        },
+        {
+          "id": 100407,
+          "name": "IOS (iPad/iPhone)",
+          "subCategories": []
+        },
+        {
+          "id": 100408,
+          "name": "Android",
+          "subCategories": []
+        },
+        {
+          "id": 100499,
+          "name": "Games Other",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            },
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6045,
+              "name": "XXX/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 6070,
+              "name": "XXX/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100500,
+          "name": "Porn",
+          "subCategories": []
+        },
+        {
+          "id": 100501,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100502,
+          "name": "Movies DVDR",
+          "subCategories": []
+        },
+        {
+          "id": 100503,
+          "name": "Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 100504,
+          "name": "Games",
+          "subCategories": []
+        },
+        {
+          "id": 100505,
+          "name": "HD - Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100506,
+          "name": "Movie Clips",
+          "subCategories": []
+        },
+        {
+          "id": 100507,
+          "name": "UHD/4k - Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100599,
+          "name": "Porn other",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100600,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7050,
+              "name": "Books/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100601,
+          "name": "E-books",
+          "subCategories": []
+        },
+        {
+          "id": 100602,
+          "name": "Comics",
+          "subCategories": []
+        },
+        {
+          "id": 100603,
+          "name": "Pictures",
+          "subCategories": []
+        },
+        {
+          "id": 100604,
+          "name": "Covers",
+          "subCategories": []
+        },
+        {
+          "id": 100605,
+          "name": "Physibles",
+          "subCategories": []
+        },
+        {
+          "id": 100699,
+          "name": "Other Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "thepiratebay",
+    "description": "The Pirate Bay (TPB) is the galaxy’s most resilient Public BitTorrent site",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "thepiratebay"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "API URL",
+        "name": "apiurl",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "apibay.org"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Top100",
+        "name": "top100",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "Audio",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "Movies/TV",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Apps",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "Games",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "XXX",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "Books",
+            "order": 0,
+            "value": 5
+          },
+          {
+            "name": "All",
+            "order": 0,
+            "value": 6
+          }
+        ],
+        "type": "select",
+        "value": 6
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About the top100 selection",
+        "name": "info_top100",
+        "order": 2,
+        "privacy": "normal",
+        "type": "info",
+        "value": "TPB indexer uses <b>top100_recent</b> for its <i>TEST</i> and <i>keyword-less</i> searches. However TPB will often only include Movies and TV in its top100_recent list which makes setting up Lidarr for Audio or other similar *Arr apps problematic. By changing the top100 selector you will make the indexer use a more focused top100 for the category group your *Arr app uses."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter by Uploader",
+        "name": "uploader",
+        "order": 3,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About filtering by Uploader",
+        "name": "info_uploader",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "You can filter by Uploader by entering a Case Sensitive username, or leave empty to get all results.<br>Note: this is the username of the Uploader and not the Groupname that often show up at the end of TPB titles, eg -MeGusta."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.198.88:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#thepiratebay",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://pirate-proxy.page/",
+      "https://5mins.shop/",
+      "https://tpb.surf/",
+      "https://tpb.monster/",
+      "https://thepiratebay.host/",
+      "https://piratetoday.xyz/",
+      "https://tpb.wtf/",
+      "https://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.onion.ly/",
+      "https://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.tor2web.to/",
+      "https://piratebayo3klnzokct3wt5yyxb2vpebbuyjl7m623iaxmqhsd52coid.tor2web.link/",
+      "https://tpb25.ukpass.co/",
+      "https://tpb29.ukpass.co/",
+      "https://piratenow.xyz/",
+      "https://pirate-proxy.ink/",
+      "https://proxifiedpiratebay.org/",
+      "https://unlockedpiratebay.com/",
+      "https://tpb.one/",
+      "https://piratebayorg.net/",
+      "https://tpbproxy.click/",
+      "https://pirateproxy.live/",
+      "https://ukpiratebay.org/",
+      "https://piratebay.by/",
+      "https://pirate-proxy.date/",
+      "https://thepirateproxy.net/",
+      "https://thepiratebay.abcproxy.org/",
+      "https://tpb.proxyninja.net/",
+      "https://tpb31.ukpass.co/",
+      "https://thepiratebay10.org/",
+      "https://pirate-proxy.africa/",
+      "https://5mins.eu/",
+      "https://piratebay.army/",
+      "https://tpb-visit.me/",
+      "https://pirate-proxy.ong/",
+      "https://thepiratebay.proxyninja.net/",
+      "https://thepiratebay.unblockninja.com/",
+      "https://tpb-proxy.xyz/",
+      "https://thepiratebaye.org/",
+      "https://tpb.skynetcloud.site/",
+      "https://tpirbay.site/",
+      "https://tpirbay.xyz/",
+      "https://tpirbay.top/",
+      "https://piratehaven.xyz/"
+    ],
+    "name": "The Pirate Bay",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "pirate bay",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "fef94a595d6d7a8a682a37e414dd49643157da67",
+  "status": 200
+}

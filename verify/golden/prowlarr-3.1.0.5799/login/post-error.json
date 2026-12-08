@@ -1,0 +1,144 @@
+{
+  "definition": "dredgrloginpost",
+  "prowlarr": "3.1.0.5799",
+  "scenario": "post-error",
+  "settings": [
+    [
+      "username",
+      "alice"
+    ],
+    [
+      "password",
+      "pa ss&word"
+    ]
+  ],
+  "site": {
+    "kind": "json",
+    "routes": [
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><body><div id=\"news\">Welcome</div><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"keeplogged\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select><textarea name=\"note\">hi</textarea><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "login.php"
+      },
+      {
+        "body": "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>",
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 200
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: Login failed: Wrong password\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-probe-search",
+              "alice"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/posterror/api/torrents"
+        },
+        {
+          "body": "username=alice&password=pa+ss%26word&keeplogged=1",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-probe-search",
+              "alice"
+            ],
+            [
+              "referer",
+              "http://127.5.34.127:18100/site/posterror/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "49"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/posterror/takelogin.php"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.5.34.127:18100/site/posterror/"
+}

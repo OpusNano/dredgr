@@ -1,0 +1,411 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"103040\" name=\"Audio/Lossless\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"107020\" name=\"Books/Ebook\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"102045\" name=\"Movies/UHD\" />\n    <category id=\"104000\" name=\"PC\" />\n    <category id=\"101000\" name=\"PC/Games\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"105070\" name=\"TV/Anime\" />\n    <category id=\"105040\" name=\"TV/HD\" />\n    <category id=\"105045\" name=\"TV/UHD\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "astratorrent",
+  "file": "v11/astratorrent.yml",
+  "inputs": "77915392f18ce5c77f795164fa1a8ae0bfcbe930",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 102040,
+          "name": "Movies/HD",
+          "subCategories": []
+        },
+        {
+          "id": 102045,
+          "name": "Movies/UHD",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 105000,
+          "name": "TV",
+          "subCategories": []
+        },
+        {
+          "id": 105040,
+          "name": "TV/HD",
+          "subCategories": []
+        },
+        {
+          "id": 105045,
+          "name": "TV/UHD",
+          "subCategories": []
+        },
+        {
+          "id": 105070,
+          "name": "TV/Anime",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101000,
+          "name": "PC/Games",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 103000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 103040,
+          "name": "Audio/Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 107000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 107020,
+          "name": "Books/Ebook",
+          "subCategories": []
+        },
+        {
+          "id": 104000,
+          "name": "PC",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": true,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "astratorrent",
+    "description": "AstraTorrent is a FRENCH Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "astratorrent"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apikey",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About your API key",
+        "name": "info_key",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Your API key is also your Passkey, which you can find by accessing your <a href=\"https://astratorrent.la/v4/compte.php\" target=\"_blank\">AstraTorrent</a> account settings page and clicking on the <b>Seedbox & *Arr</b> button."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by another language in release name",
+        "name": "multilang",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by this language",
+        "name": "multilanguage",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "ENGLISH",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "FRENCH",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "MULTi.ENGLISH",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "MULTi.FRENCH",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "MULTi.VOSTFR",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "VOSTFR",
+            "order": 0,
+            "value": 5
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace VOSTFR and SUBFRENCH with ENGLISH",
+        "name": "vostfr",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.73.171:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#astratorrent",
+    "language": "fr-FR",
+    "legacyUrls": [],
+    "name": "AstraTorrent",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "astratorrent",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "48349e3af50536b246d7e1bd96bac25c315bc1c4",
+  "status": 200
+}

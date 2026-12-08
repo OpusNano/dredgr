@@ -45,8 +45,9 @@ SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
 REUSE_S = 420
 INPUTS = ("target/debug/dredgr", "target/release/dredgr-mock", "tools/gui/fixture.py", "tools/gui/bridge.py",
           "tools/gui/ns.sh", "rig/contain-check.sh", "vendor/indexers/definitions", "rig/defs")
-SCENARIO_INPUTS = {"imported": ("verify/golden/prowlarr-2.7.0.5723/import/backup.zip",),
-                   "apps": ("verify/golden/prowlarr-2.7.0.5723/import/backup.zip", "rig/pins.env")}
+BACKUP = next(f"verify/golden/prowlarr-{l.split('=', 1)[1].strip()}/import/backup.zip"
+              for l in (ROOT / "rig/pins.env").read_text().splitlines() if l.startswith("PROWLARR_VERSION="))
+SCENARIO_INPUTS = {"imported": (BACKUP, "rig/pins.env"), "apps": (BACKUP, "rig/pins.env")}
 DREDGR = 9696
 
 

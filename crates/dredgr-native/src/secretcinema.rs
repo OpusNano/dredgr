@@ -56,7 +56,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "secretcinema-out-of-range", "secretcinema-time-zone", "secretcinema-group-time", "secretcinema-title-name", "secretcinema-token-retry"],
     pages: false,
     lengths: &[],
@@ -588,7 +588,7 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1,"pages":0}}"#, "[]", "", "{\"status\": \"success\", ", "\u{feff}{}"] {
+        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1,"pages":0}}"#, "[]", "", "{\"status\": \"success\", "] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
         let typed = |ct: &str| Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() };

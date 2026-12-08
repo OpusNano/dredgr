@@ -102,7 +102,7 @@ class Key(unittest.TestCase):
         base = {sc: self.key(sc) for sc in warm.SCENARIOS}
         self.assertEqual(len(set(base.values())), len(base), "each scenario its own key")
         self.assertEqual(self.key("stress"), base["stress"], "the same inputs, the same key")
-        for path in warm.INPUTS + ("verify/golden/prowlarr-2.7.0.5723/import/backup.zip", "rig/pins.env"):
+        for path in warm.INPUTS + (warm.BACKUP, "rig/pins.env"):
             f = self.root / path
             f = f / "sub" / "a.yml" if f.is_dir() else f
             before = f.read_bytes()

@@ -4,7 +4,7 @@
 //! (Cardigann public, form login, cookie and API key definitions rewritten to the mock; Generic
 //! Torznab and Newznab; two native trackers) with their options (disabled, priority, sync profile,
 //! tags, seeds, prefer magnet, limits, download client, redirect), real Sonarr 4 (full sync) and
-//! Radarr 6 (add and remove only) synced and Lidarr (sync off, never reached), the host settings
+//! Radarr 7 (add and remove only) synced and Lidarr (sync off, never reached), the host settings
 //! (authentication, global proxy, certificate validation, URL base, instance name), a search that
 //! works and one that fails. Then its own backup command, the zip downloaded through its API.
 //!
@@ -945,7 +945,7 @@ pub(crate) mod plan_replay {
             }
         }
         assert!(misses.is_empty(), "{} of {checked} selects in another order:\n{}", misses.len(), misses.join("\n"));
-        assert_eq!(checked, 916, "the recorded selects");
+        assert_eq!(checked, 912, "the recorded selects");
     }
 }
 

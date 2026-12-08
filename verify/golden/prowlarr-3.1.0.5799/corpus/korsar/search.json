@@ -1,0 +1,1405 @@
+{
+  "answers": "d3ce535332d76bf8b1acdc331b5e289353b4daa0",
+  "answers_l3": "331a425b02e6d60c076c7803ad4cbf4899a865ee",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=hello+world&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=hello+world&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "2040"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "2000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "2040"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=186&fid[]=657&fid[]=203&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=666&fid[]=923&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100001"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "1000,2000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&fid[]=30&fid[]=80&fid[]=81&fid[]=44&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=1&fid[]=153&fid[]=656&fid[]=186&fid[]=657&fid[]=49&fid[]=203&fid[]=268&fid[]=654&fid[]=658&fid[]=659&fid[]=660&fid[]=661&fid[]=944&fid[]=676&fid[]=913&fid[]=205&fid[]=655&fid[]=662&fid[]=663&fid[]=664&fid[]=665&fid[]=943&fid[]=666&fid[]=922&fid[]=923&fid[]=838&fid[]=848&fid[]=837&fid[]=30&fid[]=80&fid[]=81&fid[]=44&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S01E02&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S01E02&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S03&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Show+S03&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Daily+Show+2024.01.15&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=Daily+Show+2024.01.15&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Matrix&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=The+Matrix&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&keywords=x&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    },
+    {
+      "asked": 1796638424,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.77.56:18100/download/file.php?id=1001</guid>\n      <prowlarrindexer id=\"247\" type=\"private\">corpus korsar</prowlarrindexer>\n      <comments>http://127.10.77.56:18100/details.php?id=1001</comments>\n      <pubDate>Sun, 06 Dec 2026 00:30:05 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=bmlUdUJ4b0RhSlQvTUJMb3FEYUJDdEFlcS93NmkrL0JsRG5mc3JsQmVlWm16U1pXcGFaY3pycC9kWThHV2I0TVArcUQxY1QrUlJmRTBuOHVOOXhXazh2WWFCbjJZR3RrN2x0dHhrOWNHaHM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=bmlUdUJ4b0RhSlQvTUJMb3FEYUJDdEFlcS93NmkrL0JsRG5mc3JsQmVlWm16U1pXcGFaY3pycC9kWThHV2I0TVArcUQxY1QrUlJmRTBuOHVOOXhXazh2WWFCbjJZR3RrN2x0dHhrOWNHaHM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.77.56:18100/download/file.php?id=1002</guid>\n      <prowlarrindexer id=\"247\" type=\"private\">corpus korsar</prowlarrindexer>\n      <comments>http://127.10.77.56:18100/details.php?id=1002</comments>\n      <pubDate>Mon, 07 Dec 2026 11:13:46 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=SFEzNzM1VlBoSkpqY3M4WW41WlpLZTgvKzZVQSsxaVZoMW5sMWNZbkZFbEt4L3dIem5YV1JJelVxUEt2V3AyeTBvRGpOMXNRdXdJMVYwNWxERldnb0locDkwVUl6K1dZMGtPTGtIRWp5cUE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2000</category>\n      <category>100153</category>\n      <enclosure url=\"http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=SFEzNzM1VlBoSkpqY3M4WW41WlpLZTgvKzZVQSsxaVZoMW5sMWNZbkZFbEt4L3dIem5YV1JJelVxUEt2V3AyeTBvRGpOMXNRdXdJMVYwNWxERldnb0locDkwVUl6K1dZMGtPTGtIRWp5cUE9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100153\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.77.56:18100/download/file.php?id=1003</guid>\n      <prowlarrindexer id=\"247\" type=\"private\">corpus korsar</prowlarrindexer>\n      <comments>http://127.10.77.56:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 21:59:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=bWN6S0YxN2N0WnpxSk5wYitHQzNaT0NFVnF2eDRiMloybk5HN1ArL29qVXo1VFdUUUxmZXF6YTF1TmpaMUQ5UC82WmJsL1AyNEtlL3dhMTNabXFQN3pFdGlibFIxZE1kalhRR3VUU0t0MTA9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2000</category>\n      <category>100656</category>\n      <enclosure url=\"http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=bWN6S0YxN2N0WnpxSk5wYitHQzNaT0NFVnF2eDRiMloybk5HN1ArL29qVXo1VFdUUUxmZXF6YTF1TmpaMUQ5UC82WmJsL1AyNEtlL3dhMTNabXFQN3pFdGlibFIxZE1kalhRR3VUU0t0MTA9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100656\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.77.56:18100/download/file.php?id=1004</guid>\n      <prowlarrindexer id=\"247\" type=\"private\">corpus korsar</prowlarrindexer>\n      <comments>http://127.10.77.56:18100/details.php?id=1004</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:46 +0000</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=M3dNdDJ0VFl6cWpUYVB1THdYYzZ4c3NrekpNT0FkMWpjeHhRVVJHN0wrVnd6SGQxNUljc3cxV1FhUkNaZEpLYURsQXpLV2ZrMHp1SUdnQ0NreXJSMnZkR0NNS2pzNVZMcExyNkk1UFpQVEk9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2040</category>\n      <category>100186</category>\n      <enclosure url=\"http://127.0.0.1:9696/247/download?apikey={APIKEY}&amp;link=M3dNdDJ0VFl6cWpUYVB1THdYYzZ4c3NrekpNT0FkMWpjeHhRVVJHN0wrVnd6SGQxNUljc3cxV1FhUkNaZEpLYURsQXpLV2ZrMHp1SUdnQ0NreXJSMnZkR0NNS2pzNVZMcExyNkk1UFpQVEk9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100186\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638426,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><li class=\"row\"><a class=\"topictitle\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><dt><a href=\"-f1.html\"></a>Размер: 1288490189,</dt><a href=\"./download/file.php?id=1001\" title=\"Скачать торрент\"></a><span class=\"seed\">9999</span><span class=\"leech\">5</span><span class=\"complet\">12</span><dd>Сегодня, 2026-07-15T22:30:05.000000Z</dd></li>\n<li class=\"row\"><a class=\"topictitle\" href=\"http://127.10.77.56:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><dt><a href=\"-f153.html\"></a>Размер: 734003200,</dt><a href=\"./download/file.php?id=1002\" title=\"Скачать торрент\"></a><span class=\"seed\">5</span><span class=\"leech\">12</span><span class=\"complet\">0</span><dd>назад 1767427509</dd></li>\n<li class=\"row\"><a class=\"topictitle\" href=\"http://127.10.77.56:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><dt><a href=\"-f656.html\"></a>Размер: 52428800000,</dt><a href=\"./download/file.php?id=1003\" title=\"Скачать торрент\"></a><span class=\"seed\">12</span><span class=\"leech\">0</span><span class=\"complet\">345</span><dd>10 ноя 2026, 23:59</dd></li>\n<li class=\"row\"><a class=\"topictitle\" href=\"http://127.10.77.56:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><dt><a href=\"-f186.html\"></a>Размер: 1048576,</dt><a href=\"./download/file.php?id=1004\" title=\"Скачать торрент\"></a><span class=\"seed\">0</span><span class=\"leech\">345</span><span class=\"complet\">3</span></li>\n<a href=\"ucp.php?mode=logout1001\"></a></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "user-agent",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?t=0&cs=1&cs_post=1&sc=1&cs_where=title&submit=Hand%2BSearch&fid[]=0&cs_format=0&cs_year=0&cs_filter=0&sk=i&sd=d&cs_private=0"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 26,
+  "definition": "korsar",
+  "file": "v11/korsar.yml",
+  "indexer": {
+    "id": 247,
+    "name": "corpus korsar"
+  },
+  "inputs": "8f96363fed625f7a70b934816c4a185d7b2c2b0a",
+  "inputs_l3": "708a7c2f8f68101aa7ef73a31b3a546163836b9f",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [
+    [
+      "cookie",
+      "dredgr=placeholder"
+    ],
+    [
+      "useragent",
+      "dredgr"
+    ],
+    [
+      "sort",
+      "i"
+    ]
+  ],
+  "sha1": "756a361a5e85916bbacbe26f1bede3bc2297fb6f",
+  "url": "http://127.10.77.56:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -626,25 +626,25 @@ mod tests {
         for (g, case, n) in [("filter-a", "one", 7), ("filter-a", "common", 7), ("filter-a", "four", 2), ("filter-a", "short", 0), ("filter-a", "all-common", 0), ("filter-b", "accent-case", 1), ("filter-b", "sharp-s", 0), ("filter-b", "movie-imdb", 12), ("filter-c", "tv-season", 0), ("filter-c", "tv-imdb", 12), ("filter-c", "tv-two", 1)] {
             assert_eq!(titles(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
-        for case in ["name-number", "category-number", "type-number", "size-number-text", "size-null", "seeders-float", "leechers-big", "subtitles-list", "created-null", "created-missing", "imdb-number", "freeleech-text", "freeleech-null", "exclusive-null"] {
+        for case in ["name-number", "category-number", "type-number", "size-text", "size-null", "seeders-float", "leechers-big", "subtitles-list", "created-null", "created-missing", "imdb-number", "freeleech-text", "freeleech-null", "exclusive-null"] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (case, items) in [("name-null", 2), ("category-other", 2), ("freeleech-1", 3), ("keys-upper", 3), ("download-null", 3)] {
+        for (case, items) in [("name-null", 2), ("category-other", 2), ("freeleech-1", 3), ("keys-upper", 3), ("download-null", 3), ("size-number-text", 3), ("seeders-text", 3), ("times-text", 3)] {
             assert_eq!(titles(step(&doc, case, "search", Some(case))).len(), items, "{case}");
         }
     }
 
     /// Failures: 401 asked twice, 5xx three times; "Invalid API Key" in any case, a status of 0
-    /// or none, a status that is not a number and an answer that is not JSON by its type fail;
+    /// or none and an answer that is not JSON by its type fail (a status written as text is read);
     /// every failure the generic ladder (403 too), 429 by its `Retry-After`.
     #[test]
     fn beyondhd_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e403", 1), ("html", 1), ("text-plain", 1), ("invalid-key-case", 1), ("status-missing", 1), ("status-text", 1), ("results-null", 1)] {
+        for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e403", 1), ("html", 1), ("text-plain", 1), ("invalid-key-case", 1), ("status-missing", 1), ("results-null", 1)] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), s["upstream"].as_array().map(Vec::len)), (Some(429), Some(asks)), "{g}");
         }
-        for g in ["status-2", "charset", "json-suffix", "keys-case", "results-empty"] {
+        for g in ["status-2", "status-text", "charset", "json-suffix", "keys-case", "results-empty"] {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], 200, "{g}");
         }
         assert!(step(&doc, "test-fails", "add", None)["errors"][0]["errorMessage"].as_str().is_some_and(|m| m.contains("API Key invalid or not authorized")));

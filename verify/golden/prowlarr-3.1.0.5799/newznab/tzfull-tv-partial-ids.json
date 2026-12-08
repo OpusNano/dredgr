@@ -1,0 +1,48 @@
+{
+  "case": "tv-partial-ids",
+  "elapsed_ms": 8,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632683,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "imdbid",
+      "tt0944947"
+    ],
+    [
+      "tvmazeid",
+      "82"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/1/api?t=tvsearch&q=x&imdbid=tt0944947&tvmazeid=82&extended=1&apikey={APIKEY}",
+  "site": "tzfull",
+  "status": 200,
+  "upstream": []
+}

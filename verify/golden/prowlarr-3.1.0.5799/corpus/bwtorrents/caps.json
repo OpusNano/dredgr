@@ -1,0 +1,907 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n      <subcat id=\"2080\" name=\"Movies/WEB-DL\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100187\" name=\"Adult XXX 18+\" />\n    <category id=\"100178\" name=\"Anime\" />\n    <category id=\"100179\" name=\"Appz\" />\n    <category id=\"100145\" name=\"Bangla-Movies\" />\n    <category id=\"100143\" name=\"Bhoipuri-Movies\" />\n    <category id=\"100116\" name=\"Bollywood-1080p BluRay Rips\" />\n    <category id=\"100120\" name=\"Bollywood-1080p WEB-Rips\" />\n    <category id=\"100124\" name=\"Bollywood-3D-Movies\" />\n    <category id=\"100114\" name=\"Bollywood-4K Ultra HD / Upscaled\" />\n    <category id=\"100117\" name=\"Bollywood-720p BluRay Rips\" />\n    <category id=\"100188\" name=\"Bollywood-720p WEB-Rips\" />\n    <category id=\"100122\" name=\"Bollywood-DVDRips 1080p/720p\" />\n    <category id=\"100189\" name=\"Bollywood-Encoded DVDs\" />\n    <category id=\"100190\" name=\"Bollywood-Movie packs\" />\n    <category id=\"100113\" name=\"Bollywood-Pre-Release\" />\n    <category id=\"100118\" name=\"Bollywood-Remuxes BluRay\" />\n    <category id=\"100123\" name=\"Bollywood-SDRips WEB/DVD\" />\n    <category id=\"100115\" name=\"Bollywood-Untouched BluRay\" />\n    <category id=\"100121\" name=\"Bollywood-Untouched DVDs\" />\n    <category id=\"100119\" name=\"Bollywood-Untouched WEB-DLs\" />\n    <category id=\"100125\" name=\"Bollywood-Web Series\" />\n    <category id=\"100175\" name=\"Ebooks\" />\n    <category id=\"100183\" name=\"English Hindi Dubbed\" />\n    <category id=\"100177\" name=\"Games Console\" />\n    <category id=\"100176\" name=\"Games PC\" />\n    <category id=\"100185\" name=\"Gujarati-Movies\" />\n    <category id=\"100128\" name=\"Hollywood-1080p BluRay Rips\" />\n    <category id=\"100132\" name=\"Hollywood-1080p WEB-Rips\" />\n    <category id=\"100135\" name=\"Hollywood-3D-Movies\" />\n    <category id=\"100126\" name=\"Hollywood-4K Ultra HD / Upscaled\" />\n    <category id=\"100129\" name=\"Hollywood-720p BluRay Rips\" />\n    <category id=\"100192\" name=\"Hollywood-720p WEB-Rips\" />\n    <category id=\"100130\" name=\"Hollywood-BluRay Remuxes\" />\n    <category id=\"100134\" name=\"Hollywood-DVDRips 1080p/720p\" />\n    <category id=\"100191\" name=\"Hollywood-Encoded DVDs\" />\n    <category id=\"100194\" name=\"Hollywood-Movie packs\" />\n    <category id=\"100136\" name=\"Hollywood-Pre-Release\" />\n    <category id=\"100193\" name=\"Hollywood-SDRips - WEB/DVD\" />\n    <category id=\"100127\" name=\"Hollywood-Untouched BluRay\" />\n    <category id=\"100133\" name=\"Hollywood-Untouched DVDs\" />\n    <category id=\"100131\" name=\"Hollywood-Untouched WEB-DLs\" />\n    <category id=\"100222\" name=\"Hybrid\" />\n    <category id=\"100141\" name=\"Kannada-Movies\" />\n    <category id=\"100142\" name=\"Lollywood-Movies\" />\n    <category id=\"100137\" name=\"Malayalam-Movies\" />\n    <category id=\"100144\" name=\"Marathi-Movies\" />\n    <category id=\"100180\" name=\"Mobile Stuff\" />\n    <category id=\"100160\" name=\"Music-Classical\" />\n    <category id=\"100161\" name=\"Music-Flacs\" />\n    <category id=\"100162\" name=\"Music-Ghazals\" />\n    <category id=\"100163\" name=\"Music-Hindi OSTs\" />\n    <category id=\"100164\" name=\"Music-Instrumental\" />\n    <category id=\"100165\" name=\"Music-Kannada\" />\n    <category id=\"100166\" name=\"Music-Lollywood\" />\n    <category id=\"100167\" name=\"Music-Malayalam\" />\n    <category id=\"100168\" name=\"Music-Marathi\" />\n    <category id=\"100196\" name=\"Music-Packs\" />\n    <category id=\"100170\" name=\"Music-Pop\" />\n    <category id=\"100171\" name=\"Music-Punjabi\" />\n    <category id=\"100159\" name=\"Music-Religion &amp; Spirituality\" />\n    <category id=\"100172\" name=\"Music-Remix\" />\n    <category id=\"100173\" name=\"Music-Tamil\" />\n    <category id=\"100174\" name=\"Music-Telugu\" />\n    <category id=\"100169\" name=\"Music-Videos\" />\n    <category id=\"100182\" name=\"Other Movies\" />\n    <category id=\"100181\" name=\"Pics/Wallpapers\" />\n    <category id=\"100140\" name=\"Punjabi-Movies\" />\n    <category id=\"100184\" name=\"South Hindi Dubbed\" />\n    <category id=\"100211\" name=\"Tamil-Movies | 1080p/720p WEBRips\" />\n    <category id=\"100209\" name=\"Tamil-Movies | 4K Ultra HD - Upscaled\" />\n    <category id=\"100216\" name=\"Tamil-Movies | BluRay Rips\" />\n    <category id=\"100215\" name=\"Tamil-Movies | Movie Packs\" />\n    <category id=\"100217\" name=\"Tamil-Movies | Remuxes BluRay\" />\n    <category id=\"100214\" name=\"Tamil-Movies | SD-WEBRips / DVDRips\" />\n    <category id=\"100212\" name=\"Tamil-Movies | Untouched BluRay\" />\n    <category id=\"100213\" name=\"Tamil-Movies | Untouched DVDs\" />\n    <category id=\"100210\" name=\"Tamil-Movies | Untouched WEB-DLs\" />\n    <category id=\"100201\" name=\"Telgu-Movies | 1080p/720p WEBRips\" />\n    <category id=\"100199\" name=\"Telgu-Movies | 4K Ultra HD - Upscaled\" />\n    <category id=\"100207\" name=\"Telgu-Movies | BluRay Rips\" />\n    <category id=\"100205\" name=\"Telgu-Movies | Movie Packs\" />\n    <category id=\"100208\" name=\"Telgu-Movies | Remuxes BluRay\" />\n    <category id=\"100204\" name=\"Telgu-Movies | SD-WEBRips / DVDRips\" />\n    <category id=\"100202\" name=\"Telgu-Movies | Untouched BluRay\" />\n    <category id=\"100203\" name=\"Telgu-Movies | Untouched DVDs\" />\n    <category id=\"100200\" name=\"Telgu-Movies | Untouched WEB-DLs\" />\n    <category id=\"100197\" name=\"Turkish Hindi Dubbed\" />\n    <category id=\"100219\" name=\"TV-Bengali Tv\" />\n    <category id=\"100146\" name=\"TV-Colors\" />\n    <category id=\"100186\" name=\"TV-Dangal Tv\" />\n    <category id=\"100156\" name=\"TV-Documentaries\" />\n    <category id=\"100157\" name=\"TV-Hollywood Tv Shows\" />\n    <category id=\"100218\" name=\"TV-Ishara TV\" />\n    <category id=\"100221\" name=\"TV-JioTv\" />\n    <category id=\"100148\" name=\"TV-Life OK\" />\n    <category id=\"100198\" name=\"TV-MTV\" />\n    <category id=\"100158\" name=\"TV-Other Tv Shows\" />\n    <category id=\"100149\" name=\"TV-Pakistan Drams\" />\n    <category id=\"100150\" name=\"TV-Sab TV\" />\n    <category id=\"100220\" name=\"TV-Shemaroo Umang\" />\n    <category id=\"100151\" name=\"TV-Sony\" />\n    <category id=\"100155\" name=\"TV-Sports\" />\n    <category id=\"100152\" name=\"TV-Star Bharat\" />\n    <category id=\"100153\" name=\"TV-Star Plus\" />\n    <category id=\"100147\" name=\"TV-TV\" />\n    <category id=\"100195\" name=\"TV-Tv Packs\" />\n    <category id=\"100154\" name=\"TV-Zee TV\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "bwtorrents",
+  "file": "v11/bwtorrents.yml",
+  "inputs": "403725f3798680a6ea141aca4d98cb527875d0de",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2080,
+              "name": "Movies/WEB-DL",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100113,
+          "name": "Bollywood-Pre-Release",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "Bollywood-4K Ultra HD / Upscaled",
+          "subCategories": []
+        },
+        {
+          "id": 100115,
+          "name": "Bollywood-Untouched BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100116,
+          "name": "Bollywood-1080p BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100117,
+          "name": "Bollywood-720p BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": "Bollywood-Remuxes BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100119,
+          "name": "Bollywood-Untouched WEB-DLs",
+          "subCategories": []
+        },
+        {
+          "id": 100120,
+          "name": "Bollywood-1080p WEB-Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "Bollywood-Untouched DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "Bollywood-DVDRips 1080p/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": "Bollywood-SDRips WEB/DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100124,
+          "name": "Bollywood-3D-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Bollywood-Web Series",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": "Hollywood-4K Ultra HD / Upscaled",
+          "subCategories": []
+        },
+        {
+          "id": 100127,
+          "name": "Hollywood-Untouched BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100128,
+          "name": "Hollywood-1080p BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": "Hollywood-720p BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": "Hollywood-BluRay Remuxes",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": "Hollywood-Untouched WEB-DLs",
+          "subCategories": []
+        },
+        {
+          "id": 100132,
+          "name": "Hollywood-1080p WEB-Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": "Hollywood-Untouched DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100134,
+          "name": "Hollywood-DVDRips 1080p/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100135,
+          "name": "Hollywood-3D-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": "Hollywood-Pre-Release",
+          "subCategories": []
+        },
+        {
+          "id": 100137,
+          "name": "Malayalam-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100140,
+          "name": "Punjabi-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100141,
+          "name": "Kannada-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100142,
+          "name": "Lollywood-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100143,
+          "name": "Bhoipuri-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100144,
+          "name": "Marathi-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100145,
+          "name": "Bangla-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100146,
+          "name": "TV-Colors",
+          "subCategories": []
+        },
+        {
+          "id": 100147,
+          "name": "TV-TV",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": "TV-Life OK",
+          "subCategories": []
+        },
+        {
+          "id": 100149,
+          "name": "TV-Pakistan Drams",
+          "subCategories": []
+        },
+        {
+          "id": 100150,
+          "name": "TV-Sab TV",
+          "subCategories": []
+        },
+        {
+          "id": 100151,
+          "name": "TV-Sony",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": "TV-Star Bharat",
+          "subCategories": []
+        },
+        {
+          "id": 100153,
+          "name": "TV-Star Plus",
+          "subCategories": []
+        },
+        {
+          "id": 100154,
+          "name": "TV-Zee TV",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": "TV-Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100156,
+          "name": "TV-Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": "TV-Hollywood Tv Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100158,
+          "name": "TV-Other Tv Shows",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100159,
+          "name": "Music-Religion & Spirituality",
+          "subCategories": []
+        },
+        {
+          "id": 100160,
+          "name": "Music-Classical",
+          "subCategories": []
+        },
+        {
+          "id": 100161,
+          "name": "Music-Flacs",
+          "subCategories": []
+        },
+        {
+          "id": 100162,
+          "name": "Music-Ghazals",
+          "subCategories": []
+        },
+        {
+          "id": 100163,
+          "name": "Music-Hindi OSTs",
+          "subCategories": []
+        },
+        {
+          "id": 100164,
+          "name": "Music-Instrumental",
+          "subCategories": []
+        },
+        {
+          "id": 100165,
+          "name": "Music-Kannada",
+          "subCategories": []
+        },
+        {
+          "id": 100166,
+          "name": "Music-Lollywood",
+          "subCategories": []
+        },
+        {
+          "id": 100167,
+          "name": "Music-Malayalam",
+          "subCategories": []
+        },
+        {
+          "id": 100168,
+          "name": "Music-Marathi",
+          "subCategories": []
+        },
+        {
+          "id": 100169,
+          "name": "Music-Videos",
+          "subCategories": []
+        },
+        {
+          "id": 100170,
+          "name": "Music-Pop",
+          "subCategories": []
+        },
+        {
+          "id": 100171,
+          "name": "Music-Punjabi",
+          "subCategories": []
+        },
+        {
+          "id": 100172,
+          "name": "Music-Remix",
+          "subCategories": []
+        },
+        {
+          "id": 100173,
+          "name": "Music-Tamil",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": "Music-Telugu",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100175,
+          "name": "Ebooks",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100176,
+          "name": "Games PC",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100177,
+          "name": "Games Console",
+          "subCategories": []
+        },
+        {
+          "id": 100178,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100179,
+          "name": "Appz",
+          "subCategories": []
+        },
+        {
+          "id": 100180,
+          "name": "Mobile Stuff",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100181,
+          "name": "Pics/Wallpapers",
+          "subCategories": []
+        },
+        {
+          "id": 100182,
+          "name": "Other Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100183,
+          "name": "English Hindi Dubbed",
+          "subCategories": []
+        },
+        {
+          "id": 100184,
+          "name": "South Hindi Dubbed",
+          "subCategories": []
+        },
+        {
+          "id": 100185,
+          "name": "Gujarati-Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100186,
+          "name": "TV-Dangal Tv",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100187,
+          "name": "Adult XXX 18+",
+          "subCategories": []
+        },
+        {
+          "id": 100188,
+          "name": "Bollywood-720p WEB-Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100189,
+          "name": "Bollywood-Encoded DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100190,
+          "name": "Bollywood-Movie packs",
+          "subCategories": []
+        },
+        {
+          "id": 100191,
+          "name": "Hollywood-Encoded DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100192,
+          "name": "Hollywood-720p WEB-Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100193,
+          "name": "Hollywood-SDRips - WEB/DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100194,
+          "name": "Hollywood-Movie packs",
+          "subCategories": []
+        },
+        {
+          "id": 100195,
+          "name": "TV-Tv Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100196,
+          "name": "Music-Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100197,
+          "name": "Turkish Hindi Dubbed",
+          "subCategories": []
+        },
+        {
+          "id": 100198,
+          "name": "TV-MTV",
+          "subCategories": []
+        },
+        {
+          "id": 100199,
+          "name": "Telgu-Movies | 4K Ultra HD - Upscaled",
+          "subCategories": []
+        },
+        {
+          "id": 100200,
+          "name": "Telgu-Movies | Untouched WEB-DLs",
+          "subCategories": []
+        },
+        {
+          "id": 100201,
+          "name": "Telgu-Movies | 1080p/720p WEBRips",
+          "subCategories": []
+        },
+        {
+          "id": 100202,
+          "name": "Telgu-Movies | Untouched BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": "Telgu-Movies | Untouched DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100204,
+          "name": "Telgu-Movies | SD-WEBRips / DVDRips",
+          "subCategories": []
+        },
+        {
+          "id": 100205,
+          "name": "Telgu-Movies | Movie Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100207,
+          "name": "Telgu-Movies | BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100208,
+          "name": "Telgu-Movies | Remuxes BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100209,
+          "name": "Tamil-Movies | 4K Ultra HD - Upscaled",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": "Tamil-Movies | Untouched WEB-DLs",
+          "subCategories": []
+        },
+        {
+          "id": 100211,
+          "name": "Tamil-Movies | 1080p/720p WEBRips",
+          "subCategories": []
+        },
+        {
+          "id": 100212,
+          "name": "Tamil-Movies | Untouched BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100213,
+          "name": "Tamil-Movies | Untouched DVDs",
+          "subCategories": []
+        },
+        {
+          "id": 100214,
+          "name": "Tamil-Movies | SD-WEBRips / DVDRips",
+          "subCategories": []
+        },
+        {
+          "id": 100215,
+          "name": "Tamil-Movies | Movie Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": "Tamil-Movies | BluRay Rips",
+          "subCategories": []
+        },
+        {
+          "id": 100217,
+          "name": "Tamil-Movies | Remuxes BluRay",
+          "subCategories": []
+        },
+        {
+          "id": 100218,
+          "name": "TV-Ishara TV",
+          "subCategories": []
+        },
+        {
+          "id": 100219,
+          "name": "TV-Bengali Tv",
+          "subCategories": []
+        },
+        {
+          "id": 100220,
+          "name": "TV-Shemaroo Umang",
+          "subCategories": []
+        },
+        {
+          "id": 100221,
+          "name": "TV-JioTv",
+          "subCategories": []
+        },
+        {
+          "id": 100222,
+          "name": "Hybrid",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "bwtorrents",
+    "description": "BwTorrents is an INDIAN Private Torrent Tracker for MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "bwtorrents"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Account activity:<ol><li>Zero activity accounts (0 bytes download and 0 bytes upload) are automatically deleted after 30 days</li><li>Inactive accounts under VIP and without parked are automatically deleted after 40 days.</li></ol>"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.103.32:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#bwtorrents",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://bwtorrents.fun/",
+      "https://bwtorrents.xyz/",
+      "https://bwtorrents.us/",
+      "https://bwtorrents.co/",
+      "https://www.bwtorrents.life/",
+      "https://www.bwtorrents.pro/",
+      "https://bwtorrents.live/"
+    ],
+    "name": "BwTorrents",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "bwtorrents",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "977fe4ca13f94f1fdf16aded49260558f87d7d4f",
+  "status": 200
+}

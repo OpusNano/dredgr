@@ -1,0 +1,289 @@
+{
+  "answers": "e9614b4db13121b15f4d98e0f2179142c048f872",
+  "answers_l3": "e92a8c2af21377f1d43ef723a4beca8b2488546c",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/new"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/hello%20world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search/x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1796638427,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0&lt;/br&gt;Actress: value 1&lt;/br&gt;Tags: Action, Science Fiction</description>\n      <guid>http://127.10.123.142:18100/download/1001</guid>\n      <prowlarrindexer id=\"338\" type=\"public\">corpus onejav</prowlarrindexer>\n      <comments>http://127.10.123.142:18100/torrent/1001</comments>\n      <pubDate>Wed, 15 Jul 2026 09:00:00 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=UjYvaTZMMUR6NVpHTDk0MXh3enhxVlpTUWJWWHR0S3ZWRGVlYWZwekFEaHhOZWE1K1E1blBXcExBVDd0c2ljRk5uUkdXNG94aFRRa0xIOGNyUmZGb0E9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=UjYvaTZMMUR6NVpHTDk0MXh3enhxVlpTUWJWWHR0S3ZWRGVlYWZwekFEaHhOZWE1K1E1blBXcExBVDd0c2ljRk5uUkdXNG94aFRRa0xIOGNyUmZGb0E9PQ&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1&lt;/br&gt;Actress: value 2&lt;/br&gt;Tags: Drama</description>\n      <guid>http://127.10.123.142:18100/download/1002</guid>\n      <prowlarrindexer id=\"338\" type=\"public\">corpus onejav</prowlarrindexer>\n      <comments>http://127.10.123.142:18100/torrent/1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:00:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=L01zWG9NU3lxeFc5bzllNU9mYkNCdW9QQzJZaTNTWmY2a3NwZ3g1azl2UVg0bE1JaGMvMFFRNC9Dd2trWWpVZFJNZVBxMzlHN0xaMllZeDZCUjNaekE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=L01zWG9NU3lxeFc5bzllNU9mYkNCdW9QQzJZaTNTWmY2a3NwZ3g1azl2UVg0bE1JaGMvMFFRNC9Dd2trWWpVZFJNZVBxMzlHN0xaMllZeDZCUjNaekE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2&lt;/br&gt;Actress: value 3&lt;/br&gt;Tags: Action, Science Fiction</description>\n      <guid>http://127.10.123.142:18100/download/1003</guid>\n      <prowlarrindexer id=\"338\" type=\"public\">corpus onejav</prowlarrindexer>\n      <comments>http://127.10.123.142:18100/torrent/1003</comments>\n      <pubDate>Tue, 10 Nov 2026 08:00:00 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=c0x4VTdvY1lQYUtUWUw3ZFo1aFZNeFFldnNiekgzNCtmLy9pbjZHTVRaTEZnSDhKS3pFdzVubDM0bzRMRWoySXhyS0NBa01IazBYZmM0d0FEWiswZEE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=c0x4VTdvY1lQYUtUWUw3ZFo1aFZNeFFldnNiekgzNCtmLy9pbjZHTVRaTEZnSDhKS3pFdzVubDM0bzRMRWoySXhyS0NBa01IazBYZmM0d0FEWiswZEE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>&lt;/br&gt;&lt;/br&gt;</description>\n      <guid>http://127.10.123.142:18100/download/1004</guid>\n      <prowlarrindexer id=\"338\" type=\"public\">corpus onejav</prowlarrindexer>\n      <comments>http://127.10.123.142:18100/torrent/1004</comments>\n      <pubDate>Sun, 29 Mar 2026 09:00:00 +0200</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=S0lsdG9uZ29vT0lJNkVtSDJaZFkxaGdZVm5rQ2x4Q1poUDBiMmJCcVBZRDNpUFp1aGN0dkd3eTBZV0E3QUVzdm82blVNUktVdi9CeGJEV21YR1hmTGc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/338/download?apikey={APIKEY}&amp;link=S0lsdG9uZ29vT0lJNkVtSDJaZFkxaGdZVm5rQ2x4Q1poUDBiMmJCcVBZRDNpUFp1aGN0dkd3eTBZV0E3QUVzdm82blVNUktVdi9CeGJEV21YR1hmTGc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638431,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"mb-3\"><a href=\"/torrent/1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><a href=\"/download/1001\"></a><img src=\"http://127.0.0.1:9/posters/1001.jpg\"><a href=\"/actress/1001\">value 1</a><div class=\"tags\">Action, Science Fiction</div><p class=\"level\">A generated description, row 0</p><p class=\"is-6\"><a href=\"/2026/07/15\"></a></p><span class=\"is-size-6\">1288490189</span></div>\n<div class=\"mb-3\"><a href=\"/torrent/1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><a href=\"/download/1002\"></a><img src=\"http://127.0.0.1:9/posters/1002.jpg\"><a href=\"/actress/1001\">value 2</a><div class=\"tags\">Drama</div><p class=\"level\">A generated description, row 1</p><p class=\"is-6\"><a href=\"/2026/01/03\"></a></p><span class=\"is-size-6\">734003200</span></div>\n<div class=\"mb-3\"><a href=\"/torrent/1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><a href=\"/download/1003\"></a><img src=\"http://127.0.0.1:9/posters/1003.jpg\"><a href=\"/actress/1001\">value 3</a><div class=\"tags\">Action, Science Fiction</div><p class=\"level\">A generated description, row 2</p><p class=\"is-6\"><a href=\"/2026/11/10\"></a></p><span class=\"is-size-6\">52428800000</span></div>\n<div class=\"mb-3\"><a href=\"/torrent/1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><a href=\"/download/1004\"></a><img src=\"http://127.0.0.1:9/posters/1004.jpg\"><p class=\"is-6\"><a href=\"/2026/03/29\"></a></p><span class=\"is-size-6\">1048576</span></div>\n</body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/new"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/new?page=2"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 7,
+  "definition": "onejav",
+  "file": "v11/onejav.yml",
+  "indexer": {
+    "id": 338,
+    "name": "corpus onejav"
+  },
+  "inputs": "a7b177affeb0bb7fe92a1363ac3d17c95532828d",
+  "inputs_l3": "621da449d914444504fdda7f69f8cb04e5c5f571",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [],
+  "sha1": "641b35faea6cf334f3d164674dd7636d3618bc4f",
+  "url": "http://127.10.123.142:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

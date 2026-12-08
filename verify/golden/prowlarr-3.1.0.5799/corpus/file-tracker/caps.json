@@ -1,0 +1,2725 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4060\" name=\"PC/Mobile-iOS\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100316\" name=\" |- 1080p (RAW)\" />\n    <category id=\"100981\" name=\" |- 3D | Blu-ray и BD Remux\" />\n    <category id=\"100815\" name=\" |- 3D | Видеоролики\" />\n    <category id=\"100743\" name=\" |- 3D | Документальные фильмы\" />\n    <category id=\"100813\" name=\" |- 3D | Иностранная эротика\" />\n    <category id=\"100741\" name=\" |- 3D | Кинофильмы\" />\n    <category id=\"100882\" name=\" |- 3D | мульт\" />\n    <category id=\"100742\" name=\" |- 3D | Мультфильмы\" />\n    <category id=\"100814\" name=\" |- 3D | Русская эротика\" />\n    <category id=\"100744\" name=\" |- 3D | Спорт\" />\n    <category id=\"100817\" name=\" |- 3D | Хентай\" />\n    <category id=\"100555\" name=\" |- 3G USB-модем и Webcam\" />\n    <category id=\"100315\" name=\" |- 720p (RAW)\" />\n    <category id=\"100317\" name=\" |- 720p и 1080p (озвучка)\" />\n    <category id=\"100722\" name=\" |- Action (старые игры)\" />\n    <category id=\"100016\" name=\" |- Action FPS (1st Person)\" />\n    <category id=\"100885\" name=\" |- Action TPS (3rd Person)\" />\n    <category id=\"100826\" name=\" |- Ambient / ChillOut (mp3)\" />\n    <category id=\"100252\" name=\" |- BBC\" />\n    <category id=\"100572\" name=\" |- Blues, Lounge,Cillout, Bossa Nova (mp3)\" />\n    <category id=\"100849\" name=\" |- Country, Bluegrass (mp3)\" />\n    <category id=\"100265\" name=\" |- Cборники разных операционных систем\" />\n    <category id=\"100827\" name=\" |- D'n'B / Jungle / Breaks (mp3)\" />\n    <category id=\"100099\" name=\" |- Demo, Alpha, Beta версии\" />\n    <category id=\"100081\" name=\" |- Discovery\" />\n    <category id=\"100111\" name=\" |- Dreamcast\" />\n    <category id=\"100288\" name=\" |- Drum and Bass (mp3)\" />\n    <category id=\"100851\" name=\" |- Flamenco и акустическая гитара (mp3)\" />\n    <category id=\"100846\" name=\" |- Folk и neo-folk, celtic, medieval (mp3)\" />\n    <category id=\"100128\" name=\" |- Garage (mp3)\" />\n    <category id=\"100126\" name=\" |- House / Electro / Dance / Synthpop (mp3)\" />\n    <category id=\"100998\" name=\" |- Insider Preview, RC, Beta версии, Service Packs\" />\n    <category id=\"100852\" name=\" |- Lossless (Folk, NewAge, Flamenco)\" />\n    <category id=\"100844\" name=\" |- Lossless (Industrial)\" />\n    <category id=\"100454\" name=\" |- Lossless (Зарубежный рок)\" />\n    <category id=\"100841\" name=\" |- Lossless (Классическая музыка)\" />\n    <category id=\"100938\" name=\" |- Lossless (Музыка других жанров)\" />\n    <category id=\"100455\" name=\" |- Lossless (Отечественный рок)\" />\n    <category id=\"100221\" name=\" |- Lossless (Поп-музыка)\" />\n    <category id=\"100830\" name=\" |- Lossless (Рэп, Хип-Хоп, R.n.B)\" />\n    <category id=\"100825\" name=\" |- Lossless (Электронная Музыка)\" />\n    <category id=\"100282\" name=\" |- Mac OS\" />\n    <category id=\"100170\" name=\" |- Mac OS (для Macintosh)\" />\n    <category id=\"100127\" name=\" |- Mixadance (mp3)\" />\n    <category id=\"100847\" name=\" |- NewAge &amp; Meditative (mp3)\" />\n    <category id=\"100834\" name=\" |- Nu Metal, Metalcore, Metal (mp3)\" />\n    <category id=\"100020\" name=\" |- Online-игры\" />\n    <category id=\"100560\" name=\" |- Photostoсks\" />\n    <category id=\"100695\" name=\" |- PlayStation 1/2/3\" />\n    <category id=\"100112\" name=\" |- PSX-PSP\" />\n    <category id=\"100148\" name=\" |- Punk, Hardcore, Emo (mp3)\" />\n    <category id=\"100152\" name=\" |- Punk, Hardcore, Emo (mp3)\" />\n    <category id=\"100828\" name=\" |- Radioshows, Podcasts, Live Sets, Mixes (mp3)\" />\n    <category id=\"100839\" name=\" |- Reggae, Ska, Dub (mp3)\" />\n    <category id=\"100151\" name=\" |- Reggae, Ska, Dub (mp3)\" />\n    <category id=\"100147\" name=\" |- Rock, Metalcore, Metal (mp3)\" />\n    <category id=\"100017\" name=\" |- RPG\" />\n    <category id=\"100721\" name=\" |- RPG (старые игры)\" />\n    <category id=\"100450\" name=\" |- S.T.A.L.K.E.R.\" />\n    <category id=\"100736\" name=\" |- S.T.A.L.K.E.R.\" />\n    <category id=\"100829\" name=\" |- Techno / Hardcore / Acid (mp3)\" />\n    <category id=\"100125\" name=\" |- Trance / ProgressiveTranсе / HardStyle (mp3)\" />\n    <category id=\"100972\" name=\" |- Windows 10 / 11 (Оригинальные версии)\" />\n    <category id=\"100973\" name=\" |- Windows 10 / 11 (сборки)\" />\n    <category id=\"100822\" name=\" |- Windows 7 (Оригинальные версии)\" />\n    <category id=\"100264\" name=\" |- Windows 7 (сборки)\" />\n    <category id=\"100909\" name=\" |- Windows 8 / 8.1 (Оригинальные версии)\" />\n    <category id=\"100883\" name=\" |- Windows 8 / 8.1 (сборки)\" />\n    <category id=\"100434\" name=\" |- Windows OS, выпущенные до 2001 года (Оригинальные версии)\" />\n    <category id=\"100823\" name=\" |- Windows Vista (Оригинальные версии)\" />\n    <category id=\"100166\" name=\" |- Windows Vista (сборки)\" />\n    <category id=\"100824\" name=\" |- Windows XP (Оригинальные версии)\" />\n    <category id=\"100165\" name=\" |- Windows XP (сборки)\" />\n    <category id=\"100436\" name=\" |- WYSIWYG Редакторы для веб-дизайна\" />\n    <category id=\"100113\" name=\" |- Xbox (Xbox 360)\" />\n    <category id=\"100149\" name=\" |- Аltеrnаtivе, Hard, Indереndеnt (mp3)\" />\n    <category id=\"100833\" name=\" |- Аltеrnаtivе, Hard, Indереndеnt (mp3)\" />\n    <category id=\"100739\" name=\" |- Аватары, Иконки, Смайлы\" />\n    <category id=\"100105\" name=\" |- Авиасимуляторы\" />\n    <category id=\"100586\" name=\" |- Авто - Тюнинг, чиптюнинг, настройка, отделка и укращения\" />\n    <category id=\"100220\" name=\" |- Авто/Мото\" />\n    <category id=\"100104\" name=\" |- Авто/мото симуляторы\" />\n    <category id=\"100896\" name=\" |- Автомобили\" />\n    <category id=\"100638\" name=\" |- Азиатское кино/Япония\" />\n    <category id=\"100906\" name=\" |- Азиатское кино/Япония (DVD, HD Video, Blu-ray, BD Remux, Ult..\" />\n    <category id=\"100198\" name=\" |- Айкидо и айки-дзюцу\" />\n    <category id=\"100437\" name=\" |- Активаторы (лоадеры) OS Windows / Office, SP и оф патчи\" />\n    <category id=\"100383\" name=\" |- Альф\" />\n    <category id=\"100715\" name=\" |- Аниме (DVD)\" />\n    <category id=\"100303\" name=\" |- Аниме (RAW)\" />\n    <category id=\"100307\" name=\" |- Аниме (RAW/DVD)\" />\n    <category id=\"100306\" name=\" |- Аниме (RAW/SD)\" />\n    <category id=\"100304\" name=\" |- Аниме (озвучка)\" />\n    <category id=\"100308\" name=\" |- Аниме (озвучка/SD и DVD)\" />\n    <category id=\"100109\" name=\" |- Аниме-игры\" />\n    <category id=\"100442\" name=\" |- Антология (DVD, HD Video, Blu-ray, BD Remux)\" />\n    <category id=\"100443\" name=\" |- Антология зарубежного кино\" />\n    <category id=\"100962\" name=\" |- Антология отечественного кино\" />\n    <category id=\"100351\" name=\" |- Апокалипсис\" />\n    <category id=\"100719\" name=\" |- Аркады (старые игры)\" />\n    <category id=\"100102\" name=\" |- Аркады, Файтинги\" />\n    <category id=\"100071\" name=\" |- Арт-хаус и авторское кино (DVD, HD Video, Blu-ray, BD Remux)\" />\n    <category id=\"100515\" name=\" |- Архиваторы и файловые менеджеры\" />\n    <category id=\"100190\" name=\" |- Аудио книги для детей\" />\n    <category id=\"100285\" name=\" |- Аудио редакторы и конверторы для Mac OS\" />\n    <category id=\"100751\" name=\" |- Аудио юмористические концерты (выступления)\" />\n    <category id=\"100685\" name=\" |- Аудиокниги на иностранных языках\" />\n    <category id=\"100464\" name=\" |- Аудиообучение ин. языкам\" />\n    <category id=\"100687\" name=\" |- Аудиоспектакли и литературные чтения\" />\n    <category id=\"100430\" name=\" |- База знаний\" />\n    <category id=\"100218\" name=\" |- Баскетбол\" />\n    <category id=\"100516\" name=\" |- Безопасность: Защита информации. Антивирусы/файерволы\" />\n    <category id=\"100362\" name=\" |- Бильярд\" />\n    <category id=\"100617\" name=\" |- Блич\" />\n    <category id=\"100862\" name=\" |- Блюз (муз видео)\" />\n    <category id=\"100363\" name=\" |- Бодибилдинг/Силовые виды спорта\" />\n    <category id=\"100656\" name=\" |- Боевые искусства\" />\n    <category id=\"100214\" name=\" |- Бои без правил\" />\n    <category id=\"100217\" name=\" |- Бокс\" />\n    <category id=\"100533\" name=\" |- Браузеры и дополнения к ним\" />\n    <category id=\"100066\" name=\" |- Вечерний Квартал\" />\n    <category id=\"100428\" name=\" |- Видео\" />\n    <category id=\"100913\" name=\" |- Видео\" />\n    <category id=\"100679\" name=\" |- Видео для PSP\" />\n    <category id=\"100540\" name=\" |- Видеокарты\" />\n    <category id=\"100463\" name=\" |- Видеообучение ин. языкам\" />\n    <category id=\"100328\" name=\" |- Видеоуроки по Linux\" />\n    <category id=\"100673\" name=\" |- Видеоуроки по медицине (обучение, лечение, профилактика)\" />\n    <category id=\"100545\" name=\" |- Видеоуроки по программному обеспечению\" />\n    <category id=\"100871\" name=\" |- Военная и Патриотическая песня (mp3)\" />\n    <category id=\"100251\" name=\" |- Военное видео и вооружение\" />\n    <category id=\"100361\" name=\" |- Волейбол/Гандбол\" />\n    <category id=\"100612\" name=\" |- Воронины\" />\n    <category id=\"100082\" name=\" |- Все о Охоте и Рыбалке\" />\n    <category id=\"100960\" name=\" |- Вспомогательный софт для релизера\" />\n    <category id=\"100553\" name=\" |- Гаджеты рабочего стола\" />\n    <category id=\"100509\" name=\" |- Гарант\" />\n    <category id=\"100344\" name=\" |- ГИС (Геоинформационные системы)\" />\n    <category id=\"100526\" name=\" |- Графика / Просмотрщики графики\" />\n    <category id=\"100064\" name=\" |- Даешь,молодежь!\" />\n    <category id=\"100684\" name=\" |- Детективы\" />\n    <category id=\"100107\" name=\" |- Детские и обучающие игры\" />\n    <category id=\"100858\" name=\" |- Детское муз видео\" />\n    <category id=\"100155\" name=\" |- Джаз (mp3)\" />\n    <category id=\"100863\" name=\" |- Джаз (муз видео)\" />\n    <category id=\"100199\" name=\" |- Джиу-джитсу\" />\n    <category id=\"100939\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100940\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100941\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100942\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100943\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100944\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100945\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100946\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100947\" name=\" |- Дискографии в Lossless\" />\n    <category id=\"100948\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100951\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100952\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100954\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100956\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100955\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100953\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100950\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100949\" name=\" |- Дискографии в MP3\" />\n    <category id=\"100660\" name=\" |- Для детей\" />\n    <category id=\"100894\" name=\" |- Для женщин\" />\n    <category id=\"100893\" name=\" |- Для мужчин\" />\n    <category id=\"100525\" name=\" |- Для работы с аудио\" />\n    <category id=\"100524\" name=\" |- Для работы с видео\" />\n    <category id=\"100735\" name=\" |- Для родителей\" />\n    <category id=\"100677\" name=\" |- Для самых маленьких\" />\n    <category id=\"100702\" name=\" |- Для студентов\" />\n    <category id=\"100678\" name=\" |- Для школьного возраста\" />\n    <category id=\"100632\" name=\" |- Дневники Вампира\" />\n    <category id=\"100384\" name=\" |- Доктор Хаус\" />\n    <category id=\"100895\" name=\" |- Домашним мастерам\" />\n    <category id=\"100169\" name=\" |- Другие ОС и ПО под них\" />\n    <category id=\"100258\" name=\" |- Другие симуляторы\" />\n    <category id=\"100510\" name=\" |- Другие справочно-правовые системы и обучающее ПО\" />\n    <category id=\"100879\" name=\" |- Другие телепередачи\" />\n    <category id=\"100089\" name=\" |- Друзья\" />\n    <category id=\"100341\" name=\" |- Ералаш\" />\n    <category id=\"100558\" name=\" |- Заготовки, виньетки, рамки\" />\n    <category id=\"100543\" name=\" |- Запись CD, DVD\" />\n    <category id=\"100359\" name=\" |- Запретные темы истории\" />\n    <category id=\"100223\" name=\" |- Зарубежная Eurodance, Technopop, Disco (mp3)\" />\n    <category id=\"100157\" name=\" |- Зарубежная Поп музыка (mp3)\" />\n    <category id=\"100748\" name=\" |- Зарубежное кино (Blu-ray и BD Remux) [HD/UHD]\" />\n    <category id=\"100069\" name=\" |- Зарубежное кино (DVD)\" />\n    <category id=\"100070\" name=\" |- Зарубежное кино (HD Video)\" />\n    <category id=\"100984\" name=\" |- Зарубежное кино (Ultra HD)\" />\n    <category id=\"100074\" name=\" |- Зарубежные мультфильмы\" />\n    <category id=\"101002\" name=\" |- Зарубежные фильмы , мультфильмы [HD/UHD]\" />\n    <category id=\"100987\" name=\" |- Зарубежные фильмы , мультфильмы [SD]\" />\n    <category id=\"100991\" name=\" |- Зарубежные фильмы , мультфильмы и сериалы в оригинале\" />\n    <category id=\"100337\" name=\" |- Зарубежные фильмы , мультфильмы на других языках [SD/HD/UHD]\" />\n    <category id=\"100386\" name=\" |- Зарубежные фильмы DVD Master's\" />\n    <category id=\"100842\" name=\" |- Зарубежный Industrial (mp3)\" />\n    <category id=\"100131\" name=\" |- Зарубежный R.n.B (mр3)\" />\n    <category id=\"100133\" name=\" |- Зарубежный Рэп, Хип-Хоп (mр3)\" />\n    <category id=\"100541\" name=\" |- Звуковые карты\" />\n    <category id=\"100468\" name=\" |- Игровое видео\" />\n    <category id=\"100724\" name=\" |- Игровой софт\" />\n    <category id=\"100429\" name=\" |- Игры\" />\n    <category id=\"100174\" name=\" |- Игры\" />\n    <category id=\"100890\" name=\" |- Игры\" />\n    <category id=\"100732\" name=\" |- Игры для Linux\" />\n    <category id=\"100920\" name=\" |- Игры для Mac OS\" />\n    <category id=\"100136\" name=\" |- Индийское кино\" />\n    <category id=\"100970\" name=\" |- Иностранные сериалы (DVD, HD Video, Blu-ray, BD Remux)\" />\n    <category id=\"100465\" name=\" |- Интерактивные и компьютерные диски для обучения ин. языкам\" />\n    <category id=\"100674\" name=\" |- Интерактивные и компьютерные диски по медицине\" />\n    <category id=\"100875\" name=\" |- Интерактивные компьютерные диски для хобби\" />\n    <category id=\"100583\" name=\" |- Интерактивные справочники и каталоги для авто/мото транспорт..\" />\n    <category id=\"100887\" name=\" |- Интернет TV &amp; Radio\" />\n    <category id=\"100575\" name=\" |- Интерны\" />\n    <category id=\"100529\" name=\" |- Информация и диагностика\" />\n    <category id=\"100889\" name=\" |- История\" />\n    <category id=\"100367\" name=\" |- Ищу и предлагаю (Веб-разработка и программирование)\" />\n    <category id=\"100289\" name=\" |- К играм\" />\n    <category id=\"100291\" name=\" |- К сериалам\" />\n    <category id=\"100290\" name=\" |- К фильмам\" />\n    <category id=\"100345\" name=\" |- Карты, снабженные программной оболочкой\" />\n    <category id=\"100065\" name=\" |- КВН / Пост КВН\" />\n    <category id=\"100613\" name=\" |- Кино для детей\" />\n    <category id=\"100062\" name=\" |- Кино для детей\" />\n    <category id=\"100907\" name=\" |- Кино для детей (DVD, HD Video, Blu-ray, BD Remux, Ultra HD)\" />\n    <category id=\"100192\" name=\" |- Классика\" />\n    <category id=\"100861\" name=\" |- Классика (муз видео)\" />\n    <category id=\"100153\" name=\" |- Классическая музыка (mp3)\" />\n    <category id=\"100466\" name=\" |- Книги, учебники и справочная литература по обучению ин. язык..\" />\n    <category id=\"100659\" name=\" |- Комедия\" />\n    <category id=\"100368\" name=\" |- Компоненты для сред программирования\" />\n    <category id=\"100508\" name=\" |- Консультант+\" />\n    <category id=\"100349\" name=\" |- Криминальная Россия\" />\n    <category id=\"100966\" name=\" |- Кулинария\" />\n    <category id=\"100585\" name=\" |- Литература по авто и мото транспорту\" />\n    <category id=\"100181\" name=\" |- Литература по компьютерам и ПО\" />\n    <category id=\"100672\" name=\" |- Литература по медицине\" />\n    <category id=\"100377\" name=\" |- МарГоша\" />\n    <category id=\"100330\" name=\" |- Маски-шоу\" />\n    <category id=\"100539\" name=\" |- Материнские платы\" />\n    <category id=\"100701\" name=\" |- Маша и Медведь\" />\n    <category id=\"100355\" name=\" |- Медицина и здоровье\" />\n    <category id=\"100653\" name=\" |- Меха\" />\n    <category id=\"100108\" name=\" |- Мини игры\" />\n    <category id=\"100891\" name=\" |- Мир техники\" />\n    <category id=\"100928\" name=\" |- Многоканальная музыка\" />\n    <category id=\"100853\" name=\" |- Многоканальная музыка (Folk, NewAge, Flamenco)\" />\n    <category id=\"100845\" name=\" |- Многоканальная музыка (Industrial)\" />\n    <category id=\"100831\" name=\" |- Многоканальная музыка (Зарубежный рок)\" />\n    <category id=\"100840\" name=\" |- Многоканальная музыка (Классическая музыка)\" />\n    <category id=\"100832\" name=\" |- Многоканальная музыка (Отечественный рок)\" />\n    <category id=\"100222\" name=\" |- Многоканальная музыка (Поп-музыка)\" />\n    <category id=\"100130\" name=\" |- Многоканальная музыка (Рэп, Хип-Хоп, R.n.B)\" />\n    <category id=\"100129\" name=\" |- Многоканальная музыка (Электронная музыка)\" />\n    <category id=\"100619\" name=\" |- Мобильный воин ГАНДАМ\" />\n    <category id=\"100989\" name=\" |- Модифицированные версии игр\" />\n    <category id=\"100018\" name=\" |- Моды, русификаторы, патчи, дополнения и обновления для игр\" />\n    <category id=\"100448\" name=\" |- Музыка для детей (mp3)\" />\n    <category id=\"100180\" name=\" |- Музыкальное (DVD, HD Video, Blu-ray, BD Remux)\" />\n    <category id=\"100602\" name=\" |- Мультсериалы (DVD, HD Video и Blu-ray)\" />\n    <category id=\"100601\" name=\" |- Мультсериалы DVD Master's\" />\n    <category id=\"100339\" name=\" |- Мультфильмы (DVD, HD Video и Blu-ray)\" />\n    <category id=\"100388\" name=\" |- Мультфильмы DVD Master's\" />\n    <category id=\"100864\" name=\" |- Народная музыка (Folk) (муз видео)\" />\n    <category id=\"100618\" name=\" |- Наруто\" />\n    <category id=\"100513\" name=\" |- Настройка и оптимизация ОС\" />\n    <category id=\"100892\" name=\" |- Научно-популярное\" />\n    <category id=\"100010\" name=\" |- Наша Russia\" />\n    <category id=\"100333\" name=\" |- Наше кино (1990 - 2000)\" />\n    <category id=\"100334\" name=\" |- Наше кино (2001 - 2007)\" />\n    <category id=\"100733\" name=\" |- Наше кино (2008 - 2011)\" />\n    <category id=\"100229\" name=\" |- Наше кино (2012 - 2015)\" />\n    <category id=\"100922\" name=\" |- Наше кино (2016 - 2018)\" />\n    <category id=\"100997\" name=\" |- Наше кино (2019 - 2020)\" />\n    <category id=\"101000\" name=\" |- Наше кино (2021 - 2022)\" />\n    <category id=\"100747\" name=\" |- Наше кино (Blu-ray и BD Remux) [HD/UHD]\" />\n    <category id=\"100335\" name=\" |- Наше кино (DVD)\" />\n    <category id=\"100336\" name=\" |- Наше кино (HD Video)\" />\n    <category id=\"100985\" name=\" |- Наше кино (Ultra HD)\" />\n    <category id=\"100079\" name=\" |- Непознанное и сверхъестественное\" />\n    <category id=\"100019\" name=\" |- Новинки игр\" />\n    <category id=\"100994\" name=\" |- Новинки с рекламой (фильмы, мультфильмы) [SD/HD/UHD]\" />\n    <category id=\"100594\" name=\" |- Ну, погоди!\" />\n    <category id=\"100435\" name=\" |- Обмен исходниками\" />\n    <category id=\"100551\" name=\" |- Обои\" />\n    <category id=\"100665\" name=\" |- Обучающая литература для детей\" />\n    <category id=\"100666\" name=\" |- Обучающая литература для родителей\" />\n    <category id=\"100191\" name=\" |- Обучающие аудиокниги и аудиоупражнения для детей\" />\n    <category id=\"100686\" name=\" |- Обучающие и познавательные аудиокниги\" />\n    <category id=\"100286\" name=\" |- Общение\" />\n    <category id=\"100474\" name=\" |- Одиссея Жака Кусто\" />\n    <category id=\"100365\" name=\" |- Олимпийские игры\" />\n    <category id=\"100168\" name=\" |- Операционные системы\" />\n    <category id=\"100681\" name=\" |- Осторожно Модерн!\" />\n    <category id=\"100326\" name=\" |- Отечественная Eurodance, Technopop, Disco (mp3)\" />\n    <category id=\"100156\" name=\" |- Отечественная Поп музыка (mp3)\" />\n    <category id=\"100073\" name=\" |- Отечественные мультфильмы\" />\n    <category id=\"100898\" name=\" |- Отечественные сериалы (DVD, HD Video, Blu-ray, BD Remux)\" />\n    <category id=\"101003\" name=\" |- Отечественные фильмы , мультфильмы [HD/UHD]\" />\n    <category id=\"100988\" name=\" |- Отечественные фильмы , мультфильмы [SD]\" />\n    <category id=\"100387\" name=\" |- Отечественные фильмы DVD Master's\" />\n    <category id=\"100843\" name=\" |- Отечественный Industrial (mp3)\" />\n    <category id=\"100132\" name=\" |- Отечественный R.n.B (mр3)\" />\n    <category id=\"100134\" name=\" |- Отечественный Рэп, Хип-Хоп (mр3)\" />\n    <category id=\"100520\" name=\" |- Офис\" />\n    <category id=\"100680\" name=\" |- ПО по диагностике и ремонту автомобилей\" />\n    <category id=\"100281\" name=\" |- Помощь/Опросы/Общение\" />\n    <category id=\"100865\" name=\" |- Поп-музыка ( муз видео)\" />\n    <category id=\"100116\" name=\" |- Портативные и Консольные (Игры)\" />\n    <category id=\"100535\" name=\" |- Почта и файлообмен\" />\n    <category id=\"100620\" name=\" |- Призрак в доспехах\" />\n    <category id=\"100103\" name=\" |- Приключения и Квесты\" />\n    <category id=\"100718\" name=\" |- Приключения и Квесты (старые игры)\" />\n    <category id=\"100175\" name=\" |- Приложения\" />\n    <category id=\"100965\" name=\" |- Программирование и разработка ПО\" />\n    <category id=\"100280\" name=\" |- Программное обеспечение\" />\n    <category id=\"100675\" name=\" |- Программное обеспечение по медицине\" />\n    <category id=\"100426\" name=\" |- Программы\" />\n    <category id=\"100522\" name=\" |- Программы для бизнеса и делопроизводства\" />\n    <category id=\"100283\" name=\" |- Программы для просмотра и обработки видео Mac OS\" />\n    <category id=\"100284\" name=\" |- Программы для создания и обработки графики Mac OS\" />\n    <category id=\"100536\" name=\" |- Программы общения\" />\n    <category id=\"100332\" name=\" |- Прожекторпэрисхилтон\" />\n    <category id=\"100350\" name=\" |- Профессия репортёр\" />\n    <category id=\"100897\" name=\" |- Прочее\" />\n    <category id=\"100710\" name=\" |- Прочие материалы для детей и родителей\" />\n    <category id=\"100967\" name=\" |- Прошивки и ОС\" />\n    <category id=\"100184\" name=\" |- Психология\" />\n    <category id=\"100528\" name=\" |- Работа с PDF и DjVu\" />\n    <category id=\"100782\" name=\" |- Радиоэлектроника\" />\n    <category id=\"100471\" name=\" |- Раздачи игр от R.G. FTN Gaming RePack\" />\n    <category id=\"100268\" name=\" |- Разное\" />\n    <category id=\"100661\" name=\" |- Разное\" />\n    <category id=\"100534\" name=\" |- Разное\" />\n    <category id=\"100961\" name=\" |- Разное\" />\n    <category id=\"100348\" name=\" |- Разное - системы навигации и карты\" />\n    <category id=\"100609\" name=\" |- Разное (иностранные мультсериалы)\" />\n    <category id=\"100870\" name=\" |- Разные (отечественные мультсериалы)\" />\n    <category id=\"100968\" name=\" |- Разные сериалы\" />\n    <category id=\"100969\" name=\" |- Разные сериалы\" />\n    <category id=\"100527\" name=\" |- Распознавание текста, звука и синтез речи\" />\n    <category id=\"100557\" name=\" |- Растровые и Векторные Клипарты\" />\n    <category id=\"100271\" name=\" |- Реальные пацаны\" />\n    <category id=\"100249\" name=\" |- Рестлинг\" />\n    <category id=\"100867\" name=\" |- Рок-музыка (муз видео)\" />\n    <category id=\"100658\" name=\" |- Романтика\" />\n    <category id=\"100693\" name=\" |- Романы\" />\n    <category id=\"100584\" name=\" |- Руководства по ремонту/обслуживанию/эксплуатации авто\" />\n    <category id=\"100357\" name=\" |- Русские сенсации\" />\n    <category id=\"100200\" name=\" |- Русский стиль и рукопашный бой\" />\n    <category id=\"100859\" name=\" |- Русский шансон (муз видео)\" />\n    <category id=\"100860\" name=\" |- Рэп, Хип-Хоп, R.n.B (муз видео)\" />\n    <category id=\"100607\" name=\" |- САПР\" />\n    <category id=\"100542\" name=\" |- Сборники драйверов и ПО для обновления драйверов\" />\n    <category id=\"100224\" name=\" |- Сборники зарубежной Поп-музыки (mp3)\" />\n    <category id=\"100610\" name=\" |- Сборники мультфильмов\" />\n    <category id=\"100158\" name=\" |- Сборники отечественной Поп-музыки (mp3)\" />\n    <category id=\"100929\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100930\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100931\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100932\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100936\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100935\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100924\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100933\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100934\" name=\" |- Сборники разных исполнителей (mp3)\" />\n    <category id=\"100530\" name=\" |- Сборники смешанного ПО\" />\n    <category id=\"100731\" name=\" |- Сваты\" />\n    <category id=\"100095\" name=\" |- Секретные материалы\" />\n    <category id=\"100358\" name=\" |- Секретные материалы\" />\n    <category id=\"100573\" name=\" |- Секретные файлы\" />\n    <category id=\"100167\" name=\" |- Серверные OS Windows\" />\n    <category id=\"100514\" name=\" |- Сервисное обслуживание ПК\" />\n    <category id=\"100390\" name=\" |- Сериалы DVD Master's\" />\n    <category id=\"100720\" name=\" |- Симуляторы (старые игры)\" />\n    <category id=\"100171\" name=\" |- Системные программы для Mac OS\" />\n    <category id=\"100518\" name=\" |- Системные утилиты\" />\n    <category id=\"100370\" name=\" |- Системы управления базами данных\" />\n    <category id=\"100599\" name=\" |- Сказки русских писателей\" />\n    <category id=\"100248\" name=\" |- Скейтборд / Сноуборд / Паркур\" />\n    <category id=\"100369\" name=\" |- Скрипты и шаблоны\" />\n    <category id=\"100521\" name=\" |- Словари, Переводчики\" />\n    <category id=\"100598\" name=\" |- Смешарики\" />\n    <category id=\"100250\" name=\" |- Советское кино (классика)\" />\n    <category id=\"100816\" name=\" |- Современная литература\" />\n    <category id=\"100662\" name=\" |- Софт для консолей\" />\n    <category id=\"100923\" name=\" |- Спортивные симуляторы\" />\n    <category id=\"100511\" name=\" |- Справочное ПО: справочники, каталоги\" />\n    <category id=\"100356\" name=\" |- Среда обитания\" />\n    <category id=\"100376\" name=\" |- Среды программирования, компиляторы и вспомогательные програ..\" />\n    <category id=\"100717\" name=\" |- Стратегии (старые игры)\" />\n    <category id=\"100101\" name=\" |- Стратегии / Логические игры\" />\n    <category id=\"100614\" name=\" |- Строительство и дизайн\" />\n    <category id=\"100354\" name=\" |- Тайны века\" />\n    <category id=\"100092\" name=\" |- Тайны Смолвиля\" />\n    <category id=\"100554\" name=\" |- Темы, скринсейверы ...\" />\n    <category id=\"100216\" name=\" |- Теннис\" />\n    <category id=\"100639\" name=\" |- Теория большого взрыва\" />\n    <category id=\"100600\" name=\" |- Том и Джерри\" />\n    <category id=\"100561\" name=\" |- Удаленный доступ и ПО для свободного доступа в интернет\" />\n    <category id=\"100655\" name=\" |- Ужасы || Мистика || Вампиры\" />\n    <category id=\"100537\" name=\" |- Утилиты для удаления всплывающих окон и баннерной рекламы\" />\n    <category id=\"100182\" name=\" |- Учебники, справочники, энциклопедии\" />\n    <category id=\"100441\" name=\" |- Фантастика\" />\n    <category id=\"100364\" name=\" |- Фигурное катание\" />\n    <category id=\"100185\" name=\" |- Философия и религия\" />\n    <category id=\"100990\" name=\" |- Фильмы , мультфильмы и сериалы на языках ближнего...\" />\n    <category id=\"100380\" name=\" |- Фильмы (2001-2005)\" />\n    <category id=\"100734\" name=\" |- Фильмы (2006-2008)\" />\n    <category id=\"100381\" name=\" |- Фильмы (2009-2011)\" />\n    <category id=\"100382\" name=\" |- Фильмы (2012-2015)\" />\n    <category id=\"100921\" name=\" |- Фильмы (2016-2018)\" />\n    <category id=\"100996\" name=\" |- Фильмы (2019-2020)\" />\n    <category id=\"100999\" name=\" |- Фильмы (2021-2022)\" />\n    <category id=\"100080\" name=\" |- Фильмы National Geographic\" />\n    <category id=\"100379\" name=\" |- Фильмы до 2000 года\" />\n    <category id=\"100910\" name=\" |- Флора и Фауна\" />\n    <category id=\"100360\" name=\" |- Формула 1\" />\n    <category id=\"100559\" name=\" |- Футажи\" />\n    <category id=\"100272\" name=\" |- Футбол\" />\n    <category id=\"100654\" name=\" |- Фэнтези || Апокалиптика || Постапокалиптика\" />\n    <category id=\"100635\" name=\" |- Хеллсинг\" />\n    <category id=\"100183\" name=\" |- Хобби (увлечения и досуг)\" />\n    <category id=\"100219\" name=\" |- Хоккей\" />\n    <category id=\"100061\" name=\" |- Художественная литература\" />\n    <category id=\"100664\" name=\" |- Художественная литература для детей\" />\n    <category id=\"100467\" name=\" |- Художественная литература на иностранных языках\" />\n    <category id=\"100259\" name=\" |- Шансон и Бардовская песня (mp3)\" />\n    <category id=\"100657\" name=\" |- Школа || Сёнэн || Сёдзё\" />\n    <category id=\"100385\" name=\" |- Экранки (фильмы , мультфильмы) [SD/HD/UHD]\" />\n    <category id=\"100215\" name=\" |- Экстрим\" />\n    <category id=\"100866\" name=\" |- Электронная музыка (муз видео)\" />\n    <category id=\"100124\" name=\" |- Электронная музыка других жанров (mp3)\" />\n    <category id=\"100850\" name=\" |- Этническая музыка Африки и Азии (mp3)\" />\n    <category id=\"100848\" name=\" |- Этническая музыка Кавказа и Закавказья (mp3)\" />\n    <category id=\"100279\" name=\" |- Юмористы\" />\n    <category id=\"100812\" name=\"3D | Стерео эротика\" />\n    <category id=\"100433\" name=\"Архив раздач\" />\n    <category id=\"100749\" name=\"Аудио концерты, спектакли, пьесы\" />\n    <category id=\"100021\" name=\"Аудиокниги\" />\n    <category id=\"100057\" name=\"Временный склад (TEMP)\" />\n    <category id=\"100708\" name=\"ЖИнтерактивный и компьтерный материал\" />\n    <category id=\"100793\" name=\"Журналы научно-прикладные и познавательно-образовательные\" />\n    <category id=\"100179\" name=\"Иностранная эротика\" />\n    <category id=\"100820\" name=\"Литература\" />\n    <category id=\"100888\" name=\"Литература разных направлений\" />\n    <category id=\"100571\" name=\"Мультипликационные фильмы для взрослых\" />\n    <category id=\"100912\" name=\"Нарушение правил оформления\" />\n    <category id=\"100577\" name=\"Нетрадиционная эротика\" />\n    <category id=\"100703\" name=\"Программы и библиотеки для электронных книг\" />\n    <category id=\"100277\" name=\"Разное (Видеоуроки, обучающее видео)\" />\n    <category id=\"100178\" name=\"Русская эротика\" />\n    <category id=\"100176\" name=\"Фото, ролики\" />\n    <category id=\"100177\" name=\"Хентай\" />\n    <category id=\"100964\" name=\"Эротические документальные фильмы\" />\n    <category id=\"100963\" name=\"Эротические художественные фильмы\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "file-tracker",
+  "file": "v11/file-tracker.yml",
+  "inputs": "f8292e9ea3991b357bdfd45b45f838d71eb56969",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100387,
+          "name": " |- Отечественные фильмы DVD Master's",
+          "subCategories": []
+        },
+        {
+          "id": 100386,
+          "name": " |- Зарубежные фильмы DVD Master's",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100390,
+          "name": " |- Сериалы DVD Master's",
+          "subCategories": []
+        },
+        {
+          "id": 100388,
+          "name": " |- Мультфильмы DVD Master's",
+          "subCategories": []
+        },
+        {
+          "id": 100601,
+          "name": " |- Мультсериалы DVD Master's",
+          "subCategories": []
+        },
+        {
+          "id": 101002,
+          "name": " |- Зарубежные фильмы , мультфильмы [HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100987,
+          "name": " |- Зарубежные фильмы , мультфильмы [SD]",
+          "subCategories": []
+        },
+        {
+          "id": 101003,
+          "name": " |- Отечественные фильмы , мультфильмы [HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100988,
+          "name": " |- Отечественные фильмы , мультфильмы [SD]",
+          "subCategories": []
+        },
+        {
+          "id": 100337,
+          "name": " |- Зарубежные фильмы , мультфильмы на других языках [SD/HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100994,
+          "name": " |- Новинки с рекламой (фильмы, мультфильмы) [SD/HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100385,
+          "name": " |- Экранки (фильмы , мультфильмы) [SD/HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100999,
+          "name": " |- Фильмы (2021-2022)",
+          "subCategories": []
+        },
+        {
+          "id": 100996,
+          "name": " |- Фильмы (2019-2020)",
+          "subCategories": []
+        },
+        {
+          "id": 100921,
+          "name": " |- Фильмы (2016-2018)",
+          "subCategories": []
+        },
+        {
+          "id": 100382,
+          "name": " |- Фильмы (2012-2015)",
+          "subCategories": []
+        },
+        {
+          "id": 100381,
+          "name": " |- Фильмы (2009-2011)",
+          "subCategories": []
+        },
+        {
+          "id": 100734,
+          "name": " |- Фильмы (2006-2008)",
+          "subCategories": []
+        },
+        {
+          "id": 100380,
+          "name": " |- Фильмы (2001-2005)",
+          "subCategories": []
+        },
+        {
+          "id": 100379,
+          "name": " |- Фильмы до 2000 года",
+          "subCategories": []
+        },
+        {
+          "id": 100613,
+          "name": " |- Кино для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100638,
+          "name": " |- Азиатское кино/Япония",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": " |- Индийское кино",
+          "subCategories": []
+        },
+        {
+          "id": 100443,
+          "name": " |- Антология зарубежного кино",
+          "subCategories": []
+        },
+        {
+          "id": 101000,
+          "name": " |- Наше кино (2021 - 2022)",
+          "subCategories": []
+        },
+        {
+          "id": 100997,
+          "name": " |- Наше кино (2019 - 2020)",
+          "subCategories": []
+        },
+        {
+          "id": 100922,
+          "name": " |- Наше кино (2016 - 2018)",
+          "subCategories": []
+        },
+        {
+          "id": 100229,
+          "name": " |- Наше кино (2012 - 2015)",
+          "subCategories": []
+        },
+        {
+          "id": 100733,
+          "name": " |- Наше кино (2008 - 2011)",
+          "subCategories": []
+        },
+        {
+          "id": 100334,
+          "name": " |- Наше кино (2001 - 2007)",
+          "subCategories": []
+        },
+        {
+          "id": 100333,
+          "name": " |- Наше кино (1990 - 2000)",
+          "subCategories": []
+        },
+        {
+          "id": 100250,
+          "name": " |- Советское кино (классика)",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": " |- Кино для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100962,
+          "name": " |- Антология отечественного кино",
+          "subCategories": []
+        },
+        {
+          "id": 100990,
+          "name": " |- Фильмы , мультфильмы и сериалы на языках ближнего...",
+          "subCategories": []
+        },
+        {
+          "id": 100991,
+          "name": " |- Зарубежные фильмы , мультфильмы и сериалы в оригинале",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": " |- Зарубежные мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": " |- Отечественные мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100599,
+          "name": " |- Сказки русских писателей",
+          "subCategories": []
+        },
+        {
+          "id": 100575,
+          "name": " |- Интерны",
+          "subCategories": []
+        },
+        {
+          "id": 100271,
+          "name": " |- Реальные пацаны",
+          "subCategories": []
+        },
+        {
+          "id": 100377,
+          "name": " |- МарГоша",
+          "subCategories": []
+        },
+        {
+          "id": 100612,
+          "name": " |- Воронины",
+          "subCategories": []
+        },
+        {
+          "id": 100731,
+          "name": " |- Сваты",
+          "subCategories": []
+        },
+        {
+          "id": 100968,
+          "name": " |- Разные сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100639,
+          "name": " |- Теория большого взрыва",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": " |- Друзья",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": " |- Тайны Смолвиля",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": " |- Секретные материалы",
+          "subCategories": []
+        },
+        {
+          "id": 100383,
+          "name": " |- Альф",
+          "subCategories": []
+        },
+        {
+          "id": 100384,
+          "name": " |- Доктор Хаус",
+          "subCategories": []
+        },
+        {
+          "id": 100632,
+          "name": " |- Дневники Вампира",
+          "subCategories": []
+        },
+        {
+          "id": 100969,
+          "name": " |- Разные сериалы",
+          "subCategories": []
+        },
+        {
+          "id": 100600,
+          "name": " |- Том и Джерри",
+          "subCategories": []
+        },
+        {
+          "id": 100609,
+          "name": " |- Разное (иностранные мультсериалы)",
+          "subCategories": []
+        },
+        {
+          "id": 100701,
+          "name": " |- Маша и Медведь",
+          "subCategories": []
+        },
+        {
+          "id": 100594,
+          "name": " |- Ну, погоди!",
+          "subCategories": []
+        },
+        {
+          "id": 100598,
+          "name": " |- Смешарики",
+          "subCategories": []
+        },
+        {
+          "id": 100610,
+          "name": " |- Сборники мультфильмов",
+          "subCategories": []
+        },
+        {
+          "id": 100870,
+          "name": " |- Разные (отечественные мультсериалы)",
+          "subCategories": []
+        },
+        {
+          "id": 100741,
+          "name": " |- 3D | Кинофильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100742,
+          "name": " |- 3D | Мультфильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100981,
+          "name": " |- 3D | Blu-ray и BD Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100743,
+          "name": " |- 3D | Документальные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100744,
+          "name": " |- 3D | Спорт",
+          "subCategories": []
+        },
+        {
+          "id": 100335,
+          "name": " |- Наше кино (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100336,
+          "name": " |- Наше кино (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 100747,
+          "name": " |- Наше кино (Blu-ray и BD Remux) [HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100985,
+          "name": " |- Наше кино (Ultra HD)",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": " |- Зарубежное кино (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": " |- Зарубежное кино (HD Video)",
+          "subCategories": []
+        },
+        {
+          "id": 100748,
+          "name": " |- Зарубежное кино (Blu-ray и BD Remux) [HD/UHD]",
+          "subCategories": []
+        },
+        {
+          "id": 100984,
+          "name": " |- Зарубежное кино (Ultra HD)",
+          "subCategories": []
+        },
+        {
+          "id": 100907,
+          "name": " |- Кино для детей (DVD, HD Video, Blu-ray, BD Remux, Ultra HD)",
+          "subCategories": []
+        },
+        {
+          "id": 100339,
+          "name": " |- Мультфильмы (DVD, HD Video и Blu-ray)",
+          "subCategories": []
+        },
+        {
+          "id": 100602,
+          "name": " |- Мультсериалы (DVD, HD Video и Blu-ray)",
+          "subCategories": []
+        },
+        {
+          "id": 100906,
+          "name": " |- Азиатское кино/Япония (DVD, HD Video, Blu-ray, BD Remux, Ult..",
+          "subCategories": []
+        },
+        {
+          "id": 100442,
+          "name": " |- Антология (DVD, HD Video, Blu-ray, BD Remux)",
+          "subCategories": []
+        },
+        {
+          "id": 100898,
+          "name": " |- Отечественные сериалы (DVD, HD Video, Blu-ray, BD Remux)",
+          "subCategories": []
+        },
+        {
+          "id": 100970,
+          "name": " |- Иностранные сериалы (DVD, HD Video, Blu-ray, BD Remux)",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": " |- Арт-хаус и авторское кино (DVD, HD Video, Blu-ray, BD Remux)",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100180,
+          "name": " |- Музыкальное (DVD, HD Video, Blu-ray, BD Remux)",
+          "subCategories": []
+        },
+        {
+          "id": 100681,
+          "name": " |- Осторожно Модерн!",
+          "subCategories": []
+        },
+        {
+          "id": 100341,
+          "name": " |- Ералаш",
+          "subCategories": []
+        },
+        {
+          "id": 100332,
+          "name": " |- Прожекторпэрисхилтон",
+          "subCategories": []
+        },
+        {
+          "id": 100330,
+          "name": " |- Маски-шоу",
+          "subCategories": []
+        },
+        {
+          "id": 100279,
+          "name": " |- Юмористы",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": " |- КВН / Пост КВН",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": " |- Вечерний Квартал",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": " |- Даешь,молодежь!",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": " |- Наша Russia",
+          "subCategories": []
+        },
+        {
+          "id": 100879,
+          "name": " |- Другие телепередачи",
+          "subCategories": []
+        },
+        {
+          "id": 100614,
+          "name": " |- Строительство и дизайн",
+          "subCategories": []
+        },
+        {
+          "id": 100252,
+          "name": " |- BBC",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": " |- Discovery",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": " |- Фильмы National Geographic",
+          "subCategories": []
+        },
+        {
+          "id": 100910,
+          "name": " |- Флора и Фауна",
+          "subCategories": []
+        },
+        {
+          "id": 100573,
+          "name": " |- Секретные файлы",
+          "subCategories": []
+        },
+        {
+          "id": 100359,
+          "name": " |- Запретные темы истории",
+          "subCategories": []
+        },
+        {
+          "id": 100358,
+          "name": " |- Секретные материалы",
+          "subCategories": []
+        },
+        {
+          "id": 100357,
+          "name": " |- Русские сенсации",
+          "subCategories": []
+        },
+        {
+          "id": 100356,
+          "name": " |- Среда обитания",
+          "subCategories": []
+        },
+        {
+          "id": 100355,
+          "name": " |- Медицина и здоровье",
+          "subCategories": []
+        },
+        {
+          "id": 100354,
+          "name": " |- Тайны века",
+          "subCategories": []
+        },
+        {
+          "id": 100351,
+          "name": " |- Апокалипсис",
+          "subCategories": []
+        },
+        {
+          "id": 100350,
+          "name": " |- Профессия репортёр",
+          "subCategories": []
+        },
+        {
+          "id": 100349,
+          "name": " |- Криминальная Россия",
+          "subCategories": []
+        },
+        {
+          "id": 100251,
+          "name": " |- Военное видео и вооружение",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": " |- Все о Охоте и Рыбалке",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": " |- Непознанное и сверхъестественное",
+          "subCategories": []
+        },
+        {
+          "id": 100474,
+          "name": " |- Одиссея Жака Кусто",
+          "subCategories": []
+        },
+        {
+          "id": 100268,
+          "name": " |- Разное",
+          "subCategories": []
+        },
+        {
+          "id": 100365,
+          "name": " |- Олимпийские игры",
+          "subCategories": []
+        },
+        {
+          "id": 100364,
+          "name": " |- Фигурное катание",
+          "subCategories": []
+        },
+        {
+          "id": 100363,
+          "name": " |- Бодибилдинг/Силовые виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100362,
+          "name": " |- Бильярд",
+          "subCategories": []
+        },
+        {
+          "id": 100361,
+          "name": " |- Волейбол/Гандбол",
+          "subCategories": []
+        },
+        {
+          "id": 100360,
+          "name": " |- Формула 1",
+          "subCategories": []
+        },
+        {
+          "id": 100272,
+          "name": " |- Футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100249,
+          "name": " |- Рестлинг",
+          "subCategories": []
+        },
+        {
+          "id": 100248,
+          "name": " |- Скейтборд / Сноуборд / Паркур",
+          "subCategories": []
+        },
+        {
+          "id": 100220,
+          "name": " |- Авто/Мото",
+          "subCategories": []
+        },
+        {
+          "id": 100219,
+          "name": " |- Хоккей",
+          "subCategories": []
+        },
+        {
+          "id": 100218,
+          "name": " |- Баскетбол",
+          "subCategories": []
+        },
+        {
+          "id": 100217,
+          "name": " |- Бокс",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": " |- Теннис",
+          "subCategories": []
+        },
+        {
+          "id": 100215,
+          "name": " |- Экстрим",
+          "subCategories": []
+        },
+        {
+          "id": 100214,
+          "name": " |- Бои без правил",
+          "subCategories": []
+        },
+        {
+          "id": 100468,
+          "name": " |- Игровое видео",
+          "subCategories": []
+        },
+        {
+          "id": 100545,
+          "name": " |- Видеоуроки по программному обеспечению",
+          "subCategories": []
+        },
+        {
+          "id": 100673,
+          "name": " |- Видеоуроки по медицине (обучение, лечение, профилактика)",
+          "subCategories": []
+        },
+        {
+          "id": 100463,
+          "name": " |- Видеообучение ин. языкам",
+          "subCategories": []
+        },
+        {
+          "id": 100735,
+          "name": " |- Для родителей",
+          "subCategories": []
+        },
+        {
+          "id": 100702,
+          "name": " |- Для студентов",
+          "subCategories": []
+        },
+        {
+          "id": 100678,
+          "name": " |- Для школьного возраста",
+          "subCategories": []
+        },
+        {
+          "id": 100677,
+          "name": " |- Для самых маленьких",
+          "subCategories": []
+        },
+        {
+          "id": 100200,
+          "name": " |- Русский стиль и рукопашный бой",
+          "subCategories": []
+        },
+        {
+          "id": 100199,
+          "name": " |- Джиу-джитсу",
+          "subCategories": []
+        },
+        {
+          "id": 100198,
+          "name": " |- Айкидо и айки-дзюцу",
+          "subCategories": []
+        },
+        {
+          "id": 100277,
+          "name": "Разное (Видеоуроки, обучающее видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100657,
+          "name": " |- Школа || Сёнэн || Сёдзё",
+          "subCategories": []
+        },
+        {
+          "id": 100656,
+          "name": " |- Боевые искусства",
+          "subCategories": []
+        },
+        {
+          "id": 100655,
+          "name": " |- Ужасы || Мистика || Вампиры",
+          "subCategories": []
+        },
+        {
+          "id": 100654,
+          "name": " |- Фэнтези || Апокалиптика || Постапокалиптика",
+          "subCategories": []
+        },
+        {
+          "id": 100653,
+          "name": " |- Меха",
+          "subCategories": []
+        },
+        {
+          "id": 100658,
+          "name": " |- Романтика",
+          "subCategories": []
+        },
+        {
+          "id": 100659,
+          "name": " |- Комедия",
+          "subCategories": []
+        },
+        {
+          "id": 100660,
+          "name": " |- Для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100661,
+          "name": " |- Разное",
+          "subCategories": []
+        },
+        {
+          "id": 100620,
+          "name": " |- Призрак в доспехах",
+          "subCategories": []
+        },
+        {
+          "id": 100635,
+          "name": " |- Хеллсинг",
+          "subCategories": []
+        },
+        {
+          "id": 100619,
+          "name": " |- Мобильный воин ГАНДАМ",
+          "subCategories": []
+        },
+        {
+          "id": 100618,
+          "name": " |- Наруто",
+          "subCategories": []
+        },
+        {
+          "id": 100617,
+          "name": " |- Блич",
+          "subCategories": []
+        },
+        {
+          "id": 100308,
+          "name": " |- Аниме (озвучка/SD и DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100307,
+          "name": " |- Аниме (RAW/DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100306,
+          "name": " |- Аниме (RAW/SD)",
+          "subCategories": []
+        },
+        {
+          "id": 100715,
+          "name": " |- Аниме (DVD)",
+          "subCategories": []
+        },
+        {
+          "id": 100317,
+          "name": " |- 720p и 1080p (озвучка)",
+          "subCategories": []
+        },
+        {
+          "id": 100316,
+          "name": " |- 1080p (RAW)",
+          "subCategories": []
+        },
+        {
+          "id": 100315,
+          "name": " |- 720p (RAW)",
+          "subCategories": []
+        },
+        {
+          "id": 100304,
+          "name": " |- Аниме (озвучка)",
+          "subCategories": []
+        },
+        {
+          "id": 100303,
+          "name": " |- Аниме (RAW)",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100471,
+          "name": " |- Раздачи игр от R.G. FTN Gaming RePack",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": " |- Новинки игр",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": " |- Demo, Alpha, Beta версии",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": " |- Action FPS (1st Person)",
+          "subCategories": []
+        },
+        {
+          "id": 100885,
+          "name": " |- Action TPS (3rd Person)",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": " |- RPG",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": " |- Авто/мото симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": " |- Авиасимуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 100923,
+          "name": " |- Спортивные симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 100258,
+          "name": " |- Другие симуляторы",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": " |- Аркады, Файтинги",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": " |- Приключения и Квесты",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": " |- Стратегии / Логические игры",
+          "subCategories": []
+        },
+        {
+          "id": 100108,
+          "name": " |- Мини игры",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": " |- Online-игры",
+          "subCategories": []
+        },
+        {
+          "id": 100107,
+          "name": " |- Детские и обучающие игры",
+          "subCategories": []
+        },
+        {
+          "id": 100109,
+          "name": " |- Аниме-игры",
+          "subCategories": []
+        },
+        {
+          "id": 100722,
+          "name": " |- Action (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100721,
+          "name": " |- RPG (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100720,
+          "name": " |- Симуляторы (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100719,
+          "name": " |- Аркады (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100718,
+          "name": " |- Приключения и Квесты (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100717,
+          "name": " |- Стратегии (старые игры)",
+          "subCategories": []
+        },
+        {
+          "id": 100989,
+          "name": " |- Модифицированные версии игр",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": " |- Моды, русификаторы, патчи, дополнения и обновления для игр",
+          "subCategories": []
+        },
+        {
+          "id": 100724,
+          "name": " |- Игровой софт",
+          "subCategories": []
+        },
+        {
+          "id": 100450,
+          "name": " |- S.T.A.L.K.E.R.",
+          "subCategories": []
+        },
+        {
+          "id": 100920,
+          "name": " |- Игры для Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100695,
+          "name": " |- PlayStation 1/2/3",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": " |- Xbox (Xbox 360)",
+          "subCategories": []
+        },
+        {
+          "id": 100112,
+          "name": " |- PSX-PSP",
+          "subCategories": []
+        },
+        {
+          "id": 100111,
+          "name": " |- Dreamcast",
+          "subCategories": []
+        },
+        {
+          "id": 100679,
+          "name": " |- Видео для PSP",
+          "subCategories": []
+        },
+        {
+          "id": 100662,
+          "name": " |- Софт для консолей",
+          "subCategories": []
+        },
+        {
+          "id": 100116,
+          "name": " |- Портативные и Консольные (Игры)",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4060,
+              "name": "PC/Mobile-iOS",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100529,
+          "name": " |- Информация и диагностика",
+          "subCategories": []
+        },
+        {
+          "id": 100518,
+          "name": " |- Системные утилиты",
+          "subCategories": []
+        },
+        {
+          "id": 100516,
+          "name": " |- Безопасность: Защита информации. Антивирусы/файерволы",
+          "subCategories": []
+        },
+        {
+          "id": 100515,
+          "name": " |- Архиваторы и файловые менеджеры",
+          "subCategories": []
+        },
+        {
+          "id": 100514,
+          "name": " |- Сервисное обслуживание ПК",
+          "subCategories": []
+        },
+        {
+          "id": 100513,
+          "name": " |- Настройка и оптимизация ОС",
+          "subCategories": []
+        },
+        {
+          "id": 100530,
+          "name": " |- Сборники смешанного ПО",
+          "subCategories": []
+        },
+        {
+          "id": 100437,
+          "name": " |- Активаторы (лоадеры) OS Windows / Office, SP и оф патчи",
+          "subCategories": []
+        },
+        {
+          "id": 100520,
+          "name": " |- Офис",
+          "subCategories": []
+        },
+        {
+          "id": 100528,
+          "name": " |- Работа с PDF и DjVu",
+          "subCategories": []
+        },
+        {
+          "id": 100522,
+          "name": " |- Программы для бизнеса и делопроизводства",
+          "subCategories": []
+        },
+        {
+          "id": 100521,
+          "name": " |- Словари, Переводчики",
+          "subCategories": []
+        },
+        {
+          "id": 100527,
+          "name": " |- Распознавание текста, звука и синтез речи",
+          "subCategories": []
+        },
+        {
+          "id": 100508,
+          "name": " |- Консультант+",
+          "subCategories": []
+        },
+        {
+          "id": 100509,
+          "name": " |- Гарант",
+          "subCategories": []
+        },
+        {
+          "id": 100510,
+          "name": " |- Другие справочно-правовые системы и обучающее ПО",
+          "subCategories": []
+        },
+        {
+          "id": 100511,
+          "name": " |- Справочное ПО: справочники, каталоги",
+          "subCategories": []
+        },
+        {
+          "id": 100543,
+          "name": " |- Запись CD, DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100526,
+          "name": " |- Графика / Просмотрщики графики",
+          "subCategories": []
+        },
+        {
+          "id": 100525,
+          "name": " |- Для работы с аудио",
+          "subCategories": []
+        },
+        {
+          "id": 100524,
+          "name": " |- Для работы с видео",
+          "subCategories": []
+        },
+        {
+          "id": 100887,
+          "name": " |- Интернет TV & Radio",
+          "subCategories": []
+        },
+        {
+          "id": 100561,
+          "name": " |- Удаленный доступ и ПО для свободного доступа в интернет",
+          "subCategories": []
+        },
+        {
+          "id": 100555,
+          "name": " |- 3G USB-модем и Webcam",
+          "subCategories": []
+        },
+        {
+          "id": 100537,
+          "name": " |- Утилиты для удаления всплывающих окон и баннерной рекламы",
+          "subCategories": []
+        },
+        {
+          "id": 100536,
+          "name": " |- Программы общения",
+          "subCategories": []
+        },
+        {
+          "id": 100535,
+          "name": " |- Почта и файлообмен",
+          "subCategories": []
+        },
+        {
+          "id": 100533,
+          "name": " |- Браузеры и дополнения к ним",
+          "subCategories": []
+        },
+        {
+          "id": 100534,
+          "name": " |- Разное",
+          "subCategories": []
+        },
+        {
+          "id": 100542,
+          "name": " |- Сборники драйверов и ПО для обновления драйверов",
+          "subCategories": []
+        },
+        {
+          "id": 100541,
+          "name": " |- Звуковые карты",
+          "subCategories": []
+        },
+        {
+          "id": 100540,
+          "name": " |- Видеокарты",
+          "subCategories": []
+        },
+        {
+          "id": 100539,
+          "name": " |- Материнские платы",
+          "subCategories": []
+        },
+        {
+          "id": 100554,
+          "name": " |- Темы, скринсейверы ...",
+          "subCategories": []
+        },
+        {
+          "id": 100551,
+          "name": " |- Обои",
+          "subCategories": []
+        },
+        {
+          "id": 100553,
+          "name": " |- Гаджеты рабочего стола",
+          "subCategories": []
+        },
+        {
+          "id": 100739,
+          "name": " |- Аватары, Иконки, Смайлы",
+          "subCategories": []
+        },
+        {
+          "id": 100607,
+          "name": " |- САПР",
+          "subCategories": []
+        },
+        {
+          "id": 100344,
+          "name": " |- ГИС (Геоинформационные системы)",
+          "subCategories": []
+        },
+        {
+          "id": 100965,
+          "name": " |- Программирование и разработка ПО",
+          "subCategories": []
+        },
+        {
+          "id": 100345,
+          "name": " |- Карты, снабженные программной оболочкой",
+          "subCategories": []
+        },
+        {
+          "id": 100348,
+          "name": " |- Разное - системы навигации и карты",
+          "subCategories": []
+        },
+        {
+          "id": 100680,
+          "name": " |- ПО по диагностике и ремонту автомобилей",
+          "subCategories": []
+        },
+        {
+          "id": 100675,
+          "name": " |- Программное обеспечение по медицине",
+          "subCategories": []
+        },
+        {
+          "id": 100560,
+          "name": " |- Photostoсks",
+          "subCategories": []
+        },
+        {
+          "id": 100559,
+          "name": " |- Футажи",
+          "subCategories": []
+        },
+        {
+          "id": 100558,
+          "name": " |- Заготовки, виньетки, рамки",
+          "subCategories": []
+        },
+        {
+          "id": 100557,
+          "name": " |- Растровые и Векторные Клипарты",
+          "subCategories": []
+        },
+        {
+          "id": 100960,
+          "name": " |- Вспомогательный софт для релизера",
+          "subCategories": []
+        },
+        {
+          "id": 100961,
+          "name": " |- Разное",
+          "subCategories": []
+        },
+        {
+          "id": 100972,
+          "name": " |- Windows 10 / 11 (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100909,
+          "name": " |- Windows 8 / 8.1 (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100822,
+          "name": " |- Windows 7 (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100823,
+          "name": " |- Windows Vista (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100824,
+          "name": " |- Windows XP (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100434,
+          "name": " |- Windows OS, выпущенные до 2001 года (Оригинальные версии)",
+          "subCategories": []
+        },
+        {
+          "id": 100973,
+          "name": " |- Windows 10 / 11 (сборки)",
+          "subCategories": []
+        },
+        {
+          "id": 100883,
+          "name": " |- Windows 8 / 8.1 (сборки)",
+          "subCategories": []
+        },
+        {
+          "id": 100264,
+          "name": " |- Windows 7 (сборки)",
+          "subCategories": []
+        },
+        {
+          "id": 100166,
+          "name": " |- Windows Vista (сборки)",
+          "subCategories": []
+        },
+        {
+          "id": 100165,
+          "name": " |- Windows XP (сборки)",
+          "subCategories": []
+        },
+        {
+          "id": 100167,
+          "name": " |- Серверные OS Windows",
+          "subCategories": []
+        },
+        {
+          "id": 100998,
+          "name": " |- Insider Preview, RC, Beta версии, Service Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100265,
+          "name": " |- Cборники разных операционных систем",
+          "subCategories": []
+        },
+        {
+          "id": 100281,
+          "name": " |- Помощь/Опросы/Общение",
+          "subCategories": []
+        },
+        {
+          "id": 100168,
+          "name": " |- Операционные системы",
+          "subCategories": []
+        },
+        {
+          "id": 100280,
+          "name": " |- Программное обеспечение",
+          "subCategories": []
+        },
+        {
+          "id": 100169,
+          "name": " |- Другие ОС и ПО под них",
+          "subCategories": []
+        },
+        {
+          "id": 100732,
+          "name": " |- Игры для Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100328,
+          "name": " |- Видеоуроки по Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100286,
+          "name": " |- Общение",
+          "subCategories": []
+        },
+        {
+          "id": 100285,
+          "name": " |- Аудио редакторы и конверторы для Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100284,
+          "name": " |- Программы для создания и обработки графики Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100283,
+          "name": " |- Программы для просмотра и обработки видео Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100282,
+          "name": " |- Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100171,
+          "name": " |- Системные программы для Mac OS",
+          "subCategories": []
+        },
+        {
+          "id": 100170,
+          "name": " |- Mac OS (для Macintosh)",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100436,
+          "name": " |- WYSIWYG Редакторы для веб-дизайна",
+          "subCategories": []
+        },
+        {
+          "id": 100435,
+          "name": " |- Обмен исходниками",
+          "subCategories": []
+        },
+        {
+          "id": 100376,
+          "name": " |- Среды программирования, компиляторы и вспомогательные програ..",
+          "subCategories": []
+        },
+        {
+          "id": 100370,
+          "name": " |- Системы управления базами данных",
+          "subCategories": []
+        },
+        {
+          "id": 100369,
+          "name": " |- Скрипты и шаблоны",
+          "subCategories": []
+        },
+        {
+          "id": 100368,
+          "name": " |- Компоненты для сред программирования",
+          "subCategories": []
+        },
+        {
+          "id": 100367,
+          "name": " |- Ищу и предлагаю (Веб-разработка и программирование)",
+          "subCategories": []
+        },
+        {
+          "id": 100430,
+          "name": " |- База знаний",
+          "subCategories": []
+        },
+        {
+          "id": 100967,
+          "name": " |- Прошивки и ОС",
+          "subCategories": []
+        },
+        {
+          "id": 100426,
+          "name": " |- Программы",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": " |- Игры",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": " |- Видео",
+          "subCategories": []
+        },
+        {
+          "id": 100913,
+          "name": " |- Видео",
+          "subCategories": []
+        },
+        {
+          "id": 100175,
+          "name": " |- Приложения",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": " |- Игры",
+          "subCategories": []
+        },
+        {
+          "id": 100939,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100948,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": " |- Многоканальная музыка (Электронная музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100825,
+          "name": " |- Lossless (Электронная Музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100829,
+          "name": " |- Techno / Hardcore / Acid (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100828,
+          "name": " |- Radioshows, Podcasts, Live Sets, Mixes (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100827,
+          "name": " |- D'n'B / Jungle / Breaks (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100826,
+          "name": " |- Ambient / ChillOut (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100288,
+          "name": " |- Drum and Bass (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100128,
+          "name": " |- Garage (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100127,
+          "name": " |- Mixadance (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": " |- House / Electro / Dance / Synthpop (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": " |- Trance / ProgressiveTranсе / HardStyle (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100124,
+          "name": " |- Электронная музыка других жанров (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100929,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100940,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100951,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": " |- Многоканальная музыка (Рэп, Хип-Хоп, R.n.B)",
+          "subCategories": []
+        },
+        {
+          "id": 100830,
+          "name": " |- Lossless (Рэп, Хип-Хоп, R.n.B)",
+          "subCategories": []
+        },
+        {
+          "id": 100134,
+          "name": " |- Отечественный Рэп, Хип-Хоп (mр3)",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": " |- Зарубежный Рэп, Хип-Хоп (mр3)",
+          "subCategories": []
+        },
+        {
+          "id": 100132,
+          "name": " |- Отечественный R.n.B (mр3)",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": " |- Зарубежный R.n.B (mр3)",
+          "subCategories": []
+        },
+        {
+          "id": 100930,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100941,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100952,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100831,
+          "name": " |- Многоканальная музыка (Зарубежный рок)",
+          "subCategories": []
+        },
+        {
+          "id": 100454,
+          "name": " |- Lossless (Зарубежный рок)",
+          "subCategories": []
+        },
+        {
+          "id": 100149,
+          "name": " |- Аltеrnаtivе, Hard, Indереndеnt (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100839,
+          "name": " |- Reggae, Ska, Dub (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": " |- Punk, Hardcore, Emo (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100147,
+          "name": " |- Rock, Metalcore, Metal (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100931,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100942,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100954,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100832,
+          "name": " |- Многоканальная музыка (Отечественный рок)",
+          "subCategories": []
+        },
+        {
+          "id": 100455,
+          "name": " |- Lossless (Отечественный рок)",
+          "subCategories": []
+        },
+        {
+          "id": 100834,
+          "name": " |- Nu Metal, Metalcore, Metal (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100833,
+          "name": " |- Аltеrnаtivе, Hard, Indереndеnt (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": " |- Punk, Hardcore, Emo (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100151,
+          "name": " |- Reggae, Ska, Dub (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100932,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100943,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100956,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100845,
+          "name": " |- Многоканальная музыка (Industrial)",
+          "subCategories": []
+        },
+        {
+          "id": 100844,
+          "name": " |- Lossless (Industrial)",
+          "subCategories": []
+        },
+        {
+          "id": 100843,
+          "name": " |- Отечественный Industrial (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100842,
+          "name": " |- Зарубежный Industrial (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100936,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100944,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100955,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100853,
+          "name": " |- Многоканальная музыка (Folk, NewAge, Flamenco)",
+          "subCategories": []
+        },
+        {
+          "id": 100852,
+          "name": " |- Lossless (Folk, NewAge, Flamenco)",
+          "subCategories": []
+        },
+        {
+          "id": 100851,
+          "name": " |- Flamenco и акустическая гитара (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100850,
+          "name": " |- Этническая музыка Африки и Азии (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100849,
+          "name": " |- Country, Bluegrass (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100848,
+          "name": " |- Этническая музыка Кавказа и Закавказья (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100847,
+          "name": " |- NewAge & Meditative (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100846,
+          "name": " |- Folk и neo-folk, celtic, medieval (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100935,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100945,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100953,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100222,
+          "name": " |- Многоканальная музыка (Поп-музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100221,
+          "name": " |- Lossless (Поп-музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100326,
+          "name": " |- Отечественная Eurodance, Technopop, Disco (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100223,
+          "name": " |- Зарубежная Eurodance, Technopop, Disco (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100156,
+          "name": " |- Отечественная Поп музыка (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": " |- Зарубежная Поп музыка (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100158,
+          "name": " |- Сборники отечественной Поп-музыки (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100224,
+          "name": " |- Сборники зарубежной Поп-музыки (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100924,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100946,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100950,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100840,
+          "name": " |- Многоканальная музыка (Классическая музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100841,
+          "name": " |- Lossless (Классическая музыка)",
+          "subCategories": []
+        },
+        {
+          "id": 100153,
+          "name": " |- Классическая музыка (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100933,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100947,
+          "name": " |- Дискографии в Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100949,
+          "name": " |- Дискографии в MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100928,
+          "name": " |- Многоканальная музыка",
+          "subCategories": []
+        },
+        {
+          "id": 100938,
+          "name": " |- Lossless (Музыка других жанров)",
+          "subCategories": []
+        },
+        {
+          "id": 100572,
+          "name": " |- Blues, Lounge,Cillout, Bossa Nova (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": " |- Джаз (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100871,
+          "name": " |- Военная и Патриотическая песня (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100259,
+          "name": " |- Шансон и Бардовская песня (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100448,
+          "name": " |- Музыка для детей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100934,
+          "name": " |- Сборники разных исполнителей (mp3)",
+          "subCategories": []
+        },
+        {
+          "id": 100867,
+          "name": " |- Рок-музыка (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100866,
+          "name": " |- Электронная музыка (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100865,
+          "name": " |- Поп-музыка ( муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100864,
+          "name": " |- Народная музыка (Folk) (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100863,
+          "name": " |- Джаз (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100862,
+          "name": " |- Блюз (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100861,
+          "name": " |- Классика (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100860,
+          "name": " |- Рэп, Хип-Хоп, R.n.B (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100859,
+          "name": " |- Русский шансон (муз видео)",
+          "subCategories": []
+        },
+        {
+          "id": 100858,
+          "name": " |- Детское муз видео",
+          "subCategories": []
+        },
+        {
+          "id": 100289,
+          "name": " |- К играм",
+          "subCategories": []
+        },
+        {
+          "id": 100290,
+          "name": " |- К фильмам",
+          "subCategories": []
+        },
+        {
+          "id": 100291,
+          "name": " |- К сериалам",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": " |- Художественная литература",
+          "subCategories": []
+        },
+        {
+          "id": 100664,
+          "name": " |- Художественная литература для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100467,
+          "name": " |- Художественная литература на иностранных языках",
+          "subCategories": []
+        },
+        {
+          "id": 100703,
+          "name": "Программы и библиотеки для электронных книг",
+          "subCategories": []
+        },
+        {
+          "id": 100966,
+          "name": " |- Кулинария",
+          "subCategories": []
+        },
+        {
+          "id": 100666,
+          "name": " |- Обучающая литература для родителей",
+          "subCategories": []
+        },
+        {
+          "id": 100665,
+          "name": " |- Обучающая литература для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100182,
+          "name": " |- Учебники, справочники, энциклопедии",
+          "subCategories": []
+        },
+        {
+          "id": 100466,
+          "name": " |- Книги, учебники и справочная литература по обучению ин. язык..",
+          "subCategories": []
+        },
+        {
+          "id": 100185,
+          "name": " |- Философия и религия",
+          "subCategories": []
+        },
+        {
+          "id": 100184,
+          "name": " |- Психология",
+          "subCategories": []
+        },
+        {
+          "id": 100183,
+          "name": " |- Хобби (увлечения и досуг)",
+          "subCategories": []
+        },
+        {
+          "id": 100181,
+          "name": " |- Литература по компьютерам и ПО",
+          "subCategories": []
+        },
+        {
+          "id": 100782,
+          "name": " |- Радиоэлектроника",
+          "subCategories": []
+        },
+        {
+          "id": 100585,
+          "name": " |- Литература по авто и мото транспорту",
+          "subCategories": []
+        },
+        {
+          "id": 100584,
+          "name": " |- Руководства по ремонту/обслуживанию/эксплуатации авто",
+          "subCategories": []
+        },
+        {
+          "id": 100586,
+          "name": " |- Авто - Тюнинг, чиптюнинг, настройка, отделка и укращения",
+          "subCategories": []
+        },
+        {
+          "id": 100672,
+          "name": " |- Литература по медицине",
+          "subCategories": []
+        },
+        {
+          "id": 100793,
+          "name": "Журналы научно-прикладные и познавательно-образовательные",
+          "subCategories": []
+        },
+        {
+          "id": 100708,
+          "name": "ЖИнтерактивный и компьтерный материал",
+          "subCategories": []
+        },
+        {
+          "id": 100875,
+          "name": " |- Интерактивные компьютерные диски для хобби",
+          "subCategories": []
+        },
+        {
+          "id": 100583,
+          "name": " |- Интерактивные справочники и каталоги для авто/мото транспорт..",
+          "subCategories": []
+        },
+        {
+          "id": 100465,
+          "name": " |- Интерактивные и компьютерные диски для обучения ин. языкам",
+          "subCategories": []
+        },
+        {
+          "id": 100674,
+          "name": " |- Интерактивные и компьютерные диски по медицине",
+          "subCategories": []
+        },
+        {
+          "id": 100710,
+          "name": " |- Прочие материалы для детей и родителей",
+          "subCategories": []
+        },
+        {
+          "id": 100888,
+          "name": "Литература разных направлений",
+          "subCategories": []
+        },
+        {
+          "id": 100897,
+          "name": " |- Прочее",
+          "subCategories": []
+        },
+        {
+          "id": 100896,
+          "name": " |- Автомобили",
+          "subCategories": []
+        },
+        {
+          "id": 100895,
+          "name": " |- Домашним мастерам",
+          "subCategories": []
+        },
+        {
+          "id": 100894,
+          "name": " |- Для женщин",
+          "subCategories": []
+        },
+        {
+          "id": 100893,
+          "name": " |- Для мужчин",
+          "subCategories": []
+        },
+        {
+          "id": 100892,
+          "name": " |- Научно-популярное",
+          "subCategories": []
+        },
+        {
+          "id": 100891,
+          "name": " |- Мир техники",
+          "subCategories": []
+        },
+        {
+          "id": 100890,
+          "name": " |- Игры",
+          "subCategories": []
+        },
+        {
+          "id": 100889,
+          "name": " |- История",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Аудиокниги",
+          "subCategories": []
+        },
+        {
+          "id": 100736,
+          "name": " |- S.T.A.L.K.E.R.",
+          "subCategories": []
+        },
+        {
+          "id": 100693,
+          "name": " |- Романы",
+          "subCategories": []
+        },
+        {
+          "id": 100464,
+          "name": " |- Аудиообучение ин. языкам",
+          "subCategories": []
+        },
+        {
+          "id": 100686,
+          "name": " |- Обучающие и познавательные аудиокниги",
+          "subCategories": []
+        },
+        {
+          "id": 100685,
+          "name": " |- Аудиокниги на иностранных языках",
+          "subCategories": []
+        },
+        {
+          "id": 100684,
+          "name": " |- Детективы",
+          "subCategories": []
+        },
+        {
+          "id": 100441,
+          "name": " |- Фантастика",
+          "subCategories": []
+        },
+        {
+          "id": 100192,
+          "name": " |- Классика",
+          "subCategories": []
+        },
+        {
+          "id": 100816,
+          "name": " |- Современная литература",
+          "subCategories": []
+        },
+        {
+          "id": 100190,
+          "name": " |- Аудио книги для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100191,
+          "name": " |- Обучающие аудиокниги и аудиоупражнения для детей",
+          "subCategories": []
+        },
+        {
+          "id": 100749,
+          "name": "Аудио концерты, спектакли, пьесы",
+          "subCategories": []
+        },
+        {
+          "id": 100687,
+          "name": " |- Аудиоспектакли и литературные чтения",
+          "subCategories": []
+        },
+        {
+          "id": 100751,
+          "name": " |- Аудио юмористические концерты (выступления)",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100963,
+          "name": "Эротические художественные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100964,
+          "name": "Эротические документальные фильмы",
+          "subCategories": []
+        },
+        {
+          "id": 100178,
+          "name": "Русская эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100179,
+          "name": "Иностранная эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100176,
+          "name": "Фото, ролики",
+          "subCategories": []
+        },
+        {
+          "id": 100577,
+          "name": "Нетрадиционная эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100571,
+          "name": "Мультипликационные фильмы для взрослых",
+          "subCategories": []
+        },
+        {
+          "id": 100177,
+          "name": "Хентай",
+          "subCategories": []
+        },
+        {
+          "id": 100812,
+          "name": "3D | Стерео эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100882,
+          "name": " |- 3D | мульт",
+          "subCategories": []
+        },
+        {
+          "id": 100817,
+          "name": " |- 3D | Хентай",
+          "subCategories": []
+        },
+        {
+          "id": 100815,
+          "name": " |- 3D | Видеоролики",
+          "subCategories": []
+        },
+        {
+          "id": 100814,
+          "name": " |- 3D | Русская эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100813,
+          "name": " |- 3D | Иностранная эротика",
+          "subCategories": []
+        },
+        {
+          "id": 100820,
+          "name": "Литература",
+          "subCategories": []
+        },
+        {
+          "id": 100912,
+          "name": "Нарушение правил оформления",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Временный склад (TEMP)",
+          "subCategories": []
+        },
+        {
+          "id": 100433,
+          "name": "Архив раздач",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "file-tracker",
+    "description": "File Tracker is a RUSSIAN Semi-Private Torrent Tracker for MOVIES / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "file-tracker"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search by Uploader",
+        "name": "uploader",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About searching by Uploader",
+        "name": "info_uploader",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "You can search by Uploader (Author) by entering an Author username, or leave empty to get all results."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
+        "name": "addrussiantotitle",
+        "order": 5,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 6,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 8,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.232.98:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#file-tracker",
+    "language": "ru-RU",
+    "legacyUrls": [],
+    "name": "File-Tracker",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "file tracker",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "c64e0cc4b3aaed3768c4d28215fd7f7b128c543d",
+  "status": 200
+}

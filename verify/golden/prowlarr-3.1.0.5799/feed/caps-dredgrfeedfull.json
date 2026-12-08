@@ -1,0 +1,25 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid,tmdbid,doubanid,genre,year\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,genre,doubanid,year\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" />\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100007\" name=\"Anime\" />\n    <category id=\"100007\" name=\"D-007\" />\n    <category id=\"111419\" name=\"D-1a\" />\n    <category id=\"163366\" name=\"D-a\" />\n    <category id=\"152589\" name=\"D-A\" />\n    <category id=\"109178\" name=\"D-ab\" />\n    <category id=\"139337\" name=\"D-abc\" />\n    <category id=\"146065\" name=\"D-Anime\" />\n    <category id=\"155273\" name=\"D-b\" />\n    <category id=\"112696\" name=\"D-movies\" />\n    <category id=\"138096\" name=\"D-other\" />\n    <category id=\"127246\" name=\"D-Other\" />\n    <category id=\"100009\" name=\"E-Books\" />\n    <category id=\"100008\" name=\"FLAC\" />\n    <category id=\"162993\" name=\"Misc &lt;stuff&gt;\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100002\" name=\"TV &amp; Shows\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "dredgrfeedfull",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 5,
+  "prowlarr": "3.1.0.5799",
+  "status": 200
+}

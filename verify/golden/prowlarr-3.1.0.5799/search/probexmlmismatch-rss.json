@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobexml",
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:34:27 due to recent failures.\" />",
+  "now": 1796632407,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>Probe XML</title>\n<link>http://127.0.0.1/channel</link>\n<item>\n  <title>Probe Title 1</title>\n  <comments>details.php?id=1</comments>\n  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1111116006</size>\n  <enclosure url=\"http://x/dl/1.torrent\" type=\"application/x-bittorrent\"/>\n  <raw_title>RAW1</raw_title>\n  <torznab:attr name=\"category\" value=\"1\"/>\n  <torznab:attr name=\"seeders\" value=\"11\"/>\n  <torznab:attr name=\"peers\" value=\"21\"/>\n</item>\n<item>\n  <title>Probe <b>Title</i> 2</title>\n  <comments>details.php?id=2</comments>\n  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1121116006</size>\n  <enclosure url=\"http://x/dl/2.torrent\" type=\"application/x-bittorrent\"/>\n  <raw_title>RAW2</raw_title>\n  <torznab:attr name=\"category\" value=\"1\"/>\n  <torznab:attr name=\"seeders\" value=\"12\"/>\n  <torznab:attr name=\"peers\" value=\"22\"/>\n</item>\n<item>\n  <title>Probe Title 3</title>\n  <comments>details.php?id=3</comments>\n  <pubDate>Fri, 03 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1131116006</size>\n  <enclosure url=\"http://x/dl/3.torrent\" type=\"application/x-bittorrent\"/>\n  <raw_title>RAW3</raw_title>\n  <torznab:attr name=\"category\" value=\"1\"/>\n  <torznab:attr name=\"seeders\" value=\"13\"/>\n  <torznab:attr name=\"peers\" value=\"23\"/>\n</item>\n</channel>\n</rss>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "mismatch"
+    ]
+  ],
+  "status": 429,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probexmlmismatch/probe/mismatch.php"
+    }
+  ],
+  "url": "http://127.0.7.15:18100/site/probexmlmismatch/",
+  "zone": "the rig's local zone, Central European time"
+}

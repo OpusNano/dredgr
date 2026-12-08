@@ -1,4 +1,4 @@
-//! `cargo xt arr grabfail`: what real Sonarr 4 and Radarr 6 do with each answer an indexer
+//! `cargo xt arr grabfail`: what real Sonarr 4 and Radarr 7 do with each answer an indexer
 //! manager can give a grab: whether the app counts it as the indexer's failure
 //! (and backs the indexer off), drops the release as gone, or takes the file.
 //!
@@ -191,8 +191,8 @@ fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
     (out, app.version.clone())
 }
 
-/// What each app does with each answer (observed, Sonarr 4.0.20, Radarr 6.4.4): (app, site, the
-/// app's answer to the grab, whether it records a failure against the indexer). A 404 is "no
+/// What each app does with each answer (observed, Sonarr 4.0.20, Radarr 6.4.4 and 7.0.3): (app,
+/// site, the app's answer to the grab, whether it records a failure against the indexer). A 404 is "no
 /// longer available" for both (no failure; their source: `ReleaseUnavailableException`); Radarr
 /// takes a 410 the same way, Sonarr counts it as a failure; every 5xx and a 429 count (the
 /// 429's `Retry-After` as the least back-off: 900 s for 600); a file that is not a torrent fails
@@ -317,6 +317,6 @@ mod tests {
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt arr grabfail`", path.display()))).expect("json");
         let cases = doc["cases"].as_array().cloned().unwrap_or_default();
         assert_eq!(super::differences(&cases), Vec::<String>::new());
-        assert!(doc["sonarr"].as_str().is_some_and(|v| v.starts_with("4.")) && doc["radarr"].as_str().is_some_and(|v| v.starts_with("6.")), "{doc:.200}");
+        assert!(doc["sonarr"].as_str().is_some_and(|v| v.starts_with("4.")) && doc["radarr"].as_str().is_some_and(|v| v.starts_with("7.")), "{doc:.200}");
     }
 }

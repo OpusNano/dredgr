@@ -54,7 +54,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "nebulance-out-of-range"],
     pages: true,
     lengths: &[],
@@ -760,7 +760,7 @@ mod tests {
             String::new(),
             "null".to_string(),
             r#"{"total_results": 1, "#.to_string(),
-            format!(r#"{{"total_results":"1","items":[{}]}}"#, torrent(1, "")),
+            format!(r#"{{"total_results":"one","items":[{}]}}"#, torrent(1, "")),
             format!(r#"{{"total_results":1,"items":{{"a":{}}}}}"#, torrent(1, "")),
             format!("{{\"total_results\":1, /* c */ \"items\":[{}]}}", torrent(1, "")),
             format!("\u{feff}{few}"),
@@ -808,15 +808,15 @@ mod tests {
         assert_eq!(read(&nbl(), answer(&[torrent(1, "")]).as_bytes(), &[5000]).expect("read").releases.len(), 1);
         // A value of the wrong kind (Prowlarr, System.Text.Json: the answer fails) leaves out its
         // torrent, inside a list of texts too; the torrents after it are read.
-        for bad in [r#","rls_name":42"#, r#","group_name":7"#, r#","cat":2"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","seed":"30""#, r#","seed":null"#, r#","seed":3.0"#, r#","leech":3000000000"#, r#","snatch":null"#, r#","file_list":[1,2]"#, r#","file_list":{"a":"b"}"#, r#","group_id":"5""#, r#","group_id":4000000000"#, r#","group_id":null"#, r#","imdb_id":320037"#, r#","tvmaze_id":"83""#, r#","tvmaze_id":83.5"#, r#","tvmaze_id":3000000000"#, r#","rls_utc":1762770000"#, r#","tags":"scene""#, r#","tags":[1]"#] {
+        for bad in [r#","rls_name":42"#, r#","group_name":7"#, r#","cat":2"#, r#","size":"1 GB""#, r#","size":5.5"#, r#","size":null"#, r#","seed":"thirty""#, r#","seed":null"#, r#","seed":3.0"#, r#","leech":3000000000"#, r#","snatch":null"#, r#","file_list":[1,2]"#, r#","file_list":{"a":"b"}"#, r#","group_id":"five""#, r#","group_id":4000000000"#, r#","group_id":null"#, r#","imdb_id":320037"#, r#","tvmaze_id":"eighty""#, r#","tvmaze_id":83.5"#, r#","tvmaze_id":3000000000"#, r#","rls_utc":1762770000"#, r#","tags":"scene""#, r#","tags":[1]"#] {
             let got = read(&nbl(), answer(&[torrent(1, bad), torrent(2, "")]).as_bytes(), &[]).expect(bad);
             assert_eq!((got.releases.len(), got.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
             assert_eq!(got.releases.iter().next().map(|r| r.title().to_string()).as_deref(), Some("Some.Show.S01E02.1080p.WEB-DL-GRP"), "{bad}");
             assert!(matches!(read(&nbl(), answer(&[torrent(1, bad)]).as_bytes(), &[]), Err(SearchError::Row(_))), "{bad}");
         }
-        let kinds = read(&nbl(), format!(r#"{{"total_results":4,"items":[null,{},42,["x"]]}}"#, torrent(2, r#","seed":"30""#)).as_bytes(), &[]);
+        let kinds = read(&nbl(), format!(r#"{{"total_results":4,"items":[null,{},42,["x"]]}}"#, torrent(2, r#","seed":"thirty""#)).as_bytes(), &[]);
         assert!(matches!(&kinds, Err(SearchError::Row(m)) if m == "a torrent is not an object, null"), "{kinds:?}");
-        let got = read(&nbl(), answer(&[torrent(1, r#","seed":"30""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")]).as_bytes(), &[]).expect("read");
+        let got = read(&nbl(), answer(&[torrent(1, r#","seed":"thirty""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")]).as_bytes(), &[]).expect("read");
         assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 0: `seed` is not a whole number".into() }));
         assert!(matches!(read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]), Err(SearchError::Response(_))), "broken JSON in a torrent fails the answer");
     }

@@ -48,7 +48,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "ptp-json-charset"],
     pages: true,
     lengths: &[],
@@ -273,9 +273,9 @@ impl GrabRun<'_> {
 }
 
 /// The JSON kind each field of the answer must have, as Prowlarr's reader holds it (a value of
-/// another kind anywhere fails the search, observed: `year-number`, `id-string`, `scene-null`,
+/// another kind anywhere fails the search, observed: `year-number`, `scene-null`,
 /// `total-number`, `tags-text`): texts may be null, the torrent's id and flags may not (a missing
-/// flag is false).
+/// flag is false). The id may be a text holding the number (Prowlarr 3.1, `id-string`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Text,
@@ -425,6 +425,7 @@ fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), St
         let ok = match (kind, v) {
             (Kind::Text, Field::Null | Field::Text(_)) => true,
             (Kind::Int, Field::Int(n)) => i32::try_from(*n).is_ok(),
+            (Kind::Int, Field::Text(t)) => t.parse::<i32>().is_ok(),
             (Kind::Bool, Field::Bool(_)) => true,
             _ => false,
         };
@@ -591,10 +592,12 @@ fn read(map: &CategoryMap, resp: &Response, clock: &Clock<'_>, requested: &[u32]
                 if freeleech_only && dvf != 0.0 {
                     return Ok(None);
                 }
-                let id = match t[ID] {
-                    Some(Field::Int(n)) => n,
-                    _ => return Err(SearchError::Row("a torrent without its id".into())),
+                let id = match &t[ID] {
+                    Some(Field::Int(n)) => Some(*n),
+                    Some(Field::Text(n)) => n.parse::<i64>().ok(),
+                    _ => None,
                 };
+                let Some(id) = id else { return Err(SearchError::Row("a torrent without its id".into())) };
                 let flag = |i: usize| matches!(t[i], Some(Field::Bool(true)));
                 let year = parse_int(&f.f, FILM_FIELDS, YEAR)?;
                 let group = text(&f.f, GROUP).ok_or_else(|| SearchError::Row("a film without its group id".into()))?;

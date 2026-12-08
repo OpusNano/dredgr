@@ -313,8 +313,10 @@ mod tests {
         }
         assert_eq!(files.iter().filter(|f| matches!(f.state, FileState::Offered(_) | FileState::Refused(_))).count(), record["definitions"].as_array().unwrap().len(), "a definition the record does not hold");
         let refused: Vec<&str> = files.iter().filter(|f| matches!(f.state, FileState::Refused(_))).map(|f| f.id.as_str()).collect();
-        assert_eq!(refused, Vec::<&str>::new(), "Health reports any refused, so none is expected");
-        assert_eq!(levels.values().sum::<usize>(), 584);
+        // Prowlarr/Indexers' own hqmusic.yml has an `if` without `else` since 2026-12-07
+        // (EXPLAINED `if-without-else`); Health reports it.
+        assert_eq!(refused, ["hqmusic"], "Health reports any refused: only the one known");
+        assert_eq!(levels.values().sum::<usize>(), 585);
         let unchosen: Vec<(String, String)> = files.iter().filter_map(|f| if let FileState::Offered(s) = &f.state { Some(s) } else { None }).flat_map(|s| s.settings.iter().filter(|d| !d.default_offered()).map(|d| (s.id.clone(), d.name.clone()))).collect();
         assert_eq!(unchosen, [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())], "settings whose default is not among their options: a new one needs a rule, not a silent default");
     }

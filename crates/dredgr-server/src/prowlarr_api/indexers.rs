@@ -329,10 +329,13 @@ fn limits_fields(ix: &Indexer) -> Vec<Field> {
     };
     let mut limits_unit = Field::new("baseSettings.limitsUnit", "Limits Unit", "select", Some(json!(unit))).advanced();
     limits_unit.select_options = Some(["Day", "Hour"].iter().zip(0..).map(|(n, v)| SelectOption { value: v, name: (*n).into(), order: v, hint: Some(format!("({v})")) }).collect());
+    let mut query_timeout = Field::new("baseSettings.queryTimeout", "Query Timeout", "number", ix.cfg.request_timeout_s.map(|v| json!(v))).advanced();
+    query_timeout.unit = Some("seconds");
     vec![
         Field::new("baseSettings.queryLimit", "Query Limit", "number", o.query_limit.map(|v| json!(v))).advanced(),
         Field::new("baseSettings.grabLimit", "Grab Limit", "number", o.grab_limit.map(|v| json!(v))).advanced(),
         limits_unit,
+        query_timeout,
     ]
 }
 

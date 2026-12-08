@@ -691,7 +691,7 @@ mod tests {
         for (g, status) in [("e403", 200), ("e404", 200), ("e429", 429), ("e500", 429), ("guest", 200), ("page-404", 429), ("page-403", 429), ("page-500", 429)] {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], status, "{g}");
         }
-        for g in ["no-title", "no-size", "no-seeders", "tab-no-id", "tab-nested", "no-date-li", "href-relative", "href-empty"] {
+        for g in ["no-title", "no-size", "no-seeders", "no-date-li", "href-relative", "href-empty"] {
             assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
         }
         assert_eq!(n(step(&doc, "page-redirect", "search", Some("keyword"))), 1);

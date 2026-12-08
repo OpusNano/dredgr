@@ -1,0 +1,496 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100005\" name=\"Movie/1080p/i\" />\n    <category id=\"100064\" name=\"Movie/2160p\" />\n    <category id=\"100003\" name=\"Movie/720p\" />\n    <category id=\"100063\" name=\"Movie/Audio Track\" />\n    <category id=\"100001\" name=\"Movie/Blu-Ray\" />\n    <category id=\"100002\" name=\"Movie/Remux\" />\n    <category id=\"100070\" name=\"Movie/UHD/Blu-Ray\" />\n    <category id=\"100071\" name=\"Movie/UHD/Remux\" />\n    <category id=\"100057\" name=\"Music/1080p/i\" />\n    <category id=\"100066\" name=\"Music/2160p\" />\n    <category id=\"100045\" name=\"Music/720p\" />\n    <category id=\"100044\" name=\"Music/Album\" />\n    <category id=\"100061\" name=\"Music/Blu-Ray\" />\n    <category id=\"100062\" name=\"Music/Remux\" />\n    <category id=\"100030\" name=\"TV Show/1080p/i\" />\n    <category id=\"100065\" name=\"TV Show/2160p\" />\n    <category id=\"100038\" name=\"TV Show/720p\" />\n    <category id=\"100059\" name=\"TV Show/Blu-ray\" />\n    <category id=\"100060\" name=\"TV Show/Remux\" />\n    <category id=\"100072\" name=\"TV Show/UHD/Blu-ray\" />\n    <category id=\"100073\" name=\"TV Show/UHD/Remux\" />\n    <category id=\"100048\" name=\"XXX/1080p/i\" />\n    <category id=\"100067\" name=\"XXX/2160p\" />\n    <category id=\"100047\" name=\"XXX/720p\" />\n    <category id=\"100058\" name=\"XXX/Blu-ray\" />\n    <category id=\"100078\" name=\"XXX/Remux\" />\n    <category id=\"100074\" name=\"XXX/UHD/Blu-ray\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "hdtorrents",
+  "file": "v11/hdtorrents.yml",
+  "inputs": "c68022660bc82d4b3f820fe88da4abdef29236f9",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100070,
+          "name": "Movie/UHD/Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Movie/Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Movie/UHD/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Movie/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Movie/1080p/i",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Movie/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Movie/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100063,
+          "name": "Movie/Audio Track",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100072,
+          "name": "TV Show/UHD/Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "TV Show/Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "TV Show/UHD/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "TV Show/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "TV Show/1080p/i",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "TV Show/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "TV Show/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Music/Album",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "Music/Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": "Music/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Music/1080p/i",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Music/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Music/2160p",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "XXX/Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "XXX/Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "XXX/UHD/Blu-ray",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "XXX/1080p/i",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "XXX/720p",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "XXX/2160p",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "hdtorrents",
+    "description": "HD-Torrents (HDT) is a Private Torrent Tracker for HD MOVIES / TV / MUSIC / 3X",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "hdtorrents"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you do not log in for 50 days, your account will be disabled for inactivity. If you are VIP you won't be disabled until the VIP period is over."
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.120.12:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#hdtorrents",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "HD-Torrents",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "hd torrents",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "c1fd2c41b2e16e1860df41864b0a645d5b1c9c47",
+  "status": 200
+}

@@ -1,0 +1,71 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobenrxml",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.13:18100/site/probenrxml/api/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.13:18100/site/probenrxml/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probenrxml",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#1 alpha"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.9.13:18100/site/probenrxml/api/details.php?id=2",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.13:18100/site/probenrxml/api/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probenrxml",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#2 beta"
+    }
+  ],
+  "now": 1796632465,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\">\n<channel>\n<title>Probe</title>\n<description>NOTHING HERE</description>\n<item><title>#1 alpha</title></item>\n<item><title>#2 beta</title></item>\n</channel>\n</rss>\n"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probenrxml/api/nr"
+    }
+  ],
+  "url": "http://127.0.9.13:18100/site/probenrxml/",
+  "zone": "the rig's local zone, Central European time"
+}

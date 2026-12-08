@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobeafter",
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:34:15 due to recent failures.\" />",
+  "now": 1796632395,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr class=\"main\"><td class=\"id\">1</td><td><a class=\"t\" href=\"details.php?id=1\">After 1</a></td><td class=\"size\">1 GB</td><td class=\"dl\"><a href=\"/dl/1.torrent\">DL</a></td></tr>\n<tr class=\"more\"><td class=\"second\">S1</td><td class=\"extra\">E1</td></tr>\n<tr class=\"main\"><td class=\"id\">2</td><td><a class=\"t\" href=\"details.php?id=2\">After 2</a></td><td class=\"size\">2 GB</td><td class=\"dl\"><a href=\"/dl/2.torrent\">DL</a></td></tr>\n<tr class=\"more\"><td class=\"second\">S2</td><td class=\"extra\">E2</td></tr>\n<tr class=\"main\"><td class=\"id\">3</td><td><a class=\"t\" href=\"details.php?id=3\">After 3</a></td><td class=\"size\">3 GB</td><td class=\"dl\"><a href=\"/dl/3.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "odd"
+    ]
+  ],
+  "status": 429,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeafterodd/probe/odd.php"
+    }
+  ],
+  "url": "http://127.0.5.20:18100/site/probeafterodd/",
+  "zone": "the rig's local zone, Central European time"
+}

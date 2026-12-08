@@ -732,7 +732,7 @@ const FOREIGN_DIGITS: [u16; 36] = [
 /// unit is found anywhere in the text, ignoring case, as `kb` or `kib` (1024), else `mb` or `mib`,
 /// else `gb` or `gib`, else `tb` or `tib`; so `1 GB 512 MB` is 1512 MB, `5 numbers` is 5 MB and
 /// `GB 5` is 5 GB, while `5 G`, `5 PB` and `5 gigabytes` are 5 bytes. The bytes are truncated;
-/// beyond the 64-bit range they are -9223372036854775808, as Prowlarr writes them. Text without a
+/// beyond the 64-bit range they are 9223372036854775807, as Prowlarr writes them. Text without a
 /// digit, and the empty text, is 0.
 /// **Probe**: case folding beyond ASCII (the Kelvin sign).
 pub fn parse_size(text: &str) -> Result<i64, NumberError> {
@@ -759,9 +759,9 @@ pub fn parse_size(text: &str) -> Result<i64, NumberError> {
     }
     let power = if power == 5 { 0 } else { power };
     let bytes = value * 1024f64.powi(power);
-    // .NET's conversion on x86-64: anything at or beyond 2^63 (and infinity) becomes the
-    // smallest long. The value is never negative.
-    Ok(if bytes < 9_223_372_036_854_775_808.0 { bytes as i64 } else { i64::MIN })
+    // .NET 9 and later convert a double to a long saturating, as Rust's `as` does: anything at
+    // or beyond 2^63 (and infinity) becomes the largest long. The value is never negative.
+    Ok(bytes as i64)
 }
 
 /// A count (seeders, leechers, grabs, files, minimum seed time): the digits of the text,
@@ -1603,8 +1603,8 @@ mod tests {
             ("5 PiB", 5),
             ("5 KiBMB", 5120),
             ("5 gib", 5_368_709_120),
-            ("99999999999999999999 TB", i64::MIN),
-            ("17179869184 GB", i64::MIN),
+            ("99999999999999999999 TB", i64::MAX),
+            ("17179869184 GB", i64::MAX),
             ("9007199254740993", 9_007_199_254_740_992),
             ("5 B KB", 5120),
             ("5 GiB 5 MB", 57_671_680),

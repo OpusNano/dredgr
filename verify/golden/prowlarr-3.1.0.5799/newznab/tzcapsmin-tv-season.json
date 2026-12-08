@@ -1,0 +1,65 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
+  "case": "tv-season",
+  "elapsed_ms": 12,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632641,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "q",
+      "The Show"
+    ],
+    [
+      "season",
+      "3"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/2/api?t=tvsearch&q=The+Show&season=3&extended=1&apikey={APIKEY}",
+  "site": "tzcapsmin",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzcapsmin/api?t=search&extended=1&q=The+Show"
+    }
+  ]
+}

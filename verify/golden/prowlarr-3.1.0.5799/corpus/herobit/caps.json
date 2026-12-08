@@ -1,0 +1,578 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4020\" name=\"PC/ISO\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6040\" name=\"XXX/x264\" />\n      <subcat id=\"6060\" name=\"XXX/ImageSet\" />\n      <subcat id=\"6080\" name=\"XXX/SD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100001\" name=\"Film/Cam/Eng\" />\n    <category id=\"100002\" name=\"Film/Cam/Hun\" />\n    <category id=\"100008\" name=\"Film/DVD/Eng\" />\n    <category id=\"100007\" name=\"Film/DVD/Hun\" />\n    <category id=\"100018\" name=\"Film/HD/Eng\" />\n    <category id=\"100017\" name=\"Film/HD/Hun\" />\n    <category id=\"100004\" name=\"Film/SD/Eng\" />\n    <category id=\"100003\" name=\"Film/SD/Hun\" />\n    <category id=\"100023\" name=\"Hangoskönyv\" />\n    <category id=\"100019\" name=\"Játék/ISO\" />\n    <category id=\"100020\" name=\"Játék/RIP\" />\n    <category id=\"100024\" name=\"Képek\" />\n    <category id=\"100021\" name=\"Könyv/Eng\" />\n    <category id=\"100022\" name=\"Könyv/Hun\" />\n    <category id=\"100035\" name=\"Mese/Eng\" />\n    <category id=\"100036\" name=\"Mese/Hun\" />\n    <category id=\"100025\" name=\"Mobil\" />\n    <category id=\"100030\" name=\"Programok/ISO\" />\n    <category id=\"100031\" name=\"Programok/RIP\" />\n    <category id=\"100033\" name=\"Sorozat/Eng\" />\n    <category id=\"100043\" name=\"Sorozat/HD/Eng\" />\n    <category id=\"100042\" name=\"Sorozat/HD/Hun\" />\n    <category id=\"100032\" name=\"Sorozat/Hun\" />\n    <category id=\"100041\" name=\"XXX/DVD\" />\n    <category id=\"100034\" name=\"XXX/Filmek\" />\n    <category id=\"100040\" name=\"XXX/HD\" />\n    <category id=\"100039\" name=\"XXX/Képek\" />\n    <category id=\"100029\" name=\"Zene/FLAC/Eng\" />\n    <category id=\"100028\" name=\"Zene/FLAC/Hun\" />\n    <category id=\"100027\" name=\"Zene/MP3/Eng\" />\n    <category id=\"100026\" name=\"Zene/MP3/Hun\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "herobit",
+  "file": "v11/herobit.yml",
+  "inputs": "4861345f54eafa3a521a5e5e62697b00b27da9cd",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Film/Cam/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Film/Cam/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Film/DVD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Film/DVD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Film/HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Film/HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Film/SD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Film/SD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100023,
+          "name": "Hangoskönyv",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            },
+            {
+              "id": 4020,
+              "name": "PC/ISO",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100019,
+          "name": "Játék/ISO",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Játék/RIP",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Képek",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Könyv/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Könyv/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100035,
+          "name": "Mese/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Mese/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Mobil",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Programok/ISO",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Programok/RIP",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Sorozat/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Sorozat/HD/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Sorozat/HD/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Sorozat/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Zene/FLAC/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Zene/FLAC/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Zene/MP3/Eng",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Zene/MP3/Hun",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6080,
+              "name": "XXX/SD",
+              "subCategories": []
+            },
+            {
+              "id": 6040,
+              "name": "XXX/x264",
+              "subCategories": []
+            },
+            {
+              "id": 6060,
+              "name": "XXX/ImageSet",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100041,
+          "name": "XXX/DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "XXX/Filmek",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "XXX/HD",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "XXX/Képek",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "herobit",
+    "description": "HeroBit is a HUNGARIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "herobit"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Settings Requirement",
+        "name": "info_settings",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This indexer only supports the direct datasheet link option.<br>Navigate to the web site account <b>Beállítások (Settings)</b>, change the <b>Torrent lista viselkedése (The behavior of the Torrent List)</b> option to <b>Közvetlen adatlap link (Direct datasheet link)</b>, and click <b>Mentés (Save)</b>. Selecting <i>Lenyíló részletek (Dropdown Details)</i> will return no results."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrent oldalanként</b> <i>Torrents per page:</i> setting to <b>100</b> on your account profile. The default is <i>35</i>."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.149.23:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#herobit",
+    "language": "hu-HU",
+    "legacyUrls": [
+      "https://carp-hunter.hu/"
+    ],
+    "name": "HeroBit",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "herobit",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "812fe5d8c2b3d4b58057b675e1ef5e5338ea3f7a",
+  "status": 200
+}

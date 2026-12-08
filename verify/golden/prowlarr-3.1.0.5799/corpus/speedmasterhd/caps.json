@@ -1,0 +1,596 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100087\" name=\"1080p 3D\" />\n    <category id=\"100092\" name=\"720p 3D\" />\n    <category id=\"100135\" name=\"Audio A-Book/FLAC\" />\n    <category id=\"100136\" name=\"Audio A-Book/MP3\" />\n    <category id=\"100033\" name=\"Audio Lossless\" />\n    <category id=\"100124\" name=\"Audio Lossy\" />\n    <category id=\"100125\" name=\"Audio Tonspur\" />\n    <category id=\"100017\" name=\"Doku 1080p\" />\n    <category id=\"100118\" name=\"Doku 3D\" />\n    <category id=\"100122\" name=\"Doku 4K/2k\" />\n    <category id=\"100021\" name=\"Doku 720p\" />\n    <category id=\"100011\" name=\"Doku Remux\" />\n    <category id=\"100099\" name=\"Doku Untouched\" />\n    <category id=\"100103\" name=\"E-Book Mixed\" />\n    <category id=\"100133\" name=\"Movie Pack 1080p\" />\n    <category id=\"100132\" name=\"Movie Pack 720p\" />\n    <category id=\"100131\" name=\"Movies 1080p\" />\n    <category id=\"100120\" name=\"Movies 4K/2k\" />\n    <category id=\"100060\" name=\"Movies 720p\" />\n    <category id=\"100012\" name=\"Movies Remux\" />\n    <category id=\"100051\" name=\"Movies Untouched\" />\n    <category id=\"100043\" name=\"MusikVideo 1080p\" />\n    <category id=\"100044\" name=\"MusikVideo 720p\" />\n    <category id=\"100101\" name=\"MusikVideo Remux\" />\n    <category id=\"100042\" name=\"MusikVideo Untouched\" />\n    <category id=\"100129\" name=\"Remux 4K/2k\" />\n    <category id=\"100029\" name=\"Serien 1080p\" />\n    <category id=\"100121\" name=\"Serien 4K/2k\" />\n    <category id=\"100030\" name=\"Serien 720p\" />\n    <category id=\"100095\" name=\"Serien Packs 1080p\" />\n    <category id=\"100096\" name=\"Serien Packs 720p\" />\n    <category id=\"100126\" name=\"Serien Remux\" />\n    <category id=\"100100\" name=\"Serien Untouched\" />\n    <category id=\"100093\" name=\"Sonstiges HD-Pics\" />\n    <category id=\"100094\" name=\"Sonstiges HD-XXX Pics\" />\n    <category id=\"100049\" name=\"Sonstiges RarFix\" />\n    <category id=\"100098\" name=\"Sonstiges to sort\" />\n    <category id=\"100134\" name=\"UHD/2160p 4K/2k\" />\n    <category id=\"100090\" name=\"Untouched 3D\" />\n    <category id=\"100130\" name=\"Untouched 4K/2k\" />\n    <category id=\"100138\" name=\"x265 1080p\" />\n    <category id=\"100139\" name=\"x265 720p\" />\n    <category id=\"100018\" name=\"XXX 1080p\" />\n    <category id=\"100097\" name=\"XXX 3D\" />\n    <category id=\"100123\" name=\"XXX 4K/2k\" />\n    <category id=\"100022\" name=\"XXX 720p\" />\n    <category id=\"100010\" name=\"XXX Remux\" />\n    <category id=\"100102\" name=\"XXX Untouched\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "speedmasterhd",
+  "file": "v11/speedmasterhd.yml",
+  "inputs": "994a2934c0c02444a16ca59d159163e42e128272",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100131,
+          "name": "Movies 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": "Movie Pack 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100029,
+          "name": "Serien 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Doku 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "XXX 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "Serien Packs 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100138,
+          "name": "x265 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Movies 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100132,
+          "name": "Movie Pack 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Serien 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Doku 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "XXX 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "Serien Packs 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100139,
+          "name": "x265 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": "Remux 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": "Untouched 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100134,
+          "name": "UHD/2160p 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100120,
+          "name": "Movies 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "Serien 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "Doku 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": "XXX 4K/2k",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "Untouched 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "1080p 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": "720p 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": "Doku 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100097,
+          "name": "XXX 3D",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100135,
+          "name": "Audio A-Book/FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": "Audio A-Book/MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Audio Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100124,
+          "name": "Audio Lossy",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": "Audio Tonspur",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "MusikVideo Untouched",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "MusikVideo Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "MusikVideo 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "MusikVideo 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Movies Untouched",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": "Serien Untouched",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "Doku Untouched",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "XXX Untouched",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Movies Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": "Serien Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Doku Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "XXX Remux",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Sonstiges RarFix",
+          "subCategories": []
+        },
+        {
+          "id": 100093,
+          "name": "Sonstiges HD-Pics",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Sonstiges HD-XXX Pics",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "Sonstiges to sort",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100103,
+          "name": "E-Book Mixed",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "speedmasterhd",
+    "description": "Speedmaster HD is a GERMAN Time based Torrent Tracker for MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "speedmasterhd"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.222.232:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#speedmasterhd",
+    "language": "de-DE",
+    "legacyUrls": [],
+    "name": "Speedmaster HD",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "speedmaster hd",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "efec1bd937fc60f3a9a366a3513c5c4b974d8e58",
+  "status": 200
+}

@@ -1,0 +1,56 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobenolinksemi",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:infohash": "9e3779b99e3779b99e3779b99e3779b99e3779b9",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "magnet:?xt=urn:btih:9E3779B99E3779B99E3779B99E3779B99E3779B9&dn=No%20link%20probe%201&tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce&tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce&tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce&tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce&tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce&tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce&tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce&tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce&tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce&tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce&tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce&tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce&tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce&tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers attr:infohash",
+      "prowlarrindexer": "type=semi-private probenolinksemi12",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "No link probe 1"
+    }
+  ],
+  "now": 1796632364,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"category_id\":1,\"id\":1,\"ih\":\"9e3779b99e3779b99e3779b99e3779b99e3779b9\"}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probenolinksemi12/api/nolink"
+    }
+  ],
+  "url": "http://127.0.9.41:18100/site/probenolinksemi12/",
+  "zone": "the rig's local zone, Central European time"
+}

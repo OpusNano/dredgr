@@ -62,7 +62,7 @@ pub struct Member {
 }
 
 const fn spec(id: &'static str, name: &'static str, implementation: &'static str, description: &'static str, language: &'static str, links: &'static [&'static str], legacy: &'static [&'static str]) -> Spec {
-    Spec { id, name, implementation, description, language, links, legacy, privacy: Privacy::Private, settings: SETTINGS, compared_with: "2.7.0.5723", declared: DECLARED, pages: true, lengths: &[], query_limit: None }
+    Spec { id, name, implementation, description, language, links, legacy, privacy: Privacy::Private, settings: SETTINGS, compared_with: "3.1.0.5799", declared: DECLARED, pages: true, lengths: &[], query_limit: None }
 }
 
 pub const SPEEDAPP: Member = Member {
@@ -510,12 +510,13 @@ impl SpeedApp {
 }
 
 /// The answer's releases, in the site's order, one per guid (observed `dup-row`, `dup-url`): the
-/// body as Newtonsoft reads it ([`relaxed`]: comments taken, `comment`; a byte-order mark fails,
-/// `bom`), a list of objects; anything else fails (`json-object`, `json-null`).
+/// body as Newtonsoft reads it ([`relaxed`]: comments taken, `comment`; a byte-order mark
+/// skipped, `bom` on Prowlarr 3.1), a list of objects; anything else fails (`json-object`,
+/// `json-null`).
 ///
 /// [`relaxed`]: crate::torrentday::relaxed
 fn read(t: &SpeedApp, resp: &Response, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
-    let body = String::from_utf8_lossy(&resp.body);
+    let body = String::from_utf8_lossy(crate::strict::without_bom(&resp.body));
     let text = crate::torrentday::relaxed(&body);
     let rows = match shape::from_slice::<List<Obj<Row>>>(text.as_bytes()).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))? {
         List::Items(rows) => rows,
@@ -833,7 +834,7 @@ mod tests {
         assert_eq!(rows(&t, &format!("[{ROW}, {second}]"), &all).expect("read").len(), 1);
         let unnamed = ROW.replace(r#""name": "[REQUEST] Some Film 2019", "#, "");
         assert_eq!(rows(&t, &format!("[{unnamed}, {}]", second.replace("browse/4201", "browse/4202")), &all).map(|r| r.len()).ok(), Some(1));
-        for bad in ["{}", "null", "[[1]]", "\u{feff}[]"] {
+        for bad in ["{}", "null", "[[1]]"] {
             assert!(rows(&t, bad, &all).is_err(), "{bad}");
         }
         assert_eq!(clean_title(" ..Some Film [requested] 2021 [Request]ed[x] .."), "Some Film  2021 ed[x]");

@@ -1,0 +1,199 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "prowlarr": "3.1.0.5799",
+  "site": "tztest",
+  "steps": [
+    {
+      "answer": {
+        "status": 201
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=caps"
+        },
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "{}",
+        "status": 200
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 2,
+        "status": 200
+      },
+      "step": "search \"\"",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=caps"
+        },
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:07 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"fails\"",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1&q=fails"
+        },
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1&q=fails"
+        },
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1&q=fails"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:07 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"held\"",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, indexer\\u0027s server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://127.0.7.1:18100/site/tztest/api?t=search\\u0026extended=1]\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        },
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        },
+        {
+          "method": "GET",
+          "status": 500,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:16 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"still held\"",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "body": "{}",
+        "status": 200
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "",
+        "items": 2,
+        "status": 200
+      },
+      "step": "search \"after test\"",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1&q=after+test"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Query successful, but no results were returned from your indexer. This may be an issue with the indexer, your indexer category settings, or other indexer settings such as search freeleech only etc. See the FAQ for details.\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "test",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tztest/api?t=search&extended=1"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:30 due to recent failures.\" />",
+        "items": 0,
+        "status": 429
+      },
+      "step": "search \"after empty test\"",
+      "upstream": []
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    }
+  ],
+  "url": "http://127.0.7.1:18100/site/tztest"
+}

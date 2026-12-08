@@ -1,0 +1,442 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7050\" name=\"Books/Other\" />\n    </category>\n    <category id=\"100031\" name=\"CareerAcademy\" />\n    <category id=\"100040\" name=\"CBT-Videos\" />\n    <category id=\"100032\" name=\"CBTNuggets\" />\n    <category id=\"100049\" name=\"CourseWare\" />\n    <category id=\"100039\" name=\"E-Books\" />\n    <category id=\"100014\" name=\"EMC\" />\n    <category id=\"100055\" name=\"Exclusive\" />\n    <category id=\"100052\" name=\"Graphic &amp; Design\" />\n    <category id=\"100047\" name=\"Health\" />\n    <category id=\"100033\" name=\"INE\" />\n    <category id=\"100035\" name=\"Infiniteskills\" />\n    <category id=\"100036\" name=\"IPExpert\" />\n    <category id=\"100001\" name=\"LearnFlakes\" />\n    <category id=\"100046\" name=\"LF VIP\" />\n    <category id=\"100041\" name=\"Linux-CBT\" />\n    <category id=\"100050\" name=\"LiveLessons\" />\n    <category id=\"100043\" name=\"Lynda\" />\n    <category id=\"100048\" name=\"Magazines\" />\n    <category id=\"100017\" name=\"MOC \" />\n    <category id=\"100045\" name=\"Others\" />\n    <category id=\"100038\" name=\"Pluralsight\" />\n    <category id=\"100051\" name=\"Programming\" />\n    <category id=\"100016\" name=\"SANS\" />\n    <category id=\"100054\" name=\"SAP\" />\n    <category id=\"100034\" name=\"Symantec\" />\n    <category id=\"100044\" name=\"TrainSignal\" />\n    <category id=\"100037\" name=\"Tuts+\" />\n    <category id=\"100053\" name=\"Udemy\" />\n    <category id=\"100042\" name=\"VTC\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "learnflakes",
+  "file": "v11/learnflakes.yml",
+  "inputs": "6ddd70cc33a73ae8f07339caf77a70cd55790d8b",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            },
+            {
+              "id": 7050,
+              "name": "Books/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "LearnFlakes",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "EMC",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "SANS",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "MOC ",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "CareerAcademy",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "CBTNuggets",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "INE",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "Symantec",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Infiniteskills",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "IPExpert",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Tuts+",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Pluralsight",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "E-Books",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "CBT-Videos",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Linux-CBT",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "VTC",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Lynda",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "TrainSignal",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "LiveLessons",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Health",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Magazines",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "CourseWare",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Programming",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "Graphic & Design",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Udemy",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Others",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "SAP",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "LF VIP",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Exclusive",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "learnflakes",
+    "description": "LearnFlakes is a Private Torrent Tracker for CERTIFICATE / TRAINING E-LEARNING",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "learnflakes"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "isFloat": false,
+        "label": "How to get the Cookie",
+        "name": "info_cookie",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search results",
+        "name": "info_results",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you are getting the error <b>Found no results while trying to browse this tracker</b> then first access the site with your browser and check that you are not being forced to change your password because it has expired after 180 days."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.180.179:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#learnflakes",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "LearnFlakes",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "learnflakes",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "cc948d60ab849c69de5a21cb871372ed27fc9295",
+  "status": 200
+}

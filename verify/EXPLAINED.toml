@@ -15,8 +15,8 @@ reason = "The site's passkey is the user's current one; a test after a reset mus
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: `passkey-reset`, `user-passkey-spaces`); dredgr-native gazellegames::tests"
 
 [[difference]]
-what = "gazellegames-switch-2: the Switch 2, a GazelleGames platform the site added after Prowlarr 2.7.0.5723"
-prowlarr = "2.7.0.5723 does not map it: a console search does not ask it, and its groups' releases take only the torrent's own numbered category; its commit of 2026-12-01 (7f0f5c6817, \"Update categories for GGn\") maps it to Console/Other, as the Switch"
+what = "gazellegames-switch-2: the Switch 2, a GazelleGames platform the site added after Prowlarr 3.1.0.5799 (and 2.7.0.5723)"
+prowlarr = "3.1.0.5799, as 2.7.0.5723, does not map it: a console search does not ask it, and its groups' releases take only the torrent's own numbered category; its commit of 2026-12-01 (7f0f5c6817, \"Update categories for GGn\") maps it to Console/Other, as the Switch"
 dredgr = "maps it as that commit does: Console/Other, asked after the Switch"
 reason = "Every release the site has: a console search must find the Switch 2's, and they are console releases like the Switch's. Prowlarr follows in its next release."
 compared = "xtask compare_native::replay (GAZELLEGAMES_ADDED_PLATFORMS: its `artistcheck[]` and caps entry left out of both sides); dredgr-native gazellegames::tests::switch_2_is_a_console"
@@ -36,15 +36,15 @@ reason = "No torrent has fewer than no seeders, and a negative sum is an overflo
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `peers-sum`)"
 
 [[difference]]
-what = "myanonamouse-class: MyAnonamouse's user data (`jsonLoad.php`, which says whether the user is a VIP) answered with an error, a page or JSON that is not an object"
-prowlarr = "fails the search whose torrents it was asked for, so the add's test fails too (verify/golden/.../native/myanonamouse.json: `class-403`, `class-500`, `class-html`, `class-list`: add 400)"
+what = "myanonamouse-class: MyAnonamouse's user data (`jsonLoad.php`, which says whether the user is a VIP) answered with an error, a page, JSON that is not an object, or a `classname` that is not a text"
+prowlarr = "fails the search whose torrents it was asked for, so the add's test fails too (verify/golden/.../native/myanonamouse.json: `class-403`, `class-500`, `class-html`, `class-list`, and on 3.1.0.5799 `class-number`: add 400)"
 dredgr = "answers the search, its torrents read as for a user who is no VIP (a VIP freeleech not free, the conservative reading), and asks again on the next search instead of keeping that for an hour"
 reason = "The search's answer is the site's and is right; the user's class only decides one factor of VIP freeleech torrents. Failing every search, and backing the indexer off, for a lookup on the side loses the user every release."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: `class-403`, `class-500`, `class-html`, `class-list`)"
 
 [[difference]]
-what = "myanonamouse-author-info: a MyAnonamouse torrent whose `author_info` is not a JSON object of names in a text (`[]`, a list, plain text, an object instead of a text, a name that is an object)"
-prowlarr = "fails the whole search (verify/golden/.../native/myanonamouse.json: `author-empty-list`, `author-list`, `author-not-json`, `author-object`, `author-nested`: 429)"
+what = "myanonamouse-author-info: a MyAnonamouse torrent whose `author_info` is not a JSON object of names in a text (`[]`, a list, plain text, an object instead of a text, a name that is an object or a number)"
+prowlarr = "fails the whole search (verify/golden/.../native/myanonamouse.json: `author-empty-list`, `author-list`, `author-not-json`, `author-object`, `author-nested`, and on 3.1.0.5799 `author-number-value`: 429)"
 dredgr = "reads the torrent without authors: its title without ` by ..`"
 reason = "The authors are only added to the title; a torrent without them is still right, and `[]` is how PHP writes an empty list of authors. Every release of the page kept."
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: the `author-*` groups above); dredgr-native myanonamouse::tests"
@@ -169,6 +169,13 @@ reason = "Dropping the mark searches another word than the user's; dredgr carrie
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `modes-a` `q-accent`)"
 
 [[difference]]
+what = "anidub-tab-without-id: an AniDub release page whose torrent tab (`div` in `.torrent_c`) has no `id`, or sits inside a wrapper `div` without one"
+prowlarr = "3.1.0.5799 answers the torrent, its GUID the page's address alone where the other tabs' add the tab's id (verify/golden/prowlarr-3.1.0.5799/native/anidub.json: `tab-no-id`, `tab-nested`); 2.7.0.5723 failed the search"
+dredgr = "leaves that torrent out and answers the page's other torrents (`rows-left-out`)"
+reason = "The tab's id is the torrent's id: the download link is made of it, so a release without one can never be grabbed, and its GUID would be the page's, shared by the next such tab (AGENTS.md: every release the tracker shows, failures reported honestly)."
+compared = "xtask compare_native::replay (FEWER_ITEMS: `tab-no-id`, `tab-nested`)"
+
+[[difference]]
 what = "shazbat-row-links: a Shazbat row whose fifth cell lacks the file's link (`load_torrent?`) or the info link (`torrent_info?`), or that has no fifth cell"
 prowlarr = "writes the site's base address in place of the missing link: a release linked to the front page, a GUID and details page shared by every such row; a row of four cells read shifted, its info cell the title (verify/golden/.../native/shazbat.json: `no-download`, `no-info`, `tds-four`)"
 dredgr = "leaves out a row without the file's link (`rows-left-out` counts it); keys a row without the info link by the file's link, with no details page; reads both links wherever they point (relative to the base or absolute)"
@@ -263,8 +270,15 @@ reason = "Names intact: a site moved to UTF-8 must not give garbled titles the a
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title and description of `utf8-page`, the rest compared)"
 
 [[difference]]
-what = "rutracker-categories-2026-11: RuTracker's forums (the categories a search asks the site for with `f=`, and a row's category from its forum) where the site changed them after Prowlarr 2.7.0.5723"
-prowlarr = "2.7.0.5723 maps 1,314 forums as the site had them; its commit of 2026-11-29 (fdf9aa466a, \"Update categories for RuTracker.org\") maps 1,325: 37 ids added, gone or given to another forum by the site (1171, a show's forum in TV/SD, is now UHD series; 1311, an Olympics' forum in TV/Sport, now the 2022 games' biathlon in TV/Other; 893 Japanese cartoons gone), some others reordered"
+what = "rutracker-nl-legacy: `https://rutracker.nl/`, one of RuTracker's addresses"
+prowlarr = "3.1.0.5799 offers it as a link to choose (verify/golden/.../legacy/legacy.json, `natives`); its commit of 2026-11-28 (67d2bfd4e7, \"Drop .nl domain\") makes it legacy"
+dredgr = "lists it as legacy, as that commit does: not offered, and an indexer saved there searches at `https://rutracker.org/`"
+reason = "The site dropped the domain: an indexer pointed there finds nothing. Prowlarr follows in its next release."
+compared = "xtask compare_legacy::tests::native_trackers_follow_the_same_rule (LEGACY_AHEAD_OF_PROWLARR: Prowlarr must still offer it); dredgr-native rutracker tests"
+
+[[difference]]
+what = "rutracker-categories-2026-11: RuTracker's forums (the categories a search asks the site for with `f=`, and a row's category from its forum) where the site changed them after Prowlarr 3.1.0.5799 (and 2.7.0.5723)"
+prowlarr = "3.1.0.5799, as 2.7.0.5723, maps 1,314 forums as the site had them; its commit of 2026-11-29 (fdf9aa466a, \"Update categories for RuTracker.org\") maps 1,325: 37 ids added, gone or given to another forum by the site (1171, a show's forum in TV/SD, is now UHD series; 1311, an Olympics' forum in TV/Sport, now the 2022 games' biathlon in TV/Other; 893 Japanese cartoons gone), some others reordered"
 dredgr = "maps the forums as that commit does (`dredgr-native/src/rutracker/categories.rs`), the search's `f=` in its order; 1171's name without the stray `З` the commit starts it with"
 reason = "The site's forums are what they are now: with the old table a TV search asks forums that now hold other things, misses new ones (UHD series, the 2026 World Cup), and rows from a reused forum get the wrong category. Prowlarr follows the site in its next release."
 compared = "xtask compare_native::replay (RUTRACKER_MOVED_FORUMS: the 37 ids left out of both sides' `f=`, each list then compared as a set); dredgr-native rutracker::tests::forums_are_the_sites_current_ones"
@@ -396,18 +410,25 @@ reason = "Only the display order in an app's category picker changes: the same c
 compared = "caps: equal after sorting the custom category lines of both documents (xtask corpus.rs, caps_compare); 52 of 579 corpus definitions need it (coverage/definitions.json, `declared`)"
 
 [[difference]]
-what = "well-formed XML search pages that start with a byte order mark, or whose DOCTYPE has an internal subset (declarations in `[...]`)"
+what = "well-formed XML search pages that start with a byte order mark"
 prowlarr = "fails the search (the indexer goes into back-off)"
 dredgr = "reads the page and its releases"
-reason = "Both are valid XML documents with the site's results (a PHP script saved with a BOM sends one before every page); failing them hides every release the site shows. Pages that are not well-formed (a bare `&`, an HTML entity, an HTML page, a truncated or mismatched document, text after the root, white space before the declaration, a reference to a control character) fail in both."
-compared = "xtask compare.rs READ_WHERE_PROWLARR_FAILS: dredgr must read exactly the page's releases (dredgrprobexml modes bom, doctype and doctypeint)"
+reason = "It is a valid XML document with the site's results (a PHP script saved with a BOM sends one before every page); failing it hides every release the site shows. Pages that are not well-formed (a bare `&`, an HTML entity, an HTML page, a truncated or mismatched document, text after the root, white space before the declaration, a reference to a control character) fail in both."
+compared = "xtask compare.rs READ_WHERE_PROWLARR_FAILS: dredgr must read exactly the page's releases (dredgrprobexml mode bom; a DOCTYPE with an internal subset, which 2.7.0.5723 failed too, 3.1.0.5799 reads: modes doctype and doctypeint)"
 
 [[difference]]
-what = "a template with `or` over three calls: `{{ if or (eq .Query.Type \"movie\") (eq .Query.Type \"tvsearch\") (eq .Query.Type \"book\") }}` (world-of-tomorrow-api's `t` input, the only upstream definition with one)"
+what = "xml-entity-char-ref: a general entity declared in an XML page's DOCTYPE whose value holds a character reference (`<!ENTITY nbsp \"&#160;\">`, then `&nbsp;` in the text)"
+prowlarr = "3.1.0.5799 puts the reference in as text: `Probe&nbsp;Title` reads `Probe&#160;Title` (verify/golden/.../search/probexmldoctype-rss.json; 2.7.0.5723 failed every page with an internal subset)"
+dredgr = "expands the reference where the entity is declared, as XML 1.0 (4.5) has it: a no-break space"
+reason = "Names intact: the page means a no-break space, and a literal `&#160;` in a title is text no app matches; it is the title the page gives with `&#160;` written in place."
+compared = "xtask compare.rs CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT: Prowlarr's items with the reference expanded equal dredgr's, and must hold it"
+
+[[difference]]
+what = "a template with `or` over three calls: `{{ if or (eq .Query.Type \"movie\") (eq .Query.Type \"tvsearch\") (eq .Query.Type \"book\") }}` (world-of-tomorrow-api's `t` input until Prowlarr/Indexers a7fbc17ab of 2026-11-24 took the third call out; no upstream definition has one now)"
 prowlarr = "throws KeyNotFoundException '.False (.False)' while building the request, on every search: the indexer never searches and goes into back-off"
 dredgr = "evaluates it by Go's template rules (the first true argument) and searches"
 reason = "Prowlarr's answer is provably wrong for the user: the definition cannot work at all. Seen in `cargo xtask corpus` (Prowlarr's log, 2026-11-15)."
-compared = "not by Prowlarr (it sends nothing): dredgr's rendering by template.rs, eq_ne_and_nesting; the definition stays at L1 in docs/COVERAGE.md with that reason"
+compared = "not by Prowlarr (it sends nothing): dredgr's rendering by template.rs, eq_ne_and_nesting"
 
 [[difference]]
 what = "template output in a `$raw` input that is not URL-safe (keywords with spaces or letters outside ASCII, `$raw: \"r={{ .Keywords }}\"`)"
@@ -708,7 +729,7 @@ what = "app-backoff-health: when the health checks name a failing app"
 prowlarr = "\"Applications unavailable due to failures: Sonarr\" once the app is in back-off (never in the first 15 minutes, when no failure puts it there), shown an event late and cleared an event late; \"... for more than 6 hours\" when the first failure is 6 hours old (appdown-*.json `health`)"
 dredgr = "`appsFailing` (warning; an error when no app works) from the first failure of a sync or test until one works, `appsFailingLong` (error) once that is 6 hours or more, worked out when asked (`GET /dredgr/v1/health/checks`), as for indexers"
 reason = "An app dredgr cannot reach does not get the indexers' changes: the user should know as soon as dredgr does, and know it is fixed as soon as it is."
-compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 8 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 6 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"
 
 [[difference]]
 what = "disabled-unknown-categories: the categories written into the app entry of a disabled indexer whose caps dredgr does not know"
@@ -723,13 +744,6 @@ prowlarr = "3.1 writes neither: an entry it adds takes Sonarr's schema default, 
 dredgr = "with a pack seed time set: goal 1 in an entry it adds and whenever it changes the entry's pack seed time, otherwise the goal is left as the app has it, so one the user changes in Sonarr stays; the season-pack ratio follows the indexer's seed ratio. Without a pack seed time both are left as the app has them. Sonarr 4 has neither field and gets neither"
 reason = "Sonarr 5 applies the season-pack seed time only with goal 1 (`SeedConfigProvider`, 5.0.0.3041): without it the pack seed time the user set in dredgr would be silently ignored on every new indexer."
 compared = "dredgr_server sync::tests::sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time, a_later_sync_keeps_the_season_pack_goal_the_user_set, sonarr4_entries_get_no_season_pack_goal (a Sonarr 5 schema from 5.0.0.3041's `SeedCriteriaSettings`; the rig runs Sonarr 4, so no recording)"
-
-[[difference]]
-what = "indexer-health: when the health checks name a failing indexer, and every indexer switched off"
-prowlarr = "after a `CheckHealth`: \"No indexers enabled, Prowlarr will not return search results\" (error) with its one indexer switched off and never failed; nothing at all within the run's minute while it was failing and in back-off, switched off while failing, or switched on again still in back-off (verify/golden/.../options/feed.json, the `health` steps)"
-dredgr = "`noIndexersEnabled` (error) whenever indexers exist and none is switched on; `indexersFailing` from the first failure of an indexer switched on until one of its requests works, an error when every indexer switched on fails; indexers switched off are left out of both failing checks; worked out when asked (`GET /dredgr/v1/health/checks`)"
-reason = "The health list is dredgr's own API, not read by the apps; the user should learn that searches find nothing as soon as dredgr knows, and an indexer the user switched off is not asked, so its back-off is no news until it is switched on again (the back-off is kept through the switch, as Prowlarr keeps it)."
-compared = "xtask compare_options::replay::options_in_the_feed_as_prowlarr (declared: health after failing, switched off while failing, switched on again), dredgr_server native::tests::health_checks_name_what_does_not_work"
 
 [[difference]]
 what = "import-bind-all: Prowlarr's BindAddress `*` (every address)"
@@ -852,9 +866,9 @@ compared = "dredgr-server upstream::tests::asks_on_the_schedule_and_backs_off, d
 
 [[difference]]
 what = "definitions-sources: where the definitions are downloaded from"
-prowlarr = "one source, `https://indexers.prowlarr.com/master/12/package.zip` (with its index `/master/12`), read from Prowlarr 2.7.0.5723's binary; nothing else is asked (verify/golden/.../upstream/upstream.json: the mock plays that host)"
+prowlarr = "one source, `https://indexers.prowlarr.com/master/12/package.zip` (with its index `/master/12`), read from Prowlarr 3.1.0.5799's binary (and 2.7.0.5723's); nothing else is asked (verify/golden/.../upstream/upstream.json: the mock plays that host)"
 dredgr = "the sources `definitionsUrl` lists, in order, each in a folder of its own: by default GitHub's archives of Prowlarr/Indexers (`definitions/v12` over `v11`, as `package.zip` is made, a newer schema version noticed and not read) and then of Jackett (`src/Jackett.Common/Definitions`, less the ids Prowlarr/Indexers' `scripts/blocklist.txt` names); `definitions/custom` first, then the earlier source wins an id; `package.zip` stays usable as a source; an indexer on a file a source dropped, or that an earlier folder now offers, moves to the offered file"
-reason = "Most of Prowlarr/Indexers' definitions are Jackett's, copied once a day by a script and that blocklist; with both projects read straight from their repositories dredgr keeps updating as long as either lives, and no longer depends on Prowlarr's server. On 2026-12-06 GitHub's Prowlarr/Indexers archive gave 583 definitions, v12 over v11 as `package.zip` is made from the same repository, and an import from Prowlarr still maps each indexer to the definition of its id (xtask compare_backup and compare_imported replays); Jackett's 588 files, 6 blocked, added no id Prowlarr/Indexers lacked, and dredgr's loader read all but `hqmusic.yml` (an `if` without `else`; Prowlarr/Indexers' copy has one and wins)."
+reason = "Most of Prowlarr/Indexers' definitions are Jackett's, copied once a day by a script and that blocklist; with both projects read straight from their repositories dredgr keeps updating as long as either lives, and no longer depends on Prowlarr's server. On 2026-12-06 GitHub's Prowlarr/Indexers archive gave 583 definitions, v12 over v11 as `package.zip` is made from the same repository, and an import from Prowlarr still maps each indexer to the definition of its id (xtask compare_backup and compare_imported replays); Jackett's 588 files, 6 blocked, added no id Prowlarr/Indexers lacked, and dredgr's loader read all but `hqmusic.yml` (an `if` without `else`; Prowlarr/Indexers' copy had one and won until its 9956f6807 of 2026-12-07 took the `else` out of its own)."
 compared = "dredgr-server upstream::tests::reads_the_repositories_of_prowlarr_and_jackett, several_sources_in_order_one_failing, each_source_has_a_folder_of_its_own; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (the recorded package as one listed source)"
 
 [[difference]]
@@ -971,9 +985,9 @@ compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:files of `files
 
 [[difference]]
 what = "filelist-summer-time: a FileList torrent's `upload_date` (Romanian wall-clock time without a zone) on a date when Romania's offset differs from the one Prowlarr adds"
-prowlarr = "adds one fixed offset, changed by hand in its releases around the switches: `+0300` in 2.7.0.5723 (every pubDate of verify/golden/.../native/filelist.json, November dates included: `2026-11-10 12:34:56` written as 09:34:56 UTC), `+0200` from its commit of 2026-11-01 (\"Update timezone offset for FL\"; six such changes since 2023)"
+prowlarr = "adds one fixed offset, changed by hand in its releases around the switches: `+0300` in 2.7.0.5723 (`2026-11-10 12:34:56` written as 09:34:56 UTC), `+0200` in 3.1.0.5799 from its commit of 2026-11-01 (\"Update timezone offset for FL\"; six such changes since 2023), so a summer date is an hour off (every pubDate of verify/golden/.../native/filelist.json)"
 dredgr = "reads the text in Bucharest's zone with the EU's summer-time rule: +0200 (EET) in winter, +0300 (EEST) from the last Sunday of March to the last of October (`2026-11-10 12:34:56` is 10:34:56 UTC)"
-reason = "The site writes local time, so the right instant follows Romania's offset on that date; a fixed offset is an hour off whenever it and the season disagree, which in Prowlarr lasts until its next release (all winter on 2.7.0.5723)."
+reason = "The site writes local time, so the right instant follows Romania's offset on that date; a fixed offset is an hour off whenever it and the season disagree, which in Prowlarr lasts until its next release (all winter on 2.7.0.5723, all summer on 3.1.0.5799)."
 compared = "xtask compare_native::replay (SITE_ZONE_DATES: each Prowlarr date taken back to the site's text and read in Bucharest's zone, then compared; each group must have a date read apart); dredgr-native filelist::tests (both switches of 2026, 2027's spring)"
 
 [[difference]]
@@ -1154,6 +1168,13 @@ reason = "Where the requests go is the same; one rule for every kind and every w
 compared = "xtask compare_legacy::tests::native_trackers_follow_the_same_rule (requests by host; Prowlarr's add shown), dredgr-server indexer::tests::a_legacy_link_compiles_to_the_first_link"
 
 [[difference]]
+what = "native-base-without-slash: a native tracker indexer of Shazbat, DICMusic, RevolutionTT, RetroFlix or SpeedApp whose address has no trailing slash (`https://www.shazbat.tv`, not one of its legacy addresses)"
+prowlarr = "joins the address and each path without a slash: it asks `https://www.shazbat.tvtorrents`, `https://dicmusic.clubajax.php?...`, `https://SPEEDAPP.IOapi/login` (3.1.0.5799's log of `cargo xt compare legacy`), and the add fails (verify/golden/.../legacy/legacy.json, the `legacy0-slash` and `legacy0-case` cases)"
+dredgr = "adds the slash, as for a definition (`sitelink-slash-added`): the requests go to the site"
+reason = "An address typed without its last slash means the same site; a request to a host that does not exist finds nothing."
+compared = "xtask compare_legacy::tests::native_trackers_follow_the_same_rule (JOINED_WITHOUT_SLASH: Prowlarr's add must fail without reaching the site)"
+
+[[difference]]
 what = "sitelink-slash-added: a definition indexer whose base URL has no trailing slash (`https://old.legacyprobe.test`)"
 prowlarr = "requests its paths under the site's root as dredgr does, but templates read `.Config.sitelink` without the slash: the details link is `https://old.legacyprobe.testdetails/1` (verify/golden/.../legacy/legacy.json: `legacy-slash-dropped`)"
 dredgr = "adds the slash before compiling, so the details link is `https://old.legacyprobe.test/details/1`"
@@ -1239,63 +1260,63 @@ compared = "dredgr_server native::tests::webhooks_are_sent_health_events (the fa
 
 [[difference]]
 what = "torrentrss-shape-per-answer: how a Torrent RSS Feed's shape (EZRSS or plain, the file in the enclosure or the link, where the size and seeders are) is found, and what the add asks"
-prowlarr = "guesses it from a fetch of its own when the indexer is saved, then fetches again for the test (two requests at an add), and keeps the guess 7 days per settings: a feed that changes its shape is read by the old one (sizes 0) until then (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `modes-a` add, `shape-change`); the guess's fetch is not asked again on a 5xx"
+prowlarr = "guesses it from a fetch of its own when the indexer is saved, then fetches again for the test (two requests at an add), and keeps the guess 7 days per settings: a feed that changes its shape is read by the old one (sizes 0) until then (verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `modes-a` add, `shape-change`); the guess's fetch is not asked again on a 5xx"
 dredgr = "guesses it from each answer by Prowlarr's order of tries, so the add's test is one fetch (a 5xx asked three times, as any search) and a changed feed is read right at once; Prowlarr's refusals come from the same answer"
 reason = "One request less at every add, no state kept per indexer, and the user gets the feed's sizes as the feed now writes them instead of a week of zero sizes the apps reject."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS `shape-change`; their_upstream: Prowlarr's add counted as one fetch); dredgr-native torrentrss::tests"
 
 [[difference]]
 what = "torrentrss-stable-guid: the guid of a Torrent RSS Feed item without a `guid` element"
-prowlarr = "a new random GUID each time the feed is read (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `no-guid`)"
+prowlarr = "a new random GUID each time the feed is read (verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `no-guid`)"
 dredgr = "the item's file link, the same at every fetch"
 reason = "A guid that changes every fetch makes the apps see every item as a new release at every RSS sync; the file's link names the release as stably as the feed allows."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS `no-guid`); dredgr-native torrentrss::tests"
 
 [[difference]]
 what = "torrentrss-sizes: sizes in a Torrent RSS Feed's description written in TB or with more than three decimals"
-prowlarr = "reads them as 0 (`2.5 TB`, `Size: 1.2345 GB`; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `size-formats`), so a feed of such items is refused as without sizes unless Allow Zero Size"
+prowlarr = "reads them as 0 (`2.5 TB`, `Size: 1.2345 GB`; verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `size-formats`), so a feed of such items is refused as without sizes unless Allow Zero Size"
 dredgr = "reads them (`2.5 TB` is 2748779069440 bytes, 1024 powers as Prowlarr's K, M and G)"
 reason = "A size the feed states is the release's size; 0 makes the apps reject or misjudge it."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS `size-formats`); dredgr-native torrentrss::tests::sizes_are_read_as_prowlarrs"
 
 [[difference]]
 what = "torrentrss-counts: seeders and peers in a Torrent RSS Feed's description"
-prowlarr = "tries `N seeders` before `Seeders: N` patterns across the text, so `Seeders: 12 Leechers: 3` gives 24 peers, `Peers: 20 Leechers: 5` 0 seeders, `Seeds: 7 Peers: 9` 1 seeder and 7 peers, `Seeders: 5 Peers: 30` 5 peers (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `seeders-desc`)"
+prowlarr = "tries `N seeders` before `Seeders: N` patterns across the text, so `Seeders: 12 Leechers: 3` gives 24 peers, `Peers: 20 Leechers: 5` 0 seeders, `Seeds: 7 Peers: 9` 1 seeder and 7 peers, `Seeders: 5 Peers: 30` 5 peers (verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `seeders-desc`)"
 dredgr = "takes `Label: N` before `N label` and reads `Seeds`: 12 and 15, 15 and 20, 7 and 9, 5 and 30"
 reason = "The counts the feed writes are what the user and the apps' minimum-seeders rules need."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS `seeders-desc`); dredgr-native torrentrss::tests"
 
 [[difference]]
 what = "torrentrss-dates: publish dates in a Torrent RSS Feed with an RFC 822 zone name or a wrong weekday"
-prowlarr = "reads `10 Nov 2025 12:00:00 EST` as 12:00 UTC (the zone dropped) and leaves out an item dated `Sun, 10 Nov 2025` (a Monday) (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `dates`)"
+prowlarr = "reads `10 Nov 2025 12:00:00 EST` as 12:00 UTC (the zone dropped) and leaves out an item dated `Sun, 10 Nov 2025` (a Monday) (verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `dates`)"
 dredgr = "honours RFC 822's US zone names (EST is -0500) and reads the date whatever the weekday says; other zone names dropped as Prowlarr"
 reason = "The release's age decides what the apps grab and keep; a wrong weekday does not make the date unknown."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS and MORE_ITEMS `dates`); dredgr-native torrentrss::tests"
 
 [[difference]]
 what = "torrentrss-text: a Torrent RSS Feed with a UTF-8 byte order mark, characters beyond the Basic Multilingual Plane, `&frac12;`"
-prowlarr = "refuses a feed starting with a byte order mark as not XML (\"Data at the root level is invalid\", also with forceSave; verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `bom`), by its code (read, not recorded) drops characters beyond the BMP or fails the feed on them, and on `&frac12;`"
+prowlarr = "refuses a feed starting with a byte order mark as not XML (\"Data at the root level is invalid\", also with forceSave; verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `bom`), by its code (read, not recorded) drops characters beyond the BMP or fails the feed on them, and on `&frac12;`"
 dredgr = "reads the feed, keeps the characters, reads `&frac12;`"
 reason = "These are well-formed feeds a user's site may serve; refusing them leaves the user without the indexer."
 compared = "xtask compare_native::replay (DIFFERENT_ADDS `bom`: Prowlarr 400, dredgr 201); dredgr-native torrentrss::tests"
 
 [[difference]]
 what = "torrentrss-html-first: a Torrent RSS Feed whose answer is an HTML page (a login page) served as `text/html`"
-prowlarr = "refuses the add with \"Empty feed, cannot check if feed is parsable.\" when the page is well-formed XML, and with \"Indexer responded with html content\" otherwise (verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json: `html`, `rss-as-html`)"
+prowlarr = "refuses the add with \"Empty feed, cannot check if feed is parsable.\" when the page is well-formed XML, and with \"Indexer responded with html content\" otherwise (verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `html`, `rss-as-html`)"
 dredgr = "refuses it with \"Indexer responded with html content. Site is likely blocked or unavailable.\" in both cases: the content type is checked before the feed is read"
 reason = "The user needs to know the site answered a page instead of the feed (a login, a block), not that the feed is empty."
 compared = "xtask compare_native::replay (DIFFERENT_REFUSALS `html`)"
 
 [[difference]]
 what = "torrentrss-cookie-secret: a Torrent RSS Feed's `cookie` setting"
-prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json, `schema`), shown back by its API and form; IPTorrents' and TorrentDay's cookie are `password` there"
+prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json, `schema`), shown back by its API and form; IPTorrents' and TorrentDay's cookie are `password` there"
 dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as for every native tracker's cookie"
 reason = "The cookie is the user's login at the feed's site (`uid=...; pass=...`): whoever reads it can use the account."
 compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields; cargo xt arr rss (the imported indexer's settings)"
 
 [[difference]]
 what = "maxage-whole-days: where `maxage=N` cuts"
-prowlarr = "N days and one hour before now in the rig's zone (Central European, UTC+1): a definition's rows 24.5, 48.5 and 72.5 h old kept for `maxage` 1, 2 and 3, those 25.5, 49.5 and 73.5 h old dropped (verify/golden/prowlarr-2.7.0.5723/search/cmpmaxage-*.json); the hour is the zone's offset, as when a local time is compared with a UTC one, so in a zone behind UTC it would drop releases younger than N days"
+prowlarr = "N days and one hour before now in the rig's zone (Central European, UTC+1): a definition's rows 24.5, 48.5 and 72.5 h old kept for `maxage` 1, 2 and 3, those 25.5, 49.5 and 73.5 h old dropped (verify/golden/prowlarr-3.1.0.5799/search/cmpmaxage-*.json); the hour is the zone's offset, as when a local time is compared with a UTC one, so in a zone behind UTC it would drop releases younger than N days"
 dredgr = "exactly N days of 86,400 s before now, whatever the server's zone, for every indexer; `maxage=0` drops nothing in both"
 reason = "The client asked for releases at most N days old (Torznab spec); a cut that moves with the server's zone is not what it asked for, and behind UTC it would hide releases it wants. No *arr app sends `maxage`."
 compared = "xtask compare (OLDER_WHERE_PROWLARR_KEEPS: Prowlarr must keep each declared row, dated within the hour past the cut) and its replay golden_answers_replay_without_differences"
@@ -1414,10 +1435,10 @@ compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link
 
 [[difference]]
 what = "revolutiontt-revopeers: RevolutionTT's new name and address; the site became RevoPeers at `https://revopeers.me/` and took in GimmePeers (Jackett moved its indexer there on 2026-07-02, Jackett/Jackett#16934; Jackett 0.25.103's RevoPeers asks the same `login.php`, `takelogin.php` and `browse.php` and reads the same `#torrents-table`)"
-prowlarr = "names it RevolutionTT at `https://revott.me/`, with `https://revolutiontt.me/` moved there (2.7.0.5723)"
+prowlarr = "names it RevolutionTT at `https://revott.me/`, with `https://revolutiontt.me/` moved there (3.1.0.5799, verify/golden/.../legacy/legacy.json, `natives`)"
 dredgr = "names it RevoPeers at `https://revopeers.me/` and moves an indexer saved at `https://revott.me/`, `https://revolutiontt.me/` or `https://www.gimmepeers.com/` there, as Jackett does; the id `revolutiontt` and implementation `RevolutionTT` stay, so saved indexers and Prowlarr imports keep working"
 reason = "The site's current address is the one that answers; an indexer left at the old one fails once its redirect goes, and the user looks for the site under the name it now has."
-compared = "dredgr-native revolutiontt (SPEC); the protocol unchanged by Jackett's build, not by the site (no traffic to it)"
+compared = "xtask compare_legacy::tests::native_trackers_follow_the_same_rule (LEGACY_AHEAD_OF_PROWLARR); dredgr-native revolutiontt (SPEC); the protocol unchanged by Jackett's build, not by the site (no traffic to it)"
 
 [[difference]]
 what = "revolutiontt-not-a-results-page: a RevolutionTT search answered, right after a fresh login, with a redirect or a page without `/logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
@@ -1498,14 +1519,14 @@ compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title of `name-date`
 
 [[difference]]
 what = "scenehd-passkey-secret: SceneHD's `passkey` setting"
-prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-2.7.0.5723/native/scenehd.json, `schema`), shown back by its API and form; FileList's and AnimeBytes' passkey are secrets there"
+prowlarr = "a plain text box (`privacy` `normal` in its schema: verify/golden/prowlarr-3.1.0.5799/native/scenehd.json, `schema`), shown back by its API and form; FileList's and AnimeBytes' passkey are secrets there"
 dredgr = "a secret (`/definitions` type `password`): its value is never shown by the API, the import report or the log, as every native tracker's passkey"
 reason = "The passkey is the user's key to the account's files: whoever reads it can download as the user and spend the ratio. As torrentrss-cookie-secret."
 compared = "xtask compare_native::tests::native_settings_are_prowlarrs_fields"
 
 [[difference]]
 what = "speedapp-missing-factors: a SpeedApp or RetroFlix torrent without `download_volume_factor` or `upload_volume_factor`, or with either null"
-prowlarr = "writes the missing factor as 0: a download factor of 0 is a freeleech torrent (verify/golden/prowlarr-2.7.0.5723/native/speedapp.json: `dvf-null`, `dvf-missing`, `uvf-null`)"
+prowlarr = "writes the missing factor as 0: a download factor of 0 is a freeleech torrent (verify/golden/prowlarr-3.1.0.5799/native/speedapp.json: `dvf-null`, `dvf-missing`, `uvf-null`)"
 dredgr = "writes a missing factor as 1, the factor of a torrent with no discount"
 reason = "A torrent the site says nothing of is not known to be free: an app that prefers freeleech would grab it and the download would count against the user's ratio."
 compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `dvf-null`, `dvf-missing`, `uvf-null`); dredgr-native speedapp::tests"
@@ -1701,10 +1722,10 @@ compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`index
 
 [[difference]]
 what = "prowlarr-api-health: `GET /api/v1/health`, Prowlarr's HealthResource"
-prowlarr = "the issues of its last health check (run every few minutes or by `CheckHealth`), its own sentences, a `wikiUrl` into its wiki (verify/golden/.../api/api.json: `health, after`: \"Indexers unavailable due to failures: apifail\", IndexerStatusCheck, warning)"
+prowlarr = "the issues of its last health check (run every few minutes, by `CheckHealth` or on changes), its own sentences, a `wikiUrl` into its wiki (verify/golden/.../api/api.json: `health, after`: \"Indexers unavailable due to failures: apifail\", IndexerStatusCheck, warning); a check run while indexers are being added can stay wrong: `health, before searching` says \"No indexers enabled\" with two of the three enabled (3.1.0.5799)"
 dredgr = "the issues as they stand when asked, most severe first: `source` the name of Prowlarr's check that finds the same (dredgr's own name for checks Prowlarr has not, as the webhooks' `type`), `type` the level, `message` dredgr's sentence naming the same indexers; no `wikiUrl`"
 reason = "Prowlarr's wiki describes Prowlarr, not dredgr; an issue known now is shown now (no check schedule to wait for); the source names let a client that tells checks apart keep working."
-compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`health, *`: source, type, the indexers named)"
+compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`health, *`: source, type, the indexers named; HEALTH_STALE: Prowlarr's stale issue must be there)"
 
 [[difference]]
 what = "prowlarr-api-indexerstats: `GET /api/v1/indexerstats`, Prowlarr's IndexerStatsResource"
@@ -1722,7 +1743,7 @@ compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`searc
 
 [[difference]]
 what = "definition-info-variants: the text of a definition's `info_cookie`, `info_flaresolverr`, `info_useragent` and `info_category_8000` settings"
-prowlarr = "its schema gives each its own fixed text as the field's value (how to copy a cookie and a user agent, \"Prowlarr requires FlareSolverr\" with a link to Prowlarr's wiki, include 8000 in the apps' sync categories; verify/golden/prowlarr-2.7.0.5723/schema/schema.json)"
+prowlarr = "its schema gives each its own fixed text as the field's value (how to copy a cookie and a user agent, \"Prowlarr requires FlareSolverr\" with a link to Prowlarr's wiki, include 8000 in the apps' sync categories; verify/golden/prowlarr-3.1.0.5799/schema/schema.json)"
 dredgr = "`/definitions` gives the setting's type and no text (`default` null); dredgr's GUI words each for dredgr (`gui/screens/indexer-form.js`: FlareSolverr as a proxy sharing a tag, the category dredgr files the releases under)"
 reason = "Prowlarr's texts name Prowlarr and its wiki; what a user must do differs in dredgr. The definitions give no text for them either."
 compared = "xtask compare_schema::tests::definition_defaults_as_prowlarr (INFO_VARIANTS: Prowlarr's text present, dredgr's none)"
@@ -1759,7 +1780,7 @@ compared = "xtask compare_barepaths::replay; dredgr-server gui::tests::bare_inde
 what = "if-without-else: a definition whose template has an `if` block without `else` (`{{ if .Result.a }}x{{ end }}`)"
 prowlarr = "loads it and leaves the `if` and `end` tags as text, the condition true or false, the actions inside and around the block replaced: `{{ if .Result._a }}x{{ end }}` gives itself, `{{ if .Result._a }}{{ .Result._a }}{{ end }}` gives `{{ if .Result._a }}A{{ end }}` (observed 2026-12-04 on 2.7.0.5723 with the rig's `dredgrprobeif` holding eight such variants before they were taken out: dredgr does not load them)"
 dredgr = "refuses the definition at load, naming the `end` and saying to write `{{ else }}{{ end }}`"
-reason = "A template tag in a title, a query or a URL is never what the author meant, and Prowlarr shows it only as broken results; refusing says where and how to fix it, as for an `if` inside an `if`. Every upstream definition already writes `{{ else }}{{ end }}`."
+reason = "A template tag in a title, a query or a URL is never what the author meant, and Prowlarr shows it only as broken results; refusing says where and how to fix it, as for an `if` inside an `if`. Every upstream definition writes `{{ else }}{{ end }}` but `hqmusic.yml` (Prowlarr/Indexers 9956f6807, 2026-12-07, its search query; not recorded against Prowlarr)."
 compared = "dredgr-engine template::tests::if_else_and_truth; xtask compare (`dredgrprobeif`, the forms with `else`: as Prowlarr)"
 
 [[difference]]
@@ -1874,11 +1895,19 @@ reason = "An answer not typed as JSON is not the API's answer (an error page, a 
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
-what = "jackett-loose-values: a Knaben hit with a number written as text (`bytes`, `seeders`, `categoryId` as `[\"2001000\"]`), a fraction for a whole number (`bytes`), or text written as a number (`title`, `hash`, `link`)"
-jackett = "converts the value and answers the hit (verify/golden/jackett-0.25.103/native/knaben.json: `bytes-text`, `bytes-float`, `cats-text`, `seeders-text`, `hash-number`, `link-number`, `title-number`)"
+what = "jackett-loose-values: a Knaben hit with a fraction for a whole number (`bytes`), or text written as a number (`title`, `hash`, `link`)"
+jackett = "converts the value and answers the hit (verify/golden/jackett-0.25.103/native/knaben.json: `bytes-float`, `hash-number`, `link-number`, `title-number`; a number written as text, `bytes-text`, `cats-text`, `seeders-text`, is read by all three)"
 prowlarr = "fails the whole search"
 dredgr = "leaves the hit out and answers the others (`rows-left-out`)"
 reason = "The API's types are those Prowlarr reads; a value of another type is a hit the API did not mean to send, and a guess at it (a title made of a number) is not the release. The other hits are answered."
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
+
+[[difference]]
+what = "jackett-number-text: a TorrentsCSV torrent with a number written as text (`seeders`, `leechers`, `completed`, `size_bytes`, `created_unix` as `\"50\"`)"
+jackett = "fails the whole search (verify/golden/jackett-0.25.103/native/torrentscsv.json: `seeders-text`, `leechers-text`, `completed-text`, `size-text`, `created-text`)"
+prowlarr = "reads the number (verify/golden/prowlarr-3.1.0.5799/native/torrentscsv.json, the same cases)"
+dredgr = "reads the number, as Prowlarr"
+reason = "The text holds the number the API means; Prowlarr, the apps' reference, reads it."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett, jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]

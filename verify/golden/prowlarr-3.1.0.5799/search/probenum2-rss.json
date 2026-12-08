@@ -1,0 +1,71 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobenum",
+  "items": [
+    {
+      "attr:downloadvolumefactor": "9.223372036854776E+18",
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1000 type=application/x-bittorrent",
+      "guid": "http://127.0.3.31:18100/site/probenum2/dl/1",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers attr:downloadvolumefactor",
+      "prowlarrindexer": "type=public probenum2",
+      "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
+      "size": "1000",
+      "title": "row 1 n=9223372036854775807"
+    },
+    {
+      "attr:downloadvolumefactor": "9.223372036854776E+18",
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1000 type=application/x-bittorrent",
+      "guid": "http://127.0.3.31:18100/site/probenum2/dl/2",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers attr:downloadvolumefactor",
+      "prowlarrindexer": "type=public probenum2",
+      "pubDate": "Thu, 07 Nov 2024 11:00:00 +0100",
+      "size": "1000",
+      "title": "row 2 n=-9223372036854775808"
+    }
+  ],
+  "now": 1796632379,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"n\":9223372036854775807},{\"id\":2,\"n\":-9223372036854775808}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probenum2/api/numbers"
+    }
+  ],
+  "url": "http://127.0.3.31:18100/site/probenum2/",
+  "zone": "the rig's local zone, Central European time"
+}

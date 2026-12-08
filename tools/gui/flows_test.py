@@ -74,7 +74,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from fixture import SLOW_MS  # noqa: E402
+from fixture import BACKUP, SLOW_MS  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KEY = "guifixture0000000000000000000000"
@@ -816,7 +816,7 @@ class Flows(unittest.TestCase):
         self.assertFalse(p.is_disabled(".drop button"))
         held = []
         p.route("**/dredgr/v1/import", lambda route: held.append(route))
-        p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.set_input_files("#import-file", str(BACKUP))
         p.wait_for_selector(".drop button[disabled]:has-text('Importing…')")
         self.assertIn("backup.zip", p.text_content(".import-status"))
         p.click(".nav-link[href='#/system']")
@@ -849,7 +849,7 @@ class Flows(unittest.TestCase):
         p.goto(self.base + "#/import")
         p.wait_for_selector(".import-last a[href='#/import/report']")
         self.assertIn("already has 11 indexers", p.text_content(".import-notice"))
-        p.set_input_files("#import-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.set_input_files("#import-file", str(BACKUP))
         p.wait_for_selector(".import-problem:has-text('dredgr is not empty')")
         self.assertIn("1337x", p.text_content(".problem-detail"))
         self.assertEqual(self.errors, [])
@@ -3178,14 +3178,14 @@ class Flows(unittest.TestCase):
         p.set_input_files("#bk-file", str(notes))
         p.wait_for_selector("#bk-problem:has-text('is not a .zip file')")
         self.assertEqual(p.locator("dialog[open]").count(), 0)
-        p.set_input_files("#bk-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.set_input_files("#bk-file", str(BACKUP))
         p.wait_for_selector("dialog[open]")
         self.assertIn("Restore backup.zip?", p.text_content("dialog[open] h2"))
         p.click("dialog[open] button[value=cancel]")
         p.wait_for_selector("dialog[open]", state="detached")
         self.until(lambda: p.evaluate("document.activeElement.id") == "bk-choose", "the focus back on the chooser")
         self.assertEqual(sent, [])
-        p.set_input_files("#bk-file", str(ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"))
+        p.set_input_files("#bk-file", str(BACKUP))
         p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("#bk-problem:has-text('is not a backup this dredgr can take')")
         self.assertEqual(p.get_attribute("#bk-problem a", "href"), "#/import")

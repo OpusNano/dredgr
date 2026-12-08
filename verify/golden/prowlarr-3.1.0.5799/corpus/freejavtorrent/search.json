@@ -1,0 +1,493 @@
+{
+  "answers": "ddd15fe754db9ae9c00eda31c152f7c73e94a91a",
+  "answers_l3": "206fd6bab99585c57fbd01cfa0dde670b92ebd85",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=hello%20world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=Hello%2C%20World!%20(2024)%20-%20%C3%9Cn%C3%AFcode%20%26%20more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6050,6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/s.php?search=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1796638419,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.77.141:18100/dl.php?t=1001</guid>\n      <prowlarrindexer id=\"170\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.77.141:18100/-10011html</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:44 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=UHdHZTJlSmVoOElLand3Mzh3TjhkNStZbVNhZ0NLb25mUnN5bDN5S2pxVHlvaVFubSs5azRBbElYWStJSFVpQnZhNEVOOWJhOUlCcDM1MFJmeFc1eFE9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=UHdHZTJlSmVoOElLand3Mzh3TjhkNStZbVNhZ0NLb25mUnN5bDN5S2pxVHlvaVFubSs5azRBbElYWStJSFVpQnZhNEVOOWJhOUlCcDM1MFJmeFc1eFE9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.77.141:18100/dl.php?t=1002</guid>\n      <prowlarrindexer id=\"170\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.77.141:18100/-10021html</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:44 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=cmJnWjkvN0JaZ1Vvd1FjZVQvSmV3eDl3dE4yVWIvMmdWd1ZLZ1Z5R1hGMlE0TnB4Z3ROczI2KzlkcEZMRTFzWmw4eWNneHhhNTIzeDFuUnl5ZERSUkE9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6050</category>\n      <enclosure url=\"http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=cmJnWjkvN0JaZ1Vvd1FjZVQvSmV3eDl3dE4yVWIvMmdWd1ZLZ1Z5R1hGMlE0TnB4Z3ROczI2KzlkcEZMRTFzWmw4eWNneHhhNTIzeDFuUnl5ZERSUkE9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6050\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.77.141:18100/dl.php?t=1003</guid>\n      <prowlarrindexer id=\"170\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.77.141:18100/-10031html</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:44 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=dUtkcHpxOXlDWVNIL015bGNaeEZvUS9BeHM0eDdpZHZJTUZaZHRPczRwMi9pei9UOUxWd1VvK3U0Tmpsd2J4cFYwQ2FCb1IzVVFrWjFaazBSUU1FZHc9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6000</category>\n      <enclosure url=\"http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=dUtkcHpxOXlDWVNIL015bGNaeEZvUS9BeHM0eDdpZHZJTUZaZHRPczRwMi9pei9UOUxWd1VvK3U0Tmpsd2J4cFYwQ2FCb1IzVVFrWjFaazBSUU1FZHc9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>[1.1 GB]</title>\n      <description />\n      <guid>http://127.10.77.141:18100/dl.php?t=1004</guid>\n      <prowlarrindexer id=\"170\" type=\"public\">corpus freejavtorrent</prowlarrindexer>\n      <comments>http://127.10.77.141:18100/-10041html</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:44 +0000</pubDate>\n      <size>1181116006</size>\n      <link>http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=ZlJYS0RPQUdzb3UxUGRmdDdMK216RHNNaGg3bzdnK0lwZE5oank1dlZ1TTZVazVhMWtSZENoc1JQbm1IOWJvVmR3T1Z3d2lYT0Y1U1ZLYjhkN1ZPU3c9PQ&amp;file=%5B1.1+GB%5D</link>\n      <category>6050</category>\n      <enclosure url=\"http://127.0.0.1:9696/170/download?apikey={APIKEY}&amp;link=ZlJYS0RPQUdzb3UxUGRmdDdMK216RHNNaGg3bzdnK0lwZE5oank1dlZ1TTZVazVhMWtSZENoc1JQbm1IOWJvVmR3T1Z3d2lYT0Y1U1ZLYjhkN1ZPU3c9PQ&amp;file=%5B1.1+GB%5D\" length=\"1181116006\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6050\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638424,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies</a></div><a class=\"overlay\" href=\"-10011html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies Packs</a></div><a class=\"overlay\" href=\"-10021html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Chinese Movies</a></div><a class=\"overlay\" href=\"-10031html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></div>\n<div class=\"image-wrapper\"><div class=\"catalog\"><a>Japanese Movies SiteRip 1991-2014</a></div><a class=\"overlay\" href=\"-10041html\">[1.1 GB]</a><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></div>\n</body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "",
+        "bytes": 145,
+        "content_type": "application/x-bittorrent",
+        "location": "",
+        "status": 200,
+        "torrent": true
+      },
+      "case": "grab",
+      "dredgr": "file",
+      "item": 0,
+      "link": "http://127.10.77.141:18100/dl.php?t=1001",
+      "now": 1796638430,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head></head><body><a class=\"download-button\" href=\"/get/1001\"></a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/dl.php?t=1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/get/1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/get/1001"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 11,
+  "definition": "freejavtorrent",
+  "file": "v11/freejavtorrent.yml",
+  "indexer": {
+    "id": 170,
+    "name": "corpus freejavtorrent"
+  },
+  "inputs": "2fe3c52745135d5d2a60cdcd5acaea5acb8b78c3",
+  "inputs_l3": "d9e5940caccd4b1ce4315108730cf6aba19d425a",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [],
+  "sha1": "ef3228928688df9a924416fcfae0199458fae1a3",
+  "url": "http://127.10.77.141:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

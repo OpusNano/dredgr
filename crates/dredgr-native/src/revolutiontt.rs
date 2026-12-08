@@ -50,7 +50,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://revott.me/", "https://revolutiontt.me/", "https://www.gimmepeers.com/"],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["revolutiontt-revopeers", "native-login-first", "native-force-save", "rows-left-out", "revolutiontt-not-a-results-page", "revolutiontt-rows", "revolutiontt-links", "revolutiontt-no-download-link", "revolutiontt-counts"],
     pages: false,
     lengths: &[],

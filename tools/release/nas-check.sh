@@ -21,7 +21,7 @@ image=${1:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 mode=${2:?usage: tools/release/nas-check.sh <image> unraid|truenas}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$root/.scratch"
-backup=$root/verify/golden/prowlarr-2.7.0.5723/import/backup.zip
+backup=$root/verify/golden/prowlarr-$(sed -n 's/^PROWLARR_VERSION=//p' "$root/rig/pins.env")/import/backup.zip
 backup_key=importrigkey-not-a-secret-000001
 url_base=$(unzip -p "$backup" config.xml | sed -n 's:.*<UrlBase>\(.*\)</UrlBase>.*:\1:p')
 [ -n "$url_base" ] || { echo "nas-check: the backup has no URL base to check" >&2; exit 1; }

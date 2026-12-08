@@ -66,11 +66,13 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "shapes", "shapes", BOTH, "EXPLAINED jackett-padded-name, torrentscsv-negative-count, torrentscsv-peers: Jackett trims a name's white space in its details link and escapes an info hash's in the magnet; dredgr writes negative counts as 0 and a sum past 32 bits as it is, Jackett and Prowlarr negative"),
     ("torrentscsv", "modes-a", "q-accent", DREDGR, "EXPLAINED torrentscsv-combining-term: dredgr asks the site for a term of two letters once composed, Prowlarr and Jackett nothing"),
     ("torrentscsv", "torrent-number", "keyword", DREDGR, ROWS),
-    ("torrentscsv", "seeders-text", "seeders-text", DREDGR, ROWS),
+    ("torrentscsv", "seeders-text", "seeders-text", BOTH, NUMBER_TEXT),
     ("torrentscsv", "seeders-float", "seeders-float", DREDGR, ROWS),
     ("torrentscsv", "seeders-big", "seeders-big", DREDGR, ROWS),
-    ("torrentscsv", "leechers-text", "leechers-text", DREDGR, ROWS),
-    ("torrentscsv", "completed-text", "completed-text", DREDGR, ROWS),
+    ("torrentscsv", "leechers-text", "leechers-text", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "completed-text", "completed-text", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "size-text", "size-text", BOTH, NUMBER_TEXT),
+    ("torrentscsv", "created-text", "created-text", BOTH, NUMBER_TEXT),
     ("torrentscsv", "completed-bool", "completed-bool", DREDGR, ROWS),
     ("torrentscsv", "size-null", "size-null", DREDGR, ROWS),
     ("torrentscsv", "size-text", "size-text", DREDGR, ROWS),
@@ -221,10 +223,7 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("knaben", "json-upper", "keyword", PROWLARR, JSON_CASE),
     ("knaben", "json-as-html", "keyword", BOTH, ANY_TYPE),
     ("knaben", "comment", "keyword", BOTH, ANY_TYPE),
-    ("knaben", "bytes-text", "bytes-text", BOTH, LOOSE),
     ("knaben", "bytes-float", "bytes-float", BOTH, LOOSE),
-    ("knaben", "cats-text", "cats-text", BOTH, LOOSE),
-    ("knaben", "seeders-text", "seeders-text", BOTH, LOOSE),
     ("knaben", "hash-number", "hash-number", BOTH, LOOSE),
     ("knaben", "link-number", "link-number", BOTH, LOOSE),
     ("knaben", "title-number", "title-number", BOTH, LOOSE),
@@ -276,6 +275,7 @@ const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett and dre
 const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
 const JSON_CASE: &str = "EXPLAINED json-type-case: `Application/JSON` read as JSON, as Jackett; Prowlarr fails the search";
 const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";
+const NUMBER_TEXT: &str = "EXPLAINED jackett-number-text: Jackett fails TorrentsCSV's search on a number written as text; Prowlarr and dredgr read the number";
 const HASH: &str = "EXPLAINED jackett-hash-from-magnet: Jackett takes the info hash of a hit without one from its magnet";
 const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
 

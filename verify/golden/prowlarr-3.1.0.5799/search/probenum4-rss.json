@@ -1,0 +1,40 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobenum",
+  "items": "add-time test failed: Unable to connect to indexer, check the log above the ValidationFailure for more details. Error while parsing field=_n, selector=n, value=<null>: Object must implement IConvertible. [Object must implement IConvertible.]",
+  "now": 1796632379,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"n\":-9223372036854775809}]}"
+  ],
+  "settings": [],
+  "status": 0,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probenum4/api/numbers"
+    }
+  ],
+  "url": "http://127.0.3.33:18100/site/probenum4/",
+  "zone": "the rig's local zone, Central European time"
+}

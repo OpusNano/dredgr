@@ -1,0 +1,61 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:38:14 due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 15,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Newznab",
+  "items": [],
+  "now": 1796632634,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/34/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "nzerrapikey",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 100,
+      "body_file": "bodies/d3df5a2fe23a130b8b9a47299ee4a47c75a0b07b",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nzerrapikey/api?t=search&extended=1"
+    }
+  ]
+}

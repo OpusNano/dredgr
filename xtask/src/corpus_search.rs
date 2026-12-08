@@ -576,7 +576,7 @@ pub(crate) fn par_map<T: Sync, R: Send>(items: &[T], threads: usize, f: impl Fn(
 /// Definitions Prowlarr cannot search at all: its template code throws before any request
 /// (`verify/EXPLAINED.toml`). Their record must show exactly that (no request, every
 /// case failed), and they stay at L1; dredgr's rendering is pinned by its own tests.
-const PROWLARR_CANNOT_SEARCH: &[&str] = &["world-of-tomorrow-api"];
+const PROWLARR_CANNOT_SEARCH: &[&str] = &[];
 
 /// Replays a golden document against dredgr's engine; the differences, as `case: what` lines.
 /// `Ok` holds whether every planned case ran (none were cut short by a failure in Prowlarr).

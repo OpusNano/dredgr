@@ -45,7 +45,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "rows-left-out", "dicmusic-out-of-range", "torrentpotato-relative-link", "torrentpotato-401-once"],
     pages: false,
     lengths: &[],

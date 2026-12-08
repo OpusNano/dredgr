@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobexml",
+  "items": [],
+  "now": 1796632408,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\" />\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "errorpage"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probexmlerrorpage/probe/errorpage.php"
+    }
+  ],
+  "url": "http://127.0.7.30:18100/site/probexmlerrorpage/",
+  "zone": "the rig's local zone, Central European time"
+}

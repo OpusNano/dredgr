@@ -28,7 +28,7 @@ In the repository only (not in the program or the release packages)
   Copyright The Linux Foundation. Licensed under the Apache License, Version 2.0
   (https://www.apache.org/licenses/LICENSE-2.0); unmodified.
 
-- verify/golden/: output of Prowlarr 2.7.0.5723 (GPL-3.0) recorded through its API while it
+- verify/golden/: output of Prowlarr 3.1.0.5799 (GPL-3.0) recorded through its API while it
   searched dredgr-mock, dredgr's own synthetic test sites on the local machine, not real
   trackers. It includes short strings (names, descriptions, setting labels, categories) from
   the Prowlarr/Indexers definitions as Prowlarr reports them.

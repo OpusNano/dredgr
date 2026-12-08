@@ -284,8 +284,12 @@ mod replay {
         p["fields"].as_array().and_then(|f| f.iter().find(|f| f[0] == name)).and_then(|f| f[1].as_str()).unwrap_or("")
     }
 
+    fn optional_field<'a>(p: &'a Value, name: &str) -> Option<&'a str> {
+        p["fields"].as_array().and_then(|f| f.iter().find(|f| f[0] == name)).and_then(|f| f[1].as_str())
+    }
+
     /// dredgr's presets are Prowlarr's, in its order: name, kind, base URL, API path,
-    /// description, language; every one private. The schema's own fields are only those dredgr
+    /// description, language, additional parameters; every one private. The schema's own fields are only those dredgr
     /// takes (base URL, API path, key, additional parameters), the limits and options it has
     /// elsewhere, and the VIP expiry it does not take. Its categories are left out: an added
     /// indexer has the site's.
@@ -297,11 +301,11 @@ mod replay {
         for (p, ours) in theirs.iter().zip(PRESETS) {
             let kind = if p["implementation"] == "Newznab" { Kind::Newznab } else { Kind::Torznab };
             assert_eq!(
-                (p["name"].as_str(), kind, field(p, "baseUrl"), field(p, "apiPath"), p["description"].as_str(), p["language"].as_str(), p["privacy"].as_str()),
-                (Some(ours.name), ours.kind, ours.base_url, ours.api_path, Some(ours.description), Some(ours.language), Some("private")),
+                (p["name"].as_str(), kind, field(p, "baseUrl"), field(p, "apiPath"), p["description"].as_str(), p["language"].as_str(), p["privacy"].as_str(), optional_field(p, "additionalParameters")),
+                (Some(ours.name), ours.kind, ours.base_url, ours.api_path, Some(ours.description), Some(ours.language), Some("private"), ours.additional_parameters),
             );
             assert_eq!(p["protocol"], if kind == Kind::Newznab { "usenet" } else { "torrent" }, "{}", ours.name);
-            let known = ["baseUrl", "apiPath", "apiKey", "additionalParameters", "vipExpiration", "baseSettings.queryLimit", "baseSettings.grabLimit", "baseSettings.limitsUnit"];
+            let known = ["baseUrl", "apiPath", "apiKey", "additionalParameters", "vipExpiration", "baseSettings.queryLimit", "baseSettings.grabLimit", "baseSettings.limitsUnit", "baseSettings.queryTimeout"];
             let torrent = ["torrentBaseSettings.appMinimumSeeders", "torrentBaseSettings.seedRatio", "torrentBaseSettings.seedTime", "torrentBaseSettings.packSeedTime", "torrentBaseSettings.preferMagnetUrl"];
             for f in p["fields"].as_array().expect("fields") {
                 let name = f[0].as_str().expect("name");
@@ -356,7 +360,7 @@ mod replay {
             let id = add["indexer_id"].as_u64().expect("indexer_id") as u32;
             let site = Arc::new(Site { caps: http_answer(&dir, &add["upstream"][0]), ..Site::default() });
             let addr = serve(Arc::clone(&site)).await;
-            let generic = TorznabConfig { api_path: preset.api_path.into(), api_key: Some(SITE_KEY.into()), additional_parameters: None };
+            let generic = TorznabConfig { api_path: preset.api_path.into(), api_key: Some(SITE_KEY.into()), additional_parameters: preset.additional_parameters.map(str::to_string) };
             let (torznab, newznab) = if preset.kind == Kind::Newznab { (None, Some(generic)) } else { (Some(generic), None) };
             assert_eq!(preset.base_url.matches('/').count(), 2, "{name}: a base URL without a path");
             let cfg = IndexerConfig { id, name: name.into(), definition: None, torznab, native: None, newznab, base_url: format!("http://{addr}"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
@@ -423,7 +427,7 @@ mod replay {
             }
             assert_eq!(site.caps_asked.load(std::sync::atomic::Ordering::SeqCst), 1, "{name}: caps fetches");
         }
-        assert_eq!(cases, 120, "20 presets, 6 cases each");
+        assert_eq!(cases, 126, "21 presets, 6 cases each");
         let declared: BTreeSet<String> = DIFFERENT.iter().filter(|(site, _, _)| matches!(*site, "nzitems" | "tzitems")).map(|(site, _, what)| format!("{site}: {what}")).collect();
         let undeclared: Vec<&String> = found.difference(&declared).collect();
         assert!(undeclared.is_empty(), "differences the Generic replay does not declare:\n{}", undeclared.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"));

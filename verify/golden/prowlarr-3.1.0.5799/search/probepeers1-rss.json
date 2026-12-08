@@ -1,0 +1,55 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobepeers",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "description": "s=1|l=0",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.7.60:18100/site/probepeers1/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probepeers1",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Peers probe 1"
+    }
+  ],
+  "now": 1796632378,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"category_id\":1,\"id\":1,\"l\":\"6000000\",\"s\":\"1\"}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probepeers1/api/peers"
+    }
+  ],
+  "url": "http://127.0.7.60:18100/site/probepeers1/",
+  "zone": "the rig's local zone, Central European time"
+}

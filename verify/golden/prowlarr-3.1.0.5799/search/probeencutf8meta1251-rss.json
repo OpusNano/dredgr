@@ -1,0 +1,135 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html",
+    "text/html"
+  ],
+  "definition": "dredgrprobeencutf8",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.172:18100/site/probeencutf8meta1251/probe/meta1251/details.php?id=1",
+      "description": "u=%D0%81%D0%B6+%C3%9C%C3%9F%E2%82%AC+%C2%BD+%E6%97%A5+%C5%81%C4%85 c=������, ���! ���� �1 �� ������ � 2024 f= t=������, ���! ���� �1 �� ������ � 2024 d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.172:18100/site/probeencutf8meta1251/probe/meta1251/dl.php?id=1&f=%EF%BF%BD%EF%BF%BD%EF%BF%BD%EF%BF%BD",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeencutf8meta1251",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "������, ���! ���� �1 �� ������ � 2024"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.172:18100/site/probeencutf8meta1251/probe/meta1251/details.php?id=2",
+      "description": "u=%D0%81%D0%B6+%C3%9C%C3%9F%E2%82%AC+%C2%BD+%E6%97%A5+%C5%81%C4%85 c=����� 1 ����� 2 � � � � f= t=����� 1 ����� 2 � � � � d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.172:18100/site/probeencutf8meta1251/probe/meta1251/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeencutf8meta1251",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "����� 1 ����� 2 � � � �"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.172:18100/site/probeencutf8meta1251/post/details.php?id=1",
+      "description": "u=%D0%81%D0%B6+%C3%9C%C3%9F%E2%82%AC+%C2%BD+%E6%97%A5+%C5%81%C4%85 c=������, ���! ���� �1 �� ������ � 2024 f= t=������, ���! ���� �1 �� ������ � 2024 d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.172:18100/site/probeencutf8meta1251/post/dl.php?id=1&f=%EF%BF%BD%EF%BF%BD%EF%BF%BD%EF%BF%BD",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeencutf8meta1251",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "������, ���! ���� �1 �� ������ � 2024"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.8.172:18100/site/probeencutf8meta1251/post/details.php?id=2",
+      "description": "u=%D0%81%D0%B6+%C3%9C%C3%9F%E2%82%AC+%C2%BD+%E6%97%A5+%C5%81%C4%85 c=����� 1 ����� 2 � � � � f= t=����� 1 ����� 2 � � � � d= q=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.172:18100/site/probeencutf8meta1251/post/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeencutf8meta1251",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "����� 1 ����� 2 � � � �"
+    }
+  ],
+  "now": 1796632463,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    {
+      "latin1": "<!DOCTYPE html>\n<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1251\"><title>Êîäèðîâêà</title></head><body>\n<table id=\"t\">\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">Ïðèâåò, ìèð! ¨æèê ¹1 «â òóìàíå»  2024</a></td><td><a class=\"dl\" href=\"dl.php?id=1&amp;f=¨æèê\">ñêà÷àòü</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Ñåçîí 1 ñåðèÿ 2    </a></td><td><a class=\"dl\" href=\"dl.php?id=2\">ñêà÷àòü</a></td></tr>\n</table>\n</body></html>\n"
+    },
+    {
+      "latin1": "<!DOCTYPE html>\n<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1251\"><title>Êîäèðîâêà</title></head><body>\n<table id=\"t\">\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">Ïðèâåò, ìèð! ¨æèê ¹1 «â òóìàíå»  2024</a></td><td><a class=\"dl\" href=\"dl.php?id=1&amp;f=¨æèê\">ñêà÷àòü</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Ñåçîí 1 ñåðèÿ 2    </a></td><td><a class=\"dl\" href=\"dl.php?id=2\">ñêà÷àòü</a></td></tr>\n</table>\n</body></html>\n"
+    }
+  ],
+  "settings": [
+    [
+      "mode",
+      "meta1251"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeencutf8meta1251/probe/meta1251/?x=1"
+    },
+    {
+      "body": "x=1",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ],
+        [
+          "content-type",
+          "application/x-www-form-urlencoded"
+        ],
+        [
+          "content-length",
+          "3"
+        ]
+      ],
+      "method": "POST",
+      "uri": "/site/probeencutf8meta1251/post/meta1251"
+    }
+  ],
+  "url": "http://127.0.8.172:18100/site/probeencutf8meta1251/",
+  "zone": "the rig's local zone, Central European time"
+}

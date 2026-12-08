@@ -1,0 +1,175 @@
+{
+  "definition": "dredgrloginsel",
+  "prowlarr": "3.1.0.5799",
+  "scenario": "sel-error",
+  "settings": [
+    [
+      "username",
+      "bob"
+    ],
+    [
+      "password",
+      "s3cret"
+    ]
+  ],
+  "site": {
+    "kind": "html",
+    "routes": [
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>",
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 200
+      },
+      {
+        "body": "<html><body><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" id=\"username\" name=\"uname\" value=\"\"><input type=\"password\" placeholder=\"Password\" name=\"pwd\"><input type=\"checkbox\" name=\"keep\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"><input type=\"hidden\" name=\"uufl\" value=\"F1\"><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "login.php"
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "login.php?returnto=%2Findex.php"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: Login failed: Wrong password\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "login.php?returnto=%2Findex.php"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/selerror/browse.php"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "JAVA=OK"
+            ],
+            [
+              "referer",
+              "http://127.5.8.25:18100/site/selerror/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<html><body><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" id=\"username\" name=\"uname\" value=\"\"><input type=\"password\" placeholder=\"Password\" name=\"pwd\"><input type=\"checkbox\" name=\"keep\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"><input type=\"hidden\" name=\"uufl\" value=\"F1\"><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "pre=1; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/selerror/login.php"
+        },
+        {
+          "body": "csrf=tok123&uname=bob&pwd=s3cret&remember=yes&ex=extraval&uufl=F1-x&submit=Log+in&keep=keepme",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "JAVA=OK; pre=1"
+            ],
+            [
+              "referer",
+              "http://127.5.8.25:18100/site/selerror/login.php"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ],
+            [
+              "content-type",
+              "application/x-www-form-urlencoded"
+            ],
+            [
+              "content-length",
+              "93"
+            ]
+          ],
+          "method": "POST",
+          "resp_body": "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/selerror/takelogin.php"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.5.8.25:18100/site/selerror/"
+}

@@ -1,0 +1,32 @@
+{
+  "case": "book-keyword",
+  "content_types": [],
+  "definition": "dredgrbenchhtml",
+  "items": [],
+  "now": 1796632514,
+  "params": [
+    [
+      "t",
+      "book"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "author",
+      "An Author"
+    ],
+    [
+      "title",
+      "A Title"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [],
+  "settings": [],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.5.1:18100/site/cmpbenchhtml/",
+  "zone": "the rig's local zone, Central European time"
+}

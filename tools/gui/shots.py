@@ -105,6 +105,14 @@ OUT = ROOT / ".rig/gui/shots"
 OPENAPI = ROOT / "crates/dredgr-server/src/openapi.json"
 STATE = ROOT / ".rig/gui"
 DREDGR = ("127.0.0.1", 9696)
+
+
+def pin(name):
+    """A version pinned in rig/pins.env."""
+    return next(l.split("=", 1)[1].strip() for l in (ROOT / "rig/pins.env").read_text().splitlines()
+                if l.startswith(name + "="))
+
+
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "down")
 
 
@@ -433,7 +441,7 @@ def run_steps(page, steps):
         elif k == "sleep":
             page.wait_for_timeout(v)
         elif k == "upload":
-            page.set_input_files(v[0], str(ROOT / v[1]))
+            page.set_input_files(v[0], str(ROOT / v[1].format(PROWLARR_VERSION=pin("PROWLARR_VERSION"))))
         else:
             raise ValueError(f"unknown step {k!r}")
 

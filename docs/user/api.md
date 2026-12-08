@@ -804,7 +804,7 @@ Answers:
 
 **The Generic Newznab and Torznab sites dredgr knows by name.**
 
-Prowlarr's presets: Usenet indexers (and two torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.
+Prowlarr's presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.
 
 Answers:
 
@@ -2150,8 +2150,9 @@ Type: string, one of `none`, `forms`, `external`
 
 ### Preset
 
-A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.
+A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and `generic.additionalParameters` as given here and the site's API key; nothing of the preset is kept with it.
 
+- `additionalParameters` (string or null, always present): The additional parameters an indexer of it starts with (appended to every request's query); null: none.
 - `apiKeyRequired` (boolean, always present): Whether an indexer of it is refused without an API key (as Prowlarr refuses it).
 - `apiPath` (string, always present): The API's path after the base URL.
 - `baseUrl` (string, always present)

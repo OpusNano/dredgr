@@ -1,0 +1,104 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Small One S01E02</title>\n      <description />\n      <guid>http://tracker.invalid/details/1</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">tzcapsall</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n      <size>1000</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=YjhPRmhsdXI4cXlBdktuSWpTOWlzd1ZKNUhIamVxeVVLYXZaMWJUb3M5U2JBMmVZcHhKVmJFOWpXaTRTeVF1ZzU2T1Z2b3o5bjJZTUt4blV4Y0pxNnc9PQ&amp;file=Small+One+S01E02</link>\n      <category>5000</category>\n      <category>105000</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=YjhPRmhsdXI4cXlBdktuSWpTOWlzd1ZKNUhIamVxeVVLYXZaMWJUb3M5U2JBMmVZcHhKVmJFOWpXaTRTeVF1ZzU2T1Z2b3o5bjJZTUt4blV4Y0pxNnc9PQ&amp;file=Small+One+S01E02\" length=\"1000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5000\" />\n      <torznab:attr name=\"category\" value=\"105000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n      <torznab:attr name=\"infohash\" value=\"\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Small Two 2024</title>\n      <description />\n      <guid>http://tracker.invalid/details/2</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">tzcapsall</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n      <size>2000</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=Mm1xQjFZcG16Q2JOR0laQXhXSWpBVGl4dFptSUlGY0ZNWkFoZ0pVYzNqTkVnNmVKYjRUdHpGaUpSbHhYOG11aCtEd1BSWGFSSkE5MzBYMXRLOWxyYnc9PQ&amp;file=Small+Two+2024</link>\n      <category>2000</category>\n      <category>102000</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=Mm1xQjFZcG16Q2JOR0laQXhXSWpBVGl4dFptSUlGY0ZNWkFoZ0pVYzNqTkVnNmVKYjRUdHpGaUpSbHhYOG11aCtEd1BSWGFSSkE5MzBYMXRLOWxyYnc9PQ&amp;file=Small+Two+2024\" length=\"2000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"102000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"2\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"infohash\" value=\"\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "limit-above",
+  "elapsed_ms": 10,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:files": "0",
+      "attr:genre": "",
+      "attr:grabs": "0",
+      "attr:infohash": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "attr:uploadvolumefactor": "1",
+      "category": "5000,105000",
+      "description": "",
+      "enclosure": "length=1000 type=application/x-bittorrent",
+      "guid": "http://tracker.invalid/details/1",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=private tzcapsall",
+      "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+      "size": "1000",
+      "title": "Small One S01E02"
+    },
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:files": "0",
+      "attr:genre": "",
+      "attr:grabs": "0",
+      "attr:infohash": "",
+      "attr:peers": "2",
+      "attr:seeders": "2",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,102000",
+      "description": "",
+      "enclosure": "length=2000 type=application/x-bittorrent",
+      "guid": "http://tracker.invalid/details/2",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=private tzcapsall",
+      "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+      "size": "2000",
+      "title": "Small Two 2024"
+    }
+  ],
+  "now": 1796632702,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "limit",
+      "500"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/3/api?t=search&q=x&limit=500&extended=1&apikey={APIKEY}",
+  "site": "tzcapsall",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzcapsall/api?t=search&extended=1&dredgr=1&x=a%20b&apikey=dredgrfakekey&q=x&limit=500"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobepretpl",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.33:18100/site/probepretplnrraw/probe/details.php?id=7",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.33:18100/site/probepretplnrraw/probe/dl.php?id=7",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probepretplnrraw",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#7 first C=hello world M=nrraw"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.33:18100/site/probepretplnrraw/probe/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.33:18100/site/probepretplnrraw/probe/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probepretplnrraw",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#1 alpha removed"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.33:18100/site/probepretplnrraw/probe/details.php?id=2",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.33:18100/site/probepretplnrraw/probe/dl.php?id=2",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probepretplnrraw",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#2 beta"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.33:18100/site/probepretplnrraw/probe/details.php?id=8",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.33:18100/site/probepretplnrraw/probe/dl.php?id=8",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probepretplnrraw",
+      "pubDate": "Mon, 06 May 2024 09:08:09 +0200",
+      "size": "1073741824",
+      "title": "#8 K= kwf|Q=|S=http://127.0.5.33:18100/site/probepretplnrraw/|kw"
+    }
+  ],
+  "now": 1796632396,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><title>Plain</title></head><body>\n<p>#1 alpha NOTHING HERE</p>\n<p>#2 beta</p>\n</body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "nrraw"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probepretplnrraw/probe/nrraw.php?q=+kwf"
+    }
+  ],
+  "url": "http://127.0.5.33:18100/site/probepretplnrraw/",
+  "zone": "the rig's local zone, Central European time"
+}

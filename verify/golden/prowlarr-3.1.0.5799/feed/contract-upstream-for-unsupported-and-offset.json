@@ -1,0 +1,5 @@
+{
+  "note": "requests the mock saw for music, book and offset=100 together",
+  "prowlarr": "3.1.0.5799",
+  "upstream_requests": 2
+}

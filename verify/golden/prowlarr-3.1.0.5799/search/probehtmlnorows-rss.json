@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobehtml",
+  "items": [],
+  "now": 1796632395,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<p>No torrents found.</p><table id=\"t\"><tbody></tbody></table></body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "norows"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probehtmlnorows/probe/norows.php"
+    }
+  ],
+  "url": "http://127.0.5.17:18100/site/probehtmlnorows/",
+  "zone": "the rig's local zone, Central European time"
+}

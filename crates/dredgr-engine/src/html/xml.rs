@@ -10,7 +10,7 @@
 //! bare `&`, an HTML entity, an HTML page, a truncated or mismatched document, text after the
 //! root, white space before the declaration, an empty body).
 //!
-//! What selectors and fields see, as observed in Prowlarr 2.7.0 (`dredgrprobexml`, 2026-11-15):
+//! What selectors and fields see, as observed in Prowlarr 2.7.0 (`dredgrprobexml`, 2026-11-15) and 3.1:
 //! an element is named by its local name (`torznab:attr` is `attr`; `torznab\:attr` finds
 //! nothing), compared ignoring ASCII case (`pubdate`, `pubDate` and `PUBDATE` all find
 //! `<pubDate>`), so names are kept lower-cased as on HTML pages; attribute names are compared
@@ -21,10 +21,10 @@
 //! are read as text (Prowlarr reads them; the feed writer drops them later), while a character
 //! reference to one (`&#1;`) fails the page, as in Prowlarr.
 //!
-//! Well-formed documents Prowlarr fails on are read (`verify/EXPLAINED.toml`): one starting with a
-//! byte order mark (the search strips it before any parser) and one whose DOCTYPE has an internal
-//! subset (Prowlarr fails even when the subset declares nothing the page uses; a DOCTYPE with
-//! only a public id, as RSS 0.91's, it reads).
+//! A well-formed document starting with a byte order mark, which Prowlarr fails on, is read (the
+//! search strips the mark before any parser; `verify/EXPLAINED.toml`). A DOCTYPE with an internal
+//! subset Prowlarr 3.1 reads, but it leaves a character reference in a declared entity's value as
+//! text, which dredgr expands (`xml-entity-char-ref`).
 
 use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
 use super::tree::T;

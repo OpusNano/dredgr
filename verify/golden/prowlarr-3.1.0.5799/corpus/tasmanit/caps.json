@@ -1,0 +1,502 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5050\" name=\"TV/Other\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100023\" name=\"AU-AUTOGEN\" />\n    <category id=\"100008\" name=\"AU-Comedy\" />\n    <category id=\"100018\" name=\"AU-Crime\" />\n    <category id=\"100014\" name=\"AU-Documentaries\" />\n    <category id=\"100009\" name=\"AU-Drama\" />\n    <category id=\"100010\" name=\"AU-Game/Quiz Shows\" />\n    <category id=\"100012\" name=\"AU-Kids Shows\" />\n    <category id=\"100021\" name=\"AU-Lifestyle\" />\n    <category id=\"100011\" name=\"AU-News/Current Affair\" />\n    <category id=\"100076\" name=\"AU-Other\" />\n    <category id=\"100082\" name=\"AU-Podcasts\" />\n    <category id=\"100015\" name=\"AU-Real Crime\" />\n    <category id=\"100013\" name=\"AU-Reality TV\" />\n    <category id=\"100017\" name=\"AU-Science/Medical\" />\n    <category id=\"100080\" name=\"AU-Soaps\" />\n    <category id=\"100016\" name=\"AU-Talkshows\" />\n    <category id=\"100022\" name=\"AU-Telemovies\" />\n    <category id=\"100072\" name=\"Australian TV\" />\n    <category id=\"100073\" name=\"New Zealand TV\" />\n    <category id=\"100061\" name=\"NZ-AUTOGEN\" />\n    <category id=\"100047\" name=\"NZ-Comedy\" />\n    <category id=\"100058\" name=\"NZ-Crime\" />\n    <category id=\"100053\" name=\"NZ-Documentaries\" />\n    <category id=\"100048\" name=\"NZ-Dramas\" />\n    <category id=\"100049\" name=\"NZ-Game/Quiz Shows\" />\n    <category id=\"100051\" name=\"NZ-Kids Shows\" />\n    <category id=\"100056\" name=\"NZ-Lifestyle\" />\n    <category id=\"100050\" name=\"NZ-News/Current Affair\" />\n    <category id=\"100036\" name=\"NZ-Other\" />\n    <category id=\"100060\" name=\"NZ-Real Crime\" />\n    <category id=\"100052\" name=\"NZ-Reality TV\" />\n    <category id=\"100054\" name=\"NZ-Science/Medical\" />\n    <category id=\"100081\" name=\"NZ-Soaps\" />\n    <category id=\"100057\" name=\"NZ-Talkshows\" />\n    <category id=\"100059\" name=\"NZ-Telemovies\" />\n    <category id=\"100055\" name=\"South African TV\" />\n    <category id=\"100007\" name=\"TV-Other\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "tasmanit",
+  "file": "v11/tasmanit.yml",
+  "inputs": "d7f63309915c93710dea224ab56f0828ee9fc2be",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100072,
+          "name": "Australian TV",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "AU-AUTOGEN",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "AU-Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "AU-Crime",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "AU-Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "AU-Drama",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "AU-Game/Quiz Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "AU-Kids Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "AU-Lifestyle",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "AU-News/Current Affair",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "AU-Other",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100082,
+          "name": "AU-Podcasts",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "AU-Real Crime",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "AU-Reality TV",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "AU-Science/Medical",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "AU-Soaps",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "AU-Talkshows",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "AU-Telemovies",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "New Zealand TV",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": "NZ-AUTOGEN",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "NZ-Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "NZ-Crime",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "NZ-Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "NZ-Dramas",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "NZ-Game/Quiz Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "NZ-Kids Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "NZ-Lifestyle",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "NZ-News/Current Affair",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "NZ-Real Crime",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "NZ-Reality TV",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "NZ-Science/Medical",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "NZ-Soaps",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "NZ-Talkshows",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "NZ-Telemovies",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "NZ-Other",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "South African TV",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "TV-Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "tasmanit",
+    "description": "Tasmanit.es is a AUSTRALIAN / NEW ZEALAND Private Torrent Tracker for AUS/NZ TV",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "tasmanit"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "To keep records updated reguarly, all inactive accounts will be deleted after 60 days of inactivity."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.109.11:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#tasmanit",
+    "language": "en-AU",
+    "legacyUrls": [],
+    "name": "Tasmanit",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "tasmanit",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "e10daaf4cb65dea0ba5ec173eecb944d7cee0e2a",
+  "status": 200
+}

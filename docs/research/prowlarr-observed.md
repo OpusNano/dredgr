@@ -40,7 +40,7 @@ Prowlarr pin.
   application/rss+xml`, `Cache-Control: max-age=31536000, public`, a `Last-Modified` with the
   build date. At `/api/v1/indexer/{id}/newznab` the same documents come with `no-cache, no-store`.
 - The full item and caps shape, and how each field is written, are in "Primitive semantics, as probed"
-  below ("Feed and caps"); the raw documents are in `verify/golden/prowlarr-2.7.0.5723/feed/`.
+  below ("Feed and caps"); the raw documents are in `verify/golden/prowlarr-3.1.0.5799/feed/`.
 - `limit` is ignored for definition-based indexers: a site page with 150 results came back as 150
   items for `limit=100`.
 - `offset` greater than 0 returns an empty feed in about 6 ms **without contacting the site**.
@@ -107,7 +107,7 @@ during a back-off sees a caps failure.
 
 The rig's probe definition (`rig/defs/dredgrprobejson.yml`) echoes template variables into the
 upstream query and reads the mock's rows through field options and value settings; Prowlarr's
-answers are kept in `verify/golden/prowlarr-2.7.0.5723/search/`. The full list of what was settled
+answers are kept in `verify/golden/prowlarr-3.1.0.5799/search/`. The full list of what was settled
 is in "Primitive semantics, as probed" below. The behaviours most likely to surprise:
 
 - **One bad row fails the whole search.** A field that is not optional and finds nothing, or a
@@ -160,7 +160,7 @@ full list is in "Primitive semantics, as probed" below. The surprises:
 
 Four probe definitions (`rig/defs/dredgrlogin{post,get,form,cookie}.yml`, JSON search paths) ran
 against mock sites that require a session: a cookie handed out by the login answer, or a bearer
-header. 29 scenarios; requests and answers are kept in `verify/golden/prowlarr-2.7.0.5723/login/`.
+header. 29 scenarios; requests and answers are kept in `verify/golden/prowlarr-3.1.0.5799/login/`.
 What Prowlarr 2.7.0 does:
 
 - **The search goes first.** Prowlarr never logs in up front. It sends the search; only when the
@@ -246,7 +246,7 @@ Open questions the probes must answer, collected as the primitives are written (
 | `urlencode` | Upper or lower case hex (`WebUtility` or `HttpUtility`)? Site encoding or UTF-8? | Upper case, UTF-8 |
 | `validfilename` | Which characters (the .NET list is per operating system) | Windows' list plus control characters |
 | `htmldecode` | HTML 4 entity set only? Numeric references to C1 controls | HTML 4 plus `apos`; taken literally |
-| `diacritics` | Which characters lose what: `й`/`ё` (Cyrillic, 7 definitions), letters without a decomposition (`Đ`, `Ø`), non-spacing versus spacing marks | Observed (`dredgrprobediacritics`): NFD, the BMP's non-spacing marks (Mn) removed, NFC, at Unicode 15.0; spacing, enclosing and non-BMP marks stay |
+| `diacritics` | Which characters lose what: `й`/`ё` (Cyrillic, 7 definitions), letters without a decomposition (`Đ`, `Ø`), non-spacing versus spacing marks | Observed (`dredgrprobediacritics`): NFD, the BMP's non-spacing marks (Mn) removed, NFC, at Unicode 15.0 in 2.7 and 16.0 in 3.1 (.NET 10); spacing, enclosing and non-BMP marks stay |
 | `tolower`/`toupper` | Culture; one-to-many mappings (`ß`) | Invariant, one-to-one only |
 | JSON values | Text of numbers (`1.0`, `1e20`), booleans (`True`?), null, arrays and objects; ISO dates with an offset (converted to host local time?) | Newtonsoft `ToString()` reading, see `json.rs` |
 | JSON null | Does a member holding `null` count as present for `:has()`, `optional` and defaults? | Present, text `""` |
@@ -331,7 +331,7 @@ list above where it was there:
   filters run after `case`. A field that is not optional and finds nothing fails the whole
   search ("Error while parsing field=...").
 - **Login** (`cargo xtask login`, 29 scenarios, replayed by `xtask/src/login.rs` from
-  `verify/golden/prowlarr-2.7.0.5723/login/`): the search is sent first; a status outside 2xx or
+  `verify/golden/prowlarr-3.1.0.5799/login/`): the search is sent first; a status outside 2xx or
   a `text/html` answer on a JSON path triggers one login and one repeat of the search; a 201
   fails without a login. The jar is emptied when a login starts; login answers' redirects are
   followed as GETs with the same `Referer` (site link for `get`/`post`, login page for `form`);
@@ -339,7 +339,7 @@ list above where it was there:
   only, no `select`/`textarea`) with configured inputs replacing in place. A non-2xx login answer
   fails before the `error` checks; the first matching check gives the message. `login.test` is
   never requested. The `cookie` method's text is sent verbatim from the first request.
-- **Feed and caps** (`verify/golden/prowlarr-2.7.0.5723/feed/`, compared by the replay with the
+- **Feed and caps** (`verify/golden/prowlarr-3.1.0.5799/feed/`, compared by the replay with the
   server's writer): item elements `title`, `description` (empty element when none), `guid` (the
   site's download link, else the magnet), `prowlarrindexer`, `comments` (only with a details
   page), `pubDate`, `size`, `link`, `category`..., `enclosure` (always `application/x-bittorrent`),

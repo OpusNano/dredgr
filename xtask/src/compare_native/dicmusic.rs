@@ -1035,16 +1035,17 @@ pub(super) mod tests {
 
     /// Failures every site on the base meets alike: a status other than 200 (5xx asked again),
     /// a redirect, an answer not of `application/json` (a charset allowed), JSON Newtonsoft
-    /// refuses (a BOM, the wrong kind for a typed field, no `results`) fail the search and back
+    /// refuses (the wrong kind for a typed field, no `results`) fail the search and back
     /// the indexer off; a status other than `success` (case kept), no `response` or no rows are
     /// no releases. A one-row group's `groupTime` neither whole seconds nor a date
     /// ("yesterday", "2 hours ago", a fraction, empty) fails the search. A login that brings no
     /// session refuses the add, `forceSave` too; so do the adds of `adds` (no credentials) and
     /// the forced adds of `forced`.
     pub(in super::super) fn common_fails(doc: &Value, clock: &Value, adds: &[&str], forced: &[&str]) {
-        for g in ["e400", "e401", "e403", "e429", "e500", "redirect-login", "redirect-other", "html", "notjson", "response-list", "results-null", "results-missing", "list", "empty-body", "text-plain", "no-type", "bom"] {
+        for g in ["e400", "e401", "e403", "e429", "e500", "redirect-login", "redirect-other", "html", "notjson", "response-list", "results-null", "results-missing", "list", "empty-body", "text-plain", "no-type"] {
             assert_eq!((step(doc, g, "search", Some("keyword"))["status"].as_u64(), step(doc, g, "search", Some("after"))["status"].as_u64()), (Some(429), Some(429)), "{g}");
         }
+        assert_eq!((step(doc, "bom", "search", Some("keyword"))["status"].as_u64(), step(doc, "bom", "search", Some("after"))["status"].as_u64()), (Some(200), Some(200)), "bom: skipped on 3.1");
         for g in ["failure", "bad-creds-200", "failure-rows", "status-upper", "status-missing", "response-null", "results-empty", "object"] {
             let s = step(doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), items(s).len()), (Some(200), 0), "{g}");

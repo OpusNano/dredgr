@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Links probe 1</title>\n      <description>dl= dt=http://127.0.9.102:18100/site/probelinks3/api/details.php?id=1 cm= po=http://127.0.9.102:18100/site/probelinks3/api/img.invalid/a.jpg</description>\n      <guid>http://127.0.9.102:18100/site/probelinks3/api/details.php?id=1</guid>\n      <prowlarrindexer id=\"92\" type=\"public\">probelinks3</prowlarrindexer>\n      <comments>http://127.0.9.102:18100/site/probelinks3/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link></link>\n      <category>2000</category>\n      <enclosure url=\"\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.9.102:18100/site/probelinks3/api/img.invalid/a.jpg\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobelinks",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 92,
+  "prowlarr": "3.1.0.5799",
+  "query": "/92/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probelinks3",
+  "status": 200
+}

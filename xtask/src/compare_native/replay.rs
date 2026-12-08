@@ -67,6 +67,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("myanonamouse", "author-object", "author-object", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("myanonamouse", "author-list", "author-list", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("myanonamouse", "author-nested", "author-nested", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
+    ("myanonamouse", "author-number-value", "author-number-value", 429, 200, 3, "EXPLAINED myanonamouse-author-info: an `author_info` that is no object of names read as no author; Prowlarr fails the search"),
     ("headphones", "modes-a", "q-plus", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
     ("headphones", "modes-a", "q-special", 200, 200, 3, "EXPLAINED headphones-plus-term: a `+` sent as a space; Prowlarr sends `%20` text"),
     ("headphones", "e401", "keyword", 429, 429, 0, "EXPLAINED headphones-401-once: a 401 asked once; Prowlarr asks twice"),
@@ -126,9 +127,10 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
 /// Trackers whose zone-less dates dredgr reads in the site's zone, summer time included, where
 /// Prowlarr adds one fixed offset: (tracker, Prowlarr's offset in seconds east, the site's zone,
 /// why). Each of Prowlarr's dates is taken back to the wall-clock text it read and that text read
-/// in the zone, then compared; a group must have at least one date the two read apart.
+/// in the zone, then compared; a tracker's case groups must have at least one date the two read
+/// apart.
 const SITE_ZONE_DATES: &[(&str, i32, EuZone, &str)] = &[
-    ("filelist", 10_800, EuZone(7200), "EXPLAINED filelist-summer-time: the site's time read in Bucharest's zone (+0200 in winter); Prowlarr 2.7.0.5723 adds +0300 all year"),
+    ("filelist", 7200, EuZone(7200), "EXPLAINED filelist-summer-time: the site's time read in Bucharest's zone (+0300 in summer); Prowlarr 3.1.0.5799 adds +0200 all year"),
 ];
 
 /// Searches whose items differ from Prowlarr's in these attributes only, on purpose: (tracker,
@@ -314,6 +316,8 @@ const MORE_ITEM_AT: &[(&str, &str, &str, usize, &str)] = &[
 const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
     ("headphones", "all-other-type", "keyword", &[0, 1, 2], "EXPLAINED headphones-enclosure-type: items whose enclosure is no nzb's left out; Prowlarr answers them as nzbs"),
     ("headphones", "enclosure-torrent", "keyword", &[1], "EXPLAINED headphones-enclosure-type: a torrent enclosure left out; Prowlarr answers it as an nzb"),
+    ("anidub", "tab-no-id", "tab-no-id", &[0], "EXPLAINED anidub-tab-without-id: a torrent's tab without its id left out; Prowlarr links it to the page and a download of no id"),
+    ("anidub", "tab-nested", "tab-nested", &[0], "EXPLAINED anidub-tab-without-id: a torrent's tab inside a wrapper left out; Prowlarr reads the wrapper as a tab without an id"),
     ("shazbat", "no-download", "no-download", &[0], "EXPLAINED shazbat-row-links: a torrent without its file's link left out; Prowlarr links it to the site's base"),
     ("shazbat", "tds-four", "tds-four", &[0], "EXPLAINED shazbat-row-links: a row of four cells (no fifth, no links) left out; Prowlarr links it to the site's base, its fourth cell the title"),
     ("hdtorrents", "download-text", "download-text", &[0], "EXPLAINED hdtorrents-no-download-link: a download cell of text; Prowlarr links the site's root"),
@@ -405,6 +409,16 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("myanonamouse", "seeders-big", "seeders-big", 2, false),
     ("myanonamouse", "seeders-empty", "seeders-empty", 2, false),
     ("myanonamouse", "size-null", "size-null", 2, false),
+    ("myanonamouse", "title-bool", "title-bool", 2, false),
+    ("myanonamouse", "lang-number", "lang-number", 2, false),
+    ("myanonamouse", "vip-string-true", "vip-string-true", 2, false),
+    ("myanonamouse", "vip-two", "vip-two", 2, false),
+    ("myanonamouse", "free-float", "free-float", 2, false),
+    ("myanonamouse", "cat-null", "cat-null", 2, false),
+    ("myanonamouse", "cat-float", "cat-float", 2, false),
+    ("myanonamouse", "cat-padded", "cat-padded", 2, false),
+    ("myanonamouse", "size-number", "size-number", 2, false),
+    ("myanonamouse", "description-number", "description-number", 2, false),
     ("nzbindex", "row-null", "keyword", 1, true),
     ("nzbindex", "row-number", "keyword", 1, true),
     ("nzbindex", "id-number-big", "id-number-big", 2, false),
@@ -428,18 +442,13 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("shazbat", "title-blank", "title-blank", 1, false),
     ("shazbat", "td-extra", "td-extra", 1, false),
     ("torrentscsv", "torrent-number", "keyword", 1, true),
-    ("torrentscsv", "seeders-text", "seeders-text", 2, false),
     ("torrentscsv", "seeders-float", "seeders-float", 2, false),
     ("torrentscsv", "seeders-big", "seeders-big", 2, false),
-    ("torrentscsv", "leechers-text", "leechers-text", 2, false),
-    ("torrentscsv", "completed-text", "completed-text", 2, false),
     ("torrentscsv", "completed-bool", "completed-bool", 2, false),
     ("torrentscsv", "size-null", "size-null", 2, false),
-    ("torrentscsv", "size-text", "size-text", 2, false),
     ("torrentscsv", "size-float", "size-float", 2, false),
     ("torrentscsv", "size-huge", "size-huge", 2, false),
     ("torrentscsv", "created-null", "created-null", 2, false),
-    ("torrentscsv", "created-text", "created-text", 2, false),
     ("torrentscsv", "created-float", "created-float", 2, false),
     ("torrentscsv", "created-ms", "created-ms", 2, false),
     ("torrentscsv", "created-far", "created-far", 2, false),
@@ -466,19 +475,16 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("torrentpotato", "c-bad-row", "limited", 2, true),
     ("knaben", "hit-null", "keyword", 1, true),
     ("knaben", "seeders-null", "seeders-null", 2, false),
-    ("knaben", "seeders-text", "seeders-text", 2, false),
     ("knaben", "seeders-float", "seeders-float", 2, false),
     ("knaben", "seeders-big", "seeders-big", 2, false),
     ("knaben", "peers-null", "peers-null", 2, false),
     ("knaben", "bytes-null", "bytes-null", 2, false),
-    ("knaben", "bytes-text", "bytes-text", 2, false),
     ("knaben", "bytes-float", "bytes-float", 2, false),
     ("knaben", "title-number", "title-number", 2, false),
     ("knaben", "hash-number", "hash-number", 2, false),
     ("knaben", "link-number", "link-number", 2, false),
     ("knaben", "cats-null", "cats-null", 2, false),
     ("knaben", "cats-number", "cats-number", 2, false),
-    ("knaben", "cats-text", "cats-text", 2, false),
     ("knaben", "cats-null-item", "cats-null-item", 2, false),
     ("knaben", "date-null", "date-null", 2, false),
     ("knaben", "date-missing", "date-missing", 2, false),
@@ -509,8 +515,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("anidub", "page-404", "keyword", 1, true),
     ("anidub", "page-403", "keyword", 1, true),
     ("anidub", "no-title", "no-title", 1, false),
-    ("anidub", "tab-nested", "tab-nested", 2, false),
-    ("anidub", "tab-no-id", "tab-no-id", 2, false),
     ("anidub", "no-size", "no-size", 2, false),
     ("anidub", "no-seeders", "no-seeders", 2, false),
     ("anidub", "no-leechers", "no-leechers", 2, false),
@@ -584,19 +588,15 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("bakabt", "c-bad-row", "limited", 2, true),
     ("animebytes", "description-number", "description-number", 8, false),
     ("animebytes", "down-null", "down-null", 19, false),
-    ("animebytes", "down-text", "down-text", 19, false),
     ("animebytes", "edition-season-big", "edition-season-big", 19, false),
     ("animebytes", "filecount-null", "filecount-null", 19, false),
     ("animebytes", "files-name-null", "files-name-null", 19, false),
     ("animebytes", "files-null", "files-null", 19, false),
     ("animebytes", "id-null", "id-null", 19, false),
-    ("animebytes", "id-text", "id-text", 19, false),
     ("animebytes", "link-null", "link-null", 19, false),
     ("animebytes", "link-number", "link-number", 19, false),
     ("animebytes", "link-relative", "link-relative", 19, false),
     ("animebytes", "property-null", "property-null", 19, false),
-    ("animebytes", "seeders-text", "seeders-text", 19, false),
-    ("animebytes", "size-text", "size-text", 19, false),
     ("animebytes", "snatched-null", "snatched-null", 19, false),
     ("animebytes", "synonyms-list", "synonyms-list", 8, false),
     ("animebytes", "synonyms-number", "synonyms-number", 8, false),
@@ -633,14 +633,11 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("beyondhd", "name-number", "name-number", 2, false),
     ("beyondhd", "seeders-float", "seeders-float", 2, false),
     ("beyondhd", "seeders-null", "seeders-null", 2, false),
-    ("beyondhd", "seeders-text", "seeders-text", 2, false),
     ("beyondhd", "size-float", "size-float", 2, false),
     ("beyondhd", "size-null", "size-null", 2, false),
-    ("beyondhd", "size-number-text", "size-number-text", 2, false),
     ("beyondhd", "size-text", "size-text", 2, false),
     ("beyondhd", "subtitles-list", "subtitles-list", 2, false),
     ("beyondhd", "times-null", "times-null", 2, false),
-    ("beyondhd", "times-text", "times-text", 2, false),
     ("beyondhd", "tmdb-number", "tmdb-number", 2, false),
     ("beyondhd", "type-number", "type-number", 2, false),
     ("btn", "category-null", "category-null", 2, false),
@@ -681,16 +678,13 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("filelist", "id-float", "id-float", 2, false),
     ("filelist", "id-neg", "id-neg", 2, false),
     ("filelist", "id-null", "id-null", 2, false),
-    ("filelist", "id-text", "id-text", 2, false),
     ("filelist", "imdb-number", "imdb-number", 2, false),
     ("filelist", "internal-null", "internal-null", 2, false),
     ("filelist", "leechers-big", "leechers-big", 2, false),
     ("filelist", "name-number", "name-number", 2, false),
     ("filelist", "seeders-null", "seeders-null", 2, false),
-    ("filelist", "seeders-text", "seeders-text", 2, false),
     ("filelist", "size-float", "size-float", 2, false),
     ("filelist", "size-null", "size-null", 2, false),
-    ("filelist", "size-text", "size-text", 2, false),
     ("filelist", "small-missing", "small-missing", 2, false),
     ("filelist", "small-null", "small-null", 2, false),
     ("filelist", "small-number", "small-number", 2, false),
@@ -783,7 +777,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("nebulance", "group-number", "group-number", 2, false),
     ("nebulance", "id-big", "id-big", 2, false),
     ("nebulance", "id-null", "id-null", 2, false),
-    ("nebulance", "id-text", "id-text", 2, false),
     ("nebulance", "imdb-number", "imdb-number", 2, false),
     ("nebulance", "imdb-wide", "imdb-wide", 2, false),
     ("nebulance", "leech-big", "leech-big", 2, false),
@@ -792,16 +785,13 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("nebulance", "rls-number", "rls-number", 2, false),
     ("nebulance", "seed-float", "seed-float", 2, false),
     ("nebulance", "seed-null", "seed-null", 2, false),
-    ("nebulance", "seed-text", "seed-text", 2, false),
     ("nebulance", "size-float", "size-float", 2, false),
     ("nebulance", "size-null", "size-null", 2, false),
-    ("nebulance", "size-text", "size-text", 2, false),
     ("nebulance", "snatch-null", "snatch-null", 2, false),
     ("nebulance", "tags-numbers", "tags-numbers", 2, false),
     ("nebulance", "tags-text", "tags-text", 2, false),
     ("nebulance", "tvmaze-big", "tvmaze-big", 2, false),
     ("nebulance", "tvmaze-float", "tvmaze-float", 2, false),
-    ("nebulance", "tvmaze-text", "tvmaze-text", 2, false),
     ("nebulance", "utc-missing", "utc-missing", 2, false),
     ("nebulance", "utc-null", "utc-null", 2, false),
     ("nebulance", "utc-number", "utc-number", 2, false),
@@ -809,7 +799,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("ptp", "category-number", "category-number", 2, false),
     ("ptp", "group-null", "group-null", 2, false),
     ("ptp", "id-null", "id-null", 3, false),
-    ("ptp", "id-string", "id-string", 3, false),
     ("ptp", "imdb-number", "imdb-number", 2, false),
     ("ptp", "imdb-tt", "imdb-tt", 2, false),
     ("ptp", "scene-null", "scene-null", 3, false),
@@ -1331,6 +1320,7 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("myanonamouse", "class-500", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("myanonamouse", "class-html", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("myanonamouse", "class-list", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
+    ("myanonamouse", "class-number", 400, 201, "EXPLAINED myanonamouse-class: the user's data failing, the search answered as for a user who is no VIP; Prowlarr fails the add"),
     ("headphones", "add-401", 400, 400, "EXPLAINED headphones-401-once: the add's 401 asked once; Prowlarr asks twice"),
     ("nzbindex", "add-unquoted", 400, 201, "EXPLAINED native-add-empty: the site's only collection has no quoted name, no releases; Prowlarr refuses the add, dredgr saves it"),
     ("shazbat", "login-no-cookie", 400, 201, "EXPLAINED native-add-empty: a login that sets no cookie, the latest releases after it the login page without releases; Prowlarr refuses the add, dredgr saves it"),
@@ -2088,8 +2078,16 @@ impl Ours {
     }
 }
 
-/// One group through dredgr: the differences from Prowlarr's recording.
-async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase, template: &std::path::Path) -> Vec<String> {
+/// Whether a group of a [`SITE_ZONE_DATES`] tracker had dates, and whether any read apart.
+#[derive(Clone, Copy, Default)]
+struct ZoneDates {
+    dated: bool,
+    moved: bool,
+}
+
+/// One group through dredgr: the differences from Prowlarr's recording, and its dates read in
+/// the site's zone.
+async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str, phase: Phase, template: &std::path::Path) -> (Vec<String>, ZoneDates) {
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
@@ -2106,7 +2104,7 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     let mut diffs = Vec::new();
     let mut last_feed = String::new();
     let site_zone = SITE_ZONE_DATES.iter().find(|(tr, ..)| *tr == t.name);
-    let (mut zone_moved, mut zone_dated) = (false, false);
+    let mut zone_dates = ZoneDates::default();
     let mut last_query: Option<String> = None;
     // How far apart the `Retry-After`s may be: [`CLOCK_SLACK`], and the time Prowlarr's clock
     // ran on through the failed search the back-off began at (ImmortalSeed's 5 s spacing: three
@@ -2318,8 +2316,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
                             let Some(p) = item.get("pubDate").and_then(|d| dredgr_engine::date::parse_loose(d, &clock).ok()) else { continue };
                             let wall = p.0 + i64::from(fixed);
                             let at = wall - i64::from(zone.offset_at(wall - i64::from(zone.offset_at(wall))));
-                            zone_dated = true;
-                            zone_moved |= at != p.0;
+                            zone_dates.dated = true;
+                            zone_dates.moved |= at != p.0;
                             item.insert("pubDate".into(), dredgr_server::torznab::pub_date(Timestamp(at), &dredgr_engine::date::UTC));
                         }
                     }
@@ -2601,11 +2599,8 @@ async fn replay_group(t: &Tracker, table: &Group, rec: &Value, login_path: &str,
     if our_logins > their_logins {
         diffs.push(format!("{}/{}: dredgr logged in {our_logins} times, Prowlarr {their_logins}", t.name, table.name));
     }
-    if let Some((.., why)) = site_zone.filter(|_| zone_dated && !zone_moved) {
-        diffs.push(format!("{}/{}: declared ({why}) but every date read alike", t.name, table.name));
-    }
     ours_server.close().await;
-    diffs
+    (diffs, zone_dates)
 }
 
 /// Held by an AnimeBytes lane for its whole run: one at a time in the process, so the kept
@@ -2700,19 +2695,34 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>) {
                 let _turn = gate.acquire_owned().await.expect("gate");
                 let _alone = if lane.first().is_some_and(|(t, ..)| t.name == "animebytes") { Some(ANIMEBYTES_LANE.lock().await) } else { None };
                 let mut diffs = Vec::new();
+                let mut dates = Vec::new();
                 for (t, g, rec, login_path) in &lane {
                     if t.name == "animebytes" {
                         dredgr_native::animebytes::forget_kept();
                     }
-                    diffs.extend(replay_group(t, g, rec, login_path, phase, &template).await);
+                    let (group_diffs, zone_dates) = replay_group(t, g, rec, login_path, phase, &template).await;
+                    diffs.extend(group_diffs);
+                    dates.push((t.name.to_string(), zone_dates));
                 }
-                diffs
+                (diffs, dates)
             })
         })
         .collect();
     let mut diffs = Vec::new();
+    let mut zone_dates: std::collections::BTreeMap<String, ZoneDates> = std::collections::BTreeMap::new();
     for run in runs {
-        diffs.extend(run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic())));
+        let (run_diffs, dates) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
+        diffs.extend(run_diffs);
+        for (tracker, d) in dates {
+            let seen = zone_dates.entry(tracker).or_default();
+            seen.dated |= d.dated;
+            seen.moved |= d.moved;
+        }
+    }
+    for (tracker, .., why) in SITE_ZONE_DATES {
+        if phase == Phase::Cases && zone_dates.get(*tracker).is_some_and(|d| d.dated && !d.moved) {
+            diffs.push(format!("{tracker}: declared ({why}) but every date read alike"));
+        }
     }
     let _ = std::fs::remove_dir_all(&*template);
     (groups, diffs)

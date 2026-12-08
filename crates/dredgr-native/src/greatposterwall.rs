@@ -65,7 +65,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "greatposterwall-out-of-range", "greatposterwall-time-zone", "greatposterwall-token-retry"],
     pages: false,
     lengths: &[],
@@ -1219,7 +1219,7 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":"x","results":[]}}"#, "[]", "", "null", "{\"status\": \"success\", ", "\u{feff}{}"] {
+        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":"x","results":[]}}"#, "[]", "", "null", "{\"status\": \"success\", "] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
         // Only a JSON type, a charset allowed; only 200; a redirect named.

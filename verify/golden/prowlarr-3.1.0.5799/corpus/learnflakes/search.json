@@ -1,0 +1,809 @@
+{
+  "answers": "98e2ea8534c145ece818d2b02f0777c95161cbc0",
+  "answers_l3": "a5a73a9c5470c95b619089245e489fba2fc4224c",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=hello+world&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=hello+world&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7020"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=39&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=39&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100001"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7050,7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&cid[]=1&cid[]=14&cid[]=16&cid[]=17&cid[]=31&cid[]=32&cid[]=33&cid[]=34&cid[]=35&cid[]=36&cid[]=37&cid[]=38&cid[]=39&cid[]=40&cid[]=41&cid[]=42&cid[]=43&cid[]=44&cid[]=50&cid[]=47&cid[]=48&cid[]=49&cid[]=51&cid[]=52&cid[]=53&cid[]=45&cid[]=54&cid[]=46&cid[]=55&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "3000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&keywords=x&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        }
+      ]
+    },
+    {
+      "asked": 1796638424,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>Action, Science, Fiction</description>\n      <guid>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=download&amp;tid=1001</guid>\n      <prowlarrindexer id=\"258\" type=\"private\">corpus learnflakes</prowlarrindexer>\n      <comments>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=details&amp;tid=1001</comments>\n      <pubDate>Mon, 07 Dec 2026 00:30:05 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=dmQ0a2dpSmtPQ3ZZTE1HRGQzT3M2bFloVlpFYWl0S1FycERVUTRuVHcxTGVpNzhDQnNZcjFxbytSV3JOWEUrdlI0bjk2cTc3WlRuZGpuODB6M3Y4bUdzTjFBZlhBMFRTMnBDdml6ZE02bUlheVNrTXF1MFBQSkpIRG5OQjRHS1g&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>7000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=dmQ0a2dpSmtPQ3ZZTE1HRGQzT3M2bFloVlpFYWl0S1FycERVUTRuVHcxTGVpNzhDQnNZcjFxbytSV3JOWEUrdlI0bjk2cTc3WlRuZGpuODB6M3Y4bUdzTjFBZlhBMFRTMnBDdml6ZE02bUlheVNrTXF1MFBQSkpIRG5OQjRHS1g&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.180.179:18100/data/torrents/torrent_images/1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>Drama</description>\n      <guid>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=download&amp;tid=1002</guid>\n      <prowlarrindexer id=\"258\" type=\"private\">corpus learnflakes</prowlarrindexer>\n      <comments>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=details&amp;tid=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=L2lJTDA2T08rY0hibldlT3dHNklxQkJWVG9oNXVEbmMybTI1elNsc3RaNHF4ZXFpNWlGMzNNamFmMFFpTVNXRnJCVnBsSHdZd3NWYTlRSUJLRmtTejBpdWFRZFRZUVpneUJrWGdwc29HMHRrb25IbnJrWjYxUmJod3BrcmZSS00&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>7000</category>\n      <category>100014</category>\n      <enclosure url=\"http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=L2lJTDA2T08rY0hibldlT3dHNklxQkJWVG9oNXVEbmMybTI1elNsc3RaNHF4ZXFpNWlGMzNNamFmMFFpTVNXRnJCVnBsSHdZd3NWYTlRSUJLRmtTejBpdWFRZFRZUVpneUJrWGdwc29HMHRrb25IbnJrWjYxUmJod3BrcmZSS00&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7000\" />\n      <torznab:attr name=\"category\" value=\"100014\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.180.179:18100/data/torrents/torrent_images/1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>Action, Science, Fiction</description>\n      <guid>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=download&amp;tid=1003</guid>\n      <prowlarrindexer id=\"258\" type=\"private\">corpus learnflakes</prowlarrindexer>\n      <comments>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=details&amp;tid=1003</comments>\n      <pubDate>Mon, 07 Dec 2026 00:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=T0lmMjRxcUsrYmhnOVN0ZkxhSmw5U2YvNGpRYWFoQVdVM21WbVNmekYxOWVqY1dScjR3UlI4ZWpYY0ZpMFJOUjYzeGRFVkFGdVYxdW02bTRhQ3Fnd0NwYUhKTzNSMHIyQVgvRElwb1krZXpITlhxVm5SMXYrY3ZxbkV0eWdrR1I&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>7000</category>\n      <category>100016</category>\n      <enclosure url=\"http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=T0lmMjRxcUsrYmhnOVN0ZkxhSmw5U2YvNGpRYWFoQVdVM21WbVNmekYxOWVqY1dScjR3UlI4ZWpYY0ZpMFJOUjYzeGRFVkFGdVYxdW02bTRhQ3Fnd0NwYUhKTzNSMHIyQVgvRElwb1krZXpITlhxVm5SMXYrY3ZxbkV0eWdrR1I&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7000\" />\n      <torznab:attr name=\"category\" value=\"100016\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Action, Science, Fiction\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.180.179:18100/data/torrents/torrent_images/1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>Drama</description>\n      <guid>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=download&amp;tid=1004</guid>\n      <prowlarrindexer id=\"258\" type=\"private\">corpus learnflakes</prowlarrindexer>\n      <comments>http://127.10.180.179:18100/?p=torrents&amp;pid=10&amp;action=details&amp;tid=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=bjlHcmQ1S09OL2VhY0h2UWd6V1FxQjVnaStMbmF2Sks0UW01REx0NjJ4azgwQks3MjQzcUFLazQ5UGY0Tkl4ejBOdzQydW1RZUJWeFdUTm5WbzJIR2E5c0xzTUNvZm5sK2YwTVIvRlBsY2htNzhCcUl5b3U4YkdUa3VNVjVSd2Y&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>7000</category>\n      <category>100017</category>\n      <enclosure url=\"http://127.0.0.1:9696/258/download?apikey={APIKEY}&amp;link=bjlHcmQ1S09OL2VhY0h2UWd6V1FxQjVnaStMbmF2Sks0UW01REx0NjJ4azgwQks3MjQzcUFLazQ5UGY0Tkl4ejBOdzQydW1RZUJWeFdUTm5WbzJIR2E5c0xzTUNvZm5sK2YwTVIvRlBsY2htNzhCcUl5b3U4YkdUa3VNVjVSd2Y&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7000\" />\n      <torznab:attr name=\"category\" value=\"100017\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"Drama\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.5\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.10.180.179:18100/data/torrents/torrent_images/1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 2,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638430,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"torrent-box\" id=\"torrent_1001\"><a href=\"?p=torrents&amp;pid=10&amp;action=details&amp;tid=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><a href=\"?p=torrents&amp;pid=10&amp;cid=1\"></a><a href=\"?p=torrents&amp;pid=10&amp;action=download&amp;tid=1001\"></a><a href=\"data/torrents/torrent_images/1\"></a><div class=\"torrentDetails\"><div><a href=\"&amp;genre=1001\"></a>Action, Science Fiction</div></div><a rel=\"torrent_size\">1288490189</a><a rel=\"times_completed\">5</a><a rel=\"torrent_seeders\">12</a><a rel=\"torrent_leechers\">0</a><div class=\"torrentOwner\">Uploaded Today 2026-07-15T22:30:05.000000Z by</div><div class=\"torrentOwner\"><abbr data-time=\"2026-07-15T22:30:05.000000Z\"></abbr></div><img src=\"/torrent_free.png\"></div>\n<div class=\"torrent-box\" id=\"torrent_1001\"><a href=\"?p=torrents&amp;pid=10&amp;action=details&amp;tid=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><a href=\"?p=torrents&amp;pid=10&amp;cid=14\"></a><a href=\"?p=torrents&amp;pid=10&amp;action=download&amp;tid=1002\"></a><a href=\"data/torrents/torrent_images/1\"></a><div class=\"torrentDetails\"><div><a href=\"&amp;genre=1001\"></a>Drama</div></div><a rel=\"torrent_size\">734003200</a><a rel=\"times_completed\">12</a><a rel=\"torrent_seeders\">0</a><a rel=\"torrent_leechers\">345</a><div class=\"torrentOwner\">Uploaded 03-01-2026 08:05 by</div><div class=\"torrentOwner\"><abbr data-time=\"2026-01-03T08:05:09.000000Z\"></abbr></div></div>\n<div class=\"torrent-box\" id=\"torrent_1001\"><a href=\"?p=torrents&amp;pid=10&amp;action=details&amp;tid=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><a href=\"?p=torrents&amp;pid=10&amp;cid=16\"></a><a href=\"?p=torrents&amp;pid=10&amp;action=download&amp;tid=1003\"></a><a href=\"data/torrents/torrent_images/1\"></a><div class=\"torrentDetails\"><div><a href=\"&amp;genre=1001\"></a>Action, Science Fiction</div></div><a rel=\"torrent_size\">52428800000</a><a rel=\"times_completed\">0</a><a rel=\"torrent_seeders\">345</a><a rel=\"torrent_leechers\">3</a><div class=\"torrentOwner\">Uploaded Today 2026-11-10T23:59:59.000000Z by</div><div class=\"torrentOwner\"><abbr data-time=\"2026-11-10T23:59:59.000000Z\"></abbr></div><img src=\"/torrent_free.png\"></div>\n<div class=\"torrent-box\" id=\"torrent_1001\"><a href=\"?p=torrents&amp;pid=10&amp;action=details&amp;tid=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><a href=\"?p=torrents&amp;pid=10&amp;cid=17\"></a><a href=\"?p=torrents&amp;pid=10&amp;action=download&amp;tid=1004\"></a><a href=\"data/torrents/torrent_images/1\"></a><div class=\"torrentDetails\"><div><a href=\"&amp;genre=1001\"></a>Drama</div></div><a rel=\"torrent_size\">1048576</a><a rel=\"times_completed\">345</a><a rel=\"torrent_seeders\">3</a><a rel=\"torrent_leechers\">1</a><div class=\"torrentOwner\">Uploaded 29-03-2026 01:30 by</div><div class=\"torrentOwner\"><abbr data-time=\"2026-03-29T01:30:00.000000Z\"></abbr></div><img src=\"/torrent_free.png\"></div>\n<div id=\"member_info_bar\"></div></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=2"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgr=placeholder"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/?p=torrents&pid=10&search_type=name&sortOptions[sortBy]=added&sortOptions[sortOrder]=desc&page=3"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 13,
+  "definition": "learnflakes",
+  "file": "v11/learnflakes.yml",
+  "indexer": {
+    "id": 258,
+    "name": "corpus learnflakes"
+  },
+  "inputs": "adb99b1652abb8c7a67915dea4b9ac9b66138f9d",
+  "inputs_l3": "cb1b55a431f86b7bdb319f332fd26f8b092a8245",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [
+    [
+      "cookie",
+      "dredgr=placeholder"
+    ]
+  ],
+  "sha1": "cc948d60ab849c69de5a21cb871372ed27fc9295",
+  "url": "http://127.10.180.179:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

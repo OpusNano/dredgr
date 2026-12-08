@@ -72,7 +72,7 @@ pub const REDACTED: Site = Site {
         legacy: &["https://redacted.ch/"],
         privacy: Privacy::Private,
         settings: &[KEY, USE_TOKENS, Setting { name: "freeloadOnly", label: "Freeload Only", kind: SettingKind::Checkbox, help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.", required: false, default: "false" }],
-        compared_with: "2.7.0.5723",
+        compared_with: "3.1.0.5799",
         declared: &["native-force-save", "native-add-empty", "rows-left-out", "redacted-out-of-range", "redacted-token-retry"],
         pages: false,
         lengths: &[],
@@ -95,7 +95,7 @@ pub const ORPHEUS: Site = Site {
         legacy: &[],
         privacy: Privacy::Private,
         settings: &[KEY, USE_TOKENS],
-        compared_with: "2.7.0.5723",
+        compared_with: "3.1.0.5799",
         declared: &["native-force-save", "native-add-empty", "rows-left-out", "orpheus-out-of-range", "orpheus-token-retry", "orpheus-group-time"],
         pages: false,
         lengths: &[],
@@ -1228,7 +1228,7 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":[],"results":[]}}"#, "[]", "", "\u{feff}{}"] {
+        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":[],"results":[]}}"#, "[]", ""] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
         let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });

@@ -232,8 +232,9 @@ api_object! {
 
 api_object! {
     /// A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an
-    /// indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here
-    /// and the site's API key; nothing of the preset is kept with it.
+    /// indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and
+    /// `generic.additionalParameters` as given here and the site's API key; nothing of the
+    /// preset is kept with it.
     pub struct Preset {
         /// dredgr's id for it: its name in lower case, other characters as `-`.
         pub id: String,
@@ -249,6 +250,9 @@ api_object! {
         pub privacy: Privacy,
         /// Whether an indexer of it is refused without an API key (as Prowlarr refuses it).
         pub api_key_required: bool,
+        /// The additional parameters an indexer of it starts with (appended to every request's
+        /// query); null: none.
+        pub additional_parameters: Option<String>,
     }
 }
 
@@ -266,6 +270,7 @@ pub(super) async fn list_presets(_call: Call) -> Result<Vec<Preset>, Problem> {
             language: p.language.into(),
             privacy: Privacy::Private,
             api_key_required: needs_api_key(p.kind, p.base_url),
+            additional_parameters: p.additional_parameters.map(str::to_string),
         })
         .collect())
 }

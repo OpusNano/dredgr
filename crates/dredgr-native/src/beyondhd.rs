@@ -73,7 +73,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "beyondhd-negative-count"],
     pages: true,
     // Prowlarr's validator (observed `add-key-short`, `add-rss-long`, `add-key-wide`: .NET's
@@ -670,7 +670,7 @@ mod tests {
         for ok in [r#","size":0"#, r#","info_hash":null"#, r#","download_url":null"#, r#","promo25":0"#, r#","extra":{"a":[1]}"#, r#","created_at":"2026-11-10T12:34:56.000000Z""#, r#","created_at":"2026-11-10""#] {
             assert!(read_page(&t, &page(&[torrent(1, ok)]), &[], None).is_ok(), "{ok}");
         }
-        for bad in [r#","name":42"#, r#","info_hash":12"#, r#","category":1"#, r#","type":3"#, r#","size":"1234""#, r#","size":5.5"#, r#","size":null"#, r#","times_completed":null"#, r#","seeders":"30""#, r#","seeders":2.5"#, r#","leechers":3000000000"#, r#","audios":1"#, r#","subtitles":["English"]"#, r#","created_at":null"#, r#","created_at":"yesterday""#, r#","created_at":1762770000"#, r#","download_url":7"#, r#","imdb_id":111161"#, r#","tmdb_id":278"#, r#","freeleech":"true""#, r#","freeleech":null"#, r#","limited":"1""#, r#","exclusive":null"#] {
+        for bad in [r#","name":42"#, r#","info_hash":12"#, r#","category":1"#, r#","type":3"#, r#","size":"1 GB""#, r#","size":5.5"#, r#","size":null"#, r#","times_completed":null"#, r#","seeders":"thirty""#, r#","seeders":2.5"#, r#","leechers":3000000000"#, r#","audios":1"#, r#","subtitles":["English"]"#, r#","created_at":null"#, r#","created_at":"yesterday""#, r#","created_at":1762770000"#, r#","download_url":7"#, r#","imdb_id":111161"#, r#","tmdb_id":278"#, r#","freeleech":"true""#, r#","freeleech":null"#, r#","limited":"1""#, r#","exclusive":null"#] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[], None).is_err(), "{bad}");
             // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
             let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
@@ -709,7 +709,7 @@ mod tests {
         for ok in [few.clone(), format!(r#"{{"status_code":2,{results}}}"#), format!(r#"{{"STATUS_CODE":1,"Results":{}}}"#, &results[10..]), r#"{"status_code":1,"results":[]}"#.into()] {
             assert!(read_page(&t, &ok, &[], None).is_ok(), "{ok}");
         }
-        for bad in [r#"{"status_code":0,"status_message":"x"}"#.to_string(), format!(r#"{{"status_code":"1",{results}}}"#), format!(r#"{{"status_code":null,{results}}}"#), format!(r#"{{"status_code":true,{results}}}"#), format!("{{{results}}}"), format!(r#"{{"statusCode":1,{results}}}"#), r#"{"status_code":1,"results":null}"#.into(), r#"{"status_code":1}"#.into(), r#"{"status_code":1,"results":{"id":1}}"#.into(), r#"{"status_code":1,"results":[1,2]}"#.into(), r#"{"status_code": 1, "results": ["#.into(), "[]".into(), format!(r#"{{"status_code":1,"status_message":"invalid API key",{results}}}"#)] {
+        for bad in [r#"{"status_code":0,"status_message":"x"}"#.to_string(), format!(r#"{{"status_code":"one",{results}}}"#), format!(r#"{{"status_code":null,{results}}}"#), format!(r#"{{"status_code":true,{results}}}"#), format!("{{{results}}}"), format!(r#"{{"statusCode":1,{results}}}"#), r#"{"status_code":1,"results":null}"#.into(), r#"{"status_code":1}"#.into(), r#"{"status_code":1,"results":{"id":1}}"#.into(), r#"{"status_code":1,"results":[1,2]}"#.into(), r#"{"status_code": 1, "results": ["#.into(), "[]".into(), format!(r#"{{"status_code":1,"status_message":"invalid API key",{results}}}"#)] {
             assert!(read_page(&t, &bad, &[], None).is_err(), "{bad}");
         }
         let Err(SearchError::Response(m)) = read_page(&t, r#"{"status_code":0,"status_message":"Invalid API Key"}"#, &[], None) else { panic!("refused") };

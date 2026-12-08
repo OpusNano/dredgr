@@ -64,7 +64,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://rutracker.nl/"],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "rutracker-failing-list-no-login", "rutracker-utf8-page", "rutracker-categories-2026-11"],
     pages: false,
     lengths: &[],

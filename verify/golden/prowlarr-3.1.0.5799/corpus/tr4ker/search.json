@@ -1,0 +1,1192 @@
+{
+  "answers": "783e462564f5f1979bdf81f41f6e6f32c14917eb",
+  "answers_l3": "32330f7d1d63710a02be3ca6315e5f06426589c3",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/api/torznab/all?t=search&limit=100"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "referer",
+              "http://127.10.55.131:18100/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p><a href=\"logout.php\">Logout</a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "set-cookie",
+              "dredgrsess=s3ss10n; path=/"
+            ]
+          ],
+          "status": 200,
+          "uri": "/api/torznab?t=search&limit=1"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=hello+world&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "1040"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&cat=1010&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "1000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&cat=1000%2C1010%2C1020%2C1030&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "1040"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&cat=1010&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "101000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&cat=1000&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8010,1000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&q=x&cat=1000%2C1010%2C1020%2C1030%2C8010&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&q=The+Show+S01E02&imdbid=tt0944947&tvdbid=121361&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&q=The+Show+S01E02&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&q=The+Show+S03&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&q=Daily+Show+2024.01.15&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&q=S01E02&tvdbid=121361&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=tvsearch&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=movie&q=The+Matrix&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=music&q=x&limit=100"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=book&q=x&limit=100"
+        }
+      ]
+    },
+    {
+      "asked": 1796638433,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.55.131:18100/api/torznab/download.php?id=1001</guid>\n      <prowlarrindexer id=\"518\" type=\"semi-private\">corpus tr4ker</prowlarrindexer>\n      <comments>http://127.10.55.131:18100/api/torznab/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=d1RERTFNb0RGSkU0aHFGWFVDeGVuZnc1bnVmVStodzd2QlJqYXNvdFp1djFYY0FlTmVlUEZ6TTYzOElqMHFlNzRtd01WODNpblBoekRPNEMrem9ieGZ1c3Z2emhZZzBReFhqNlZ3QU5nU289&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>1000</category>\n      <category>101000</category>\n      <enclosure url=\"http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=d1RERTFNb0RGSkU0aHFGWFVDeGVuZnc1bnVmVStodzd2QlJqYXNvdFp1djFYY0FlTmVlUEZ6TTYzOElqMHFlNzRtd01WODNpblBoekRPNEMrem9ieGZ1c3Z2emhZZzBReFhqNlZ3QU5nU289&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1000\" />\n      <torznab:attr name=\"category\" value=\"101000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tvdbid\" value=\"82\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"tmdbid\" value=\"1399\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.51\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.55.131:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"518\" type=\"semi-private\">corpus tr4ker</prowlarrindexer>\n      <comments>http://127.10.55.131:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=Z0VUTjVWaUVuK2Radk1IWjU5aFpQUGVSVHo0aTRuMVRydlUyVGVBYkNzN0RUcGY4bXg3M25iODZCYnIrK1FybGpva3I4bEw5QWhUcjdPWFhoRVNSR2c9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>1040</category>\n      <category>101010</category>\n      <enclosure url=\"http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=Z0VUTjVWaUVuK2Radk1IWjU5aFpQUGVSVHo0aTRuMVRydlUyVGVBYkNzN0RUcGY4bXg3M25iODZCYnIrK1FybGpva3I4bEw5QWhUcjdPWFhoRVNSR2c9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1040\" />\n      <torznab:attr name=\"category\" value=\"101010\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tvdbid\" value=\"121361\" />\n      <torznab:attr name=\"imdb\" value=\"0944947\" />\n      <torznab:attr name=\"tmdbid\" value=\"82\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.51\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0.5\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.55.131:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"518\" type=\"semi-private\">corpus tr4ker</prowlarrindexer>\n      <comments>http://127.10.55.131:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=VTVUWW1uNFBETkFURnFNOW9SYTRpVWUrK0NJS0xCMFJZRjdZVGJrdSs3bW5icFhKUWxDNzU4S1BtaFoxTVFRSTBTSmgrMjdsUERyZ3o3THZEdmptcVE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>1030</category>\n      <category>101020</category>\n      <enclosure url=\"http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=VTVUWW1uNFBETkFURnFNOW9SYTRpVWUrK0NJS0xCMFJZRjdZVGJrdSs3bW5icFhKUWxDNzU4S1BtaFoxTVFRSTBTSmgrMjdsUERyZ3o3THZEdmptcVE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1030\" />\n      <torznab:attr name=\"category\" value=\"101020\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tvdbid\" value=\"603\" />\n      <torznab:attr name=\"imdb\" value=\"10872600\" />\n      <torznab:attr name=\"tmdbid\" value=\"121361\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"27\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.51\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.55.131:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"518\" type=\"semi-private\">corpus tr4ker</prowlarrindexer>\n      <comments>http://127.10.55.131:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=MndjUXBrdERxRDNiZzRIKzlDSVBNSlhnN2l0QkRneitmVk5RSC8xTDVpUjVHTElxd2k0U3FvQzFtUzJYN1hIbHh6UURwNmlkaFNiTmZpN2ZFMURwM3c9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>1180</category>\n      <category>101030</category>\n      <enclosure url=\"http://127.0.0.1:9696/518/download?apikey={APIKEY}&amp;link=MndjUXBrdERxRDNiZzRIKzlDSVBNSlhnN2l0QkRneitmVk5RSC8xTDVpUjVHTElxd2k0U3FvQzFtUzJYN1hIbHh6UURwNmlkaFNiTmZpN2ZFMURwM3c9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"1180\" />\n      <torznab:attr name=\"category\" value=\"101030\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tvdbid\" value=\"1399\" />\n      <torznab:attr name=\"imdb\" value=\"0111161\" />\n      <torznab:attr name=\"tmdbid\" value=\"603\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"minimumratio\" value=\"0.51\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"2\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638436,
+      "page": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\"><channel><title>Torrents</title><item><torznab:attr name=\"category\" value=\"1000\"></torznab:attr><title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title><comments>details.php?id=1001</comments><enclosure url=\"download.php?id=1001\"></enclosure><torznab:attr name=\"imdbid\" value=\"tt0133093\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"1399\"></torznab:attr><torznab:attr name=\"tvdbid\" value=\"82\"></torznab:attr><pubdate>Wed, 15 Jul 2026 22:30:05</pubdate><torznab:attr name=\"size\" value=\"1288490189\"></torznab:attr><torznab:attr name=\"seeders\" value=\"0\"></torznab:attr><torznab:attr name=\"peers\" value=\"345\"></torznab:attr><torznab:attr name=\"grabs\" value=\"3\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"1\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"1\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"1010\"></torznab:attr><title>A Movie (1999) 2160p UHD BluRay x265 HDR</title><comments>http://127.10.55.131:18100/details.php?id=1002</comments><enclosure url=\"http://127.10.55.131:18100/download.php?id=1002\"></enclosure><torznab:attr name=\"imdbid\" value=\"tt0944947\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"82\"></torznab:attr><torznab:attr name=\"tvdbid\" value=\"121361\"></torznab:attr><pubdate>Sat, 03 Jan 2026 08:05:09</pubdate><torznab:attr name=\"size\" value=\"734003200\"></torznab:attr><torznab:attr name=\"seeders\" value=\"345\"></torznab:attr><torznab:attr name=\"peers\" value=\"3\"></torznab:attr><torznab:attr name=\"grabs\" value=\"1\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"0.5\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"0.5\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"1020\"></torznab:attr><title>Artist Name - Album Title (2024) [FLAC 24-96]</title><comments>http://127.10.55.131:18100/details.php?id=1003</comments><enclosure url=\"http://127.10.55.131:18100/download.php?id=1003\"></enclosure><torznab:attr name=\"imdbid\" value=\"tt10872600\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"121361\"></torznab:attr><torznab:attr name=\"tvdbid\" value=\"603\"></torznab:attr><pubdate>Tue, 10 Nov 2026 23:59:59</pubdate><torznab:attr name=\"size\" value=\"52428800000\"></torznab:attr><torznab:attr name=\"seeders\" value=\"3\"></torznab:attr><torznab:attr name=\"peers\" value=\"1\"></torznab:attr><torznab:attr name=\"grabs\" value=\"27\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"0\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"0\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"1030\"></torznab:attr><title>Ünïcode &amp; Co's Show S03 Complete 720p</title><comments>http://127.10.55.131:18100/details.php?id=1004</comments><enclosure url=\"http://127.10.55.131:18100/download.php?id=1004\"></enclosure><torznab:attr name=\"imdbid\" value=\"tt0111161\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"603\"></torznab:attr><torznab:attr name=\"tvdbid\" value=\"1399\"></torznab:attr><pubdate>Sun, 29 Mar 2026 01:30:00</pubdate><torznab:attr name=\"size\" value=\"1048576\"></torznab:attr><torznab:attr name=\"seeders\" value=\"1\"></torznab:attr><torznab:attr name=\"peers\" value=\"27\"></torznab:attr><torznab:attr name=\"grabs\" value=\"9999\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"2\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"2\"></torznab:attr></item>\n</channel></rss>\n",
+        "content_type": "application/rss+xml; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "x-api-key",
+              "dredgr"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torznab/all?t=search&limit=100"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 25,
+  "definition": "tr4ker",
+  "file": "v11/tr4ker.yml",
+  "indexer": {
+    "id": 518,
+    "name": "corpus tr4ker"
+  },
+  "inputs": "89eeed729a2cd66217b9a15203d380597480a23b",
+  "inputs_l3": "09c5a3507490293f055e12c914a07c5a9b5edfba",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [
+    [
+      "apikey",
+      "dredgr"
+    ]
+  ],
+  "sha1": "2eae0412be2606cf9e17e7399ef6655e8d65d2f4",
+  "url": "http://127.10.55.131:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

@@ -1,0 +1,472 @@
+{
+  "answers": "e4619ab18227baf36ca4ad4ca1e796c5354cbb1e",
+  "answers_l3": "7f77789e23a82b97d4d678ad4132a39b100d5e88",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=game"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=hello+world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4050"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "4000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "110205"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1796638415,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP [1999]</title>\n      <description />\n      <guid>http://127.10.84.129:18100/engine/ajax/details.php?id=1001</guid>\n      <prowlarrindexer id=\"83\" type=\"public\">corpus byrutor</prowlarrindexer>\n      <comments>http://127.10.84.129:18100/engine/ajax/details.php?id=1001</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:41 +0000</pubDate>\n      <size>26843545600</size>\n      <link>http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=R2dSNVo3Z3lXa1YzOUNKVDJjME82YkdnbEV3bnZja05CSFJsMTdCbGRqMFNvZFozbHdjRjBEZ2VRN2dPN2YvL0RNZDNMVjZodnRSUzFSM1pBcWRsOUdsOG9LTGFtWHJ3M2VpVjdaWWtNVFE9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5B1999%5D</link>\n      <category>4050</category>\n      <category>110205</category>\n      <enclosure url=\"http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=R2dSNVo3Z3lXa1YzOUNKVDJjME82YkdnbEV3bnZja05CSFJsMTdCbGRqMFNvZFozbHdjRjBEZ2VRN2dPN2YvL0RNZDNMVjZodnRSUzFSM1pBcWRsOUdsOG9LTGFtWHJ3M2VpVjdaWWtNVFE9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP+%5B1999%5D\" length=\"26843545600\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"110205\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"year\" value=\"1999\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR [2006]</title>\n      <description />\n      <guid>http://127.10.84.129:18100/details.php?id=1002</guid>\n      <prowlarrindexer id=\"83\" type=\"public\">corpus byrutor</prowlarrindexer>\n      <comments>http://127.10.84.129:18100/details.php?id=1002</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:41 +0000</pubDate>\n      <size>26843545600</size>\n      <link>http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=NFhkZjJUME5MdDZNeVJidE5KTzdCa2VyWGFPalVJTSsvVjBZUUw5UDJHbzZvT2JtaGdvbGhERWNtQ0Z2OXBaeEM5NXJtSFIyb0ZZU0d3eHJHNXdxeEE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5B2006%5D</link>\n      <category>4050</category>\n      <category>110205</category>\n      <enclosure url=\"http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=NFhkZjJUME5MdDZNeVJidE5KTzdCa2VyWGFPalVJTSsvVjBZUUw5UDJHbzZvT2JtaGdvbGhERWNtQ0Z2OXBaeEM5NXJtSFIyb0ZZU0d3eHJHNXdxeEE9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR+%5B2006%5D\" length=\"26843545600\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"110205\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"year\" value=\"2006\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96] [2013]</title>\n      <description />\n      <guid>http://127.10.84.129:18100/details.php?id=1003</guid>\n      <prowlarrindexer id=\"83\" type=\"public\">corpus byrutor</prowlarrindexer>\n      <comments>http://127.10.84.129:18100/details.php?id=1003</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:41 +0000</pubDate>\n      <size>26843545600</size>\n      <link>http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=dlZLZUk3dlM0aVIzaS9NSFllQi9XdGt6T0xpbDEvcVd1NkM2MHpFb3c1QlpLVVN2QjVsNFZraStnVWVCdzVuZ1hndTExMkdIdWs2b3RldWpGczlQcGc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5B2013%5D</link>\n      <category>4050</category>\n      <category>110205</category>\n      <enclosure url=\"http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=dlZLZUk3dlM0aVIzaS9NSFllQi9XdGt6T0xpbDEvcVd1NkM2MHpFb3c1QlpLVVN2QjVsNFZraStnVWVCdzVuZ1hndTExMkdIdWs2b3RldWpGczlQcGc9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D+%5B2013%5D\" length=\"26843545600\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"110205\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"year\" value=\"2013\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p [2020]</title>\n      <description />\n      <guid>http://127.10.84.129:18100/details.php?id=1004</guid>\n      <prowlarrindexer id=\"83\" type=\"public\">corpus byrutor</prowlarrindexer>\n      <comments>http://127.10.84.129:18100/details.php?id=1004</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:41 +0000</pubDate>\n      <size>26843545600</size>\n      <link>http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=S2tSR1NoUGJuVzNkU0NaT0tuRS9PbGlwaVNBMW9raHl3dEs3RjNzOXN2VFRUSVNmeU9pWnp4VWU2N3dvTyswZW93OHdDSythU3AyS0RsWEhQUW9Qbnc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B2020%5D</link>\n      <category>4050</category>\n      <category>110205</category>\n      <enclosure url=\"http://127.0.0.1:9696/83/download?apikey={APIKEY}&amp;link=S2tSR1NoUGJuVzNkU0NaT0tuRS9PbGlwaVNBMW9raHl3dEs3RjNzOXN2VFRUSVNmeU9pWnp4VWU2N3dvTyswZW93OHdDSythU3AyS0RsWEhQUW9Qbnc9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p+%5B2020%5D\" length=\"26843545600\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"4050\" />\n      <torznab:attr name=\"category\" value=\"110205\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n      <torznab:attr name=\"year\" value=\"2020\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638421,
+      "page": {
+        "body": "{\"items\":[{\"poster\":\"http://127.0.0.1:9/posters/1001.jpg\",\"title\":\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\",\"url\":\"details.php?id=1001\",\"year\":1999},{\"poster\":\"http://127.0.0.1:9/posters/1002.jpg\",\"title\":\"A Movie (1999) 2160p UHD BluRay x265 HDR\",\"url\":\"http://127.10.84.129:18100/details.php?id=1002\",\"year\":2006},{\"poster\":\"http://127.0.0.1:9/posters/1003.jpg\",\"title\":\"Artist Name - Album Title (2024) [FLAC 24-96]\",\"url\":\"http://127.10.84.129:18100/details.php?id=1003\",\"year\":2013},{\"poster\":\"http://127.0.0.1:9/posters/1004.jpg\",\"title\":\"Ünïcode & Co's Show S03 Complete 720p\",\"url\":\"http://127.10.84.129:18100/details.php?id=1004\",\"year\":2020}]}",
+        "content_type": "application/json; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/engine/ajax/controller.php?mod=game_search&action=suggest&q=game"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "body": "",
+        "bytes": 145,
+        "content_type": "application/x-bittorrent",
+        "location": "",
+        "status": 200,
+        "torrent": true
+      },
+      "case": "grab",
+      "dredgr": "file",
+      "item": 0,
+      "link": "http://127.10.84.129:18100/engine/ajax/details.php?id=1001",
+      "now": 1796638428,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "<!DOCTYPE html>\n<html><head></head><body><a class=\"itemdown_games\" href=\"/get/1001\"></a></body></html>\n",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ]
+          ],
+          "status": 200,
+          "uri": "/engine/ajax/details.php?id=1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/get/1001"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "d8:announce35:http://tracker.example.org/announce4:infod6:lengthi1001e4:name11:corpus.grab12:piece lengthi16384e6:pieces20:00000000000000000000ee",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ]
+          ],
+          "status": 200,
+          "uri": "/get/1001"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 10,
+  "definition": "byrutor",
+  "file": "v11/byrutor.yml",
+  "indexer": {
+    "id": 83,
+    "name": "corpus byrutor"
+  },
+  "inputs": "b9a2db392c921b51ee0e370a80c95c0542b27931",
+  "inputs_l3": "b906233adc9319b3247939b3e5616f8bb190e28d",
+  "now": 1796637757,
+  "page": {
+    "body": "{\"items\":[]}",
+    "content_type": "application/json; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [],
+  "sha1": "cd56923b1f0f864143e0f9b92dff1231b6dd9238",
+  "url": "http://127.10.84.129:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

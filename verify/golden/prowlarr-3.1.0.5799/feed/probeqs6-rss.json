@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>QS probe 1</title>\n      <description>a=|b=5|s=1073741824|e=3</description>\n      <guid>http://127.0.9.65:18100/site/probeqs6/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"85\" type=\"private\">probeqs6</prowlarrindexer>\n      <comments>http://127.0.9.65:18100/site/probeqs6/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/85/download?apikey={APIKEY}&amp;link=RUp4c0dUcjlDT3czYS8veldFQTdMVXpXSUhMR1IzWGhmS0NNUkxibmVlam1wbmR0d3VmL2J4a0E4bHljRlRGZUplSk9OMlZuQlQ3SEFqRmxhZVJRU1VRMkQ5WDF0MkNSVm9sOUdxRG1Yc0k9&amp;file=QS+probe+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/85/download?apikey={APIKEY}&amp;link=RUp4c0dUcjlDT3czYS8veldFQTdMVXpXSUhMR1IzWGhmS0NNUkxibmVlam1wbmR0d3VmL2J4a0E4bHljRlRGZUplSk9OMlZuQlQ3SEFqRmxhZVJRU1VRMkQ5WDF0MkNSVm9sOUdxRG1Yc0k9&amp;file=QS+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobeqs",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 85,
+  "prowlarr": "3.1.0.5799",
+  "query": "/85/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probeqs6",
+  "status": 200
+}

@@ -499,7 +499,7 @@ mod tests {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), requests(s).len()), (Some(status), asked), "{g}");
         }
-        for g in ["seeders-null", "seeders-text", "cats-null", "date-null", "date-z", "date-short-offset"] {
+        for g in ["seeders-null", "cats-null", "date-null", "date-z", "date-short-offset"] {
             assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
         }
         for g in ["link-relative", "magnet-relative"] {

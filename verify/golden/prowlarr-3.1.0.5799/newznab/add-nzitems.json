@@ -1,0 +1,165 @@
+{
+  "caps": {
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,tvdbid,rid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"102045\" name=\"Movies/UHD\" />\n    <category id=\"105000\" name=\"TV\" />\n    <category id=\"105040\" name=\"TV/HD\" />\n    <category id=\"105030\" name=\"TV/SD\" />\n  </categories>\n  <tags />\n</caps>",
+    "headers": [
+      [
+        "cache-control",
+        "max-age=31536000, public"
+      ],
+      [
+        "content-type",
+        "application/rss+xml"
+      ],
+      [
+        "last-modified",
+        "Mon, 23 Nov 2026 16:35:07 GMT"
+      ],
+      [
+        "server",
+        "Kestrel"
+      ]
+    ],
+    "status": 200
+  },
+  "caps_page": "nzcaps-main.xml",
+  "implementation": "Newznab",
+  "indexer_id": 30,
+  "prowlarr": "3.1.0.5799",
+  "settings": {
+    "additionalParameters": null,
+    "apiKey": "dredgrfakekey",
+    "apiPath": "/api",
+    "baseUrl": "http://127.0.6.30:18100/site/nzitems"
+  },
+  "site": "nzitems",
+  "stored": {
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102040,
+          "name": "Movies/HD",
+          "subCategories": []
+        },
+        {
+          "id": 102045,
+          "name": "Movies/UHD",
+          "subCategories": []
+        },
+        {
+          "id": 102000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 105030,
+          "name": "TV/SD",
+          "subCategories": []
+        },
+        {
+          "id": 105040,
+          "name": "TV/HD",
+          "subCategories": []
+        },
+        {
+          "id": 105000,
+          "name": "TV",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "rId",
+        "tvdbId",
+        "season",
+        "ep"
+      ]
+    },
+    "privacy": "private",
+    "protocol": "usenet",
+    "supportsPagination": true
+  },
+  "upstream": [
+    {
+      "body_bytes": 731,
+      "body_file": "bodies/0e27713ea31e874febff4d103383e136d31db323",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nzitems/api?t=caps&apikey=dredgrfakekey"
+    },
+    {
+      "body_bytes": 6542,
+      "body_file": "bodies/ce2e0dc7fc389c861b3794efb32fc9d21e501e32",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey"
+    }
+  ]
+}

@@ -515,7 +515,7 @@ mod tests {
     #[test]
     fn subsplease_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, status, asked) in [("e204", 429, 1), ("e403-json", 429, 1), ("e500", 429, 3), ("redirect-away", 200, 2), ("empty-array", 200, 1), ("array-newline", 429, 1), ("null-body", 429, 1), ("comment", 200, 1), ("bom", 429, 1)] {
+        for (g, status, asked) in [("e204", 429, 1), ("e403-json", 429, 1), ("e500", 429, 3), ("redirect-away", 200, 2), ("empty-array", 200, 1), ("array-newline", 429, 1), ("null-body", 429, 1), ("comment", 200, 1), ("bom", 200, 1)] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), requests(s).len()), (Some(status), asked), "{g}");
         }

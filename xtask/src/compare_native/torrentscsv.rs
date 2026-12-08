@@ -482,7 +482,7 @@ mod tests {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), uris(s).len()), (Some(status), asked), "{g}");
         }
-        for g in ["seeders-text", "size-null", "created-null", "created-far", "created-before-one", "name-number"] {
+        for g in ["size-null", "created-null", "created-far", "created-before-one", "name-number"] {
             assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
         }
         let items = |g: &str, c: &str| step(&doc, g, "search", Some(c))["items"].as_array().cloned().unwrap_or_default();

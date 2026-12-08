@@ -1,0 +1,80 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/rss+xml; charset=utf-8"
+  ],
+  "definition": "dredgrprobexml",
+  "items": [
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:genre": "",
+      "attr:peers": "32",
+      "attr:seeders": "11",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.7.29:18100/site/probexmlundeclns/probe/details.php?id=1",
+      "description": "Probe Title 1",
+      "enclosure": "length=1111116006 type=application/x-bittorrent",
+      "guid": "http://x/dl/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probexmlundeclns",
+      "pubDate": "Fri, 01 Nov 2024 11:00:00 +0100",
+      "size": "1111116006",
+      "title": "RAW1|Fri, 01 Nov 2024 10:00:00 +0000|Fri, 01 Nov 2024 10:00:00 +0000|Fri, 01 Nov 2024 10:00:00 +0000|NONE|category|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|DEF|DEF|DEF|NONE|NONE|NONE|NONE|DEF|NONE|NONE|NONE|NONE|NONE|NONE|GONE|NONE|NONE|NONE|Probe Title 1|NONE|star|peers"
+    },
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:genre": "",
+      "attr:peers": "34",
+      "attr:seeders": "12",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.7.29:18100/site/probexmlundeclns/probe/details.php?id=2",
+      "description": "Probe Title 2",
+      "enclosure": "length=1121116006 type=application/x-bittorrent",
+      "guid": "http://x/dl/2.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probexmlundeclns",
+      "pubDate": "Sat, 02 Nov 2024 10:00:00 +0100",
+      "size": "1121116006",
+      "title": "RAW2|Fri, 02 Nov 2024 10:00:00 +0000|Fri, 02 Nov 2024 10:00:00 +0000|Fri, 02 Nov 2024 10:00:00 +0000|NONE|category|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|NONE|DEF|DEF|DEF|NONE|NONE|NONE|NONE|DEF|NONE|NONE|NONE|NONE|NONE|NONE|GONE|NONE|NONE|NONE|Probe Title 2|NONE|two|peers"
+    }
+  ],
+  "now": 1796632408,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n<channel>\n<title>Probe XML</title>\n<link>http://127.0.0.1/channel</link>\n<item>\n  <title>Probe Title 1</title>\n  <comments>details.php?id=1</comments>\n  <pubDate>Fri, 01 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1111116006</size>\n  <enclosure url=\"http://x/dl/1.torrent\" type=\"application/x-bittorrent\"/>\n  <raw_title>RAW1</raw_title>\n  <torznab:attr name=\"category\" value=\"1\"/>\n  <torznab:attr name=\"seeders\" value=\"11\"/>\n  <torznab:attr name=\"peers\" value=\"21\"/>\n</item>\n<item>\n  <title>Probe Title 2</title>\n  <comments>details.php?id=2</comments>\n  <pubDate>Fri, 02 Nov 2024 10:00:00 +0000</pubDate>\n  <size>1121116006</size>\n  <enclosure url=\"http://x/dl/2.torrent\" type=\"application/x-bittorrent\"/>\n  <raw_title>RAW2</raw_title>\n  <torznab:attr name=\"category\" value=\"1\"/>\n  <torznab:attr name=\"seeders\" value=\"12\"/>\n  <torznab:attr name=\"peers\" value=\"22\"/>\n</item>\n</channel>\n</rss>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "undeclns"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probexmlundeclns/probe/undeclns.php"
+    }
+  ],
+  "url": "http://127.0.7.29:18100/site/probexmlundeclns/",
+  "zone": "the rig's local zone, Central European time"
+}

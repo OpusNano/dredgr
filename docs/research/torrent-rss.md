@@ -5,7 +5,7 @@ Two sources. **Read**: Prowlarr 2.7.0.5723's own implementation of this custom-c
 `EzrssTorrentRssParser.cs`, `RssParser.cs`, `XmlCleaner.cs`, `XElementExtensions.cs`; in
 `vendor/prowlarr-src/`, never committed), to learn the protocol and its edge cases (AGENTS.md's
 rule for custom-code indexers). **Observed**: `cargo xt compare native torrentrss` (golden
-`verify/golden/prowlarr-2.7.0.5723/native/torrentrss.json` and `torrentrss-clock.json`; case
+`verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json` and `torrentrss-clock.json`; case
 table `xtask/src/compare_native/torrentrss.rs`). Tags: **[R]** read, **[O]** observed. dredgr's
 design is its own.
 

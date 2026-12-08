@@ -39,7 +39,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-add-empty", "headphones-plus-term", "headphones-401-once", "headphones-astral-title", "headphones-standard-categories", "headphones-stable-guid", "headphones-enclosure-type", "headphones-generic-reader", "headphones-not-rss", "headphones-bom", "headphones-bad-usenetdate"],
     pages: true,
     lengths: &[],

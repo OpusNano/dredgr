@@ -9,7 +9,7 @@ Python standard library only; started by tools/gui/fixture.sh, which builds the 
 
 Scenarios (each starts from an empty data folder):
 - empty: nothing configured.
-- imported: the recorded Prowlarr backup (verify/golden/prowlarr-2.7.0.5723/import/backup.zip)
+- imported: the recorded Prowlarr backup (verify/golden/prowlarr-<PROWLARR_VERSION>/import/backup.zip)
   through `POST /import`: 11 indexers, 3 apps, 6 tags, 3 sync profiles, 4 proxies. Its Generic
   feeds answer from the mock (the "Failing feed" not, as recorded); its definition sites get the
   mock's 404 and its native ones (FileList, PassThePopcorn) no route: those fail when used.
@@ -54,7 +54,15 @@ NS = os.environ.get("RIG_NS") or "gui"
 PREFIX = "" if NS == "gui" else f"{NS}-"
 RUN = STATE / f"run{'' if NS == 'gui' else '-' + NS}.json"
 FIXTURE_KEY = "guifixture0000000000000000000000"
-BACKUP = ROOT / "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+
+
+def pin(name):
+    """A version pinned in rig/pins.env."""
+    return next(l.split("=", 1)[1].strip() for l in (ROOT / "rig/pins.env").read_text().splitlines()
+                if l.startswith(f"{name}="))
+
+
+BACKUP = ROOT / f"verify/golden/prowlarr-{pin('PROWLARR_VERSION')}/import/backup.zip"
 DEFS = ROOT / "vendor/indexers/definitions"
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login", "showcase")
 FIXTURE_USER, FIXTURE_PASSWORD = "fixture", "guifixture-password"
@@ -201,9 +209,7 @@ def bring_up(scenario, dredgr_port, mock_port):
 def start_sonarr(data):
     """Sonarr from vendor/ (rig/fetch.sh sonarr) with a fresh data folder whose config.xml sets its
     key, address and no authentication for local addresses."""
-    version = next(l.split("=", 1)[1].strip() for l in (ROOT / "rig/pins.env").read_text().splitlines()
-                   if l.startswith("SONARR_VERSION="))
-    binary = ROOT / f"vendor/sonarr/{version}/Sonarr/Sonarr"
+    binary = ROOT / f"vendor/sonarr/{pin('SONARR_VERSION')}/Sonarr/Sonarr"
     if not binary.is_file():
         die(f"{binary} missing: rig/fetch.sh sonarr")
     data.mkdir(parents=True)

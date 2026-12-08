@@ -1,0 +1,85 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Custom category 1</title>\n      <description />\n      <guid>http://tracker.invalid/details/1</guid>\n      <prowlarrindexer id=\"7\" type=\"private\">tzcustom</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n      <size>1000</size>\n      <link>http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=OFRZZjUwdjBqeUxSRGFneWsrSGFwVnZyK0x6UmhIaURscnFVRlBKNjdwVk0xNjZtampxaCs3dFZld3Z6VXFHcVlsZFdkME85NE1uTDdyQ2FpRXBvUHc9PQ&amp;file=Custom+category+1</link>\n      <category>8000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/7/download?apikey={APIKEY}&amp;link=OFRZZjUwdjBqeUxSRGFneWsrSGFwVnZyK0x6UmhIaURscnFVRlBKNjdwVk0xNjZtampxaCs3dFZld3Z6VXFHcVlsZFdkME85NE1uTDdyQ2FpRXBvUHc9PQ&amp;file=Custom+category+1\" length=\"1000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"8000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n      <torznab:attr name=\"infohash\" value=\"\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "cat-site-custom",
+  "elapsed_ms": 13,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:files": "0",
+      "attr:genre": "",
+      "attr:grabs": "0",
+      "attr:infohash": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "attr:uploadvolumefactor": "1",
+      "category": "8000,100001",
+      "description": "",
+      "enclosure": "length=1000 type=application/x-bittorrent",
+      "guid": "http://tracker.invalid/details/1",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=private tzcustom",
+      "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+      "size": "1000",
+      "title": "Custom category 1"
+    }
+  ],
+  "now": 1796632732,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "100001"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/7/api?t=search&q=x&cat=100001&extended=1&apikey={APIKEY}",
+  "site": "tzcustom",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 5865,
+      "body_file": "bodies/85defd22a56327d8d8a04c833dcc5e165abd5772",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzcustom/api?t=search&extended=1&cat=1&q=x"
+    }
+  ]
+}

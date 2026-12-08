@@ -1,0 +1,118 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobepathenc",
+  "items": [
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:genre": "",
+      "attr:grabs": "7",
+      "attr:infohash": "085987c39ff9014df57c4510e90f22c5d81324bb",
+      "attr:peers": "14",
+      "attr:seeders": "11",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.50:18100/site/probepathenc/details/1",
+      "description": "",
+      "enclosure": "length=1500000000 type=application/x-bittorrent",
+      "guid": "http://127.0.5.50:18100/site/probepathenc/download/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probepathenc",
+      "pubDate": "Fri, 06 Nov 2026 22:20:00 +0100",
+      "size": "1500000000",
+      "title": "Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:genre": "",
+      "attr:grabs": "310",
+      "attr:infohash": "b4cae32b2169c27c6b263a9e5f0c79d69563b6cb",
+      "attr:peers": "164",
+      "attr:seeders": "122",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.50:18100/site/probepathenc/details/4",
+      "description": "",
+      "enclosure": "length=1523757339 type=application/x-bittorrent",
+      "guid": "http://127.0.5.50:18100/site/probepathenc/download/4.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probepathenc",
+      "pubDate": "Fri, 06 Nov 2026 20:50:00 +0100",
+      "size": "1523757339",
+      "title": "Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:downloadvolumefactor": "1",
+      "attr:genre": "",
+      "attr:grabs": "613",
+      "attr:infohash": "10141d0be2855f5b17a5a56370e2e944f881cb44",
+      "attr:peers": "314",
+      "attr:seeders": "233",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.50:18100/site/probepathenc/details/7",
+      "description": "",
+      "enclosure": "length=1547514678 type=application/x-bittorrent",
+      "guid": "http://127.0.5.50:18100/site/probepathenc/download/7.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probepathenc",
+      "pubDate": "Fri, 06 Nov 2026 19:20:00 +0100",
+      "size": "1547514678",
+      "title": "Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    },
+    {
+      "attr:downloadvolumefactor": "0",
+      "attr:genre": "",
+      "attr:grabs": "916",
+      "attr:infohash": "bc3703474ea57f8fc90804acfd90e4015c14e336",
+      "attr:peers": "344",
+      "attr:seeders": "344",
+      "attr:tag": "freeleech",
+      "attr:uploadvolumefactor": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.50:18100/site/probepathenc/details/10",
+      "description": "",
+      "enclosure": "length=1571272017 type=application/x-bittorrent",
+      "guid": "http://127.0.5.50:18100/site/probepathenc/download/10.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+      "prowlarrindexer": "type=public probepathenc",
+      "pubDate": "Fri, 06 Nov 2026 17:50:00 +0100",
+      "size": "1571272017",
+      "title": "Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK"
+    }
+  ],
+  "now": 1796632465,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"name\":\"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1500000000,\"seeders\":11,\"leechers\":3,\"completed\":7,\"created_unix\":1794000000,\"category_id\":1,\"info_hash\":\"085987c39ff9014df57c4510e90f22c5d81324bb\",\"freeleech\":0,\"uploader\":\"mockuser1\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":2,\"name\":\"Mock.Release.0002.S01E02.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1507919113,\"seeders\":48,\"leechers\":16,\"completed\":108,\"created_unix\":1793998200,\"category_id\":2,\"info_hash\":\"588613ad521cb29358311f5eb44ccaab6ee0e2cd\",\"freeleech\":0,\"uploader\":\"mockuser2\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":3,\"name\":\"Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1515838226,\"seeders\":85,\"leechers\":29,\"completed\":209,\"created_unix\":1793996400,\"category_id\":2,\"info_hash\":\"2758e9a9837f4d0eb9ff4a6a14278f843e125363\",\"freeleech\":0,\"uploader\":\"mockuser3\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":4,\"name\":\"Mock.Release.0004.S01E04.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1523757339,\"seeders\":122,\"leechers\":42,\"completed\":310,\"created_unix\":1793994600,\"category_id\":1,\"info_hash\":\"b4cae32b2169c27c6b263a9e5f0c79d69563b6cb\",\"freeleech\":0,\"uploader\":\"mockuser4\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":5,\"name\":\"Mock.Release.0005.S01E05.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1531676452,\"seeders\":159,\"leechers\":55,\"completed\":411,\"created_unix\":1793992800,\"category_id\":2,\"info_hash\":\"7b7f9043f09609d34e276874d55664a103cb15e9\",\"freeleech\":1,\"uploader\":\"mockuser5\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":6,\"name\":\"Mock.Release.0006.S01E06.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1539595565,\"seeders\":196,\"leechers\":68,\"completed\":512,\"created_unix\":1793991000,\"category_id\":2,\"info_hash\":\"c3f2f103b16bdbb23330044baf581d36b0e0eb94\",\"freeleech\":0,\"uploader\":\"mockuser6\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":7,\"name\":\"Mock.Release.0007.S01E07.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1547514678,\"seeders\":233,\"leechers\":81,\"completed\":613,\"created_unix\":1793989200,\"category_id\":1,\"info_hash\":\"10141d0be2855f5b17a5a56370e2e944f881cb44\",\"freeleech\":0,\"uploader\":\"mockuser7\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":8,\"name\":\"Mock.Release.0008.S01E08.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1555433791,\"seeders\":270,\"leechers\":94,\"completed\":714,\"created_unix\":1793987400,\"category_id\":2,\"info_hash\":\"1b1426073c4110ffb8bd640b99b1c4aa73da754d\",\"freeleech\":0,\"uploader\":\"mockuser8\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":9,\"name\":\"Mock.Release.0009.S01E09.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1563352904,\"seeders\":307,\"leechers\":107,\"completed\":815,\"created_unix\":1793985600,\"category_id\":2,\"info_hash\":\"28fee45f68415cdacd698cb3c597d596379929f6\",\"freeleech\":0,\"uploader\":\"mockuser9\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":10,\"name\":\"Mock.Release.0010.S01E10.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1571272017,\"seeders\":344,\"leechers\":0,\"completed\":916,\"created_unix\":1793983800,\"category_id\":1,\"info_hash\":\"bc3703474ea57f8fc90804acfd90e4015c14e336\",\"freeleech\":1,\"uploader\":\"mockuser10\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":11,\"name\":\"Mock.Release.0011.S01E11.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1579191130,\"seeders\":381,\"leechers\":13,\"completed\":1017,\"created_unix\":1793982000,\"category_id\":2,\"info_hash\":\"dc9c8d1f4c03886fc9c40eea4c32f690d2276de1\",\"freeleech\":0,\"uploader\":\"mockuser11\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"},{\"id\":12,\"name\":\"Mock.Release.0012.S01E12.1080p.WEB-DL.DDP5.1.H.264-MOCK\",\"size\":1587110243,\"seeders\":418,\"leechers\":26,\"completed\":1118,\"created_unix\":1793980200,\"category_id\":2,\"info_hash\":\"c8269fc55410950a013ea093e455401d8f5e3a5f\",\"freeleech\":0,\"uploader\":\"mockuser12\",\"type\":\"WEB-DL\",\"resolution\":\"1080p\"}],\"total\":12}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probepathenc/probe/k=/q=/c=a%20b%2Cc%26d%27e%2Bf~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v%20%C3%9C%E2%82%AC/lit=,&'%20~!*()$;:@[]%20%C3%A9A.json?x=&y=,&'%20%20%C3%A9A?r0=x+y%2Bz%3B~&rk=&rc=a%2Bb%252Cc%2526d%2527e%252Bf%257Eg!h*i(j)k%2524l%253Bm%253An%2540o%253Dp%255Bq%255Dr%252Fs%253Ft%2523u%2525v%2B%25C3%259C%25E2%2582%25AC&lit=%2C%3B%27%2B~!*()%24%3A%40%5B%5D+%C3%A9%2541%253b%2F%3F&n;[]%C3%A9A=1&bare;x=&two=a%3Db%3Bc"
+    }
+  ],
+  "url": "http://127.0.5.50:18100/site/probepathenc/",
+  "zone": "the rig's local zone, Central European time"
+}

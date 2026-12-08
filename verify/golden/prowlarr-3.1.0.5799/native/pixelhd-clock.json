@@ -1,0 +1,3841 @@
+{
+  "clock_offset_s": 226800,
+  "digest": "0c137b0a3f064dea00506502963e9112eeff35d9",
+  "groups": [
+    {
+      "base": "http://127.12.125.196:18100/",
+      "host": "127.12.125.196",
+      "name": "c-403",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 239,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 342,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.125.196:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796870127,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:04:11 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-403",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-403",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 492,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/239/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796870129,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 03:36:29 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:04:11 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T02:36:29Z",
+            "initialFailure": "2026-12-10T02:35:29Z",
+            "mostRecentFailure": "2026-12-10T02:35:29Z"
+          },
+          "items": null,
+          "ms": 497,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/239/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "at": 1796870131,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 03:36:29 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:04:11 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T02:36:29Z",
+            "initialFailure": "2026-12-10T02:35:29Z",
+            "mostRecentFailure": "2026-12-10T02:35:29Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/239/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 03:36:29 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:04:11 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T02:36:29Z",
+            "initialFailure": "2026-12-10T02:35:29Z",
+            "mostRecentFailure": "2026-12-10T02:35:29Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "pixelhd-clock/910cfaac0400d43a77389a077f0bbaecf1aafb55",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:04:11 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T02:36:29Z",
+            "initialFailure": "2026-12-10T02:35:29Z",
+            "mostRecentFailure": "2026-12-10T02:35:29Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796870194,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-403",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.125.196:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-403",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 352,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/239/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.241.191:18100/",
+      "host": "127.12.241.191",
+      "name": "c-429",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 240,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 353,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.241.191:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796870197,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/240/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796870199,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:36:39 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:36:39Z",
+            "initialFailure": "2026-12-10T02:36:39Z",
+            "mostRecentFailure": "2026-12-10T02:36:39Z"
+          },
+          "items": null,
+          "ms": 493,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/240/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "at": 1796870201,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:36:39 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:36:39Z",
+            "initialFailure": "2026-12-10T02:36:39Z",
+            "mostRecentFailure": "2026-12-10T02:36:39Z"
+          },
+          "items": null,
+          "ms": 304,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/240/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:36:39 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:36:39Z",
+            "initialFailure": "2026-12-10T02:36:39Z",
+            "mostRecentFailure": "2026-12-10T02:36:39Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "pixelhd-clock/416b994392caf7e62d44514a9529bc572936285d",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 21:05:03 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:36:39Z",
+            "initialFailure": "2026-12-10T02:36:39Z",
+            "mostRecentFailure": "2026-12-10T02:36:39Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3504,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796873804,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.241.191:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 356,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/240/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.86.142:18100/",
+      "host": "127.12.86.142",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 241,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 338,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.86.142:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796873807,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429-after",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429-after",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/241/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796873809,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:41:50 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:41:50Z",
+            "initialFailure": "2026-12-10T03:36:50Z",
+            "mostRecentFailure": "2026-12-10T03:36:50Z"
+          },
+          "items": null,
+          "ms": 492,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/241/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/86f6d0a204340a98b381413a0a2959b3c73b1819",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "at": 1796873811,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:41:50 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:41:50Z",
+            "initialFailure": "2026-12-10T03:36:50Z",
+            "mostRecentFailure": "2026-12-10T03:36:50Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/241/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:41:50 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:41:50Z",
+            "initialFailure": "2026-12-10T03:36:50Z",
+            "mostRecentFailure": "2026-12-10T03:36:50Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "pixelhd-clock/953e319d100359b18c624da1692fda7ac31c59a1",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:04:55 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:41:50Z",
+            "initialFailure": "2026-12-10T03:36:50Z",
+            "mostRecentFailure": "2026-12-10T03:36:50Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796874115,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429-after",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.86.142:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-429-after",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 368,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/241/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.183.217:18100/",
+      "host": "127.12.183.217",
+      "name": "c-503",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 242,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 332,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.183.217:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796874119,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-503",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-503",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/242/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796874121,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:43:05 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:43:05Z",
+            "initialFailure": "2026-12-10T03:42:05Z",
+            "mostRecentFailure": "2026-12-10T03:42:05Z"
+          },
+          "items": null,
+          "ms": 4674,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/242/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            },
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            },
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/47007d41aef8ca05f7b99adfc674c618d77385b2",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "at": 1796874127,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:43:05 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:43:05Z",
+            "initialFailure": "2026-12-10T03:42:05Z",
+            "mostRecentFailure": "2026-12-10T03:42:05Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/242/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:43:05 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:43:05Z",
+            "initialFailure": "2026-12-10T03:42:05Z",
+            "mostRecentFailure": "2026-12-10T03:42:05Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "pixelhd-clock/319440425ae0576ead89f123979066ac9a0a6495",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:09:48 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:43:05Z",
+            "initialFailure": "2026-12-10T03:42:05Z",
+            "mostRecentFailure": "2026-12-10T03:42:05Z"
+          },
+          "item": 0,
+          "ms": 304,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796874190,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-503",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.183.217:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-503",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 351,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/242/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.0.130:18100/",
+      "host": "127.12.0.130",
+      "name": "c-refused",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 243,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 346,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.0.130:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796874194,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-refused",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-refused",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 497,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/243/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796874196,
+          "body": null,
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [],
+          "ms": 2486,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/243/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            },
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/290be8180e6131e7183e3ed2673f1636b1513800",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            }
+          ]
+        },
+        {
+          "at": 1796874200,
+          "body": null,
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [],
+          "ms": 2496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/243/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/da39a3ee5e6b4b0d3255bfef95601890afd80709",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 302,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            },
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/290be8180e6131e7183e3ed2673f1636b1513800",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/login.php"
+            }
+          ]
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n    </category>\n  </categories>\n  <tags />\n</caps>",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 303,
+          "status": 200,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "item": 0,
+          "missing": true,
+          "step": "grab"
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": false,
+          "ms": 304,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796874208,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-refused",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.0.130:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-refused",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 362,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/243/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.185.254:18100/",
+      "host": "127.12.185.254",
+      "name": "c-time-bad",
+      "settings": [
+        [
+          "cookie",
+          "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 244,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 335,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.185.254:18100/"
+              ],
+              [
+                "cookie",
+                "********"
+              ],
+              [
+                "userAgent",
+                "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1796874211,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-time-bad",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-time-bad",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 492,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/244/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796874213,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:44:33 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:44:33Z",
+            "initialFailure": "2026-12-10T03:43:33Z",
+            "mostRecentFailure": "2026-12-10T03:43:33Z"
+          },
+          "items": null,
+          "ms": 505,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/244/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/eb9bb0f63b2b5a9a2351c1410313f7545a55005d",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        },
+        {
+          "at": 1796874215,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:44:33 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:44:33Z",
+            "initialFailure": "2026-12-10T03:43:33Z",
+            "mostRecentFailure": "2026-12-10T03:43:33Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/244/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/10/2026 04:44:33 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:44:33Z",
+            "initialFailure": "2026-12-10T03:43:33Z",
+            "mostRecentFailure": "2026-12-10T03:43:33Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "pixelhd-clock/153bfeb351e9533920a341258bb339c161c45050",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:10:41 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-10T03:44:33Z",
+            "initialFailure": "2026-12-10T03:43:33Z",
+            "mostRecentFailure": "2026-12-10T03:43:33Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796874278,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Wed, 25 Nov 2026 22:11:33 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1001",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1001",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-time-bad",
+              "pubDate": "Sat, 21 Nov 2026 18:45:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 1080p / MP4 / BluRay"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "259200",
+              "attr:peers": "15",
+              "attr:seeders": "12",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2000,2040",
+              "comments": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1002",
+              "description": "",
+              "enclosure": "length=9384503541 type=application/x-bittorrent",
+              "guid": "http://127.12.185.254:18100/torrents.php?id=101&torrentid=1002",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private pixelhd-c-time-bad",
+              "pubDate": "Fri, 20 Nov 2026 07:05:00 +0100",
+              "size": "9384503541",
+              "title": "Some Film [2020] 720p / MP4 / WEB-DL"
+            }
+          ],
+          "ms": 363,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "query": "/244/api?t=search&q=Some+Film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "pixelhd-clock/0f781a21ba17e1bc65cc6b82ee270852bb1a64df",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "cookie",
+                  "PHPSESSID=dredgr-php-fake-0000-0011; session=dredgr-sess-fake-0000-0011"
+                ],
+                [
+                  "accept",
+                  "text/html"
+                ],
+                [
+                  "user-agent",
+                  "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?order_by=time&order_way=desc&groupname=Some+Film"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "PixelHD",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "PixelHDSettings",
+    "definitionName": "PiXELHD",
+    "description": "PixelHD (PxHD) is a ratioless Private Torrent Tracker for HD .MP4 MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
+        "helpText": "Site Cookie",
+        "isFloat": false,
+        "label": "Cookie",
+        "name": "cookie",
+        "order": 1,
+        "privacy": "password",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "User-Agent associated with cookie used from Browser",
+        "isFloat": false,
+        "label": "Cookie User-Agent",
+        "name": "userAgent",
+        "order": 2,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 11,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "PixelHD",
+    "implementationName": "PiXELHD",
+    "indexerUrls": [
+      "https://pixelhd.me/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#pixelhd",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "PiXELHD",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "pixelhd",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "cookie",
+    "torrentBaseSettings",
+    "userAgent"
+  ],
+  "tracker": "pixelhd"
+}

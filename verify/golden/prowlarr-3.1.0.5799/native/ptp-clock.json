@@ -1,0 +1,3913 @@
+{
+  "clock_offset_s": 226800,
+  "digest": "932949a0ccd29ce9e409773a59c0b6fe19a26dde",
+  "groups": [
+    {
+      "base": "http://127.12.227.231:18100/",
+      "host": "127.12.227.231",
+      "name": "c-403",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 92,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 337,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Feature Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Short Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Miniseries",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Stand-up Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Live Performance",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movie Collection",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.227.231:18100/"
+              ],
+              [
+                "aPIUser",
+                "dredgruser"
+              ],
+              [
+                "aPIKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "goldenPopcornOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr="
+            }
+          ]
+        },
+        {
+          "at": 1796761302,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 15:56:15 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 2488,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/92/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=first"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796761306,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 22:21:48 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 15:56:15 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T21:21:48Z",
+            "initialFailure": "2026-12-08T20:21:48Z",
+            "mostRecentFailure": "2026-12-08T20:21:48Z"
+          },
+          "items": null,
+          "ms": 2502,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/92/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/e9f573e519510f886fc60c5db662b6f661713edd",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            }
+          ]
+        },
+        {
+          "at": 1796761310,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 22:21:48 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 15:56:15 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T21:21:48Z",
+            "initialFailure": "2026-12-08T20:21:48Z",
+            "mostRecentFailure": "2026-12-08T20:21:48Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/92/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 22:21:48 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 15:56:15 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T21:21:48Z",
+            "initialFailure": "2026-12-08T20:21:48Z",
+            "mostRecentFailure": "2026-12-08T20:21:48Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "ptp-clock/51f16cfaccb6ad17034956f72cc1081bd7fa8e88",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 15:56:15 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T21:21:48Z",
+            "initialFailure": "2026-12-08T20:21:48Z",
+            "mostRecentFailure": "2026-12-08T20:21:48Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796764913,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.227.231:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-403",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 351,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/92/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.179.125:18100/",
+      "host": "127.12.179.125",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 93,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 329,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Feature Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Short Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Miniseries",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Stand-up Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Live Performance",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movie Collection",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.179.125:18100/"
+              ],
+              [
+                "aPIUser",
+                "dredgruser"
+              ],
+              [
+                "aPIKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "goldenPopcornOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr="
+            }
+          ]
+        },
+        {
+          "at": 1796764917,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 2493,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/93/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=first"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796764921,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 23:22:03 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T22:22:03Z",
+            "initialFailure": "2026-12-08T21:22:03Z",
+            "mostRecentFailure": "2026-12-08T21:22:03Z"
+          },
+          "items": null,
+          "ms": 2499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/93/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/8ae8c52fc987838557add8647575aae353438b2d",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            }
+          ]
+        },
+        {
+          "at": 1796764925,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 23:22:03 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T22:22:03Z",
+            "initialFailure": "2026-12-08T21:22:03Z",
+            "mostRecentFailure": "2026-12-08T21:22:03Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/93/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 23:22:03 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T22:22:03Z",
+            "initialFailure": "2026-12-08T21:22:03Z",
+            "mostRecentFailure": "2026-12-08T21:22:03Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "ptp-clock/ccd9a49c236f9ef98b1379aaccd08353608a96c0",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 16:56:08 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T22:22:03Z",
+            "initialFailure": "2026-12-08T21:22:03Z",
+            "mostRecentFailure": "2026-12-08T21:22:03Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796768527,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.179.125:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-after",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 331,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/93/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.1.179:18100/",
+      "host": "127.12.1.179",
+      "name": "c-429-bare",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 94,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 320,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Feature Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Short Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Miniseries",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Stand-up Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Live Performance",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movie Collection",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.1.179:18100/"
+              ],
+              [
+                "aPIUser",
+                "dredgruser"
+              ],
+              [
+                "aPIKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "goldenPopcornOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr="
+            }
+          ]
+        },
+        {
+          "at": 1796768531,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 2496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/94/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=first"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796768535,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:22:17 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:22:17Z",
+            "initialFailure": "2026-12-08T22:22:17Z",
+            "mostRecentFailure": "2026-12-08T22:22:17Z"
+          },
+          "items": null,
+          "ms": 2501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/94/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/8ae8c52fc987838557add8647575aae353438b2d",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            }
+          ]
+        },
+        {
+          "at": 1796768539,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:22:17 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:22:17Z",
+            "initialFailure": "2026-12-08T22:22:17Z",
+            "mostRecentFailure": "2026-12-08T22:22:17Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/94/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:22:17 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:22:17Z",
+            "initialFailure": "2026-12-08T22:22:17Z",
+            "mostRecentFailure": "2026-12-08T22:22:17Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "ptp-clock/dff833dce7330b595a51509e9b7d3652507a9748",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 17:56:01 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:22:17Z",
+            "initialFailure": "2026-12-08T22:22:17Z",
+            "mostRecentFailure": "2026-12-08T22:22:17Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796772141,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.1.179:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-bare",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 332,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/94/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.187.234:18100/",
+      "host": "127.12.187.234",
+      "name": "c-429-tv",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 95,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 321,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Feature Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Short Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Miniseries",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Stand-up Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Live Performance",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movie Collection",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.187.234:18100/"
+              ],
+              [
+                "aPIUser",
+                "dredgruser"
+              ],
+              [
+                "aPIKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "goldenPopcornOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr="
+            }
+          ]
+        },
+        {
+          "at": 1796772145,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 2495,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/95/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=first"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796772149,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:23:31 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:23:31Z",
+            "initialFailure": "2026-12-08T23:22:31Z",
+            "mostRecentFailure": "2026-12-08T23:22:31Z"
+          },
+          "items": null,
+          "ms": 2500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/95/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/8b0f0d5f7576323013ddf4bb59f91e39067337ca",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            }
+          ]
+        },
+        {
+          "at": 1796772153,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:23:31 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:23:31Z",
+            "initialFailure": "2026-12-08T23:22:31Z",
+            "mostRecentFailure": "2026-12-08T23:22:31Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/95/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:23:31 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:23:31Z",
+            "initialFailure": "2026-12-08T23:22:31Z",
+            "mostRecentFailure": "2026-12-08T23:22:31Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "ptp-clock/1417e17408940298e2e339ccc2e22465ad90bcd3",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:55:54 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:23:31Z",
+            "initialFailure": "2026-12-08T23:22:31Z",
+            "mostRecentFailure": "2026-12-08T23:22:31Z"
+          },
+          "item": 0,
+          "ms": 302,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796772216,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.187.234:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-429-tv",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 332,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/95/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.188.46:18100/",
+      "host": "127.12.188.46",
+      "name": "c-401",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 96,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 319,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Feature Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Short Film",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Miniseries",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Stand-up Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "Live Performance",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movie Collection",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.188.46:18100/"
+              ],
+              [
+                "aPIUser",
+                "dredgruser"
+              ],
+              [
+                "aPIKey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "goldenPopcornOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr="
+            }
+          ]
+        },
+        {
+          "at": 1796772219,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 2495,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/96/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=first"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796772223,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:24:49 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:24:49Z",
+            "initialFailure": "2026-12-08T23:23:49Z",
+            "mostRecentFailure": "2026-12-08T23:23:49Z"
+          },
+          "items": null,
+          "ms": 6500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/96/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/cc1e12d0c4c36da404e15bd0466b8550101c23eb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            },
+            {
+              "body": null,
+              "body_file": "ptp-clock/cc1e12d0c4c36da404e15bd0466b8550101c23eb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=limited"
+            }
+          ]
+        },
+        {
+          "at": 1796772231,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:24:49 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:24:49Z",
+            "initialFailure": "2026-12-08T23:23:49Z",
+            "mostRecentFailure": "2026-12-08T23:23:49Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/96/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 00:24:49 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:24:49Z",
+            "initialFailure": "2026-12-08T23:23:49Z",
+            "mostRecentFailure": "2026-12-08T23:23:49Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "ptp-clock/11605a5315769e9a122f50bef4ad9eefbbc5ea32",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:56:46 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T23:24:49Z",
+            "initialFailure": "2026-12-08T23:23:49Z",
+            "mostRecentFailure": "2026-12-08T23:23:49Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796772294,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Tue, 24 Nov 2026 18:57:38 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "1",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "golden,approved",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1001&torrentid=101",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "8589934592",
+              "title": "The.Host.2006.1080p.BluRay.x264-GRP"
+            },
+            {
+              "attr:coverurl": "https://ptpimg.test/1001.jpg",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:imdb": "0468492",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2006",
+              "category": "2000,100001",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1001&torrentid=102",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:imdb attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Wed, 11 Nov 2026 08:00:00 +0000",
+              "size": "4294967296",
+              "title": "The.Host.2006.720p.BluRay.x264-OTHER"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0.5",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "halfleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1002&torrentid=103",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Mon, 09 Nov 2026 23:59:59 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.720p.WEB-DL"
+            },
+            {
+              "attr:coverurl": "http://ptpimg.test/1002.png",
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "drama, horror",
+              "attr:grabs": "120",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "345600",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2019",
+              "category": "2000,100002",
+              "comments": "http://127.12.188.46:18100/torrents.php?id=1002&torrentid=104",
+              "description": "",
+              "enclosure": "length=8589934592 type=application/x-bittorrent",
+              "guid": "PassThePopcorn-104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:year attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl",
+              "prowlarrindexer": "type=private ptp-c-401",
+              "pubDate": "Sun, 08 Nov 2026 10:00:00 +0000",
+              "size": "8589934592",
+              "title": "Short.Film.2019.2160p.WEB-DL"
+            }
+          ],
+          "ms": 334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/96/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "ptp-clock/20ebf9a3f58548ea6ef6941fcf9605974c6b0e9a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "apiuser",
+                  "dredgruser"
+                ],
+                [
+                  "apikey",
+                  "dredgrkey"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&searchstr=after"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "PassThePopcorn",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Feature Film",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Short Film",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Miniseries",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Stand-up Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Live Performance",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Movie Collection",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 50,
+      "limitsMax": 50,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "PassThePopcornSettings",
+    "definitionName": "PassThePopcorn",
+    "description": "PassThePopcorn (PTP) is a Private site for MOVIES / TV",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "These settings are found in your PassThePopcorn security settings (Edit Profile > Security).",
+        "isFloat": false,
+        "label": "API User",
+        "name": "aPIUser",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site API Key",
+        "isFloat": false,
+        "label": "API Key",
+        "name": "aPIKey",
+        "order": 2,
+        "privacy": "apiKey",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Search freeleech releases only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "Search Golden Popcorn releases only",
+        "isFloat": false,
+        "label": "Golden Popcorn only",
+        "name": "goldenPopcornOnly",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "value": 150
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 12,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 13,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "PassThePopcorn",
+    "implementationName": "PassThePopcorn",
+    "indexerUrls": [
+      "https://passthepopcorn.me"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#passthepopcorn",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "PassThePopcorn",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "passthepopcorn",
+    "supportsPagination": true,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apiKey",
+    "apiUser",
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "goldenPopcornOnly",
+    "torrentBaseSettings"
+  ],
+  "tracker": "ptp"
+}

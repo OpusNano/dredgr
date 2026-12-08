@@ -1,0 +1,744 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2060\" name=\"Movies/3D\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n      <subcat id=\"2080\" name=\"Movies/WEB-DL\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6070\" name=\"XXX/Other\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100409\" name=\"BD\" />\n    <category id=\"100456\" name=\"BD - XXX\" />\n    <category id=\"100457\" name=\"ebook - xxx\" />\n    <category id=\"100411\" name=\"Ebooks - Audiobooks\" />\n    <category id=\"100412\" name=\"Ebooks - Ebooks\" />\n    <category id=\"100410\" name=\"Ebooks - Presse\" />\n    <category id=\"100413\" name=\"Films - 3D\" />\n    <category id=\"100414\" name=\"Films - 4K\" />\n    <category id=\"100415\" name=\"Films - 4K HDR\" />\n    <category id=\"100416\" name=\"Films - 4K Light\" />\n    <category id=\"100417\" name=\"Films - 4K Remux\" />\n    <category id=\"100418\" name=\"Films - Animation\" />\n    <category id=\"100419\" name=\"Films - BDRip / BRRip\" />\n    <category id=\"100420\" name=\"Films - DVD-R\" />\n    <category id=\"100421\" name=\"Films - DVDRip\" />\n    <category id=\"100422\" name=\"Films - Full Bluray\" />\n    <category id=\"100424\" name=\"Films - HD 1080p\" />\n    <category id=\"100425\" name=\"Films - HD 720p\" />\n    <category id=\"100426\" name=\"Films - HDLiGHT / M-HD\" />\n    <category id=\"100427\" name=\"Films - HDRiP\" />\n    <category id=\"100423\" name=\"Films - HDTV\" />\n    <category id=\"100428\" name=\"Films - Pack\" />\n    <category id=\"100429\" name=\"Films - Remux\" />\n    <category id=\"100430\" name=\"Films - TVRip\" />\n    <category id=\"100431\" name=\"Films - VO\" />\n    <category id=\"100432\" name=\"Films - VOSTFR\" />\n    <category id=\"100433\" name=\"Films - Web\" />\n    <category id=\"100434\" name=\"Films - x265\" />\n    <category id=\"100435\" name=\"Films - XXX\" />\n    <category id=\"100436\" name=\"Jeux - Consoles\" />\n    <category id=\"100437\" name=\"Jeux - PC\" />\n    <category id=\"100438\" name=\"Logiciels -  Windows\" />\n    <category id=\"100439\" name=\"Logiciels - Graph / Wallpaper\" />\n    <category id=\"100440\" name=\"Series - 4K HDR\" />\n    <category id=\"100449\" name=\"Series - Animés\" />\n    <category id=\"100442\" name=\"Series TV - Episode HD\" />\n    <category id=\"100444\" name=\"Series TV - Episode HD VOSTFR\" />\n    <category id=\"100446\" name=\"Series TV - Episode SD\" />\n    <category id=\"100448\" name=\"Series TV - Episode SD VOSTFR\" />\n    <category id=\"100441\" name=\"Series TV - Pack HD\" />\n    <category id=\"100443\" name=\"Series TV - Pack HD VOSTFR\" />\n    <category id=\"100445\" name=\"Series TV - Pack SD\" />\n    <category id=\"100447\" name=\"Series TV - Pack SD VOSTFR\" />\n    <category id=\"100450\" name=\"Spectacles - Tous\" />\n    <category id=\"100452\" name=\"TV - Documentaires\" />\n    <category id=\"100451\" name=\"TV - Emissions\" />\n    <category id=\"100453\" name=\"TV - Sports\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "teamctgame",
+  "file": "v11/teamctgame.yml",
+  "inputs": "3733dd4feb0ca7587f1667e0d0073e9b5b8d95ca",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100409,
+          "name": "BD",
+          "subCategories": []
+        },
+        {
+          "id": 100410,
+          "name": "Ebooks - Presse",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100411,
+          "name": "Ebooks - Audiobooks",
+          "subCategories": []
+        },
+        {
+          "id": 100412,
+          "name": "Ebooks - Ebooks",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2080,
+              "name": "Movies/WEB-DL",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100413,
+          "name": "Films - 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100414,
+          "name": "Films - 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100415,
+          "name": "Films - 4K HDR",
+          "subCategories": []
+        },
+        {
+          "id": 100416,
+          "name": "Films - 4K Light",
+          "subCategories": []
+        },
+        {
+          "id": 100417,
+          "name": "Films - 4K Remux",
+          "subCategories": []
+        },
+        {
+          "id": 100418,
+          "name": "Films - Animation",
+          "subCategories": []
+        },
+        {
+          "id": 100419,
+          "name": "Films - BDRip / BRRip",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": "Films - DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 100421,
+          "name": "Films - DVDRip",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": "Films - Full Bluray",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": "Films - HDTV",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": "Films - HD 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": "Films - HD 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100426,
+          "name": "Films - HDLiGHT / M-HD",
+          "subCategories": []
+        },
+        {
+          "id": 100427,
+          "name": "Films - HDRiP",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": "Films - Pack",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": "Films - Remux",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100430,
+          "name": "Films - TVRip",
+          "subCategories": []
+        },
+        {
+          "id": 100431,
+          "name": "Films - VO",
+          "subCategories": []
+        },
+        {
+          "id": 100432,
+          "name": "Films - VOSTFR",
+          "subCategories": []
+        },
+        {
+          "id": 100433,
+          "name": "Films - Web",
+          "subCategories": []
+        },
+        {
+          "id": 100434,
+          "name": "Films - x265",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100436,
+          "name": "Jeux - Consoles",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100437,
+          "name": "Jeux - PC",
+          "subCategories": []
+        },
+        {
+          "id": 100438,
+          "name": "Logiciels -  Windows",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100439,
+          "name": "Logiciels - Graph / Wallpaper",
+          "subCategories": []
+        },
+        {
+          "id": 100440,
+          "name": "Series - 4K HDR",
+          "subCategories": []
+        },
+        {
+          "id": 100441,
+          "name": "Series TV - Pack HD",
+          "subCategories": []
+        },
+        {
+          "id": 100442,
+          "name": "Series TV - Episode HD",
+          "subCategories": []
+        },
+        {
+          "id": 100443,
+          "name": "Series TV - Pack HD VOSTFR",
+          "subCategories": []
+        },
+        {
+          "id": 100444,
+          "name": "Series TV - Episode HD VOSTFR",
+          "subCategories": []
+        },
+        {
+          "id": 100445,
+          "name": "Series TV - Pack SD",
+          "subCategories": []
+        },
+        {
+          "id": 100446,
+          "name": "Series TV - Episode SD",
+          "subCategories": []
+        },
+        {
+          "id": 100447,
+          "name": "Series TV - Pack SD VOSTFR",
+          "subCategories": []
+        },
+        {
+          "id": 100448,
+          "name": "Series TV - Episode SD VOSTFR",
+          "subCategories": []
+        },
+        {
+          "id": 100449,
+          "name": "Series - Animés",
+          "subCategories": []
+        },
+        {
+          "id": 100450,
+          "name": "Spectacles - Tous",
+          "subCategories": []
+        },
+        {
+          "id": 100451,
+          "name": "TV - Emissions",
+          "subCategories": []
+        },
+        {
+          "id": 100452,
+          "name": "TV - Documentaires",
+          "subCategories": []
+        },
+        {
+          "id": 100453,
+          "name": "TV - Sports",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6070,
+              "name": "XXX/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100435,
+          "name": "Films - XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100456,
+          "name": "BD - XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100457,
+          "name": "ebook - xxx",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "teamctgame",
+    "description": "Team CT Game (TCTG) is a FRENCH Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "teamctgame"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by another language in release name",
+        "name": "multilang",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by this language",
+        "name": "multilanguage",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "ENGLISH",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "FRENCH",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "MULTi ENGLISH",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "MULTi FRENCH",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "MULTi VOSTFR",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "VOSTFR",
+            "order": 0,
+            "value": 5
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace VOSTFR and SUBFRENCH with ENGLISH",
+        "name": "vostfr",
+        "order": 6,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 8,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 9,
+        "privacy": "normal",
+        "type": "info",
+        "value": "Account retention rules:<ol><li>Any account with an Uploaded and Downloaded amount of 0 will be deleted if users have not logged in for more than 30 days</li><li>Any account inactive for 60 days is automatically deleted</li><li>Any account On Vacation and inactive for 180 days is automatically deleted.</li></ol>"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 10,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.17.233:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#teamctgame",
+    "language": "fr-FR",
+    "legacyUrls": [
+      "https://teamctgame.co/",
+      "http://teamctgame.xyz/",
+      "https://teamctgame.xyz/",
+      "https://tctg.in/"
+    ],
+    "name": "Team CT Game",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "team ct game",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "327704e15a41a1a1ad527cc260ef4d52b7f9c43a",
+  "status": 200
+}

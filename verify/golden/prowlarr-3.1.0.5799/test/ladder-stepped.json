@@ -1,0 +1,498 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "clock": "stepped",
+  "clock_offset_s": 3919,
+  "laddera": {
+    "id": 1,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 15,
+        "sent_secs": 4,
+        "status": {
+          "disabledTill": "2026-12-07T08:47:35Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:46:35Z",
+          "mostRecentFailure": "2026-12-07T08:46:35Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633186750037,
+            "status": 200,
+            "uri": "/site/laddera/api?t=caps"
+          },
+          {
+            "recv_us": 1796633188680809,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+0"
+          },
+          {
+            "recv_us": 1796633190681922,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+0"
+          },
+          {
+            "recv_us": 1796633195568881,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+0"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1796633184654245,
+            "status": 200,
+            "uri": "/site/laddera/api?t=caps"
+          },
+          {
+            "recv_us": 1796633184681858,
+            "status": 200,
+            "uri": "/site/laddera/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 84,
+        "sent_secs": 76,
+        "status": {
+          "disabledTill": "2026-12-07T08:48:43Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:46:35Z",
+          "mostRecentFailure": "2026-12-07T08:47:43Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633200140088,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+1"
+          },
+          {
+            "recv_us": 1796633202139675,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+1"
+          },
+          {
+            "recv_us": 1796633205960275,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+1"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 152,
+        "sent_secs": 144,
+        "status": {
+          "disabledTill": "2026-12-07T08:49:51Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:46:35Z",
+          "mostRecentFailure": "2026-12-07T08:48:51Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633211493456,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+2"
+          },
+          {
+            "recv_us": 1796633213493814,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+2"
+          },
+          {
+            "recv_us": 1796633216751065,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+2"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 200,
+        "backoff_s": null,
+        "secs_since_prowlarr_start": 214,
+        "sent_secs": 212,
+        "status": null,
+        "step": "work",
+        "upstream": [
+          {
+            "recv_us": 1796633222274522,
+            "status": 200,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+3"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 221,
+        "sent_secs": 214,
+        "status": {
+          "disabledTill": "2026-12-07T08:51:01Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:50:01Z",
+          "mostRecentFailure": "2026-12-07T08:50:01Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633224616246,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+4"
+          },
+          {
+            "recv_us": 1796633227000157,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+4"
+          },
+          {
+            "recv_us": 1796633229213205,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+4"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 300,
+        "secs_since_prowlarr_start": 1028,
+        "sent_secs": 1020,
+        "status": {
+          "disabledTill": "2026-12-07T09:08:28Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:50:01Z",
+          "mostRecentFailure": "2026-12-07T09:03:28Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633244269049,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+6"
+          },
+          {
+            "recv_us": 1796633246269422,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+6"
+          },
+          {
+            "recv_us": 1796633250066430,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+6"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 900,
+        "secs_since_prowlarr_start": 1335,
+        "sent_secs": 1329,
+        "status": {
+          "disabledTill": "2026-12-07T09:23:35Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:50:01Z",
+          "mostRecentFailure": "2026-12-07T09:08:35Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633268020217,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+7"
+          },
+          {
+            "recv_us": 1796633270020673,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+7"
+          },
+          {
+            "recv_us": 1796633272020055,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+7"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 1800,
+        "secs_since_prowlarr_start": 2243,
+        "sent_secs": 2236,
+        "status": {
+          "disabledTill": "2026-12-07T09:53:43Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:50:01Z",
+          "mostRecentFailure": "2026-12-07T09:23:43Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633287386652,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+8"
+          },
+          {
+            "recv_us": 1796633289653938,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+8"
+          },
+          {
+            "recv_us": 1796633292439877,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+8"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 200,
+        "backoff_s": null,
+        "secs_since_prowlarr_start": 4046,
+        "sent_secs": 4044,
+        "status": null,
+        "step": "work",
+        "upstream": [
+          {
+            "recv_us": 1796633307489169,
+            "status": 200,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+9"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 1800,
+        "secs_since_prowlarr_start": 4053,
+        "sent_secs": 4046,
+        "status": {
+          "disabledTill": "2026-12-07T10:23:53Z",
+          "indexerId": 1,
+          "initialFailure": "2026-12-07T08:50:01Z",
+          "mostRecentFailure": "2026-12-07T09:53:53Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633309813635,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+10"
+          },
+          {
+            "recv_us": 1796633311812732,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+10"
+          },
+          {
+            "recv_us": 1796633314450055,
+            "status": 500,
+            "uri": "/site/laddera/api?t=search&extended=1&q=laddera+10"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "ladderb": {
+    "id": 2,
+    "steps": [
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 60,
+        "secs_since_prowlarr_start": 967,
+        "sent_secs": 960,
+        "status": {
+          "disabledTill": "2026-12-07T09:03:26Z",
+          "indexerId": 2,
+          "initialFailure": "2026-12-07T09:02:26Z",
+          "mostRecentFailure": "2026-12-07T09:02:26Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633234739023,
+            "status": 200,
+            "uri": "/site/ladderb/api?t=caps"
+          },
+          {
+            "recv_us": 1796633234740680,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+1"
+          },
+          {
+            "recv_us": 1796633236739954,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+1"
+          },
+          {
+            "recv_us": 1796633238740807,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+1"
+          }
+        ],
+        "upstream_between": [
+          {
+            "recv_us": 1796633184749152,
+            "status": 200,
+            "uri": "/site/ladderb/api?t=caps"
+          },
+          {
+            "recv_us": 1796633186682477,
+            "status": 200,
+            "uri": "/site/ladderb/api?t=search&extended=1"
+          }
+        ]
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 300,
+        "secs_since_prowlarr_start": 1034,
+        "sent_secs": 1028,
+        "status": {
+          "disabledTill": "2026-12-07T09:08:34Z",
+          "indexerId": 2,
+          "initialFailure": "2026-12-07T09:02:26Z",
+          "mostRecentFailure": "2026-12-07T09:03:34Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633252387532,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+2"
+          },
+          {
+            "recv_us": 1796633254386914,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+2"
+          },
+          {
+            "recv_us": 1796633256497311,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+2"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, indexer\\u0027s server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://127.0.7.1:18100/site/ladderb/api?t=search\\u0026extended=1]\",\n    \"severity\": \"error\"\n  }\n]",
+        "answer_status": 400,
+        "backoff_s": 900,
+        "secs_since_prowlarr_start": 1041,
+        "sent_secs": 1034,
+        "status": {
+          "disabledTill": "2026-12-07T09:18:41Z",
+          "indexerId": 2,
+          "initialFailure": "2026-12-07T09:02:26Z",
+          "mostRecentFailure": "2026-12-07T09:03:41Z"
+        },
+        "step": "test",
+        "upstream": [
+          {
+            "recv_us": 1796633258823575,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1"
+          },
+          {
+            "recv_us": 1796633261488167,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1"
+          },
+          {
+            "recv_us": 1796633263486980,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 1800,
+        "secs_since_prowlarr_start": 1949,
+        "sent_secs": 1942,
+        "status": {
+          "disabledTill": "2026-12-07T09:48:48Z",
+          "indexerId": 2,
+          "initialFailure": "2026-12-07T09:02:26Z",
+          "mostRecentFailure": "2026-12-07T09:18:48Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633277547867,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+4"
+          },
+          {
+            "recv_us": 1796633279837044,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+4"
+          },
+          {
+            "recv_us": 1796633281836498,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+4"
+          }
+        ],
+        "upstream_between": []
+      },
+      {
+        "answer_body": null,
+        "answer_status": 429,
+        "backoff_s": 3600,
+        "secs_since_prowlarr_start": 3756,
+        "sent_secs": 3749,
+        "status": {
+          "disabledTill": "2026-12-07T10:48:55Z",
+          "indexerId": 2,
+          "initialFailure": "2026-12-07T09:02:26Z",
+          "mostRecentFailure": "2026-12-07T09:48:55Z"
+        },
+        "step": "fail",
+        "upstream": [
+          {
+            "recv_us": 1796633297968460,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+5"
+          },
+          {
+            "recv_us": 1796633299967915,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+5"
+          },
+          {
+            "recv_us": 1796633301967769,
+            "status": 500,
+            "uri": "/site/ladderb/api?t=search&extended=1&q=ladderb+5"
+          }
+        ],
+        "upstream_between": []
+      }
+    ]
+  },
+  "prowlarr": "3.1.0.5799"
+}

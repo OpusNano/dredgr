@@ -1,0 +1,53 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
+  "case": "tv-tvmaze-rid",
+  "elapsed_ms": 6,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Newznab",
+  "items": [],
+  "now": 1796632711,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "tvmazeid",
+      "82"
+    ],
+    [
+      "rid",
+      "24493"
+    ],
+    [
+      "season",
+      "1"
+    ],
+    [
+      "ep",
+      "2"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/30/api?t=tvsearch&tvmazeid=82&rid=24493&season=1&ep=2&extended=1&apikey={APIKEY}",
+  "site": "nzitems",
+  "status": 200,
+  "upstream": []
+}

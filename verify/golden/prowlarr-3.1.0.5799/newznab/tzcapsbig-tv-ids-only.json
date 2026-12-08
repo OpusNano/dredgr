@@ -1,0 +1,49 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
+  "case": "tv-ids-only",
+  "elapsed_ms": 6,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632645,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "tvdbid",
+      "121361"
+    ],
+    [
+      "season",
+      "1"
+    ],
+    [
+      "ep",
+      "2"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/6/api?t=tvsearch&tvdbid=121361&season=1&ep=2&extended=1&apikey={APIKEY}",
+  "site": "tzcapsbig",
+  "status": 200,
+  "upstream": []
+}

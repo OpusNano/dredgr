@@ -2462,8 +2462,15 @@
         "type": "string"
       },
       "Preset": {
-        "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl` and `generic.apiPath` as given here and the site's API key; nothing of the preset is kept with it.",
+        "description": "A Generic Newznab or Torznab site dredgr knows by name (Prowlarr's presets): where an indexer of it starts. Make one with `kind`, `baseUrl`, `generic.apiPath` and `generic.additionalParameters` as given here and the site's API key; nothing of the preset is kept with it.",
         "properties": {
+          "additionalParameters": {
+            "description": "The additional parameters an indexer of it starts with (appended to every request's query); null: none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "apiKeyRequired": {
             "description": "Whether an indexer of it is refused without an API key (as Prowlarr refuses it).",
             "type": "boolean"
@@ -2506,7 +2513,8 @@
           "description",
           "language",
           "privacy",
-          "apiKeyRequired"
+          "apiKeyRequired",
+          "additionalParameters"
         ],
         "type": "object"
       },
@@ -8529,7 +8537,7 @@
     },
     "/presets": {
       "get": {
-        "description": "Prowlarr's presets: Usenet indexers (and two torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
+        "description": "Prowlarr's presets: Usenet indexers (and three torrent sites) that answer the Newznab or Torznab API themselves, each with its base URL and API path. An indexer of one is a `newznab` or `torznab` indexer made with these values and the site's API key.",
         "operationId": "listPresets",
         "responses": {
           "200": {

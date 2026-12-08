@@ -1,0 +1,55 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobedefault",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "x",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.7.112:18100/site/probedefault3/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probedefault3",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Default probe 1"
+    }
+  ],
+  "now": 1796632372,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"category_id\":1,\"d\":\"x\",\"id\":1,\"s\":\"1 GB\"}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probedefault3/api/default"
+    }
+  ],
+  "url": "http://127.0.7.112:18100/site/probedefault3/",
+  "zone": "the rig's local zone, Central European time"
+}

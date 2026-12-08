@@ -1108,7 +1108,7 @@
     {
      "upload": [
       "#import-file",
-      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+      "verify/golden/prowlarr-{PROWLARR_VERSION}/import/backup.zip"
      ]
     },
     {
@@ -1132,7 +1132,7 @@
     {
      "upload": [
       "#import-file",
-      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+      "verify/golden/prowlarr-{PROWLARR_VERSION}/import/backup.zip"
      ]
     },
     {
@@ -2109,7 +2109,7 @@
     {
      "upload": [
       "#bk-file",
-      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+      "verify/golden/prowlarr-{PROWLARR_VERSION}/import/backup.zip"
      ]
     },
     {
@@ -2127,7 +2127,7 @@
     {
      "upload": [
       "#bk-file",
-      "verify/golden/prowlarr-2.7.0.5723/import/backup.zip"
+      "verify/golden/prowlarr-{PROWLARR_VERSION}/import/backup.zip"
      ]
     },
     {

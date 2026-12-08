@@ -52,7 +52,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "toloka-failing-list-no-login", "toloka-fuzzy-dates"],
     pages: false,
     lengths: &[],

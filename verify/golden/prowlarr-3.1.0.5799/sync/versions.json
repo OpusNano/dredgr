@@ -1,0 +1,911 @@
+{
+  "adds": [
+    {
+      "add": {
+        "answer": {
+          "id": 1
+        },
+        "status": 201
+      },
+      "health": [],
+      "path": "/api/v1/applications",
+      "sent_to_app": [
+        {
+          "answer_id": null,
+          "app": "sonarr",
+          "method": "POST",
+          "path": "/api/v3/indexer/test",
+          "refusal": null,
+          "request": {
+            "configContract": "NewznabSettings",
+            "enableAutomaticSearch": false,
+            "enableInteractiveSearch": false,
+            "enableRss": false,
+            "fields": [
+              {
+                "name": "baseUrl",
+                "value": "http://127.0.0.1:9696/0/"
+              },
+              {
+                "name": "apiPath",
+                "value": "/api"
+              },
+              {
+                "name": "apiKey",
+                "value": "{PROWLARR_KEY}"
+              },
+              {
+                "name": "categories",
+                "value": [
+                  5000,
+                  5010,
+                  5020,
+                  5030,
+                  5040,
+                  5045,
+                  5050,
+                  5090
+                ]
+              },
+              {
+                "name": "animeCategories",
+                "value": [
+                  5070
+                ]
+              },
+              {
+                "name": "animeStandardFormatSearch",
+                "value": true
+              },
+              {
+                "name": "additionalParameters",
+                "value": null
+              }
+            ],
+            "id": 0,
+            "implementation": "Newznab",
+            "name": "Test (Prowlarr)",
+            "priority": 25,
+            "tags": []
+          },
+          "status": 200,
+          "user_agent": "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+        },
+        {
+          "answer_id": null,
+          "app": "sonarr",
+          "method": "GET",
+          "path": "/api/v3/indexer",
+          "refusal": null,
+          "request": null,
+          "status": 200,
+          "user_agent": "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+        },
+        {
+          "answer_id": 1,
+          "app": "sonarr",
+          "method": "POST",
+          "path": "/api/v3/indexer",
+          "refusal": null,
+          "request": {
+            "configContract": "TorznabSettings",
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "fields": [
+              {
+                "name": "baseUrl",
+                "value": "http://127.0.0.1:9696/2/"
+              },
+              {
+                "name": "apiPath",
+                "value": "/api"
+              },
+              {
+                "name": "apiKey",
+                "value": "{PROWLARR_KEY}"
+              },
+              {
+                "name": "categories",
+                "value": [
+                  5000
+                ]
+              },
+              {
+                "name": "animeCategories",
+                "value": []
+              },
+              {
+                "name": "animeStandardFormatSearch",
+                "value": true
+              },
+              {
+                "name": "additionalParameters",
+                "value": null
+              },
+              {
+                "name": "minimumSeeders",
+                "value": 1
+              },
+              {
+                "name": "seedCriteria.seedRatio",
+                "value": null
+              },
+              {
+                "name": "seedCriteria.seedTime",
+                "value": null
+              },
+              {
+                "name": "seedCriteria.seasonPackSeedTime",
+                "value": null
+              },
+              {
+                "name": "rejectBlocklistedTorrentHashesWhileGrabbing",
+                "value": false
+              }
+            ],
+            "id": 0,
+            "implementation": "Torznab",
+            "name": "arrhtml (Prowlarr)",
+            "priority": 25,
+            "tags": []
+          },
+          "status": 201,
+          "user_agent": "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+        },
+        {
+          "answer_id": 2,
+          "app": "sonarr",
+          "method": "POST",
+          "path": "/api/v3/indexer",
+          "refusal": null,
+          "request": {
+            "configContract": "TorznabSettings",
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "fields": [
+              {
+                "name": "baseUrl",
+                "value": "http://127.0.0.1:9696/1/"
+              },
+              {
+                "name": "apiPath",
+                "value": "/api"
+              },
+              {
+                "name": "apiKey",
+                "value": "{PROWLARR_KEY}"
+              },
+              {
+                "name": "categories",
+                "value": [
+                  5000
+                ]
+              },
+              {
+                "name": "animeCategories",
+                "value": []
+              },
+              {
+                "name": "animeStandardFormatSearch",
+                "value": true
+              },
+              {
+                "name": "additionalParameters",
+                "value": null
+              },
+              {
+                "name": "minimumSeeders",
+                "value": 1
+              },
+              {
+                "name": "seedCriteria.seedRatio",
+                "value": null
+              },
+              {
+                "name": "seedCriteria.seedTime",
+                "value": null
+              },
+              {
+                "name": "seedCriteria.seasonPackSeedTime",
+                "value": null
+              },
+              {
+                "name": "rejectBlocklistedTorrentHashesWhileGrabbing",
+                "value": false
+              }
+            ],
+            "id": 0,
+            "implementation": "Torznab",
+            "name": "arrjson (Prowlarr)",
+            "priority": 25,
+            "tags": []
+          },
+          "status": 201,
+          "user_agent": "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+        }
+      ],
+      "version": "3.0.10.1567"
+    },
+    {
+      "add": {
+        "answer": [
+          {
+            "errorMessage": "Sonarr version should be at least 3.0.5. Version reported is 2.0.0.5344",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "health": [],
+      "path": "/api/v1/applications?forceSave=true",
+      "sent_to_app": [
+        {
+          "answer_id": null,
+          "app": "sonarr",
+          "method": "POST",
+          "path": "/api/v3/indexer/test",
+          "refusal": null,
+          "request": {
+            "configContract": "NewznabSettings",
+            "enableAutomaticSearch": false,
+            "enableInteractiveSearch": false,
+            "enableRss": false,
+            "fields": [
+              {
+                "name": "baseUrl",
+                "value": "http://127.0.0.1:9696/0/"
+              },
+              {
+                "name": "apiPath",
+                "value": "/api"
+              },
+              {
+                "name": "apiKey",
+                "value": "{PROWLARR_KEY}"
+              },
+              {
+                "name": "categories",
+                "value": [
+                  5000,
+                  5010,
+                  5020,
+                  5030,
+                  5040,
+                  5045,
+                  5050,
+                  5090
+                ]
+              },
+              {
+                "name": "animeCategories",
+                "value": [
+                  5070
+                ]
+              },
+              {
+                "name": "animeStandardFormatSearch",
+                "value": true
+              },
+              {
+                "name": "additionalParameters",
+                "value": null
+              }
+            ],
+            "id": 0,
+            "implementation": "Newznab",
+            "name": "Test (Prowlarr)",
+            "priority": 25,
+            "tags": []
+          },
+          "status": 200,
+          "user_agent": "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+        }
+      ],
+      "version": "2.0.0.5344"
+    }
+  ],
+  "lidarr": "3.1.6.5079",
+  "lidarr_header": "3.1.6.5079",
+  "prowlarr": "3.1.0.5799",
+  "prowlarr_url": "http://127.0.0.1:9696",
+  "radarr": "7.0.3.10918",
+  "radarr_header": "7.0.3.10918",
+  "sonarr": "4.0.20.3014",
+  "sonarr_header": "4.0.20.3014",
+  "tests": [
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "GET /api/v3/indexer/schema -> 200",
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Sonarr version should be at least 3.0.5. Version reported is 2.0.0.5344",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "2.0.0.5344"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Sonarr version should be at least 3.0.5. Version reported is 3.0.0.4204",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.0.0.4204"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Sonarr version should be at least 3.0.5. Version reported is 3.0.4.994",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.0.4.994"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Sonarr version should be at least 3.0.5. Version reported is 3.0.4.99999",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.0.4.99999"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.5.0"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.5.1144"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.6.1342"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.10.1567"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.0.0"
+    },
+    {
+      "app": "sonarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.20.3014"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "GET /api/v3/indexer/schema -> 200",
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Radarr version should be at least 4.0.4. Version reported is 0.2.0.1504",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "0.2.0.1504"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Radarr version should be at least 3.1.1. Version reported is 3.0.0.4235",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.0.0.4235"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Radarr version should be at least 3.1.1. Version reported is 3.1.0.99999",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.1.0.99999"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.1.1.0"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.2.2.5080"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.9.0.0"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Radarr version should be at least 4.0.4. Version reported is 4.0.0.5831",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "4.0.0.5831"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Radarr version should be at least 4.0.4. Version reported is 4.0.3.99999",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "4.0.3.99999"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.4.0"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.4.5922"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "5.0.0.0"
+    },
+    {
+      "app": "radarr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 204"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "7.0.3.10918"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "GET /api/v1/indexer/schema -> 200",
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 0.2.0.371",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "0.2.0.371"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 0.8.1.2135",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "0.8.1.2135"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 1.0.0.2255",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "1.0.0.2255"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Lidarr version should be at least 1.0.2. Version reported is 1.0.1.99999",
+            "isWarning": false,
+            "propertyName": ""
+          }
+        ],
+        "status": 400
+      },
+      "version": "1.0.1.99999"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.2.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.2.2592"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.4.5.3639"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.13.3.4711"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.0"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Unable to complete application test, cannot connect to Lidarr. The input string '6-release' was not in a correct format.",
+            "isWarning": false,
+            "propertyName": "BaseUrl"
+          }
+        ],
+        "status": 400
+      },
+      "version": "3.1.6-release.5079"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": [
+          {
+            "errorMessage": "Unable to complete application test, cannot connect to Lidarr. Version string portion was too short or too long. (Parameter 'input')",
+            "isWarning": false,
+            "propertyName": "BaseUrl"
+          }
+        ],
+        "status": 400
+      },
+      "version": "not-a-version"
+    },
+    {
+      "app": "lidarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.1.6.5079"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "GET /api/v3/indexer/schema -> 200",
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.0.0.168"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.2.0-release.231"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "3.0.0.1000"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "4.0.0.0"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "not-a-version"
+    },
+    {
+      "app": "whisparr",
+      "sent_to_app": [
+        "POST /api/v3/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "2.2.0.231"
+    }
+  ],
+  "whisparr": "2.2.0-release.231",
+  "whisparr_header": "2.2.0.231"
+}

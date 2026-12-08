@@ -1,0 +1,594 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "mvgroupmain",
+  "file": "v11/mvgroupmain.yml",
+  "inputs": "946300cce18246a3a3d3268b48d6a6f6766c76d0",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "mvgroupmain",
+    "description": "MVGroup is a Semi-Private Torrent Tracker dedicated to UK TV and DOCUMENTARIES. This definition is for the Main Tracker site.",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "mvgroupmain"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 2,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#prowlarr-will-not-sync-x-indexer-to-app",
+        "isFloat": false,
+        "label": "About MVGroup Main Categories",
+        "name": "info_category_8000",
+        "order": 3,
+        "privacy": "normal",
+        "type": "info",
+        "value": "MVGroup Main does not return categories in its search results. To sync to your apps, include 8000(Other) in your Apps' Sync Categories."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Show MVGroup HiDef Releases only",
+        "name": "hidef",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Subtitles",
+        "name": "withsubs",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "-OFF-",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "Albanian",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "Arabic",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "Armenian",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "Assyrian",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "Bosnian",
+            "order": 0,
+            "value": 5
+          },
+          {
+            "name": "Bulgarian",
+            "order": 0,
+            "value": 6
+          },
+          {
+            "name": "Catalan",
+            "order": 0,
+            "value": 7
+          },
+          {
+            "name": "Chinese, simplified",
+            "order": 0,
+            "value": 8
+          },
+          {
+            "name": "Czech",
+            "order": 0,
+            "value": 9
+          },
+          {
+            "name": "Danish",
+            "order": 0,
+            "value": 10
+          },
+          {
+            "name": "Dutch",
+            "order": 0,
+            "value": 11
+          },
+          {
+            "name": "Greek",
+            "order": 0,
+            "value": 12
+          },
+          {
+            "name": "English",
+            "order": 0,
+            "value": 13
+          },
+          {
+            "name": "Estonian",
+            "order": 0,
+            "value": 14
+          },
+          {
+            "name": "Finnish",
+            "order": 0,
+            "value": 15
+          },
+          {
+            "name": "French",
+            "order": 0,
+            "value": 16
+          },
+          {
+            "name": "Georgian",
+            "order": 0,
+            "value": 17
+          },
+          {
+            "name": "German",
+            "order": 0,
+            "value": 18
+          },
+          {
+            "name": "Galician",
+            "order": 0,
+            "value": 19
+          },
+          {
+            "name": "Hebrew",
+            "order": 0,
+            "value": 20
+          },
+          {
+            "name": "Hindi",
+            "order": 0,
+            "value": 21
+          },
+          {
+            "name": "Croatian",
+            "order": 0,
+            "value": 22
+          },
+          {
+            "name": "Hungarian",
+            "order": 0,
+            "value": 23
+          },
+          {
+            "name": "Icelandic",
+            "order": 0,
+            "value": 24
+          },
+          {
+            "name": "Indonesian",
+            "order": 0,
+            "value": 25
+          },
+          {
+            "name": "Italian",
+            "order": 0,
+            "value": 26
+          },
+          {
+            "name": "Japanese",
+            "order": 0,
+            "value": 27
+          },
+          {
+            "name": "Kazakh",
+            "order": 0,
+            "value": 28
+          },
+          {
+            "name": "Korean",
+            "order": 0,
+            "value": 29
+          },
+          {
+            "name": "Latvian",
+            "order": 0,
+            "value": 30
+          },
+          {
+            "name": "Lithuanian",
+            "order": 0,
+            "value": 31
+          },
+          {
+            "name": "Luxembourgish",
+            "order": 0,
+            "value": 32
+          },
+          {
+            "name": "Macedonian",
+            "order": 0,
+            "value": 33
+          },
+          {
+            "name": "Malay",
+            "order": 0,
+            "value": 34
+          },
+          {
+            "name": "Norwegian",
+            "order": 0,
+            "value": 35
+          },
+          {
+            "name": "Persian",
+            "order": 0,
+            "value": 36
+          },
+          {
+            "name": "Polish",
+            "order": 0,
+            "value": 37
+          },
+          {
+            "name": "Portuguese",
+            "order": 0,
+            "value": 38
+          },
+          {
+            "name": "Romanian",
+            "order": 0,
+            "value": 39
+          },
+          {
+            "name": "Russian",
+            "order": 0,
+            "value": 40
+          },
+          {
+            "name": "Serbian",
+            "order": 0,
+            "value": 41
+          },
+          {
+            "name": "Slovak",
+            "order": 0,
+            "value": 42
+          },
+          {
+            "name": "Slovenian",
+            "order": 0,
+            "value": 43
+          },
+          {
+            "name": "Spanish",
+            "order": 0,
+            "value": 44
+          },
+          {
+            "name": "Swedish",
+            "order": 0,
+            "value": 45
+          },
+          {
+            "name": "Thai",
+            "order": 0,
+            "value": 46
+          },
+          {
+            "name": "Turkish",
+            "order": 0,
+            "value": 47
+          },
+          {
+            "name": "Ukrainian",
+            "order": 0,
+            "value": 48
+          },
+          {
+            "name": "Vietnamese",
+            "order": 0,
+            "value": 49
+          },
+          {
+            "name": "Chinese, traditional",
+            "order": 0,
+            "value": 50
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Only released and seeded torrents",
+        "name": "seed",
+        "order": 6,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Drop BBC & other channels from the front of result titles",
+        "name": "dropbbc",
+        "order": 7,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip the S01E01 from the Torznab search requests",
+        "name": "stripS01E01",
+        "order": 8,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 9,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 10,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.218.162:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#mvgroupmain",
+    "language": "en-US",
+    "legacyUrls": [
+      "http://forums.mvgroup.org/"
+    ],
+    "name": "MVGroup Main",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "mvgroup main",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "8283723b0e51c02d736e8795e855aedbae058602",
+  "status": 200
+}

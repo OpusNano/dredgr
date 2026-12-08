@@ -1,0 +1,108 @@
+{
+  "definition": "dredgrloginpost",
+  "prowlarr": "3.1.0.5799",
+  "scenario": "relogin-200-norows",
+  "settings": [
+    [
+      "username",
+      "alice"
+    ],
+    [
+      "password",
+      "pa ss&word"
+    ]
+  ],
+  "site": {
+    "kind": "json",
+    "routes": [
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "index.php"
+      },
+      {
+        "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+        "method": "GET",
+        "needs_session": true,
+        "path": "welcome.php"
+      },
+      {
+        "body": "<html><body><div id=\"news\">Welcome</div><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"keeplogged\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select><textarea name=\"note\">hi</textarea><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+        "headers": [
+          [
+            "Set-Cookie",
+            "pre=1; path=/"
+          ]
+        ],
+        "method": "GET",
+        "path": "login.php"
+      },
+      {
+        "headers": [
+          [
+            "Location",
+            "welcome.php"
+          ]
+        ],
+        "login": true,
+        "method": "POST",
+        "path": "takelogin.php",
+        "status": 302
+      }
+    ],
+    "session": {
+      "cookie": "sid=good1",
+      "logged_out": {
+        "body": "{\"data\":[]}",
+        "content_type": "application/json",
+        "status": 200
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Query successful, but no results were returned from your indexer. This may be an issue with the indexer, your indexer category settings, or other indexer settings such as search freeleech only etc. See the FAQ for details.\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "x-probe-search",
+              "alice"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"data\":[]}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/relogin200norows/api/torrents"
+        }
+      ]
+    },
+    {
+      "answer": {},
+      "step": "site change",
+      "upstream": []
+    }
+  ],
+  "url": "http://127.5.43.117:18100/site/relogin200norows/"
+}

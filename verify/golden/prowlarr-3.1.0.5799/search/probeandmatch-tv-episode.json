@@ -1,0 +1,40 @@
+{
+  "case": "tv-episode",
+  "content_types": [],
+  "definition": "dredgrprobeandmatch",
+  "items": [],
+  "now": 1796632481,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "q",
+      "The Show"
+    ],
+    [
+      "season",
+      "1"
+    ],
+    [
+      "ep",
+      "2"
+    ],
+    [
+      "imdbid",
+      "tt0944947"
+    ],
+    [
+      "tvdbid",
+      "121361"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [],
+  "settings": [],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.9.200:18100/site/probeandmatch/",
+  "zone": "the rig's local zone, Central European time"
+}

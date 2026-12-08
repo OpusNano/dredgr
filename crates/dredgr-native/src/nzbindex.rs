@@ -41,7 +41,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "nzbindex-limit-zero", "nzbindex-401-once", "nzbindex-negative-files", "nzbindex-combining-term"],
     pages: true,
     lengths: &[],
@@ -200,8 +200,12 @@ impl SearchRun<'_> {
     }
 }
 
-/// The answer's collections, in its order.
+/// The answer's collections, in its order. A body after a byte order mark fails (observed
+/// `bom` on Prowlarr 3.1, where the other trackers read with Newtonsoft skip it).
 fn read(t: &NzbIndex, body: &[u8], _clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    if body.starts_with(b"\xEF\xBB\xBF") {
+        return Err(SearchError::Response("NZBIndex's answer is not JSON as expected: it starts with a byte order mark".into()));
+    }
     let answer: Value = crate::strict::from_slice_newtonsoft(body).map_err(|e| SearchError::Response(format!("NZBIndex's answer is not JSON as expected: {e}")))?;
     let Value::Object(answer) = answer else { return Err(SearchError::Response("NZBIndex's answer is not a JSON object".into())) };
     let error = boolean(answer.get("error")).map_err(|e| SearchError::Response(format!("NZBIndex's answer: error {e}")))?;

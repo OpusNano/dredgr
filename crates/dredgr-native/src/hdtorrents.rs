@@ -51,7 +51,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-force-save", "rows-left-out", "hdtorrents-not-a-results-page", "hdtorrents-missing-parts", "hdtorrents-no-download-link"],
     pages: false,
     lengths: &[],

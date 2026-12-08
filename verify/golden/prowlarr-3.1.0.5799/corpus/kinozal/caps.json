@@ -1,0 +1,612 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5050\" name=\"TV/Other\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"101003\" name=\"All Cartoons\" />\n    <category id=\"101003\" name=\"All Cartoons\" />\n    <category id=\"101002\" name=\"All Movies\" />\n    <category id=\"101004\" name=\"All Music\" />\n    <category id=\"101001\" name=\"All TV Shows\" />\n    <category id=\"100021\" name=\"Cartoons\" />\n    <category id=\"100021\" name=\"Cartoons\" />\n    <category id=\"100020\" name=\"Cartoons - Anime\" />\n    <category id=\"100020\" name=\"Cartoons - Anime\" />\n    <category id=\"100022\" name=\"Cartoons - Russian\" />\n    <category id=\"100022\" name=\"Cartoons - Russian\" />\n    <category id=\"100006\" name=\"Movies - Action / War\" />\n    <category id=\"100011\" name=\"Movies - Adventure\" />\n    <category id=\"100047\" name=\"Movies - Asian\" />\n    <category id=\"100007\" name=\"Movies - Classic\" />\n    <category id=\"100008\" name=\"Movies - Comedy\" />\n    <category id=\"100048\" name=\"Movies - Concerts\" />\n    <category id=\"100018\" name=\"Movies - Documentaries\" />\n    <category id=\"100017\" name=\"Movies - Drama\" />\n    <category id=\"100016\" name=\"Movies - Erotica\" />\n    <category id=\"100014\" name=\"Movies - Fantasy\" />\n    <category id=\"100009\" name=\"Movies - Historical\" />\n    <category id=\"100024\" name=\"Movies - Horror / Mystery\" />\n    <category id=\"100039\" name=\"Movies - Indian\" />\n    <category id=\"100012\" name=\"Movies - Kids / Family\" />\n    <category id=\"100035\" name=\"Movies - Melodrama\" />\n    <category id=\"100010\" name=\"Movies - Russian\" />\n    <category id=\"100013\" name=\"Movies - Science Fiction\" />\n    <category id=\"100049\" name=\"Movies - Shows / TV Shows\" />\n    <category id=\"100037\" name=\"Movies - Sport\" />\n    <category id=\"100038\" name=\"Movies - Theatre, Opera, Ballet\" />\n    <category id=\"100015\" name=\"Movies - Thriller / Detective\" />\n    <category id=\"100050\" name=\"Movies - TV Show Mir\" />\n    <category id=\"100003\" name=\"Music\" />\n    <category id=\"100042\" name=\"Music - Classical\" />\n    <category id=\"100005\" name=\"Music - Collections\" />\n    <category id=\"100004\" name=\"Music - Russian\" />\n    <category id=\"100002\" name=\"Other - AudioBooks\" />\n    <category id=\"100040\" name=\"Other - Design / Graphics\" />\n    <category id=\"100023\" name=\"Other - Games\" />\n    <category id=\"100041\" name=\"Other - Library\" />\n    <category id=\"100001\" name=\"Other - Music Video's\" />\n    <category id=\"100032\" name=\"Other - Programs\" />\n    <category id=\"101006\" name=\"Shows, Concerts, Sports\" />\n    <category id=\"100046\" name=\"TV Series\" />\n    <category id=\"100045\" name=\"TV Series - Russian\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "kinozal",
+  "file": "v11/kinozal.yml",
+  "inputs": "4b8459652445a59a41dc9ba29f31a81873c007cb",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5050,
+              "name": "TV/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101001,
+          "name": "All TV Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "TV Series - Russian",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "TV Series",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101002,
+          "name": "All Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Movies - Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Movies - Action / War",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Movies - Thriller / Detective",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Movies - Drama",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "Movies - Melodrama",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Movies - Indian",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Movies - Science Fiction",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Movies - Fantasy",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Movies - Horror / Mystery",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Movies - Adventure",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Movies - Russian",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Movies - Historical",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Movies - Asian",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Movies - Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Movies - Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Movies - Kids / Family",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Movies - Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Movies - Concerts",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Movies - Shows / TV Shows",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "Movies - TV Show Mir",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Movies - Theatre, Opera, Ballet",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Movies - Erotica",
+          "subCategories": []
+        },
+        {
+          "id": 101003,
+          "name": "All Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 101003,
+          "name": "All Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Cartoons - Russian",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Cartoons - Russian",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Cartoons - Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Cartoons - Anime",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101004,
+          "name": "All Music",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Music - Russian",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Music - Collections",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Music - Classical",
+          "subCategories": []
+        },
+        {
+          "id": 101006,
+          "name": "Shows, Concerts, Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Other - AudioBooks",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Other - Music Video's",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100023,
+          "name": "Other - Games",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Other - Programs",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Other - Design / Graphics",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Other - Library",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": true,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "kinozal",
+    "description": "Kinozal is a RUSSIAN Semi-Private Torrent Tracker for MOVIES / TV / MUSIC. This indexer uses torrents.",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "kinozal"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "helpLink": "https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers",
+        "isFloat": false,
+        "label": "FlareSolverr Info",
+        "name": "info_flaresolverr",
+        "order": 2,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This site may use Cloudflare DDoS Protection, therefore Prowlarr requires <a href=\"https://wiki.servarr.com/prowlarr/faq#can-i-use-flaresolverr-indexers\" target=\"_blank\" rel=\"noreferrer\">FlareSolverr</a> to access it."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search freeleech only",
+        "name": "freeleech",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Strip Cyrillic Letters",
+        "name": "stripcyrillic",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": true
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Add RUSSIAN to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
+        "name": "addrussian",
+        "order": 5,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": true
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Torrents",
+        "name": "info_torrent",
+        "order": 8,
+        "privacy": "normal",
+        "type": "info",
+        "value": "This tracker limits the number of torrents a user can download each day without paying. This indexer uses <b>torrent files</b> with the user's passkey, so any download/upload is recorded. If you receive errors when downloading torrent files, you may have reached this limit. To bypass the limit with magnet links, use <b>Kinozal (M)</b>."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.129.42:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#kinozal",
+    "language": "ru-RU",
+    "legacyUrls": [
+      "https://kinozal-tv.appspot.com/",
+      "http://kinozal.tv/",
+      "https://kinozal-guru.appspot.com/",
+      "https://kinozal.tv/"
+    ],
+    "name": "Kinozal",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "kinozal",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "1d7c154123bf8c71165f77f54fe08772084c8061",
+  "status": 200
+}

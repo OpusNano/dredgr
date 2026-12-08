@@ -1,0 +1,6658 @@
+{
+  "prowlarr": "3.1.0.5799",
+  "steps": [
+    {
+      "kinds": [
+        {
+          "fields": [
+            [
+              "host",
+              "http://localhost:8191/"
+            ],
+            [
+              "requestTimeout",
+              60
+            ]
+          ],
+          "implementation": "FlareSolverr"
+        },
+        {
+          "fields": [
+            [
+              "host",
+              null
+            ],
+            [
+              "port",
+              0
+            ],
+            [
+              "username",
+              ""
+            ],
+            [
+              "password",
+              ""
+            ]
+          ],
+          "implementation": "Http"
+        },
+        {
+          "fields": [
+            [
+              "host",
+              null
+            ],
+            [
+              "port",
+              0
+            ],
+            [
+              "username",
+              ""
+            ],
+            [
+              "password",
+              ""
+            ]
+          ],
+          "implementation": "Socks4"
+        },
+        {
+          "fields": [
+            [
+              "host",
+              null
+            ],
+            [
+              "port",
+              0
+            ],
+            [
+              "username",
+              ""
+            ],
+            [
+              "password",
+              ""
+            ]
+          ],
+          "implementation": "Socks5"
+        }
+      ],
+      "step": "proxy schema"
+    },
+    {
+      "body": "",
+      "proxy": "phttp",
+      "status": 201,
+      "step": "add proxy phttp",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "proxy": "phttpauth",
+      "status": 201,
+      "step": "add proxy phttpauth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          }
+        ]
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "force_body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "force_status": 400,
+      "proxy": "ps4",
+      "status": 400,
+      "step": "add proxy ps4",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "force_body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "force_status": 400,
+      "proxy": "ps4user",
+      "status": 400,
+      "step": "add proxy ps4user",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "",
+      "proxy": "ps5",
+      "status": 201,
+      "step": "add proxy ps5",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "proxy": "ps5auth",
+      "status": 201,
+      "step": "add proxy ps5auth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "proxy": "pdown",
+      "status": 201,
+      "step": "add proxy pdown",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.7"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "proxy": "prefuse",
+      "status": 201,
+      "step": "add proxy prefuse",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.8"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "proxy": "pbadauth",
+      "status": 201,
+      "step": "add proxy pbadauth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.9"
+          }
+        ]
+      }
+    },
+    {
+      "proxy": "plate",
+      "status": 201,
+      "step": "add proxy plate",
+      "tag": 1,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.8"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.9"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "proxies": [
+        [
+          "phttp",
+          1
+        ],
+        [
+          "phttpauth",
+          2
+        ],
+        [
+          "ps5",
+          3
+        ],
+        [
+          "ps5auth",
+          4
+        ],
+        [
+          "pdown",
+          5
+        ],
+        [
+          "prefuse",
+          6
+        ],
+        [
+          "pbadauth",
+          7
+        ],
+        [
+          "plate",
+          8
+        ],
+        [
+          "ps4",
+          9
+        ],
+        [
+          "ps4user",
+          10
+        ]
+      ],
+      "step": "ids",
+      "tags": {
+        "pbadauth": 10,
+        "pdown": 8,
+        "phttp": 2,
+        "phttpauth": 3,
+        "plate": 1,
+        "prefuse": 9,
+        "ps4": 4,
+        "ps4user": 5,
+        "ps5": 6,
+        "ps5auth": 7
+      }
+    },
+    {
+      "body": "",
+      "id": 1,
+      "site": "tdirect",
+      "status": 201,
+      "step": "add tdirect",
+      "tags": [],
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "status": 200,
+      "step": "tdirect: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 2,
+      "site": "tdirect2",
+      "status": 201,
+      "step": "add tdirect2",
+      "tags": [],
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "status": 200,
+      "step": "tdirect2: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 3,
+      "site": "tphttp",
+      "status": 201,
+      "step": "add tphttp",
+      "tags": [
+        "phttp"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=search&extended=1"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tphttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "items": 6,
+      "status": 200,
+      "step": "tphttp: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "status": 200,
+      "step": "tphttp: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 4,
+      "site": "tphttpauth",
+      "status": 201,
+      "step": "add tphttpauth",
+      "tags": [
+        "phttpauth"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=caps",
+            "username": "pu"
+          },
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=search&extended=1"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=search&extended=1",
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.11:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttpauth/api?t=caps",
+            "proxy_authorization": "Basic cHU6cHA=",
+            "proxy_connection": null,
+            "site": "tphttpauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.11:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttpauth/api?t=search&extended=1",
+            "proxy_authorization": "Basic cHU6cHA=",
+            "proxy_connection": null,
+            "site": "tphttpauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.2"
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "items": 6,
+      "status": 200,
+      "step": "tphttpauth: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=caps",
+            "username": "pu"
+          },
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=search&extended=1&q=x"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/api?t=search&extended=1&q=x",
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.11:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttpauth/api?t=caps",
+            "proxy_authorization": "Basic cHU6cHA=",
+            "proxy_connection": null,
+            "site": "tphttpauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.11:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttpauth/api?t=search&extended=1&q=x",
+            "proxy_authorization": "Basic cHU6cHA=",
+            "proxy_connection": null,
+            "site": "tphttpauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.2"
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "status": 200,
+      "step": "tphttpauth: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/dl/1.torrent"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "GET http://127.0.20.11:18100/site/tphttpauth/dl/1.torrent",
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.11:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tphttpauth/dl/1.torrent",
+            "proxy_authorization": "Basic cHU6cHA=",
+            "proxy_connection": null,
+            "site": "tphttpauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.2"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 5,
+      "site": "tps4",
+      "status": 201,
+      "step": "add tps4",
+      "tags": [
+        "ps4"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.3:18200",
+            "target": "127.0.20.12:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.12:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tps4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.12:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "items": 6,
+      "status": 200,
+      "step": "tps4: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.12:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.12:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "status": 200,
+      "step": "tps4: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.12:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 6,
+      "site": "tps4user",
+      "status": 201,
+      "step": "add tps4user",
+      "tags": [
+        "ps4user"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.4:18200",
+            "target": "127.0.20.13:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.13:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tps4user/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4user",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.4"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.13:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4user/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4user",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.4"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "items": 6,
+      "status": 200,
+      "step": "tps4user: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.13:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4user/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4user",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.4"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.13:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4user/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4user",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.4"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "status": 200,
+      "step": "tps4user: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.13:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps4user/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps4user",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.4"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 7,
+      "site": "tps5",
+      "status": 201,
+      "step": "add tps5",
+      "tags": [
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.14:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "items": 6,
+      "status": 200,
+      "step": "tps5: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "status": 200,
+      "step": "tps5: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 8,
+      "site": "tps5auth",
+      "status": 201,
+      "step": "add tps5auth",
+      "tags": [
+        "ps5auth"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.15:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.15:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tps5auth/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5auth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.15:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5auth/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5auth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "items": 6,
+      "status": 200,
+      "step": "tps5auth: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.15:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5auth/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5auth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.15:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5auth/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5auth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "status": 200,
+      "step": "tps5auth: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.15:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5auth/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5auth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 9,
+      "site": "tpdown",
+      "status": 201,
+      "step": "add tpdown",
+      "tags": [
+        "pdown"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "GET http://127.0.20.16:18100/site/tpdown/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "GET http://127.0.20.16:18100/site/tpdown/api?t=search&extended=1"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.16:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tpdown/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpdown",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.16:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpdown/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpdown",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.7"
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "items": 6,
+      "status": 200,
+      "step": "tpdown: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "GET http://127.0.20.16:18100/site/tpdown/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "GET http://127.0.20.16:18100/site/tpdown/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.16:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpdown/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpdown",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.16:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpdown/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpdown",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.7"
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "status": 200,
+      "step": "tpdown: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "GET http://127.0.20.16:18100/site/tpdown/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.16:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpdown/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpdown",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.7"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 10,
+      "site": "tprefuse",
+      "status": 201,
+      "step": "add tprefuse",
+      "tags": [
+        "prefuse"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.8:18200",
+            "target": "127.0.20.17:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.17:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tprefuse/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tprefuse",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.8"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.17:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tprefuse/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tprefuse",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.8"
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "items": 6,
+      "status": 200,
+      "step": "tprefuse: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.17:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tprefuse/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tprefuse",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.8"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.17:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tprefuse/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tprefuse",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.8"
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "status": 200,
+      "step": "tprefuse: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.17:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tprefuse/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tprefuse",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.8"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 11,
+      "site": "tpbadauth",
+      "status": 201,
+      "step": "add tpbadauth",
+      "tags": [
+        "pbadauth"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=search&extended=1"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.18:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tpbadauth/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpbadauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.9"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.18:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpbadauth/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpbadauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.9"
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "items": 6,
+      "status": 200,
+      "step": "tpbadauth: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.18:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpbadauth/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpbadauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.9"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.18:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpbadauth/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpbadauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.9"
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "status": 200,
+      "step": "tpbadauth: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.18:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tpbadauth/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tpbadauth",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.9"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 12,
+      "site": "ttwo",
+      "status": 201,
+      "step": "add ttwo",
+      "tags": [
+        "phttp",
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.3:18100/site/ttwo/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.3:18100/site/ttwo/api?t=search&extended=1"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.3:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.3:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "items": 6,
+      "status": 200,
+      "step": "ttwo: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.3:18100/site/ttwo/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.3:18100/site/ttwo/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.3:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "127.0.20.3:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "status": 200,
+      "step": "ttwo: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.3:18100/site/ttwo/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.3:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 13,
+      "site": "ttwo2",
+      "status": 201,
+      "step": "add ttwo2",
+      "tags": [
+        "ps5",
+        "ps4"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.7:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.7:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttwo2/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.7:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo2/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "items": 6,
+      "status": 200,
+      "step": "ttwo2: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.7:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo2/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.7:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "status": 200,
+      "step": "ttwo2: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.7:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo2/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 14,
+      "site": "ttwo3",
+      "status": 201,
+      "step": "add ttwo3",
+      "tags": [
+        "ps4",
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.8:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.8:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttwo3/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo3",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.8:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo3/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo3",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "items": 6,
+      "status": 200,
+      "step": "ttwo3: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.8:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo3/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo3",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.8:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo3/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo3",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "status": 200,
+      "step": "ttwo3: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.8:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo3/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo3",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 15,
+      "site": "ttwo4",
+      "status": 201,
+      "step": "add ttwo4",
+      "tags": [
+        "ps5",
+        "plate"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.9:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.9:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttwo4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.9:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo4/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "items": 6,
+      "status": 200,
+      "step": "ttwo4: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.9:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.9:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo4/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "status": 200,
+      "step": "ttwo4: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.9:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo4/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 16,
+      "site": "ttwo5",
+      "status": 201,
+      "step": "add ttwo5",
+      "tags": [
+        "plate",
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.30:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.30:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttwo5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.30:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo5/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "items": 6,
+      "status": 200,
+      "step": "ttwo5: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.30:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.30:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "status": 200,
+      "step": "ttwo5: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.30:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttwo5/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttwo5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 17,
+      "site": "tnamedirect",
+      "status": 201,
+      "step": "add tnamedirect",
+      "tags": [],
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamedirect/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "status": 200,
+      "step": "tnamedirect: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 18,
+      "site": "ttlsphttp",
+      "status": 201,
+      "step": "add ttlsphttp",
+      "tags": [
+        "phttp"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "127.0.20.4:18443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttlsphttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsphttp/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "items": 6,
+      "status": 200,
+      "step": "ttlsphttp: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsphttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "status": 200,
+      "step": "ttlsphttp: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsphttp/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 19,
+      "site": "ttlsps5",
+      "status": 201,
+      "step": "add ttlsps5",
+      "tags": [
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.5:18443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.5:18443",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttlsps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsps5",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.5:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsps5/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsps5",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "items": 6,
+      "status": 200,
+      "step": "ttlsps5: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.5:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsps5",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.5:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsps5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsps5",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "status": 200,
+      "step": "ttlsps5: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.5:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsps5/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsps5",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 20,
+      "site": "tnamephttp",
+      "status": 201,
+      "step": "add tnamephttp",
+      "tags": [
+        "phttp"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://localhost:18100/site/tnamephttp/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://localhost:18100/site/tnamephttp/api?t=search&extended=1"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamephttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamephttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamephttp/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamephttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "items": 6,
+      "status": 200,
+      "step": "tnamephttp: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://localhost:18100/site/tnamephttp/api?t=caps"
+          },
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://localhost:18100/site/tnamephttp/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamephttp/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamephttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamephttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamephttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "status": 200,
+      "step": "tnamephttp: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://localhost:18100/site/tnamephttp/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamephttp/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamephttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 21,
+      "site": "tnameps4",
+      "status": 201,
+      "step": "add tnameps4",
+      "tags": [
+        "ps4"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.3:18200",
+            "target": "127.0.0.1:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnameps4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps4/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "items": 6,
+      "status": 200,
+      "step": "tnameps4: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps4/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps4/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "status": 200,
+      "step": "tnameps4: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps4/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "id": 22,
+      "site": "tnameps5",
+      "status": 201,
+      "step": "add tnameps5",
+      "tags": [
+        "ps5"
+      ],
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name localhost:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnameps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps5/api?t=search&extended=1",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "items": 6,
+      "status": 200,
+      "step": "tnameps5: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps5/api?t=caps",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "status": 200,
+      "step": "tnameps5: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnameps5/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "step": "indexers: background",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.7:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.7"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.8"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.9"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{\n  \"onHealthIssue\": false,\n  \"supportsOnHealthIssue\": false,\n  \"includeHealthWarnings\": false,\n  \"name\": \"pdown\",\n  \"fields\": [\n    {\n      \"order\": 0,\n      \"name\": \"host\",\n      \"label\": \"Host\",\n      \"value\": \"127.0.21.7\",\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 1,\n      \"name\": \"port\",\n      \"label\": \"Port\",\n      \"value\": 18201,\n      \"type\": \"textbox\",\n      \"advanced\": false,\n      \"privacy\": \"normal\",\n      \"isFloat\": false\n    },\n    {\n      \"order\": 2,\n      \"name\": \"username\",\n      \"label\": \"Us",
+      "status": 202,
+      "step": "pdown moved to a port nothing listens on",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "phttp",
+      "status": 200,
+      "step": "test proxy phttp",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "phttpauth",
+      "status": 200,
+      "step": "test proxy phttpauth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "ps5",
+      "status": 200,
+      "step": "test proxy ps5",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "ps5auth",
+      "status": 200,
+      "step": "test proxy ps5auth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: One or more errors occurred. (Connection refused) (127.0.21.7:18201). Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "proxy": "pdown",
+      "status": 400,
+      "step": "test proxy pdown",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "proxy": "prefuse",
+      "status": 400,
+      "step": "test proxy prefuse",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          }
+        ],
+        "sites": []
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: The proxy tunnel request to proxy \\u0027http://127.0.21.9:18200/\\u0027 failed with status code \\u0027407\\u0027.\\u0022. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "proxy": "pbadauth",
+      "status": 400,
+      "step": "test proxy pbadauth",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          }
+        ],
+        "sites": []
+      }
+    },
+    {
+      "body": "{}",
+      "proxy": "plate",
+      "status": 200,
+      "step": "test proxy plate",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "proxy": "ps4",
+      "status": 400,
+      "step": "test proxy ps4",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"Host\",\n    \"errorMessage\": \"Unable to connect to proxy: An error occurred while establishing a connection to the proxy tunnel.. Check the log surrounding this error for details\",\n    \"severity\": \"error\"\n  }\n]",
+      "proxy": "ps4user",
+      "status": 400,
+      "step": "test proxy ps4user",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 9,
+      "items": 0,
+      "retry_after": "60",
+      "status": 429,
+      "step": "tpdown broken: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 9,
+      "items": 0,
+      "retry_after": "58",
+      "status": 429,
+      "step": "tpdown broken, again: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 10,
+      "items": 0,
+      "retry_after": "60",
+      "status": 429,
+      "step": "tprefuse broken: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "127.0.20.17:18100"
+          }
+        ],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 10,
+      "items": 0,
+      "retry_after": "58",
+      "status": 429,
+      "step": "tprefuse broken, again: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 11,
+      "items": 0,
+      "retry_after": "60",
+      "status": 429,
+      "step": "tpbadauth broken: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=search&extended=1&q=x"
+          },
+          {
+            "kind": "http",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "GET http://127.0.20.18:18100/site/tpbadauth/api?t=search&extended=1&q=x",
+            "username": "pu"
+          }
+        ],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "id": 11,
+      "items": 0,
+      "retry_after": "58",
+      "status": 429,
+      "step": "tpbadauth broken, again: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "step": "failing proxies: background",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "health": [
+        {
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
+          "message": "Indexer proxies unavailable due to failures: pdown, prefuse, pbadauth, ps4, ps4user",
+          "source": "IndexerProxyStatusCheck",
+          "type": "warning"
+        }
+      ],
+      "indexerstatus": [
+        {
+          "disabled": true,
+          "indexerId": 10,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 11,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 9,
+          "mostRecentFailure": true
+        }
+      ],
+      "step": "failing proxies: status",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "status": 201,
+      "step": "add login site",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/api/torrents",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 302,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "POST",
+            "new_conn": true,
+            "path": "/site/loginpx/takelogin.php",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 302,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/welcome.php",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/api/torrents",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "items": 5,
+      "status": 200,
+      "step": "login site: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/api/torrents?q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 302,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "POST",
+            "new_conn": true,
+            "path": "/site/loginpx/takelogin.php",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 302,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/welcome.php",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/api/torrents?q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "body": "d8:announce25:http://127.0.0.1/announce4:infod6:lengthi1048576e4:name59:Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK.mkv12:piece lengthi262144e6:pieces80:��)��� J{_�7�>�_\u000bg���{PC��\u0016�.c\u0000�\n�\u00156����\u0014;1&\u001a����\u0015>��G��(�1�#\u001a�*�$\u0004�\u0014{��\u0017�Q)�ee",
+      "id": 23,
+      "status": 200,
+      "step": "login site: grab",
+      "torrent": false,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/download/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "status": 201,
+      "step": "add proxy without tags",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, a proxy without tags: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "items": 6,
+      "status": 200,
+      "step": "tps5, a proxy without tags: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "127.0.20.14:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tps5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local not bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.1:18100/site/tdirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.2:18100/site/tdirect2/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://localhost:18100/site/tnamedirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "items": 6,
+      "status": 200,
+      "step": "tphttp, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "items": 6,
+      "status": 200,
+      "step": "tps5, global http: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.14:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tps5/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tps5",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "items": 6,
+      "status": 200,
+      "step": "tnameps4, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.3:18200",
+            "target": "127.0.0.1:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnameps4/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnameps4",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "items": 6,
+      "status": 200,
+      "step": "ttlsphttp, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "127.0.20.4:18443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/ttlsphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect grab, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.1:18100/site/tdirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "status": 200,
+      "step": "tdirect grab, global http: grab",
+      "torrent": true,
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.1:18100/site/tdirect/dl/1.torrent"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/dl/1.torrent",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "items": 5,
+      "status": 200,
+      "step": "login site, global http: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "127.0.20.6:18100",
+            "tls": false,
+            "username": "pu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.6:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/loginpx/api/torrents?q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "loginpx",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.6"
+          }
+        ]
+      }
+    },
+    {
+      "health": [
+        {
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
+          "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
+          "source": "SystemTimeCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer proxies unavailable due to failures: pdown, prefuse, pbadauth, ps4, ps4user",
+          "source": "IndexerProxyStatusCheck",
+          "type": "warning"
+        }
+      ],
+      "indexerstatus": [
+        {
+          "disabled": true,
+          "indexerId": 10,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 11,
+          "mostRecentFailure": true
+        },
+        {
+          "disabled": true,
+          "indexerId": 9,
+          "mostRecentFailure": true
+        }
+      ],
+      "step": "global http: status",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "indexers.prowlarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/time",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "127.0.20.1",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass 127.0.20.1",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, bypass 127.0.20.1: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, bypass 127.0.20.1: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.2:18100/site/tdirect2/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "127.0.20.*",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass 127.0.20.*",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, bypass 127.0.20.*: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, bypass 127.0.20.*: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, bypass 127.0.20.*: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://localhost:18100/site/tnamedirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "*.0.20.2,localhost",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass *.0.20.2,localhost",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, bypass *.0.20.2,localhost: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.1:18100/site/tdirect/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, bypass *.0.20.2,localhost: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, bypass *.0.20.2,localhost: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, local bypassed: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, local bypassed: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.12",
+        "proxyPort": 18200,
+        "proxyType": "socks5"
+      },
+      "status": 202,
+      "step": "global: socks5 with credentials",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, global socks5: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "gp",
+            "proxy": "127.0.21.12:18200",
+            "target": "127.0.20.1:18100",
+            "tls": false,
+            "username": "gu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.12"
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, global socks5: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "gp",
+            "proxy": "127.0.21.12:18200",
+            "target": "name localhost:18100",
+            "tls": false,
+            "username": "gu"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.12"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "items": 6,
+      "status": 200,
+      "step": "tphttp, global socks5: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "items": 6,
+      "status": 200,
+      "step": "ttlsphttp, global socks5: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.4:18443",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/ttlsphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ttlsphttp",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "socks4"
+      },
+      "status": 202,
+      "step": "global: socks4",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 1,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect, global socks4: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "127.0.20.1:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.1:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tdirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "items": 6,
+      "status": 200,
+      "step": "tnamedirect, global socks4: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "socks4",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "127.0.0.1:18100",
+            "tls": false
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "localhost:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/tnamedirect/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tnamedirect",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18201,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, down",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:30:41 due to recent failures.\" />",
+      "id": 1,
+      "items": 0,
+      "retry_after": "60",
+      "status": 429,
+      "step": "tdirect, global down: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 3,
+      "items": 6,
+      "status": 200,
+      "step": "tphttp, global down: search",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "GET http://127.0.20.10:18100/site/tphttp/api?t=search&extended=1&q=x"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.10:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tphttp/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tphttp",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.1"
+          }
+        ]
+      }
+    },
+    {
+      "health": [
+        {
+          "message": "Indexers unavailable due to failures: tdirect",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
+          "message": "Failed to test proxy: https://prowlarr.servarr.com/v1/ping",
+          "source": "ProxyCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer proxies unavailable due to failures: pdown, prefuse, pbadauth, ps4, ps4user",
+          "source": "IndexerProxyStatusCheck",
+          "type": "warning"
+        }
+      ],
+      "indexerstatus": [
+        {
+          "disabled": true,
+          "indexerId": 1,
+          "mostRecentFailure": true
+        }
+      ],
+      "step": "global down: status",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "health": [
+        {
+          "message": "Indexers unavailable due to failures: tdirect",
+          "source": "IndexerStatusCheck",
+          "type": "warning"
+        },
+        {
+          "message": "Failed to test proxy: https://prowlarr.servarr.com/v1/ping",
+          "source": "ProxyCheck",
+          "type": "error"
+        },
+        {
+          "message": "Indexer proxies unavailable due to failures: pdown, prefuse, pbadauth, ps4, ps4user",
+          "source": "IndexerProxyStatusCheck",
+          "type": "warning"
+        }
+      ],
+      "indexerstatus": [
+        {
+          "disabled": true,
+          "indexerId": 1,
+          "mostRecentFailure": true
+        }
+      ],
+      "step": "global down, 10 s later: status",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.1:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.2:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "ok",
+            "proxy": "127.0.21.5:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0,
+              2
+            ],
+            "outcome": "ok",
+            "password": "pp",
+            "proxy": "127.0.21.6:18200",
+            "target": "name prowlarr.servarr.com:443",
+            "tls": true,
+            "username": "pu"
+          },
+          {
+            "kind": "socks5",
+            "methods": [
+              0
+            ],
+            "outcome": "refused",
+            "proxy": "127.0.21.8:18200",
+            "target": "name prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth required",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443"
+          },
+          {
+            "kind": "connect",
+            "outcome": "auth refused",
+            "password": "wrong",
+            "proxy": "127.0.21.9:18200",
+            "target": "prowlarr.servarr.com:443",
+            "username": "pu"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.13:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.1"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.2"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.5"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.6"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.13"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": false,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18201,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: off",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:30:41 due to recent failures.\" />",
+      "id": 1,
+      "items": 0,
+      "retry_after": "35",
+      "status": 429,
+      "step": "tdirect, global off: search",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "id": 2,
+      "items": 6,
+      "status": 200,
+      "step": "tdirect2, global off: search",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.2:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/tdirect2/api?t=search&extended=1&q=x",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "tdirect2",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local not bypassed, apps",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, local not bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://127.0.20.40:18100/site/appip/api/v3/indexer/schema"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": false,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: name, local not bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://sonarr.example:18100/api/v3/indexer/schema"
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "sonarr.example:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appname",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, local bypassed, apps",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, local bypassed",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: name, local bypassed",
+      "traffic": {
+        "proxies": [
+          {
+            "kind": "http",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "GET http://sonarr.example:18100/api/v3/indexer/schema"
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
+          }
+        ],
+        "sites": [
+          {
+            "absolute": true,
+            "host": "sonarr.example:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appname",
+            "status": 200,
+            "tls": false,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/ping",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          }
+        ]
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "sonarr.example",
+        "proxyBypassLocalAddresses": false,
+        "proxyEnabled": true,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: http, bypass the app's name",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://sonarr.example:18100",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Resource temporarily unavailable (sonarr.example:18100)\",\n    \"severity\": \"error\"\n  }\n]",
+      "status": 400,
+      "step": "app test: name, bypassed by the list",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "body": "",
+      "kept": {
+        "proxyBypassFilter": "",
+        "proxyBypassLocalAddresses": true,
+        "proxyEnabled": false,
+        "proxyHostname": "127.0.21.11",
+        "proxyPort": 18200,
+        "proxyType": "http"
+      },
+      "status": 202,
+      "step": "global: off, apps",
+      "traffic": {
+        "proxies": [],
+        "sites": []
+      }
+    },
+    {
+      "base": "http://127.0.20.40:18100/site/appip",
+      "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"BaseUrl\",\n    \"errorMessage\": \"Unable to complete application test, cannot connect to Sonarr. Cannot deserialize the current JSON object (e.g. {\\u0022name\\u0022:\\u0022value\\u0022}) into type \\u0027System.Collections.Generic.List\\u00601[NzbDrone.Core.Applications.Sonarr.SonarrIndexer]\\u0027 because the type requires a JSON array (e.g. [1,2,3]) to deserialize correctly.\\nTo fix this error either change the JSON to a JSON array (e.g. [1,2,3]) or change the deserialized type so that it is a normal .NET type (e.g. not a primitive type like integer,",
+      "status": 400,
+      "step": "app test: loopback, global off",
+      "traffic": {
+        "proxies": [],
+        "sites": [
+          {
+            "absolute": false,
+            "host": "127.0.20.40:18100",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/site/appip/api/v3/indexer/schema",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "appip",
+            "status": 200,
+            "tls": false,
+            "via": null
+          }
+        ]
+      }
+    }
+  ]
+}

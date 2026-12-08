@@ -334,18 +334,24 @@ pub(crate) mod replay {
         v.as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).filter(|u| !u.ends_with("api?t=caps")).map(str::to_string).collect()
     }
 
-    /// What dredgr does on purpose otherwise than Prowlarr here, each in `verify/EXPLAINED.toml`:
-    /// a release without a guid keeps its download link as the guid (Prowlarr: a random one);
-    /// the health checks name a failing indexer switched on at once, and every indexer switched
-    /// off whenever it is so (Prowlarr's showed neither within the run's minute).
+    /// What dredgr does on purpose otherwise than Prowlarr here, in `verify/EXPLAINED.toml`: a
+    /// release without a guid keeps its download link as the guid (Prowlarr: a random one).
     const DIFFERENT: &[&str] = &[
         "search, prefer magnet off: item 4 guid: prowlarr random | dredgr its download link",
         "search, prefer magnet on: item 4 guid: prowlarr random | dredgr its download link",
         "tvsearch, prefer magnet on: item 4 guid: prowlarr random | dredgr its download link",
-        "health, failing: prowlarr [] | dredgr [\"indexersFailing\"]",
-        "health, disabled while failing: prowlarr [] | dredgr [\"noIndexersEnabled\"]",
-        "health, enabled again: prowlarr [] | dredgr [\"indexersFailing\"]",
     ];
+
+    /// The dredgr check a message of Prowlarr's health list is.
+    fn check_of(message: &str) -> &'static str {
+        if message.starts_with("No indexers enabled") {
+            "noIndexersEnabled"
+        } else if message == "All indexers are unavailable due to failures" {
+            "indexersFailing"
+        } else {
+            "other"
+        }
+    }
 
     /// Each step as Prowlarr answered it: the feed's status and items (guid and title), where each
     /// release's link leads (the site's file, or a redirect to which magnet), the switched-off
@@ -400,7 +406,7 @@ pub(crate) mod replay {
                     assert_eq!(got.status, 200, "{label}: {}", got.body);
                     let ours: Vec<String> = serde_json::from_str::<Value>(&got.body).expect("json").as_array().expect("array").iter().map(|i| i["check"].as_str().expect("check").to_string()).collect();
                     let their: Vec<&str> = step["health"].as_array().expect("health").iter().map(|h| h["message"].as_str().expect("message")).collect();
-                    let their_checks: Vec<&str> = their.iter().map(|m| if m.starts_with("No indexers enabled") { "noIndexersEnabled" } else { "other" }).collect();
+                    let their_checks: Vec<&str> = their.iter().map(|m| check_of(m)).collect();
                     if their_checks != ours {
                         found.insert(format!("{label}: prowlarr {their:?} | dredgr {ours:?}"));
                     }

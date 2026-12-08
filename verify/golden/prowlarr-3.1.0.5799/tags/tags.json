@@ -1,0 +1,603 @@
+{
+  "prowlarr": "3.1.0.5799",
+  "site": "tagsite",
+  "steps": [
+    {
+      "answer": {
+        "body": [],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "request": null,
+      "step": "list, none"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "label": "movies"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "Movies"
+      },
+      "step": "add Movies"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "label": "movies"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "movies"
+      },
+      "step": "add movies again"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "constraint failed\nUNIQUE constraint failed: Tags.Label"
+        },
+        "status": 409
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "MOVIES"
+      },
+      "step": "add MOVIES again"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 2,
+          "label": "tv"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "tv"
+      },
+      "step": "add \"tv\""
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 3,
+          "label": "4k-hdr"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "4k-hdr"
+      },
+      "step": "add \"4k-hdr\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "tv shows",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "tv shows"
+      },
+      "step": "add \"tv shows\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "a_b",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "a_b"
+      },
+      "step": "add \"a_b\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "a.b",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "a.b"
+      },
+      "step": "add \"a.b\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": " padded ",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": " padded "
+      },
+      "step": "add \" padded \""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "",
+            "errorCode": "NotEmptyValidator",
+            "errorMessage": "'Label' must not be empty.",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": ""
+      },
+      "step": "add \"\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "ünïcode",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "ünïcode"
+      },
+      "step": "add \"ünïcode\""
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 4,
+          "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "step": "add \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": null,
+            "errorCode": "NotEmptyValidator",
+            "errorMessage": "'Label' must not be empty.",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {},
+      "step": "add without a label"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "Can't insert model with existing ID 77"
+        },
+        "status": 500
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "id": 77,
+        "label": "given-id"
+      },
+      "step": "add with an id"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "label": "movies"
+        },
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag/1",
+      "request": null,
+      "step": "get Movies"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "Tag with ID 9999 does not exist"
+        },
+        "status": 404
+      },
+      "method": "GET",
+      "path": "/api/v1/tag/9999",
+      "request": null,
+      "step": "get missing"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "label": "films"
+        },
+        "status": 202
+      },
+      "method": "PUT",
+      "path": "/api/v1/tag/1",
+      "request": {
+        "id": 1,
+        "label": "Films"
+      },
+      "step": "rename Movies to Films"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "constraint failed\nUNIQUE constraint failed: Tags.Label"
+        },
+        "status": 409
+      },
+      "method": "PUT",
+      "path": "/api/v1/tag/1",
+      "request": {
+        "id": 1,
+        "label": "tv"
+      },
+      "step": "rename Films onto tv"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "attemptedValue": "bad label",
+            "errorCode": "RegularExpressionValidator",
+            "errorMessage": "Allowed characters a-z, 0-9 and -",
+            "propertyName": "Label"
+          }
+        ],
+        "status": 400
+      },
+      "method": "PUT",
+      "path": "/api/v1/tag/1",
+      "request": {
+        "id": 1,
+        "label": "bad label"
+      },
+      "step": "rename Films to a bad label"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "Tag with ID 9999 does not exist"
+        },
+        "status": 404
+      },
+      "method": "PUT",
+      "path": "/api/v1/tag/9999",
+      "request": {
+        "id": 9999,
+        "label": "nothing"
+      },
+      "step": "rename missing"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "id": 3,
+            "label": "4k-hdr"
+          },
+          {
+            "id": 1,
+            "label": "films"
+          },
+          {
+            "id": 2,
+            "label": "tv"
+          },
+          {
+            "id": 4,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "request": null,
+      "step": "list"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "name": "tagsite",
+          "tags": [
+            1,
+            9999
+          ]
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/indexer",
+      "request": {
+        "id": null,
+        "name": "tagsite",
+        "tags": [
+          1,
+          9999
+        ]
+      },
+      "step": "add an indexer with an unknown tag"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "applicationIds": [],
+            "id": 3,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "4k-hdr",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 1,
+            "indexerIds": [
+              1
+            ],
+            "indexerProxyIds": [],
+            "label": "films",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 2,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "tv",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 4,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "notificationIds": []
+          }
+        ],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag/detail",
+      "request": null,
+      "step": "tag details"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "Tag with ID 1 'films' cannot be deleted since it's still in use"
+        },
+        "status": 409
+      },
+      "method": "DELETE",
+      "path": "/api/v1/tag/1",
+      "request": null,
+      "step": "delete a tag the indexer holds"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 1,
+          "name": "tagsite",
+          "tags": [
+            1,
+            9999
+          ]
+        },
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/indexer/1",
+      "request": null,
+      "step": "the indexer after"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "id": 3,
+            "label": "4k-hdr"
+          },
+          {
+            "id": 1,
+            "label": "films"
+          },
+          {
+            "id": 2,
+            "label": "tv"
+          },
+          {
+            "id": 4,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "request": null,
+      "step": "list after"
+    },
+    {
+      "answer": {
+        "body": {
+          "message": "Tag with ID 9999 does not exist"
+        },
+        "status": 404
+      },
+      "method": "DELETE",
+      "path": "/api/v1/tag/9999",
+      "request": null,
+      "step": "delete missing"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "id": 3,
+            "label": "4k-hdr"
+          },
+          {
+            "id": 1,
+            "label": "films"
+          },
+          {
+            "id": 2,
+            "label": "tv"
+          },
+          {
+            "id": 4,
+            "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "request": null,
+      "step": "list before"
+    },
+    {
+      "answer": {
+        "body": "",
+        "status": 200
+      },
+      "method": "DELETE",
+      "path": "/api/v1/tag/4",
+      "request": null,
+      "step": "delete the newest tag"
+    },
+    {
+      "answer": {
+        "body": {
+          "id": 5,
+          "label": "after-delete"
+        },
+        "status": 201
+      },
+      "method": "POST",
+      "path": "/api/v1/tag",
+      "request": {
+        "label": "after-delete"
+      },
+      "step": "add after deleting the newest"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "applicationIds": [],
+            "id": 3,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "4k-hdr",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 5,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "after-delete",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 1,
+            "indexerIds": [
+              1
+            ],
+            "indexerProxyIds": [],
+            "label": "films",
+            "notificationIds": []
+          },
+          {
+            "applicationIds": [],
+            "id": 2,
+            "indexerIds": [],
+            "indexerProxyIds": [],
+            "label": "tv",
+            "notificationIds": []
+          }
+        ],
+        "status": 200
+      },
+      "method": "GET",
+      "path": "/api/v1/tag/detail",
+      "request": null,
+      "step": "tag details at the end"
+    }
+  ]
+}

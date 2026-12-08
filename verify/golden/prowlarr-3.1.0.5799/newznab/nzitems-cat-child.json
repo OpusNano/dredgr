@@ -1,0 +1,89 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>\n      <description>Every field</description>\n      <guid>http://usenet.invalid/details/aaaa1</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <comments>http://usenet.invalid/details/aaaa1</comments>\n      <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>\n      <size>1500000000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=aWhqaFlsRWVsNEQ5R2VWdkdMMXpObGNzdWpnQjNWNnZoVXpodXpIbFptMm9RTGhLTC9keVo4cVZ4eml0NGhpSkhvdkxOY1phcTM2eE1FR3hHWVZ3WWc9PQ&amp;file=01+Every.Field.S01E02.1080p.WEB.h264-GRP</link>\n      <category>5000</category>\n      <category>105000</category>\n      <category>5040</category>\n      <category>105040</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=aWhqaFlsRWVsNEQ5R2VWdkdMMXpObGNzdWpnQjNWNnZoVXpodXpIbFptMm9RTGhLTC9keVo4cVZ4eml0NGhpSkhvdkxOY1phcTM2eE1FR3hHWVZ3WWc9PQ&amp;file=01+Every.Field.S01E02.1080p.WEB.h264-GRP\" length=\"1500000000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"category\" value=\"5040\" />\n      <newznab:attr name=\"category\" value=\"105040\" />\n      <newznab:attr name=\"language\" value=\"English\" />\n      <newznab:attr name=\"language\" value=\"French\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"rageid\" value=\"24493\" />\n      <newznab:attr name=\"tvdbid\" value=\"121361\" />\n      <newznab:attr name=\"imdb\" value=\"0944947\" />\n      <newznab:attr name=\"tmdbid\" value=\"1399\" />\n      <newznab:attr name=\"traktid\" value=\"1390\" />\n      <newznab:attr name=\"tvmazeid\" value=\"82\" />\n      <newznab:attr name=\"files\" value=\"40\" />\n      <newznab:attr name=\"grabs\" value=\"12\" />\n      <newznab:attr name=\"coverurl\" value=\"http://usenet.invalid/covers/1.jpg\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "cat-child",
+  "elapsed_ms": 13,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Newznab",
+  "items": [
+    {
+      "category": "5000,105000,5040,105040",
+      "comments": "http://usenet.invalid/details/aaaa1",
+      "description": "Every field",
+      "enclosure": "length=1500000000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa1",
+      "newznab:attr:coverurl": "http://usenet.invalid/covers/1.jpg",
+      "newznab:attr:files": "40",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "12",
+      "newznab:attr:imdb": "0944947",
+      "newznab:attr:language": "English,French",
+      "newznab:attr:rageid": "24493",
+      "newznab:attr:tmdbid": "1399",
+      "newznab:attr:traktid": "1390",
+      "newznab:attr:tvdbid": "121361",
+      "newznab:attr:tvmazeid": "82",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category category category enclosure newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:language newznab:attr:genre newznab:attr:rageid newznab:attr:tvdbid newznab:attr:imdb newznab:attr:tmdbid newznab:attr:traktid newznab:attr:tvmazeid newznab:attr:files newznab:attr:grabs newznab:attr:coverurl",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+      "size": "1500000000",
+      "title": "01 Every.Field.S01E02.1080p.WEB.h264-GRP"
+    }
+  ],
+  "now": 1796632656,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "5040"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/30/api?t=search&q=x&cat=5040&extended=1&apikey={APIKEY}",
+  "site": "nzitems",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 6542,
+      "body_file": "bodies/ce2e0dc7fc389c861b3794efb32fc9d21e501e32",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nzitems/api?t=search&extended=1&cat=5040&apikey=dredgrfakekey&q=x"
+    }
+  ]
+}

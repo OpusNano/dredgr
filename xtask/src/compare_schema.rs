@@ -117,7 +117,7 @@ mod tests {
     /// Items of Prowlarr's schema dredgr does not offer (implementation, then a definition's
     /// file name or the item's name), and why. Each must still be missing: one built is compared
     /// from then on, and leaves this list.
-    const NOT_OFFERED: &[(&str, &str, &str)] = &[];
+    const NOT_OFFERED: &[(&str, &str, &str)] = &[("Cardigann", "hqmusic", "its search query has an `if` without `else`: refused at load (EXPLAINED `if-without-else`)")];
 
     /// The info variants: dredgr's `/definitions` gives their type and no text; its GUI words each
     /// for dredgr (`gui/screens/indexer-form.js`), where Prowlarr's text names Prowlarr

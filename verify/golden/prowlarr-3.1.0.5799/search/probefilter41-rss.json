@@ -1,0 +1,40 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobefilter",
+  "items": [],
+  "now": 1796632375,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"ct\":\"ſub\",\"id\":1}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probefilter41/api/filter"
+    }
+  ],
+  "url": "http://127.0.8.41:18100/site/probefilter41/",
+  "zone": "the rig's local zone, Central European time"
+}

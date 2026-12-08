@@ -1,0 +1,56 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobefilter",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "comments": "http://127.0.8.45:18100/site/probefilter45/api/details.php?id=1",
+      "description": "z=|p=|d=",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.8.45:18100/site/probefilter45/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probefilter45",
+      "pubDate": "Sun, 07 Dec 2025 09:32:56 +0100",
+      "size": "1073741824",
+      "title": "Filter probe 1"
+    }
+  ],
+  "now": 1796632376,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"ct\":1,\"id\":1,\"ta\":\"1 year ago\"}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probefilter45/api/filter"
+    }
+  ],
+  "url": "http://127.0.8.45:18100/site/probefilter45/",
+  "zone": "the rig's local zone, Central European time"
+}

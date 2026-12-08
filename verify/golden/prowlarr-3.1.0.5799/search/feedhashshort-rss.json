@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrfeedhash",
+  "items": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:33:38 due to recent failures.\" />",
+  "now": 1796632358,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\n \"data\": [\n  {\n   \"id\": 1,\n   \"category_id\": 1,\n   \"name\": \"Short hash\",\n   \"info_hash\": \"abc123\",\n   \"created_unix\": 1730973600,\n   \"size\": 1000000,\n   \"seeders\": 5,\n   \"leechers\": 0\n  }\n ]\n}\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "short"
+    ]
+  ],
+  "status": 429,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/feedhashshort/api/hash/short"
+    }
+  ],
+  "url": "http://127.0.3.62:18100/site/feedhashshort/",
+  "zone": "the rig's local zone, Central European time"
+}

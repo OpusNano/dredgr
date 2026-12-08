@@ -1,0 +1,311 @@
+{
+  "answers": "17f40098cb7fc4b7389d19753f51b2329a45fa1c",
+  "answers_l3": "647284e79e014d3d17dd73280821b46f9bbb0e74",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=2026&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=hello+world&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100001"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=x&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search&fid[]=1"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "7000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "asked": 1796638432,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.151.19:18100/download/file.php?id=1001</guid>\n      <prowlarrindexer id=\"494\" type=\"public\">corpus torrent-pirat</prowlarrindexer>\n      <comments>http://127.10.151.19:18100/details.php?id=1001</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:53 +0000</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=N2lrNE5pdkRZVkpWbHZQS3h5RVJRVHp1SXdZdHJ3cGtIWTUwSmhnRzRHMnBheTJLQXJ0c1hHRDhrcEhhZllmcEVSUlhGMlozU3FFbHU2eWZoazcya2JoeHFhdVU5anNtV1JCYmdFdUhEOXM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>6000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=N2lrNE5pdkRZVkpWbHZQS3h5RVJRVHp1SXdZdHJ3cGtIWTUwSmhnRzRHMnBheTJLQXJ0c1hHRDhrcEhhZllmcEVSUlhGMlozU3FFbHU2eWZoazcya2JoeHFhdVU5anNtV1JCYmdFdUhEOXM9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"9999\" />\n      <torznab:attr name=\"peers\" value=\"28\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.151.19:18100/download/file.php?id=1002</guid>\n      <prowlarrindexer id=\"494\" type=\"public\">corpus torrent-pirat</prowlarrindexer>\n      <comments>http://127.10.151.19:18100/details.php?id=1002</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:53 +0000</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=ek5ESnFOWEsvcVovQzRkUDBXalhZb3lmMG1PSkpQbUFuKzNYNStSdWVxY1BIUWYzY1IzYkJCaHJIS1dIQ0VLeUk5UHpXUm5QTUcvUUQySWJQOTZOWnRmQk41MVhXekRUTjVkUzEzRGVUZE09&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>6000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=ek5ESnFOWEsvcVovQzRkUDBXalhZb3lmMG1PSkpQbUFuKzNYNStSdWVxY1BIUWYzY1IzYkJCaHJIS1dIQ0VLeUk5UHpXUm5QTUcvUUQySWJQOTZOWnRmQk41MVhXekRUTjVkUzEzRGVUZE09&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.151.19:18100/download/file.php?id=1003</guid>\n      <prowlarrindexer id=\"494\" type=\"public\">corpus torrent-pirat</prowlarrindexer>\n      <comments>http://127.10.151.19:18100/details.php?id=1003</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:53 +0000</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=Mzh5NVJJV2hSTkZLUTcxT1BuR2dOSHZzeEJyRjBCbDlHSi9hbFdqeStRWEsvM2JWZXB1d3k1UU5PZWorRHpsVmRFSWF0dUNMRG5BT3RTTjdUUVgvbC8rNEpUWjJqUXhaL3MyVUFvYzk1aXM9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>6000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=Mzh5NVJJV2hSTkZLUTcxT1BuR2dOSHZzeEJyRjBCbDlHSi9hbFdqeStRWEsvM2JWZXB1d3k1UU5PZWorRHpsVmRFSWF0dUNMRG5BT3RTTjdUUVgvbC8rNEpUWjJqUXhaL3MyVUFvYzk1aXM9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.151.19:18100/download/file.php?id=1004</guid>\n      <prowlarrindexer id=\"494\" type=\"public\">corpus torrent-pirat</prowlarrindexer>\n      <comments>http://127.10.151.19:18100/details.php?id=1004</comments>\n      <pubDate>Mon, 07 Dec 2026 10:13:53 +0000</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=bGpERHI2VUdTbXdEek5XS0pSb2ltUklkeUtBSmk1L0xDSFVhdS9TSG5TU2VvdHkrZ2lzbjZKc2lyOEZ2eXdnQmdneGovYU9ncmRxQ2dRSWxPTG1yYi9uN2VnVXdhNDZ0M1Ywb29jWVl6ajA9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>6000</category>\n      <category>100001</category>\n      <enclosure url=\"http://127.0.0.1:9696/494/download?apikey={APIKEY}&amp;link=bGpERHI2VUdTbXdEek5XS0pSb2ltUklkeUtBSmk1L0xDSFVhdS9TSG5TU2VvdHkrZ2lzbjZKc2lyOEZ2eXdnQmdneGovYU9ncmRxQ2dRSWxPTG1yYi9uN2VnVXdhNDZ0M1Ywb29jWVl6ajA9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"6000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1796638435,
+      "page": {
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table></table><table class=\"tablebg\"><tbody><tr><td><a href=\"./download/file.php?id=1001\"></a></td><td><a class=\"topictitle\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><p class=\"gensmall\">Размер: 1288490189,</p></td><td><span class=\"seed\">1</span></td><td><span class=\"leech\">27</span></td><td><span class=\"complet\">9999</span></td></tr>\n<tr><td><a href=\"./download/file.php?id=1002\"></a></td><td><a class=\"topictitle\" href=\"http://127.10.151.19:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a></td><td><p class=\"gensmall\">Размер: 734003200,</p></td><td><span class=\"seed\">27</span></td><td><span class=\"leech\">9999</span></td><td><span class=\"complet\">5</span></td></tr>\n<tr><td><a href=\"./download/file.php?id=1003\"></a></td><td><a class=\"topictitle\" href=\"http://127.10.151.19:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><p class=\"gensmall\">Размер: 52428800000,</p></td><td><span class=\"seed\">9999</span></td><td><span class=\"leech\">5</span></td><td><span class=\"complet\">12</span></td></tr>\n<tr><td><a href=\"./download/file.php?id=1004\"></a></td><td><a class=\"topictitle\" href=\"http://127.10.151.19:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a></td><td><p class=\"gensmall\">Размер: 1048576,</p></td><td><span class=\"seed\">5</span></td><td><span class=\"leech\">12</span></td><td><span class=\"complet\">0</span></td></tr>\n</tbody></table></body></html>\n",
+        "content_type": "text/html; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.1.0.5799 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/search.php?tracker_search=torrent&keywords=2026&terms=all&fp=1&sc=1&sf=titleonly&sr=topics&sk=t&sd=d&st=0&ch=300&t=0&submit=Search"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 8,
+  "definition": "torrent-pirat",
+  "file": "v11/torrent-pirat.yml",
+  "indexer": {
+    "id": 494,
+    "name": "corpus torrent-pirat"
+  },
+  "inputs": "4757217d8c66a2b835c5250af240ab79ee0dd68d",
+  "inputs_l3": "b6c7391b737ee2e38f4530c5a60bfcba04147689",
+  "now": 1796637757,
+  "page": {
+    "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+    "content_type": "text/html; charset=utf-8"
+  },
+  "prowlarr": "3.1.0.5799",
+  "settings": [],
+  "sha1": "97dfe5616795464afc95315e0293943d8aeeed0b",
+  "url": "http://127.10.151.19:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

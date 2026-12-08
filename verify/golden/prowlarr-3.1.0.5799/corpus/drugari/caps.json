@@ -1,0 +1,681 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100003\" name=\"ANIMIRANI\" />\n    <category id=\"100004\" name=\"Appz\" />\n    <category id=\"100001\" name=\"BEZ PRAVILA\" />\n    <category id=\"100039\" name=\"BEZ PREVODA\" />\n    <category id=\"100041\" name=\"BEZ PREVODA Filmovi\" />\n    <category id=\"100040\" name=\"BEZ PREVODA Serije\" />\n    <category id=\"100007\" name=\"DOKUMENTARNI\" />\n    <category id=\"100018\" name=\"DOMACI FILMOVI\" />\n    <category id=\"100049\" name=\"DOMACI FILMOVI Predstava\" />\n    <category id=\"100010\" name=\"DVD FILMOVI\" />\n    <category id=\"100037\" name=\"Emisije\" />\n    <category id=\"100008\" name=\"FILM\" />\n    <category id=\"100034\" name=\"FILM Kolekcije\" />\n    <category id=\"100056\" name=\"FILM Kratki\" />\n    <category id=\"100048\" name=\"FILM Ruski Film\" />\n    <category id=\"100023\" name=\"FILM TS\" />\n    <category id=\"100024\" name=\"FILM TV RIP\" />\n    <category id=\"100022\" name=\"FILM x264/x265-Filmovi\" />\n    <category id=\"100021\" name=\"FILM XviD/Strani Filmovi\" />\n    <category id=\"100038\" name=\"FILM- Western\" />\n    <category id=\"100015\" name=\"IGRE\" />\n    <category id=\"100019\" name=\"KNJIGE\" />\n    <category id=\"100053\" name=\"KNJIGE Audio\" />\n    <category id=\"100052\" name=\"KNJIGE Casopisi\" />\n    <category id=\"100055\" name=\"KNJIGE pdf\" />\n    <category id=\"100014\" name=\"MUZIKA\" />\n    <category id=\"100050\" name=\"MUZIKA Domaca Diskografija\" />\n    <category id=\"100029\" name=\"MUZIKA DVD Muzika\" />\n    <category id=\"100033\" name=\"MUZIKA FLAC\" />\n    <category id=\"100035\" name=\"MUZIKA Karaoke\" />\n    <category id=\"100032\" name=\"MUZIKA MP3\" />\n    <category id=\"100031\" name=\"MUZIKA Muzika Ostalo\" />\n    <category id=\"100051\" name=\"MUZIKA Strana Diskografija\" />\n    <category id=\"100030\" name=\"MUZIKA Video Muzika\" />\n    <category id=\"100011\" name=\"RAZNO\" />\n    <category id=\"100020\" name=\"SERIJE\" />\n    <category id=\"100027\" name=\"SERIJE Domace Serije\" />\n    <category id=\"100054\" name=\"SERIJE Ruske Serije\" />\n    <category id=\"100028\" name=\"SERIJE Strane Serije\" />\n    <category id=\"100016\" name=\"SLIKE\" />\n    <category id=\"100012\" name=\"SPORT\" />\n    <category id=\"100006\" name=\"STRANI TORENTI\" />\n    <category id=\"100005\" name=\"STRIP\" />\n    <category id=\"100013\" name=\"UPUTSTVA\" />\n    <category id=\"100025\" name=\"XXX\" />\n    <category id=\"100047\" name=\"XXX XXX-Strip\" />\n    <category id=\"100042\" name=\"Za Decu\" />\n    <category id=\"100043\" name=\"Za Decu Edukativni Programi\" />\n    <category id=\"100044\" name=\"Za Decu Igrice\" />\n    <category id=\"100045\" name=\"Za Decu Knjige\" />\n    <category id=\"100046\" name=\"Za Decu Muzika\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "drugari",
+  "file": "v11/drugari.yml",
+  "inputs": "b1c0b17b870777f97f53437474514c48a420d8c4",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": "ANIMIRANI",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Appz",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "BEZ PRAVILA",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "BEZ PREVODA",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "BEZ PREVODA Filmovi",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "BEZ PREVODA Serije",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "DOKUMENTARNI",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "DOMACI FILMOVI",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "DOMACI FILMOVI Predstava",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "DVD FILMOVI",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Emisije",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "FILM",
+          "subCategories": []
+        },
+        {
+          "id": 100034,
+          "name": "FILM Kolekcije",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": "FILM Kratki",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "FILM Ruski Film",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "FILM TS",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "FILM TV RIP",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "FILM- Western",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "FILM x264/x265-Filmovi",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "FILM XviD/Strani Filmovi",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "IGRE",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100019,
+          "name": "KNJIGE",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100053,
+          "name": "KNJIGE Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "KNJIGE Casopisi",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "KNJIGE pdf",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "MUZIKA",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "MUZIKA Domaca Diskografija",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "MUZIKA DVD Muzika",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "MUZIKA FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 100035,
+          "name": "MUZIKA Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "MUZIKA MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "MUZIKA Muzika Ostalo",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "MUZIKA Strana Diskografija",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "MUZIKA Video Muzika",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "RAZNO",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "SERIJE",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "SERIJE Domace Serije",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "SERIJE Ruske Serije",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "SERIJE Strane Serije",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "SLIKE",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "SPORT",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "STRANI TORENTI",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "STRIP",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "UPUTSTVA",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "XXX XXX-Strip",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Za Decu",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Za Decu Edukativni Programi",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Za Decu Igrice",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Za Decu Knjige",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Za Decu Muzika",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "drugari",
+    "description": "Drugari is a CROATIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "drugari"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>40</b> on your account profile. The Default is <i>30</i>."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Search results",
+        "name": "info_results",
+        "order": 6,
+        "privacy": "normal",
+        "type": "info",
+        "value": "If you are getting the error <b>Found no results while trying to browse this tracker</b> then first access the site with your browser and read any new mail you may have received. You cannot browse torrents with unread mail outstanding."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Account Inactivity",
+        "name": "info_activity",
+        "order": 7,
+        "privacy": "normal",
+        "type": "info",
+        "value": "You must log in to the Drugari web site with your browser once every 60 days to prevent your account from getting disabled."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "CAPTCHA",
+        "name": "cardigannCaptcha",
+        "order": 8,
+        "privacy": "normal",
+        "type": "cardigannCaptcha"
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.133.62:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#drugari",
+    "language": "hr-HR",
+    "legacyUrls": [],
+    "name": "Drugari",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "drugari",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "4df4c08e6512df28fa8661c6e620b8959d0a3083",
+  "status": 200
+}

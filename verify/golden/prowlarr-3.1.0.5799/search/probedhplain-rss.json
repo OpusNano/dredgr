@@ -1,0 +1,91 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobedh",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.21:18100/site/probedhplain/probe/details.php?id=1",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.21:18100/dl/1.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probedhplain",
+      "pubDate": "Tue, 05 Nov 2024 13:00:00 +0100",
+      "size": "1073741824",
+      "title": "Dated 1"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.21:18100/site/probedhplain/probe/details.php?id=2",
+      "description": "",
+      "enclosure": "length=2147483648 type=application/x-bittorrent",
+      "guid": "http://127.0.5.21:18100/dl/2.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probedhplain",
+      "pubDate": "Tue, 05 Nov 2024 13:00:00 +0100",
+      "size": "2147483648",
+      "title": "Dated 2"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "comments": "http://127.0.5.21:18100/site/probedhplain/probe/details.php?id=3",
+      "description": "",
+      "enclosure": "length=3221225472 type=application/x-bittorrent",
+      "guid": "http://127.0.5.21:18100/dl/3.torrent",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probedhplain",
+      "pubDate": "Mon, 04 Nov 2024 13:00:00 +0100",
+      "size": "3221225472",
+      "title": "Dated 3"
+    }
+  ],
+  "now": 1796632395,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Probe</title></head><body>\n<table id=\"t\"><tbody>\n<tr class=\"dh\"><td colspan=\"3\">2024-11-05</td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=1\">Dated 1</a></td><td class=\"size\">1 GB</td><td><a class=\"dl\" href=\"/dl/1.torrent\">DL</a></td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=2\">Dated 2</a></td><td class=\"size\">2 GB</td><td><a class=\"dl\" href=\"/dl/2.torrent\">DL</a></td></tr>\n<tr class=\"dh\"><td colspan=\"3\">2024-11-04</td></tr>\n<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id=3\">Dated 3</a></td><td class=\"size\">3 GB</td><td><a class=\"dl\" href=\"/dl/3.torrent\">DL</a></td></tr>\n</tbody></table></body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "plain"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probedhplain/probe/plain.php"
+    }
+  ],
+  "url": "http://127.0.5.21:18100/site/probedhplain/",
+  "zone": "the rig's local zone, Central European time"
+}

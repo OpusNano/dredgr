@@ -1,0 +1,207 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>\n      <description>Every field</description>\n      <guid>http://usenet.invalid/details/aaaa1</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <comments>http://usenet.invalid/details/aaaa1</comments>\n      <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>\n      <size>1500000000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=QzIyelA0ci9NK2Y1d1FOM1NUVDFlaXBEVXgzZVFZWXhteE9uRmFYUE9TdGRzMDNtbnNqNWJOSHZMYWgyVnN0RkdwZG5kdFZxaGxhYXQ1RzFtTmZXOVE9PQ&amp;file=01+Every.Field.S01E02.1080p.WEB.h264-GRP</link>\n      <category>5000</category>\n      <category>105000</category>\n      <category>5040</category>\n      <category>105040</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=QzIyelA0ci9NK2Y1d1FOM1NUVDFlaXBEVXgzZVFZWXhteE9uRmFYUE9TdGRzMDNtbnNqNWJOSHZMYWgyVnN0RkdwZG5kdFZxaGxhYXQ1RzFtTmZXOVE9PQ&amp;file=01+Every.Field.S01E02.1080p.WEB.h264-GRP\" length=\"1500000000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"category\" value=\"5040\" />\n      <newznab:attr name=\"category\" value=\"105040\" />\n      <newznab:attr name=\"language\" value=\"English\" />\n      <newznab:attr name=\"language\" value=\"French\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"rageid\" value=\"24493\" />\n      <newznab:attr name=\"tvdbid\" value=\"121361\" />\n      <newznab:attr name=\"imdb\" value=\"0944947\" />\n      <newznab:attr name=\"tmdbid\" value=\"1399\" />\n      <newznab:attr name=\"traktid\" value=\"1390\" />\n      <newznab:attr name=\"tvmazeid\" value=\"82\" />\n      <newznab:attr name=\"files\" value=\"40\" />\n      <newznab:attr name=\"grabs\" value=\"12\" />\n      <newznab:attr name=\"coverurl\" value=\"http://usenet.invalid/covers/1.jpg\" />\n    </item>\n    <item>\n      <title>02 Size from enclosure, no usenetdate</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa2</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n      <size>2000000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=c2FwQmwwb1QvalJ5MytOZW9EazdnZWt4RHU3UkxMbGdPcWdYNE5qUG55SmVFR1RPWnhuUjdYc2NaNkJlYVoyYkhVNlVYWW9vZ3BOZFVrTjJuQkFsZUE9PQ&amp;file=02+Size+from+enclosure%2C+no+usenetdate</link>\n      <category>2000</category>\n      <category>102000</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=c2FwQmwwb1QvalJ5MytOZW9EazdnZWt4RHU3UkxMbGdPcWdYNE5qUG55SmVFR1RPWnhuUjdYc2NaNkJlYVoyYkhVNlVYWW9vZ3BOZFVrTjJuQkFsZUE9PQ&amp;file=02+Size+from+enclosure%2C+no+usenetdate\" length=\"2000000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"2000\" />\n      <newznab:attr name=\"category\" value=\"102000\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>04 Enclosure without a type</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa4</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>\n      <size>4000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=VHdhQUFRQVU2Witzc1N6U1FDa3VyZ01zUlpKaWUyM0xETjZLamVnQmlid2FENFhqeklvS0JIaEZQYlQ0WnVYSGNxNEg1STBHczZVUlErWXN0L0VlWlE9PQ&amp;file=04+Enclosure+without+a+type</link>\n      <category>5000</category>\n      <category>105000</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=VHdhQUFRQVU2Witzc1N6U1FDa3VyZ01zUlpKaWUyM0xETjZLamVnQmlid2FENFhqeklvS0JIaEZQYlQ0WnVYSGNxNEg1STBHczZVUlErWXN0L0VlWlE9PQ&amp;file=04+Enclosure+without+a+type\" length=\"4000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>06 Relative links and category elements</title>\n      <description />\n      <guid>details/aaaa6</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <comments>http://127.0.6.30:18100/site/nzitems/details/aaaa6</comments>\n      <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>\n      <size>6000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=OGtvQW1aMHdVK2tMT0JteWsvVmVVdUVxcFdmK3BHZjlXeXRXa3VGMTNSbWhRWEZ1Q04zcEhNUWlEV3Y5aVpRMXY3WjFrcW1DWXJRTWowUVd1WGF3RGJES1AyK0hGb1dEVzMwZVhoQmdrNkE9&amp;file=06+Relative+links+and+category+elements</link>\n      <category>2040</category>\n      <category>102040</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=OGtvQW1aMHdVK2tMT0JteWsvVmVVdUVxcFdmK3BHZjlXeXRXa3VGMTNSbWhRWEZ1Q04zcEhNUWlEV3Y5aVpRMXY3WjFrcW1DWXJRTWowUVd1WGF3RGJES1AyK0hGb1dEVzMwZVhoQmdrNkE9&amp;file=06+Relative+links+and+category+elements\" length=\"6000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"2040\" />\n      <newznab:attr name=\"category\" value=\"102040\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>07 usenetdate in another form</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa7</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Sun, 01 Nov 2026 12:34:56 +0000</pubDate>\n      <size>7000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=blBiMXlkc0NMK1hTYmFCUGN5YWN0c3BmOEZuRzBKZW5DMFM2dkpvOFRtNUxreUtReFFNYVpBMnpybXNMQzBOcWx3R0JWcE5oN05KVmFVangxSEpVR2c9PQ&amp;file=07+usenetdate+in+another+form</link>\n      <category>5030</category>\n      <category>105030</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=blBiMXlkc0NMK1hTYmFCUGN5YWN0c3BmOEZuRzBKZW5DMFM2dkpvOFRtNUxreUtReFFNYVpBMnpybXNMQzBOcWx3R0JWcE5oN05KVmFVangxSEpVR2c9PQ&amp;file=07+usenetdate+in+another+form\" length=\"7000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5030\" />\n      <newznab:attr name=\"category\" value=\"105030\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>08 Size not a number, imdb with tt</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa8</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 03:00:00 +0000</pubDate>\n      <size>8000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=Y0Q0UFcrQmJiMUVibDRDakp3em9SQktndWRrM0pPYmgxNVZ4bzF1d3ZIS3lQT0N1ck1nT0lJcUZDeENoSlFRaW5iU2VYam1vU0I0ZVFXMjVtMW5zS0E9PQ&amp;file=08+Size+not+a+number%2C+imdb+with+tt</link>\n      <category>2045</category>\n      <category>102045</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=Y0Q0UFcrQmJiMUVibDRDakp3em9SQktndWRrM0pPYmgxNVZ4bzF1d3ZIS3lQT0N1ck1nT0lJcUZDeENoSlFRaW5iU2VYam1vU0I0ZVFXMjVtMW5zS0E9PQ&amp;file=08+Size+not+a+number%2C+imdb+with+tt\" length=\"8000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"2045\" />\n      <newznab:attr name=\"category\" value=\"102045\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>09 Two enclosures, torrent first</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa9</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 02:00:00 +0000</pubDate>\n      <size>9000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=bk82ekFBRGhxSDVOQjA0bXM5dllUemZZcmc0c0UyYTh4MjZvL3VVYU5kMUxodWtYbDlmMFNhMzBVK1U1K09PZ1NKKysxMUY0R2VEeS9GY3Izc1RoUkE9PQ&amp;file=09+Two+enclosures%2C+torrent+first</link>\n      <category>5000</category>\n      <category>105000</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=bk82ekFBRGhxSDVOQjA0bXM5dllUemZZcmc0c0UyYTh4MjZvL3VVYU5kMUxodWtYbDlmMFNhMzBVK1U1K09PZ1NKKysxMUY0R2VEeS9GY3Izc1RoUkE9PQ&amp;file=09+Two+enclosures%2C+torrent+first\" length=\"9000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>11 Language element, no attribute</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa11</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Mon, 09 Nov 2026 23:00:00 +0000</pubDate>\n      <size>11000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=eWNTSlRBSUNzYUZ1SEQ4b2g5MkNLeDhobHFRU1JYbHRBS21WYlFvUXJTYW9rTm9nYmZpV3Z6Q0RLYk1jbnRuVWM3MDlFYXBEME5NWUczR3F1aHY4V0E9PQ&amp;file=11+Language+element%2C+no+attribute</link>\n      <category>5000</category>\n      <category>105000</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=eWNTSlRBSUNzYUZ1SEQ4b2g5MkNLeDhobHFRU1JYbHRBS21WYlFvUXJTYW9rTm9nYmZpV3Z6Q0RLYk1jbnRuVWM3MDlFYXBEME5NWUczR3F1aHY4V0E9PQ&amp;file=11+Language+element%2C+no+attribute\" length=\"11000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"language\" value=\"German\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n    <item>\n      <title>12 Grabs and files not numbers</title>\n      <description />\n      <guid>http://usenet.invalid/details/aaaa12</guid>\n      <prowlarrindexer id=\"30\" type=\"private\">nzitems</prowlarrindexer>\n      <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>\n      <size>12000</size>\n      <link>http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=Y3RMQzNZTDJ3aUVaMnZTM0J1OE9iZTFvRVR3YU5wV3p5S3ZvWmx1cVZocElRbDloQTg1QVo3UDkwZk9EMDhkZ0JscmRjaGNtRldNSEtxanVUeXUwYVE9PQ&amp;file=12+Grabs+and+files+not+numbers</link>\n      <category>5000</category>\n      <category>105000</category>\n      <enclosure url=\"http://127.0.0.1:9696/30/download?apikey={APIKEY}&amp;link=Y3RMQzNZTDJ3aUVaMnZTM0J1OE9iZTFvRVR3YU5wV3p5S3ZvWmx1cVZocElRbDloQTg1QVo3UDkwZk9EMDhkZ0JscmRjaGNtRldNSEtxanVUeXUwYVE9PQ&amp;file=12+Grabs+and+files+not+numbers\" length=\"12000\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"category\" value=\"5000\" />\n      <newznab:attr name=\"category\" value=\"105000\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n      <newznab:attr name=\"files\" value=\"0\" />\n      <newznab:attr name=\"grabs\" value=\"0\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "tv-season0",
+  "elapsed_ms": 12,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Newznab",
+  "items": [
+    {
+      "category": "5000,105000,5040,105040",
+      "comments": "http://usenet.invalid/details/aaaa1",
+      "description": "Every field",
+      "enclosure": "length=1500000000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa1",
+      "newznab:attr:coverurl": "http://usenet.invalid/covers/1.jpg",
+      "newznab:attr:files": "40",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "12",
+      "newznab:attr:imdb": "0944947",
+      "newznab:attr:language": "English,French",
+      "newznab:attr:rageid": "24493",
+      "newznab:attr:tmdbid": "1399",
+      "newznab:attr:traktid": "1390",
+      "newznab:attr:tvdbid": "121361",
+      "newznab:attr:tvmazeid": "82",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category category category enclosure newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:language newznab:attr:genre newznab:attr:rageid newznab:attr:tvdbid newznab:attr:imdb newznab:attr:tmdbid newznab:attr:traktid newznab:attr:tvmazeid newznab:attr:files newznab:attr:grabs newznab:attr:coverurl",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+      "size": "1500000000",
+      "title": "01 Every.Field.S01E02.1080p.WEB.h264-GRP"
+    },
+    {
+      "category": "2000,102000",
+      "description": "",
+      "enclosure": "length=2000000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa2",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+      "size": "2000000",
+      "title": "02 Size from enclosure, no usenetdate"
+    },
+    {
+      "category": "5000,105000",
+      "description": "",
+      "enclosure": "length=4000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa4",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Tue, 10 Nov 2026 07:00:00 +0000",
+      "size": "4000",
+      "title": "04 Enclosure without a type"
+    },
+    {
+      "category": "2040,102040",
+      "comments": "http://127.0.6.30:18100/site/nzitems/details/aaaa6",
+      "description": "",
+      "enclosure": "length=6000 type=application/x-nzb",
+      "guid": "details/aaaa6",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+      "size": "6000",
+      "title": "06 Relative links and category elements"
+    },
+    {
+      "category": "5030,105030",
+      "description": "",
+      "enclosure": "length=7000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa7",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Sun, 01 Nov 2026 12:34:56 +0000",
+      "size": "7000",
+      "title": "07 usenetdate in another form"
+    },
+    {
+      "category": "2045,102045",
+      "description": "",
+      "enclosure": "length=8000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa8",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Tue, 10 Nov 2026 03:00:00 +0000",
+      "size": "8000",
+      "title": "08 Size not a number, imdb with tt"
+    },
+    {
+      "category": "5000,105000",
+      "description": "",
+      "enclosure": "length=9000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa9",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Tue, 10 Nov 2026 02:00:00 +0000",
+      "size": "9000",
+      "title": "09 Two enclosures, torrent first"
+    },
+    {
+      "category": "5000,105000",
+      "description": "",
+      "enclosure": "length=11000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa11",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "newznab:attr:language": "German",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:language newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Mon, 09 Nov 2026 23:00:00 +0000",
+      "size": "11000",
+      "title": "11 Language element, no attribute"
+    },
+    {
+      "category": "5000,105000",
+      "description": "",
+      "enclosure": "length=12000 type=application/x-nzb",
+      "guid": "http://usenet.invalid/details/aaaa12",
+      "newznab:attr:files": "0",
+      "newznab:attr:genre": "",
+      "newznab:attr:grabs": "0",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs",
+      "prowlarrindexer": "type=private nzitems",
+      "pubDate": "Mon, 09 Nov 2026 22:00:00 +0000",
+      "size": "12000",
+      "title": "12 Grabs and files not numbers"
+    }
+  ],
+  "now": 1796632709,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "season",
+      "0"
+    ],
+    [
+      "ep",
+      "1"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/30/api?t=tvsearch&q=x&season=0&ep=1&extended=1&apikey={APIKEY}",
+  "site": "nzitems",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 6542,
+      "body_file": "bodies/ce2e0dc7fc389c861b3794efb32fc9d21e501e32",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/nzitems/api?t=tvsearch&extended=1&apikey=dredgrfakekey&season=00&ep=1&q=x"
+    }
+  ]
+}

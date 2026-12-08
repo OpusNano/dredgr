@@ -40,7 +40,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "dicmusic-out-of-range", "dicmusic-group-time", "dicmusic-cover", "dicmusic-token-retry"],
     pages: true,
     lengths: &[],

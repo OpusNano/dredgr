@@ -465,7 +465,7 @@ mod tests {
         assert_eq!(ids, ["101", "102", "103", "104", "105", "106", "107", "109", "110", "111", "112"].map(|n| format!("PassThePopcorn-{n}")));
         let tags: Vec<&str> = items.iter().map(|i| i["attr:tag"].as_str().unwrap_or("")).collect();
         assert_eq!(tags[6..9], ["golden,freeleech,scene", "golden,approved,freeleech,neutralleech", "approved,halfleech,scene"]);
-        for case in ["year-null", "year-number", "imdb-tt", "group-null", "id-string", "size-text", "seeders-null", "upload-zone", "scene-null", "torrents-null", "tags-text"] {
+        for case in ["year-null", "year-number", "imdb-tt", "group-null", "size-text", "seeders-null", "upload-zone", "scene-null", "torrents-null", "tags-text"] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
         for (case, n) in [("category-null", 2), ("release-null", 3), ("release-blank", 3)] {

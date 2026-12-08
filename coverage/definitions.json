@@ -153,7 +153,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "cb8cf226f83aee1c66c2c1d99a71c2faabdaebc0",
+      "sha1": "351f4b3540f1f6c488112408b676caeab9004cd7",
       "stopped_by": null
     },
     {
@@ -192,7 +192,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "fa923d293f4ea9e20b7de31c0cca8cc2817bbabc",
+      "sha1": "e5796e4e1afca96509dd344534750aed52d74e62",
       "stopped_by": null
     },
     {
@@ -328,19 +328,17 @@
       "stopped_by": null
     },
     {
-      "declared": [
-        "custom category order"
-      ],
+      "declared": [],
       "file": "v11/amigosshare.yml",
       "grab": null,
       "id": "amigosshare",
-      "kind": "html",
-      "level": "L2",
-      "login": "cookie",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "f25f05f07ddc2e87e6976041288904c560b6b66f",
-      "stopped_by": "L3 page not generated: preprocessingfilters: the selectors read the filters' output, not the page"
+      "sha1": "144c6940938481847af160bfc7b5c3ab5870b984",
+      "stopped_by": null
     },
     {
       "declared": [],
@@ -443,7 +441,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "9e9a931cd4c3aae49d2c27792b655daa740a4956",
+      "sha1": "eed8c568500e803e4fe02a52ad8040043ca9e912",
       "stopped_by": null
     },
     {
@@ -471,7 +469,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "e73bd805544c9fddb080ef2b2fce969644d4b0c7",
+      "sha1": "4942631202f8c4a87a117bed1d486d372f81cdb0",
       "stopped_by": null
     },
     {
@@ -549,7 +547,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "bb513faa63419be2eaeb977f0d7a3bac8b8ac520",
+      "sha1": "48349e3af50536b246d7e1bd96bac25c315bc1c4",
       "stopped_by": null
     },
     {
@@ -614,7 +612,7 @@
       "login": "post",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "86d781f314877d3edcbdde1c1126a6c8a3c0a570",
+      "sha1": "645f8c35599993730ed494bf14b14a80dd9e8a4c",
       "stopped_by": null
     },
     {
@@ -746,7 +744,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "6efd94d41acb050e3779659e83716b38957605d4",
+      "sha1": "f0c38e91f3eff448e28ea44d78a6995316261444",
       "stopped_by": null
     },
     {
@@ -759,7 +757,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "c6765feea463d112c5d600c215ea8f603b4b6f4f",
+      "sha1": "c5e4c455c43c84581a1df97eb7ccc516df038937",
       "stopped_by": null
     },
     {
@@ -867,7 +865,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "aa7dc439816b9f3cf099af22dd10fda30b1ded2e",
+      "sha1": "78f2028eae93c6e2b3b711069721441f22584744",
       "stopped_by": null
     },
     {
@@ -893,7 +891,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "906d1aeeb29e68200afa11f25254709b1f02bcb3",
+      "sha1": "697e262e3e980a51bbc20144bd6f63942d558c69",
       "stopped_by": null
     },
     {
@@ -1012,7 +1010,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "9a07539b191dabfb906a3db9ae464ac01e0f45e0",
+      "sha1": "85240fe462aabd05efc94997463c86d1ef0599ce",
       "stopped_by": null
     },
     {
@@ -1081,18 +1079,16 @@
       "stopped_by": null
     },
     {
-      "declared": [
-        "custom category order"
-      ],
+      "declared": [],
       "file": "v11/byrutor.yml",
       "grab": "equal",
       "id": "byrutor",
-      "kind": "html",
+      "kind": "json",
       "level": "L3",
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "870597c1d710c512c8a69b8cbf17fcbd4b28ba3b",
+      "sha1": "cd56923b1f0f864143e0f9b92dff1231b6dd9238",
       "stopped_by": null
     },
     {
@@ -1107,7 +1103,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "48f61f8cb290e722b48a8df5155507ed256d2d64",
+      "sha1": "1f045e48f7c4be5ba43b3074e3211d5ae9739afa",
       "stopped_by": null
     },
     {
@@ -1367,7 +1363,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "b65260f8c44094b2345b48d92db25757c4765d41",
+      "sha1": "8f9cc0a437fac9e0e5e34419318c0968697d7de1",
       "stopped_by": null
     },
     {
@@ -1432,7 +1428,20 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "3a0c98aa586014f7af72c20998fc50c4e9389cc6",
+      "sha1": "d39818fbe2932966f319b9b0b05c504bae7db9db",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "v11/cyanbug-api.yml",
+      "grab": null,
+      "id": "cyanbug-api",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "07718687d9e534713bea2d051cc6f6b4baf45870",
       "stopped_by": null
     },
     {
@@ -1520,10 +1529,10 @@
       "id": "dasunerwartete-api",
       "kind": "xml",
       "level": "L3",
-      "login": "none",
+      "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "50cf6a3802e33660aa07ff129ea85b23b5be6b22",
+      "sha1": "c3b696bb03edfbda7bdb258ad31ce23a73bc1aec",
       "stopped_by": null
     },
     {
@@ -1588,7 +1597,7 @@
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "bd3ca8713182f9d661cf891cf00ac584c3294e10",
+      "sha1": "c4eae35cf9370fec201f7ab7f49c9f5c4b231787",
       "stopped_by": null
     },
     {
@@ -1761,7 +1770,7 @@
       "login": "get",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "1a3a82c80b7cd7cadc088dcf0a29d9466f2c8c14",
+      "sha1": "b74c858c650963727e486ed72d0c4b931ef19fb7",
       "stopped_by": null
     },
     {
@@ -1774,7 +1783,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "07febb1e175fec3e494939045b638af541ec3ee7",
+      "sha1": "ddbb240a31b8cba5c3609f9ea942eae5e21d0fbd",
       "stopped_by": null
     },
     {
@@ -1984,7 +1993,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "e8b6169367e12ca875b27ded75d2bdbaac648dcb",
+      "sha1": "07c3f0b4c7154acabbf48b73661aa22be5864851",
       "stopped_by": null
     },
     {
@@ -2010,7 +2019,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "cd11cf9216815855e90290b1a0c6e318dea8059c",
+      "sha1": "c62087a6d5685189fe8989ad37dbe0c6c3749dd5",
       "stopped_by": null
     },
     {
@@ -2142,7 +2151,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "4723736ed4d0b995ad336f3c494f251d0a472803",
+      "sha1": "4b0c66bddc823a1ec6a2f12ea4e90e3818ba337e",
       "stopped_by": null
     },
     {
@@ -2246,7 +2255,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "0df7bacee66ea889df4353fd73f853a700f1cf7c",
+      "sha1": "e6d04a3a014e3a94306a43d0b9195d4a1b3500b3",
       "stopped_by": null
     },
     {
@@ -2287,7 +2296,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "bd9dd6f5381f4e8c732180cdfd2ac6261e829112",
+      "sha1": "56a58056aefac24f9b1389577db296722570dd66",
       "stopped_by": null
     },
     {
@@ -2382,7 +2391,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "40693a3e7800708c169c3e3669e7009e1c377b17",
+      "sha1": "f2e61888c6bcaf83176653ad163fa0b2d33c2285",
       "stopped_by": "L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"
     },
     {
@@ -2607,7 +2616,7 @@
       "login": "cookie",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "31df41fcc0165ee899f76a69f1df74fed02d938a",
+      "sha1": "5d9840b1d7c0a038b9a3bbffa3846d266a6c5637",
       "stopped_by": null
     },
     {
@@ -2661,7 +2670,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "093124720c534f3a259e5e02f9193cc0ff5adf6b",
+      "sha1": "cb0e9021a1e065a98bc4b3e78f38c8accc5f5b10",
       "stopped_by": null
     },
     {
@@ -2739,7 +2748,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "6a2d8ff0060cd692b2868a9b861f144b342dda26",
+      "sha1": "c1fd2c41b2e16e1860df41864b0a645d5b1c9c47",
       "stopped_by": null
     },
     {
@@ -2946,13 +2955,13 @@
       "file": "v11/hqmusic.yml",
       "grab": null,
       "id": "hqmusic",
-      "kind": "html",
-      "level": "L3",
-      "login": "cookie",
-      "privacy": "private",
-      "search_flow": true,
-      "sha1": "bb2aaad5c052faf3b95b5d9ce5193d6c47d382dc",
-      "stopped_by": null
+      "kind": null,
+      "level": "none",
+      "login": null,
+      "privacy": null,
+      "search_flow": null,
+      "sha1": "c778c549f7dbb9f972d65313d4fcf3e01ee10008",
+      "stopped_by": "search.inputs.q (line 57): template does not compile: `if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else (at byte 41)"
     },
     {
       "declared": [],
@@ -2979,7 +2988,7 @@
       "login": "cookie",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "bc14f740ee1696db8386afbd37b5930cc24df97c",
+      "sha1": "84fb5daa1e96906e2cf27b4c0c93a62d82e48492",
       "stopped_by": null
     },
     {
@@ -2992,7 +3001,7 @@
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "b37ff3ee5e2a15c44046a4aa5f07f105914c7e35",
+      "sha1": "09b09da6190fef502279e7a1ca3d22602d69a6af",
       "stopped_by": null
     },
     {
@@ -3044,7 +3053,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "bf0507c43787e3ec63c1d1d0972110b3843e71f4",
+      "sha1": "5db9a8f234aeaeb6e7bf5b58006c00b4502dc7dd",
       "stopped_by": null
     },
     {
@@ -3187,7 +3196,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "e8db14e1a70ae8b7e5254ce7bc0696e474221292",
+      "sha1": "a7811d9f693cf6b804db7239dfdbeff4c01f43b1",
       "stopped_by": null
     },
     {
@@ -3347,9 +3356,7 @@
       "stopped_by": null
     },
     {
-      "declared": [
-        "custom category order"
-      ],
+      "declared": [],
       "file": "v11/lastdigitalunderground.yml",
       "grab": null,
       "id": "lastdigitalunderground",
@@ -3358,7 +3365,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "e7effae7d81f5ceceeb3e34afe638942b6939e49",
+      "sha1": "369dbe968fd9f9181715196562f6640420e920b6",
       "stopped_by": null
     },
     {
@@ -3384,7 +3391,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "fa9e49a9d4a64387e4fecdf4158a2454864b4305",
+      "sha1": "0330c8ee21705de2c332acf8e764742d0c0139e5",
       "stopped_by": null
     },
     {
@@ -3518,7 +3525,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "8dff2dd460b18217439731321fde48bd01acfaf7",
+      "sha1": "fc860e4518fd582a4caf0e9644de6f0e87dc56ef",
       "stopped_by": null
     },
     {
@@ -3674,7 +3681,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "13bad690cce022b07aad933c2f22f90166f4c36a",
+      "sha1": "923bc211bae4d77c38f58ca902e1fbadd728c1e1",
       "stopped_by": null
     },
     {
@@ -3808,7 +3815,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "035903e461aeb76bdd5756f66479dfc8b36a5d2c",
+      "sha1": "b5217ef15e0d20b0892cf0aaecc5cd26aa44db25",
       "stopped_by": null
     },
     {
@@ -3847,7 +3854,7 @@
       "login": "post",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "636f50d202544735c9eca8549d7292c3f6ff0f80",
+      "sha1": "f2a8cf0dacca70e0ff84e177e9b46a83a0804dbe",
       "stopped_by": null
     },
     {
@@ -3965,19 +3972,6 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "d2278a9fb2804953c6a89730c6a808af1f68ee15",
-      "stopped_by": null
-    },
-    {
-      "declared": [],
-      "file": "v11/momentpt.yml",
-      "grab": null,
-      "id": "momentpt",
-      "kind": "html",
-      "level": "L3",
-      "login": "cookie",
-      "privacy": "private",
-      "search_flow": true,
-      "sha1": "75a54b786cb1e7efd8eecc45fdb7f8c4cb0ecdcc",
       "stopped_by": null
     },
     {
@@ -4172,7 +4166,7 @@
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "8ec1be85372315b23cb4f031e431a2303d8277f9",
+      "sha1": "f444a664c94f4860f71ad55b465b243d1c792ae3",
       "stopped_by": null
     },
     {
@@ -4255,6 +4249,19 @@
     },
     {
       "declared": [],
+      "file": "v11/nightbloom-api.yml",
+      "grab": null,
+      "id": "nightbloom-api",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "3e6363f0769301c7617904715edddebd8df5e433",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
       "file": "v11/nipponsei.yml",
       "grab": null,
       "id": "nipponsei",
@@ -4302,7 +4309,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "f2e4304795945ee2352fdd053410c662cf00a509",
+      "sha1": "82862b2edf1f099d8e526da372bc4dd488a849fc",
       "stopped_by": null
     },
     {
@@ -4317,7 +4324,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "7d83b12e862566dd4dfd1f9444393c37c5d62e5a",
+      "sha1": "8db1b28b34d54660295bd9f1f4eae241f81038cb",
       "stopped_by": null
     },
     {
@@ -4332,7 +4339,7 @@
       "login": "cookie",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "dd1ebd8da238595c558f70ac0f353df494f4ce76",
+      "sha1": "ec25d1a7bc427c0d67a84cae719d735a0bea9c4f",
       "stopped_by": null
     },
     {
@@ -4345,7 +4352,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "c3e396fe58c5c99ee1e4989554a62fbbea573a0a",
+      "sha1": "21e9b129994b02ea1a7744b5637188edb23b60a3",
       "stopped_by": null
     },
     {
@@ -4371,7 +4378,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "c54917dc7e2eb434d01ebd837a4fee11ba813679",
+      "sha1": "2fd6ba8ab1a362b02914ad5eaa650773f54b2683",
       "stopped_by": null
     },
     {
@@ -4397,7 +4404,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "85b285251b0cf2013498cc18ce880f31f3f43ad8",
+      "sha1": "e8613674e480c08b53240538034d6ea145cbe209",
       "stopped_by": null
     },
     {
@@ -4648,7 +4655,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "4f881fce4059c1dd71887bb205295b594386dea5",
+      "sha1": "cdd69b997a9fe11f042c0b3752ce84ad0ab3c6d7",
       "stopped_by": null
     },
     {
@@ -4662,19 +4669,6 @@
       "privacy": "private",
       "search_flow": true,
       "sha1": "4531ae1a80768882719c6c93ceb864725ae7803a",
-      "stopped_by": null
-    },
-    {
-      "declared": [],
-      "file": "v11/periodical.yml",
-      "grab": null,
-      "id": "periodical",
-      "kind": "xml",
-      "level": "L3",
-      "login": "get",
-      "privacy": "private",
-      "search_flow": true,
-      "sha1": "c626ad41d1e74ddebfd0b85116b472c5997b380f",
       "stopped_by": null
     },
     {
@@ -4739,7 +4733,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "81fa788a4aabe1d8d090904388d2d7bb863a3ee1",
+      "sha1": "ae2ba31688fbde6ed3671f4b53404a8b609fd4b0",
       "stopped_by": null
     },
     {
@@ -4752,7 +4746,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "fb413f60b99783619b303e62ce4ec21a0f7ebe63",
+      "sha1": "147577ed70e3a55470dc400e81a64e8ebd978510",
       "stopped_by": null
     },
     {
@@ -4832,7 +4826,7 @@
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "a20a0ab72db30c43764013086dde4a385697e632",
+      "sha1": "1a0aec66b984b47d6ca7852150bb86d4ead7bb99",
       "stopped_by": null
     },
     {
@@ -5001,7 +4995,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "6c74db79591383077bdfb19a45de7bb3a39a53d8",
+      "sha1": "817b0487620ff527edc4d174ca0e3c37b12b82b6",
       "stopped_by": null
     },
     {
@@ -5105,7 +5099,20 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "4dab707b20b40080dc2aed718c28568ce5334cd3",
+      "sha1": "86a85cf1d5db614d63669da545e95895441ef451",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "v11/ptsbao-api.yml",
+      "grab": null,
+      "id": "ptsbao-api",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "84c67fa9931004a68d69f303aff26de766934033",
       "stopped_by": null
     },
     {
@@ -5196,7 +5203,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "c51ad70d6f549b741b9f85b9bf61443926b01d36",
+      "sha1": "e707ef8b82287f8f90c5a26999ba0b5a2574ffaa",
       "stopped_by": null
     },
     {
@@ -5321,12 +5328,12 @@
       "file": "v11/racingforme.yml",
       "grab": null,
       "id": "racingforme",
-      "kind": "html",
+      "kind": "xml",
       "level": "L3",
-      "login": "post",
+      "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "c51e9cd169188b645869f8368930669c0ea26eab",
+      "sha1": "05dbfdc9c6ae60bc6feb98d446b3ed3281d052c6",
       "stopped_by": null
     },
     {
@@ -5339,7 +5346,20 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "1e3e6b3a9e9b434cc07cba161015ab619f394151",
+      "sha1": "502e25d18f47b62a29b9d47266cf5d0406865064",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "v11/railgunpt-api.yml",
+      "grab": null,
+      "id": "railgunpt-api",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "c72a328ec784254c874e70e984ef408d1020a9ae",
       "stopped_by": null
     },
     {
@@ -5378,7 +5398,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "8bc0e196d22682df564258480b10b5222af483cc",
+      "sha1": "2b0d2a43c31f63f0cdfe097f75d084e7658e86e8",
       "stopped_by": null
     },
     {
@@ -5430,7 +5450,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "41b43e5726300f25c751c263f8a241fbb3f5febd",
+      "sha1": "93a9d41d67a5b0b0366cdd95709b997a1f917418",
       "stopped_by": null
     },
     {
@@ -5579,7 +5599,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "1dac36e00b651d9b5c9439f7e13a09a2c94a9bd4",
+      "sha1": "5125e7ff5154ca56272ad88e95afe89aa866b775",
       "stopped_by": null
     },
     {
@@ -5644,7 +5664,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "de2e8f3bd910ed05f0b2ca0ec18283bdba322620",
+      "sha1": "e980ce0e3f53448cf715da97c19a902dcef15297",
       "stopped_by": null
     },
     {
@@ -5657,7 +5677,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "2f61b3bcbe589ea7b648b58b0acaeb71c6a447c6",
+      "sha1": "db34ac5dc7969501112af5c300c5b746e5aee697",
       "stopped_by": null
     },
     {
@@ -5761,7 +5781,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "f8153ce9d5d4a843bbdc2badf7afb1d18aa02512",
+      "sha1": "f28cab7a50870f273e2f13d0220244835da2ddcc",
       "stopped_by": null
     },
     {
@@ -5787,7 +5807,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "5cd33b3f33ac12c9a4695eab4e2cf06fc0e0611a",
+      "sha1": "89778b7a475551c33f08706e498e94144a8dce7e",
       "stopped_by": null
     },
     {
@@ -5906,7 +5926,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "d3533bc93ccabba6155058d32a099f4b6902bba7",
+      "sha1": "6447a752408a9007aaa6ee22837f91b3478df721",
       "stopped_by": null
     },
     {
@@ -5919,7 +5939,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "2fb63b82581adff1651e2f9e7cd91ae814457126",
+      "sha1": "ec8b24b62025a0ae3ffdf6b13cebba8473af0def",
       "stopped_by": null
     },
     {
@@ -6002,6 +6022,19 @@
     },
     {
       "declared": [],
+      "file": "v11/sportshd-api.yml",
+      "grab": null,
+      "id": "sportshd-api",
+      "kind": "json",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "6e484397b22e0622c99edf096c2d5e2dbbb3df8d",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
       "file": "v11/springsunday.yml",
       "grab": null,
       "id": "springsunday",
@@ -6023,7 +6056,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "2eda516c3c72b560a0123d3109b8fe7384c93d5c",
+      "sha1": "d610789be842f68940ce2b4070185c25a565a28c",
       "stopped_by": null
     },
     {
@@ -6036,7 +6069,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "fb10dc810548e0320dec23fea7a50e9d3f237667",
+      "sha1": "166f9613b3af22a282d7ebc8891fd9acc858d4e7",
       "stopped_by": null
     },
     {
@@ -6092,7 +6125,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "75c00911bf379a7324b4000ccaa944c5fc4fbc1f",
+      "sha1": "375c91b673cd136f782758d2417570423550a9b7",
       "stopped_by": "login site not generated: selectorinput `sid`: `input[name=\"sid\"]:not(input[id=\"dl-sid\"])` is not a compound selector the generator knows"
     },
     {
@@ -6266,19 +6299,6 @@
     },
     {
       "declared": [],
-      "file": "v11/thenewheaven.yml",
-      "grab": null,
-      "id": "thenewheaven",
-      "kind": "html",
-      "level": "L2",
-      "login": "form",
-      "privacy": "private",
-      "search_flow": true,
-      "sha1": "a83545507b24c5e93594a140cf6d1511b73d5ef8",
-      "stopped_by": "L3 page not generated: no candidate left: row 2: field files: a count beyond 2147483647"
-    },
-    {
-      "declared": [],
       "file": "v11/theoccult.yml",
       "grab": null,
       "id": "theoccult",
@@ -6378,7 +6398,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "651c4044e907399fdfdae58f360b4684f137d156",
+      "sha1": "2211b4ce383810181fd3861a07acf55a1e490621",
       "stopped_by": null
     },
     {
@@ -6410,14 +6430,14 @@
     {
       "declared": [],
       "file": "v11/tmghub.yml",
-      "grab": "equal",
+      "grab": null,
       "id": "tmghub",
-      "kind": "html",
+      "kind": "xml",
       "level": "L3",
-      "login": "form",
+      "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "7d0832a0243029d4f19a4d37367384fe1c87b254",
+      "sha1": "2f7e94726f968a43ac7255e14ddb119decb0fc68",
       "stopped_by": null
     },
     {
@@ -6458,7 +6478,7 @@
       "login": "form",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "0274fe597fc206ceaa5f853f2a489f4cb4baa1fb",
+      "sha1": "2ac46935a7ebf58ab3b266033509683af11e10f2",
       "stopped_by": null
     },
     {
@@ -6523,7 +6543,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "f2df7a3af80e71df5b48cf2d03cd06baa7ba1078",
+      "sha1": "132fe2457c73fa86a021128995912314cf7518c4",
       "stopped_by": null
     },
     {
@@ -6562,7 +6582,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "ccaa0ac1bdaf0ee3735b5047d4e97ddeda063cfd",
+      "sha1": "08283bb291bce56deaa64a571e39fa80a34fb9f3",
       "stopped_by": null
     },
     {
@@ -6579,19 +6599,6 @@
       "stopped_by": null
     },
     {
-      "declared": [],
-      "file": "v11/torrentcore.yml",
-      "grab": "equal",
-      "id": "torrentcore",
-      "kind": "html",
-      "level": "L3",
-      "login": "none",
-      "privacy": "public",
-      "search_flow": true,
-      "sha1": "180dfbed7988435600530ab00a7e3584c0eacde5",
-      "stopped_by": null
-    },
-    {
       "declared": [
         "custom category order"
       ],
@@ -6600,10 +6607,10 @@
       "id": "torrentdd",
       "kind": "html",
       "level": "L3",
-      "login": "post",
+      "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "bccdd5870324428064656ddab4fe389d592a2771",
+      "sha1": "b2c3686ad98cd35b8e475af3ae60daf3db4a1dd1",
       "stopped_by": null
     },
     {
@@ -6647,19 +6654,6 @@
     },
     {
       "declared": [],
-      "file": "v11/torrenthaven-api.yml",
-      "grab": null,
-      "id": "torrenthaven-api",
-      "kind": "json",
-      "level": "L3",
-      "login": "get",
-      "privacy": "private",
-      "search_flow": true,
-      "sha1": "37fffe93eaf6a9997b8ad0a4370ea72187d0c27b",
-      "stopped_by": null
-    },
-    {
-      "declared": [],
       "file": "v11/torrenthr-api.yml",
       "grab": null,
       "id": "torrenthr-api",
@@ -6681,7 +6675,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "3c8731db87260749c108d72de081fc5f852eb89f",
+      "sha1": "df9fd4f5379fc12e62660ee52ab6741b2d16a2c6",
       "stopped_by": null
     },
     {
@@ -6759,7 +6753,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "4e819d0e0c1e1a47ea37c740010b55cb8c18cd59",
+      "sha1": "7862888d15a9216ec7389a205e7f97121e54cae4",
       "stopped_by": null
     },
     {
@@ -6772,7 +6766,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "c719ac4e98d65e02bb53a26382c4c88b7c5ace54",
+      "sha1": "be9b79dad0204157531b2a03df131182478a8fcb",
       "stopped_by": null
     },
     {
@@ -6824,7 +6818,20 @@
       "login": "get",
       "privacy": "semiprivate",
       "search_flow": true,
-      "sha1": "0c2e4445db38f8555562c8e7d201baa3e861b660",
+      "sha1": "2eae0412be2606cf9e17e7399ef6655e8d65d2f4",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
+      "file": "v11/trackerformers.yml",
+      "grab": null,
+      "id": "trackerformers",
+      "kind": "html",
+      "level": "L3",
+      "login": "form",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "b0ef63ffaa4bbd440089ba3ad32299293ba220c4",
       "stopped_by": null
     },
     {
@@ -7023,7 +7030,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "ff2fe010b286669a8ab4851dd975cb35449abfb4",
+      "sha1": "95e913ecd1f2223eca6d11ca2015f1393e2c706c",
       "stopped_by": null
     },
     {
@@ -7157,7 +7164,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "995d527407a5f4530303d0106f87738bc9366c44",
+      "sha1": "02cb77bf86a107ca3a8256560dd9a53cdb662fb1",
       "stopped_by": null
     },
     {
@@ -7302,12 +7309,12 @@
       "grab": null,
       "id": "world-of-tomorrow-api",
       "kind": "xml",
-      "level": "L1",
+      "level": "L3",
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "f28683ede56d5f7e3672ec2a3ffa3c8a65d43458",
-      "stopped_by": "Prowlarr failed: rss (429): Indexer is disabled till 12/06/2026 13:48:25 due to recent failures."
+      "sha1": "9e9e81bdc1495ffb9e2f73836abb2e292f58da26",
+      "stopped_by": null
     },
     {
       "declared": [
@@ -7321,7 +7328,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "0985d671bf96976c2c7868927cfc3163a1cc9a0e",
+      "sha1": "cfdb7cdb963433f11b1a51c3f734daaa94e4e802",
       "stopped_by": null
     },
     {
@@ -7390,7 +7397,7 @@
       "login": "cookie",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "dbca5a756a823a331c25fa409f548dbf4aafe64d",
+      "sha1": "f3db19b406b84df9c612a29d6a0e2993a4de9cbe",
       "stopped_by": null
     },
     {
@@ -7522,7 +7529,7 @@
       "login": "get",
       "privacy": "private",
       "search_flow": true,
-      "sha1": "fafa802a245245baea77eaf3b977e7678b35b614",
+      "sha1": "4b434af512f419878be6999642bdf56fa08cbc9e",
       "stopped_by": null
     },
     {
@@ -7535,7 +7542,7 @@
       "login": "none",
       "privacy": "public",
       "search_flow": true,
-      "sha1": "eb660fe83492092158da41c6695287cb37cc1ac2",
+      "sha1": "5814d7c0d663a19b1373135bb06f22ea41cdb337",
       "stopped_by": null
     },
     {
@@ -7659,6 +7666,19 @@
     },
     {
       "declared": [],
+      "file": "v11/zxxclub.yml",
+      "grab": null,
+      "id": "zxxclub",
+      "kind": "xml",
+      "level": "L3",
+      "login": "get",
+      "privacy": "private",
+      "search_flow": true,
+      "sha1": "6958b07a464692f9d54285fecbe8b6d8e5d83ec2",
+      "stopped_by": null
+    },
+    {
+      "declared": [],
       "file": "jackett/anirena.yml",
       "grab": null,
       "id": "anirena",
@@ -7700,5 +7720,5 @@
     }
   ],
   "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's",
-  "prowlarr": "2.7.0.5723"
+  "prowlarr": "3.1.0.5799"
 }

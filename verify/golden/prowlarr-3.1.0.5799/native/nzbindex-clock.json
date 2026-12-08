@@ -1,0 +1,3062 @@
+{
+  "clock_offset_s": 226800,
+  "digest": "d8e8ef9e81ce84e03cc921ac92ca806d4cb23df7",
+  "groups": [
+    {
+      "base": "http://127.12.61.121:18100/",
+      "host": "127.12.61.121",
+      "name": "c-403",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 20,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 336,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.61.121:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796691549,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:00 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 483,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/20/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796691551,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 02:00:11 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:00 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T01:00:11Z",
+            "initialFailure": "2026-12-08T00:59:11Z",
+            "mostRecentFailure": "2026-12-08T00:59:11Z"
+          },
+          "items": null,
+          "ms": 499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/20/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796691553,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 02:00:11 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:00 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T01:00:11Z",
+            "initialFailure": "2026-12-08T00:59:11Z",
+            "mostRecentFailure": "2026-12-08T00:59:11Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/20/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 02:00:11 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:00 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T01:00:11Z",
+            "initialFailure": "2026-12-08T00:59:11Z",
+            "mostRecentFailure": "2026-12-08T00:59:11Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796691616,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:54 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.61.121:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.61.121:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-403",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 319,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/20/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.242.86:18100/",
+      "host": "127.12.242.86",
+      "name": "c-429",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 21,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 315,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.242.86:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796691619,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:54 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/21/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796691621,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:00:21 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:54 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:00:21Z",
+            "initialFailure": "2026-12-08T01:00:21Z",
+            "mostRecentFailure": "2026-12-08T01:00:21Z"
+          },
+          "items": null,
+          "ms": 494,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/21/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796691623,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:00:21 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:54 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:00:21Z",
+            "initialFailure": "2026-12-08T01:00:21Z",
+            "mostRecentFailure": "2026-12-08T01:00:21Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/21/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:00:21 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 21:16:54 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:00:21Z",
+            "initialFailure": "2026-12-08T01:00:21Z",
+            "mostRecentFailure": "2026-12-08T01:00:21Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796695226,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:16:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.242.86:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.242.86:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 315,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/21/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.23.152:18100/",
+      "host": "127.12.23.152",
+      "name": "c-429-after",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 22,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 317,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.23.152:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796695230,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:16:48 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 492,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/22/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796695232,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:05:32 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:16:48 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:05:32Z",
+            "initialFailure": "2026-12-08T02:00:32Z",
+            "mostRecentFailure": "2026-12-08T02:00:32Z"
+          },
+          "items": null,
+          "ms": 498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/22/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/f63c98f3a84be584bb3b2e4af6fb077f06e08009",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796695234,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:05:32 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:16:48 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:05:32Z",
+            "initialFailure": "2026-12-08T02:00:32Z",
+            "mostRecentFailure": "2026-12-08T02:00:32Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/22/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:05:32 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:16:48 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:05:32Z",
+            "initialFailure": "2026-12-08T02:00:32Z",
+            "mostRecentFailure": "2026-12-08T02:00:32Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796695537,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:21:43 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.23.152:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.23.152:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-429-after",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 323,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/22/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.144.95:18100/",
+      "host": "127.12.144.95",
+      "name": "c-503",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 23,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 313,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.144.95:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796695541,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:21:43 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/23/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796695543,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:06:47 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:21:43 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:06:47Z",
+            "initialFailure": "2026-12-08T02:05:47Z",
+            "mostRecentFailure": "2026-12-08T02:05:47Z"
+          },
+          "items": null,
+          "ms": 4896,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/23/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/search?max=100&q=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/search?max=100&q=Frieren"
+            },
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/4a69bd437db9cd0f5d39e14ece486253175ecf5f",
+              "content_type": "text/html; charset=utf-8",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796695549,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:06:47 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:21:43 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:06:47Z",
+            "initialFailure": "2026-12-08T02:05:47Z",
+            "mostRecentFailure": "2026-12-08T02:05:47Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/23/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:06:47 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:21:43 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:06:47Z",
+            "initialFailure": "2026-12-08T02:05:47Z",
+            "mostRecentFailure": "2026-12-08T02:05:47Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3502,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796695612,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:22:37 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.144.95:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.144.95:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-503",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 316,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/23/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.97.3:18100/",
+      "host": "127.12.97.3",
+      "name": "c-api-error",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 24,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 316,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.97.3:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796695615,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:22:37 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 494,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/24/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796695617,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:07:58 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:22:37 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:07:58Z",
+            "initialFailure": "2026-12-08T02:06:58Z",
+            "mostRecentFailure": "2026-12-08T02:06:58Z"
+          },
+          "items": null,
+          "ms": 501,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/24/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/f4a171b446266ac7921e293540c1c97985ee82b0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796695619,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:07:58 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:22:37 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:07:58Z",
+            "initialFailure": "2026-12-08T02:06:58Z",
+            "mostRecentFailure": "2026-12-08T02:06:58Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/24/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:07:58 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:22:37 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:07:58Z",
+            "initialFailure": "2026-12-08T02:06:58Z",
+            "mostRecentFailure": "2026-12-08T02:06:58Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796695683,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:23:32 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.97.3:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.97.3:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-api-error",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 317,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/24/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.118.75:18100/",
+      "host": "127.12.118.75",
+      "name": "c-bad-row",
+      "settings": [],
+      "steps": [
+        {
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 25,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 315,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.118.75:18100/"
+              ],
+              [
+                "apiKey",
+                ""
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ]
+            ],
+            "privacy": "public",
+            "protocol": "usenet",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100"
+            }
+          ]
+        },
+        {
+          "at": 1796695687,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:23:32 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 496,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/25/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "step": "site"
+        },
+        {
+          "at": 1796695689,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:09:09 due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:23:32 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:09:09Z",
+            "initialFailure": "2026-12-08T02:08:09Z",
+            "mostRecentFailure": "2026-12-08T02:08:09Z"
+          },
+          "items": null,
+          "ms": 509,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/25/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/3bcaef53f6a72b557832ffc5f12165d418022b43",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        },
+        {
+          "at": 1796695691,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:09:09 due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:23:32 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:09:09Z",
+            "initialFailure": "2026-12-08T02:08:09Z",
+            "mostRecentFailure": "2026-12-08T02:08:09Z"
+          },
+          "items": null,
+          "ms": 302,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/25/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/08/2026 03:09:09 due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:23:32 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-08T02:09:09Z",
+            "initialFailure": "2026-12-08T02:08:09Z",
+            "mostRecentFailure": "2026-12-08T02:08:09Z"
+          },
+          "ms": 302,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1796695753,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Mon, 23 Nov 2026 22:24:27 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1001",
+              "description": "",
+              "enclosure": "length=412000000 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1001",
+              "newznab:attr:files": "12",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Tue, 02 Jan 2024 03:04:05 +0000",
+              "size": "412000000",
+              "title": "Some.Artist-Some.Album-2023-FLAC"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1002",
+              "description": "",
+              "enclosure": "length=1446036224 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1002",
+              "newznab:attr:files": "1",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Fri, 22 Mar 2024 17:01:23 +0000",
+              "size": "1446036224",
+              "title": "Sousou.no.Frieren.S01E28.1080p.WEB.H264-GRP"
+            },
+            {
+              "category": "8000",
+              "comments": "http://127.12.118.75:18100/collection/1003",
+              "description": "",
+              "enclosure": "length=21474836480 type=application/x-nzb",
+              "guid": "http://127.12.118.75:18100/collection/1003",
+              "newznab:attr:files": "61",
+              "newznab:attr:genre": "",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure newznab:attr:category newznab:attr:genre newznab:attr:files",
+              "prowlarrindexer": "type=public nzbindex-c-bad-row",
+              "pubDate": "Sun, 12 May 2024 10:00:00 +0000",
+              "size": "21474836480",
+              "title": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-GRP"
+            }
+          ],
+          "ms": 316,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "query": "/25/api?t=search&q=Frieren&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "nzbindex-clock/ac0042cfc69426b84105ae1e1e218ae91b45275f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/search?max=100&q=Frieren"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "NzbIndex",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "NzbIndexSettings",
+    "definitionName": "NZBIndex",
+    "description": "A Usenet Indexer",
+    "downloadClientId": 0,
+    "enable": true,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site API Key (optional — searching works without one, but with a lower rate limit)",
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apiKey",
+        "order": 1,
+        "privacy": "apiKey",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      }
+    ],
+    "implementation": "NzbIndex",
+    "implementationName": "NZBIndex",
+    "indexerUrls": [
+      "https://nzbindex.com/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#nzbindex",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "NZBIndex",
+    "presets": [],
+    "priority": 25,
+    "privacy": "public",
+    "protocol": "usenet",
+    "redirect": false,
+    "sortName": "nzbindex",
+    "supportsPagination": true,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apiKey",
+    "baseSettings",
+    "baseUrl"
+  ],
+  "tracker": "nzbindex"
+}

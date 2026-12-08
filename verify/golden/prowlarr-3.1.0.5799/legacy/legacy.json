@@ -1,0 +1,3999 @@
+{
+  "about": "Prowlarr's handling of an indexer at a legacy address: sites at their own hosts behind the global proxy (see xtask/src/compare_legacy.rs)",
+  "after_restart": {
+    "ids": [
+      [
+        6,
+        "btn-legacy0"
+      ],
+      [
+        19,
+        "btn-legacy0-case"
+      ],
+      [
+        31,
+        "btn-legacy0-slash"
+      ],
+      [
+        8,
+        "def-current"
+      ],
+      [
+        25,
+        "def-legacy"
+      ],
+      [
+        34,
+        "def-legacy-case"
+      ],
+      [
+        39,
+        "def-legacy-http"
+      ],
+      [
+        41,
+        "def-legacy-http-as-https"
+      ],
+      [
+        36,
+        "def-legacy-listed-bare"
+      ],
+      [
+        38,
+        "def-legacy-listed-bare-slash"
+      ],
+      [
+        42,
+        "def-legacy-path"
+      ],
+      [
+        30,
+        "def-legacy-slash-dropped"
+      ],
+      [
+        43,
+        "def-neither"
+      ],
+      [
+        17,
+        "def-second"
+      ],
+      [
+        9,
+        "dicmusic-legacy0"
+      ],
+      [
+        32,
+        "dicmusic-legacy0-case"
+      ],
+      [
+        2,
+        "filelist-legacy0"
+      ],
+      [
+        35,
+        "filelist-legacy0-case"
+      ],
+      [
+        15,
+        "filelist-legacy1"
+      ],
+      [
+        24,
+        "filelist-legacy2"
+      ],
+      [
+        29,
+        "filelist-legacy3"
+      ],
+      [
+        33,
+        "filelist-legacy4"
+      ],
+      [
+        7,
+        "hdbits-legacy0"
+      ],
+      [
+        16,
+        "hdbits-legacy0-case"
+      ],
+      [
+        1,
+        "knaben-legacy0"
+      ],
+      [
+        13,
+        "knaben-legacy0-case"
+      ],
+      [
+        23,
+        "knaben-legacy0-slash"
+      ],
+      [
+        44,
+        "move-before"
+      ],
+      [
+        3,
+        "redacted-legacy0"
+      ],
+      [
+        18,
+        "redacted-legacy0-case"
+      ],
+      [
+        27,
+        "redacted-legacy0-slash"
+      ],
+      [
+        11,
+        "retroflix-legacy0"
+      ],
+      [
+        28,
+        "retroflix-legacy0-case"
+      ],
+      [
+        20,
+        "revolutiontt-legacy0"
+      ],
+      [
+        37,
+        "revolutiontt-legacy0-case"
+      ],
+      [
+        26,
+        "shazbat-legacy0"
+      ],
+      [
+        40,
+        "shazbat-legacy0-case"
+      ],
+      [
+        10,
+        "speedapp-legacy0"
+      ],
+      [
+        4,
+        "subsplease-legacy0"
+      ],
+      [
+        14,
+        "subsplease-legacy0-case"
+      ],
+      [
+        22,
+        "subsplease-legacy0-slash"
+      ],
+      [
+        5,
+        "torrentscsv-legacy0"
+      ],
+      [
+        12,
+        "torrentscsv-legacy0-case"
+      ],
+      [
+        21,
+        "torrentscsv-legacy0-slash"
+      ]
+    ],
+    "rows": [
+      {
+        "baseUrl": "https://knaben.org/",
+        "id": 1
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 2
+      },
+      {
+        "baseUrl": "https://redacted.sh/",
+        "id": 3
+      },
+      {
+        "baseUrl": "https://subsplease.org/",
+        "id": 4
+      },
+      {
+        "baseUrl": "https://torrents-csv.com/",
+        "id": 5
+      },
+      {
+        "baseUrl": "https://api.broadcasthe.net/",
+        "id": 6
+      },
+      {
+        "baseUrl": "https://hdbits.org/",
+        "id": 7
+      },
+      {
+        "baseUrl": "https://new.legacyprobe.test/",
+        "id": 8
+      },
+      {
+        "baseUrl": "https://dicmusic.com/",
+        "id": 9
+      },
+      {
+        "baseUrl": "https://speedapp.io/",
+        "id": 10
+      },
+      {
+        "baseUrl": "https://retroflix.club/",
+        "id": 11
+      },
+      {
+        "baseUrl": "https://TORRENTS-CSV.ML/",
+        "id": 12
+      },
+      {
+        "baseUrl": "https://KNABEN.EU/",
+        "id": 13
+      },
+      {
+        "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+        "id": 14
+      },
+      {
+        "baseUrl": "https://filelist.ro/",
+        "id": 15
+      },
+      {
+        "baseUrl": "https://HDBITS.ORG",
+        "id": 16
+      },
+      {
+        "baseUrl": "https://alt.legacyprobe.test/",
+        "id": 17
+      },
+      {
+        "baseUrl": "https://REDACTED.CH/",
+        "id": 18
+      },
+      {
+        "baseUrl": "http://API.BROADCASTHE.NET/",
+        "id": 19
+      },
+      {
+        "baseUrl": "https://revott.me/",
+        "id": 20
+      },
+      {
+        "baseUrl": "https://torrents-csv.ml",
+        "id": 21
+      },
+      {
+        "baseUrl": "https://subsplease.nocensor.space",
+        "id": 22
+      },
+      {
+        "baseUrl": "https://knaben.eu",
+        "id": 23
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 24
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test/",
+        "id": 25
+      },
+      {
+        "baseUrl": "https://www.shazbat.tube/",
+        "id": 26
+      },
+      {
+        "baseUrl": "https://redacted.ch",
+        "id": 27
+      },
+      {
+        "baseUrl": "https://RETROFLIX.NET/",
+        "id": 28
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 29
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test",
+        "id": 30
+      },
+      {
+        "baseUrl": "http://api.broadcasthe.net",
+        "id": 31
+      },
+      {
+        "baseUrl": "https://DICMUSIC.CLUB/",
+        "id": 32
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 33
+      },
+      {
+        "baseUrl": "https://OLD.legacyprobe.test/",
+        "id": 34
+      },
+      {
+        "baseUrl": "https://FILELIST.IO",
+        "id": 35
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test",
+        "id": 36
+      },
+      {
+        "baseUrl": "https://REVOLUTIONTT.ME/",
+        "id": 37
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test/",
+        "id": 38
+      },
+      {
+        "baseUrl": "http://plain.legacyprobe.test/",
+        "id": 39
+      },
+      {
+        "baseUrl": "https://WWW.SHAZBAT.TV/",
+        "id": 40
+      },
+      {
+        "baseUrl": "https://plain.legacyprobe.test/",
+        "id": 41
+      },
+      {
+        "baseUrl": "https://path.legacyprobe.test/sub/",
+        "id": 42
+      },
+      {
+        "baseUrl": "https://other.legacyprobe.test/",
+        "id": 43
+      },
+      {
+        "baseUrl": "https://first.legacymove.test/",
+        "id": 44
+      }
+    ],
+    "rows_after_save": [
+      {
+        "baseUrl": "https://knaben.org/",
+        "id": 1
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 2
+      },
+      {
+        "baseUrl": "https://redacted.sh/",
+        "id": 3
+      },
+      {
+        "baseUrl": "https://subsplease.org/",
+        "id": 4
+      },
+      {
+        "baseUrl": "https://torrents-csv.com/",
+        "id": 5
+      },
+      {
+        "baseUrl": "https://api.broadcasthe.net/",
+        "id": 6
+      },
+      {
+        "baseUrl": "https://hdbits.org/",
+        "id": 7
+      },
+      {
+        "baseUrl": "https://new.legacyprobe.test/",
+        "id": 8
+      },
+      {
+        "baseUrl": "https://dicmusic.com/",
+        "id": 9
+      },
+      {
+        "baseUrl": "https://speedapp.io/",
+        "id": 10
+      },
+      {
+        "baseUrl": "https://retroflix.club/",
+        "id": 11
+      },
+      {
+        "baseUrl": "https://TORRENTS-CSV.ML/",
+        "id": 12
+      },
+      {
+        "baseUrl": "https://KNABEN.EU/",
+        "id": 13
+      },
+      {
+        "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+        "id": 14
+      },
+      {
+        "baseUrl": "https://filelist.ro/",
+        "id": 15
+      },
+      {
+        "baseUrl": "https://HDBITS.ORG",
+        "id": 16
+      },
+      {
+        "baseUrl": "https://alt.legacyprobe.test/",
+        "id": 17
+      },
+      {
+        "baseUrl": "https://REDACTED.CH/",
+        "id": 18
+      },
+      {
+        "baseUrl": "http://API.BROADCASTHE.NET/",
+        "id": 19
+      },
+      {
+        "baseUrl": "https://revott.me/",
+        "id": 20
+      },
+      {
+        "baseUrl": "https://torrents-csv.ml",
+        "id": 21
+      },
+      {
+        "baseUrl": "https://subsplease.nocensor.space",
+        "id": 22
+      },
+      {
+        "baseUrl": "https://knaben.eu",
+        "id": 23
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 24
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test/",
+        "id": 25
+      },
+      {
+        "baseUrl": "https://www.shazbat.tube/",
+        "id": 26
+      },
+      {
+        "baseUrl": "https://redacted.ch",
+        "id": 27
+      },
+      {
+        "baseUrl": "https://RETROFLIX.NET/",
+        "id": 28
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 29
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test",
+        "id": 30
+      },
+      {
+        "baseUrl": "http://api.broadcasthe.net",
+        "id": 31
+      },
+      {
+        "baseUrl": "https://DICMUSIC.CLUB/",
+        "id": 32
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 33
+      },
+      {
+        "baseUrl": "https://OLD.legacyprobe.test/",
+        "id": 34
+      },
+      {
+        "baseUrl": "https://FILELIST.IO",
+        "id": 35
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test",
+        "id": 36
+      },
+      {
+        "baseUrl": "https://REVOLUTIONTT.ME/",
+        "id": 37
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test/",
+        "id": 38
+      },
+      {
+        "baseUrl": "http://plain.legacyprobe.test/",
+        "id": 39
+      },
+      {
+        "baseUrl": "https://WWW.SHAZBAT.TV/",
+        "id": 40
+      },
+      {
+        "baseUrl": "https://plain.legacyprobe.test/",
+        "id": 41
+      },
+      {
+        "baseUrl": "https://path.legacyprobe.test/sub/",
+        "id": 42
+      },
+      {
+        "baseUrl": "https://other.legacyprobe.test/",
+        "id": 43
+      },
+      {
+        "baseUrl": "https://first.legacymove.test/",
+        "id": 44
+      }
+    ],
+    "rows_before_restart": [
+      {
+        "baseUrl": "https://knaben.org/",
+        "id": 1
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 2
+      },
+      {
+        "baseUrl": "https://redacted.sh/",
+        "id": 3
+      },
+      {
+        "baseUrl": "https://subsplease.org/",
+        "id": 4
+      },
+      {
+        "baseUrl": "https://torrents-csv.com/",
+        "id": 5
+      },
+      {
+        "baseUrl": "https://api.broadcasthe.net/",
+        "id": 6
+      },
+      {
+        "baseUrl": "https://hdbits.org/",
+        "id": 7
+      },
+      {
+        "baseUrl": "https://new.legacyprobe.test/",
+        "id": 8
+      },
+      {
+        "baseUrl": "https://dicmusic.com/",
+        "id": 9
+      },
+      {
+        "baseUrl": "https://speedapp.io/",
+        "id": 10
+      },
+      {
+        "baseUrl": "https://retroflix.club/",
+        "id": 11
+      },
+      {
+        "baseUrl": "https://TORRENTS-CSV.ML/",
+        "id": 12
+      },
+      {
+        "baseUrl": "https://KNABEN.EU/",
+        "id": 13
+      },
+      {
+        "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+        "id": 14
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 15
+      },
+      {
+        "baseUrl": "https://HDBITS.ORG",
+        "id": 16
+      },
+      {
+        "baseUrl": "https://alt.legacyprobe.test/",
+        "id": 17
+      },
+      {
+        "baseUrl": "https://REDACTED.CH/",
+        "id": 18
+      },
+      {
+        "baseUrl": "http://API.BROADCASTHE.NET/",
+        "id": 19
+      },
+      {
+        "baseUrl": "https://revott.me/",
+        "id": 20
+      },
+      {
+        "baseUrl": "https://torrents-csv.ml",
+        "id": 21
+      },
+      {
+        "baseUrl": "https://subsplease.nocensor.space",
+        "id": 22
+      },
+      {
+        "baseUrl": "https://knaben.eu",
+        "id": 23
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 24
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test/",
+        "id": 25
+      },
+      {
+        "baseUrl": "https://www.shazbat.tube/",
+        "id": 26
+      },
+      {
+        "baseUrl": "https://redacted.ch",
+        "id": 27
+      },
+      {
+        "baseUrl": "https://RETROFLIX.NET/",
+        "id": 28
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 29
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test",
+        "id": 30
+      },
+      {
+        "baseUrl": "http://api.broadcasthe.net",
+        "id": 31
+      },
+      {
+        "baseUrl": "https://DICMUSIC.CLUB/",
+        "id": 32
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 33
+      },
+      {
+        "baseUrl": "https://OLD.legacyprobe.test/",
+        "id": 34
+      },
+      {
+        "baseUrl": "https://FILELIST.IO",
+        "id": 35
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test",
+        "id": 36
+      },
+      {
+        "baseUrl": "https://REVOLUTIONTT.ME/",
+        "id": 37
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test/",
+        "id": 38
+      },
+      {
+        "baseUrl": "http://plain.legacyprobe.test/",
+        "id": 39
+      },
+      {
+        "baseUrl": "https://WWW.SHAZBAT.TV/",
+        "id": 40
+      },
+      {
+        "baseUrl": "https://plain.legacyprobe.test/",
+        "id": 41
+      },
+      {
+        "baseUrl": "https://path.legacyprobe.test/sub/",
+        "id": 42
+      },
+      {
+        "baseUrl": "https://other.legacyprobe.test/",
+        "id": 43
+      },
+      {
+        "baseUrl": "https://first.legacymove.test/",
+        "id": 44
+      }
+    ],
+    "shown": [
+      {
+        "baseUrl": "https://api.broadcasthe.net/",
+        "id": 6,
+        "name": "btn-legacy0"
+      },
+      {
+        "baseUrl": "http://API.BROADCASTHE.NET/",
+        "id": 19,
+        "name": "btn-legacy0-case"
+      },
+      {
+        "baseUrl": "http://api.broadcasthe.net",
+        "id": 31,
+        "name": "btn-legacy0-slash"
+      },
+      {
+        "baseUrl": "https://new.legacyprobe.test/",
+        "id": 8,
+        "name": "def-current"
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test/",
+        "id": 25,
+        "name": "def-legacy"
+      },
+      {
+        "baseUrl": "https://OLD.legacyprobe.test/",
+        "id": 34,
+        "name": "def-legacy-case"
+      },
+      {
+        "baseUrl": "http://plain.legacyprobe.test/",
+        "id": 39,
+        "name": "def-legacy-http"
+      },
+      {
+        "baseUrl": "https://plain.legacyprobe.test/",
+        "id": 41,
+        "name": "def-legacy-http-as-https"
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test",
+        "id": 36,
+        "name": "def-legacy-listed-bare"
+      },
+      {
+        "baseUrl": "https://older.legacyprobe.test/",
+        "id": 38,
+        "name": "def-legacy-listed-bare-slash"
+      },
+      {
+        "baseUrl": "https://path.legacyprobe.test/sub/",
+        "id": 42,
+        "name": "def-legacy-path"
+      },
+      {
+        "baseUrl": "https://old.legacyprobe.test",
+        "id": 30,
+        "name": "def-legacy-slash-dropped"
+      },
+      {
+        "baseUrl": "https://other.legacyprobe.test/",
+        "id": 43,
+        "name": "def-neither"
+      },
+      {
+        "baseUrl": "https://alt.legacyprobe.test/",
+        "id": 17,
+        "name": "def-second"
+      },
+      {
+        "baseUrl": "https://dicmusic.com/",
+        "id": 9,
+        "name": "dicmusic-legacy0"
+      },
+      {
+        "baseUrl": "https://DICMUSIC.CLUB/",
+        "id": 32,
+        "name": "dicmusic-legacy0-case"
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 2,
+        "name": "filelist-legacy0"
+      },
+      {
+        "baseUrl": "https://FILELIST.IO",
+        "id": 35,
+        "name": "filelist-legacy0-case"
+      },
+      {
+        "baseUrl": "https://filelist.ro/",
+        "id": 15,
+        "name": "filelist-legacy1"
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 24,
+        "name": "filelist-legacy2"
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 29,
+        "name": "filelist-legacy3"
+      },
+      {
+        "baseUrl": "https://filelist.io/",
+        "id": 33,
+        "name": "filelist-legacy4"
+      },
+      {
+        "baseUrl": "https://hdbits.org/",
+        "id": 7,
+        "name": "hdbits-legacy0"
+      },
+      {
+        "baseUrl": "https://HDBITS.ORG",
+        "id": 16,
+        "name": "hdbits-legacy0-case"
+      },
+      {
+        "baseUrl": "https://knaben.org/",
+        "id": 1,
+        "name": "knaben-legacy0"
+      },
+      {
+        "baseUrl": "https://KNABEN.EU/",
+        "id": 13,
+        "name": "knaben-legacy0-case"
+      },
+      {
+        "baseUrl": "https://knaben.eu",
+        "id": 23,
+        "name": "knaben-legacy0-slash"
+      },
+      {
+        "baseUrl": "https://first.legacymove.test/",
+        "id": 44,
+        "name": "move-before"
+      },
+      {
+        "baseUrl": "https://redacted.sh/",
+        "id": 3,
+        "name": "redacted-legacy0"
+      },
+      {
+        "baseUrl": "https://REDACTED.CH/",
+        "id": 18,
+        "name": "redacted-legacy0-case"
+      },
+      {
+        "baseUrl": "https://redacted.ch",
+        "id": 27,
+        "name": "redacted-legacy0-slash"
+      },
+      {
+        "baseUrl": "https://retroflix.club/",
+        "id": 11,
+        "name": "retroflix-legacy0"
+      },
+      {
+        "baseUrl": "https://RETROFLIX.NET/",
+        "id": 28,
+        "name": "retroflix-legacy0-case"
+      },
+      {
+        "baseUrl": "https://revott.me/",
+        "id": 20,
+        "name": "revolutiontt-legacy0"
+      },
+      {
+        "baseUrl": "https://REVOLUTIONTT.ME/",
+        "id": 37,
+        "name": "revolutiontt-legacy0-case"
+      },
+      {
+        "baseUrl": "https://www.shazbat.tube/",
+        "id": 26,
+        "name": "shazbat-legacy0"
+      },
+      {
+        "baseUrl": "https://WWW.SHAZBAT.TV/",
+        "id": 40,
+        "name": "shazbat-legacy0-case"
+      },
+      {
+        "baseUrl": "https://speedapp.io/",
+        "id": 10,
+        "name": "speedapp-legacy0"
+      },
+      {
+        "baseUrl": "https://subsplease.org/",
+        "id": 4,
+        "name": "subsplease-legacy0"
+      },
+      {
+        "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+        "id": 14,
+        "name": "subsplease-legacy0-case"
+      },
+      {
+        "baseUrl": "https://subsplease.nocensor.space",
+        "id": 22,
+        "name": "subsplease-legacy0-slash"
+      },
+      {
+        "baseUrl": "https://torrents-csv.com/",
+        "id": 5,
+        "name": "torrentscsv-legacy0"
+      },
+      {
+        "baseUrl": "https://TORRENTS-CSV.ML/",
+        "id": 12,
+        "name": "torrentscsv-legacy0-case"
+      },
+      {
+        "baseUrl": "https://torrents-csv.ml",
+        "id": 21,
+        "name": "torrentscsv-legacy0-slash"
+      }
+    ]
+  },
+  "definition": {
+    "id": "dredgrlegacy",
+    "legacylinks": [
+      "https://old.legacyprobe.test/",
+      "https://older.legacyprobe.test",
+      "http://plain.legacyprobe.test/",
+      "https://path.legacyprobe.test/sub/"
+    ],
+    "links": [
+      "https://new.legacyprobe.test/",
+      "https://alt.legacyprobe.test/"
+    ]
+  },
+  "groups": [
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://new.legacyprobe.test/",
+          "case": "current",
+          "indexer_id": 8,
+          "search": {
+            "body": null,
+            "details": [
+              "https://new.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://new.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "alt.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://alt.legacyprobe.test/",
+          "case": "second",
+          "indexer_id": 17,
+          "search": {
+            "body": null,
+            "details": [
+              "https://alt.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "alt.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://alt.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://old.legacyprobe.test/",
+          "case": "legacy",
+          "indexer_id": 25,
+          "search": {
+            "body": null,
+            "details": [
+              "https://new.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://old.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "old.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://old.legacyprobe.test",
+          "case": "legacy-slash-dropped",
+          "indexer_id": 30,
+          "search": {
+            "body": null,
+            "details": [
+              "https://old.legacyprobe.testdetails/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "old.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://old.legacyprobe.test",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "old.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://OLD.legacyprobe.test/",
+          "case": "legacy-case",
+          "indexer_id": 34,
+          "search": {
+            "body": null,
+            "details": [
+              "https://old.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "old.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://OLD.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://older.legacyprobe.test",
+          "case": "legacy-listed-bare",
+          "indexer_id": 36,
+          "search": {
+            "body": null,
+            "details": [
+              "https://new.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://older.legacyprobe.test",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "older.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://older.legacyprobe.test/",
+          "case": "legacy-listed-bare-slash",
+          "indexer_id": 38,
+          "search": {
+            "body": null,
+            "details": [
+              "https://older.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "older.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://older.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://plain.legacyprobe.test/",
+          "case": "legacy-http",
+          "indexer_id": 39,
+          "search": {
+            "body": null,
+            "details": [
+              "https://new.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "http://plain.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "plain.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://plain.legacyprobe.test/",
+          "case": "legacy-http-as-https",
+          "indexer_id": 41,
+          "search": {
+            "body": null,
+            "details": [
+              "https://plain.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "plain.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://plain.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://path.legacyprobe.test/sub/",
+          "case": "legacy-path",
+          "indexer_id": 42,
+          "search": {
+            "body": null,
+            "details": [
+              "https://new.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "new.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://path.legacyprobe.test/sub/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "other.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://other.legacyprobe.test/",
+          "case": "neither",
+          "indexer_id": 43,
+          "search": {
+            "body": null,
+            "details": [
+              "https://other.legacyprobe.test/details/1"
+            ],
+            "query": "t=search&q=probe",
+            "reached": [
+              {
+                "host": "other.legacyprobe.test",
+                "method": "GET",
+                "path": "/api/torrents?q=probe",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://other.legacyprobe.test/",
+            "indexerUrls": [
+              "https://new.legacyprobe.test/",
+              "https://alt.legacyprobe.test/"
+            ],
+            "legacyUrls": [
+              "https://old.legacyprobe.test/",
+              "https://older.legacyprobe.test",
+              "http://plain.legacyprobe.test/",
+              "https://path.legacyprobe.test/sub/"
+            ]
+          }
+        }
+      ],
+      "group": "def",
+      "hosts": [
+        "alt.legacyprobe.test",
+        "new.legacyprobe.test",
+        "old.legacyprobe.test",
+        "older.legacyprobe.test",
+        "other.legacyprobe.test",
+        "path.legacyprobe.test",
+        "plain.legacyprobe.test"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "www.shazbat.tube",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tube",
+                "method": "POST",
+                "path": "/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tube",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://www.shazbat.tv/",
+          "case": "legacy0",
+          "indexer_id": 26,
+          "search": {
+            "body": null,
+            "details": [
+              "https://www.shazbat.tube/torrent_info?id=1001"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "www.shazbat.tube",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tube",
+                "method": "POST",
+                "path": "/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tube",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://www.shazbat.tube/",
+            "indexerUrls": [
+              "https://www.shazbat.tube/"
+            ],
+            "legacyUrls": [
+              "https://www.shazbat.tv/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "www.shazbat.tv",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tv",
+                "method": "POST",
+                "path": "/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tv",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://WWW.SHAZBAT.TV/",
+          "case": "legacy0-case",
+          "indexer_id": 40,
+          "search": {
+            "body": null,
+            "details": [
+              "https://WWW.SHAZBAT.TV/torrent_info?id=1001"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "www.shazbat.tv",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tv",
+                "method": "POST",
+                "path": "/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "www.shazbat.tv",
+                "method": "GET",
+                "path": "/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://WWW.SHAZBAT.TV/",
+            "indexerUrls": [
+              "https://www.shazbat.tube/"
+            ],
+            "legacyUrls": [
+              "https://www.shazbat.tv/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": [
+              {
+                "errorMessage": "Query successful, but no results were returned from your indexer. This may be an issue with the indexer, your indexer category settings, or other indexer settings such as search freeleech only etc. See the FAQ for details.",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          },
+          "baseUrl": "https://www.shazbat.tv",
+          "case": "legacy0-slash",
+          "forced_add": {
+            "errors": [
+              {
+                "errorMessage": "Query successful, but no results were returned from your indexer. This may be an issue with the indexer, your indexer category settings, or other indexer settings such as search freeleech only etc. See the FAQ for details.",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          }
+        }
+      ],
+      "group": "shazbat",
+      "hosts": [
+        "www.shazbat.tube",
+        "www.shazbat.tv"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "torrents-csv.com",
+                "method": "GET",
+                "path": "/service/search?size=100&q=test",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://torrents-csv.ml/",
+          "case": "legacy0",
+          "indexer_id": 5,
+          "search": {
+            "body": null,
+            "details": [],
+            "query": "t=search",
+            "reached": [],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://torrents-csv.com/",
+            "indexerUrls": [
+              "https://torrents-csv.com/"
+            ],
+            "legacyUrls": [
+              "https://torrents-csv.ml/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "torrents-csv.ml",
+                "method": "GET",
+                "path": "/service/search?size=100&q=test",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://TORRENTS-CSV.ML/",
+          "case": "legacy0-case",
+          "indexer_id": 12,
+          "search": {
+            "body": null,
+            "details": [],
+            "query": "t=search",
+            "reached": [],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://TORRENTS-CSV.ML/",
+            "indexerUrls": [
+              "https://torrents-csv.com/"
+            ],
+            "legacyUrls": [
+              "https://torrents-csv.ml/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "torrents-csv.ml",
+                "method": "GET",
+                "path": "/service/search?size=100&q=test",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://torrents-csv.ml",
+          "case": "legacy0-slash",
+          "indexer_id": 21,
+          "search": {
+            "body": null,
+            "details": [],
+            "query": "t=search",
+            "reached": [],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://torrents-csv.ml",
+            "indexerUrls": [
+              "https://torrents-csv.com/"
+            ],
+            "legacyUrls": [
+              "https://torrents-csv.ml/"
+            ]
+          }
+        }
+      ],
+      "group": "torrentscsv",
+      "hosts": [
+        "torrents-csv.com",
+        "torrents-csv.ml"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://knaben.eu/",
+          "case": "legacy0",
+          "indexer_id": 1,
+          "search": {
+            "body": null,
+            "details": [
+              "https://1337x.example/torrent/1/sousou-no-frieren-s01e28-1080p-web-h264-grp/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://knaben.org/",
+            "indexerUrls": [
+              "https://knaben.org/"
+            ],
+            "legacyUrls": [
+              "https://knaben.eu/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://KNABEN.EU/",
+          "case": "legacy0-case",
+          "indexer_id": 13,
+          "search": {
+            "body": null,
+            "details": [
+              "https://1337x.example/torrent/1/sousou-no-frieren-s01e28-1080p-web-h264-grp/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://KNABEN.EU/",
+            "indexerUrls": [
+              "https://knaben.org/"
+            ],
+            "legacyUrls": [
+              "https://knaben.eu/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://knaben.eu",
+          "case": "legacy0-slash",
+          "indexer_id": 23,
+          "search": {
+            "body": null,
+            "details": [
+              "https://1337x.example/torrent/1/sousou-no-frieren-s01e28-1080p-web-h264-grp/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.knaben.org",
+                "method": "POST",
+                "path": "/v1",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://knaben.eu",
+            "indexerUrls": [
+              "https://knaben.org/"
+            ],
+            "legacyUrls": [
+              "https://knaben.eu/"
+            ]
+          }
+        }
+      ],
+      "group": "knaben",
+      "hosts": [
+        "api.knaben.org",
+        "knaben.eu",
+        "knaben.org"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "subsplease.org",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://subsplease.nocensor.space/",
+          "case": "legacy0",
+          "indexer_id": 4,
+          "search": {
+            "body": null,
+            "details": [
+              "https://subsplease.org/shows/sousou-no-frieren/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "subsplease.org",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://subsplease.org/",
+            "indexerUrls": [
+              "https://subsplease.org/",
+              "https://subsplease.mrunblock.bond/",
+              "https://subsplease.nocensor.click/"
+            ],
+            "legacyUrls": [
+              "https://subsplease.nocensor.space/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "subsplease.nocensor.space",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+          "case": "legacy0-case",
+          "indexer_id": 14,
+          "search": {
+            "body": null,
+            "details": [
+              "https://SUBSPLEASE.NOCENSOR.SPACE/shows/sousou-no-frieren/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "subsplease.nocensor.space",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://SUBSPLEASE.NOCENSOR.SPACE/",
+            "indexerUrls": [
+              "https://subsplease.org/",
+              "https://subsplease.mrunblock.bond/",
+              "https://subsplease.nocensor.click/"
+            ],
+            "legacyUrls": [
+              "https://subsplease.nocensor.space/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "subsplease.nocensor.space",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://subsplease.nocensor.space",
+          "case": "legacy0-slash",
+          "indexer_id": 22,
+          "search": {
+            "body": null,
+            "details": [
+              "https://subsplease.nocensor.spaceshows/sousou-no-frieren/"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "subsplease.nocensor.space",
+                "method": "GET",
+                "path": "/api/?tz=UTC&f=latest",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://subsplease.nocensor.space",
+            "indexerUrls": [
+              "https://subsplease.org/",
+              "https://subsplease.mrunblock.bond/",
+              "https://subsplease.nocensor.click/"
+            ],
+            "legacyUrls": [
+              "https://subsplease.nocensor.space/"
+            ]
+          }
+        }
+      ],
+      "group": "subsplease",
+      "hosts": [
+        "subsplease.mrunblock.bond",
+        "subsplease.nocensor.click",
+        "subsplease.nocensor.space",
+        "subsplease.org"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://api.broadcasthe.net/",
+          "case": "legacy0",
+          "indexer_id": 6,
+          "search": {
+            "body": null,
+            "details": [
+              "https://broadcasthe.net/torrents.php?id=6203&torrentid=1203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://api.broadcasthe.net/",
+            "indexerUrls": [
+              "https://api.broadcasthe.net/"
+            ],
+            "legacyUrls": [
+              "http://api.broadcasthe.net/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": false,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://API.BROADCASTHE.NET/",
+          "case": "legacy0-case",
+          "indexer_id": 19,
+          "search": {
+            "body": null,
+            "details": [
+              "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": false,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "http://API.BROADCASTHE.NET/",
+            "indexerUrls": [
+              "https://api.broadcasthe.net/"
+            ],
+            "legacyUrls": [
+              "http://api.broadcasthe.net/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": false,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://api.broadcasthe.net",
+          "case": "legacy0-slash",
+          "indexer_id": 31,
+          "search": {
+            "body": null,
+            "details": [
+              "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "api.broadcasthe.net",
+                "method": "POST",
+                "path": "/",
+                "tls": false,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "http://api.broadcasthe.net",
+            "indexerUrls": [
+              "https://api.broadcasthe.net/"
+            ],
+            "legacyUrls": [
+              "http://api.broadcasthe.net/"
+            ]
+          }
+        }
+      ],
+      "group": "btn",
+      "hosts": [
+        "api.broadcasthe.net"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "hdbits.org",
+                "method": "POST",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://hdbits.org",
+          "case": "legacy0",
+          "indexer_id": 7,
+          "search": {
+            "body": null,
+            "details": [
+              "https://hdbits.org/details.php?id=2203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "hdbits.org",
+                "method": "POST",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://hdbits.org/",
+            "indexerUrls": [
+              "https://hdbits.org/"
+            ],
+            "legacyUrls": [
+              "https://hdbits.org"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "hdbits.org",
+                "method": "POST",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://HDBITS.ORG",
+          "case": "legacy0-case",
+          "indexer_id": 16,
+          "search": {
+            "body": null,
+            "details": [
+              "https://HDBITS.ORG/details.php?id=2203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "hdbits.org",
+                "method": "POST",
+                "path": "/api/torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://HDBITS.ORG",
+            "indexerUrls": [
+              "https://hdbits.org/"
+            ],
+            "legacyUrls": [
+              "https://hdbits.org"
+            ]
+          }
+        }
+      ],
+      "group": "hdbits",
+      "hosts": [
+        "hdbits.org"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://filelist.io",
+          "case": "legacy0",
+          "indexer_id": 2,
+          "search": {
+            "body": null,
+            "details": [
+              "https://filelist.io/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://filelist.io/",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://filelist.ro/",
+          "case": "legacy1",
+          "indexer_id": 15,
+          "search": {
+            "body": null,
+            "details": [
+              "https://filelist.io/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://filelist.io/",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://filelist.ro/",
+          "case": "legacy2",
+          "indexer_id": 24,
+          "search": {
+            "body": null,
+            "details": [
+              "https://filelist.io/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://filelist.io/",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "http://flro.org/",
+          "case": "legacy3",
+          "indexer_id": 29,
+          "search": {
+            "body": null,
+            "details": [
+              "https://filelist.io/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://filelist.io/",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://flro.org/",
+          "case": "legacy4",
+          "indexer_id": 33,
+          "search": {
+            "body": null,
+            "details": [
+              "https://filelist.io/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://filelist.io/",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://FILELIST.IO",
+          "case": "legacy0-case",
+          "indexer_id": 35,
+          "search": {
+            "body": null,
+            "details": [
+              "https://FILELIST.IO/details.php?id=3203"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "filelist.io",
+                "method": "GET",
+                "path": "/api.php?action=latest-torrents",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://FILELIST.IO",
+            "indexerUrls": [
+              "https://filelist.io/",
+              "https://thefl.org/"
+            ],
+            "legacyUrls": [
+              "https://filelist.io",
+              "https://filelist.ro/",
+              "http://filelist.ro/",
+              "http://flro.org/",
+              "https://flro.org/"
+            ]
+          }
+        }
+      ],
+      "group": "filelist",
+      "hosts": [
+        "filelist.io",
+        "filelist.ro",
+        "flro.org",
+        "thefl.org"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "redacted.sh",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://redacted.ch/",
+          "case": "legacy0",
+          "indexer_id": 3,
+          "search": {
+            "body": null,
+            "details": [
+              "https://redacted.sh/torrents.php?id=901&torrentid=9102"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "redacted.sh",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://redacted.sh/",
+            "indexerUrls": [
+              "https://redacted.sh/"
+            ],
+            "legacyUrls": [
+              "https://redacted.ch/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "redacted.ch",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://REDACTED.CH/",
+          "case": "legacy0-case",
+          "indexer_id": 18,
+          "search": {
+            "body": null,
+            "details": [
+              "https://REDACTED.CH/torrents.php?id=901&torrentid=9102"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "redacted.ch",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://REDACTED.CH/",
+            "indexerUrls": [
+              "https://redacted.sh/"
+            ],
+            "legacyUrls": [
+              "https://redacted.ch/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "redacted.ch",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://redacted.ch",
+          "case": "legacy0-slash",
+          "indexer_id": 27,
+          "search": {
+            "body": null,
+            "details": [
+              "https://redacted.ch/torrents.php?id=901&torrentid=9102"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "redacted.ch",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://redacted.ch",
+            "indexerUrls": [
+              "https://redacted.sh/"
+            ],
+            "legacyUrls": [
+              "https://redacted.ch/"
+            ]
+          }
+        }
+      ],
+      "group": "redacted",
+      "hosts": [
+        "redacted.ch",
+        "redacted.sh"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "dicmusic.com",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.com",
+                "method": "POST",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.com",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://dicmusic.club/",
+          "case": "legacy0",
+          "indexer_id": 9,
+          "search": {
+            "body": null,
+            "details": [
+              "https://dicmusic.com/torrents.php?id=901&torrentid=9102"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "dicmusic.com",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.com",
+                "method": "POST",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.com",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://dicmusic.com/",
+            "indexerUrls": [
+              "https://dicmusic.com/"
+            ],
+            "legacyUrls": [
+              "https://dicmusic.club/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "dicmusic.club",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.club",
+                "method": "POST",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.club",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://DICMUSIC.CLUB/",
+          "case": "legacy0-case",
+          "indexer_id": 32,
+          "search": {
+            "body": null,
+            "details": [
+              "https://DICMUSIC.CLUB/torrents.php?id=901&torrentid=9102"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "dicmusic.club",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.club",
+                "method": "POST",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "dicmusic.club",
+                "method": "GET",
+                "path": "/ajax.php?action=browse&order_by=time&order_way=desc",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://DICMUSIC.CLUB/",
+            "indexerUrls": [
+              "https://dicmusic.com/"
+            ],
+            "legacyUrls": [
+              "https://dicmusic.club/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer. Unexpected response status NotFound code from indexer request: Check the logs for more information.",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          },
+          "baseUrl": "https://dicmusic.club",
+          "case": "legacy0-slash",
+          "forced_add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer. Unexpected response status NotFound code from indexer request: Check the logs for more information.",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          }
+        }
+      ],
+      "group": "dicmusic",
+      "hosts": [
+        "dicmusic.club",
+        "dicmusic.com"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "POST",
+                "path": "/takelogin.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/index.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://revolutiontt.me/",
+          "case": "legacy0",
+          "indexer_id": 20,
+          "search": {
+            "body": null,
+            "details": [
+              "https://revott.me/details.php?id=1001"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "POST",
+                "path": "/takelogin.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/index.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revott.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://revott.me/",
+            "indexerUrls": [
+              "https://revott.me/"
+            ],
+            "legacyUrls": [
+              "https://revolutiontt.me/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "POST",
+                "path": "/takelogin.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/index.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://REVOLUTIONTT.ME/",
+          "case": "legacy0-case",
+          "indexer_id": 37,
+          "search": {
+            "body": null,
+            "details": [
+              "https://REVOLUTIONTT.ME/details.php?id=1001"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/login.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "POST",
+                "path": "/takelogin.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/index.php",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "revolutiontt.me",
+                "method": "GET",
+                "path": "/browse.php?incldead=1&titleonly=1&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://REVOLUTIONTT.ME/",
+            "indexerUrls": [
+              "https://revott.me/"
+            ],
+            "legacyUrls": [
+              "https://revolutiontt.me/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [GET] at [https://revolutiontt.melogin.php]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          },
+          "baseUrl": "https://revolutiontt.me",
+          "case": "legacy0-slash",
+          "forced_add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [GET] at [https://revolutiontt.melogin.php]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          }
+        }
+      ],
+      "group": "revolutiontt",
+      "hosts": [
+        "revolutiontt.me",
+        "revott.me"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "speedapp.io",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "speedapp.io",
+                "method": "POST",
+                "path": "/api/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "speedapp.io",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://speedapp.io",
+          "case": "legacy0",
+          "indexer_id": 10,
+          "search": {
+            "body": null,
+            "details": [
+              "https://speedapp.io/browse/4201/some-slug"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "speedapp.io",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://speedapp.io/",
+            "indexerUrls": [
+              "https://speedapp.io/"
+            ],
+            "legacyUrls": [
+              "https://speedapp.io"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [POST] at [https://SPEEDAPP.IOapi/login]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          },
+          "baseUrl": "https://SPEEDAPP.IO",
+          "case": "legacy0-case",
+          "forced_add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [POST] at [https://SPEEDAPP.IOapi/login]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          }
+        }
+      ],
+      "group": "speedapp",
+      "hosts": [
+        "speedapp.io"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "retroflix.club",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "retroflix.club",
+                "method": "POST",
+                "path": "/api/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "retroflix.club",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://retroflix.net/",
+          "case": "legacy0",
+          "indexer_id": 11,
+          "search": {
+            "body": null,
+            "details": [
+              "https://retroflix.club/browse/4201/some-slug"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "retroflix.club",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://retroflix.club/",
+            "indexerUrls": [
+              "https://retroflix.club/"
+            ],
+            "legacyUrls": [
+              "https://retroflix.net/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": null,
+            "reached": [
+              {
+                "host": "retroflix.net",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "retroflix.net",
+                "method": "POST",
+                "path": "/api/login",
+                "tls": true,
+                "via": "127.0.21.1"
+              },
+              {
+                "host": "retroflix.net",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 201
+          },
+          "baseUrl": "https://RETROFLIX.NET/",
+          "case": "legacy0-case",
+          "indexer_id": 28,
+          "search": {
+            "body": null,
+            "details": [
+              "https://retroflix.net/browse/4201/some-slug"
+            ],
+            "query": "t=search",
+            "reached": [
+              {
+                "host": "retroflix.net",
+                "method": "GET",
+                "path": "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=",
+                "tls": true,
+                "via": "127.0.21.1"
+              }
+            ],
+            "status": 200
+          },
+          "shown": {
+            "baseUrl": "https://RETROFLIX.NET/",
+            "indexerUrls": [
+              "https://retroflix.club/"
+            ],
+            "legacyUrls": [
+              "https://retroflix.net/"
+            ]
+          }
+        },
+        {
+          "add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [POST] at [https://retroflix.netapi/login]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          },
+          "baseUrl": "https://retroflix.net",
+          "case": "legacy0-slash",
+          "forced_add": {
+            "errors": [
+              {
+                "errorMessage": "Unable to connect to indexer, check the log above the ValidationFailure for more details. HTTP request failed: [404:NotFound] [POST] at [https://retroflix.netapi/login]",
+                "propertyName": ""
+              }
+            ],
+            "reached": [],
+            "status": 400
+          }
+        }
+      ],
+      "group": "retroflix",
+      "hosts": [
+        "retroflix.club",
+        "retroflix.net"
+      ]
+    }
+  ],
+  "move": {
+    "after_link": "https://second.legacymove.test/",
+    "after_restart": {
+      "search": {
+        "details": [
+          "https://second.legacymove.test/details/1"
+        ],
+        "reached": [
+          {
+            "host": "second.legacymove.test",
+            "method": "GET",
+            "path": "/api/torrents?q=probe",
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ],
+        "status": 200
+      },
+      "shown": {
+        "baseUrl": "https://first.legacymove.test/",
+        "indexerUrls": [
+          "https://second.legacymove.test/"
+        ],
+        "legacyUrls": [
+          "https://first.legacymove.test/"
+        ]
+      }
+    },
+    "before": {
+      "add": {
+        "errors": null,
+        "reached": [
+          {
+            "host": "first.legacymove.test",
+            "method": "GET",
+            "path": "/api/torrents",
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ],
+        "status": 201
+      },
+      "baseUrl": "https://first.legacymove.test/",
+      "case": "before",
+      "indexer_id": 44,
+      "search": {
+        "body": null,
+        "details": [
+          "https://first.legacymove.test/details/1"
+        ],
+        "query": "t=search&q=probe",
+        "reached": [
+          {
+            "host": "first.legacymove.test",
+            "method": "GET",
+            "path": "/api/torrents?q=probe",
+            "tls": true,
+            "via": "127.0.21.1"
+          }
+        ],
+        "status": 200
+      },
+      "shown": {
+        "baseUrl": "https://first.legacymove.test/",
+        "indexerUrls": [
+          "https://first.legacymove.test/"
+        ],
+        "legacyUrls": []
+      }
+    },
+    "before_link": "https://first.legacymove.test/",
+    "id": "dredgrlegacymove"
+  },
+  "natives": [
+    {
+      "implementation": "GazelleGames",
+      "indexerUrls": [
+        "https://gazellegames.net/"
+      ],
+      "legacyUrls": [],
+      "tracker": "gazellegames"
+    },
+    {
+      "implementation": "MyAnonamouse",
+      "indexerUrls": [
+        "https://www.myanonamouse.net/"
+      ],
+      "legacyUrls": [],
+      "tracker": "myanonamouse"
+    },
+    {
+      "implementation": "Headphones",
+      "indexerUrls": [
+        "https://indexer.codeshy.com"
+      ],
+      "legacyUrls": [],
+      "tracker": "headphones"
+    },
+    {
+      "implementation": "NzbIndex",
+      "indexerUrls": [
+        "https://nzbindex.com/"
+      ],
+      "legacyUrls": [],
+      "tracker": "nzbindex"
+    },
+    {
+      "implementation": "Shazbat",
+      "indexerUrls": [
+        "https://www.shazbat.tube/"
+      ],
+      "legacyUrls": [
+        "https://www.shazbat.tv/"
+      ],
+      "tracker": "shazbat"
+    },
+    {
+      "implementation": "TorrentsCSV",
+      "indexerUrls": [
+        "https://torrents-csv.com/"
+      ],
+      "legacyUrls": [
+        "https://torrents-csv.ml/"
+      ],
+      "tracker": "torrentscsv"
+    },
+    {
+      "implementation": "TorrentPotato",
+      "indexerUrls": [
+        ""
+      ],
+      "legacyUrls": [],
+      "tracker": "torrentpotato"
+    },
+    {
+      "implementation": "Knaben",
+      "indexerUrls": [
+        "https://knaben.org/"
+      ],
+      "legacyUrls": [
+        "https://knaben.eu/"
+      ],
+      "tracker": "knaben"
+    },
+    {
+      "implementation": "Toloka",
+      "indexerUrls": [
+        "https://toloka.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "toloka"
+    },
+    {
+      "implementation": "RuTracker",
+      "indexerUrls": [
+        "https://rutracker.org/",
+        "https://rutracker.net/",
+        "https://rutracker.nl/"
+      ],
+      "legacyUrls": [],
+      "tracker": "rutracker"
+    },
+    {
+      "implementation": "Anidub",
+      "indexerUrls": [
+        "https://tr.anidub.com/"
+      ],
+      "legacyUrls": [],
+      "tracker": "anidub"
+    },
+    {
+      "implementation": "SubsPlease",
+      "indexerUrls": [
+        "https://subsplease.org/",
+        "https://subsplease.mrunblock.bond/",
+        "https://subsplease.nocensor.click/"
+      ],
+      "legacyUrls": [
+        "https://subsplease.nocensor.space/"
+      ],
+      "tracker": "subsplease"
+    },
+    {
+      "implementation": "Anidex",
+      "indexerUrls": [
+        "https://anidex.info/"
+      ],
+      "legacyUrls": [],
+      "tracker": "anidex"
+    },
+    {
+      "implementation": "BakaBT",
+      "indexerUrls": [
+        "https://bakabt.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "bakabt"
+    },
+    {
+      "implementation": "AvistaZ",
+      "indexerUrls": [
+        "https://avistaz.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "avistaz"
+    },
+    {
+      "implementation": "CinemaZ",
+      "indexerUrls": [
+        "https://cinemaz.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "cinemaz"
+    },
+    {
+      "implementation": "PrivateHD",
+      "indexerUrls": [
+        "https://privatehd.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "privatehd"
+    },
+    {
+      "implementation": "ExoticaZ",
+      "indexerUrls": [
+        "https://exoticaz.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "exoticaz"
+    },
+    {
+      "implementation": "AnimeZ",
+      "indexerUrls": [
+        "https://animez.to/"
+      ],
+      "legacyUrls": [],
+      "tracker": "animez"
+    },
+    {
+      "implementation": "PassThePopcorn",
+      "indexerUrls": [
+        "https://passthepopcorn.me"
+      ],
+      "legacyUrls": [],
+      "tracker": "ptp"
+    },
+    {
+      "implementation": "BroadcastheNet",
+      "indexerUrls": [
+        "https://api.broadcasthe.net/"
+      ],
+      "legacyUrls": [
+        "http://api.broadcasthe.net/"
+      ],
+      "tracker": "btn"
+    },
+    {
+      "implementation": "HDBits",
+      "indexerUrls": [
+        "https://hdbits.org/"
+      ],
+      "legacyUrls": [
+        "https://hdbits.org"
+      ],
+      "tracker": "hdbits"
+    },
+    {
+      "implementation": "BeyondHD",
+      "indexerUrls": [
+        "https://beyond-hd.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "beyondhd"
+    },
+    {
+      "implementation": "FileList",
+      "indexerUrls": [
+        "https://filelist.io/",
+        "https://thefl.org/"
+      ],
+      "legacyUrls": [
+        "https://filelist.io",
+        "https://filelist.ro/",
+        "http://filelist.ro/",
+        "http://flro.org/",
+        "https://flro.org/"
+      ],
+      "tracker": "filelist"
+    },
+    {
+      "implementation": "IPTorrents",
+      "indexerUrls": [
+        "https://iptorrents.com/",
+        "https://iptorrents.me/",
+        "https://nemo.iptorrents.com/",
+        "https://ipt.getcrazy.me/",
+        "https://ipt.findnemo.net/",
+        "https://ipt.beelyrics.net/",
+        "https://ipt.venom.global/",
+        "https://ipt.workisboring.net/",
+        "https://ipt.lol/",
+        "https://ipt.cool/",
+        "https://ipt.world/",
+        "https://ipt.octopus.town/"
+      ],
+      "legacyUrls": [],
+      "tracker": "iptorrents"
+    },
+    {
+      "implementation": "TorrentDay",
+      "indexerUrls": [
+        "https://tday.love/",
+        "https://torrentday.cool/",
+        "https://secure.torrentday.com/",
+        "https://classic.torrentday.com/",
+        "https://www.torrentday.com/",
+        "https://www.torrentday.me/",
+        "https://torrentday.it/",
+        "https://td.findnemo.net/",
+        "https://td.getcrazy.me/",
+        "https://td.venom.global/",
+        "https://td.workisboring.net/",
+        "https://tday.findnemo.net/",
+        "https://tday.getcrazy.me/",
+        "https://tday.venom.global/",
+        "https://tday.workisboring.net/"
+      ],
+      "legacyUrls": [],
+      "tracker": "torrentday"
+    },
+    {
+      "implementation": "AnimeBytes",
+      "indexerUrls": [
+        "https://animebytes.tv/"
+      ],
+      "legacyUrls": [],
+      "tracker": "animebytes"
+    },
+    {
+      "implementation": "TorrentRssIndexer",
+      "indexerUrls": [
+        ""
+      ],
+      "legacyUrls": [],
+      "tracker": "torrentrss"
+    },
+    {
+      "implementation": "Nebulance",
+      "indexerUrls": [
+        "https://nebulance.io/"
+      ],
+      "legacyUrls": [],
+      "tracker": "nebulance"
+    },
+    {
+      "implementation": "MTeamTp",
+      "indexerUrls": [
+        "https://kp.m-team.cc/",
+        "https://tp.m-team.cc/",
+        "https://pt.m-team.cc/"
+      ],
+      "legacyUrls": [],
+      "tracker": "mteamtp"
+    },
+    {
+      "implementation": "GreatPosterWall",
+      "indexerUrls": [
+        "https://greatposterwall.com/"
+      ],
+      "legacyUrls": [],
+      "tracker": "greatposterwall"
+    },
+    {
+      "implementation": "Redacted",
+      "indexerUrls": [
+        "https://redacted.sh/"
+      ],
+      "legacyUrls": [
+        "https://redacted.ch/"
+      ],
+      "tracker": "redacted"
+    },
+    {
+      "implementation": "Orpheus",
+      "indexerUrls": [
+        "https://orpheus.network/"
+      ],
+      "legacyUrls": [],
+      "tracker": "orpheus"
+    },
+    {
+      "implementation": "SecretCinema",
+      "indexerUrls": [
+        "https://secret-cinema.pw/"
+      ],
+      "legacyUrls": [],
+      "tracker": "secretcinema"
+    },
+    {
+      "implementation": "DICMusic",
+      "indexerUrls": [
+        "https://dicmusic.com/"
+      ],
+      "legacyUrls": [
+        "https://dicmusic.club/"
+      ],
+      "tracker": "dicmusic"
+    },
+    {
+      "implementation": "BrokenStones",
+      "indexerUrls": [
+        "https://brokenstones.is/"
+      ],
+      "legacyUrls": [],
+      "tracker": "brokenstones"
+    },
+    {
+      "implementation": "DesiGaane",
+      "indexerUrls": [
+        "https://desigaane.rocks/"
+      ],
+      "legacyUrls": [],
+      "tracker": "desigaane"
+    },
+    {
+      "implementation": "Libble",
+      "indexerUrls": [
+        "https://libble.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "libble"
+    },
+    {
+      "implementation": "HDTorrents",
+      "indexerUrls": [
+        "https://hdts.ru/",
+        "https://hd-torrents.org/",
+        "https://hd-torrents.net/",
+        "https://hd-torrents.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "hdtorrents"
+    },
+    {
+      "implementation": "SpeedCD",
+      "indexerUrls": [
+        "https://speed.cd/",
+        "https://speed.click/",
+        "https://speeders.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "speedcd"
+    },
+    {
+      "implementation": "XSpeeds",
+      "indexerUrls": [
+        "https://www.xspeeds.eu/"
+      ],
+      "legacyUrls": [],
+      "tracker": "xspeeds"
+    },
+    {
+      "implementation": "BitHDTV",
+      "indexerUrls": [
+        "https://www.bit-hdtv.com/"
+      ],
+      "legacyUrls": [],
+      "tracker": "bithdtv"
+    },
+    {
+      "implementation": "TorrentBytes",
+      "indexerUrls": [
+        "https://www.torrentbytes.net/"
+      ],
+      "legacyUrls": [],
+      "tracker": "torrentbytes"
+    },
+    {
+      "implementation": "RevolutionTT",
+      "indexerUrls": [
+        "https://revott.me/"
+      ],
+      "legacyUrls": [
+        "https://revolutiontt.me/"
+      ],
+      "tracker": "revolutiontt"
+    },
+    {
+      "implementation": "PixelHD",
+      "indexerUrls": [
+        "https://pixelhd.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "pixelhd"
+    },
+    {
+      "implementation": "SceneHD",
+      "indexerUrls": [
+        "https://scenehd.org/"
+      ],
+      "legacyUrls": [],
+      "tracker": "scenehd"
+    },
+    {
+      "implementation": "SpeedApp",
+      "indexerUrls": [
+        "https://speedapp.io/"
+      ],
+      "legacyUrls": [
+        "https://speedapp.io"
+      ],
+      "tracker": "speedapp"
+    },
+    {
+      "implementation": "RetroFlix",
+      "indexerUrls": [
+        "https://retroflix.club/"
+      ],
+      "legacyUrls": [
+        "https://retroflix.net/"
+      ],
+      "tracker": "retroflix"
+    },
+    {
+      "implementation": "NorBits",
+      "indexerUrls": [
+        "https://norbits.net/"
+      ],
+      "legacyUrls": [],
+      "tracker": "norbits"
+    },
+    {
+      "implementation": "AlphaRatio",
+      "indexerUrls": [
+        "https://alpharatio.cc/"
+      ],
+      "legacyUrls": [],
+      "tracker": "alpharatio"
+    },
+    {
+      "implementation": "ImmortalSeed",
+      "indexerUrls": [
+        "https://immortalseed.me/"
+      ],
+      "legacyUrls": [],
+      "tracker": "immortalseed"
+    },
+    {
+      "implementation": "PreToMe",
+      "indexerUrls": [
+        "https://pretome.info/"
+      ],
+      "legacyUrls": [],
+      "tracker": "pretome"
+    },
+    {
+      "implementation": "TorrentSyndikat",
+      "indexerUrls": [
+        "https://torrent-syndikat.org/"
+      ],
+      "legacyUrls": [],
+      "tracker": "torrentsyndikat"
+    },
+    {
+      "implementation": "Uniotaku",
+      "indexerUrls": [
+        "https://tracker.uniotaku.com/"
+      ],
+      "legacyUrls": [],
+      "tracker": "uniotaku"
+    }
+  ],
+  "planted_native": {
+    "id": 15,
+    "row": "https://filelist.ro/",
+    "search": {
+      "details": [
+        "https://filelist.io/details.php?id=3203"
+      ],
+      "reached": [
+        {
+          "host": "filelist.io",
+          "method": "GET",
+          "path": "/api.php?action=latest-torrents",
+          "tls": true,
+          "via": "127.0.21.1"
+        }
+      ],
+      "status": 200
+    },
+    "shown": "https://filelist.ro/"
+  },
+  "prowlarr": "3.1.0.5799"
+}

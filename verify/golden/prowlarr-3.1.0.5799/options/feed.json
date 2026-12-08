@@ -1,0 +1,920 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "page": "tz-magnets.xml",
+  "prowlarr": "3.1.0.5799",
+  "site": "tzopt",
+  "steps": [
+    {
+      "step": "site up"
+    },
+    {
+      "step": "add"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"25\" max=\"50\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid,tmdbid,doubanid,genre,year\" searchEngine=\"raw\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,genre,doubanid,year\" searchEngine=\"raw\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" searchEngine=\"raw\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,track,year,genre\" searchEngine=\"raw\" />\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\" searchEngine=\"raw\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"103010\" name=\"Audio/MP3\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"107020\" name=\"Books/EBook\" />\n    <category id=\"102000\" name=\"Movies\" />\n    <category id=\"102040\" name=\"Movies/HD\" />\n    <category id=\"105000",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzopt/api?t=caps"
+          }
+        ]
+      },
+      "path": "/1/api?t=caps",
+      "step": "caps"
+    },
+    {
+      "answer": {
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "dbd90069-0377-4843-838c-d2768651a088",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/1.torrent"
+              }
+            ]
+          },
+          {
+            "body": "",
+            "content_type": null,
+            "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+            "status": 301,
+            "upstream": []
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/3.torrent"
+              }
+            ]
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/5.torrent"
+              }
+            ]
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/6.torrent"
+              }
+            ]
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/7.torrent"
+              }
+            ]
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzopt/api?t=search&extended=1"
+          }
+        ]
+      },
+      "path": "/1/api?t=search",
+      "step": "search, prefer magnet off"
+    },
+    {
+      "step": "prefer magnet on",
+      "upstream": [
+        {
+          "method": "GET",
+          "status": 200,
+          "uri": "/site/tzopt/api?t=caps"
+        }
+      ]
+    },
+    {
+      "answer": {
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "5c4d5124-3bd1-4cf3-92e3-64f49c4ad8b7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "grabs": [
+          {
+            "body": "",
+            "content_type": null,
+            "location": "magnet:?xt=urn:btih:1111111111111111111111111111111111111111&dn=one",
+            "status": 301,
+            "upstream": []
+          },
+          {
+            "body": "",
+            "content_type": null,
+            "location": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two",
+            "status": 301,
+            "upstream": []
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/3.torrent"
+              }
+            ]
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/5.torrent"
+              }
+            ]
+          },
+          {
+            "body": "",
+            "content_type": null,
+            "location": "magnet:?xt=urn:btih:6666666666666666666666666666666666666666&dn=six",
+            "status": 301,
+            "upstream": []
+          },
+          {
+            "body": "the torrent file",
+            "content_type": "application/x-bittorrent",
+            "location": null,
+            "status": 200,
+            "upstream": [
+              {
+                "method": "GET",
+                "status": 200,
+                "uri": "/site/tzopt/dl/7.torrent"
+              }
+            ]
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzopt/api?t=caps"
+          },
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzopt/api?t=search&extended=1"
+          }
+        ]
+      },
+      "path": "/1/api?t=search",
+      "step": "search, prefer magnet on"
+    },
+    {
+      "answer": {
+        "feed_items": [
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "1111111111111111111111111111111111111111",
+            "attr:seeders": "10",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=1000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/1",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 10:00:00 +0000",
+            "size": "1000",
+            "title": "01 Both, magnet as attribute"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "2",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=2000 type=application/x-bittorrent",
+            "guid": "magnet-2",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 09:00:00 +0000",
+            "size": "2000",
+            "title": "02 Magnet only, in the enclosure"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:seeders": "3",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=3000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/3",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 08:00:00 +0000",
+            "size": "3000",
+            "title": "03 Download only"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=5000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/5",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 06:00:00 +0000",
+            "size": "5000",
+            "title": "05 Download in the enclosure, magnet in the link"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=6000 type=application/x-bittorrent",
+            "guid": "2374c152-577c-4ffe-b70d-759ce6d8096c",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
+            "size": "6000",
+            "title": "06 Both, no guid"
+          },
+          {
+            "attr:downloadvolumefactor": "1",
+            "attr:files": "0",
+            "attr:genre": "",
+            "attr:grabs": "0",
+            "attr:infohash": "7777777777777777777777777777777777777777",
+            "attr:uploadvolumefactor": "1",
+            "category": "5000,105000",
+            "description": "",
+            "enclosure": "length=7000 type=application/x-bittorrent",
+            "guid": "http://127.0.7.1:18100/site/tzopt/details/7",
+            "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
+            "prowlarrindexer": "type=private tzopt",
+            "pubDate": "Tue, 10 Nov 2026 04:00:00 +0000",
+            "size": "7000",
+            "title": "07 Download and infohash, no magnet"
+          }
+        ],
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 6,
+        "status": 200,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 200,
+            "uri": "/site/tzopt/api?t=search&extended=1&q=x"
+          }
+        ]
+      },
+      "path": "/1/api?t=tvsearch&q=x",
+      "step": "tvsearch, prefer magnet on"
+    },
+    {
+      "step": "disabled",
+      "upstream": []
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 410,
+        "upstream": []
+      },
+      "path": "/1/api?t=caps",
+      "step": "caps, disabled"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 410,
+        "upstream": []
+      },
+      "path": "/1/api?t=search",
+      "step": "search, disabled"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 410,
+        "upstream": []
+      },
+      "path": "/1/api?t=tvsearch&q=x",
+      "step": "tvsearch, disabled"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+        "headers": [
+          [
+            "cache-control",
+            "no-cache, no-store"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "expires",
+            "-1"
+          ],
+          [
+            "pragma",
+            "no-cache"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ],
+          [
+            "x-application-version",
+            "3.1.0.5799"
+          ]
+        ],
+        "items": 0,
+        "status": 410,
+        "upstream": []
+      },
+      "path": "/api/v1/indexer/1/newznab?t=search",
+      "step": "newznab path, disabled"
+    },
+    {
+      "grabs": [
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+          "content_type": "application/rss+xml",
+          "location": null,
+          "status": 410,
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Indexer is disabled\" />",
+          "content_type": "application/rss+xml",
+          "location": null,
+          "status": 410,
+          "upstream": []
+        }
+      ],
+      "step": "grabs of earlier links, disabled"
+    },
+    {
+      "health": [
+        {
+          "message": "No indexers enabled, Prowlarr will not return search results",
+          "source": "IndexerCheck",
+          "type": "error"
+        }
+      ],
+      "indexer_status": [],
+      "step": "health, disabled and never failed"
+    },
+    {
+      "step": "enabled, prefer magnet off",
+      "upstream": []
+    },
+    {
+      "step": "site failing"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:42:57 due to recent failures.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "retry-after",
+            "60"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": [
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzopt/api?t=search&extended=1&q=fails"
+          },
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzopt/api?t=search&extended=1&q=fails"
+          },
+          {
+            "method": "GET",
+            "status": 500,
+            "uri": "/site/tzopt/api?t=search&extended=1&q=fails"
+          }
+        ]
+      },
+      "path": "/1/api?t=search&q=fails",
+      "step": "search, failing"
+    },
+    {
+      "health": [
+        {
+          "message": "All indexers are unavailable due to failures",
+          "source": "IndexerStatusCheck",
+          "type": "error"
+        }
+      ],
+      "indexer_status": [
+        {
+          "disabledTill": true,
+          "indexerId": 1
+        }
+      ],
+      "step": "health, failing"
+    },
+    {
+      "step": "disabled while failing",
+      "upstream": []
+    },
+    {
+      "health": [
+        {
+          "message": "No indexers enabled, Prowlarr will not return search results",
+          "source": "IndexerCheck",
+          "type": "error"
+        }
+      ],
+      "indexer_status": [
+        {
+          "disabledTill": true,
+          "indexerId": 1
+        }
+      ],
+      "step": "health, disabled while failing"
+    },
+    {
+      "step": "site up again"
+    },
+    {
+      "step": "enabled again",
+      "upstream": []
+    },
+    {
+      "health": [
+        {
+          "message": "All indexers are unavailable due to failures",
+          "source": "IndexerStatusCheck",
+          "type": "error"
+        }
+      ],
+      "indexer_status": [
+        {
+          "disabledTill": true,
+          "indexerId": 1
+        }
+      ],
+      "step": "health, enabled again"
+    },
+    {
+      "answer": {
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:42:57 due to recent failures.\" />",
+        "headers": [
+          [
+            "cache-control",
+            "max-age=31536000, public"
+          ],
+          [
+            "content-type",
+            "application/rss+xml"
+          ],
+          [
+            "last-modified",
+            "Mon, 23 Nov 2026 16:35:07 GMT"
+          ],
+          [
+            "retry-after",
+            "46"
+          ],
+          [
+            "server",
+            "Kestrel"
+          ]
+        ],
+        "items": 0,
+        "status": 429,
+        "upstream": []
+      },
+      "path": "/1/api?t=search&q=again",
+      "step": "search, enabled again"
+    }
+  ],
+  "url": "http://127.0.7.1:18100/site/tzopt"
+}

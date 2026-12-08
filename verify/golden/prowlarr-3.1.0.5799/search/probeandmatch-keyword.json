@@ -1,0 +1,129 @@
+{
+  "case": "keyword",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobeandmatch",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Hello World 1080p"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=2",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "hello.world.S01E02.720p"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=3",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "World Hello"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=4",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "HelloWorld"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=7",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Hello Bonjour World"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "3",
+      "attr:seeders": "3",
+      "category": "2000",
+      "description": "",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.9.200:18100/site/probeandmatch/api/dl.php?id=14",
+      "order": "title description guid prowlarrindexer pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probeandmatch",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Ünïcode Hello World 2024 more's"
+    }
+  ],
+  "now": 1796632477,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"t\":\"Hello World 1080p\"},{\"id\":2,\"t\":\"hello.world.S01E02.720p\"},{\"id\":3,\"t\":\"World Hello\"},{\"id\":4,\"t\":\"HelloWorld\"},{\"id\":5,\"t\":\"Hello\"},{\"id\":6,\"t\":\"Bonjour World\"},{\"id\":7,\"t\":\"Hello Bonjour World\"},{\"id\":8,\"t\":\"The Show S01E02 720p\"},{\"id\":9,\"t\":\"The Show S03 1080p\"},{\"id\":10,\"t\":\"Daily Show 2024.01.15\"},{\"id\":11,\"t\":\"The Matrix 1999\"},{\"id\":12,\"t\":\"Matrix Reloaded\"},{\"id\":13,\"t\":\"Spider-Man 2002\"},{\"id\":14,\"t\":\"Ünïcode Hello World 2024 more's\"},{\"id\":15,\"t\":\"x264 release\"},{\"id\":16,\"t\":\"Of The An\"},{\"id\":17,\"t\":\"CAFÉ Straße\"},{\"id\":18,\"t\":\"a b c release\"},{\"id\":19,\"t\":\"Alpha Beta\"},{\"id\":20,\"t\":\"Spider Man Homecoming\"},{\"id\":21,\"t\":\"spiderman\"}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeandmatch/api/andmatch?q=hello+world"
+    }
+  ],
+  "url": "http://127.0.9.200:18100/site/probeandmatch/",
+  "zone": "the rig's local zone, Central European time"
+}

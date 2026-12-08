@@ -62,7 +62,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "native-select-options", "rows-left-out", "myanonamouse-out-of-range", "myanonamouse-class", "myanonamouse-author-info", "myanonamouse-cookie-setting", "myanonamouse-json-type"],
     pages: true,
     lengths: &[],
@@ -470,16 +470,18 @@ pub(crate) fn forget_cookies(session: &mut Session) {
     }
 }
 
-/// Whether the user's data names a VIP class; none when it is not the user's data.
+/// Whether the user's data names a VIP class; none when it is not the user's data, a
+/// `classname` that is no text included (Prowlarr 3.1 fails the add on a number, `class-number`).
 fn user_class(body: &[u8]) -> Option<bool> {
     let text = String::from_utf8_lossy(body);
     let v: serde_json::Value = serde_json::from_str(&crate::torrentday::relaxed(&text)).ok()?;
     let o = v.as_object()?;
     let class = o.iter().find(|(k, _)| k.eq_ignore_ascii_case("classname")).map(|(_, v)| v);
-    Some(match class {
-        Some(serde_json::Value::String(s)) => VIP_CLASSES.iter().any(|c| c.eq_ignore_ascii_case(s.trim())),
-        _ => false,
-    })
+    match class {
+        Some(serde_json::Value::String(s)) => Some(VIP_CLASSES.iter().any(|c| c.eq_ignore_ascii_case(s.trim()))),
+        None | Some(serde_json::Value::Null) => Some(false),
+        Some(_) => None,
+    }
 }
 
 /// A JSON value as Prowlarr's typed reader meets it.
@@ -490,8 +492,8 @@ enum Scalar {
     Null,
     Bool(bool),
     Int(i64),
-    /// A number with a fraction or beyond 64 bits, and the text .NET reads for it.
-    Float(f64),
+    /// A number with a fraction or beyond 64 bits.
+    Float,
     Text(String),
     /// A list or an object.
     Other,
@@ -518,10 +520,10 @@ impl<'de> serde::Deserialize<'de> for Scalar {
                 Ok(Scalar::Int(v))
             }
             fn visit_u64<E>(self, v: u64) -> Result<Scalar, E> {
-                Ok(i64::try_from(v).map_or(Scalar::Float(v as f64), Scalar::Int))
+                Ok(i64::try_from(v).map_or(Scalar::Float, Scalar::Int))
             }
-            fn visit_f64<E>(self, v: f64) -> Result<Scalar, E> {
-                Ok(Scalar::Float(v))
+            fn visit_f64<E>(self, _: f64) -> Result<Scalar, E> {
+                Ok(Scalar::Float)
             }
             fn visit_str<E>(self, v: &str) -> Result<Scalar, E> {
                 Ok(Scalar::Text(v.to_string()))
@@ -554,29 +556,28 @@ impl Scalar {
         }
     }
 
-    /// A `string` property: a text as it is, a number or boolean as its JSON text
-    /// (`title-number`: `1984`, `title-bool`: `true`, `cat-float`: `41.0`); missing or null is
-    /// none; a list or object fails (`title-object`).
+    /// A `string` property as System.Text.Json reads it (Prowlarr 3.1): a text as it is;
+    /// missing or null is none; a number, a boolean, a list or an object fails
+    /// (`description-number`, `lang-number`, `size-number`, `title-bool`, `title-object`; a
+    /// title's number is already its text, [`Scalar::number_as_written`]).
     fn text(self, field: &str) -> Result<Option<String>, SearchError> {
         match self {
             Scalar::Missing | Scalar::Null => Ok(None),
             Scalar::Text(s) => Ok(Some(s)),
-            Scalar::Int(n) => Ok(Some(n.to_string())),
-            Scalar::Float(f) => Ok(Some(format!("{f:?}"))),
-            Scalar::Bool(b) => Ok(Some(if b { "true" } else { "false" }.to_string())),
-            Scalar::Other => Err(SearchError::Row(format!("`{field}` is not a text"))),
+            _ => Err(SearchError::Row(format!("`{field}` is not a text"))),
         }
     }
 
     /// An `int` property: missing is 0 (`id-missing`: `t/0`, `files-missing`); null, an empty
-    /// text, a fraction, a boolean or a number beyond 32 bits fails (`id-null`, `seeders-empty`,
-    /// `id-float`, `seeders-big`); a text of digits is read (`id-string`).
+    /// text, any number with a fraction or an exponent, a boolean or a number beyond 32 bits
+    /// fails (`id-null`, `seeders-empty`, `id-float`, `cat-float`: `41.0`, `seeders-big`); a
+    /// text of digits is read (`id-string`, `completed-string`), not with spaces
+    /// (`cat-padded`).
     fn int32(self, field: &str) -> Result<i32, SearchError> {
         let bad = || SearchError::Row(format!("`{field}` is not a whole number"));
         match self {
             Scalar::Missing => Ok(0),
             Scalar::Int(n) => i32::try_from(n).map_err(|_| bad()),
-            Scalar::Float(f) if f.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&f) => Ok(f as i32),
             Scalar::Text(t) => {
                 let digits = t.strip_prefix('-').unwrap_or(&t);
                 if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -588,17 +589,15 @@ impl Scalar {
         }
     }
 
-    /// A `bool` property: missing is false; a number is true unless 0 (`vip-two`, `free-float`);
-    /// a text `true` or `false` in any case (`vip-string-true`); null and any other text fails
-    /// (`vip-null`, `vip-string`: `1`, `free-string-zero`, `vip-text`).
+    /// A `bool` property: missing is false; `true`, `false`, 0 and 1 are read (`rows`,
+    /// `vip-true`); any other number, null or a text fails (`vip-two`, `free-float`: `1.0`,
+    /// `vip-null`, `vip-string`: `1`, `vip-string-true`, `free-string-zero`, `vip-text`).
     fn flag(self, field: &str) -> Result<bool, SearchError> {
         match self {
             Scalar::Missing => Ok(false),
             Scalar::Bool(b) => Ok(b),
-            Scalar::Int(n) => Ok(n != 0),
-            Scalar::Float(f) => Ok(f != 0.0),
-            Scalar::Text(t) if t.trim().eq_ignore_ascii_case("true") => Ok(true),
-            Scalar::Text(t) if t.trim().eq_ignore_ascii_case("false") => Ok(false),
+            Scalar::Int(0) => Ok(false),
+            Scalar::Int(1) => Ok(true),
             _ => Err(SearchError::Row(format!("`{field}` is not a boolean"))),
         }
     }
@@ -817,18 +816,15 @@ impl<'de> serde::Deserialize<'de> for Answer {
 
 /// The answer's torrents (none: `Nothing returned`), or why it cannot be read: a type that does
 /// not name JSON (`html-json`, `text-json`; any case and parameters taken, EXPLAINED
-/// `myanonamouse-json-type`), a body that is not JSON as Newtonsoft reads it ([`relaxed`]:
-/// comments and single quotes taken, a byte-order mark or anything after the value not), not an
-/// object (`list`, `null`), or no `data` (`object-empty`, `message`, `error-other`).
-///
-/// [`relaxed`]: crate::torrentday::relaxed
+/// `myanonamouse-json-type`), a body that is not UTF-8 JSON as System.Text.Json reads it with
+/// Prowlarr's settings (Prowlarr 3.1: comments, single quotes, Latin-1 bytes, a byte-order mark
+/// or anything after the value fail: `comment`, `single-quotes`, `latin1`, `bom`, `trailing`),
+/// not an object (`list`, `null`), or no `data` (`object-empty`, `message`, `error-other`).
 fn read(resp: &Response) -> Result<Option<Vec<Torrent>>, SearchError> {
     if !is_json(resp) {
         return Err(SearchError::Response(format!("Unexpected response header {} from indexer request, expected application/json", resp.header("content-type").unwrap_or(""))));
     }
-    let body = String::from_utf8_lossy(&resp.body);
-    let text = crate::torrentday::relaxed(&body);
-    let answer: Answer = serde_json::from_str(&text).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_trailing(&resp.body).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     if answer.not_object {
         return Err(SearchError::Response("not the site's answer".into()));
     }
@@ -867,7 +863,10 @@ fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32])
     let free = row.free.flag("free")?;
     let personal = row.personal.flag("personal_freeleech")?;
     let free_vip = row.free_vip.flag("fl_vip")?;
-    let category = row.category.text("category")?;
+    let category = match row.category {
+        Scalar::Missing => None,
+        c => Some(c.int32("category")?.to_string()),
+    };
     let added = row.added.text("added")?;
     let grabs = row.grabs.int32("times_completed")?;
     let seeders = row.seeders.int32("seeders")?;
@@ -936,7 +935,7 @@ fn is_json(resp: &Response) -> bool {
 /// the site's order, HTML entities decoded, joined by `, ` (`rows`; a key twice keeps its
 /// place and its last value, `author-twice`; null is an empty name, `author-null-value`).
 /// Anything else is no author (EXPLAINED `myanonamouse-author-info`: Prowlarr fails the search
-/// on `[]`, a list, plain text or a nested value).
+/// on `[]`, a list, plain text, a nested value or a number, `author-number-value`).
 fn authors_of(info: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(&crate::torrentday::relaxed(info)).ok()?;
     let entries = ordered_entries(info)?;
@@ -948,8 +947,6 @@ fn authors_of(info: &str) -> Option<String> {
         let name = match value {
             serde_json::Value::Null => String::new(),
             serde_json::Value::String(s) => dredgr_engine::filter::html_decode(&s),
-            serde_json::Value::Number(n) => n.to_string(),
-            serde_json::Value::Bool(b) => if b { "true" } else { "false" }.to_string(),
             _ => return None,
         };
         match names.iter_mut().find(|(n, _)| *n == k) {
@@ -1083,7 +1080,7 @@ mod tests {
     /// Torrents read as Prowlarr reads them (`rows`, `wedge`, `wedge-vip`, the variants).
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
-        let row = r#"{"data": [{"id": "4101", "title": "Dune", "author_info": "{\"1\":\"Tom &amp; Jerry\",\"2\":null,\"1\":\"Frank\"}", "lang_code": "ENG", "filetype": "straße", "vip": 2, "free": 0, "fl_vip": "true", "category": 41, "added": "2026-11-20 12:34:56", "seeders": -3, "leechers": 4, "size": "1.2 GiB"}]}"#;
+        let row = r#"{"data": [{"id": "4101", "title": "Dune", "author_info": "{\"1\":\"Tom &amp; Jerry\",\"2\":null,\"1\":\"Frank\"}", "lang_code": "ENG", "filetype": "straße", "vip": 1, "free": 0, "fl_vip": true, "category": 41, "added": "2026-11-20 12:34:56", "seeders": -3, "leechers": 4, "size": "1.2 GiB"}]}"#;
         let r = &rows(row, false).expect("read")[0];
         assert_eq!(r.title, "Dune by Frank,  [ENG / STRAßE] [VIP]");
         assert_eq!(r.download.as_deref(), Some("https://mam.example/tor/download.php?tid=4101&fl=1"));
@@ -1095,8 +1092,11 @@ mod tests {
             let body = row.replacen("\"size\": \"1.2 GiB\"", &format!("\"size\": \"1.2 GiB\", {bad}"), 1);
             assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "{bad}");
         }
-        // A title the site writes as a number is its text as written (`title-number`, `title-big`).
-        for (title, read) in [("1984", "1984"), ("12345678901234567890", "12345678901234567890"), (" -2.50", "-2.50"), ("1E3", "1E3"), ("true", "true"), ("null", "")] {
+        // A title the site writes as a number is its text as written (`title-number`, `title-big`);
+        // a boolean fails its torrent (`title-bool`).
+        let body = row.replacen("\"title\": \"Dune\"", "\"title\":true", 1);
+        assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "title true");
+        for (title, read) in [("1984", "1984"), ("12345678901234567890", "12345678901234567890"), (" -2.50", "-2.50"), ("1E3", "1E3"), ("null", "")] {
             let body = row.replacen("\"title\": \"Dune\"", &format!("\"title\":{title}"), 1);
             let r = &rows(&body, false).expect(title)[0];
             assert_eq!(r.title.split(" by ").next(), Some(read), "{title}");

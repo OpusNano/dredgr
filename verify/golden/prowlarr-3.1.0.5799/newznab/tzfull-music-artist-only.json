@@ -1,0 +1,40 @@
+{
+  "case": "music-artist-only",
+  "elapsed_ms": 9,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632719,
+  "params": [
+    [
+      "t",
+      "music"
+    ],
+    [
+      "artist",
+      "An Artist"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/1/api?t=music&artist=An+Artist&extended=1&apikey={APIKEY}",
+  "site": "tzfull",
+  "status": 200,
+  "upstream": []
+}

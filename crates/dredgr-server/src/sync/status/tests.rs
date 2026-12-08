@@ -162,9 +162,9 @@ fn sonarr_down_as_prowlarr_saw_it() {
         // (`app-backoff-schedule`), so it is not due yet.
         assert_eq!(contact_diffs, [17, 28], "{mode}: the steps where dredgr and Prowlarr differ in asking Sonarr");
         assert_eq!(r.apps().next_sync(SONARR), START + steps[27]["t_s"].as_i64().expect("t") + SCHEDULE_S, "{mode}");
-        // 2 to 8 and 22: Sonarr failing, reported at once (`app-backoff-health`); 17, 18 and 25:
+        // 2 to 6 and 22: Sonarr failing, reported at once (`app-backoff-health`); 17, 18 and 25:
         // Sonarr working again, cleared at once (17: the user's sync worked).
-        assert_eq!(health_diffs, [2, 3, 4, 5, 6, 7, 8, 17, 18, 22, 25], "{mode}: the steps where the health differs");
+        assert_eq!(health_diffs, [2, 3, 4, 5, 6, 17, 18, 22, 25], "{mode}: the steps where the health differs");
         // Between the steps nothing was due: each sync of Sonarr came within 6 h of the one
         // before, and the syncs it skipped in back-off were owed only until step 17's sync.
         assert_eq!(between, Vec::<i64>::new(), "{mode}: syncs between the steps");

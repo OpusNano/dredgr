@@ -1,0 +1,565 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1040\" name=\"Console/XBox\" />\n      <subcat id=\"1090\" name=\"Console/Other\" />\n      <subcat id=\"1180\" name=\"Console/PS4\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4040\" name=\"PC/Mobile-Other\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n    </category>\n    <category id=\"6000\" name=\"XXX\">\n      <subcat id=\"6010\" name=\"XXX/DVD\" />\n      <subcat id=\"6030\" name=\"XXX/XviD\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100052\" name=\"E-Book &gt; Egyéb\" />\n    <category id=\"100020\" name=\"E-Book &gt; Magyar\" />\n    <category id=\"100027\" name=\"Egyéb &gt; !! Feltöltési segédlet !!\" />\n    <category id=\"100029\" name=\"Egyéb &gt; Képek\" />\n    <category id=\"100049\" name=\"Film &gt; Cam\" />\n    <category id=\"100021\" name=\"Film &gt; Cam [magyar]\" />\n    <category id=\"100106\" name=\"Film &gt; DVD-R/ENG\" />\n    <category id=\"100105\" name=\"Film &gt; DVD-R/HUN\" />\n    <category id=\"100104\" name=\"Film &gt; HD/ENG\" />\n    <category id=\"100103\" name=\"Film &gt; HD/HUN\" />\n    <category id=\"100102\" name=\"Film &gt; SD/ENG\" />\n    <category id=\"100101\" name=\"Film &gt; SD/HUN\" />\n    <category id=\"100040\" name=\"Játék &gt; Egyéb\" />\n    <category id=\"100012\" name=\"Játék &gt; PC\" />\n    <category id=\"100014\" name=\"Játék &gt; PS\" />\n    <category id=\"100039\" name=\"Játék &gt; Xbox\" />\n    <category id=\"100034\" name=\"Pornó &gt; DVD-R\" />\n    <category id=\"100114\" name=\"Pornó &gt; HD\" />\n    <category id=\"100036\" name=\"Pornó &gt; Képek\" />\n    <category id=\"100113\" name=\"Pornó &gt; SD\" />\n    <category id=\"100053\" name=\"Programok &gt; Egyéb\" />\n    <category id=\"100024\" name=\"Programok &gt; Mobil\" />\n    <category id=\"100016\" name=\"Programok &gt; PC\" />\n    <category id=\"100110\" name=\"Sorozat &gt; DVD-R/ENG\" />\n    <category id=\"100109\" name=\"Sorozat &gt; DVD-R/HUN\" />\n    <category id=\"100112\" name=\"Sorozat &gt; HD/ENG\" />\n    <category id=\"100111\" name=\"Sorozat &gt; HD/HUN\" />\n    <category id=\"100108\" name=\"Sorozat &gt; SD/ENG\" />\n    <category id=\"100107\" name=\"Sorozat &gt; SD/HUN\" />\n    <category id=\"100038\" name=\"Zene &gt; Lossless\" />\n    <category id=\"100037\" name=\"Zene &gt; Lossless [magyar]\" />\n    <category id=\"100008\" name=\"Zene &gt; MP3\" />\n    <category id=\"100009\" name=\"Zene &gt; MP3 [magyar]\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "diablotorrent",
+  "file": "v11/diablotorrent.yml",
+  "inputs": "dadcd88477982e43b80ee7320b238db30df3ec51",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100049,
+          "name": "Film > Cam",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Film > Cam [magyar]",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "Film > SD/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Film > SD/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": "Film > HD/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": "Film > HD/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "Film > DVD-R/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "Film > DVD-R/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100107,
+          "name": "Sorozat > SD/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100108,
+          "name": "Sorozat > SD/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 100109,
+          "name": "Sorozat > DVD-R/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100110,
+          "name": "Sorozat > DVD-R/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 100111,
+          "name": "Sorozat > HD/HUN",
+          "subCategories": []
+        },
+        {
+          "id": 100112,
+          "name": "Sorozat > HD/ENG",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": [
+            {
+              "id": 6010,
+              "name": "XXX/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 6030,
+              "name": "XXX/XviD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100034,
+          "name": "Pornó > DVD-R",
+          "subCategories": []
+        },
+        {
+          "id": 100036,
+          "name": "Pornó > Képek",
+          "subCategories": []
+        },
+        {
+          "id": 100113,
+          "name": "Pornó > SD",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": "Pornó > HD",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100012,
+          "name": "Játék > PC",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1180,
+              "name": "Console/PS4",
+              "subCategories": []
+            },
+            {
+              "id": 1040,
+              "name": "Console/XBox",
+              "subCategories": []
+            },
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100014,
+          "name": "Játék > PS",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Játék > Xbox",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Játék > Egyéb",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100008,
+          "name": "Zene > MP3",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Zene > MP3 [magyar]",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Zene > Lossless [magyar]",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Zene > Lossless",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Programok > PC",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Programok > Mobil",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "Programok > Egyéb",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Egyéb > !! Feltöltési segédlet !!",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Egyéb > Képek",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "E-Book > Magyar",
+          "subCategories": []
+        },
+        {
+          "id": 100052,
+          "name": "E-Book > Egyéb",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "diablotorrent",
+    "description": "Diablo Torrent is a HUNGARIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "diablotorrent"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "title",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "created",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 3
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 4,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrent oldalanként:</b> setting to <b>100</b> on your account profile."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.176.135:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#diablotorrent",
+    "language": "hu-HU",
+    "legacyUrls": [],
+    "name": "Diablo Torrent",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "diablo torrent",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "588a619720eeade73b2809289a6a9c9a9152fec4",
+  "status": 200
+}

@@ -497,9 +497,6 @@ enum Shown {
     Link { normalized: bool },
 }
 
-/// The text `.Result.category` and `.Result.categorydesc` read (observed).
-const CATEGORY_LIST_TEXT: &str = "System.Collections.Generic.List`1[NzbDrone.Core.Indexers.IndexerCategory]";
-
 impl Shown {
     fn of(name: &str) -> Option<Shown> {
         Some(match name {
@@ -2042,7 +2039,7 @@ impl<'a> SearchRun<'a> {
                     s.genre_done = Some(s.fields.len());
                 }
                 s.shown.clear();
-                self.shown(kind, v, page_url, &mut s.shown).map_err(|e| format!("field {}: {e}", field.name))?;
+                self.shown(kind, v, (&s.categories, &s.descs), page_url, &mut s.shown).map_err(|e| format!("field {}: {e}", field.name))?;
                 if s.shown != *v {
                     let mut kept = s.raw_spare.pop().unwrap_or_default();
                     kept.clear();
@@ -2251,15 +2248,37 @@ impl<'a> SearchRun<'a> {
         Ok(Some(value))
     }
 
+    /// What `.Result.category` and `.Result.categorydesc` read once either has been read: the
+    /// release's categories so far, in the order [`Self::release`] gives them, joined by commas;
+    /// `raw`, the field's own value, when none maps (observed, Prowlarr 3.1:
+    /// `dredgrproberesult`, `category` then `categorydesc` gave `2000` then `2000,3000,100003`).
+    fn categories_text(&self, categories: &TextList, descs: &TextList, raw: &str, out: &mut String) {
+        use std::fmt::Write as _;
+        let map = &self.compiled.categories;
+        let mut ids = Vec::new();
+        for c in categories.iter() {
+            map.add_release_categories(c, &mut ids, 0);
+        }
+        for d in descs.iter() {
+            map.add_desc_categories(d, &mut ids, 0);
+        }
+        if ids.is_empty() {
+            out.push_str(raw);
+        }
+        for (i, id) in ids.iter().enumerate() {
+            _ = write!(out, "{}{id}", if i == 0 { "" } else { "," });
+        }
+    }
+
     /// What `.Result.<name>` reads once a release field has been read ([`Shown`]); a value that
     /// cannot be read fails the field, as the release would fail later. The text is appended to
     /// `out`.
     #[inline(never)]
-    fn shown(&self, kind: Shown, v: &str, page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
+    fn shown(&self, kind: Shown, v: &str, (categories, descs): (&TextList, &TextList), page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
         use std::fmt::Write as _;
         let t = trim(v);
         match kind {
-            Shown::Categories => out.push_str(CATEGORY_LIST_TEXT),
+            Shown::Categories => self.categories_text(categories, descs, v, out),
             Shown::Size => _ = write!(out, "{}", release::parse_size(t).map_err(|e| e.to_string())?),
             Shown::Count => _ = write!(out, "{}", release::parse_count(t).map_err(|e| e.to_string())?),
             Shown::Seeders => {

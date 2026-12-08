@@ -38,7 +38,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://torrents-csv.ml/"],
     privacy: Privacy::Public,
     settings: &[],
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "torrentscsv-magnet", "torrentscsv-negative-count", "torrentscsv-peers", "torrentscsv-combining-term"],
     pages: false,
     lengths: &[],
@@ -400,7 +400,7 @@ mod tests {
         let c = clock();
         let a = r#"{"infohash":"ab","name":"Old","size_bytes":5,"created_unix":100,"seeders":3,"leechers":2,"completed":9}"#;
         let b = r#"{"infohash":"cd","name":"New","size_bytes":6,"created_unix":200}"#;
-        let out = read(&t, format!(r#"{{"torrents":[{a},null,{b},{{"name":"bad","seeders":"1"}}]}}"#).as_bytes(), &c, &[]).expect("read");
+        let out = read(&t, format!(r#"{{"torrents":[{a},null,{b},{{"name":"bad","seeders":"one"}}]}}"#).as_bytes(), &c, &[]).expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["New", "Old"]);
         let old = out.releases.get(1).expect("two");

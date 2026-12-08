@@ -1,0 +1,584 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,tvdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1010\" name=\"Console/NDS\" />\n      <subcat id=\"1090\" name=\"Console/Other\" />\n      <subcat id=\"1180\" name=\"Console/PS4\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2020\" name=\"Movies/Other\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3050\" name=\"Audio/Other\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"103030\" name=\"Audio/Karaoke\" />\n    <category id=\"103010\" name=\"Audio/Musique\" />\n    <category id=\"103040\" name=\"Audio/Podcast Radio\" />\n    <category id=\"103050\" name=\"Audio/Samples\" />\n    <category id=\"107000\" name=\"eBook\" />\n    <category id=\"107010\" name=\"eBook/Audio\" />\n    <category id=\"107030\" name=\"eBook/BDs\" />\n    <category id=\"107040\" name=\"eBook/Comics\" />\n    <category id=\"108000\" name=\"eBook/Littérature &amp; Audio/Autre &amp; Séries TV/Documentaire\" />\n    <category id=\"107020\" name=\"eBook/Livres\" />\n    <category id=\"107050\" name=\"eBook/Mangas\" />\n    <category id=\"107060\" name=\"eBook/Presse\" />\n    <category id=\"102000\" name=\"Films\" />\n    <category id=\"102010\" name=\"Films/Animation\" />\n    <category id=\"102060\" name=\"Films/Concert\" />\n    <category id=\"102510\" name=\"Films/Court-métrage\" />\n    <category id=\"102030\" name=\"Films/Documentaire\" />\n    <category id=\"102020\" name=\"Films/Film\" />\n    <category id=\"102040\" name=\"Films/Spectacle\" />\n    <category id=\"102520\" name=\"Films/Théâtre\" />\n    <category id=\"101000\" name=\"Jeu vidéo\" />\n    <category id=\"101099\" name=\"Jeu vidéo/Autre\" />\n    <category id=\"101091\" name=\"Jeu vidéo/Linux\" />\n    <category id=\"101092\" name=\"Jeu vidéo/MacOS\" />\n    <category id=\"101040\" name=\"Jeu vidéo/Microsoft\" />\n    <category id=\"101030\" name=\"Jeu vidéo/Nintendo\" />\n    <category id=\"101060\" name=\"Jeu vidéo/Smartphone\" />\n    <category id=\"101080\" name=\"Jeu vidéo/Sony\" />\n    <category id=\"101061\" name=\"Jeu vidéo/Tablette\" />\n    <category id=\"101090\" name=\"Jeu vidéo/Windows\" />\n    <category id=\"105000\" name=\"Séries TV\" />\n    <category id=\"105070\" name=\"Séries TV/Animation Série\" />\n    <category id=\"105080\" name=\"Séries TV/Emission TV\" />\n    <category id=\"105040\" name=\"Séries TV/Série TV\" />\n    <category id=\"105090\" name=\"Vidéo\" />\n    <category id=\"105092\" name=\"Vidéo/Autre\" />\n    <category id=\"105060\" name=\"Vidéo/Sport\" />\n    <category id=\"105091\" name=\"Vidéo/Vidéo-clips\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "nostradamus",
+  "file": "v11/nostradamus.yml",
+  "inputs": "c8ec102062a190b0533303a07d298b80fdaa75c3",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2020,
+              "name": "Movies/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102000,
+          "name": "Films",
+          "subCategories": []
+        },
+        {
+          "id": 102020,
+          "name": "Films/Film",
+          "subCategories": []
+        },
+        {
+          "id": 102010,
+          "name": "Films/Animation",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102030,
+          "name": "Films/Documentaire",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            },
+            {
+              "id": 3050,
+              "name": "Audio/Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 102040,
+          "name": "Films/Spectacle",
+          "subCategories": []
+        },
+        {
+          "id": 102060,
+          "name": "Films/Concert",
+          "subCategories": []
+        },
+        {
+          "id": 102510,
+          "name": "Films/Court-métrage",
+          "subCategories": []
+        },
+        {
+          "id": 102520,
+          "name": "Films/Théâtre",
+          "subCategories": []
+        },
+        {
+          "id": 105000,
+          "name": "Séries TV",
+          "subCategories": []
+        },
+        {
+          "id": 105040,
+          "name": "Séries TV/Série TV",
+          "subCategories": []
+        },
+        {
+          "id": 105070,
+          "name": "Séries TV/Animation Série",
+          "subCategories": []
+        },
+        {
+          "id": 105080,
+          "name": "Séries TV/Emission TV",
+          "subCategories": []
+        },
+        {
+          "id": 105090,
+          "name": "Vidéo",
+          "subCategories": []
+        },
+        {
+          "id": 105091,
+          "name": "Vidéo/Vidéo-clips",
+          "subCategories": []
+        },
+        {
+          "id": 105092,
+          "name": "Vidéo/Autre",
+          "subCategories": []
+        },
+        {
+          "id": 105060,
+          "name": "Vidéo/Sport",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            },
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 107000,
+          "name": "eBook",
+          "subCategories": []
+        },
+        {
+          "id": 107010,
+          "name": "eBook/Audio",
+          "subCategories": []
+        },
+        {
+          "id": 107030,
+          "name": "eBook/BDs",
+          "subCategories": []
+        },
+        {
+          "id": 107040,
+          "name": "eBook/Comics",
+          "subCategories": []
+        },
+        {
+          "id": 107020,
+          "name": "eBook/Livres",
+          "subCategories": []
+        },
+        {
+          "id": 107050,
+          "name": "eBook/Mangas",
+          "subCategories": []
+        },
+        {
+          "id": 107060,
+          "name": "eBook/Presse",
+          "subCategories": []
+        },
+        {
+          "id": 103000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 103030,
+          "name": "Audio/Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 103010,
+          "name": "Audio/Musique",
+          "subCategories": []
+        },
+        {
+          "id": 103040,
+          "name": "Audio/Podcast Radio",
+          "subCategories": []
+        },
+        {
+          "id": 103050,
+          "name": "Audio/Samples",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1090,
+              "name": "Console/Other",
+              "subCategories": []
+            },
+            {
+              "id": 1010,
+              "name": "Console/NDS",
+              "subCategories": []
+            },
+            {
+              "id": 1180,
+              "name": "Console/PS4",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101000,
+          "name": "Jeu vidéo",
+          "subCategories": []
+        },
+        {
+          "id": 101099,
+          "name": "Jeu vidéo/Autre",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 101091,
+          "name": "Jeu vidéo/Linux",
+          "subCategories": []
+        },
+        {
+          "id": 101092,
+          "name": "Jeu vidéo/MacOS",
+          "subCategories": []
+        },
+        {
+          "id": 101040,
+          "name": "Jeu vidéo/Microsoft",
+          "subCategories": []
+        },
+        {
+          "id": 101030,
+          "name": "Jeu vidéo/Nintendo",
+          "subCategories": []
+        },
+        {
+          "id": 101060,
+          "name": "Jeu vidéo/Smartphone",
+          "subCategories": []
+        },
+        {
+          "id": 101080,
+          "name": "Jeu vidéo/Sony",
+          "subCategories": []
+        },
+        {
+          "id": 101061,
+          "name": "Jeu vidéo/Tablette",
+          "subCategories": []
+        },
+        {
+          "id": 101090,
+          "name": "Jeu vidéo/Windows",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 108000,
+          "name": "eBook/Littérature & Audio/Autre & Séries TV/Documentaire",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "tvdbId"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "nostradamus",
+    "description": "Nostradamus is a ratioless FRENCH Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "nostradamus"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apikey",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "About your API Key",
+        "name": "info_key",
+        "order": 1,
+        "privacy": "normal",
+        "type": "info",
+        "value": "You can find your API Key by accessing the <a href=\"https://nostradamus.foo/api-access\" target=\"_blank\">Nostradamus API access</a> page and scrolling down to the <b>API Credentials</b> section."
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by another language in release name",
+        "name": "multilang",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace MULTi by this language",
+        "name": "multilanguage",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "ENGLISH",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "FRENCH",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "MULTi.ENGLISH",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "MULTi.FRENCH",
+            "order": 0,
+            "value": 3
+          },
+          {
+            "name": "MULTi.VOSTFR",
+            "order": 0,
+            "value": 4
+          },
+          {
+            "name": "VOSTFR",
+            "order": 0,
+            "value": 5
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Replace VOSTFR and SUBFRENCH with ENGLISH",
+        "name": "vostfr",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.0.120:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#nostradamus",
+    "language": "fr-FR",
+    "legacyUrls": [],
+    "name": "Nostradamus",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "nostradamus",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "2fd6ba8ab1a362b02914ad5eaa650773f54b2683",
+  "status": 200
+}

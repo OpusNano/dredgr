@@ -1,0 +1,588 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\">\n      <subcat id=\"1030\" name=\"Console/Wii\" />\n    </category>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3010\" name=\"Audio/MP3\" />\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n      <subcat id=\"3040\" name=\"Audio/Lossless\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7010\" name=\"Books/Mags\" />\n      <subcat id=\"7020\" name=\"Books/EBook\" />\n    </category>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100005\" name=\"Apps Android\" />\n    <category id=\"100004\" name=\"Apps Mac\" />\n    <category id=\"100003\" name=\"Apps Windows\" />\n    <category id=\"100035\" name=\"Audio Boxsets\" />\n    <category id=\"100033\" name=\"Audio Discography\" />\n    <category id=\"100018\" name=\"Audio DMC\" />\n    <category id=\"100015\" name=\"Audio flac\" />\n    <category id=\"100019\" name=\"Audio Mastermix\" />\n    <category id=\"100014\" name=\"Audio mp3\" />\n    <category id=\"100016\" name=\"Audio Packs / Weekly Packs\" />\n    <category id=\"100017\" name=\"Audio Video\" />\n    <category id=\"100031\" name=\"Audio WAV\" />\n    <category id=\"100023\" name=\"Books Audio Books\" />\n    <category id=\"100024\" name=\"Books eBooks\" />\n    <category id=\"100025\" name=\"Books Magazines\" />\n    <category id=\"100037\" name=\"Christmas\" />\n    <category id=\"100038\" name=\"Christmas Audio\" />\n    <category id=\"100039\" name=\"Christmas Movie\" />\n    <category id=\"100040\" name=\"Christmas TV\" />\n    <category id=\"100029\" name=\"Games\" />\n    <category id=\"100042\" name=\"Games PC\" />\n    <category id=\"100043\" name=\"Games Wii\" />\n    <category id=\"100028\" name=\"Karaoke\" />\n    <category id=\"100007\" name=\"Movie 1080p\" />\n    <category id=\"100006\" name=\"Movie 4K\" />\n    <category id=\"100008\" name=\"Movie 720p\" />\n    <category id=\"100011\" name=\"Movie Animated\" />\n    <category id=\"100012\" name=\"Movie Boxsets\" />\n    <category id=\"100010\" name=\"Movie Cam/TS\" />\n    <category id=\"100013\" name=\"Movie Documentaries\" />\n    <category id=\"100009\" name=\"Movie SD\" />\n    <category id=\"100030\" name=\"Sport\" />\n    <category id=\"100021\" name=\"TV Documentaries\" />\n    <category id=\"100020\" name=\"TV Episodes\" />\n    <category id=\"100022\" name=\"TV Packs\" />\n    <category id=\"100027\" name=\"VIP\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "vault-network",
+  "file": "v11/vault-network.yml",
+  "inputs": "129644c1b16b85f7b904b7c94c20ca80aead454b",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100005,
+          "name": "Apps Android",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Apps Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Apps Windows",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3010,
+              "name": "Audio/MP3",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100035,
+          "name": "Audio Boxsets",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Audio Discography",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Audio DMC",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Audio flac",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Audio Mastermix",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Audio mp3",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Audio Packs / Weekly Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Audio Video",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "Audio WAV",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Books Audio Books",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7010,
+              "name": "Books/Mags",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100024,
+          "name": "Books eBooks",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Books Magazines",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Christmas",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Christmas Audio",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100039,
+          "name": "Christmas Movie",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5080,
+              "name": "TV/Documentary",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100040,
+          "name": "Christmas TV",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": [
+            {
+              "id": 1030,
+              "name": "Console/Wii",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100029,
+          "name": "Games",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Games PC",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Games Wii",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Movie 1080p",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Movie 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Movie 720p",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Movie Animated",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Movie Boxsets",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Movie Cam/TS",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Movie Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Movie SD",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "TV Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "TV Episodes",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "TV Packs",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "VIP",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "vault-network",
+    "description": "Vault network is a Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "vault-network"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "title",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 2
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 3
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Results Per Page",
+        "name": "info_tpp",
+        "order": 5,
+        "privacy": "normal",
+        "type": "info",
+        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>40</b> on your account profile. The default is <i>20</i>."
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.113.121:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#vault-network",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "Vault network",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "vault network",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "72729e68c6e6bdd1a6bb8e3f5c23b160fa878fb1",
+  "status": 200
+}

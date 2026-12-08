@@ -62,7 +62,7 @@ touched_by() {
     xtask/* | tools/check.sh | packaging/* | LICENSE | NOTICE) echo xtask ;;
     verify/golden/*/native/* | verify/EXPLAINED.toml) echo xtask ;;
     docs/user/* | gui/*) echo dredgr-server ;;
-    tools/gen_diacritics.pl) echo dredgr-engine ;;
+    tools/gen_diacritics.py) echo dredgr-engine ;;
     docs/COVERAGE.md) echo xtask ;;
     verify/* | coverage/* | rig/*) echo ALL ;;
     esac

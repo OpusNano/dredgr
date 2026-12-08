@@ -535,7 +535,7 @@ mod tests {
             ("total-text", 429, 0),
             ("result-null", 429, 0),
             ("trailing-comma", 200, 1),
-            ("bom", 429, 0),
+            ("bom", 200, 1),
         ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), s["items"].as_array().map_or(0, Vec::len)), (Some(status), items), "{g}");

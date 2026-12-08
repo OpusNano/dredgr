@@ -1,0 +1,2666 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"100554\" name=\" |- ⚽-Extra 2025 FIFA Club World Cup\" />\n    <category id=\"100523\" name=\" |- ⚽️⚽️⚽️VIP-Ultra Archive UEFA\" />\n    <category id=\"100442\" name=\" |- ⚽️VIP 2024-25 UEFA ECL\" />\n    <category id=\"100223\" name=\" |- ⚽️VIP England\" />\n    <category id=\"100557\" name=\" |- ⚽️VIP FIFA WC 2026\" />\n    <category id=\"100211\" name=\" |- ⚽️VIP France\" />\n    <category id=\"100210\" name=\" |- ⚽️VIP Germany\" />\n    <category id=\"100209\" name=\" |- ⚽️VIP Italy\" />\n    <category id=\"100208\" name=\" |- ⚽️VIP Spain\" />\n    <category id=\"100415\" name=\" |- ⚽️VIP UCL 2024-25\" />\n    <category id=\"100425\" name=\" |- ⚽️VIP UCL 2025-26\" />\n    <category id=\"100212\" name=\" |- ⚽️VIP UEFA\" />\n    <category id=\"100201\" name=\" |- ⚽️VIP UEFA Nations League\" />\n    <category id=\"100512\" name=\" |- ⚽️VIP UEL 2024-25\" />\n    <category id=\"100508\" name=\" |- ⚽️VIP-Archive EURO 2024\" />\n    <category id=\"100583\" name=\" |- ⚽️VIP-Archive FIFA WC 2022\" />\n    <category id=\"100216\" name=\" |- ⚽️VIP-Archive UEFA EURO 2020\" />\n    <category id=\"100419\" name=\" |- ⚽️VIP-Extra 2025-26 UEFA ECL\" />\n    <category id=\"100516\" name=\" |- ⚽️VIP-Extra 4k + Sat Feed\" />\n    <category id=\"100184\" name=\" |- ⚽️VIP-Extra 4k + Sat Feed\" />\n    <category id=\"100013\" name=\" |- ⚽️VIP-Extra 4k + Sat Feed UCL\" />\n    <category id=\"100558\" name=\" |- ⚽️VIP-Extra 4k + Sat Feed UCL\" />\n    <category id=\"100407\" name=\" |- ⚽️VIP-Extra 4k England\" />\n    <category id=\"100528\" name=\" |- ⚽️VIP-Extra 4K EURO 2020\" />\n    <category id=\"100132\" name=\" |- ⚽️VIP-Extra 4K EURO 2024\" />\n    <category id=\"100555\" name=\" |- ⚽️VIP-Extra 4k+ Germany\" />\n    <category id=\"100550\" name=\" |- ⚽️VIP-Extra AFC Competitions\" />\n    <category id=\"100399\" name=\" |- ⚽️VIP-Extra CAF Competitions\" />\n    <category id=\"100401\" name=\" |- ⚽️VIP-Extra Copa Libertadores 2025\" />\n    <category id=\"100526\" name=\" |- ⚽️VIP-Extra Copa Sudamericana 2025\" />\n    <category id=\"100506\" name=\" |- ⚽️VIP-Extra El Clasico\" />\n    <category id=\"100561\" name=\" |- ⚽️VIP-Extra EPL Classic\" />\n    <category id=\"100380\" name=\" |- ⚽️VIP-Extra EURO 2016\" />\n    <category id=\"100242\" name=\" |- ⚽️VIP-Extra EURO Classic\" />\n    <category id=\"100234\" name=\" |- ⚽️VIP-Extra FIFA 4K WC 2022\" />\n    <category id=\"100515\" name=\" |- ⚽️VIP-Extra FIFA SATFEEDS WC 2022\" />\n    <category id=\"100574\" name=\" |- ⚽️VIP-Extra FIFA WC 2018\" />\n    <category id=\"100535\" name=\" |- ⚽️VIP-Extra FIFA WC 2018 4K\" />\n    <category id=\"100559\" name=\" |- ⚽️VIP-Extra FIFA WC 2018 Sat Feed\" />\n    <category id=\"100556\" name=\" |- ⚽️VIP-Extra FIFA WC 2026\" />\n    <category id=\"100461\" name=\" |- ⚽️VIP-Extra FIFA WC Classic\" />\n    <category id=\"100387\" name=\" |- ⚽️VIP-Extra Friendlies\" />\n    <category id=\"100529\" name=\" |- ⚽️VIP-Extra Italy\" />\n    <category id=\"100173\" name=\" |- ⚽️VIP-Extra Spain Classic\" />\n    <category id=\"100346\" name=\" |- ⚽️VIP-Extra UCL 2024-25\" />\n    <category id=\"100511\" name=\" |- ⚽️VIP-Extra UCL 2025-26\" />\n    <category id=\"100376\" name=\" |- ⚽️VIP-Extra UEFA Classic\" />\n    <category id=\"100514\" name=\" |- ⚽️VIP-Extra UEFA Classic Finals\" />\n    <category id=\"100521\" name=\" |- ⚽️VIP-Extra UEFA ECL\" />\n    <category id=\"100530\" name=\" |- ⚽️VIP-Extra UEFA Nations League\" />\n    <category id=\"100347\" name=\" |- ⚽️VIP-Extra UEL 2024-25\" />\n    <category id=\"100012\" name=\" |- ⚽️VIP-Extra UEL 2025-26\" />\n    <category id=\"100525\" name=\" |- ⚽️VIP-Light FIFA WC 2026\" />\n    <category id=\"100540\" name=\" |- 1996-97 Juventus Classic\" />\n    <category id=\"100355\" name=\" |- 2. Bundesliga\" />\n    <category id=\"100422\" name=\" |- 2023 AFC Asian Cup\" />\n    <category id=\"100532\" name=\" |- 2023 Africa Cup of Nations\" />\n    <category id=\"100383\" name=\" |- 2023 FIFA U20 World Cup\" />\n    <category id=\"100575\" name=\" |- 2024 Copa America\" />\n    <category id=\"100463\" name=\" |- 2025 Copa Libertadores\" />\n    <category id=\"100433\" name=\" |- 2025 Copa Sudamericana\" />\n    <category id=\"100092\" name=\" |- 2025 FIFA Club World Cup\" />\n    <category id=\"100507\" name=\" |- AFC Asian Cups\" />\n    <category id=\"100390\" name=\" |- AFC Club Competitions\" />\n    <category id=\"100239\" name=\" |- Africa Cup of Nations\" />\n    <category id=\"100312\" name=\" |- Artistic - Спортивная\" />\n    <category id=\"100282\" name=\" |- Artistic swimming\" />\n    <category id=\"100505\" name=\" |- ATP 1000 WT Masters 2023\" />\n    <category id=\"100502\" name=\" |- ATP 250/500 World Tour 2023\" />\n    <category id=\"100125\" name=\" |- ATP World Tour up to 2022\" />\n    <category id=\"100127\" name=\" |- ATP WT Masters 1000 up to 2022\" />\n    <category id=\"100227\" name=\" |- Australian Open 2025\" />\n    <category id=\"100358\" name=\" |- Badminton\" />\n    <category id=\"100283\" name=\" |- Baseball - Softball\" />\n    <category id=\"100306\" name=\" |- Beach volleyball\" />\n    <category id=\"100066\" name=\" |- Bundesliga 2024-25\" />\n    <category id=\"100175\" name=\" |- Bundesliga 2025-26\" />\n    <category id=\"100417\" name=\" |- CAF Competitions\" />\n    <category id=\"100284\" name=\" |- Canoeing - Rowing - Sailing - Surfing\" />\n    <category id=\"100351\" name=\" |- Championship+\" />\n    <category id=\"100418\" name=\" |- Championship+ 2025-26\" />\n    <category id=\"100472\" name=\" |- CONCACAF Competitions\" />\n    <category id=\"100435\" name=\" |- CONCACAF Competitions\" />\n    <category id=\"100155\" name=\" |- Copa America\" />\n    <category id=\"100241\" name=\" |- Copa Libertadores\" />\n    <category id=\"100367\" name=\" |- Copa Sudamericana\" />\n    <category id=\"100079\" name=\" |- Cup Winners Cup\" />\n    <category id=\"100281\" name=\" |- Diving\" />\n    <category id=\"100118\" name=\" |- EURO 2012. Отборочный турнир\" />\n    <category id=\"100350\" name=\" |- EURO 2012. Финальный турнир\" />\n    <category id=\"100494\" name=\" |- EURO 2016. Отборочный турнир\" />\n    <category id=\"100552\" name=\" |- EURO 2016. Финальный турнир\" />\n    <category id=\"100222\" name=\" |- Euro Hockey Tour\" />\n    <category id=\"100255\" name=\" |- EURO U17\" />\n    <category id=\"100337\" name=\" |- EURO U19\" />\n    <category id=\"100200\" name=\" |- EURO U21\" />\n    <category id=\"100446\" name=\" |- European Championships\" />\n    <category id=\"100051\" name=\" |- European club basketball\" />\n    <category id=\"100206\" name=\" |- European club championships\" />\n    <category id=\"100397\" name=\" |- European club handball\" />\n    <category id=\"100335\" name=\" |- Field hockey\" />\n    <category id=\"100457\" name=\" |- FIFA Club World Cup / FIFA Intercontinental Cup\" />\n    <category id=\"100406\" name=\" |- FIFA Confederations Cups\" />\n    <category id=\"100495\" name=\" |- FIFA WC 2014. Обзорные передачи\" />\n    <category id=\"100168\" name=\" |- FIFA WC 2014. Отборочный турнир\" />\n    <category id=\"100456\" name=\" |- FIFA WC 2014. Финальный турнир\" />\n    <category id=\"100185\" name=\" |- FIFA WC 2018\" />\n    <category id=\"100136\" name=\" |- FIFA WC 2018. Qualifiers\" />\n    <category id=\"100217\" name=\" |- FIFA WC 2018. Reviews\" />\n    <category id=\"100581\" name=\" |- FIFA WC 2022\" />\n    <category id=\"100582\" name=\" |- FIFA WC 2022. Qualifiers\" />\n    <category id=\"100157\" name=\" |- FIFA WC 2026\" />\n    <category id=\"100579\" name=\" |- FIFA WC 2026. Qualifiers\" />\n    <category id=\"100153\" name=\" |- FIFA WC U17\" />\n    <category id=\"100178\" name=\" |- FIFA WC U20\" />\n    <category id=\"100496\" name=\" |- FNL 2025-26\" />\n    <category id=\"100492\" name=\" |- Formula 1. Season 2024\" />\n    <category id=\"100131\" name=\" |- Formula 1. Season 2025\" />\n    <category id=\"100400\" name=\" |- Formula 1. Seasons until 2023\" />\n    <category id=\"100336\" name=\" |- Golf - Skateboarding - Sport climbing\" />\n    <category id=\"100128\" name=\" |- Grand Slam Tournaments up to 2024\" />\n    <category id=\"100342\" name=\" |- Group stage\" />\n    <category id=\"100343\" name=\" |- Group stage\" />\n    <category id=\"100165\" name=\" |- Group stage\" />\n    <category id=\"100159\" name=\" |- Group stage\" />\n    <category id=\"100162\" name=\" |- Group stage\" />\n    <category id=\"100536\" name=\" |- Group stage\" />\n    <category id=\"100049\" name=\" |- International tournaments\" />\n    <category id=\"100171\" name=\" |- International tournaments\" />\n    <category id=\"100398\" name=\" |- International tournaments\" />\n    <category id=\"100193\" name=\" |- League A\" />\n    <category id=\"100544\" name=\" |- League B\" />\n    <category id=\"100543\" name=\" |- League C\" />\n    <category id=\"100542\" name=\" |- League D\" />\n    <category id=\"100176\" name=\" |- Ligue 1 2024-25\" />\n    <category id=\"100069\" name=\" |- Ligue 1 2025-26\" />\n    <category id=\"100428\" name=\" |- Ligue 2\" />\n    <category id=\"100348\" name=\" |- Lower leagues\" />\n    <category id=\"100427\" name=\" |- Lower leagues\" />\n    <category id=\"100129\" name=\" |- Matches of previous years\" />\n    <category id=\"100359\" name=\" |- Men\" />\n    <category id=\"100362\" name=\" |- Men\" />\n    <category id=\"100366\" name=\" |- Men\" />\n    <category id=\"100364\" name=\" |- Men\" />\n    <category id=\"100285\" name=\" |- Men\" />\n    <category id=\"100288\" name=\" |- Men\" />\n    <category id=\"100100\" name=\" |- Mixed Martial Arts\" />\n    <category id=\"100319\" name=\" |- Modern pentathlon - Triathlon\" />\n    <category id=\"100299\" name=\" |- Mountain biking - BMX freestyle - racing\" />\n    <category id=\"100190\" name=\" |- National Cups\" />\n    <category id=\"100412\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100423\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100152\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100424\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100352\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100196\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100133\" name=\" |- National Cups 2025-26\" />\n    <category id=\"100056\" name=\" |- National Cups up to 2025\" />\n    <category id=\"100059\" name=\" |- National Cups up to 2025\" />\n    <category id=\"100065\" name=\" |- National Cups up to 2025\" />\n    <category id=\"100053\" name=\" |- National Cups up to 2026\" />\n    <category id=\"100071\" name=\" |- National Cups up to 2026\" />\n    <category id=\"100062\" name=\" |- National Cups up to 2026\" />\n    <category id=\"100068\" name=\" |- National Cups up to 2026\" />\n    <category id=\"100050\" name=\" |- NBA 2023-24\" />\n    <category id=\"100150\" name=\" |- NBA до 2023\" />\n    <category id=\"100453\" name=\" |- NCAA\" />\n    <category id=\"100445\" name=\" |- NHL 2024/24\" />\n    <category id=\"100391\" name=\" |- NHL 2024/25\" />\n    <category id=\"100151\" name=\" |- NHL до 2024\" />\n    <category id=\"100080\" name=\" |- Other Compeitions\" />\n    <category id=\"100344\" name=\" |- Play-off\" />\n    <category id=\"100345\" name=\" |- Play-off\" />\n    <category id=\"100164\" name=\" |- Play-off\" />\n    <category id=\"100232\" name=\" |- Play-off\" />\n    <category id=\"100231\" name=\" |- Play-off\" />\n    <category id=\"100249\" name=\" |- Play-off\" />\n    <category id=\"100117\" name=\" |- Play-off\" />\n    <category id=\"100054\" name=\" |- Premier League 2024-25\" />\n    <category id=\"100538\" name=\" |- Premier League 2025-26\" />\n    <category id=\"100055\" name=\" |- Previous years matches\" />\n    <category id=\"100046\" name=\" |- Previous years matches\" />\n    <category id=\"100070\" name=\" |- Previous years matches\" />\n    <category id=\"100060\" name=\" |- Previous years matches\" />\n    <category id=\"100064\" name=\" |- Previous years matches\" />\n    <category id=\"100061\" name=\" |- Previous years matches\" />\n    <category id=\"100067\" name=\" |- Previous years matches\" />\n    <category id=\"100191\" name=\" |- Previous years matches\" />\n    <category id=\"100179\" name=\" |- Previous years matches\" />\n    <category id=\"100058\" name=\" |- Primera Division 2024-25\" />\n    <category id=\"100194\" name=\" |- Primera Division 2025-26\" />\n    <category id=\"100340\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100341\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100114\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100158\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100161\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100405\" name=\" |- Qualifying Rounds\" />\n    <category id=\"100311\" name=\" |- Rhythmic - Художественная\" />\n    <category id=\"100297\" name=\" |- Road cycling\" />\n    <category id=\"100248\" name=\" |- Roland Garros 2025\" />\n    <category id=\"100057\" name=\" |- RPL 2024-25\" />\n    <category id=\"100251\" name=\" |- RPL 2025-26\" />\n    <category id=\"100320\" name=\" |- Rugby sevens\" />\n    <category id=\"100498\" name=\" |- Season 2023\" />\n    <category id=\"100356\" name=\" |- Season 2025-26\" />\n    <category id=\"100455\" name=\" |- Seasons until 2022\" />\n    <category id=\"100353\" name=\" |- Segunda, Segunda B\" />\n    <category id=\"100174\" name=\" |- Serie A  2025-26\" />\n    <category id=\"100063\" name=\" |- Serie A 2024-25\" />\n    <category id=\"100354\" name=\" |- Serie B, Lega Pro, Serie D\" />\n    <category id=\"100393\" name=\" |- Sudamericano\" />\n    <category id=\"100280\" name=\" |- Swimming\" />\n    <category id=\"100326\" name=\" |- Table tennis\" />\n    <category id=\"100503\" name=\" |- Team Season 2023\" />\n    <category id=\"100130\" name=\" |- Team Season up to 2022\" />\n    <category id=\"100296\" name=\" |- Track cycling\" />\n    <category id=\"100313\" name=\" |- Trampoline - Прыжки на батуте\" />\n    <category id=\"100074\" name=\" |- UEFA Champions League\" />\n    <category id=\"100078\" name=\" |- UEFA Cup\" />\n    <category id=\"100395\" name=\" |- UEFA EURO 2020\" />\n    <category id=\"100447\" name=\" |- UEFA EURO 2020 qualifying\" />\n    <category id=\"100513\" name=\" |- UEFA EURO 2024\" />\n    <category id=\"100195\" name=\" |- UEFA Euro 2024 qualifying\" />\n    <category id=\"100411\" name=\" |- UEFA Europa Conference League\" />\n    <category id=\"100075\" name=\" |- UEFA Europa League\" />\n    <category id=\"100076\" name=\" |- UEFA European Cup\" />\n    <category id=\"100377\" name=\" |- UEFA Super Cup\" />\n    <category id=\"100434\" name=\" |- UEFA Youth League\" />\n    <category id=\"100099\" name=\" |- Ultimate Fighting Championship\" />\n    <category id=\"100072\" name=\" |- UPL 2024-25\" />\n    <category id=\"100410\" name=\" |- UPL 2025-26\" />\n    <category id=\"100459\" name=\" |- US Open 2024\" />\n    <category id=\"100219\" name=\" |- VIP  Friendlies\" />\n    <category id=\"100510\" name=\" |- VIP 2019 FIFA U-17 World Cup\" />\n    <category id=\"100560\" name=\" |- VIP 2024 Copa America\" />\n    <category id=\"100252\" name=\" |- VIP April 2024\" />\n    <category id=\"100403\" name=\" |- VIP April 2025\" />\n    <category id=\"100378\" name=\" |- VIP August 2024\" />\n    <category id=\"100438\" name=\" |- VIP August 2025\" />\n    <category id=\"100243\" name=\" |- VIP Clubs International\" />\n    <category id=\"100386\" name=\" |- VIP December 2024\" />\n    <category id=\"100451\" name=\" |- VIP December 2025\" />\n    <category id=\"100247\" name=\" |- VIP February 2024\" />\n    <category id=\"100225\" name=\" |- VIP February 2025\" />\n    <category id=\"100213\" name=\" |- VIP International\" />\n    <category id=\"100235\" name=\" |- VIP January 2024\" />\n    <category id=\"100224\" name=\" |- VIP January 2025\" />\n    <category id=\"100375\" name=\" |- VIP July 2024\" />\n    <category id=\"100436\" name=\" |- VIP July 2025\" />\n    <category id=\"100275\" name=\" |- VIP June 2024\" />\n    <category id=\"100409\" name=\" |- VIP June 2025\" />\n    <category id=\"100250\" name=\" |- VIP March 2024\" />\n    <category id=\"100402\" name=\" |- VIP March 2025\" />\n    <category id=\"100273\" name=\" |- VIP May 2024\" />\n    <category id=\"100408\" name=\" |- VIP May 2025\" />\n    <category id=\"100568\" name=\" |- VIP Netherlands\" />\n    <category id=\"100385\" name=\" |- VIP November 2024\" />\n    <category id=\"100450\" name=\" |- VIP November 2025\" />\n    <category id=\"100384\" name=\" |- VIP October 2024\" />\n    <category id=\"100449\" name=\" |- VIP October 2025\" />\n    <category id=\"100549\" name=\" |- VIP Others\" />\n    <category id=\"100381\" name=\" |- VIP Russia\" />\n    <category id=\"100382\" name=\" |- VIP September 2024\" />\n    <category id=\"100448\" name=\" |- VIP September 2025\" />\n    <category id=\"100198\" name=\" |- VIP UEFA Euro 2024 qualifying\" />\n    <category id=\"100205\" name=\" |- ️VIP-Archive 2025 FIFA Club World Cup\" />\n    <category id=\"100518\" name=\" |- VIP-Extra\" />\n    <category id=\"100254\" name=\" |- VIP-Extra\" />\n    <category id=\"100509\" name=\" |- VIP-Extra 2019 FIFA U-17 World Cup\" />\n    <category id=\"100462\" name=\" |- VIP-Extra 2023 Africa Cup of Nations\" />\n    <category id=\"100534\" name=\" |- VIP-Extra 2023 CONCACAF Gold Cup\" />\n    <category id=\"100527\" name=\" |- VIP-Extra 2024 Copa America\" />\n    <category id=\"100541\" name=\" |- VIP-Extra American football\" />\n    <category id=\"100290\" name=\" |- VIP-Extra Aquatics\" />\n    <category id=\"100458\" name=\" |- VIP-Extra Archive FIFA WC 2018 Qualifiers\" />\n    <category id=\"100573\" name=\" |- VIP-Extra Argentina\" />\n    <category id=\"100291\" name=\" |- VIP-Extra Athletics\" />\n    <category id=\"100522\" name=\" |- VIP-Extra Basketball\" />\n    <category id=\"100240\" name=\" |- VIP-Extra Belgium\" />\n    <category id=\"100533\" name=\" |- VIP-Extra Clubs International\" />\n    <category id=\"100524\" name=\" |- VIP-Extra CONCACAF Competitions\" />\n    <category id=\"100230\" name=\" |- VIP-Extra Copa America 2021\" />\n    <category id=\"100519\" name=\" |- VIP-Extra Cycling\" />\n    <category id=\"100189\" name=\" |- VIP-Extra Eredividie\" />\n    <category id=\"100546\" name=\" |- VIP-Extra EURO 2024 U17 + U19 + U21\" />\n    <category id=\"100371\" name=\" |- VIP-Extra Field hockey\" />\n    <category id=\"100218\" name=\" |- VIP-Extra FIFA WC Old\" />\n    <category id=\"100443\" name=\" |- VIP-Extra FIFA World Cup\" />\n    <category id=\"100277\" name=\" |- VIP-Extra Football\" />\n    <category id=\"100548\" name=\" |- VIP-Extra Handball\" />\n    <category id=\"100245\" name=\" |- VIP-Extra Handball\" />\n    <category id=\"100466\" name=\" |- VIP-Extra International\" />\n    <category id=\"100551\" name=\" |- VIP-Extra Japan\" />\n    <category id=\"100440\" name=\" |- VIP-Extra Olympics 2024\" />\n    <category id=\"100214\" name=\" |- VIP-Extra Others\" />\n    <category id=\"100531\" name=\" |- VIP-Extra Portugal\" />\n    <category id=\"100429\" name=\" |- VIP-Extra Real Madrid 2020-21\" />\n    <category id=\"100369\" name=\" |- VIP-Extra Sat Feed France\" />\n    <category id=\"100233\" name=\" |- VIP-Extra Switzerland\" />\n    <category id=\"100274\" name=\" |- VIP-Extra Tennis\" />\n    <category id=\"100520\" name=\" |- VIP-Extra Tennis\" />\n    <category id=\"100426\" name=\" |- VIP-Extra UEFA EURO 2020 qualifying\" />\n    <category id=\"100368\" name=\" |- VIP-Extra Volleyball\" />\n    <category id=\"100298\" name=\" |- VIP-Extra Weightlifting\" />\n    <category id=\"100501\" name=\" |- VIP-Extra ЧМ 2024 U-18 / IIHF WС 2024 U-18\" />\n    <category id=\"100202\" name=\" |- VIP-Light 2024 Copa America\" />\n    <category id=\"100517\" name=\" |- VIP-Light 2024-25 UEFA ECL\" />\n    <category id=\"100537\" name=\" |- VIP-Light All Champs\" />\n    <category id=\"100539\" name=\" |- VIP-Light Clubs International\" />\n    <category id=\"100553\" name=\" |- VIP-Light England\" />\n    <category id=\"100567\" name=\" |- VIP-Light France\" />\n    <category id=\"100571\" name=\" |- VIP-Light Friendlies\" />\n    <category id=\"100565\" name=\" |- VIP-Light Germany\" />\n    <category id=\"100566\" name=\" |- VIP-Light Italy\" />\n    <category id=\"100562\" name=\" |- VIP-Light Russia\" />\n    <category id=\"100564\" name=\" |- VIP-Light Spain\" />\n    <category id=\"100569\" name=\" |- VIP-Light UCL 2024-25\" />\n    <category id=\"100416\" name=\" |- VIP-Light UCL 2025-26\" />\n    <category id=\"100421\" name=\" |- VIP-Light UEFA\" />\n    <category id=\"100497\" name=\" |- VIP-Light UEFA EURO 2024\" />\n    <category id=\"100572\" name=\" |- VIP-Light UEFA Nations League\" />\n    <category id=\"100570\" name=\" |- VIP-Light UEL 2024-25\" />\n    <category id=\"100563\" name=\" |- VIP-Light Ukraine\" />\n    <category id=\"100279\" name=\" |- Water polo\" />\n    <category id=\"100469\" name=\" |- WC's and EURO's. Men\" />\n    <category id=\"100547\" name=\" |- WC's and EURO's. Women\" />\n    <category id=\"100388\" name=\" |- Wimbledon 2025\" />\n    <category id=\"100204\" name=\" |- WNBA\" />\n    <category id=\"100360\" name=\" |- Women\" />\n    <category id=\"100361\" name=\" |- Women\" />\n    <category id=\"100365\" name=\" |- Women\" />\n    <category id=\"100363\" name=\" |- Women\" />\n    <category id=\"100286\" name=\" |- Women\" />\n    <category id=\"100289\" name=\" |- Women\" />\n    <category id=\"100203\" name=\" |- Women's basketball\" />\n    <category id=\"100460\" name=\" |- World Championships until 2024\" />\n    <category id=\"100197\" name=\" |- World Championships. Men\" />\n    <category id=\"100379\" name=\" |- World Championships. Women\" />\n    <category id=\"100504\" name=\" |- WTA Tour 2023\" />\n    <category id=\"100126\" name=\" |- WTA Tour up to 2022\" />\n    <category id=\"100088\" name=\" |- Азия/Asia\" />\n    <category id=\"100431\" name=\" |- Архив - Олимпиады прошлых лет\" />\n    <category id=\"100476\" name=\" |- Архив - Олимпиады прошлых лет\" />\n    <category id=\"100089\" name=\" |- Африка/Africa\" />\n    <category id=\"100143\" name=\" |- Бадминтон\" />\n    <category id=\"100489\" name=\" |- Баскетбол\" />\n    <category id=\"100483\" name=\" |- Биатлон\" />\n    <category id=\"100484\" name=\" |- Бобслей/Санный спорт/Скелетон\" />\n    <category id=\"100097\" name=\" |- Боевые искусства\" />\n    <category id=\"100490\" name=\" |- Бокс\" />\n    <category id=\"100098\" name=\" |- Бокс\" />\n    <category id=\"100327\" name=\" |- Борьба и единоборства\" />\n    <category id=\"100394\" name=\" |- Бразилия/Brazil\" />\n    <category id=\"100323\" name=\" |- Велоспорт\" />\n    <category id=\"100199\" name=\" |- Видео для мобильных устройств\" />\n    <category id=\"100329\" name=\" |- Водные виды спорта и гребля\" />\n    <category id=\"100491\" name=\" |- Волейбол\" />\n    <category id=\"100096\" name=\" |- Всемирные зимние Универсиады\" />\n    <category id=\"100439\" name=\" |- Всемирные летние Универсиады\" />\n    <category id=\"100500\" name=\" |- Гандбол\" />\n    <category id=\"100324\" name=\" |- Гимнастика\" />\n    <category id=\"100147\" name=\" |- Гольф\" />\n    <category id=\"100104\" name=\" |- Горные лыжи\" />\n    <category id=\"100292\" name=\" |- Другие виды спорта\" />\n    <category id=\"100087\" name=\" |- Европа/Europe\" />\n    <category id=\"100148\" name=\" |- Кёрлинг\" />\n    <category id=\"100262\" name=\" |- Клубный волейбол\" />\n    <category id=\"100475\" name=\" |- Конькобежный спорт/Шорт-трек\" />\n    <category id=\"100444\" name=\" |- КХЛ 2023/24\" />\n    <category id=\"100207\" name=\" |- КХЛ 2024/25\" />\n    <category id=\"100047\" name=\" |- КХЛ до 2024\" />\n    <category id=\"100331\" name=\" |- Лёгкая атлетика\" />\n    <category id=\"100261\" name=\" |- Лига наций\" />\n    <category id=\"100105\" name=\" |- Лыжи\" />\n    <category id=\"100467\" name=\" |- Лыжный спорт\" />\n    <category id=\"100170\" name=\" |- Международные турниры\" />\n    <category id=\"100144\" name=\" |- Настольный теннис\" />\n    <category id=\"100304\" name=\" |- Обзорные и тематические...\" />\n    <category id=\"100482\" name=\" |- Обзорные и тематические...\" />\n    <category id=\"100183\" name=\" |- Обучающее видео\" />\n    <category id=\"100169\" name=\" |- Пляжный волейбол\" />\n    <category id=\"100441\" name=\" |- Португалия/Portugal\" />\n    <category id=\"100103\" name=\" |- Прыжки с трамплина\" />\n    <category id=\"100146\" name=\" |- Регби\" />\n    <category id=\"100101\" name=\" |- Рестлинг\" />\n    <category id=\"100090\" name=\" |- Северная Америка/North America\" />\n    <category id=\"100481\" name=\" |- Сноуборд/Фристайл/Кёрлинг\" />\n    <category id=\"100123\" name=\" |- Снукер\" />\n    <category id=\"100182\" name=\" |- Спортивная литература\" />\n    <category id=\"100181\" name=\" |- Спортивное видео\" />\n    <category id=\"100468\" name=\" |- СССР - Канада\" />\n    <category id=\"100488\" name=\" |- Теннис\" />\n    <category id=\"100330\" name=\" |- Тяжёлая атлетика\" />\n    <category id=\"100485\" name=\" |- Фигурное катание\" />\n    <category id=\"100142\" name=\" |- Фигурное катание\" />\n    <category id=\"100149\" name=\" |- Фристайл и сноуборд\" />\n    <category id=\"100487\" name=\" |- Футбол\" />\n    <category id=\"100086\" name=\" |- Футбольная графика\" />\n    <category id=\"100474\" name=\" |- Хоккей\" />\n    <category id=\"100486\" name=\" |- Церемонии\" />\n    <category id=\"100473\" name=\" |- Церемонии\" />\n    <category id=\"100420\" name=\" |- ЧМ 2024 /  IIHF WС 2024\" />\n    <category id=\"100091\" name=\" |- Южная Америка/South America\" />\n    <category id=\"100432\" name=\"2018 FIFA World Cup / Чемпионат мира 2018\" />\n    <category id=\"100580\" name=\"2022 FIFA World Cup / Чемпионат мира 2022\" />\n    <category id=\"100452\" name=\"2024-25 UEFA Champions League\" />\n    <category id=\"100160\" name=\"2024-25 UEFA Europa League\" />\n    <category id=\"100048\" name=\"2024–25 UEFA Europa Conference League\" />\n    <category id=\"100106\" name=\"2025 FIFA Club World Cup / Клубный чемпиона...\" />\n    <category id=\"100578\" name=\"2025-26 UEFA Champions League\" />\n    <category id=\"100315\" name=\"2025-26 UEFA Europa Conference League\" />\n    <category id=\"100339\" name=\"2025-26 UEFA Europa League\" />\n    <category id=\"100141\" name=\"2026 FIFA World Cup / Чемпионат мира 2026\" />\n    <category id=\"100278\" name=\"Aquatics\" />\n    <category id=\"100322\" name=\"Archery / Fencing / Shooting\" />\n    <category id=\"100316\" name=\"Athletics\" />\n    <category id=\"100301\" name=\"Basketball / 3x3 basketball\" />\n    <category id=\"100303\" name=\"Boxing / Wrestling / Judo / Karate / Taekwondo\" />\n    <category id=\"100294\" name=\"Cycling\" />\n    <category id=\"100163\" name=\"EURO 2024 / Чемпионат Европы 2024\" />\n    <category id=\"100276\" name=\"Football / Soccer\" />\n    <category id=\"100310\" name=\"Gymnastics\" />\n    <category id=\"100308\" name=\"Handball\" />\n    <category id=\"100333\" name=\"Other sports\" />\n    <category id=\"100325\" name=\"Tennis\" />\n    <category id=\"100305\" name=\"Volleyball\" />\n    <category id=\"100318\" name=\"Weightlifting\" />\n    <category id=\"100023\" name=\"Авто/мотоспорт\" />\n    <category id=\"100145\" name=\"Американский футбол\" />\n    <category id=\"100003\" name=\"Англия/England\" />\n    <category id=\"100043\" name=\"Аудиопередачи /Футбольное...\" />\n    <category id=\"100020\" name=\"Баскетбол\" />\n    <category id=\"100121\" name=\"Бейсбол\" />\n    <category id=\"100044\" name=\"Биатлон\" />\n    <category id=\"100122\" name=\"Бильярд\" />\n    <category id=\"100025\" name=\"Боевые единоборства\" />\n    <category id=\"100140\" name=\"Велоспорт\" />\n    <category id=\"100138\" name=\"Водные виды спорта\" />\n    <category id=\"100038\" name=\"Волейбол\" />\n    <category id=\"100082\" name=\"Гандбол\" />\n    <category id=\"100006\" name=\"Германия/Germany\" />\n    <category id=\"100026\" name=\"Другие виды спорта\" />\n    <category id=\"100009\" name=\"Другие национальные чемпионаты...\" />\n    <category id=\"100011\" name=\"Еврокубки/European Cups\" />\n    <category id=\"100499\" name=\"Женский футбол\" />\n    <category id=\"100024\" name=\"Зимние виды спорта\" />\n    <category id=\"100465\" name=\"Зимние Олимпийские игры 2022 /...\" />\n    <category id=\"100166\" name=\"Игры для PC (раздачи)\" />\n    <category id=\"100095\" name=\"Информационно-аналитические...\" />\n    <category id=\"100004\" name=\"Испания/Spain\" />\n    <category id=\"100005\" name=\"Италия/Italy\" />\n    <category id=\"100287\" name=\"Конный спорт / Equestrian / Dressage /...\" />\n    <category id=\"100137\" name=\"Легкая атлетика\" />\n    <category id=\"100192\" name=\"Летние виды спорта\" />\n    <category id=\"100464\" name=\"Летние Олимпийские игры / 2024 /...\" />\n    <category id=\"100328\" name=\"Лига наций УЕФА / UEFA Nations League\" />\n    <category id=\"100414\" name=\"Международные клубные турниры/I...\" />\n    <category id=\"100010\" name=\"Международные турниры/National Team...\" />\n    <category id=\"100018\" name=\"Мини-футбол/Футзал\" />\n    <category id=\"100188\" name=\"Нидерланды/Netherlands\" />\n    <category id=\"100017\" name=\"Обзорные и аналитические...\" />\n    <category id=\"100349\" name=\"Обзорные передачи / Reviews\" />\n    <category id=\"100019\" name=\"Пляжный футбол\" />\n    <category id=\"100180\" name=\"Разное о спорте\" />\n    <category id=\"100002\" name=\"Россия/СССР - Russia/USSR\" />\n    <category id=\"100022\" name=\"Теннис\" />\n    <category id=\"100229\" name=\"Тестовый форум\" />\n    <category id=\"100016\" name=\"Товарищеские турниры и матчи/Frie...\" />\n    <category id=\"100139\" name=\"Тяжелая атлетика\" />\n    <category id=\"100008\" name=\"Украина/Ukraine\" />\n    <category id=\"100007\" name=\"Франция/France\" />\n    <category id=\"100037\" name=\"Футбольное видео, прочее о...\" />\n    <category id=\"100021\" name=\"Хоккей\" />\n    <category id=\"100014\" name=\"Чемпионаты Европы/UEFA European...\" />\n    <category id=\"100015\" name=\"Чемпионаты Мира/FIFA World Cups\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "rgfootball",
+  "file": "v11/rgfootball.yml",
+  "inputs": "10868b46be52088a704fcc9aa7e3285894d1c389",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100224,
+          "name": " |- VIP January 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100225,
+          "name": " |- VIP February 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100402,
+          "name": " |- VIP March 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100403,
+          "name": " |- VIP April 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100408,
+          "name": " |- VIP May 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100409,
+          "name": " |- VIP June 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100436,
+          "name": " |- VIP July 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100438,
+          "name": " |- VIP August 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100448,
+          "name": " |- VIP September 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100449,
+          "name": " |- VIP October 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100450,
+          "name": " |- VIP November 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100451,
+          "name": " |- VIP December 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100235,
+          "name": " |- VIP January 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100247,
+          "name": " |- VIP February 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100250,
+          "name": " |- VIP March 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100252,
+          "name": " |- VIP April 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100273,
+          "name": " |- VIP May 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100275,
+          "name": " |- VIP June 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100375,
+          "name": " |- VIP July 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100378,
+          "name": " |- VIP August 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100382,
+          "name": " |- VIP September 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100384,
+          "name": " |- VIP October 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100385,
+          "name": " |- VIP November 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100386,
+          "name": " |- VIP December 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100464,
+          "name": "Летние Олимпийские игры / 2024 /...",
+          "subCategories": []
+        },
+        {
+          "id": 100440,
+          "name": " |- VIP-Extra Olympics 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100486,
+          "name": " |- Церемонии",
+          "subCategories": []
+        },
+        {
+          "id": 100487,
+          "name": " |- Футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100489,
+          "name": " |- Баскетбол",
+          "subCategories": []
+        },
+        {
+          "id": 100491,
+          "name": " |- Волейбол",
+          "subCategories": []
+        },
+        {
+          "id": 100500,
+          "name": " |- Гандбол",
+          "subCategories": []
+        },
+        {
+          "id": 100488,
+          "name": " |- Теннис",
+          "subCategories": []
+        },
+        {
+          "id": 100490,
+          "name": " |- Бокс",
+          "subCategories": []
+        },
+        {
+          "id": 100331,
+          "name": " |- Лёгкая атлетика",
+          "subCategories": []
+        },
+        {
+          "id": 100330,
+          "name": " |- Тяжёлая атлетика",
+          "subCategories": []
+        },
+        {
+          "id": 100329,
+          "name": " |- Водные виды спорта и гребля",
+          "subCategories": []
+        },
+        {
+          "id": 100323,
+          "name": " |- Велоспорт",
+          "subCategories": []
+        },
+        {
+          "id": 100324,
+          "name": " |- Гимнастика",
+          "subCategories": []
+        },
+        {
+          "id": 100327,
+          "name": " |- Борьба и единоборства",
+          "subCategories": []
+        },
+        {
+          "id": 100292,
+          "name": " |- Другие виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100304,
+          "name": " |- Обзорные и тематические...",
+          "subCategories": []
+        },
+        {
+          "id": 100431,
+          "name": " |- Архив - Олимпиады прошлых лет",
+          "subCategories": []
+        },
+        {
+          "id": 100465,
+          "name": "Зимние Олимпийские игры 2022 /...",
+          "subCategories": []
+        },
+        {
+          "id": 100473,
+          "name": " |- Церемонии",
+          "subCategories": []
+        },
+        {
+          "id": 100483,
+          "name": " |- Биатлон",
+          "subCategories": []
+        },
+        {
+          "id": 100485,
+          "name": " |- Фигурное катание",
+          "subCategories": []
+        },
+        {
+          "id": 100467,
+          "name": " |- Лыжный спорт",
+          "subCategories": []
+        },
+        {
+          "id": 100474,
+          "name": " |- Хоккей",
+          "subCategories": []
+        },
+        {
+          "id": 100475,
+          "name": " |- Конькобежный спорт/Шорт-трек",
+          "subCategories": []
+        },
+        {
+          "id": 100484,
+          "name": " |- Бобслей/Санный спорт/Скелетон",
+          "subCategories": []
+        },
+        {
+          "id": 100481,
+          "name": " |- Сноуборд/Фристайл/Кёрлинг",
+          "subCategories": []
+        },
+        {
+          "id": 100482,
+          "name": " |- Обзорные и тематические...",
+          "subCategories": []
+        },
+        {
+          "id": 100476,
+          "name": " |- Архив - Олимпиады прошлых лет",
+          "subCategories": []
+        },
+        {
+          "id": 100141,
+          "name": "2026 FIFA World Cup / Чемпионат мира 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100556,
+          "name": " |- ⚽️VIP-Extra FIFA WC 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100557,
+          "name": " |- ⚽️VIP FIFA WC 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100525,
+          "name": " |- ⚽️VIP-Light FIFA WC 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100157,
+          "name": " |- FIFA WC 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100579,
+          "name": " |- FIFA WC 2026. Qualifiers",
+          "subCategories": []
+        },
+        {
+          "id": 100106,
+          "name": "2025 FIFA Club World Cup / Клубный чемпиона...",
+          "subCategories": []
+        },
+        {
+          "id": 100554,
+          "name": " |- ⚽-Extra 2025 FIFA Club World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100205,
+          "name": " |- ️VIP-Archive 2025 FIFA Club World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": " |- 2025 FIFA Club World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100163,
+          "name": "EURO 2024 / Чемпионат Европы 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100132,
+          "name": " |- ⚽️VIP-Extra 4K EURO 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100508,
+          "name": " |- ⚽️VIP-Archive EURO 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100513,
+          "name": " |- UEFA EURO 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100198,
+          "name": " |- VIP UEFA Euro 2024 qualifying",
+          "subCategories": []
+        },
+        {
+          "id": 100195,
+          "name": " |- UEFA Euro 2024 qualifying",
+          "subCategories": []
+        },
+        {
+          "id": 100580,
+          "name": "2022 FIFA World Cup / Чемпионат мира 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100515,
+          "name": " |- ⚽️VIP-Extra FIFA SATFEEDS WC 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100234,
+          "name": " |- ⚽️VIP-Extra FIFA 4K WC 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100583,
+          "name": " |- ⚽️VIP-Archive FIFA WC 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100581,
+          "name": " |- FIFA WC 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100582,
+          "name": " |- FIFA WC 2022. Qualifiers",
+          "subCategories": []
+        },
+        {
+          "id": 100432,
+          "name": "2018 FIFA World Cup / Чемпионат мира 2018",
+          "subCategories": []
+        },
+        {
+          "id": 100535,
+          "name": " |- ⚽️VIP-Extra FIFA WC 2018 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100559,
+          "name": " |- ⚽️VIP-Extra FIFA WC 2018 Sat Feed",
+          "subCategories": []
+        },
+        {
+          "id": 100574,
+          "name": " |- ⚽️VIP-Extra FIFA WC 2018",
+          "subCategories": []
+        },
+        {
+          "id": 100185,
+          "name": " |- FIFA WC 2018",
+          "subCategories": []
+        },
+        {
+          "id": 100136,
+          "name": " |- FIFA WC 2018. Qualifiers",
+          "subCategories": []
+        },
+        {
+          "id": 100217,
+          "name": " |- FIFA WC 2018. Reviews",
+          "subCategories": []
+        },
+        {
+          "id": 100458,
+          "name": " |- VIP-Extra Archive FIFA WC 2018 Qualifiers",
+          "subCategories": []
+        },
+        {
+          "id": 100578,
+          "name": "2025-26 UEFA Champions League",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": " |- ⚽️VIP-Extra 4k + Sat Feed UCL",
+          "subCategories": []
+        },
+        {
+          "id": 100511,
+          "name": " |- ⚽️VIP-Extra UCL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100425,
+          "name": " |- ⚽️VIP UCL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100416,
+          "name": " |- VIP-Light UCL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100340,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100342,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100344,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100339,
+          "name": "2025-26 UEFA Europa League",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": " |- ⚽️VIP-Extra UEL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100343,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100341,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100345,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100315,
+          "name": "2025-26 UEFA Europa Conference League",
+          "subCategories": []
+        },
+        {
+          "id": 100419,
+          "name": " |- ⚽️VIP-Extra 2025-26 UEFA ECL",
+          "subCategories": []
+        },
+        {
+          "id": 100114,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100165,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100164,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100452,
+          "name": "2024-25 UEFA Champions League",
+          "subCategories": []
+        },
+        {
+          "id": 100558,
+          "name": " |- ⚽️VIP-Extra 4k + Sat Feed UCL",
+          "subCategories": []
+        },
+        {
+          "id": 100346,
+          "name": " |- ⚽️VIP-Extra UCL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100415,
+          "name": " |- ⚽️VIP UCL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100569,
+          "name": " |- VIP-Light UCL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100158,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100159,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100232,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100160,
+          "name": "2024-25 UEFA Europa League",
+          "subCategories": []
+        },
+        {
+          "id": 100347,
+          "name": " |- ⚽️VIP-Extra UEL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100512,
+          "name": " |- ⚽️VIP UEL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100570,
+          "name": " |- VIP-Light UEL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100161,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100162,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100231,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "2024–25 UEFA Europa Conference League",
+          "subCategories": []
+        },
+        {
+          "id": 100521,
+          "name": " |- ⚽️VIP-Extra UEFA ECL",
+          "subCategories": []
+        },
+        {
+          "id": 100442,
+          "name": " |- ⚽️VIP 2024-25 UEFA ECL",
+          "subCategories": []
+        },
+        {
+          "id": 100517,
+          "name": " |- VIP-Light 2024-25 UEFA ECL",
+          "subCategories": []
+        },
+        {
+          "id": 100405,
+          "name": " |- Qualifying Rounds",
+          "subCategories": []
+        },
+        {
+          "id": 100536,
+          "name": " |- Group stage",
+          "subCategories": []
+        },
+        {
+          "id": 100249,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Англия/England",
+          "subCategories": []
+        },
+        {
+          "id": 100407,
+          "name": " |- ⚽️VIP-Extra 4k England",
+          "subCategories": []
+        },
+        {
+          "id": 100561,
+          "name": " |- ⚽️VIP-Extra EPL Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100223,
+          "name": " |- ⚽️VIP England",
+          "subCategories": []
+        },
+        {
+          "id": 100553,
+          "name": " |- VIP-Light England",
+          "subCategories": []
+        },
+        {
+          "id": 100538,
+          "name": " |- Premier League 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100412,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100418,
+          "name": " |- Championship+ 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": " |- Premier League 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100351,
+          "name": " |- Championship+",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": " |- National Cups up to 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Россия/СССР - Russia/USSR",
+          "subCategories": []
+        },
+        {
+          "id": 100381,
+          "name": " |- VIP Russia",
+          "subCategories": []
+        },
+        {
+          "id": 100562,
+          "name": " |- VIP-Light Russia",
+          "subCategories": []
+        },
+        {
+          "id": 100251,
+          "name": " |- RPL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100423,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100496,
+          "name": " |- FNL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": " |- RPL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100056,
+          "name": " |- National Cups up to 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Украина/Ukraine",
+          "subCategories": []
+        },
+        {
+          "id": 100563,
+          "name": " |- VIP-Light Ukraine",
+          "subCategories": []
+        },
+        {
+          "id": 100410,
+          "name": " |- UPL 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100152,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": " |- UPL 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": " |- National Cups up to 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100348,
+          "name": " |- Lower leagues",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Испания/Spain",
+          "subCategories": []
+        },
+        {
+          "id": 100516,
+          "name": " |- ⚽️VIP-Extra 4k + Sat Feed",
+          "subCategories": []
+        },
+        {
+          "id": 100173,
+          "name": " |- ⚽️VIP-Extra Spain Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100506,
+          "name": " |- ⚽️VIP-Extra El Clasico",
+          "subCategories": []
+        },
+        {
+          "id": 100208,
+          "name": " |- ⚽️VIP Spain",
+          "subCategories": []
+        },
+        {
+          "id": 100564,
+          "name": " |- VIP-Light Spain",
+          "subCategories": []
+        },
+        {
+          "id": 100194,
+          "name": " |- Primera Division 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100424,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": " |- Primera Division 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": " |- National Cups up to 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100353,
+          "name": " |- Segunda, Segunda B",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Германия/Germany",
+          "subCategories": []
+        },
+        {
+          "id": 100555,
+          "name": " |- ⚽️VIP-Extra 4k+ Germany",
+          "subCategories": []
+        },
+        {
+          "id": 100210,
+          "name": " |- ⚽️VIP Germany",
+          "subCategories": []
+        },
+        {
+          "id": 100565,
+          "name": " |- VIP-Light Germany",
+          "subCategories": []
+        },
+        {
+          "id": 100175,
+          "name": " |- Bundesliga 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100352,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": " |- Bundesliga 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100355,
+          "name": " |- 2. Bundesliga",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": " |- National Cups up to 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100427,
+          "name": " |- Lower leagues",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "Италия/Italy",
+          "subCategories": []
+        },
+        {
+          "id": 100529,
+          "name": " |- ⚽️VIP-Extra Italy",
+          "subCategories": []
+        },
+        {
+          "id": 100209,
+          "name": " |- ⚽️VIP Italy",
+          "subCategories": []
+        },
+        {
+          "id": 100566,
+          "name": " |- VIP-Light Italy",
+          "subCategories": []
+        },
+        {
+          "id": 100174,
+          "name": " |- Serie A  2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100196,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": " |- Serie A 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100354,
+          "name": " |- Serie B, Lega Pro, Serie D",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": " |- National Cups up to 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100540,
+          "name": " |- 1996-97 Juventus Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100061,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Франция/France",
+          "subCategories": []
+        },
+        {
+          "id": 100184,
+          "name": " |- ⚽️VIP-Extra 4k + Sat Feed",
+          "subCategories": []
+        },
+        {
+          "id": 100211,
+          "name": " |- ⚽️VIP France",
+          "subCategories": []
+        },
+        {
+          "id": 100567,
+          "name": " |- VIP-Light France",
+          "subCategories": []
+        },
+        {
+          "id": 100069,
+          "name": " |- Ligue 1 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100133,
+          "name": " |- National Cups 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100176,
+          "name": " |- Ligue 1 2024-25",
+          "subCategories": []
+        },
+        {
+          "id": 100428,
+          "name": " |- Ligue 2",
+          "subCategories": []
+        },
+        {
+          "id": 100068,
+          "name": " |- National Cups up to 2026",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100188,
+          "name": "Нидерланды/Netherlands",
+          "subCategories": []
+        },
+        {
+          "id": 100189,
+          "name": " |- VIP-Extra Eredividie",
+          "subCategories": []
+        },
+        {
+          "id": 100568,
+          "name": " |- VIP Netherlands",
+          "subCategories": []
+        },
+        {
+          "id": 100356,
+          "name": " |- Season 2025-26",
+          "subCategories": []
+        },
+        {
+          "id": 100190,
+          "name": " |- National Cups",
+          "subCategories": []
+        },
+        {
+          "id": 100191,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100009,
+          "name": "Другие национальные чемпионаты...",
+          "subCategories": []
+        },
+        {
+          "id": 100233,
+          "name": " |- VIP-Extra Switzerland",
+          "subCategories": []
+        },
+        {
+          "id": 100240,
+          "name": " |- VIP-Extra Belgium",
+          "subCategories": []
+        },
+        {
+          "id": 100531,
+          "name": " |- VIP-Extra Portugal",
+          "subCategories": []
+        },
+        {
+          "id": 100551,
+          "name": " |- VIP-Extra Japan",
+          "subCategories": []
+        },
+        {
+          "id": 100214,
+          "name": " |- VIP-Extra Others",
+          "subCategories": []
+        },
+        {
+          "id": 100549,
+          "name": " |- VIP Others",
+          "subCategories": []
+        },
+        {
+          "id": 100537,
+          "name": " |- VIP-Light All Champs",
+          "subCategories": []
+        },
+        {
+          "id": 100573,
+          "name": " |- VIP-Extra Argentina",
+          "subCategories": []
+        },
+        {
+          "id": 100394,
+          "name": " |- Бразилия/Brazil",
+          "subCategories": []
+        },
+        {
+          "id": 100441,
+          "name": " |- Португалия/Portugal",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": " |- Европа/Europe",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": " |- Южная Америка/South America",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": " |- Северная Америка/North America",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": " |- Африка/Africa",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": " |- Азия/Asia",
+          "subCategories": []
+        },
+        {
+          "id": 100179,
+          "name": " |- Previous years matches",
+          "subCategories": []
+        },
+        {
+          "id": 100011,
+          "name": "Еврокубки/European Cups",
+          "subCategories": []
+        },
+        {
+          "id": 100523,
+          "name": " |- ⚽️⚽️⚽️VIP-Ultra Archive UEFA",
+          "subCategories": []
+        },
+        {
+          "id": 100514,
+          "name": " |- ⚽️VIP-Extra UEFA Classic Finals",
+          "subCategories": []
+        },
+        {
+          "id": 100376,
+          "name": " |- ⚽️VIP-Extra UEFA Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100212,
+          "name": " |- ⚽️VIP UEFA",
+          "subCategories": []
+        },
+        {
+          "id": 100421,
+          "name": " |- VIP-Light UEFA",
+          "subCategories": []
+        },
+        {
+          "id": 100377,
+          "name": " |- UEFA Super Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": " |- UEFA Champions League",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": " |- UEFA Europa League",
+          "subCategories": []
+        },
+        {
+          "id": 100411,
+          "name": " |- UEFA Europa Conference League",
+          "subCategories": []
+        },
+        {
+          "id": 100434,
+          "name": " |- UEFA Youth League",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": " |- UEFA European Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": " |- UEFA Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": " |- Cup Winners Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": " |- Other Compeitions",
+          "subCategories": []
+        },
+        {
+          "id": 100328,
+          "name": "Лига наций УЕФА / UEFA Nations League",
+          "subCategories": []
+        },
+        {
+          "id": 100530,
+          "name": " |- ⚽️VIP-Extra UEFA Nations League",
+          "subCategories": []
+        },
+        {
+          "id": 100201,
+          "name": " |- ⚽️VIP UEFA Nations League",
+          "subCategories": []
+        },
+        {
+          "id": 100572,
+          "name": " |- VIP-Light UEFA Nations League",
+          "subCategories": []
+        },
+        {
+          "id": 100193,
+          "name": " |- League A",
+          "subCategories": []
+        },
+        {
+          "id": 100544,
+          "name": " |- League B",
+          "subCategories": []
+        },
+        {
+          "id": 100543,
+          "name": " |- League C",
+          "subCategories": []
+        },
+        {
+          "id": 100542,
+          "name": " |- League D",
+          "subCategories": []
+        },
+        {
+          "id": 100117,
+          "name": " |- Play-off",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Чемпионаты Мира/FIFA World Cups",
+          "subCategories": []
+        },
+        {
+          "id": 100461,
+          "name": " |- ⚽️VIP-Extra FIFA WC Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100443,
+          "name": " |- VIP-Extra FIFA World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100456,
+          "name": " |- FIFA WC 2014. Финальный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100168,
+          "name": " |- FIFA WC 2014. Отборочный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100495,
+          "name": " |- FIFA WC 2014. Обзорные передачи",
+          "subCategories": []
+        },
+        {
+          "id": 100178,
+          "name": " |- FIFA WC U20",
+          "subCategories": []
+        },
+        {
+          "id": 100153,
+          "name": " |- FIFA WC U17",
+          "subCategories": []
+        },
+        {
+          "id": 100218,
+          "name": " |- VIP-Extra FIFA WC Old",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Чемпионаты Европы/UEFA European...",
+          "subCategories": []
+        },
+        {
+          "id": 100242,
+          "name": " |- ⚽️VIP-Extra EURO Classic",
+          "subCategories": []
+        },
+        {
+          "id": 100546,
+          "name": " |- VIP-Extra EURO 2024 U17 + U19 + U21",
+          "subCategories": []
+        },
+        {
+          "id": 100528,
+          "name": " |- ⚽️VIP-Extra 4K EURO 2020",
+          "subCategories": []
+        },
+        {
+          "id": 100216,
+          "name": " |- ⚽️VIP-Archive UEFA EURO 2020",
+          "subCategories": []
+        },
+        {
+          "id": 100380,
+          "name": " |- ⚽️VIP-Extra EURO 2016",
+          "subCategories": []
+        },
+        {
+          "id": 100395,
+          "name": " |- UEFA EURO 2020",
+          "subCategories": []
+        },
+        {
+          "id": 100447,
+          "name": " |- UEFA EURO 2020 qualifying",
+          "subCategories": []
+        },
+        {
+          "id": 100552,
+          "name": " |- EURO 2016. Финальный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100494,
+          "name": " |- EURO 2016. Отборочный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100350,
+          "name": " |- EURO 2012. Финальный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100118,
+          "name": " |- EURO 2012. Отборочный турнир",
+          "subCategories": []
+        },
+        {
+          "id": 100200,
+          "name": " |- EURO U21",
+          "subCategories": []
+        },
+        {
+          "id": 100337,
+          "name": " |- EURO U19",
+          "subCategories": []
+        },
+        {
+          "id": 100255,
+          "name": " |- EURO U17",
+          "subCategories": []
+        },
+        {
+          "id": 100426,
+          "name": " |- VIP-Extra UEFA EURO 2020 qualifying",
+          "subCategories": []
+        },
+        {
+          "id": 100414,
+          "name": "Международные клубные турниры/I...",
+          "subCategories": []
+        },
+        {
+          "id": 100533,
+          "name": " |- VIP-Extra Clubs International",
+          "subCategories": []
+        },
+        {
+          "id": 100243,
+          "name": " |- VIP Clubs International",
+          "subCategories": []
+        },
+        {
+          "id": 100539,
+          "name": " |- VIP-Light Clubs International",
+          "subCategories": []
+        },
+        {
+          "id": 100534,
+          "name": " |- VIP-Extra 2023 CONCACAF Gold Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100401,
+          "name": " |- ⚽️VIP-Extra Copa Libertadores 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100526,
+          "name": " |- ⚽️VIP-Extra Copa Sudamericana 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100399,
+          "name": " |- ⚽️VIP-Extra CAF Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100550,
+          "name": " |- ⚽️VIP-Extra AFC Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100524,
+          "name": " |- VIP-Extra CONCACAF Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100463,
+          "name": " |- 2025 Copa Libertadores",
+          "subCategories": []
+        },
+        {
+          "id": 100433,
+          "name": " |- 2025 Copa Sudamericana",
+          "subCategories": []
+        },
+        {
+          "id": 100457,
+          "name": " |- FIFA Club World Cup / FIFA Intercontinental Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100472,
+          "name": " |- CONCACAF Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100241,
+          "name": " |- Copa Libertadores",
+          "subCategories": []
+        },
+        {
+          "id": 100367,
+          "name": " |- Copa Sudamericana",
+          "subCategories": []
+        },
+        {
+          "id": 100390,
+          "name": " |- AFC Club Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100417,
+          "name": " |- CAF Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Международные турниры/National Team...",
+          "subCategories": []
+        },
+        {
+          "id": 100466,
+          "name": " |- VIP-Extra International",
+          "subCategories": []
+        },
+        {
+          "id": 100213,
+          "name": " |- VIP International",
+          "subCategories": []
+        },
+        {
+          "id": 100527,
+          "name": " |- VIP-Extra 2024 Copa America",
+          "subCategories": []
+        },
+        {
+          "id": 100560,
+          "name": " |- VIP 2024 Copa America",
+          "subCategories": []
+        },
+        {
+          "id": 100202,
+          "name": " |- VIP-Light 2024 Copa America",
+          "subCategories": []
+        },
+        {
+          "id": 100575,
+          "name": " |- 2024 Copa America",
+          "subCategories": []
+        },
+        {
+          "id": 100532,
+          "name": " |- 2023 Africa Cup of Nations",
+          "subCategories": []
+        },
+        {
+          "id": 100422,
+          "name": " |- 2023 AFC Asian Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100155,
+          "name": " |- Copa America",
+          "subCategories": []
+        },
+        {
+          "id": 100435,
+          "name": " |- CONCACAF Competitions",
+          "subCategories": []
+        },
+        {
+          "id": 100406,
+          "name": " |- FIFA Confederations Cups",
+          "subCategories": []
+        },
+        {
+          "id": 100239,
+          "name": " |- Africa Cup of Nations",
+          "subCategories": []
+        },
+        {
+          "id": 100507,
+          "name": " |- AFC Asian Cups",
+          "subCategories": []
+        },
+        {
+          "id": 100393,
+          "name": " |- Sudamericano",
+          "subCategories": []
+        },
+        {
+          "id": 100462,
+          "name": " |- VIP-Extra 2023 Africa Cup of Nations",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Товарищеские турниры и матчи/Frie...",
+          "subCategories": []
+        },
+        {
+          "id": 100387,
+          "name": " |- ⚽️VIP-Extra Friendlies",
+          "subCategories": []
+        },
+        {
+          "id": 100219,
+          "name": " |- VIP  Friendlies",
+          "subCategories": []
+        },
+        {
+          "id": 100571,
+          "name": " |- VIP-Light Friendlies",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Мини-футбол/Футзал",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Пляжный футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100499,
+          "name": "Женский футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Обзорные и аналитические...",
+          "subCategories": []
+        },
+        {
+          "id": 100037,
+          "name": "Футбольное видео, прочее о...",
+          "subCategories": []
+        },
+        {
+          "id": 100199,
+          "name": " |- Видео для мобильных устройств",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": " |- Футбольная графика",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Аудиопередачи /Футбольное...",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "Авто/мотоспорт",
+          "subCategories": []
+        },
+        {
+          "id": 100131,
+          "name": " |- Formula 1. Season 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100492,
+          "name": " |- Formula 1. Season 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100400,
+          "name": " |- Formula 1. Seasons until 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Хоккей",
+          "subCategories": []
+        },
+        {
+          "id": 100501,
+          "name": " |- VIP-Extra ЧМ 2024 U-18 / IIHF WС 2024 U-18",
+          "subCategories": []
+        },
+        {
+          "id": 100420,
+          "name": " |- ЧМ 2024 /  IIHF WС 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100207,
+          "name": " |- КХЛ 2024/25",
+          "subCategories": []
+        },
+        {
+          "id": 100391,
+          "name": " |- NHL 2024/25",
+          "subCategories": []
+        },
+        {
+          "id": 100445,
+          "name": " |- NHL 2024/24",
+          "subCategories": []
+        },
+        {
+          "id": 100444,
+          "name": " |- КХЛ 2023/24",
+          "subCategories": []
+        },
+        {
+          "id": 100151,
+          "name": " |- NHL до 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": " |- КХЛ до 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100460,
+          "name": " |- World Championships until 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100206,
+          "name": " |- European club championships",
+          "subCategories": []
+        },
+        {
+          "id": 100222,
+          "name": " |- Euro Hockey Tour",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": " |- International tournaments",
+          "subCategories": []
+        },
+        {
+          "id": 100468,
+          "name": " |- СССР - Канада",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Баскетбол",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": " |- NBA 2023-24",
+          "subCategories": []
+        },
+        {
+          "id": 100453,
+          "name": " |- NCAA",
+          "subCategories": []
+        },
+        {
+          "id": 100204,
+          "name": " |- WNBA",
+          "subCategories": []
+        },
+        {
+          "id": 100150,
+          "name": " |- NBA до 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": " |- European club basketball",
+          "subCategories": []
+        },
+        {
+          "id": 100197,
+          "name": " |- World Championships. Men",
+          "subCategories": []
+        },
+        {
+          "id": 100379,
+          "name": " |- World Championships. Women",
+          "subCategories": []
+        },
+        {
+          "id": 100446,
+          "name": " |- European Championships",
+          "subCategories": []
+        },
+        {
+          "id": 100171,
+          "name": " |- International tournaments",
+          "subCategories": []
+        },
+        {
+          "id": 100203,
+          "name": " |- Women's basketball",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Теннис",
+          "subCategories": []
+        },
+        {
+          "id": 100274,
+          "name": " |- VIP-Extra Tennis",
+          "subCategories": []
+        },
+        {
+          "id": 100227,
+          "name": " |- Australian Open 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100248,
+          "name": " |- Roland Garros 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100388,
+          "name": " |- Wimbledon 2025",
+          "subCategories": []
+        },
+        {
+          "id": 100459,
+          "name": " |- US Open 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100505,
+          "name": " |- ATP 1000 WT Masters 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100502,
+          "name": " |- ATP 250/500 World Tour 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100504,
+          "name": " |- WTA Tour 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100503,
+          "name": " |- Team Season 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100128,
+          "name": " |- Grand Slam Tournaments up to 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100127,
+          "name": " |- ATP WT Masters 1000 up to 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100125,
+          "name": " |- ATP World Tour up to 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100126,
+          "name": " |- WTA Tour up to 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100130,
+          "name": " |- Team Season up to 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100129,
+          "name": " |- Matches of previous years",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Биатлон",
+          "subCategories": []
+        },
+        {
+          "id": 100498,
+          "name": " |- Season 2023",
+          "subCategories": []
+        },
+        {
+          "id": 100455,
+          "name": " |- Seasons until 2022",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Гандбол",
+          "subCategories": []
+        },
+        {
+          "id": 100548,
+          "name": " |- VIP-Extra Handball",
+          "subCategories": []
+        },
+        {
+          "id": 100469,
+          "name": " |- WC's and EURO's. Men",
+          "subCategories": []
+        },
+        {
+          "id": 100547,
+          "name": " |- WC's and EURO's. Women",
+          "subCategories": []
+        },
+        {
+          "id": 100397,
+          "name": " |- European club handball",
+          "subCategories": []
+        },
+        {
+          "id": 100398,
+          "name": " |- International tournaments",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Волейбол",
+          "subCategories": []
+        },
+        {
+          "id": 100261,
+          "name": " |- Лига наций",
+          "subCategories": []
+        },
+        {
+          "id": 100262,
+          "name": " |- Клубный волейбол",
+          "subCategories": []
+        },
+        {
+          "id": 100170,
+          "name": " |- Международные турниры",
+          "subCategories": []
+        },
+        {
+          "id": 100169,
+          "name": " |- Пляжный волейбол",
+          "subCategories": []
+        },
+        {
+          "id": 100025,
+          "name": "Боевые единоборства",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": " |- Бокс",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": " |- Рестлинг",
+          "subCategories": []
+        },
+        {
+          "id": 100100,
+          "name": " |- Mixed Martial Arts",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": " |- Ultimate Fighting Championship",
+          "subCategories": []
+        },
+        {
+          "id": 100097,
+          "name": " |- Боевые искусства",
+          "subCategories": []
+        },
+        {
+          "id": 100137,
+          "name": "Легкая атлетика",
+          "subCategories": []
+        },
+        {
+          "id": 100139,
+          "name": "Тяжелая атлетика",
+          "subCategories": []
+        },
+        {
+          "id": 100122,
+          "name": "Бильярд",
+          "subCategories": []
+        },
+        {
+          "id": 100123,
+          "name": " |- Снукер",
+          "subCategories": []
+        },
+        {
+          "id": 100140,
+          "name": "Велоспорт",
+          "subCategories": []
+        },
+        {
+          "id": 100024,
+          "name": "Зимние виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100142,
+          "name": " |- Фигурное катание",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": " |- Лыжи",
+          "subCategories": []
+        },
+        {
+          "id": 100104,
+          "name": " |- Горные лыжи",
+          "subCategories": []
+        },
+        {
+          "id": 100149,
+          "name": " |- Фристайл и сноуборд",
+          "subCategories": []
+        },
+        {
+          "id": 100103,
+          "name": " |- Прыжки с трамплина",
+          "subCategories": []
+        },
+        {
+          "id": 100148,
+          "name": " |- Кёрлинг",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": " |- Всемирные зимние Универсиады",
+          "subCategories": []
+        },
+        {
+          "id": 100192,
+          "name": "Летние виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100143,
+          "name": " |- Бадминтон",
+          "subCategories": []
+        },
+        {
+          "id": 100144,
+          "name": " |- Настольный теннис",
+          "subCategories": []
+        },
+        {
+          "id": 100147,
+          "name": " |- Гольф",
+          "subCategories": []
+        },
+        {
+          "id": 100439,
+          "name": " |- Всемирные летние Универсиады",
+          "subCategories": []
+        },
+        {
+          "id": 100138,
+          "name": "Водные виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100121,
+          "name": "Бейсбол",
+          "subCategories": []
+        },
+        {
+          "id": 100145,
+          "name": "Американский футбол",
+          "subCategories": []
+        },
+        {
+          "id": 100541,
+          "name": " |- VIP-Extra American football",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Другие виды спорта",
+          "subCategories": []
+        },
+        {
+          "id": 100146,
+          "name": " |- Регби",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "Информационно-аналитические...",
+          "subCategories": []
+        },
+        {
+          "id": 100180,
+          "name": "Разное о спорте",
+          "subCategories": []
+        },
+        {
+          "id": 100182,
+          "name": " |- Спортивная литература",
+          "subCategories": []
+        },
+        {
+          "id": 100181,
+          "name": " |- Спортивное видео",
+          "subCategories": []
+        },
+        {
+          "id": 100183,
+          "name": " |- Обучающее видео",
+          "subCategories": []
+        },
+        {
+          "id": 100276,
+          "name": "Football / Soccer",
+          "subCategories": []
+        },
+        {
+          "id": 100277,
+          "name": " |- VIP-Extra Football",
+          "subCategories": []
+        },
+        {
+          "id": 100359,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100360,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100301,
+          "name": "Basketball / 3x3 basketball",
+          "subCategories": []
+        },
+        {
+          "id": 100522,
+          "name": " |- VIP-Extra Basketball",
+          "subCategories": []
+        },
+        {
+          "id": 100362,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100361,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100308,
+          "name": "Handball",
+          "subCategories": []
+        },
+        {
+          "id": 100245,
+          "name": " |- VIP-Extra Handball",
+          "subCategories": []
+        },
+        {
+          "id": 100366,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100365,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100305,
+          "name": "Volleyball",
+          "subCategories": []
+        },
+        {
+          "id": 100368,
+          "name": " |- VIP-Extra Volleyball",
+          "subCategories": []
+        },
+        {
+          "id": 100364,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100363,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100306,
+          "name": " |- Beach volleyball",
+          "subCategories": []
+        },
+        {
+          "id": 100325,
+          "name": "Tennis",
+          "subCategories": []
+        },
+        {
+          "id": 100520,
+          "name": " |- VIP-Extra Tennis",
+          "subCategories": []
+        },
+        {
+          "id": 100326,
+          "name": " |- Table tennis",
+          "subCategories": []
+        },
+        {
+          "id": 100316,
+          "name": "Athletics",
+          "subCategories": []
+        },
+        {
+          "id": 100291,
+          "name": " |- VIP-Extra Athletics",
+          "subCategories": []
+        },
+        {
+          "id": 100285,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100286,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100318,
+          "name": "Weightlifting",
+          "subCategories": []
+        },
+        {
+          "id": 100298,
+          "name": " |- VIP-Extra Weightlifting",
+          "subCategories": []
+        },
+        {
+          "id": 100288,
+          "name": " |- Men",
+          "subCategories": []
+        },
+        {
+          "id": 100289,
+          "name": " |- Women",
+          "subCategories": []
+        },
+        {
+          "id": 100278,
+          "name": "Aquatics",
+          "subCategories": []
+        },
+        {
+          "id": 100290,
+          "name": " |- VIP-Extra Aquatics",
+          "subCategories": []
+        },
+        {
+          "id": 100280,
+          "name": " |- Swimming",
+          "subCategories": []
+        },
+        {
+          "id": 100281,
+          "name": " |- Diving",
+          "subCategories": []
+        },
+        {
+          "id": 100282,
+          "name": " |- Artistic swimming",
+          "subCategories": []
+        },
+        {
+          "id": 100279,
+          "name": " |- Water polo",
+          "subCategories": []
+        },
+        {
+          "id": 100284,
+          "name": " |- Canoeing - Rowing - Sailing - Surfing",
+          "subCategories": []
+        },
+        {
+          "id": 100303,
+          "name": "Boxing / Wrestling / Judo / Karate / Taekwondo",
+          "subCategories": []
+        },
+        {
+          "id": 100518,
+          "name": " |- VIP-Extra",
+          "subCategories": []
+        },
+        {
+          "id": 100310,
+          "name": "Gymnastics",
+          "subCategories": []
+        },
+        {
+          "id": 100312,
+          "name": " |- Artistic - Спортивная",
+          "subCategories": []
+        },
+        {
+          "id": 100311,
+          "name": " |- Rhythmic - Художественная",
+          "subCategories": []
+        },
+        {
+          "id": 100313,
+          "name": " |- Trampoline - Прыжки на батуте",
+          "subCategories": []
+        },
+        {
+          "id": 100294,
+          "name": "Cycling",
+          "subCategories": []
+        },
+        {
+          "id": 100519,
+          "name": " |- VIP-Extra Cycling",
+          "subCategories": []
+        },
+        {
+          "id": 100296,
+          "name": " |- Track cycling",
+          "subCategories": []
+        },
+        {
+          "id": 100297,
+          "name": " |- Road cycling",
+          "subCategories": []
+        },
+        {
+          "id": 100299,
+          "name": " |- Mountain biking - BMX freestyle - racing",
+          "subCategories": []
+        },
+        {
+          "id": 100287,
+          "name": "Конный спорт / Equestrian / Dressage /...",
+          "subCategories": []
+        },
+        {
+          "id": 100322,
+          "name": "Archery / Fencing / Shooting",
+          "subCategories": []
+        },
+        {
+          "id": 100254,
+          "name": " |- VIP-Extra",
+          "subCategories": []
+        },
+        {
+          "id": 100333,
+          "name": "Other sports",
+          "subCategories": []
+        },
+        {
+          "id": 100371,
+          "name": " |- VIP-Extra Field hockey",
+          "subCategories": []
+        },
+        {
+          "id": 100335,
+          "name": " |- Field hockey",
+          "subCategories": []
+        },
+        {
+          "id": 100358,
+          "name": " |- Badminton",
+          "subCategories": []
+        },
+        {
+          "id": 100320,
+          "name": " |- Rugby sevens",
+          "subCategories": []
+        },
+        {
+          "id": 100283,
+          "name": " |- Baseball - Softball",
+          "subCategories": []
+        },
+        {
+          "id": 100319,
+          "name": " |- Modern pentathlon - Triathlon",
+          "subCategories": []
+        },
+        {
+          "id": 100336,
+          "name": " |- Golf - Skateboarding - Sport climbing",
+          "subCategories": []
+        },
+        {
+          "id": 100349,
+          "name": "Обзорные передачи / Reviews",
+          "subCategories": []
+        },
+        {
+          "id": 100166,
+          "name": "Игры для PC (раздачи)",
+          "subCategories": []
+        },
+        {
+          "id": 100229,
+          "name": "Тестовый форум",
+          "subCategories": []
+        },
+        {
+          "id": 100497,
+          "name": " |- VIP-Light UEFA EURO 2024",
+          "subCategories": []
+        },
+        {
+          "id": 100383,
+          "name": " |- 2023 FIFA U20 World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100509,
+          "name": " |- VIP-Extra 2019 FIFA U-17 World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100230,
+          "name": " |- VIP-Extra Copa America 2021",
+          "subCategories": []
+        },
+        {
+          "id": 100510,
+          "name": " |- VIP 2019 FIFA U-17 World Cup",
+          "subCategories": []
+        },
+        {
+          "id": 100429,
+          "name": " |- VIP-Extra Real Madrid 2020-21",
+          "subCategories": []
+        },
+        {
+          "id": 100369,
+          "name": " |- VIP-Extra Sat Feed France",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "rgfootball",
+    "description": "RGFootball is a RUSSIAN Sports torrent tracker.",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "rgfootball"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Ignore VIP torrents",
+        "name": "ignorevip",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 5,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.118.157:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#rgfootball",
+    "language": "ru-RU",
+    "legacyUrls": [
+      "http://rgfootball.net/"
+    ],
+    "name": "RGFootball",
+    "presets": [],
+    "priority": 25,
+    "privacy": "semiPrivate",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "rgfootball",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "45e5b041879c2b330379cfeb0c0ee194db6fbe62",
+  "status": 200
+}

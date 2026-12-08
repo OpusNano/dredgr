@@ -1,5 +1,5 @@
 //! JSON values as System.Text.Json reads them into Prowlarr's classes for the trackers it reads
-//! with its `STJson` (observed BeyondHD, FileList): no text for a number, no number
+//! with its `STJson` (observed BeyondHD, FileList): a number also from a text, no number
 //! for a text, numbers for booleans, keys without case.
 
 use std::fmt;
@@ -7,9 +7,10 @@ use std::fmt;
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 /// A JSON value as System.Text.Json reads it into Prowlarr's classes (observed, the variant
-/// groups): a text only from a text or null; a whole number only from a JSON number without a
-/// fraction, in range, never null (`seeders-float`, `seeders-text`, `size-null`,
-/// `leechers-big`); a boolean from `true`, `false`, `1` or `0` (`freeleech-1`, `promo25-0`;
+/// groups): a text only from a text or null; a whole number from a JSON number without a
+/// fraction or a text holding one (Prowlarr 3.1: `seeders-text` `"50"`; 2.7 refused it), in
+/// range, never null (`seeders-float`, `size-null`, `leechers-big`, BeyondHD `size-text`
+/// `"500 MB"`); a boolean from `true`, `false`, `1` or `0` (`freeleech-1`, `promo25-0`;
 /// FileList `freeleech-2`: 2 fails), never null or a text (`freeleech-null`, `limited-text`).
 pub(crate) enum Strict {
     Null,
@@ -34,6 +35,7 @@ impl Strict {
     pub(crate) fn int64<E: de::Error>(self, k: &str) -> Result<i64, E> {
         match self {
             Strict::Int(n) => Ok(n),
+            Strict::Text(t) => t.parse::<i64>().map_err(|_| E::custom(format!("`{k}` is not a whole number"))),
             _ => Err(E::custom(format!("`{k}` is not a whole number"))),
         }
     }
@@ -47,11 +49,12 @@ impl Strict {
         u32::try_from(self.int64::<E>(k)?).map_err(|_| E::custom(format!("`{k}` is out of range")))
     }
 
-    /// A number of any kind (.NET's `double`), never null or a text.
+    /// A number of any kind (.NET's `double`), also from a text holding one, never null.
     pub(crate) fn double<E: de::Error>(self, k: &str) -> Result<f64, E> {
         match self {
             Strict::Int(n) => Ok(n as f64),
             Strict::Float(f) => Ok(f),
+            Strict::Text(t) => number_text(&t).ok_or_else(|| E::custom(format!("`{k}` is not a number"))),
             _ => Err(E::custom(format!("`{k}` is not a number"))),
         }
     }
@@ -64,6 +67,13 @@ impl Strict {
             _ => Err(E::custom(format!("`{k}` is not a boolean"))),
         }
     }
+}
+
+/// A finite number written as JSON writes one, signs allowed; none for named values (`NaN`,
+/// `Infinity`), which System.Text.Json reads from a text only when told to.
+fn number_text(t: &str) -> Option<f64> {
+    let digits = !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'));
+    digits.then(|| t.parse::<f64>().ok()).flatten().filter(|f| f.is_finite())
 }
 
 impl<'de> serde::Deserialize<'de> for Strict {
@@ -156,8 +166,10 @@ pub(crate) fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
 
 /// A value read as Newtonsoft reads it with Prowlarr's settings: trailing commas and comments
 /// (`/* .. */`, `// ..` to the line's end) allowed (observed GreatPosterWall `trailing-comma`,
-/// `comment`), a BOM not (`bom`).
+/// `comment`), a leading UTF-8 byte order mark skipped (Prowlarr 3.1, `bom` of the Gazelle
+/// trackers, GreatPosterWall, SubsPlease, TorrentPotato; 2.7 refused it).
 pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, serde_json::Error> {
+    let body = without_bom(body);
     serde_json::from_slice::<T>(body).or_else(|e| {
         let uncommented = without_comments(body);
         let text = uncommented.as_deref().unwrap_or(body);
@@ -167,6 +179,11 @@ pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8])
             None => Err(e),
         }
     })
+}
+
+/// The body without a leading UTF-8 byte order mark.
+pub(crate) fn without_bom(body: &[u8]) -> &[u8] {
+    body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(body)
 }
 
 /// The text with its comments outside strings dropped (a space in each one's place); none when
@@ -484,5 +501,36 @@ impl<'de> serde::Deserialize<'de> for Texts {
             Texts(Err(Kind("a list of texts is not a list".into())))
         }
         d.deserialize_any(V)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn value(json: &str) -> Strict {
+        serde_json::from_str(json).expect("JSON")
+    }
+
+    #[test]
+    fn numbers_are_read_from_text() {
+        assert_eq!(value(r#""50""#).int64::<serde_json::Error>("n").ok(), Some(50));
+        assert_eq!(value(r#""-7""#).int32::<serde_json::Error>("n").ok(), Some(-7));
+        assert_eq!(value(r#""1234""#).double::<serde_json::Error>("n").ok(), Some(1234.0));
+        assert_eq!(value(r#""2.5""#).double::<serde_json::Error>("n").ok(), Some(2.5));
+        for no in [r#""2.5""#, r#"" 41""#, r#""""#, r#""500 MB""#, r#""3000000000""#, "null"] {
+            assert!(value(no).int32::<serde_json::Error>("n").is_err(), "{no}");
+        }
+        for no in [r#""NaN""#, r#""Infinity""#, r#""inf""#, r#"" 1""#, r#""""#] {
+            assert!(value(no).double::<serde_json::Error>("n").is_err(), "{no}");
+        }
+        assert!(value(r#""1""#).boolean::<serde_json::Error>("b").is_err());
+        assert!(value(r#""x""#).text::<serde_json::Error>("t").is_ok() && value("5").text::<serde_json::Error>("t").is_err());
+    }
+
+    #[test]
+    fn newtonsoft_skips_a_byte_order_mark() {
+        assert_eq!(from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").ok(), Some(serde_json::json!({"a": 1})));
+        assert!(from_slice_trailing::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").is_err());
     }
 }

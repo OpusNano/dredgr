@@ -183,6 +183,7 @@ native jackett TorrentsCSV
 native jackett Uniotaku
 native jackett XSpeeds
 unloaded jackett hqmusic.yml
+unloaded prowlarr hqmusic.yml
 watch alpharatio jackett AlphaRatio.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch alpharatio prowlarr AlphaRatio.cs 710ab7ae090b2bb0a86dde08aa830595b2ea8bcc
 watch anidex prowlarr Anidex.cs e26fa2dbf4b1256400699125f3cb39fa97375c9a

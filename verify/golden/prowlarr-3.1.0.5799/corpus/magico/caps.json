@@ -1,0 +1,730 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4010\" name=\"PC/0day\" />\n      <subcat id=\"4030\" name=\"PC/Mac\" />\n      <subcat id=\"4050\" name=\"PC/Games\" />\n      <subcat id=\"4070\" name=\"PC/Mobile-Android\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100033\" name=\"Books\" />\n    <category id=\"100071\" name=\"Books (A)\" />\n    <category id=\"100105\" name=\"Books Audio\" />\n    <category id=\"100072\" name=\"Books Children\" />\n    <category id=\"100065\" name=\"Books Comics\" />\n    <category id=\"100066\" name=\"Books Educational\" />\n    <category id=\"100042\" name=\"Books Foreign\" />\n    <category id=\"100041\" name=\"Books Greek\" />\n    <category id=\"100043\" name=\"Books Periodicals\" />\n    <category id=\"100067\" name=\"Books Photos\" />\n    <category id=\"100055\" name=\"Children\" />\n    <category id=\"100038\" name=\"Children (Movies)\" />\n    <category id=\"100093\" name=\"Children (TV Series)\" />\n    <category id=\"100098\" name=\"Children 3D\" />\n    <category id=\"100045\" name=\"Children Anime\" />\n    <category id=\"100064\" name=\"Children Music\" />\n    <category id=\"100039\" name=\"Children Subtitled (Movies)\" />\n    <category id=\"100094\" name=\"Children Subtitled (TV Series)\" />\n    <category id=\"100002\" name=\"Games\" />\n    <category id=\"100027\" name=\"Games PC\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100016\" name=\"Movies (CAM)\" />\n    <category id=\"100017\" name=\"Movies BLU-RAY\" />\n    <category id=\"100076\" name=\"Movies Documentaries\" />\n    <category id=\"100014\" name=\"Movies DVDRip-WEBRip-BRRip (up to 2021)\" />\n    <category id=\"100044\" name=\"Movies Greek\" />\n    <category id=\"100084\" name=\"Movies New (2022, 2023, 2024)\" />\n    <category id=\"100082\" name=\"Movies Theater\" />\n    <category id=\"100078\" name=\"Music  Seasonal Valentines\" />\n    <category id=\"100007\" name=\"Music Foreign\" />\n    <category id=\"100020\" name=\"Music Foreign Collections\" />\n    <category id=\"100032\" name=\"Music Foreign Discographies\" />\n    <category id=\"100081\" name=\"Music Foreign Karaoke\" />\n    <category id=\"100108\" name=\"Music Foreign Lice Cd's\" />\n    <category id=\"100102\" name=\"Music Foreign MAGICO Radio\" />\n    <category id=\"100021\" name=\"Music Foreign New Releases\" />\n    <category id=\"100046\" name=\"Music Foreign Old Releases\" />\n    <category id=\"100095\" name=\"Music Foreign Soundtrack\" />\n    <category id=\"100047\" name=\"Music Greek\" />\n    <category id=\"100050\" name=\"Music Greek Collections\" />\n    <category id=\"100059\" name=\"Music Greek Cretan\" />\n    <category id=\"100051\" name=\"Music Greek Discographies\" />\n    <category id=\"100060\" name=\"Music Greek Island\" />\n    <category id=\"100080\" name=\"Music Greek Karaoke\" />\n    <category id=\"100097\" name=\"Music Greek Live Cd's\" />\n    <category id=\"100101\" name=\"Music Greek MAGICO Radio\" />\n    <category id=\"100048\" name=\"Music Greek New Releases\" />\n    <category id=\"100049\" name=\"Music Greek Old Releases\" />\n    <category id=\"100062\" name=\"Music Greek Pontian\" />\n    <category id=\"100058\" name=\"Music Greek Primary\" />\n    <category id=\"100057\" name=\"Music Greek Rebetika\" />\n    <category id=\"100096\" name=\"Music Greek Soundtracks\" />\n    <category id=\"100073\" name=\"Music Seasonal\" />\n    <category id=\"100079\" name=\"Music Seasonal Easter\" />\n    <category id=\"100075\" name=\"Music Seasonal Halloween\" />\n    <category id=\"100074\" name=\"Music Seasonal Xmas\" />\n    <category id=\"100006\" name=\"Programs\" />\n    <category id=\"100040\" name=\"Programs Android\" />\n    <category id=\"100019\" name=\"Programs Mac\" />\n    <category id=\"100018\" name=\"Programs PC\" />\n    <category id=\"100088\" name=\"Tutorials / Design / Accessories\" />\n    <category id=\"100090\" name=\"Tutorials After Effects\" />\n    <category id=\"100091\" name=\"Tutorials Illustrator\" />\n    <category id=\"100089\" name=\"Tutorials Photoshop\" />\n    <category id=\"100052\" name=\"TV Series\" />\n    <category id=\"100053\" name=\"TV Series Foreign\" />\n    <category id=\"100070\" name=\"TV Series Foreign (720p/1080p)\" />\n    <category id=\"100086\" name=\"TV Series Foreign Complete Seasons\" />\n    <category id=\"100092\" name=\"TV Series Foreign Complete Seasons (720p/1080p)\" />\n    <category id=\"100054\" name=\"TV Series Greek\" />\n    <category id=\"100087\" name=\"TV Series Greek Complete Seasons\" />\n    <category id=\"100099\" name=\"TV Series Greek Turkish women\" />\n    <category id=\"100063\" name=\"TV Series Recreational\" />\n    <category id=\"100083\" name=\"TV Sports\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "magico",
+  "file": "v11/magico.yml",
+  "inputs": "77730bc1d2a9fec6bdac1f17c5393650dcab3983",
+  "prowlarr": "3.1.0.5799",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 100084,
+          "name": "Movies New (2022, 2023, 2024)",
+          "subCategories": []
+        },
+        {
+          "id": 100014,
+          "name": "Movies DVDRip-WEBRip-BRRip (up to 2021)",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Movies (CAM)",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Movies BLU-RAY",
+          "subCategories": []
+        },
+        {
+          "id": 100044,
+          "name": "Movies Greek",
+          "subCategories": []
+        },
+        {
+          "id": 100076,
+          "name": "Movies Documentaries",
+          "subCategories": []
+        },
+        {
+          "id": 100082,
+          "name": "Movies Theater",
+          "subCategories": []
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100052,
+          "name": "TV Series",
+          "subCategories": []
+        },
+        {
+          "id": 100053,
+          "name": "TV Series Foreign",
+          "subCategories": []
+        },
+        {
+          "id": 100070,
+          "name": "TV Series Foreign (720p/1080p)",
+          "subCategories": []
+        },
+        {
+          "id": 100054,
+          "name": "TV Series Greek",
+          "subCategories": []
+        },
+        {
+          "id": 100086,
+          "name": "TV Series Foreign Complete Seasons",
+          "subCategories": []
+        },
+        {
+          "id": 100092,
+          "name": "TV Series Foreign Complete Seasons (720p/1080p)",
+          "subCategories": []
+        },
+        {
+          "id": 100087,
+          "name": "TV Series Greek Complete Seasons",
+          "subCategories": []
+        },
+        {
+          "id": 100099,
+          "name": "TV Series Greek Turkish women",
+          "subCategories": []
+        },
+        {
+          "id": 100063,
+          "name": "TV Series Recreational",
+          "subCategories": []
+        },
+        {
+          "id": 100083,
+          "name": "TV Sports",
+          "subCategories": []
+        },
+        {
+          "id": 100055,
+          "name": "Children",
+          "subCategories": []
+        },
+        {
+          "id": 100038,
+          "name": "Children (Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100039,
+          "name": "Children Subtitled (Movies)",
+          "subCategories": []
+        },
+        {
+          "id": 100093,
+          "name": "Children (TV Series)",
+          "subCategories": []
+        },
+        {
+          "id": 100094,
+          "name": "Children Subtitled (TV Series)",
+          "subCategories": []
+        },
+        {
+          "id": 100045,
+          "name": "Children Anime",
+          "subCategories": []
+        },
+        {
+          "id": 100098,
+          "name": "Children 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100064,
+          "name": "Children Music",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Music Foreign",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "Music Foreign New Releases",
+          "subCategories": []
+        },
+        {
+          "id": 100046,
+          "name": "Music Foreign Old Releases",
+          "subCategories": []
+        },
+        {
+          "id": 100032,
+          "name": "Music Foreign Discographies",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Music Foreign Collections",
+          "subCategories": []
+        },
+        {
+          "id": 100102,
+          "name": "Music Foreign MAGICO Radio",
+          "subCategories": []
+        },
+        {
+          "id": 100108,
+          "name": "Music Foreign Lice Cd's",
+          "subCategories": []
+        },
+        {
+          "id": 100081,
+          "name": "Music Foreign Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 100095,
+          "name": "Music Foreign Soundtrack",
+          "subCategories": []
+        },
+        {
+          "id": 100047,
+          "name": "Music Greek",
+          "subCategories": []
+        },
+        {
+          "id": 100048,
+          "name": "Music Greek New Releases",
+          "subCategories": []
+        },
+        {
+          "id": 100049,
+          "name": "Music Greek Old Releases",
+          "subCategories": []
+        },
+        {
+          "id": 100051,
+          "name": "Music Greek Discographies",
+          "subCategories": []
+        },
+        {
+          "id": 100050,
+          "name": "Music Greek Collections",
+          "subCategories": []
+        },
+        {
+          "id": 100101,
+          "name": "Music Greek MAGICO Radio",
+          "subCategories": []
+        },
+        {
+          "id": 100097,
+          "name": "Music Greek Live Cd's",
+          "subCategories": []
+        },
+        {
+          "id": 100057,
+          "name": "Music Greek Rebetika",
+          "subCategories": []
+        },
+        {
+          "id": 100058,
+          "name": "Music Greek Primary",
+          "subCategories": []
+        },
+        {
+          "id": 100059,
+          "name": "Music Greek Cretan",
+          "subCategories": []
+        },
+        {
+          "id": 100060,
+          "name": "Music Greek Island",
+          "subCategories": []
+        },
+        {
+          "id": 100062,
+          "name": "Music Greek Pontian",
+          "subCategories": []
+        },
+        {
+          "id": 100080,
+          "name": "Music Greek Karaoke",
+          "subCategories": []
+        },
+        {
+          "id": 100096,
+          "name": "Music Greek Soundtracks",
+          "subCategories": []
+        },
+        {
+          "id": 100073,
+          "name": "Music Seasonal",
+          "subCategories": []
+        },
+        {
+          "id": 100074,
+          "name": "Music Seasonal Xmas",
+          "subCategories": []
+        },
+        {
+          "id": 100079,
+          "name": "Music Seasonal Easter",
+          "subCategories": []
+        },
+        {
+          "id": 100075,
+          "name": "Music Seasonal Halloween",
+          "subCategories": []
+        },
+        {
+          "id": 100078,
+          "name": "Music  Seasonal Valentines",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100033,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100041,
+          "name": "Books Greek",
+          "subCategories": []
+        },
+        {
+          "id": 100071,
+          "name": "Books (A)",
+          "subCategories": []
+        },
+        {
+          "id": 100065,
+          "name": "Books Comics",
+          "subCategories": []
+        },
+        {
+          "id": 100043,
+          "name": "Books Periodicals",
+          "subCategories": []
+        },
+        {
+          "id": 100105,
+          "name": "Books Audio",
+          "subCategories": []
+        },
+        {
+          "id": 100072,
+          "name": "Books Children",
+          "subCategories": []
+        },
+        {
+          "id": 100066,
+          "name": "Books Educational",
+          "subCategories": []
+        },
+        {
+          "id": 100042,
+          "name": "Books Foreign",
+          "subCategories": []
+        },
+        {
+          "id": 100067,
+          "name": "Books Photos",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4010,
+              "name": "PC/0day",
+              "subCategories": []
+            },
+            {
+              "id": 4070,
+              "name": "PC/Mobile-Android",
+              "subCategories": []
+            },
+            {
+              "id": 4030,
+              "name": "PC/Mac",
+              "subCategories": []
+            },
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100006,
+          "name": "Programs",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Programs PC",
+          "subCategories": []
+        },
+        {
+          "id": 100040,
+          "name": "Programs Android",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Programs Mac",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Games",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "Games PC",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100088,
+          "name": "Tutorials / Design / Accessories",
+          "subCategories": []
+        },
+        {
+          "id": 100089,
+          "name": "Tutorials Photoshop",
+          "subCategories": []
+        },
+        {
+          "id": 100091,
+          "name": "Tutorials Illustrator",
+          "subCategories": []
+        },
+        {
+          "id": 100090,
+          "name": "Tutorials After Effects",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q",
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "CardigannSettings",
+    "definitionName": "magico",
+    "description": "Magico (Trellas) is a GREEK Private Torrent Tracker for MOVIES / TV / GENERAL",
+    "downloadClientId": 0,
+    "enable": true,
+    "fields": [
+      {
+        "advanced": false,
+        "hidden": "hidden",
+        "isFloat": false,
+        "name": "definitionFile",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox",
+        "value": "magico"
+      },
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 0,
+        "privacy": "normal",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 1,
+        "privacy": "normal",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Filter freeleech only",
+        "name": "freeleech",
+        "order": 2,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Sort requested from site",
+        "name": "sort",
+        "order": 3,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "created",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "seeders",
+            "order": 0,
+            "value": 1
+          },
+          {
+            "name": "size",
+            "order": 0,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Order requested from site",
+        "name": "type",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "name": "asc",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "name": "desc",
+            "order": 0,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      }
+    ],
+    "implementation": "Cardigann",
+    "implementationName": "Cardigann",
+    "indexerUrls": [
+      "http://127.10.203.185:18100/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#magico",
+    "language": "el-GR",
+    "legacyUrls": [
+      "https://magico.to/",
+      "https://magico.info/",
+      "https://magico.one/",
+      "https://magico.club/",
+      "https://magico.fun/",
+      "https://trellas.info/",
+      "https://trelas.club/",
+      "https://trellas.net/",
+      "https://trellas.me/"
+    ],
+    "name": "Magico",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "magico",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "sha1": "dae53023be8e4e97734c15505c5cf93e871b3099",
+  "status": 200
+}

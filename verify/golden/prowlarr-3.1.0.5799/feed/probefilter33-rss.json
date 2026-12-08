@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Filter probe 1</title>\n      <description>z=|p=|d=</description>\n      <guid>http://127.0.8.33:18100/site/probefilter33/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"235\" type=\"private\">probefilter33</prowlarrindexer>\n      <comments>http://127.0.8.33:18100/site/probefilter33/api/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/235/download?apikey={APIKEY}&amp;link=YmdlTURNeFFqQlhnTTY4YmtaWHlBL056UDVqeEZ6YUFtUG9WRDVJdGtUQTlHNEszT0xKditpU25kN0x0bHQ5YW1BRUNvd3RKUFp3VTZzSmhCa293ZWVwZ0RrZWk3MHVhVVAyYnJmMEJjK3c9&amp;file=Filter+probe+1</link>\n      <category>7000</category>\n      <enclosure url=\"http://127.0.0.1:9696/235/download?apikey={APIKEY}&amp;link=YmdlTURNeFFqQlhnTTY4YmtaWHlBL056UDVqeEZ6YUFtUG9WRDVJdGtUQTlHNEszT0xKditpU25kN0x0bHQ5YW1BRUNvd3RKUFp3VTZzSmhCa293ZWVwZ0RrZWk3MHVhVVAyYnJmMEJjK3c9&amp;file=Filter+probe+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"7000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"3\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobefilter",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 235,
+  "prowlarr": "3.1.0.5799",
+  "query": "/235/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probefilter33",
+  "status": 200
+}

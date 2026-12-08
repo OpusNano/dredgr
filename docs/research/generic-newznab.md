@@ -4,7 +4,7 @@ Two sources. **Read**: Prowlarr 2.7.0.5723's own implementation of these custom-
 (`src/NzbDrone.Core/Indexers/Definitions/Newznab/*.cs`, `Torznab/*.cs`, `Indexers/RssParser.cs`,
 `TorrentRssParser.cs`; fetched into `vendor/prowlarr-src/`, never committed), to learn the
 protocol and its edge cases (AGENTS.md's rule for custom-code indexers). **Observed**: `cargo xtask
-compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-2.7.0.5723/newznab/`). Tags:
+compare newznab` (36 mock sites, 253 cases, `verify/golden/prowlarr-3.1.0.5799/newznab/`). Tags:
 **[R]** read in the source, **[O]** observed in the recording. dredgr's design is its own.
 
 ## Settings and adding

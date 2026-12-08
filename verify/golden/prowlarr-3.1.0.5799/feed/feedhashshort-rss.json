@@ -1,0 +1,32 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:33:38 due to recent failures.\" />",
+  "case": "rss",
+  "definition": "dredgrfeedhash",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 12,
+  "prowlarr": "3.1.0.5799",
+  "query": "/12/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "feedhashshort",
+  "status": 429
+}

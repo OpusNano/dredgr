@@ -1,0 +1,68 @@
+{
+  "case": "page-3",
+  "elapsed_ms": 15,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1796632694,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "offset",
+      "200"
+    ],
+    [
+      "limit",
+      "100"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "query": "/1/api?t=search&q=x&offset=200&limit=100&extended=1&apikey={APIKEY}",
+  "site": "tzfull",
+  "status": 200,
+  "upstream": [
+    {
+      "body_bytes": 348,
+      "body_file": "bodies/9a677867009baa8ec791cbc585b33a35e7386b23",
+      "content_type": "application/rss+xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzfull/api?t=search&extended=1&q=x&limit=100&offset=200"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 //! The `diacritics` filter as Prowlarr runs it (observed with `cargo xt compare`, probe
 //! `dredgrprobediacritics`): the text in canonical decomposition (NFD), every non-spacing mark
-//! (Mn) of the BMP removed, then canonical composition (NFC), at Unicode 15.0. Spacing marks (the
+//! (Mn) of the BMP removed, then canonical composition (NFC), at Unicode 16.0 (.NET 10's tables). Spacing marks (the
 //! vowel signs of Indic scripts), enclosing marks and marks outside the BMP stay: .NET reads UTF-16
 //! units, and a surrogate is no mark. `й` becomes `и`, `ё` `е`; `Đ`, `Ø`, `ł` have no decomposition
 //! and stay.
@@ -8,7 +8,7 @@
 //! The NFD of a text with the marks removed equals the marks removed from each character's full
 //! decomposition, put in canonical order once at the end (a stable sort by class, which removing
 //! elements does not disturb). So the table holds each decomposition with the marks already gone
-//! (`table.rs`, from `tools/gen_diacritics.pl`), the classes of what is left that are not 0, and
+//! (`table.rs`, from `tools/gen_diacritics.py`), the classes of what is left that are not 0, and
 //! only the compositions whose two parts can be left; Hangul is computed.
 
 mod table;
@@ -87,7 +87,7 @@ fn compose(first: u32, second: u32) -> Option<u32> {
     COMPOSED.binary_search_by(|&(a, b, _)| (a, b).cmp(&(first, second))).ok().map(|i| COMPOSED[i].2)
 }
 
-/// Prowlarr's `diacritics`: NFD, the BMP's non-spacing marks removed, NFC (Unicode 15.0).
+/// Prowlarr's `diacritics`: NFD, the BMP's non-spacing marks removed, NFC (Unicode 16.0).
 pub(super) fn remove(text: &str) -> String {
     if text.is_ascii() {
         return text.to_string();
@@ -140,7 +140,7 @@ mod tests {
     use unicode_normalization::UnicodeNormalization;
 
     /// The rule written with a full normaliser (of a later Unicode version, so only on text Unicode
-    /// 15.0 assigns) and the non-spacing marks from the regular expression tables.
+    /// 16.0 assigns) and the non-spacing marks from the regular expression tables.
     fn reference(text: &str, mn: &regex_syntax::hir::ClassUnicode) -> String {
         let ranges = mn.ranges();
         let is_mn = |c: char| {
@@ -161,7 +161,7 @@ mod tests {
         table::ASSIGNED.iter().flat_map(|&(a, b)| (a..=b).filter_map(char::from_u32))
     }
 
-    /// What Prowlarr 2.7 answered for the probe's texts (golden
+    /// What Prowlarr 3.1 answered for the probe's texts (golden
     /// `search/dredgrprobediacritics-rss.json`).
     #[test]
     fn as_prowlarr_removes_them() {
@@ -179,8 +179,8 @@ mod tests {
             ("\u{0344} \u{0F73} \u{212B} \u{F900}", "  A 豈"),
             ("ガ パ が", "カ ハ か"),
             ("\u{1D15E}", "\u{1D157}\u{1D165}"),
-            // Unicode 15.0's tables: U+0ECE (15.0) is removed, U+0897 (16.0) is not a mark yet.
-            ("\u{0897}a \u{0ECE}a \u{0CF3}b", "\u{0897}a a \u{0CF3}b"),
+            // Unicode 16.0's tables: U+0ECE (15.0) and U+0897 (16.0) are removed.
+            ("\u{0897}a \u{0ECE}a \u{0CF3}b", "a a \u{0CF3}b"),
             ("\u{09C7}\u{0981}\u{09BE} \u{1100}\u{0301}\u{1161} \u{AC00}\u{0301}\u{11A8}", "ো 가 각"),
         ] {
             assert_eq!(remove(text), want, "{text:?}");
@@ -217,16 +217,16 @@ mod tests {
         }
     }
 
-    /// Needs Perl with Unicode 15.0 data: skipped, with a note, where Perl has another version.
+    /// Needs Python with Unicode 16.0 data: skipped, with a note, where Python has another version.
     #[test]
     fn the_table_is_generated() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let out = match std::process::Command::new("perl").arg(root.join("tools/gen_diacritics.pl")).output() {
+        let out = match std::process::Command::new("python3").arg("-I").arg(root.join("tools/gen_diacritics.py")).output() {
             Ok(out) if out.status.success() => out.stdout,
-            Ok(out) => return eprintln!("gen_diacritics.pl: {}", String::from_utf8_lossy(&out.stderr)),
-            Err(e) => return eprintln!("perl: {e}"),
+            Ok(out) => return eprintln!("gen_diacritics.py: {}", String::from_utf8_lossy(&out.stderr)),
+            Err(e) => return eprintln!("python3: {e}"),
         };
         let committed = std::fs::read(root.join("crates/dredgr-engine/src/filter/diacritics/table.rs")).expect("table");
-        assert!(out == committed, "table.rs differs from tools/gen_diacritics.pl's output: regenerate it");
+        assert!(out == committed, "table.rs differs from tools/gen_diacritics.py's output: regenerate it");
     }
 }

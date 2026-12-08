@@ -673,7 +673,7 @@ mod tests {
         let last = |g: &str| step(&doc, g, "search", Some(g))["items"].as_array().and_then(|i| i.last()).cloned().unwrap_or_default();
         for g in ["date-null", "date-iso", "date-digits", "date-spaces", "date-offset"] {
             let t = last(g);
-            assert!(t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")) && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Fri, 20 Nov 2026")), "{g}: a torrent without a date it reads sorts last but shows the search's time: {t}");
+            assert!(t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")) && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Mon, 07 Dec 2026")), "{g}: a torrent without a date it reads sorts last but shows the search's time: {t}");
         }
         let twice = step(&doc, "key-twice", "search", Some("key-twice"))["items"].as_array().expect("items").iter().find(|i| i["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101"))).cloned().unwrap_or_default();
         assert_eq!(twice["title"], "Some.Film.2024.1080p.BluRay.x264-GRP", "a key twice: the last value read");

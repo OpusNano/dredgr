@@ -1,0 +1,110 @@
+{
+  "definition": "dredgrloginget",
+  "prowlarr": "3.1.0.5799",
+  "scenario": "get-errorbody",
+  "settings": [
+    [
+      "apikey",
+      "KEY123"
+    ]
+  ],
+  "site": {
+    "kind": "json",
+    "routes": [
+      {
+        "body": "{\"message\":\"Unauthenticated.\"}",
+        "content_type": "application/json",
+        "login": false,
+        "method": "GET",
+        "path": "api/torrents"
+      }
+    ],
+    "session": {
+      "cookie": "apisess=1",
+      "logged_out": {
+        "headers": [
+          [
+            "Location",
+            "/login"
+          ]
+        ],
+        "status": 302
+      }
+    },
+    "total": 5
+  },
+  "steps": [
+    {
+      "answer": {
+        "body": "[\n  {\n    \"isWarning\": false,\n    \"propertyName\": \"\",\n    \"errorMessage\": \"Unable to connect to indexer, check the log above the ValidationFailure for more details. Error: The API token was not accepted by http://127.5.241.7:18100/site/geterrorbody/.\",\n    \"severity\": \"error\"\n  }\n]",
+        "status": 400
+      },
+      "step": "add",
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "",
+          "resp_headers": [
+            [
+              "content-type",
+              "text/html; charset=utf-8"
+            ],
+            [
+              "location",
+              "/login"
+            ]
+          ],
+          "status": 302,
+          "uri": "/site/geterrorbody/api/torrents/filter"
+        },
+        {
+          "body": "",
+          "headers": [
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "authorization",
+              "Bearer KEY123"
+            ],
+            [
+              "referer",
+              "http://127.5.241.7:18100/site/geterrorbody/"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "resp_body": "{\"message\":\"Unauthenticated.\"}",
+          "resp_headers": [
+            [
+              "content-type",
+              "application/json"
+            ]
+          ],
+          "status": 200,
+          "uri": "/site/geterrorbody/api/torrents?per_page=1"
+        }
+      ]
+    }
+  ],
+  "url": "http://127.5.241.7:18100/site/geterrorbody/"
+}

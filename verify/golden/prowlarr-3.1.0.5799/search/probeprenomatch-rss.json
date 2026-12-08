@@ -1,0 +1,45 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobepre",
+  "items": [],
+  "now": 1796632396,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n<title>Torrents - ASC</title>\n</head>\n<body>\n<div class=\"torrent\">{\"id\":555,\"name\":\"Decoy (Server Side)\",\"categoryId\":4,\"releasedAt\":\"2026-02-02\",\"size\":1,\"seeders\":1,\"leechers\":1,\"timesCompleted\":1,\"genres\":[],\"freeleech\":false,\"doubleUpload\":false}</div>\n<script data-page=\"app\" type=\"application/json\">{\"component\":\"Dashboard\",\"props\":{\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}},\"news\":{\"data\":[]},\"filters\":{\"q\":null,\"sort\":\"released_at\"}},\"url\":\"\\/torrents?q=\",\"version\":\"5f1e2d\"}</script>\n<div id=\"app\"></div>\n</body>\n</html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "nomatch"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeprenomatch/probe/nomatch.php?sort=released_at&direction=desc&per_page=96"
+    }
+  ],
+  "url": "http://127.0.5.30:18100/site/probeprenomatch/",
+  "zone": "the rig's local zone, Central European time"
+}

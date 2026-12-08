@@ -582,8 +582,27 @@ const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "
 
 /// Cases where Prowlarr fails the search and dredgr deliberately reads the page, with the number
 /// of releases dredgr must find instead (`verify/EXPLAINED.toml`): well-formed XML that
-/// starts with a byte order mark, or whose DOCTYPE has an internal subset.
-const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2), ("rss on probexmldoctype", 2), ("rss on probexmldoctypeint", 2)];
+/// starts with a byte order mark.
+const READ_WHERE_PROWLARR_FAILS: &[(&str, usize)] = &[("rss on probexmlbom", 2)];
+
+/// Cases where Prowlarr reads a general entity of the DOCTYPE's internal subset with the
+/// character references of its value left as text, and dredgr expands them where the entity is
+/// declared, as XML 1.0 (4.5) has it (`verify/EXPLAINED.toml` `xml-entity-char-ref`): (case, the
+/// reference as Prowlarr leaves it, the character it stands for). Prowlarr's items must hold the
+/// reference, else the entry is stale.
+#[cfg(test)]
+const CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT: &[(&str, &str, &str)] = &[("rss on probexmldoctype", "&#160;", "\u{a0}")];
+
+/// Prowlarr's `items` of `case` with the references [`CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT`]
+/// holds for it expanded.
+#[cfg(test)]
+fn with_char_refs_expanded(case: &str, items: Vec<Item>) -> Result<Vec<Item>, String> {
+    let Some(&(_, reference, character)) = CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT.iter().find(|(c, _, _)| *c == case) else { return Ok(items) };
+    if !items.iter().any(|i| i.values().any(|v| v.contains(reference))) {
+        return Err(format!("{case}: in CHAR_REF_WHERE_PROWLARR_LEAVES_TEXT, but Prowlarr expands {reference}"));
+    }
+    Ok(items.into_iter().map(|i| i.into_iter().map(|(k, v)| (k, v.replace(reference, character))).collect()).collect())
+}
 
 /// Cases where Prowlarr fails the search on a row it cannot read and dredgr deliberately leaves
 /// such rows out and answers the others (`verify/EXPLAINED.toml` `rows-left-out`):
@@ -2138,6 +2157,10 @@ mod replay {
                     }
                     let case = format!("{} on {}", g["case"].as_str().unwrap_or(""), feed["site"].as_str().expect("site"));
                     let items = without_kept_older(&case, items, &query, &clock).unwrap_or_else(|why| {
+                        failures.push(why);
+                        Vec::new()
+                    });
+                    let items = with_char_refs_expanded(&case, items).unwrap_or_else(|why| {
                         failures.push(why);
                         Vec::new()
                     });

@@ -69,7 +69,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "animebytes-out-of-range"],
     pages: false,
     lengths: &[("passkey", &[32, 48, 56])],
@@ -1249,14 +1249,14 @@ mod tests {
         // next one read: its own fields, its edition's, its files'.
         let show = |torrents: &str| group(r#""Show""#, torrents);
         for (extra, why) in [
-            (r#","ID":"7""#, "`id`"),
+            (r#","ID":"seven""#, "`id`"),
             (r#","Seeders":null"#, "`seeders`"),
-            (r#","RawDownMultiplier":"1""#, "`rawdownmultiplier`"),
+            (r#","RawDownMultiplier":"one""#, "`rawdownmultiplier`"),
             (r#","Link":5"#, "`link`"),
             (r#","EditionData":[]"#, "an edition is not an object, a list"),
             (r#","EditionData":{"EditionTitle":2}"#, "`editiontitle`"),
             (r#","FileList":{}"#, "a list of files is not a list, an object"),
-            (r#","FileList":[{"filename":"a.mkv","size":"1"}]"#, "`size`"),
+            (r#","FileList":[{"filename":"a.mkv","size":"one"}]"#, "`size`"),
             (r#","FileList":[3]"#, "a file is not an object, a number"),
         ] {
             let r = read(&t, &answer(&[show(&format!("[{},{}]", torrent(1, extra), torrent(2, "")))])).expect(extra);
@@ -1294,7 +1294,7 @@ mod tests {
         // JSON, fail it whole.
         assert!(matches!(read(&t, &answer(&[bad_group(r#""Year":"abc""#)])), Err(SearchError::Row(_))));
         let raw = |body: &str| Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() };
-        for body in [r#"{"Matches":1,"Groups":{}}"#, r#"{"Matches":"1","Groups":[]}"#, r#"{"Matches":1,"Groups":[{"Year":"#] {
+        for body in [r#"{"Matches":1,"Groups":{}}"#, r#"{"Matches":"one","Groups":[]}"#, r#"{"Matches":1,"Groups":[{"Year":"#] {
             assert!(matches!(read(&t, &raw(body)), Err(SearchError::Response(_))), "{body}");
         }
     }

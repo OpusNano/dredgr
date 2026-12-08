@@ -233,6 +233,11 @@ mod replay {
 
     use crate::rig;
 
+    /// Issues Prowlarr's last health check still showed though they no longer stood: (step, its
+    /// message). Prowlarr 3.1 checks while the indexers are being added and says none is
+    /// enabled with two enabled (`prowlarr-api-health`). Prowlarr's answer must hold it.
+    const HEALTH_STALE: &[(&str, &str)] = &[("health, before searching", "No indexers enabled, Prowlarr will not return search results")];
+
     /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
     /// a search with terms answered too, but by `apifail` with a 500; release 1's torrent, release
@@ -486,6 +491,11 @@ mod replay {
                 // dredgr's sentences, Prowlarr's check names and levels; no `wikiUrl`
                 // (`prowlarr-api-health`).
                 let (got, want) = (body.as_array().expect("a list"), want.as_array().expect("a list"));
+                let stale: Vec<&str> = HEALTH_STALE.iter().filter(|(step, _)| *step == name).map(|(_, m)| *m).collect();
+                for m in &stale {
+                    assert!(want.iter().any(|w| w["message"] == *m), "{name}: in HEALTH_STALE, but Prowlarr no longer shows {m:?}");
+                }
+                let want: Vec<&Value> = want.iter().filter(|w| !w["message"].as_str().is_some_and(|m| stale.contains(&m))).collect();
                 assert_eq!(got.len(), want.len(), "{name}: {body}");
                 for (g, w) in got.iter().zip(want) {
                     assert_eq!((&g["source"], &g["type"], g.as_object().map(|o| o.len())), (&w["source"], &w["type"], Some(3)), "{name}: {g} against {w}");

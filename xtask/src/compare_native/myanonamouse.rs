@@ -335,7 +335,7 @@ fn groups() -> Vec<Group> {
         // fails the add, even forced.
         let s = site_full(MAM_ID, search_route(200, "application/json", &answer(&vip_rows())), user);
         let mut steps = vec![Step::Site { site: s }, Step::Add { force: false }];
-        if !matches!(name, "class-403" | "class-500" | "class-html" | "class-list") {
+        if !matches!(name, "class-403" | "class-500" | "class-html" | "class-list" | "class-number") {
             steps.extend([search("rss", &[("t", "search")]), search("again", &[("t", "search"), ("q", "Book")])]);
         }
         g.push(Group { name, settings: creds(&[]), steps });

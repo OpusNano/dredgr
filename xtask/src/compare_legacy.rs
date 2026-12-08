@@ -256,6 +256,7 @@ pub fn run() -> bool {
         }
         let site = first.steps.iter().find_map(|s| if let Step::Site { site } = s { Some(site.clone()) } else { None }).expect("a site step");
         let mut hosts: Vec<String> = links.iter().chain(&legacy).map(|u| host(u)).collect();
+        hosts.extend(crate::compare_native::fixed_api(t.name).map(str::to_string));
         hosts.sort();
         hosts.dedup();
         let mut cases: Vec<(String, String)> = legacy.iter().enumerate().map(|(n, u)| (format!("legacy{n}"), u.clone())).collect();
@@ -429,6 +430,27 @@ mod tests {
         }
     }
 
+    /// Native trackers whose first link is another in Prowlarr: (tracker, Prowlarr's), where an
+    /// indexer at a legacy address goes there and to dredgr's first link in dredgr
+    /// (`verify/EXPLAINED.toml` `revolutiontt-revopeers`).
+    const MOVED_ELSEWHERE: &[(&str, &str)] = &[("revolutiontt", "https://revott.me/")];
+
+    /// Native trackers that ask the site nothing for a search without a term (the case's search
+    /// has none), in Prowlarr and in dredgr (`dredgr-native/src/torrentscsv.rs`).
+    const ASK_NOTHING_WITHOUT_A_TERM: &[&str] = &["torrentscsv"];
+
+    /// Native trackers whose requests Prowlarr makes by joining the indexer's address and the
+    /// path without a slash: at an address without its trailing slash (not one of the legacy
+    /// ones, which go to the first link) the add fails asking a host such as
+    /// `www.shazbat.tvtorrents` (its log), where dredgr adds the slash
+    /// (`verify/EXPLAINED.toml` `native-base-without-slash`).
+    const JOINED_WITHOUT_SLASH: &[&str] = &["shazbat", "dicmusic", "revolutiontt", "retroflix", "speedapp"];
+
+    /// Addresses a native tracker's site left after the pinned Prowlarr was made, which dredgr
+    /// lists as legacy and Prowlarr does not (`verify/EXPLAINED.toml` `rutracker-nl-legacy`,
+    /// `revolutiontt-revopeers`): (tracker, address).
+    const LEGACY_AHEAD_OF_PROWLARR: &[(&str, &str)] = &[("rutracker", "https://rutracker.nl/"), ("revolutiontt", "https://revott.me/"), ("revolutiontt", "https://www.gimmepeers.com/")];
+
     /// The same rule for native trackers, with the legacy addresses Prowlarr's schema lists,
     /// which dredgr's specs must list alike; an address in an older row is kept and shown, its
     /// requests going to the first link (a native add alone stores the first link: EXPLAINED
@@ -438,8 +460,15 @@ mod tests {
         let g = golden();
         for n in g["natives"].as_array().unwrap() {
             let spec = dredgr_native::spec(n["tracker"].as_str().unwrap()).expect("a native tracker");
-            let legacy: Vec<&str> = n["legacyUrls"].as_array().unwrap().iter().map(|u| u.as_str().unwrap()).collect();
-            assert_eq!(spec.legacy, legacy, "{}: the legacy addresses", spec.id);
+            let mut legacy: Vec<&str> = n["legacyUrls"].as_array().unwrap().iter().map(|u| u.as_str().unwrap()).collect();
+            for &(_, moved) in LEGACY_AHEAD_OF_PROWLARR.iter().filter(|(id, _)| *id == spec.id) {
+                assert!(!legacy.contains(&moved), "{}: in LEGACY_AHEAD_OF_PROWLARR, but Prowlarr has {moved} as legacy too", spec.id);
+                legacy.push(moved);
+            }
+            let mut ours = spec.legacy.to_vec();
+            ours.sort_unstable();
+            legacy.sort_unstable();
+            assert_eq!(ours, legacy, "{}: the legacy addresses", spec.id);
         }
         for group in g["groups"].as_array().unwrap().iter().filter(|g| g["group"] != "def") {
             let name = group["group"].as_str().unwrap();
@@ -449,10 +478,20 @@ mod tests {
             for c in group["cases"].as_array().unwrap() {
                 let base = c["baseUrl"].as_str().unwrap();
                 let native = dredgr_native::Native::new(spec.id, base, &settings).unwrap_or_else(|e| panic!("{name} {}: {e}", c["case"]));
-                assert_eq!(reached(&c["add"]), [host(native.base_url())], "{name} {}: the add's test", c["case"]);
-                assert_eq!(reached(&c["search"]), [host(native.base_url())], "{name} {}: the search", c["case"]);
+                if JOINED_WITHOUT_SLASH.contains(&name) && !base.ends_with('/') && !spec.legacy.contains(&base) {
+                    assert!(c["add"]["status"] == 400 && reached(&c["add"]).is_empty(), "{name} {}: in JOINED_WITHOUT_SLASH, but Prowlarr's add reached the site", c["case"]);
+                    assert_eq!(native.base_url(), format!("{base}/"), "{name} {}: dredgr adds the slash", c["case"]);
+                    continue;
+                }
+                // Where a legacy address goes: the first link, Prowlarr's where dredgr's is another.
+                let first = MOVED_ELSEWHERE.iter().find(|(id, _)| *id == name).map_or(spec.links[0], |(_, theirs)| *theirs);
+                let ours = if native.base_url() == spec.links[0] { first } else { native.base_url() };
+                let asked = crate::compare_native::fixed_api(name).map_or_else(|| host(ours), str::to_string);
+                assert_eq!(reached(&c["add"]), [asked.as_str()], "{name} {}: the add's test", c["case"]);
+                let searched: &[&str] = if ASK_NOTHING_WITHOUT_A_TERM.contains(&name) { &[] } else { &[asked.as_str()] };
+                assert_eq!(reached(&c["search"]), searched, "{name} {}: the search", c["case"]);
                 let exact = spec.legacy.contains(&base);
-                assert_eq!(c["shown"]["baseUrl"].as_str().unwrap(), if exact { spec.links[0] } else { base }, "{name} {}: Prowlarr's add", c["case"]);
+                assert_eq!(c["shown"]["baseUrl"].as_str().unwrap(), if exact { first } else { base }, "{name} {}: Prowlarr's add", c["case"]);
             }
         }
         let p = &g["planted_native"];

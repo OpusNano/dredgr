@@ -78,7 +78,7 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
-    compared_with: "2.7.0.5723",
+    compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "anidex-magnet-only"],
     pages: false,
     lengths: &[],

@@ -1,0 +1,104 @@
+{
+  "caps": {
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"200\" max=\"500\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"105000\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
+    "headers": [
+      [
+        "cache-control",
+        "max-age=31536000, public"
+      ],
+      [
+        "content-type",
+        "application/rss+xml"
+      ],
+      [
+        "last-modified",
+        "Mon, 23 Nov 2026 16:35:07 GMT"
+      ],
+      [
+        "server",
+        "Kestrel"
+      ]
+    ],
+    "status": 200
+  },
+  "caps_page": "tzcaps-big.xml",
+  "implementation": "Torznab",
+  "indexer_id": 6,
+  "prowlarr": "3.1.0.5799",
+  "settings": {
+    "additionalParameters": null,
+    "apiKey": null,
+    "apiPath": "/api",
+    "baseUrl": "http://127.0.6.6:18100/site/tzcapsbig"
+  },
+  "site": "tzcapsbig",
+  "stored": {
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": []
+        },
+        {
+          "id": 105000,
+          "name": "TV",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "privacy": "private",
+    "protocol": "torrent",
+    "supportsPagination": true
+  },
+  "upstream": [
+    {
+      "body_bytes": 236,
+      "body_file": "bodies/7c1d36c064dca765309be3af6e2b24a57fc637f0",
+      "content_type": "application/xml",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzcapsbig/api?t=caps"
+    },
+    {
+      "body_bytes": 1232,
+      "body_file": "bodies/1c7f18f5c9187b5374c983f7b95355eb06a460e2",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tzcapsbig/api?t=search&extended=1"
+    }
+  ]
+}
