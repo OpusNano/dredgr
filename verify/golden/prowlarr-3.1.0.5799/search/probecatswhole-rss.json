@@ -1,0 +1,69 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobecats",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "3000,100003",
+      "description": "c=[] ca=[] d=[3000,100003] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.81:18100/site/probecatswhole/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecatswhole",
+      "pubDate": "Tue, 08 Dec 2026 10:07:24 +0100",
+      "size": "1073741824",
+      "title": "row 1"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,3000,100003",
+      "description": "c=[2000,100001] ca=[] d=[2000,100001,3000,100003] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.81:18100/site/probecatswhole/api/dl.php?id=2",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecatswhole",
+      "pubDate": "Tue, 08 Dec 2026 10:07:24 +0100",
+      "size": "1073741824",
+      "title": "row 2"
+    }
+  ],
+  "now": 1796720844,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"d\":\"Retro Classic\",\"id\":1},{\"c\":\"1\",\"d\":\"Retro Classic\",\"id\":2}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probecatswhole/api/cats"
+    }
+  ],
+  "url": "http://127.0.3.81:18100/site/probecatswhole/",
+  "zone": "the rig's local zone, Central European time"
+}

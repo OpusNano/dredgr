@@ -330,3 +330,27 @@ fn a_page_that_says_utf8_and_is_reads_as_utf8_on_a_legacy_definition() {
     assert_eq!(out.map(|_| ()).unwrap_err().to_string(), "login failed: Неверный пароль");
     assert!(urls.len() >= 2 && urls[1].ends_with("login.php"), "{urls:?}");
 }
+
+/// rintornet reads `categorydesc` from the page, and three of its mappings carry a comma
+/// (`verify/EXPLAINED.toml` `category-desc-with-comma`): each keeps its mapped category, where
+/// Prowlarr 3.1 splits the description and loses it.
+#[test]
+fn rintornet_description_with_a_comma_keeps_its_category() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/indexers/definitions/v11/rintornet.yml");
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e} (run rig/fetch.sh)"));
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
+    let site = def.definition.links[0].clone();
+    let descs = [("Ретро Порно, Классика | Retro Porn, Classic", 100_023), ("Женское Доминирование, Страпон | Femdom, StrapOn", 100_021), ("БДСМ, Фистинг, Дилдо | BDSM, Fisting, Dildo", 100_017)];
+    let rows: String = descs
+        .iter()
+        .enumerate()
+        .map(|(i, (desc, _))| format!("<div class=\"entry\"><div class=\"entry__title\"><h3><a href=\"/{i}.html\">Release {i}</a></h3></div><div class=\"entry__info\"><span><a href=\"/c\">{desc}</a></span></div><div class=\"entry_content\"><a class=\"entry__content-image\"><img src=\"/{i}.jpg\"></a></div></div>"))
+        .collect();
+    let page = format!("<html><body>{rows}</body></html>");
+    let config = Config::new(&def.definition, &site);
+    let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };
+    let out = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock), |_| Response { status: 200, headers: Vec::new(), body: page.as_bytes().to_vec() }).unwrap_or_else(|e| panic!("{e}"));
+    let got: Vec<(String, Vec<u32>)> = out.releases.iter().map(|r| (r.title().to_string(), r.categories().to_vec())).collect();
+    let want: Vec<(String, Vec<u32>)> = descs.iter().enumerate().map(|(i, (_, custom))| (format!("Release {i}"), vec![6000, *custom])).collect();
+    assert_eq!(got, want);
+}

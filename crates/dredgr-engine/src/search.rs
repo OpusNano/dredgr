@@ -2016,20 +2016,35 @@ impl<'a> SearchRun<'a> {
                     list.clear();
                 }
                 if let Some(v) = &value {
-                    // **Probe**: a category value holding several ids separated by commas.
-                    for c in v.split(',').map(str::trim).filter(|c| !c.is_empty()) {
-                        list.push(c);
+                    // Prowlarr 3.1 splits both on commas, trimmed, empty pieces dropped (observed
+                    // 2026-12-08, `cargo xtask compare`, `dredgrprobecats`). A description a
+                    // mapping has whole is kept whole (rintornet's `Ретро Порно, Классика | Retro
+                    // Porn, Classic`), where Prowlarr's pieces map to nothing.
+                    let whole = trim(v);
+                    if kind == CategoryList::Descs && whole.contains(',') && self.compiled.categories.has_desc(whole) {
+                        list.push(whole);
+                    } else {
+                        for c in v.split(',').map(str::trim).filter(|c| !c.is_empty()) {
+                            list.push(c);
+                        }
                     }
                 }
             }
-            if append && let Some(slot) = s.fields.iter_mut().rev().find(|(n, _)| *n == field.name) {
-                if let Some(v) = value {
-                    match &mut slot.1 {
-                        Some(have) => {
-                            have.push_str(&v);
-                            s.spare.push(v);
-                        }
-                        None => slot.1 = Some(v),
+            let earlier = if append { s.fields.iter().zip(&s.field_slots).rposition(|((n, _), k)| *n == field.name && k.is_some()) } else { None };
+            if let Some(j) = earlier {
+                match (value, &mut s.fields[j].1) {
+                    (Some(v), Some(have)) => {
+                        have.push_str(&v);
+                        s.spare.push(v);
+                    }
+                    (Some(v), have @ None) => *have = Some(v),
+                    // Prowlarr 3.1 empties `.Result.<name>` when the appended field finds nothing,
+                    // and the release keeps what the earlier field gave (observed 2026-12-08,
+                    // `cargo xtask compare`, `dredgrprobecats`: `category`, `category|append` and
+                    // `title|append`). An entry without a release slot holds that empty value.
+                    (None, _) => {
+                        s.fields.push((field.name.as_str(), None));
+                        s.field_slots.push(None);
                     }
                 }
                 continue;

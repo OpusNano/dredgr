@@ -1,0 +1,265 @@
+{
+  "case": "rss",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobecats",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[2000,100001,5000,100002] ca=[] d=[] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=1",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 1"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[2000,100001,5000,100002] ca=[] d=[] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=2",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 2"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "description": "c=[2000,100001] ca=[] d=[] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=3",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 3"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "description": "c=[2000,100001] ca=[] d=[] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=4",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 4"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[2000,100001,5000,100002] ca=[] d=[] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=7",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 7"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[2000,100001] ca=[2000,100001,5000,100002] d=[] c-end=[2000,100001,5000,100002] d-end=[] t=[row 8more]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=8",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 8more"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002,3000,100003",
+      "description": "c=[2000,100001,5000,100002] ca=[2000,100001,5000,100002,3000,100003] d=[] c-end=[2000,100001,5000,100002,3000,100003] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=9",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category category category enclosure attr:category attr:category attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 9"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "5000,100002",
+      "description": "c=[] ca=[5000,100002] d=[] c-end=[5000,100002] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=10",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 10"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[] ca=[] d=[2000,100001,5000,100002] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=11",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 11"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[] ca=[] d=[2000,100001,5000,100002] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=12",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 12"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "description": "c=[] ca=[] d=[2000,100001] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=13",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 13"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "description": "c=[] ca=[] d=[2000,100001] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=14",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 14"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[] ca=[] d=[2000,100001] c-end=[] d-end=[2000,100001,5000,100002] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=16",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 16"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001,5000,100002",
+      "description": "c=[2000,100001] ca=[] d=[2000,100001,5000,100002] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=17",
+      "order": "title description guid prowlarrindexer pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 17"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "5000,100002",
+      "description": "c=[5000,100002] ca=[] d=[5000,100002] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=18",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 18"
+    },
+    {
+      "attr:genre": "",
+      "attr:peers": "2",
+      "attr:seeders": "1",
+      "category": "2000,100001",
+      "description": "c=[9] ca=[] d=[2000,100001] c-end=[] d-end=[] t=[]",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.3.80:18100/site/probecats/api/dl.php?id=19",
+      "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=private probecats",
+      "pubDate": "Tue, 08 Dec 2026 10:07:23 +0100",
+      "size": "1073741824",
+      "title": "row 19"
+    }
+  ],
+  "now": 1796720843,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "{\"data\":[{\"c\":\"1,2\",\"id\":1},{\"c\":\" 1 , 2 \",\"id\":2},{\"c\":\"1,1\",\"id\":3},{\"c\":\"1,9\",\"id\":4},{\"c\":\"9\",\"id\":5},{\"c\":\",\",\"id\":6},{\"c\":\"1,,2\",\"id\":7},{\"c\":\"1\",\"c2\":\"2\",\"id\":8,\"t2\":\" more\"},{\"c\":\"1,2\",\"c2\":\"2,3\",\"id\":9},{\"c2\":\"2\",\"id\":10},{\"d\":\"Films,Series\",\"id\":11},{\"d\":\" Films , Series \",\"id\":12},{\"d\":\"Films,Films\",\"id\":13},{\"d\":\"Films,Nope\",\"id\":14},{\"d\":\"Nope\",\"id\":15},{\"d\":\"Films\",\"d2\":\"Series\",\"id\":16},{\"c\":\"1\",\"d\":\"Series\",\"id\":17},{\"c\":\"2\",\"d\":\"Nope\",\"id\":18},{\"c\":\"9\",\"d\":\"Films\",\"id\":19}]}"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probecats/api/cats"
+    }
+  ],
+  "url": "http://127.0.3.80:18100/site/probecats/",
+  "zone": "the rig's local zone, Central European time"
+}

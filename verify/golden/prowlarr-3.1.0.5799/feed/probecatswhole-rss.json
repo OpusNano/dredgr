@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>row 1</title>\n      <description>c=[] ca=[] d=[3000,100003] c-end=[] d-end=[] t=[]</description>\n      <guid>http://127.0.3.81:18100/site/probecatswhole/api/dl.php?id=1</guid>\n      <prowlarrindexer id=\"20\" type=\"private\">probecatswhole</prowlarrindexer>\n      <pubDate>Tue, 08 Dec 2026 10:07:24 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/20/download?apikey={APIKEY}&amp;link=T1RCMXE3RVUzOUpNMzNvMXJ6dmNaL3N6MmkyZVU3WUVKbXlmQlpQWVU0NjBHVnZkSm41VTkyT21UeDZXMVY4Smh1SkpVNVBMSTVRaVllemd6VUhUUzRUdmU1VHJiRVl3MThqTjN6dXdKNUU9&amp;file=row+1</link>\n      <category>3000</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/20/download?apikey={APIKEY}&amp;link=T1RCMXE3RVUzOUpNMzNvMXJ6dmNaL3N6MmkyZVU3WUVKbXlmQlpQWVU0NjBHVnZkSm41VTkyT21UeDZXMVY4Smh1SkpVNVBMSTVRaVllemd6VUhUUzRUdmU1VHJiRVl3MThqTjN6dXdKNUU9&amp;file=row+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3000\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n    </item>\n    <item>\n      <title>row 2</title>\n      <description>c=[2000,100001] ca=[] d=[2000,100001,3000,100003] c-end=[] d-end=[] t=[]</description>\n      <guid>http://127.0.3.81:18100/site/probecatswhole/api/dl.php?id=2</guid>\n      <prowlarrindexer id=\"20\" type=\"private\">probecatswhole</prowlarrindexer>\n      <pubDate>Tue, 08 Dec 2026 10:07:24 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/20/download?apikey={APIKEY}&amp;link=OTZNNFJoMDE4ZURDMENpakRDWDVhN3Rza205WjVXMisxY1o5RHdIaHFhVCtDZUd3S0J4eVE4S3ZUMTAvdXd4Wm52dzZ3V3lBTkR6Ky9JTnJ0aEo2RTFFVkp4T1pva2ZIelZQM24rNWtuNXM9&amp;file=row+2</link>\n      <category>2000</category>\n      <category>100001</category>\n      <category>3000</category>\n      <category>100003</category>\n      <enclosure url=\"http://127.0.0.1:9696/20/download?apikey={APIKEY}&amp;link=OTZNNFJoMDE4ZURDMENpakRDWDVhN3Rza205WjVXMisxY1o5RHdIaHFhVCtDZUd3S0J4eVE4S3ZUMTAvdXd4Wm52dzZ3V3lBTkR6Ky9JTnJ0aEo2RTFFVkp4T1pva2ZIelZQM24rNWtuNXM9&amp;file=row+2\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"100001\" />\n      <torznab:attr name=\"category\" value=\"3000\" />\n      <torznab:attr name=\"category\" value=\"100003\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobecats",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 20,
+  "prowlarr": "3.1.0.5799",
+  "query": "/20/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probecatswhole",
+  "status": 200
+}

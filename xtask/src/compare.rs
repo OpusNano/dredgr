@@ -564,6 +564,42 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobepretpl", &[("main", "main"), ("nrraw", "nrraw"), ("nrpre", "nrpre")]),
 ];
 
+/// A row of `dredgrprobecats`: the members it sets, with their values.
+type CatsRow = &'static [(&'static str, &'static str)];
+
+/// The sites of `dredgrprobecats`, RSS only, each with its rows: the members `c` and `c2` (its
+/// `category` fields), `d` and `d2` (its `categorydesc` ones), `t2` (`title|append`) a row sets.
+/// `probecatscomma`: a description holding a comma that a mapping has whole; `probecatswhole`,
+/// searched before it, its twin ([`TWINS`]).
+const CATS_PROBES: &[(&str, &[CatsRow])] = &[
+    (
+        "probecats",
+        &[
+            &[("c", "1,2")],
+            &[("c", " 1 , 2 ")],
+            &[("c", "1,1")],
+            &[("c", "1,9")],
+            &[("c", "9")],
+            &[("c", ",")],
+            &[("c", "1,,2")],
+            &[("c", "1"), ("c2", "2"), ("t2", " more")],
+            &[("c", "1,2"), ("c2", "2,3")],
+            &[("c2", "2")],
+            &[("d", "Films,Series")],
+            &[("d", " Films , Series ")],
+            &[("d", "Films,Films")],
+            &[("d", "Films,Nope")],
+            &[("d", "Nope")],
+            &[("d", "Films"), ("d2", "Series")],
+            &[("c", "1"), ("d", "Series")],
+            &[("c", "2"), ("d", "Nope")],
+            &[("c", "9"), ("d", "Films")],
+        ],
+    ),
+    ("probecatswhole", &[&[("d", "Retro Classic")], &[("c", "1"), ("d", "Retro Classic")]]),
+    ("probecatscomma", &[&[("d", "Retro, Classic")], &[("c", "1"), ("d", "Retro, Classic")]]),
+];
+
 /// One-indexer probes of `preprocessingfilters` and `noResultsMessage`, RSS only: the
 /// definition, the page it is added with, the page it is searched on and their content type.
 /// `preprocessingfilters` on a JSON and an XML path; `noResultsMessage` on an HTML and an XML
@@ -643,18 +679,22 @@ fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::Searc
     })
 }
 
-/// Encoding probe modes whose page says it is UTF-8 and is (a UTF-8 `Content-Type` charset, a
-/// UTF-8 byte order mark), which Prowlarr still reads in the definition's windows-1251 (garbled
-/// text) and dredgr reads as UTF-8 (`verify/EXPLAINED.toml` `utf8-page-says-so`),
-/// each with the mode serving the same text in windows-1251, which Prowlarr reads right:
-/// dredgr's items must be that mode's Prowlarr items moved to this site ([`as_twin_reads`]), and
-/// Prowlarr's own must differ from them (else the declaration is stale).
-const UTF8_WHERE_PROWLARR_GARBLES: &[(&str, &str)] = &[("utf8hdr", "plain"), ("utf8bom", "plain")];
+/// Sites whose answer from Prowlarr is deliberately not dredgr's, each with its twin, a site
+/// serving the same in a form Prowlarr reads right: dredgr's items must be the twin's Prowlarr
+/// items moved to this site ([`as_twin_reads`]), and Prowlarr's own must differ from them (else
+/// the declaration is stale).
+/// - Encoding probe modes whose page says it is UTF-8 and is (a UTF-8 `Content-Type` charset, a
+///   UTF-8 byte order mark), which Prowlarr still reads in the definition's windows-1251 (garbled
+///   text) and dredgr reads as UTF-8 (`verify/EXPLAINED.toml` `utf8-page-says-so`); the twin
+///   serves the same text in windows-1251.
+/// - A `categorydesc` holding a comma that a mapping has whole, which Prowlarr splits into pieces
+///   that map to nothing and dredgr maps (`verify/EXPLAINED.toml` `category-desc-with-comma`);
+///   the twin's description has no comma and maps to the same category.
+const TWINS: &[(&str, &str)] = &[("probeencutf8hdr", "probeencplain"), ("probeencutf8bom", "probeencplain"), ("probecatscomma", "probecatswhole")];
 
-/// The site whose Prowlarr items [`UTF8_WHERE_PROWLARR_GARBLES`] holds `site`'s to, if any.
-fn utf8_twin(site: &str) -> Option<String> {
-    let mode = site.strip_prefix("probeenc")?;
-    UTF8_WHERE_PROWLARR_GARBLES.iter().find(|(m, _)| *m == mode).map(|(_, twin)| format!("probeenc{twin}"))
+/// The site whose Prowlarr items [`TWINS`] holds `site`'s to, if any.
+fn twin_of(site: &str) -> Option<&'static str> {
+    TWINS.iter().find(|(s, _)| *s == site).map(|(_, twin)| *twin)
 }
 
 /// The twin's items as they read on `site`: its address, mode path and name replaced.
@@ -934,7 +974,7 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
+        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobecats", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobediacritics"]
             .into_iter()
             .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
             .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
@@ -1323,6 +1363,27 @@ pub fn run() -> bool {
             add_error: None,
             compiled: load("dredgrproberesult"),
             mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/result", "content_type": "application/json", "body": "{\"data\":[{\"id\":1,\"category_id\":1}]}"}]}),
+            add_mock: None,
+        });
+    }
+    for (i, (site, rows)) in CATS_PROBES.iter().enumerate() {
+        let rows: Vec<Value> = rows.iter().enumerate().map(|(n, row)| {
+            let mut r = json!({"id": n + 1});
+            for (k, v) in *row {
+                r[*k] = json!(v);
+            }
+            r
+        }).collect();
+        targets.push(Target {
+            def_name: "dredgrprobecats",
+            url: format!("http://127.0.3.{}:{}/site/{site}/", 80 + i, rig::MOCK_PORT),
+            site: site.to_string(),
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: load("dredgrprobecats"),
+            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/cats", "content_type": "application/json", "body": json!({"data": rows}).to_string()}]}),
             add_mock: None,
         });
     }
@@ -1784,7 +1845,7 @@ pub fn run() -> bool {
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobefwd" | "dredgrprobefwdthen" | "dredgrprobefwdelse" | "dredgrprobefwdcond" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
+            if matches!(t.def_name, "dredgrprobecats" | "dredgrprobefwd" | "dredgrprobefwdthen" | "dredgrprobefwdelse" | "dredgrprobefwdcond" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
                 continue;
             }
             let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name) || t.def_name == "dredgrprobexml";
@@ -1888,12 +1949,12 @@ pub fn run() -> bool {
             }
 
             let p_items = if reply.status == 200 { feed_items(&reply.body) } else { Vec::new() };
-            let want = match utf8_twin(&t.site) {
+            let want = match twin_of(&t.site) {
                 Some(twin) => match twins_read.get(&format!("{case} on {twin}")) {
                     Some((twin_url, items)) => {
-                        let moved = as_twin_reads(items, (&twin, twin_url), (&t.site, &t.url));
+                        let moved = as_twin_reads(items, (twin, twin_url), (&t.site, &t.url));
                         if moved == p_items {
-                            outcome_diffs.push(format!("{label}: in UTF8_WHERE_PROWLARR_GARBLES, but Prowlarr reads it right"));
+                            outcome_diffs.push(format!("{label}: in TWINS, but Prowlarr reads it as dredgr"));
                         }
                         moved
                     }
@@ -1908,7 +1969,7 @@ pub fn run() -> bool {
                 outcome_diffs.push(why);
                 p_items.clone()
             });
-            if UTF8_WHERE_PROWLARR_GARBLES.iter().any(|(_, twin)| t.site.strip_prefix("probeenc") == Some(*twin)) {
+            if TWINS.iter().any(|(_, twin)| *twin == t.site) {
                 twins_read.insert(label.clone(), (t.url.clone(), p_items.clone()));
             }
             if let Some((setting, field)) = t.probe {
@@ -2145,13 +2206,13 @@ mod replay {
                     let feed_path = dir.with_file_name("feed").join(&label);
                     let feed: Value = serde_json::from_str(&std::fs::read_to_string(&feed_path).unwrap_or_else(|e| panic!("{}: {e}", feed_path.display()))).expect("feed json");
                     let mut items = feed_items(feed["body"].as_str().expect("feed body"));
-                    if let Some(twin) = utf8_twin(feed["site"].as_str().expect("site")) {
-                        let twin_label = label.replacen(feed["site"].as_str().unwrap(), &twin, 1);
+                    if let Some(twin) = twin_of(feed["site"].as_str().expect("site")) {
+                        let twin_label = label.replacen(feed["site"].as_str().unwrap(), twin, 1);
                         let twin_feed: Value = serde_json::from_str(&std::fs::read_to_string(dir.with_file_name("feed").join(&twin_label)).expect("twin's feed")).expect("feed json");
                         let twin_golden: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(&twin_label)).expect("twin's golden")).expect("golden json");
-                        let moved = as_twin_reads(&feed_items(twin_feed["body"].as_str().expect("feed body")), (&twin, twin_golden["url"].as_str().expect("url")), (feed["site"].as_str().unwrap(), g["url"].as_str().expect("url")));
+                        let moved = as_twin_reads(&feed_items(twin_feed["body"].as_str().expect("feed body")), (twin, twin_golden["url"].as_str().expect("url")), (feed["site"].as_str().unwrap(), g["url"].as_str().expect("url")));
                         if moved == items {
-                            failures.push(format!("{label}: in UTF8_WHERE_PROWLARR_GARBLES, but Prowlarr reads it right"));
+                            failures.push(format!("{label}: in TWINS, but Prowlarr reads it as dredgr"));
                         }
                         items = moved;
                     }

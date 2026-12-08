@@ -236,6 +236,11 @@ impl CategoryMap {
         }
     }
 
+    /// Whether a mapping is described as `desc`, matched as [`Self::add_desc_categories`] does.
+    pub fn has_desc(&self, desc: &str) -> bool {
+        self.mappings.iter().any(|m| m.desc.as_deref().is_some_and(|d| eq_ignore_case(d, desc)))
+    }
+
     /// The categories of a release whose `categorydesc` is `desc`: of the mapping (or mappings)
     /// with that description only, its standard category then its custom one, not every mapping
     /// of the same tracker id (observed 2026-11-14, `cargo xtask corpus`: nethd's `Movie` and
