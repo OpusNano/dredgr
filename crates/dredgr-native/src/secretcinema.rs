@@ -41,9 +41,30 @@ use crate::redacted::{Answer, GroupInfo, Torrent, counts, details_at, group_info
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechToken",
+        label: "Use Freeleech Tokens",
+        kind: SettingKind::Select(TOKENS),
+        help: "When to use freeleech tokens",
+        required: false,
+        default: "0",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -57,7 +78,18 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "secretcinema-out-of-range", "secretcinema-time-zone", "secretcinema-group-time", "secretcinema-title-name", "secretcinema-token-retry"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "secretcinema-out-of-range",
+        "secretcinema-time-zone",
+        "secretcinema-group-time",
+        "secretcinema-title-name",
+        "secretcinema-token-retry",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -73,7 +105,16 @@ const SITE_ZONE: FixedZone = FixedZone(2 * 3600);
 const CATEGORIES: &[(&str, u32, &str)] = &[("1", 2000, "Movies"), ("2", 3000, "Music")];
 
 pub(crate) fn caps() -> Caps {
-    let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+    let mappings = CATEGORIES
+        .iter()
+        .map(|&(tracker, standard, desc)| Mapping {
+            tracker: tracker.into(),
+            standard,
+            custom: Some(custom_id(tracker)),
+            desc: Some(desc.into()),
+            default: false,
+        })
+        .collect();
     Caps {
         limits: Some((PAGE, PAGE)),
         search: Mode { params: vec!["q"] },
@@ -91,9 +132,12 @@ pub(crate) fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &
     }
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("Secret Cinema's answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+        .map_err(|e| SearchError::Response(format!("Secret Cinema's answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("Secret Cinema's answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;
@@ -193,7 +237,19 @@ fn download(t: &GreatPosterWall, id: i32) -> String {
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `secretcinema-out-of-range`: Prowlarr writes them as given).
 #[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
-fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: crate::redacted::Flags, categories: Vec<u32>, size: i64, seeders: i32, files: i32, snatches: Option<i32>, published: Timestamp) -> Release {
+fn release(
+    t: &GreatPosterWall,
+    title: String,
+    details: String,
+    id: i32,
+    flags: crate::redacted::Flags,
+    categories: Vec<u32>,
+    size: i64,
+    seeders: i32,
+    files: i32,
+    snatches: Option<i32>,
+    published: Timestamp,
+) -> Release {
     let free = flags.free || flags.neutral || flags.personal;
     Release {
         title,
@@ -215,7 +271,12 @@ fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: 
 /// A group's torrent: its date key, release and peers; none when dropped (no known category, a
 /// blank title, the requested categories). One Prowlarr cannot convert ([`SearchError::Row`]) is
 /// left out, the others kept (Prowlarr fails the search on it).
-fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u32]) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn torrent(
+    t: &GreatPosterWall,
+    g: &GroupInfo,
+    r: Item<Torrent>,
+    requested: &[u32],
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let r = match r {
         Item::Is(r) => r,
@@ -254,10 +315,24 @@ fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u3
     let name = decode(&g.name);
     let movie = categories.iter().any(|&c| (2000..3000).contains(&c));
     let mut title = if movie {
-        movie_title(release_name.as_deref(), name.as_deref(), g.year.as_deref(), media.as_deref(), remaster_title.as_deref())
+        movie_title(
+            release_name.as_deref(),
+            name.as_deref(),
+            g.year.as_deref(),
+            media.as_deref(),
+            remaster_title.as_deref(),
+        )
     } else {
         // Format and encoding as the site wrote them (observed `rows`, `m-encoding-entity`).
-        format!("{} - {} ({}) [{} {}] [{}]", o(decode(&g.artist).as_deref()), o(name.as_deref()), o(g.year.as_deref()), o(format.as_deref()), o(encoding.as_deref()), o(media.as_deref()))
+        format!(
+            "{} - {} ({}) [{} {}] [{}]",
+            o(decode(&g.artist).as_deref()),
+            o(name.as_deref()),
+            o(g.year.as_deref()),
+            o(format.as_deref()),
+            o(encoding.as_deref()),
+            o(media.as_deref())
+        )
     };
     if has_cue {
         title.push_str(" [Cue]");
@@ -279,13 +354,27 @@ fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u3
 /// else `Name (Year) Media`, trimmed, and ` / Edition` when there is one, `BDMV` and `SD` (as
 /// words, in any case) made `COMPLETE BLURAY` and `DVDRip` in the media and edition. Prowlarr
 /// replaces them in the whole title, the film's name too (EXPLAINED `secretcinema-title-name`).
-fn movie_title(release_name: Option<&str>, name: Option<&str>, year: Option<&str>, media: Option<&str>, edition: Option<&str>) -> String {
+fn movie_title(
+    release_name: Option<&str>,
+    name: Option<&str>,
+    year: Option<&str>,
+    media: Option<&str>,
+    edition: Option<&str>,
+) -> String {
     static YEAR: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let year_pattern = YEAR.get_or_init(|| Regex::new(r"(\b|[-._ ])((?:19|20)\d{2})(\b|[-._ ])").expect("the year's pattern compiles"));
+    let year_pattern = YEAR
+        .get_or_init(|| Regex::new(r"(\b|[-._ ])((?:19|20)\d{2})(\b|[-._ ])").expect("the year's pattern compiles"));
     if let Some(r) = release_name.filter(|r| !r.trim().is_empty() && year_pattern.is_match(r).unwrap_or(false)) {
         return dredgr_engine::filter::html_decode(r).trim().to_string();
     }
-    let mut title = format!("{} ({}) {}", name.unwrap_or_default(), year.unwrap_or_default(), standard_media(media.unwrap_or_default())).trim().to_string();
+    let mut title = format!(
+        "{} ({}) {}",
+        name.unwrap_or_default(),
+        year.unwrap_or_default(),
+        standard_media(media.unwrap_or_default())
+    )
+    .trim()
+    .to_string();
     if let Some(edition) = edition.filter(|e| !e.trim().is_empty()) {
         title.push_str(" / ");
         title.push_str(&standard_media(dredgr_engine::filter::html_decode(edition).trim()));
@@ -327,7 +416,8 @@ fn single(t: &GreatPosterWall, g: &GroupInfo, requested: &[u32]) -> Result<Optio
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    let release = release(t, title, details, g.torrent_id, g.flags, categories, size, c.seeders, g.files, g.snatches, published);
+    let release =
+        release(t, title, details, g.torrent_id, g.flags, categories, size, c.seeders, g.files, g.snatches, published);
     Ok(Some((published.0, release, c.peers)))
 }
 
@@ -339,7 +429,8 @@ fn single(t: &GreatPosterWall, g: &GroupInfo, requested: &[u32]) -> Result<Optio
 /// fails.
 fn site_time(time: &Newton) -> Result<Timestamp, String> {
     match time {
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &SITE_ZONE }).ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
+        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &SITE_ZONE })
+            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
         other => Err(format!("a torrent's time {} is not a date", other.shown())),
     }
 }
@@ -373,8 +464,12 @@ mod tests {
     const BASE: &str = "https://secret-cinema.pw/";
 
     fn sc(extra: &[(&'static str, &'static str)]) -> GreatPosterWall {
-        let settings: Vec<(&str, &str)> = [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
-        GreatPosterWall::new(Kind::SecretCinema, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        let settings: Vec<(&str, &str)> =
+            [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
+        GreatPosterWall::new(Kind::SecretCinema, BASE.into(), |n| {
+            settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
+        .expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -387,20 +482,40 @@ mod tests {
     fn the_requests_are_prowlarrs() {
         let t = sc(&[]);
         let at = |rest: &str| Some(format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc{rest}"));
-        let music = |artist: Option<&str>, album: Option<&str>, label: Option<&str>, year: Option<&str>, text: &str| Query { artist: artist.map(Into::into), album: album.map(Into::into), label: label.map(Into::into), year: year.map(Into::into), ..q(SearchType::Music, text) };
-        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
+        let music =
+            |artist: Option<&str>, album: Option<&str>, label: Option<&str>, year: Option<&str>, text: &str| Query {
+                artist: artist.map(Into::into),
+                album: album.map(Into::into),
+                label: label.map(Into::into),
+                year: year.map(Into::into),
+                ..q(SearchType::Music, text)
+            };
+        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query {
+            season: season.map(Into::into),
+            ep: ep.map(Into::into),
+            ..q(SearchType::Tv, text)
+        };
         let cases: Vec<(Query, Option<String>)> = vec![
             (q(SearchType::Search, ""), at("")),
             (q(SearchType::Search, "Some.Film.2024"), at("&searchstr=Some+Film+2024")),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"), at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"),
+                at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC"),
+            ),
             (q(SearchType::Search, "  lead  and   trail  "), at("&searchstr=lead++and+++trail")),
             (q(SearchType::Movie, "Some.Film: 2024!"), at("&searchstr=Some+Film+2024")),
             (Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "") }, at("&cataloguenumber=tt0111161")),
-            (Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") }, at("&searchstr=Some+Film&cataloguenumber=tt0111161")),
+            (
+                Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") },
+                at("&searchstr=Some+Film&cataloguenumber=tt0111161"),
+            ),
             (Query { tmdbid: Some("278".into()), ..q(SearchType::Movie, "") }, None),
             (Query { year: Some("2024".into()), ..q(SearchType::Movie, "Some Film") }, None),
             (music(None, None, Some("Some Label"), None, ""), at("&recordlabel=Some+Label")),
-            (music(Some("Some & Artist"), Some("Some.Album"), Some("Lab el"), Some("2024"), "Live"), at("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el")),
+            (
+                music(Some("Some & Artist"), Some("Some.Album"), Some("Lab el"), Some("2024"), "Live"),
+                at("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el"),
+            ),
             (music(Some("VA"), Some("Some Album"), None, None, ""), at("&groupname=Some+Album")),
             (music(Some("  "), None, None, Some("2024"), ""), at("")),
             (tv("Some Show", Some("1"), Some("2")), at("&searchstr=Some+Show+S01E02")),
@@ -408,9 +523,15 @@ mod tests {
             (q(SearchType::Book, "Some Book"), at("&searchstr=Some+Book")),
             (Query { categories: vec![2000], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1")),
             (Query { categories: vec![100_001], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1")),
-            (Query { categories: vec![2000, 3000], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1&filter_cat[2]=1")),
+            (
+                Query { categories: vec![2000, 3000], ..q(SearchType::Search, "") },
+                at("&filter_cat[1]=1&filter_cat[2]=1"),
+            ),
             (Query { categories: vec![3000, 5040], ..q(SearchType::Search, "") }, at("&filter_cat[2]=1")),
-            (Query { categories: vec![2000], imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "x") }, at("&searchstr=x&filter_cat[1]=1&cataloguenumber=tt0111161")),
+            (
+                Query { categories: vec![2000], imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "x") },
+                at("&searchstr=x&filter_cat[1]=1&cataloguenumber=tt0111161"),
+            ),
             (Query { categories: vec![2040], ..q(SearchType::Movie, "Some Film") }, None),
             (Query { categories: vec![3010], ..q(SearchType::Music, "Some Album") }, None),
             (Query { categories: vec![5000], ..q(SearchType::Search, "") }, None),
@@ -424,15 +545,29 @@ mod tests {
     /// caps, what is kept out of logs.
     #[test]
     fn settings_are_checked() {
-        let made = |s: &[(&str, &str)]| Native::new("secretcinema", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
-        for bad in [&[][..], &[("username", "u")], &[("username", "  "), ("password", "  ")], &[("username", "u"), ("password", "p"), ("cookie", "a=b")]] {
+        let made = |s: &[(&str, &str)]| {
+            Native::new(
+                "secretcinema",
+                BASE,
+                &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>(),
+            )
+        };
+        for bad in [
+            &[][..],
+            &[("username", "u")],
+            &[("username", "  "), ("password", "  ")],
+            &[("username", "u"), ("password", "p"), ("cookie", "a=b")],
+        ] {
             assert!(made(bad).is_err(), "{bad:?}");
         }
         let n = made(&[("username", "u"), ("password", "p-fake"), ("useFreeleechToken", "2")]).expect("valid");
         assert_eq!((n.spec().name, n.secrets()), ("Secret Cinema", vec!["u", "p-fake"]));
         assert!(crate::session_is_cookies("secretcinema"));
         let caps = n.caps();
-        assert_eq!((caps.movie.params.clone(), caps.music.params.clone(), caps.tv.params.is_empty()), (vec!["q", "imdbid"], vec!["q", "artist", "album", "label", "year"], true));
+        assert_eq!(
+            (caps.movie.params.clone(), caps.music.params.clone(), caps.tv.params.is_empty()),
+            (vec!["q", "imdbid"], vec!["q", "artist", "album", "label", "year"], true)
+        );
     }
 
     fn torrent(id: u32, release: &str, media: &str, time: &str, extra: &str) -> String {
@@ -442,11 +577,17 @@ mod tests {
     }
 
     fn group(id: u32, name: &str, torrents: &[String], extra: &str) -> String {
-        format!(r#"{{"groupId":{id},"groupName":"{name}","artist":"Some &amp; Director","cover":"https://img.test/{id}.jpg","tags":["drama"],"groupYear":2024,"releaseType":"Feature Film","groupTime":"1731240000","maxSize":8589934592,"torrents":[{}]{extra}}}"#, torrents.join(","))
+        format!(
+            r#"{{"groupId":{id},"groupName":"{name}","artist":"Some &amp; Director","cover":"https://img.test/{id}.jpg","tags":["drama"],"groupYear":2024,"releaseType":"Feature Film","groupTime":"1731240000","maxSize":8589934592,"torrents":[{}]{extra}}}"#,
+            torrents.join(",")
+        )
     }
 
     fn single(id: u32, name: &str, extra: &str) -> String {
-        format!(r#"{{"groupId":{id},"groupName":"{name}","torrentId":{},"tags":["drama"],"category":"Movies","fileCount":2,"groupTime":"1762900000","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#, id + 8600)
+        format!(
+            r#"{{"groupId":{id},"groupName":"{name}","torrentId":{},"tags":["drama"],"category":"Movies","fileCount":2,"groupTime":"1762900000","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#,
+            id + 8600
+        )
     }
 
     fn answer(groups: &[String]) -> String {
@@ -454,7 +595,11 @@ mod tests {
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json; charset=utf-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn read_with(t: &GreatPosterWall, body: &str, requested: &[u32]) -> Result<Outcome, SearchError> {
@@ -468,7 +613,9 @@ mod tests {
     /// Titles (observed `rows`, `rel-*`, `media-*`, `remaster*`, `m-*`, `name-*`, `year-*`).
     #[test]
     fn titles_are_built_as_observed() {
-        let movie = |rel: Option<&str>, media: &str, edition: Option<&str>| movie_title(rel, Some("Some Film"), Some("2024"), Some(media), edition);
+        let movie = |rel: Option<&str>, media: &str, edition: Option<&str>| {
+            movie_title(rel, Some("Some Film"), Some("2024"), Some(media), edition)
+        };
         for (rel, want) in [
             ("Some.Film.2024.1080p.BluRay.x264-GRP", "Some.Film.2024.1080p.BluRay.x264-GRP"),
             ("  Spaced &amp; Film.2024.720p  ", "Spaced & Film.2024.720p"),
@@ -501,72 +648,229 @@ mod tests {
             assert_eq!(movie(None, media, edition), want, "{media} {edition:?}");
         }
         // The film's name kept (EXPLAINED `secretcinema-title-name`); no name or year left blank.
-        assert_eq!(movie_title(None, Some("SD Gundam & bdmv Story"), Some("2023"), Some("bdmv"), Some("SD Edition")), "SD Gundam & bdmv Story (2023) COMPLETE BLURAY / DVDRip Edition");
+        assert_eq!(
+            movie_title(None, Some("SD Gundam & bdmv Story"), Some("2023"), Some("bdmv"), Some("SD Edition")),
+            "SD Gundam & bdmv Story (2023) COMPLETE BLURAY / DVDRip Edition"
+        );
         assert_eq!(movie_title(None, None, Some("2024"), Some("WEB"), None), "(2024) WEB");
         assert_eq!(movie_title(None, Some("Some Film"), None, Some("WEB"), None), "Some Film () WEB");
-        let rows = page(&answer(&[group(901, "Caf&eacute; &lt;Live&gt;", &[
-            torrent(1, "Some.Film.2024.x", "Blu-ray", "2026-11-10 12:34:56", r#","hasCue":1"#),
-            torrent(2, "Some.Album.2022.WEB", "Vinyl", "2026-11-10 12:34:55", r#","category":"Music","format":"FLAC &amp; x","encoding":null,"hasCue":true"#),
-            torrent(3, "", "SD", "2026-11-10 12:34:54", r#","category":"movies""#),
-        ], r#","groupYear":"2024.0""#)]));
+        let rows = page(&answer(&[group(
+            901,
+            "Caf&eacute; &lt;Live&gt;",
+            &[
+                torrent(1, "Some.Film.2024.x", "Blu-ray", "2026-11-10 12:34:56", r#","hasCue":1"#),
+                torrent(
+                    2,
+                    "Some.Album.2022.WEB",
+                    "Vinyl",
+                    "2026-11-10 12:34:55",
+                    r#","category":"Music","format":"FLAC &amp; x","encoding":null,"hasCue":true"#,
+                ),
+                torrent(3, "", "SD", "2026-11-10 12:34:54", r#","category":"movies""#),
+            ],
+            r#","groupYear":"2024.0""#,
+        )]));
         let titles: Vec<&str> = rows.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(titles, ["Some.Film.2024.x [Cue]", "Some & Director - Café <Live> (2024.0) [FLAC &amp; x ] [Vinyl] [Cue]", "Café <Live> (2024.0) DVDRip"]);
-        assert_eq!((rows[1].artist.as_deref(), rows[1].album.as_deref(), rows[1].year, rows[0].artist.as_deref()), (Some("Some & Director"), Some("Café <Live>"), None, None));
-        assert_eq!((rows[0].categories.as_slice(), rows[1].categories.as_slice()), (&[2000, 100_001][..], &[3000, 100_002][..]));
+        assert_eq!(
+            titles,
+            [
+                "Some.Film.2024.x [Cue]",
+                "Some & Director - Café <Live> (2024.0) [FLAC &amp; x ] [Vinyl] [Cue]",
+                "Café <Live> (2024.0) DVDRip"
+            ]
+        );
+        assert_eq!(
+            (rows[1].artist.as_deref(), rows[1].album.as_deref(), rows[1].year, rows[0].artist.as_deref()),
+            (Some("Some & Director"), Some("Café <Live>"), None, None)
+        );
+        assert_eq!(
+            (rows[0].categories.as_slice(), rows[1].categories.as_slice()),
+            (&[2000, 100_001][..], &[3000, 100_002][..])
+        );
     }
 
     /// Rows (observed `rows`, `paging`, the variant groups): Newtonsoft's conversions, the
     /// factors, links, times, order; nothing cut; what is left out.
     #[test]
     fn rows_are_read_as_observed() {
-        let one = |extra: &str| page(&answer(&[group(901, "Some Film", &[torrent(9101, "Some.Film.2024.1080p-GRP", "Blu-ray", "2026-11-10 12:34:56", extra)], "")])).remove(0);
+        let one = |extra: &str| {
+            page(&answer(&[group(
+                901,
+                "Some Film",
+                &[torrent(9101, "Some.Film.2024.1080p-GRP", "Blu-ray", "2026-11-10 12:34:56", extra)],
+                "",
+            )]))
+            .remove(0)
+        };
         let r = one("");
-        assert_eq!((r.guid.as_deref(), r.download.as_deref()), (Some("https://secret-cinema.pw/torrents.php?id=901&torrentid=9101"), Some("https://secret-cinema.pw/torrents.php?action=download&id=9101")));
-        assert_eq!((r.files, r.grabs, r.seeders, r.size, r.published, r.imdb, r.poster.as_deref(), r.minimum_ratio, r.tags), (Some(3), Some(140), Some(25), Some(4_294_967_296), Timestamp(1_794_314_096 - 7200), None, None, None, 0));
+        assert_eq!(
+            (r.guid.as_deref(), r.download.as_deref()),
+            (
+                Some("https://secret-cinema.pw/torrents.php?id=901&torrentid=9101"),
+                Some("https://secret-cinema.pw/torrents.php?action=download&id=9101")
+            )
+        );
+        assert_eq!(
+            (r.files, r.grabs, r.seeders, r.size, r.published, r.imdb, r.poster.as_deref(), r.minimum_ratio, r.tags),
+            (Some(3), Some(140), Some(25), Some(4_294_967_296), Timestamp(1_794_314_096 - 7200), None, None, None, 0)
+        );
         assert_eq!(one(r#","scene":1"#).tags, tags::SCENE);
         let factors = |extra: &str| {
             let r = one(extra);
             (r.download_volume_factor, r.upload_volume_factor)
         };
-        for (extra, want) in [("", (1.0, 1.0)), (r#","isFreeleech":1"#, (0.0, 1.0)), (r#","isNeutralLeech":"true""#, (0.0, 0.0)), (r#","isPersonalFreeleech":true"#, (0.0, 1.0)), (r#","isFreeload":true"#, (1.0, 1.0)), (r#","isFreeleech":null"#, (1.0, 1.0))] {
+        for (extra, want) in [
+            ("", (1.0, 1.0)),
+            (r#","isFreeleech":1"#, (0.0, 1.0)),
+            (r#","isNeutralLeech":"true""#, (0.0, 0.0)),
+            (r#","isPersonalFreeleech":true"#, (0.0, 1.0)),
+            (r#","isFreeload":true"#, (1.0, 1.0)),
+            (r#","isFreeleech":null"#, (1.0, 1.0)),
+        ] {
             assert_eq!(factors(extra), (Some(want.0), Some(want.1)), "{extra}");
         }
-        assert_eq!((one(r#","seeders":" 30""#).seeders, one(r#","snatches":null"#).grabs, one(r#","fileCount":null"#).files, one(r#","size":"-5""#).size), (Some(30), None, Some(0), Some(-5)));
+        assert_eq!(
+            (
+                one(r#","seeders":" 30""#).seeders,
+                one(r#","snatches":null"#).grabs,
+                one(r#","fileCount":null"#).files,
+                one(r#","size":"-5""#).size
+            ),
+            (Some(30), None, Some(0), Some(-5))
+        );
         // Counts below 0 as 0 (EXPLAINED `secretcinema-out-of-range`).
         assert_eq!(one(r#","seeders":-3"#).seeders, Some(0));
         // Times in UTC+2; a zone named honoured (EXPLAINED `secretcinema-time-zone`).
-        let at = |time: &str| one("").published.0 - page(&answer(&[group(1, "x", &[torrent(1, "Film 2024", "WEB", time, "")], "")]))[0].published.0;
-        for (time, diff) in [("2026-11-10T12:34:56", 0), ("2026-11-10 12:34:56.789", 0), ("2026-11-10T12:34:56Z", -7200), ("2026-11-10 12:34:56 +01:00", -3600), ("2026-11-10", 45_296)] {
+        let at = |time: &str| {
+            one("").published.0
+                - page(&answer(&[group(1, "x", &[torrent(1, "Film 2024", "WEB", time, "")], "")]))[0].published.0
+        };
+        for (time, diff) in [
+            ("2026-11-10T12:34:56", 0),
+            ("2026-11-10 12:34:56.789", 0),
+            ("2026-11-10T12:34:56Z", -7200),
+            ("2026-11-10 12:34:56 +01:00", -3600),
+            ("2026-11-10", 45_296),
+        ] {
             assert_eq!(at(time), diff, "{time}");
         }
         // A group's id as written; one-row groups by `groupTime` (`CoerceLong`'s digits, a
         // fraction dropped: EXPLAINED `secretcinema-group-time`).
-        assert!(page(&answer(&[group(1, "x", &[torrent(1, "Film 2024", "WEB", "2026-11-10 12:34:56", "")], r#","groupId":901.5"#)]))[0].guid.as_deref().is_some_and(|g| g.ends_with("?id=901.5&torrentid=1")));
+        assert!(
+            page(&answer(&[group(
+                1,
+                "x",
+                &[torrent(1, "Film 2024", "WEB", "2026-11-10 12:34:56", "")],
+                r#","groupId":901.5"#
+            )]))[0]
+                .guid
+                .as_deref()
+                .is_some_and(|g| g.ends_with("?id=901.5&torrentid=1"))
+        );
         let gt = |v: &str| group_time(Some(v)).map(|t| t.0);
-        assert_eq!((gt("1762900000"), gt(" 1762900000 "), gt("-5"), gt("yesterday"), gt("1762900000.5")), (Ok(1_762_900_000), Ok(1_762_900_000), Ok(5), Ok(0), Ok(1_762_900_000)));
+        assert_eq!(
+            (gt("1762900000"), gt(" 1762900000 "), gt("-5"), gt("yesterday"), gt("1762900000.5")),
+            (Ok(1_762_900_000), Ok(1_762_900_000), Ok(5), Ok(0), Ok(1_762_900_000))
+        );
         assert!(gt("99999999999999").is_err() && gt("2026-11-10 12:00:00").is_err() && group_time(None).is_err());
         // Order newest first (ties in the site's order), every row, categories by name.
         let body = answer(&[
-            group(1, "A", &[torrent(1, "T1 2024", "WEB", "2026-11-01 00:00:00", ""), torrent(2, "T2 2024", "WEB", "2026-11-12 08:00:00", r#","category":"Select Category Please""#), torrent(3, "T3 2024", "WEB", "2026-11-10 12:34:56", r#","category":"Films""#), torrent(4, "T4 2024", "WEB", "2026-11-12 08:00:00", r#","category":"""#)], ""),
-            group(2, "B", &[torrent(5, "T5 2024", "WEB", "yesterday", ""), torrent(6, "T6 2024", "WEB", "2026-11-11 00:00:00", r#","seeders":3.0"#), torrent(7, "T7 2024", "WEB", "2026-11-12 08:00:00", "")], ""),
+            group(
+                1,
+                "A",
+                &[
+                    torrent(1, "T1 2024", "WEB", "2026-11-01 00:00:00", ""),
+                    torrent(2, "T2 2024", "WEB", "2026-11-12 08:00:00", r#","category":"Select Category Please""#),
+                    torrent(3, "T3 2024", "WEB", "2026-11-10 12:34:56", r#","category":"Films""#),
+                    torrent(4, "T4 2024", "WEB", "2026-11-12 08:00:00", r#","category":"""#),
+                ],
+                "",
+            ),
+            group(
+                2,
+                "B",
+                &[
+                    torrent(5, "T5 2024", "WEB", "yesterday", ""),
+                    torrent(6, "T6 2024", "WEB", "2026-11-11 00:00:00", r#","seeders":3.0"#),
+                    torrent(7, "T7 2024", "WEB", "2026-11-12 08:00:00", ""),
+                ],
+                "",
+            ),
             single(3, "Single &amp; Co", ""),
             single(4, "Nameless", r#","groupName":null"#),
         ]);
         let got = read_with(&sc(&[]), &body, &[]).expect("read");
-        assert_eq!(got.releases.iter().map(|r| r.title()).collect::<Vec<_>>(), ["T2 2024", "T7 2024", "T1 2024", "Single & Co"]);
-        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 4: a torrent's time \"yesterday\" is not a date".into() }));
+        assert_eq!(
+            got.releases.iter().map(|r| r.title()).collect::<Vec<_>>(),
+            ["T2 2024", "T7 2024", "T1 2024", "Single & Co"]
+        );
+        assert_eq!(
+            got.unread,
+            Some(Unread { rows: 2, first: "row 4: a torrent's time \"yesterday\" is not a date".into() })
+        );
         assert_eq!(read_with(&sc(&[]), &body, &[3000]).expect("read").releases.len(), 0);
-        let many: Vec<String> = (0..40).map(|i| group(i, "M", &[torrent(i * 2, "M 2024", "WEB", "2026-11-01 00:00:00", ""), torrent(i * 2 + 1, "M 2024", "WEB", "2026-11-02 00:00:00", "")], "")).collect();
+        let many: Vec<String> = (0..40)
+            .map(|i| {
+                group(
+                    i,
+                    "M",
+                    &[
+                        torrent(i * 2, "M 2024", "WEB", "2026-11-01 00:00:00", ""),
+                        torrent(i * 2 + 1, "M 2024", "WEB", "2026-11-02 00:00:00", ""),
+                    ],
+                    "",
+                )
+            })
+            .collect();
         assert_eq!(read_with(&sc(&[]), &answer(&many), &[]).expect("read").releases.len(), 80);
         // Tokens: `useToken=1` on every link, free or not, usable or not.
-        let tokens = read_with(&sc(&[("useFreeleechToken", "2")]), &answer(&[group(1, "x", &[torrent(1, "F 2024", "WEB", "2026-11-01 00:00:00", r#","isFreeleech":true,"canUseToken":false"#)], "")]), &[]).expect("read");
-        assert_eq!(tokens.releases.iter().next().and_then(|r| r.download().map(str::to_string)).as_deref(), Some("https://secret-cinema.pw/torrents.php?action=download&id=1&useToken=1"));
+        let tokens = read_with(
+            &sc(&[("useFreeleechToken", "2")]),
+            &answer(&[group(
+                1,
+                "x",
+                &[torrent(1, "F 2024", "WEB", "2026-11-01 00:00:00", r#","isFreeleech":true,"canUseToken":false"#)],
+                "",
+            )]),
+            &[],
+        )
+        .expect("read");
+        assert_eq!(
+            tokens.releases.iter().next().and_then(|r| r.download().map(str::to_string)).as_deref(),
+            Some("https://secret-cinema.pw/torrents.php?action=download&id=1&useToken=1")
+        );
         // Every row unreadable fails the search; a group that cannot be read leaves out its rows.
-        for bad in [r#","torrentId":4000000000"#, r#","time":null"#, r#","isFreeleech":"1""#, r#","size":5.5"#, r#","releaseName":{}"#] {
-            assert!(matches!(read_with(&sc(&[]), &answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-01 00:00:00", bad)], "")]), &[]), Err(SearchError::Row(_))), "{bad}");
+        for bad in [
+            r#","torrentId":4000000000"#,
+            r#","time":null"#,
+            r#","isFreeleech":"1""#,
+            r#","size":5.5"#,
+            r#","releaseName":{}"#,
+        ] {
+            assert!(
+                matches!(
+                    read_with(
+                        &sc(&[]),
+                        &answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-01 00:00:00", bad)], "")]),
+                        &[]
+                    ),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
         for bad in [r#","groupId":null"#, r#","maxSize":"big""#, r#","tags":"drama""#, r#","torrents":null"#] {
-            assert!(matches!(read_with(&sc(&[]), &answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-01 00:00:00", "")], bad)]), &[]), Err(SearchError::Row(_))), "{bad}");
+            assert!(
+                matches!(
+                    read_with(
+                        &sc(&[]),
+                        &answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-01 00:00:00", "")], bad)]),
+                        &[]
+                    ),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
     }
 
@@ -574,7 +878,8 @@ mod tests {
     #[test]
     fn answers_are_told_apart() {
         let one = answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-10 12:34:56", "")], "")]);
-        let count = |resp: &Response| read(&sc(&[]), "https://secret-cinema.pw/ajax.php", resp, &[]).map(|o| o.releases.len());
+        let count =
+            |resp: &Response| read(&sc(&[]), "https://secret-cinema.pw/ajax.php", resp, &[]).map(|o| o.releases.len());
         for (body, n) in [
             (one.clone(), 1),
             (one.replace("\"success\"", "\"Success\""), 0),
@@ -588,22 +893,39 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1,"pages":0}}"#, "[]", "", "{\"status\": \"success\", "] {
+        for bad in [
+            r#"{"status":"success","response":[]}"#,
+            r#"{"status":"success","response":{"results":null}}"#,
+            r#"{"status":"success","response":{"currentPage":1,"pages":0}}"#,
+            "[]",
+            "",
+            "{\"status\": \"success\", ",
+        ] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
-        let typed = |ct: &str| Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() };
+        let typed = |ct: &str| Response {
+            status: 200,
+            headers: vec![("content-type".into(), ct.into())],
+            body: one.as_bytes().to_vec(),
+        };
         for ct in ["text/plain", "text/javascript", ""] {
             assert!(count(&typed(ct)).is_err() && ends_session(&typed(ct)), "{ct}");
         }
         assert!(!ends_session(&typed("application/json; charset=utf-8")));
         let status = |s: u16| Response { status: s, headers: Vec::new(), body: Vec::new() };
-        for (s, ends) in [(400, true), (401, true), (403, true), (404, true), (302, true), (429, false), (500, false), (503, false)] {
+        for (s, ends) in
+            [(400, true), (401, true), (403, true), (404, true), (302, true), (429, false), (500, false), (503, false)]
+        {
             assert_eq!(ends_session(&status(s)), ends, "{s}");
         }
     }
 
     fn logged_in(cookie: &str) -> Response {
-        Response { status: 302, headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))], body: Vec::new() }
+        Response {
+            status: 302,
+            headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))],
+            body: Vec::new(),
+        }
     }
 
     /// GreatPosterWall's runs with Secret Cinema's rules (observed `login`, `c-401`, `c-403`,
@@ -613,23 +935,44 @@ mod tests {
     fn searches_log_in_and_end_sessions_as_observed() {
         let t = sc(&[]);
         let ok = json(&answer(&[group(1, "x", &[torrent(1, "x 2024", "WEB", "2026-11-10 12:34:56", "")], "")]));
-        let wrong = json(&answer(&[group(1, "wrong-creds", &[torrent(1, "x 2024", "WEB", "2026-11-10 12:34:56", "")], "")]));
-        let bad = Response { status: 401, headers: vec![("content-type".into(), "application/json".into())], body: br#"{"status":"failure","error":"bad credentials"}"#.to_vec() };
+        let wrong =
+            json(&answer(&[group(1, "wrong-creds", &[torrent(1, "x 2024", "WEB", "2026-11-10 12:34:56", "")], "")]));
+        let bad = Response {
+            status: 401,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: br#"{"status":"failure","error":"bad credentials"}"#.to_vec(),
+        };
         let held = || Session::from_cookies(vec![("session".into(), "s-1".into())]);
         let search = |session: Session, answers: Vec<Response>| {
             let mut session = session;
             let mut sent = Vec::new();
             let mut left = answers.into_iter();
             let query = q(SearchType::Search, "x");
-            let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC }))), |req| {
-                sent.push(req.method);
-                left.next().expect("an answer for every request")
-            });
+            let out = run_blocking(
+                NativeRun(Inner::GreatPosterWall(t.search(
+                    &mut session,
+                    &query,
+                    Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC },
+                ))),
+                |req| {
+                    sent.push(req.method);
+                    left.next().expect("an answer for every request")
+                },
+            );
             (sent, out.map(|o| o.releases.len()), session.is_empty())
         };
-        assert_eq!(search(Session::new(), vec![logged_in("session=s-1"), ok.clone()]), (vec![Method::Post, Method::Get], Ok(1), false));
-        assert_eq!(search(held(), vec![wrong.clone(), logged_in("session=s-2"), wrong.clone()]), (vec![Method::Get, Method::Post, Method::Get], Ok(1), false));
-        assert_eq!(search(held(), vec![bad.clone(), logged_in("session=s-2"), bad.clone()]), (vec![Method::Get, Method::Post, Method::Get], Err(SearchError::Status(401)), true));
+        assert_eq!(
+            search(Session::new(), vec![logged_in("session=s-1"), ok.clone()]),
+            (vec![Method::Post, Method::Get], Ok(1), false)
+        );
+        assert_eq!(
+            search(held(), vec![wrong.clone(), logged_in("session=s-2"), wrong.clone()]),
+            (vec![Method::Get, Method::Post, Method::Get], Ok(1), false)
+        );
+        assert_eq!(
+            search(held(), vec![bad.clone(), logged_in("session=s-2"), bad.clone()]),
+            (vec![Method::Get, Method::Post, Method::Get], Err(SearchError::Status(401)), true)
+        );
         let status = |s: u16| Response { status: s, headers: Vec::new(), body: b"<html>x</html>".to_vec() };
         assert_eq!(search(held(), vec![status(403)]), (vec![Method::Get], Err(SearchError::Status(403)), true));
         assert_eq!(search(held(), vec![status(429)]), (vec![Method::Get], Err(SearchError::Status(429)), false));
@@ -641,8 +984,16 @@ mod tests {
     #[test]
     fn grabs_retry_without_a_token() {
         let link = "https://secret-cinema.pw/torrents.php?action=download&id=9101&useToken=1";
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
-        let refusal = Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: b"<html><body>You do not have any freeleech tokens left.</body></html>".to_vec() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
+        let refusal = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: b"<html><body>You do not have any freeleech tokens left.</body></html>".to_vec(),
+        };
         let grab = |t: &GreatPosterWall, answers: Vec<Response>| {
             let mut session = Session::from_cookies(vec![("session".into(), "s-1".into())]);
             let mut sent: Vec<(String, Option<String>)> = Vec::new();
@@ -654,7 +1005,16 @@ mod tests {
             (sent, out.map(|o| o.grabbed))
         };
         let (sent, got) = grab(&sc(&[("useFreeleechToken", "1")]), vec![refusal.clone(), file.clone()]);
-        assert_eq!(sent, [(link.to_string(), Some("session=s-1".to_string())), ("https://secret-cinema.pw/torrents.php?action=download&id=9101".to_string(), Some("session=s-1".to_string()))]);
+        assert_eq!(
+            sent,
+            [
+                (link.to_string(), Some("session=s-1".to_string())),
+                (
+                    "https://secret-cinema.pw/torrents.php?action=download&id=9101".to_string(),
+                    Some("session=s-1".to_string())
+                )
+            ]
+        );
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
         assert_eq!(grab(&sc(&[("useFreeleechToken", "2")]), vec![refusal]).0.len(), 1);
     }

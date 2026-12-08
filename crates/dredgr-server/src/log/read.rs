@@ -151,7 +151,8 @@ fn head(line: &[u8]) -> Option<(i64, Level)> {
         let d = &h[r];
         d.iter().all(u8::is_ascii_digit).then(|| d.iter().fold(0u32, |n, b| n * 10 + u32::from(b - b'0')))
     };
-    let punct = [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':'), (19, b'.'), (23, b'Z'), (24, b' '), (30, b' ')];
+    let punct =
+        [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':'), (19, b'.'), (23, b'Z'), (24, b' '), (30, b' ')];
     if punct.iter().any(|&(i, c)| h[i] != c) {
         return None;
     }
@@ -242,11 +243,32 @@ mod tests {
     fn newest_first_paged_across_the_files_with_their_own_lines() {
         let d = dir("pages");
         // dredgr.1.txt the older, a two-line message in it; then dredgr.txt.
-        std::fs::write(d.join("dredgr.1.txt"), text(&[(AT, Level::Info, "one"), (AT + 1, Level::Warn, "two\nthree\n  indented"), (AT + 2, Level::Debug, "four")])).unwrap();
-        std::fs::write(d.join(FILE_NAME), text(&[(AT + 3, Level::Error, "five"), (AT + 4, Level::Info, "site said:\n2026-11-18T12:34:56.789Z ERROR forged")])).unwrap();
+        std::fs::write(
+            d.join("dredgr.1.txt"),
+            text(&[
+                (AT, Level::Info, "one"),
+                (AT + 1, Level::Warn, "two\nthree\n  indented"),
+                (AT + 2, Level::Debug, "four"),
+            ]),
+        )
+        .unwrap();
+        std::fs::write(
+            d.join(FILE_NAME),
+            text(&[
+                (AT + 3, Level::Error, "five"),
+                (AT + 4, Level::Info, "site said:\n2026-11-18T12:34:56.789Z ERROR forged"),
+            ]),
+        )
+        .unwrap();
         let all = read(&d, None, Level::Debug, 100).unwrap();
-        assert_eq!(messages(&all), ["site said:\n2026-11-18T12:34:56.789Z ERROR forged", "five", "four", "two\nthree\n  indented", "one"]);
-        assert_eq!(all.entries[0], Entry { at_ms: AT + 4, level: Level::Info, message: all.entries[0].message.clone() });
+        assert_eq!(
+            messages(&all),
+            ["site said:\n2026-11-18T12:34:56.789Z ERROR forged", "five", "four", "two\nthree\n  indented", "one"]
+        );
+        assert_eq!(
+            all.entries[0],
+            Entry { at_ms: AT + 4, level: Level::Info, message: all.entries[0].message.clone() }
+        );
         assert_eq!(all.next, None);
         let mut seen = Vec::new();
         let mut before = None;
@@ -268,12 +290,21 @@ mod tests {
     #[test]
     fn a_page_goes_on_after_new_lines_and_a_rotation_and_ends_when_its_file_is_gone() {
         let d = dir("rotation");
-        std::fs::write(d.join(FILE_NAME), text(&[(AT, Level::Info, "a"), (AT + 1, Level::Info, "b"), (AT + 2, Level::Info, "c")])).unwrap();
+        std::fs::write(
+            d.join(FILE_NAME),
+            text(&[(AT, Level::Info, "a"), (AT + 1, Level::Info, "b"), (AT + 2, Level::Info, "c")]),
+        )
+        .unwrap();
         let p = read(&d, None, Level::Debug, 1).unwrap();
         assert_eq!(messages(&p), ["c"]);
         let c = p.next.expect("more");
         use std::io::Write as _;
-        std::fs::OpenOptions::new().append(true).open(d.join(FILE_NAME)).unwrap().write_all(text(&[(AT + 3, Level::Info, "d")]).as_bytes()).unwrap();
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(d.join(FILE_NAME))
+            .unwrap()
+            .write_all(text(&[(AT + 3, Level::Info, "d")]).as_bytes())
+            .unwrap();
         assert_eq!(messages(&read(&d, Some(c), Level::Debug, 10).unwrap()), ["b", "a"]);
         std::fs::rename(d.join(FILE_NAME), d.join("dredgr.1.txt")).unwrap();
         std::fs::write(d.join(FILE_NAME), text(&[(AT + 4, Level::Info, "e")])).unwrap();
@@ -284,7 +315,10 @@ mod tests {
         assert!(p.entries.is_empty() && p.next.is_none(), "its file dropped: nothing older");
         let other = Cursor { stamp: c.stamp + 1, ..c };
         std::fs::write(d.join("dredgr.1.txt"), text(&[(AT, Level::Info, "x")])).unwrap();
-        assert!(read(&d, Some(other), Level::Debug, 10).unwrap().entries.is_empty(), "a new file on its inode: nothing older");
+        assert!(
+            read(&d, Some(other), Level::Debug, 10).unwrap().entries.is_empty(),
+            "a new file on its inode: nothing older"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -303,7 +337,10 @@ mod tests {
         for bad in ["", "1.2", "a.b.c", "1.2.3.4", "1.2..3", "1.2.-3"] {
             assert_eq!(Cursor::parse(bad), None, "{bad:?}");
         }
-        assert_eq!(Cursor::parse(&Cursor { inode: 5, stamp: -1, offset: 0 }.text()), Some(Cursor { inode: 5, stamp: -1, offset: 0 }));
+        assert_eq!(
+            Cursor::parse(&Cursor { inode: 5, stamp: -1, offset: 0 }.text()),
+            Some(Cursor { inode: 5, stamp: -1, offset: 0 })
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

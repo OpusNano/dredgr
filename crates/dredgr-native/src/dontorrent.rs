@@ -101,7 +101,17 @@ pub const SPEC: Spec = Spec {
         default: "true",
     }],
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "dontorrent-season", "dontorrent-tags", "dontorrent-made-up", "dontorrent-tv-parent", "dontorrent-details-link", "dontorrent-grab-refused", "dontorrent-newest-other"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "dontorrent-season",
+        "dontorrent-tags",
+        "dontorrent-made-up",
+        "dontorrent-tv-parent",
+        "dontorrent-details-link",
+        "dontorrent-grab-refused",
+        "dontorrent-newest-other",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -112,7 +122,8 @@ pub const SPEC: Spec = Spec {
 pub const SPACING: Duration = Duration::from_millis(2100);
 
 /// The site's kinds: (the part of a row's address, the standard category, the description).
-const CATEGORIES: &[(&str, u32, &str)] = &[("pelicula", 2000, "Movies"), ("serie", 5000, "TV"), ("documental", 5080, "TV/Documentary")];
+const CATEGORIES: &[(&str, u32, &str)] =
+    &[("pelicula", 2000, "Movies"), ("serie", 5000, "TV"), ("documental", 5080, "TV/Documentary")];
 
 /// The search pages asked at most. Jackett asks until the total is read; every row costs a page
 /// more at [`SPACING`], so a loose term is held within the apps' patience.
@@ -159,7 +170,9 @@ impl Kind {
 
     /// The kind of a row by its page's address; none: another kind.
     fn of(details: &str) -> Option<Kind> {
-        [Kind::Movie, Kind::Series, Kind::Documentary].into_iter().find(|k| details.contains(&format!("/{}/", k.name())))
+        [Kind::Movie, Kind::Series, Kind::Documentary]
+            .into_iter()
+            .find(|k| details.contains(&format!("/{}/", k.name())))
     }
 
     fn categories(self) -> Vec<u32> {
@@ -197,7 +210,16 @@ struct Plan {
 
 impl DonTorrent {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> DonTorrent {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -228,7 +250,11 @@ impl DonTorrent {
         let number = |v: &Option<String>| v.as_deref().and_then(|s| s.trim().parse::<u32>().ok()).filter(|&n| n > 0);
         let season = number(&q.season);
         let episode = season.and(number(&q.ep));
-        let words = if self.match_words { words(&term).into_iter().filter(|w| w.chars().count() > 2).collect() } else { Vec::new() };
+        let words = if self.match_words {
+            words(&term).into_iter().filter(|w| w.chars().count() > 2).collect()
+        } else {
+            Vec::new()
+        };
         Some(Plan { term: Some(term).filter(|t| !t.is_empty()), season, episode, words })
     }
 
@@ -291,12 +317,21 @@ impl DonTorrent {
     /// The download link of a button: the proof of work's for its `data-tabla` and
     /// `data-content-id`, else its own address when it is one.
     fn download_link(&self, doc: &Document, a: NodeId) -> Option<String> {
-        let id = doc.attr(a, "data-content-id").map(str::trim).filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()));
-        let tabla = doc.attr(a, "data-tabla").map(str::trim).filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'));
+        let id = doc
+            .attr(a, "data-content-id")
+            .map(str::trim)
+            .filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()));
+        let tabla = doc
+            .attr(a, "data-tabla")
+            .map(str::trim)
+            .filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'));
         if let (Some(id), Some(tabla)) = (id, tabla) {
             return Some(format!("{}{POW_API}?tabla={tabla}&content_id={id}", self.base));
         }
-        let href = doc.attr(a, "href").map(str::trim).filter(|h| !h.is_empty() && !h.starts_with('#') && !h.to_ascii_lowercase().starts_with("javascript:"))?;
+        let href = doc
+            .attr(a, "href")
+            .map(str::trim)
+            .filter(|h| !h.is_empty() && !h.starts_with('#') && !h.to_ascii_lowercase().starts_with("javascript:"))?;
         Some(self.link(href))
     }
 }
@@ -307,7 +342,13 @@ fn pow_target(link: &str) -> Option<(String, String, String)> {
     if !path.ends_with(&format!("/{POW_API}")) {
         return None;
     }
-    let value = |name: &str| query.split('&').find_map(|p| p.strip_prefix(name)?.strip_prefix('=')).filter(|v| !v.is_empty()).map(str::to_string);
+    let value = |name: &str| {
+        query
+            .split('&')
+            .find_map(|p| p.strip_prefix(name)?.strip_prefix('='))
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
     Some((path.to_string(), value("tabla")?, value("content_id")?))
 }
 
@@ -335,7 +376,9 @@ fn title_season(title: &str) -> (Option<&str>, Option<u32>) {
         let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
         let season = if digits > 0 {
             let after = rest[digits..].trim_start_matches(['ª', 'º']);
-            (after.starts_with(char::is_whitespace) && after.trim_start().starts_with("temporada")).then(|| rest[..digits].parse::<u32>().ok()).flatten()
+            (after.starts_with(char::is_whitespace) && after.trim_start().starts_with("temporada"))
+                .then(|| rest[..digits].parse::<u32>().ok())
+                .flatten()
         } else {
             rest.starts_with("miniserie").then_some(1)
         };
@@ -424,7 +467,11 @@ fn episode(cell: &str) -> Option<(u32, u32, u32, &str)> {
             if let Some(n) = sep {
                 j = ws(j + n);
                 let d = digits(j);
-                let (k, d) = if d > 0 && j + d < b.len() && matches!(b[j + d], b'x' | b'X') && digits(j + d + 1) > 0 { (j + d + 1, digits(j + d + 1)) } else { (j, d) };
+                let (k, d) = if d > 0 && j + d < b.len() && matches!(b[j + d], b'x' | b'X') && digits(j + d + 1) > 0 {
+                    (j + d + 1, digits(j + d + 1))
+                } else {
+                    (j, d)
+                };
                 if d > 0
                     && let Some(n) = num(k, d)
                 {
@@ -487,7 +534,11 @@ fn selectors() -> &'static Selectors {
 
 /// A row read from its link and quality's text; none: a kind the site's others are.
 fn read_row(t: &DonTorrent, doc: &Document, a: NodeId, quality: &str) -> Result<Option<Row>, SearchError> {
-    let href = doc.attr(a, "href").map(str::trim).filter(|h| !h.is_empty()).ok_or_else(|| SearchError::Row("a row without its link".into()))?;
+    let href = doc
+        .attr(a, "href")
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+        .ok_or_else(|| SearchError::Row("a row without its link".into()))?;
     let title = spaced(&doc.text(a));
     let title = spaced(title.strip_suffix('.').unwrap_or(&title));
     if title.is_empty() {
@@ -510,7 +561,12 @@ fn read_list(t: &DonTorrent, text: &str, newest: bool) -> Result<ListPage, Searc
             return Err(SearchError::Response("the newest torrents' page shows no list".into()));
         }
         for a in sel.newest.select_all(&doc, DOCUMENT) {
-            let quality = doc.following_elements(a).next().map(|q| doc.text(q)).filter(|q| q.contains(['(', ')'])).unwrap_or_default();
+            let quality = doc
+                .following_elements(a)
+                .next()
+                .map(|q| doc.text(q))
+                .filter(|q| q.contains(['(', ')']))
+                .unwrap_or_default();
             if let Some(read) = read_row(t, &doc, a, &quality).transpose() {
                 rows.push(read);
             }
@@ -536,7 +592,11 @@ fn read_list(t: &DonTorrent, text: &str, newest: bool) -> Result<ListPage, Searc
 /// lists the row, which the row's title, quality and the query make releases of.
 #[derive(Debug)]
 enum Page {
-    Movie { link: String, year: Option<String>, size: Option<i64> },
+    Movie {
+        link: String,
+        year: Option<String>,
+        size: Option<i64>,
+    },
     /// A series' or documentary's episode rows that have a download link.
     Episodes(Vec<Episode>),
 }
@@ -562,13 +622,23 @@ fn life(kind: Kind) -> i64 {
 fn read_page(t: &DonTorrent, kind: Kind, details: &str, page: &str) -> Result<Page, SearchError> {
     let sel = selectors();
     let doc = Document::parse(page);
-    let Some(info) = sel.info.select_first(&doc, DOCUMENT) else { return Err(SearchError::Row(format!("the page {details} shows no download block"))) };
+    let Some(info) = sel.info.select_first(&doc, DOCUMENT) else {
+        return Err(SearchError::Row(format!("the page {details} shows no download block")));
+    };
     if kind == Kind::Movie {
         let button = sel.button.select_first(&doc, info).or_else(|| sel.button_fallback.select_first(&doc, info));
-        let Some(link) = button.and_then(|a| t.download_link(&doc, a)) else { return Err(SearchError::Row(format!("the page {details} shows no download link"))) };
-        let year = sel.year.select_first(&doc, DOCUMENT).map(|y| doc.text(y).trim().to_string()).filter(|y| y.len() == 4 && (y.starts_with("19") || y.starts_with("20")) && y.bytes().all(|b| b.is_ascii_digit()));
+        let Some(link) = button.and_then(|a| t.download_link(&doc, a)) else {
+            return Err(SearchError::Row(format!("the page {details} shows no download link")));
+        };
+        let year = sel.year.select_first(&doc, DOCUMENT).map(|y| doc.text(y).trim().to_string()).filter(|y| {
+            y.len() == 4 && (y.starts_with("19") || y.starts_with("20")) && y.bytes().all(|b| b.is_ascii_digit())
+        });
         let blocks = sel.size.select_all(&doc, info);
-        let size = (blocks.len() == 2).then(|| doc.element_children(blocks[1]).find(|&p| doc.name(p) == "p")).flatten().and_then(|p| parse_size(&doc.text(p)).ok()).filter(|&n| n > 0);
+        let size = (blocks.len() == 2)
+            .then(|| doc.element_children(blocks[1]).find(|&p| doc.name(p) == "p"))
+            .flatten()
+            .and_then(|p| parse_size(&doc.text(p)).ok())
+            .filter(|&n| n > 0);
         return Ok(Page::Movie { link, year, size });
     }
     let rows = sel.episodes.select_all(&doc, DOCUMENT);
@@ -577,7 +647,9 @@ fn read_page(t: &DonTorrent, kind: Kind, details: &str, page: &str) -> Result<Pa
     }
     let mut out = Vec::new();
     for &tr in &rows {
-        let Some(link) = sel.episode_link.select_first(&doc, tr).and_then(|a| t.download_link(&doc, a)) else { continue };
+        let Some(link) = sel.episode_link.select_first(&doc, tr).and_then(|a| t.download_link(&doc, a)) else {
+            continue;
+        };
         let cells: Vec<NodeId> = doc.element_children(tr).collect();
         let Some(&cell) = cells.first() else { continue };
         let date = cells.get(2).and_then(|&c| site_date(&doc.text(c)));
@@ -632,7 +704,13 @@ fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> 
     if !(300..=399).contains(&resp.status) {
         return None;
     }
-    Some(resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| resolve_url(from, l)).ok_or(SearchError::Status(resp.status)))
+    Some(
+        resp.header("location")
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(|l| resolve_url(from, l))
+            .ok_or(SearchError::Status(resp.status)),
+    )
 }
 
 impl SearchRun<'_> {
@@ -651,7 +729,9 @@ impl SearchRun<'_> {
         assert_eq!(self.state, State::Wait, "DonTorrent: an answer nobody asked for");
         if let Some(to) = redirect(&self.request.url, &resp) {
             match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times")))),
+                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
+                    "the site redirected the search more than {MAX_REDIRECTS} times"
+                )))),
                 // A redirect is followed with a GET, as browsers do after a POST.
                 Ok(url) => {
                     self.hops += 1;
@@ -785,7 +865,9 @@ impl SearchRun<'_> {
             ..Release::default()
         };
         let episodes = match page {
-            Page::Movie { link, year, size } => return vec![release(title(&[year.as_deref().unwrap_or("")]), link, self.clock.now, *size)],
+            Page::Movie { link, year, size } => {
+                return vec![release(title(&[year.as_deref().unwrap_or("")]), link, self.clock.now, *size)];
+            }
             Page::Episodes(e) => e,
         };
         let (_, title_season) = title_season(&row.title);
@@ -794,13 +876,17 @@ impl SearchRun<'_> {
             let (number, rest) = match episode(&ep.cell) {
                 Some((s, from, to, rest)) => {
                     let season = title_season.unwrap_or(s);
-                    if self.plan.season.is_some_and(|w| w != season) || self.plan.episode.is_some_and(|e| e < from || e > to) {
+                    if self.plan.season.is_some_and(|w| w != season)
+                        || self.plan.episode.is_some_and(|e| e < from || e > to)
+                    {
                         continue;
                     }
                     let range = if to > from { format!("-E{to:02}") } else { String::new() };
                     (format!("S{season:02}E{from:02}{range}"), episode_title(rest))
                 }
-                None if self.plan.season.is_none() => (title_season.map_or(String::new(), |s| format!("S{s:02}")), dotted(&ep.cell)),
+                None if self.plan.season.is_none() => {
+                    (title_season.map_or(String::new(), |s| format!("S{s:02}")), dotted(&ep.cell))
+                }
                 None => continue,
             };
             out.push(release(title(&[&number, &rest]), &ep.link, ep.date.unwrap_or(self.clock.now), None));
@@ -888,7 +974,10 @@ pub struct GrabRun {
 }
 
 fn post_json(url: &str, body: serde_json::Value) -> Request {
-    let headers = vec![("Content-Type".into(), "application/json; charset=utf-8".into()), ("Accept".into(), "application/json".into())];
+    let headers = vec![
+        ("Content-Type".into(), "application/json; charset=utf-8".into()),
+        ("Accept".into(), "application/json".into()),
+    ];
     Request { method: Method::Post, url: url.to_string(), headers, body: Some(body.to_string()) }
 }
 
@@ -900,9 +989,16 @@ impl GrabRun {
                 self.waiting = true;
                 // serde_json writes the keys sorted, which is the order Jackett sends them in.
                 Step::Request(match &self.stage {
-                    Stage::Generate { api, tabla, id } => post_json(api, serde_json::json!({"action": "generate", "content_id": id, "tabla": tabla})),
-                    Stage::Validate { api, challenge, nonce } => post_json(api, serde_json::json!({"action": "validate", "challenge": challenge, "nonce": nonce.to_string()})),
-                    Stage::File => Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None },
+                    Stage::Generate { api, tabla, id } => {
+                        post_json(api, serde_json::json!({"action": "generate", "content_id": id, "tabla": tabla}))
+                    }
+                    Stage::Validate { api, challenge, nonce } => post_json(
+                        api,
+                        serde_json::json!({"action": "validate", "challenge": challenge, "nonce": nonce.to_string()}),
+                    ),
+                    Stage::File => {
+                        Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None }
+                    }
                 })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -932,7 +1028,8 @@ impl GrabRun {
                 self.result = match api_answer(&resp, "download_url") {
                     Ok(url) => {
                         let url = url.replace("\\/", "/");
-                        self.url = if url.starts_with("//") { format!("https:{url}") } else { resolve_url(api, url.trim()) };
+                        self.url =
+                            if url.starts_with("//") { format!("https:{url}") } else { resolve_url(api, url.trim()) };
                         self.stage = Stage::File;
                         None
                     }
@@ -951,7 +1048,9 @@ impl GrabRun {
             self.result = if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                 Some(Ok(Grabbed::Magnet(location.to_string())))
             } else if self.hops >= MAX_REDIRECTS {
-                Some(Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times"))))
+                Some(Err(SearchError::Redirects(format!(
+                    "the site redirected the grab more than {MAX_REDIRECTS} times"
+                ))))
             } else {
                 self.hops += 1;
                 self.url = resolve_url(&self.url, location);
@@ -981,12 +1080,17 @@ fn api_answer(resp: &Response, field: &str) -> Result<String, SearchError> {
         404 | 410 => return Err(SearchError::NoLink(format!("the download API answered HTTP {}", resp.status))),
         s => return Err(SearchError::Status(s)),
     }
-    let v: serde_json::Value = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("the download API's answer is not JSON: {e}")))?;
+    let v: serde_json::Value = serde_json::from_slice(&resp.body)
+        .map_err(|e| SearchError::Response(format!("the download API's answer is not JSON: {e}")))?;
     let value = v.get(field).and_then(serde_json::Value::as_str).filter(|s| !s.is_empty());
     match (v.get("success").and_then(serde_json::Value::as_bool), value) {
         (Some(true), Some(s)) => Ok(s.to_string()),
         _ => {
-            let why = v.get("message").or_else(|| v.get("error")).and_then(serde_json::Value::as_str).unwrap_or("no reason given");
+            let why = v
+                .get("message")
+                .or_else(|| v.get("error"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("no reason given");
             Err(SearchError::NoLink(format!("the download API refused the download: {why}")))
         }
     }
@@ -994,7 +1098,8 @@ fn api_answer(resp: &Response, field: &str) -> Result<String, SearchError> {
 
 /// Whether an answer is a web page rather than a file.
 fn is_page(resp: &Response) -> bool {
-    resp.header("content-type").is_some_and(|c| c.to_ascii_lowercase().contains("text/html")) || resp.body.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'<')
+    resp.header("content-type").is_some_and(|c| c.to_ascii_lowercase().contains("text/html"))
+        || resp.body.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'<')
 }
 
 #[cfg(test)]
@@ -1014,29 +1119,55 @@ mod tests {
     }
 
     fn query(kind: SearchType, q: Option<&str>, season: Option<&str>, ep: Option<&str>, cats: &[u32]) -> Query {
-        Query { kind, q: q.map(str::to_string), season: season.map(str::to_string), ep: ep.map(str::to_string), categories: cats.to_vec(), ..Query::default() }
+        Query {
+            kind,
+            q: q.map(str::to_string),
+            season: season.map(str::to_string),
+            ep: ep.map(str::to_string),
+            categories: cats.to_vec(),
+            ..Query::default()
+        }
     }
 
     fn html(status: u16, body: &str) -> Response {
-        Response { status, headers: vec![("content-type".into(), "text/html; charset=UTF-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "text/html; charset=UTF-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn newest(rows: &[(&str, &str, &str)]) -> String {
         let list: String = rows.iter().map(|(path, title, quality)| format!("<div><span>2026-12-01</span> <a class=\"text-primary\" href=\"{path}\">{title}</a> <span>{quality}</span></div>")).collect();
-        format!("<html><body><div class=\"seccion\" id=\"ultimos_torrents\"><div class=\"card\"><div class=\"card-body\">{list}</div></div></div></body></html>")
+        format!(
+            "<html><body><div class=\"seccion\" id=\"ultimos_torrents\"><div class=\"card\"><div class=\"card-body\">{list}</div></div></div></body></html>"
+        )
     }
 
     fn results(rows: &[(&str, &str, &str)], total: usize) -> String {
-        let list: String = rows.iter().map(|(path, title, quality)| format!("<li><span><a href=\"{path}\">{title}</a> <span>{quality}</span></span></li>")).collect();
-        format!("<html><body><div class=\"seccion\" id=\"buscador\"><div class=\"card\"><div class=\"card-body\"><p class=\"lead\">Resultados de <b>x</b>: <b>{total}</b></p><ul>{list}</ul></div></div></div></body></html>")
+        let list: String = rows
+            .iter()
+            .map(|(path, title, quality)| {
+                format!("<li><span><a href=\"{path}\">{title}</a> <span>{quality}</span></span></li>")
+            })
+            .collect();
+        format!(
+            "<html><body><div class=\"seccion\" id=\"buscador\"><div class=\"card\"><div class=\"card-body\"><p class=\"lead\">Resultados de <b>x</b>: <b>{total}</b></p><ul>{list}</ul></div></div></div></body></html>"
+        )
     }
 
     fn movie_page(year: &str, button: &str, size: Option<&str>) -> String {
-        let size = size.map_or(String::new(), |s| format!("<div class=\"d-inline-block\"><p>Formato</p></div><div class=\"d-inline-block\"><p>{s}</p></div>"));
+        let size = size.map_or(String::new(), |s| {
+            format!("<div class=\"d-inline-block\"><p>Formato</p></div><div class=\"d-inline-block\"><p>{s}</p></div>")
+        });
         format!(
             "<html><body><div class=\"d-inline-block ml-2\"><p class=\"m-1\"><b>Año:</b> <a href=\"/x\">{year}</a></p></div>\
              <div class=\"descargar\"><div class=\"card\"><div class=\"card-body\"><div class=\"text-center\">{size}{button}</div></div></div></div></body></html>"
@@ -1045,14 +1176,22 @@ mod tests {
 
     fn series_page(eps: &[(&str, &str, u32)]) -> String {
         let rows: String = eps.iter().map(|(ep, date, id)| format!("<tr><td>{ep}</td><td><a class=\"protected-download\" href=\"#\" data-content-id=\"{id}\" data-tabla=\"series\">D</a></td><td>{date}</td></tr>")).collect();
-        format!("<html><body><div class=\"descargar\"><div class=\"card\"><div class=\"card-body\"><div class=\"d-inline-block\"><table class=\"table\"><thead><tr><th>E</th></tr></thead><tbody>{rows}</tbody></table></div></div></div></div></body></html>")
+        format!(
+            "<html><body><div class=\"descargar\"><div class=\"card\"><div class=\"card-body\"><div class=\"d-inline-block\"><table class=\"table\"><thead><tr><th>E</th></tr></thead><tbody>{rows}</tbody></table></div></div></div></div></body></html>"
+        )
     }
 
     fn pow_button(id: u32) -> String {
-        format!("<a class=\"protected-download\" href=\"#\" data-content-id=\"{id}\" data-tabla=\"peliculas\">Descargar</a>")
+        format!(
+            "<a class=\"protected-download\" href=\"#\" data-content-id=\"{id}\" data-tabla=\"peliculas\">Descargar</a>"
+        )
     }
 
-    fn run(t: &DonTorrent, q: &Query, mut answer: impl FnMut(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
+    fn run(
+        t: &DonTorrent,
+        q: &Query,
+        mut answer: impl FnMut(&Request) -> Response,
+    ) -> (Vec<String>, Result<Outcome, SearchError>) {
         let mut asked = Vec::new();
         let mut r = t.search(q, clock());
         loop {
@@ -1081,14 +1220,23 @@ mod tests {
         let r = ask(&query(SearchType::Search, None, None, None, &[])).unwrap();
         assert_eq!((r.method, r.url.as_str(), r.body), (Method::Get, "https://dt.test/ultimos", None));
         let r = ask(&query(SearchType::Search, Some("Dune: Parte Dos (2024)"), None, None, &[])).unwrap();
-        assert_eq!((r.method, r.url.as_str(), r.body.as_deref()), (Method::Post, "https://dt.test/buscar", Some("valor=Dune+Parte+Dos&Buscar=Buscar&p=1")));
+        assert_eq!(
+            (r.method, r.url.as_str(), r.body.as_deref()),
+            (Method::Post, "https://dt.test/buscar", Some("valor=Dune+Parte+Dos&Buscar=Buscar&p=1"))
+        );
         assert!(r.headers.contains(&("Referer".into(), BASE.into())));
-        let p = t.plan(&query(SearchType::Tv, Some("La Casa de Papel S02E03 castellano"), Some("2"), Some("3"), &[])).unwrap();
+        let p = t
+            .plan(&query(SearchType::Tv, Some("La Casa de Papel S02E03 castellano"), Some("2"), Some("3"), &[]))
+            .unwrap();
         assert_eq!((p.term.as_deref(), p.season, p.episode), (Some("La Casa de Papel"), Some(2), Some(3)));
         assert_eq!(p.words, ["casa", "papel"]);
         assert_eq!(ask(&query(SearchType::Search, Some("x"), None, None, &[])), None, "too short");
         assert_eq!(ask(&query(SearchType::Search, Some("spanish"), None, None, &[])), None, "nothing left");
-        assert_eq!(ask(&query(SearchType::Tv, None, Some("1"), None, &[])).map(|r| r.url).as_deref(), Some("https://dt.test/ultimos"), "a season alone asks the newest");
+        assert_eq!(
+            ask(&query(SearchType::Tv, None, Some("1"), None, &[])).map(|r| r.url).as_deref(),
+            Some("https://dt.test/ultimos"),
+            "a season alone asks the newest"
+        );
         assert_eq!(ask(&query(SearchType::Search, Some("Dune"), None, None, &[3000])), None);
     }
 
@@ -1101,7 +1249,10 @@ mod tests {
         assert_eq!(dotted_name("The Mandalorian - 2ª Temporada"), "The.Mandalorian");
         assert_eq!(dotted_name("Dune: Parte Dos (V. Extendida)"), "Dune.Parte.Dos");
         assert_eq!(dotted_name("Spider-Man: No Way Home"), "Spider.Man.No.Way.Home");
-        assert_eq!(tags("Dune (V. Extendida) [Subs. integrados] (BluRay-1080p) [Dual 5.1]", "BluRay.1080p"), ["Directors.Cut", "HC", "DUAL.5.1"]);
+        assert_eq!(
+            tags("Dune (V. Extendida) [Subs. integrados] (BluRay-1080p) [Dual 5.1]", "BluRay.1080p"),
+            ["Directors.Cut", "HC", "DUAL.5.1"]
+        );
         assert_eq!(tags("Dune [bluray.1080p]", "BluRay.1080p"), Vec::<String>::new());
         assert_eq!(clean_quality(" (BluRay-1080p) "), "BluRay.1080p");
         assert_eq!(episode("1x02"), Some((1, 2, 2, "")));
@@ -1125,7 +1276,14 @@ mod tests {
         let (asked, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/ultimos" => html(200, &list),
             "https://dt.test/pelicula/1/dune" => html(200, &movie_page("2024", &pow_button(11), Some("2.5 GB"))),
-            "https://dt.test/serie/2/mando" => html(200, &series_page(&[("1x01", "2026-11-20", 21), ("1x02 - El niño", "2026-11-21", 22), ("1x03 al 1x04", "", 23)])),
+            "https://dt.test/serie/2/mando" => html(
+                200,
+                &series_page(&[
+                    ("1x01", "2026-11-20", 21),
+                    ("1x02 - El niño", "2026-11-21", 22),
+                    ("1x03 al 1x04", "", 23),
+                ]),
+            ),
             "https://dt.test/documental/3/tierra" => html(200, &series_page(&[("1x01", "2026-11-22", 31)])),
             u => panic!("asked {u}"),
         });
@@ -1154,12 +1312,20 @@ mod tests {
     #[test]
     fn searches_pages_and_filters_by_words_season_and_episode() {
         let t = dt(true);
-        let page1 = results(&[("/serie/2/mando", "The Mandalorian - 1ª Temporada", "(HDTV-720p)"), ("/pelicula/5/otra", "Otra cosa", "(DVDRip)")], 3);
+        let page1 = results(
+            &[
+                ("/serie/2/mando", "The Mandalorian - 1ª Temporada", "(HDTV-720p)"),
+                ("/pelicula/5/otra", "Otra cosa", "(DVDRip)"),
+            ],
+            3,
+        );
         let page2 = results(&[("/serie/6/mando2", "The Mandalorian - 2ª Temporada", "(HDTV)")], 3);
         let answer = |r: &Request| match (r.url.as_str(), r.body.as_deref()) {
             ("https://dt.test/buscar", Some(b)) if b.ends_with("p=1") => html(200, &page1),
             ("https://dt.test/buscar", Some(b)) if b.ends_with("p=2") => html(200, &page2),
-            ("https://dt.test/serie/2/mando", _) => html(200, &series_page(&[("1x01", "", 21), ("1x02 al 1x04", "", 22)])),
+            ("https://dt.test/serie/2/mando", _) => {
+                html(200, &series_page(&[("1x01", "", 21), ("1x02 al 1x04", "", 22)]))
+            }
             ("https://dt.test/serie/6/mando2", _) => html(200, &series_page(&[("2x01", "", 61)])),
             (u, _) => panic!("asked {u}"),
         };
@@ -1170,19 +1336,30 @@ mod tests {
         assert_eq!(titles(&out.unwrap()), ["The.Mandalorian.S01E02-E04.HDTV.720p.SPANISH"]);
         let (_, out) = run(&t, &query(SearchType::Tv, Some("mandalorian"), Some("2"), None, &[]), answer);
         assert_eq!(titles(&out.unwrap()), ["The.Mandalorian.S02E01.HDTV.SPANISH"]);
-        let (asked, _) = run(&dt(false), &query(SearchType::Search, Some("mandalorian"), None, None, &[]), |r| match r.url.as_str() {
+        let (asked, _) = run(&dt(false), &query(SearchType::Search, Some("mandalorian"), None, None, &[]), |r| match r
+            .url
+            .as_str()
+        {
             "https://dt.test/pelicula/5/otra" => html(200, &movie_page("1999", &pow_button(5), None)),
             _ => answer(r),
         });
         assert_eq!(asked.len(), 5, "without matching words, the other title's page is asked too");
-        let (asked, _) = run(&dt(true), &Query { limit: Some(1), ..query(SearchType::Search, Some("mandalorian"), None, None, &[]) }, answer);
+        let (asked, _) = run(
+            &dt(true),
+            &Query { limit: Some(1), ..query(SearchType::Search, Some("mandalorian"), None, None, &[]) },
+            answer,
+        );
         assert_eq!(asked.len(), 2, "a limit stops before the next page (an indexer that kept no page yet)");
     }
 
     #[test]
     fn keeps_rows_pages_between_searches() {
         let t = dt(true);
-        let mut list = newest(&[("/pelicula/1/a", "Uno", "(HDTV)"), ("/serie/2/b", "Dos - 1ª Temporada", "(HDTV)"), ("/pelicula/3/c", "Tres", "(HDTV)")]);
+        let mut list = newest(&[
+            ("/pelicula/1/a", "Uno", "(HDTV)"),
+            ("/serie/2/b", "Dos - 1ª Temporada", "(HDTV)"),
+            ("/pelicula/3/c", "Tres", "(HDTV)"),
+        ]);
         let mut episodes = vec![("1x01", "2026-11-30", 21)];
         let at = |t: &DonTorrent, now: i64, list: &str, episodes: &[(&str, &str, u32)]| {
             let mut asked = Vec::new();
@@ -1208,16 +1385,32 @@ mod tests {
         assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"]);
         assert_eq!(first, ["Uno.2000.HDTV.SPANISH", "Dos.S01E01.HDTV.SPANISH"]);
         let (asked, again) = at(&t, start + 900, &list, &episodes);
-        assert_eq!((asked, &again), (vec!["/ultimos".to_string(), "/pelicula/3/c".to_string()], &first), "fifteen minutes on, only the page that failed is asked again");
+        assert_eq!(
+            (asked, &again),
+            (vec!["/ultimos".to_string(), "/pelicula/3/c".to_string()], &first),
+            "fifteen minutes on, only the page that failed is asked again"
+        );
         episodes.push(("1x02", "2026-12-01", 22));
         let (asked, later) = at(&t, start + 3600, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/serie/2/b", "/pelicula/3/c"], "an hour on, the series' page is read again; the movie's is kept");
+        assert_eq!(
+            asked,
+            ["/ultimos", "/serie/2/b", "/pelicula/3/c"],
+            "an hour on, the series' page is read again; the movie's is kept"
+        );
         assert_eq!(later.len(), 3, "the series' new episode");
         list = list.replace("Uno", "Uno [V. Extendida]");
         let (asked, _) = at(&t, start + 3700, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/pelicula/3/c"], "a row the list shows differently is read again at once");
+        assert_eq!(
+            asked,
+            ["/ultimos", "/pelicula/1/a", "/pelicula/3/c"],
+            "a row the list shows differently is read again at once"
+        );
         let (asked, _) = at(&t, start + 3700 + 24 * 3600, &list, &episodes);
-        assert_eq!(asked, ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"], "a day on, the movie's page too");
+        assert_eq!(
+            asked,
+            ["/ultimos", "/pelicula/1/a", "/serie/2/b", "/pelicula/3/c"],
+            "a day on, the movie's page too"
+        );
     }
 
     #[test]
@@ -1233,7 +1426,9 @@ mod tests {
         assert!(out.unwrap().releases.is_empty());
         let (asked, out) = run(&t, &q, |_| html(503, "estamos saturados"));
         assert_eq!((asked.len(), out), (2, Err(SearchError::Status(503))));
-        let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |_| html(200, "<html><body>Mantenimiento</body></html>"));
+        let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |_| {
+            html(200, "<html><body>Mantenimiento</body></html>")
+        });
         assert!(matches!(out, Err(SearchError::Response(_))));
         let list = newest(&[("/pelicula/1/a", "Uno", "(HDTV)"), ("/pelicula/2/b", "Dos", "(HDTV)")]);
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
@@ -1242,14 +1437,22 @@ mod tests {
             _ => html(200, &movie_page("2000", &pow_button(2), None)),
         });
         let out = out.unwrap();
-        assert_eq!((titles(&out), out.unread.map(|u| u.rows)), (vec!["Dos.2000.HDTV.SPANISH".to_string()], Some(1)), "a row's page gone is left out");
+        assert_eq!(
+            (titles(&out), out.unread.map(|u| u.rows)),
+            (vec!["Dos.2000.HDTV.SPANISH".to_string()], Some(1)),
+            "a row's page gone is left out"
+        );
         let (_, out) = run(&dt(true), &query(SearchType::Search, None, None, None, &[]), |r| match r.url.as_str() {
             "https://dt.test/ultimos" => html(200, &list),
             "https://dt.test/pelicula/1/a" => html(200, &movie_page("2000", "<a href=\"/t/uno.torrent\">D</a>", None)),
             _ => html(200, &movie_page("2000", "<a href=\"#\">D</a>", None)),
         });
         let out = out.unwrap();
-        assert_eq!(out.releases.iter().map(|r| r.download().unwrap().to_string()).collect::<Vec<_>>(), ["https://dt.test/t/uno.torrent"], "a button with a plain link is that link; one with neither is no release");
+        assert_eq!(
+            out.releases.iter().map(|r| r.download().unwrap().to_string()).collect::<Vec<_>>(),
+            ["https://dt.test/t/uno.torrent"],
+            "a button with a plain link is that link; one with neither is no release"
+        );
     }
 
     fn grab(link: &str, mut answer: impl FnMut(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
@@ -1283,7 +1486,11 @@ mod tests {
 
     #[test]
     fn grabs_through_the_proof_of_work() {
-        let torrent = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d8:announce1:xe".to_vec() };
+        let torrent = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d8:announce1:xe".to_vec(),
+        };
         let link = "https://dt.test/api_validate_pow.php?tabla=peliculas&content_id=11";
         let n = solve("abc").unwrap();
         let (asked, out) = grab(link, |r| match r.body.as_deref() {
@@ -1294,8 +1501,11 @@ mod tests {
         assert_eq!(
             asked,
             [
-                r#"https://dt.test/api_validate_pow.php {"action":"generate","content_id":"11","tabla":"peliculas"}"#.to_string(),
-                format!(r#"https://dt.test/api_validate_pow.php {{"action":"validate","challenge":"abc","nonce":"{n}"}}"#),
+                r#"https://dt.test/api_validate_pow.php {"action":"generate","content_id":"11","tabla":"peliculas"}"#
+                    .to_string(),
+                format!(
+                    r#"https://dt.test/api_validate_pow.php {{"action":"validate","challenge":"abc","nonce":"{n}"}}"#
+                ),
                 "https://cdn.test/t/a.torrent".to_string(),
             ]
         );
@@ -1304,7 +1514,13 @@ mod tests {
         assert!(matches!(out, Err(SearchError::NoLink(_))), "refused: this release's failure: {out:?}");
         let (_, out) = grab(link, |_| html(500, "down"));
         assert!(matches!(out, Err(SearchError::Status(500))), "the API failing: the site's");
-        let (_, out) = grab(link, |r| if r.body.is_some() { json(r#"{"success":true,"challenge":"abc","download_url":"/t/a.torrent"}"#) } else { html(200, "<html></html>") });
+        let (_, out) = grab(link, |r| {
+            if r.body.is_some() {
+                json(r#"{"success":true,"challenge":"abc","download_url":"/t/a.torrent"}"#)
+            } else {
+                html(200, "<html></html>")
+            }
+        });
         assert!(matches!(out, Err(SearchError::NoLink(_))), "a page where the file should be: {out:?}");
         let (asked, _) = grab("https://dt.test/t/b.torrent", |_| torrent.clone());
         assert_eq!(asked, ["https://dt.test/t/b.torrent"], "a plain link is fetched as it is");

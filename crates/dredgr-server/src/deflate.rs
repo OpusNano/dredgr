@@ -292,10 +292,16 @@ impl Deflater {
         let cl_len = lengths(&cl_freq, 7);
         let ncl = CODE_ORDER.iter().rposition(|&s| cl_len[s] != 0).map_or(0, |i| i + 1).max(4);
 
-        let cost = |freq: &[u32], len: &[u8]| freq.iter().zip(len).map(|(&f, &l)| u64::from(f) * u64::from(l)).sum::<u64>();
+        let cost =
+            |freq: &[u32], len: &[u8]| freq.iter().zip(len).map(|(&f, &l)| u64::from(f) * u64::from(l)).sum::<u64>();
         let extra = cost(&self.lit[257..], &LEN_EXTRA) + cost(&self.dist, &DIST_EXTRA);
         let fixed = cost(&self.lit, &FIXED_LIT) + cost(&self.dist, &[5; 30]) + extra;
-        let header = 14 + 3 * ncl as u64 + runs.iter().map(|&(s, _)| u64::from(cl_len[usize::from(s)]) + u64::from(RUN_EXTRA[usize::from(s)])).sum::<u64>();
+        let header = 14
+            + 3 * ncl as u64
+            + runs
+                .iter()
+                .map(|&(s, _)| u64::from(cl_len[usize::from(s)]) + u64::from(RUN_EXTRA[usize::from(s)]))
+                .sum::<u64>();
         let own = header + cost(&self.lit, &lit_len) + cost(&self.dist, &dist_len) + extra;
 
         self.bits.put(u32::from(last), 1);
@@ -391,7 +397,8 @@ fn common(a: &[u8], b: &[u8]) -> usize {
     let n = a.len().min(b.len());
     let mut i = 0;
     while i + 8 <= n {
-        let x = u64::from_le_bytes(a[i..i + 8].try_into().expect("8 bytes")) ^ u64::from_le_bytes(b[i..i + 8].try_into().expect("8 bytes"));
+        let x = u64::from_le_bytes(a[i..i + 8].try_into().expect("8 bytes"))
+            ^ u64::from_le_bytes(b[i..i + 8].try_into().expect("8 bytes"));
         if x != 0 {
             return i + (x.trailing_zeros() / 8) as usize;
         }
@@ -408,7 +415,8 @@ fn common(a: &[u8], b: &[u8]) -> usize {
 /// shorter codes down a level; the longest lengths go to the rarest symbols. At least two
 /// symbols get a code (a one-symbol code is not complete), so every code written is complete.
 fn lengths(freq: &[u32], limit: usize) -> Vec<u8> {
-    let mut used: Vec<(u32, u16)> = freq.iter().enumerate().filter(|&(_, &f)| f > 0).map(|(s, &f)| (f, s as u16)).collect();
+    let mut used: Vec<(u32, u16)> =
+        freq.iter().enumerate().filter(|&(_, &f)| f > 0).map(|(s, &f)| (f, s as u16)).collect();
     for s in 0..2u16 {
         if used.len() < 2 && !used.iter().any(|&(_, u)| u == s) {
             used.push((0, s));
@@ -447,7 +455,10 @@ fn lengths(freq: &[u32], limit: usize) -> Vec<u8> {
     let mut kraft_sum: u64 = (1..=limit).map(|l| u64::from(count[l]) << (limit - l)).sum();
     while kraft_sum > 1 << limit {
         count[limit] -= 1;
-        let i = (1..limit).rev().find(|&i| count[i] > 0).expect("a shorter code (fewer symbols than codes of the limit's length)");
+        let i = (1..limit)
+            .rev()
+            .find(|&i| count[i] > 0)
+            .expect("a shorter code (fewer symbols than codes of the limit's length)");
         count[i] -= 1;
         count[i + 1] += 2;
         kraft_sum -= 1;

@@ -30,9 +30,11 @@ use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
-use rustls::client::{ClientSessionStore, Resumption, Tls12ClientSessionValue, Tls13ClientSessionValue, WebPkiServerVerifier};
 use rustls::NamedGroup;
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::client::{
+    ClientSessionStore, Resumption, Tls12ClientSessionValue, Tls13ClientSessionValue, WebPkiServerVerifier,
+};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 
@@ -58,12 +60,17 @@ pub fn system_config(roots: Arc<RootCertStore>, accepted: &[Thumbprint]) -> Arc<
 }
 
 fn webpki(roots: Arc<RootCertStore>) -> Arc<WebPkiServerVerifier> {
-    WebPkiServerVerifier::builder_with_provider(roots, Arc::new(rustls::crypto::ring::default_provider())).build().expect("a store with roots (`roots` refuses an empty one)")
+    WebPkiServerVerifier::builder_with_provider(roots, Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+        .expect("a store with roots (`roots` refuses an empty one)")
 }
 
 fn made(system: Arc<dyn ServerCertVerifier>, accepted: &[Thumbprint]) -> Arc<ClientConfig> {
-    let builder = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider())).with_safe_default_protocol_versions().expect("ring supports the default protocol versions");
-    let verifier: Arc<dyn ServerCertVerifier> = if accepted.is_empty() { system } else { Arc::new(Excepting { system, accepted: accepted.to_vec() }) };
+    let builder = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .expect("ring supports the default protocol versions");
+    let verifier: Arc<dyn ServerCertVerifier> =
+        if accepted.is_empty() { system } else { Arc::new(Excepting { system, accepted: accepted.to_vec() }) };
     let mut c = builder.dangerous().with_custom_certificate_verifier(verifier).with_no_client_auth();
     c.alpn_protocols = vec![b"http/1.1".to_vec()];
     c.resumption = Resumption::store(Arc::new(Sessions::new(SITES)));
@@ -88,25 +95,45 @@ struct Installing {
 #[cfg(windows)]
 impl Installing {
     fn new(roots: Arc<RootCertStore>) -> Installing {
-        let engine = rustls_platform_verifier::Verifier::new(Arc::new(rustls::crypto::ring::default_provider())).expect("the Windows verifier is made without system calls");
+        let engine = rustls_platform_verifier::Verifier::new(Arc::new(rustls::crypto::ring::default_provider()))
+            .expect("the Windows verifier is made without system calls");
         Installing { read: webpki(roots), engine }
     }
 }
 
 #[cfg(windows)]
 impl ServerCertVerifier for Installing {
-    fn verify_server_cert(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], server_name: &ServerName<'_>, ocsp: &[u8], now: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
         match self.read.verify_server_cert(end_entity, intermediates, server_name, ocsp, now) {
-            Err(rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer)) => self.engine.verify_server_cert(end_entity, intermediates, server_name, ocsp, now),
+            Err(rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer)) => {
+                self.engine.verify_server_cert(end_entity, intermediates, server_name, ocsp, now)
+            }
             other => other,
         }
     }
 
-    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.read.verify_tls12_signature(message, cert, dss)
     }
 
-    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.read.verify_tls13_signature(message, cert, dss)
     }
 
@@ -250,20 +277,39 @@ struct Excepting {
 }
 
 impl ServerCertVerifier for Excepting {
-    fn verify_server_cert(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], server_name: &ServerName<'_>, ocsp: &[u8], now: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
         match self.system.verify_server_cert(end_entity, intermediates, server_name, ocsp, now) {
-            Err(_) if self.accepted.contains(&dredgr_engine::sha1::sha1(end_entity)) => Ok(ServerCertVerified::assertion()),
+            Err(_) if self.accepted.contains(&dredgr_engine::sha1::sha1(end_entity)) => {
+                Ok(ServerCertVerified::assertion())
+            }
             other => other,
         }
     }
 
     // The handshake is signed with the key of the certificate accepted above, whichever way it
     // was: the same checks as without exceptions.
-    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.system.verify_tls12_signature(message, cert, dss)
     }
 
-    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.system.verify_tls13_signature(message, cert, dss)
     }
 
@@ -393,15 +439,32 @@ struct Unchecked {
 }
 
 impl ServerCertVerifier for Unchecked {
-    fn verify_server_cert(&self, _: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+    fn verify_server_cert(
+        &self,
+        _: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: &ServerName<'_>,
+        _: &[u8],
+        _: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
         Ok(ServerCertVerified::assertion())
     }
 
-    fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         rustls::crypto::verify_tls12_signature(message, cert, dss, &self.algorithms)
     }
 
-    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         rustls::crypto::verify_tls13_signature(message, cert, dss, &self.algorithms)
     }
 
@@ -431,16 +494,19 @@ pub async fn system() -> Result<System, String> {
     if let Some(c) = SYSTEM.get() {
         return c.clone();
     }
-    let built = tokio::task::spawn_blocking(|| roots(rustls_native_certs::load_native_certs().certs).map(|r| (r.clone(), system_config(r, &[]))))
-        .await
-        .unwrap_or_else(|e| Err(format!("reading the system's root certificates failed: {e}")));
+    let built = tokio::task::spawn_blocking(|| {
+        roots(rustls_native_certs::load_native_certs().certs).map(|r| (r.clone(), system_config(r, &[])))
+    })
+    .await
+    .unwrap_or_else(|e| Err(format!("reading the system's root certificates failed: {e}")));
     SYSTEM.get_or_init(|| built).clone()
 }
 
 /// The name the certificate must be valid for: the URL's host without port and brackets.
 pub fn server_name(host: &str) -> Result<ServerName<'static>, String> {
     let name = bare_host(host);
-    ServerName::try_from(name.to_string()).map_err(|e| format!("{name} is not a name a certificate can be checked against: {e}"))
+    ServerName::try_from(name.to_string())
+        .map_err(|e| format!("{name} is not a name a certificate can be checked against: {e}"))
 }
 
 /// A URL's host without port and brackets.
@@ -457,8 +523,14 @@ mod tests {
 
     #[test]
     fn names_lose_port_and_brackets() {
-        assert_eq!(format!("{:?}", server_name("site.example:8443").unwrap()), format!("{:?}", ServerName::try_from("site.example").unwrap()));
-        assert_eq!(format!("{:?}", server_name("site.example").unwrap()), format!("{:?}", ServerName::try_from("site.example").unwrap()));
+        assert_eq!(
+            format!("{:?}", server_name("site.example:8443").unwrap()),
+            format!("{:?}", ServerName::try_from("site.example").unwrap())
+        );
+        assert_eq!(
+            format!("{:?}", server_name("site.example").unwrap()),
+            format!("{:?}", ServerName::try_from("site.example").unwrap())
+        );
         assert!(matches!(server_name("127.0.0.1:443").unwrap(), ServerName::IpAddress(_)));
         assert!(matches!(server_name("[::1]:8443").unwrap(), ServerName::IpAddress(_)));
         assert!(server_name("bad name:443").is_err());
@@ -466,17 +538,52 @@ mod tests {
 
     #[test]
     fn thumbprints_are_forty_hex_digits_in_either_case() {
-        let listed = ["0ada0a28308d9af9ad428cc96dc873beeb707d56", " 0ADA0A28308D9AF9AD428CC96DC873BEEB707D56 ", "0ada0a28", "0ada0a28308d9af9ad428cc96dc873beeb707d5g", "0ada0a28308d9af9ad428cc96dc873beeb707d5600", ""];
+        let listed = [
+            "0ada0a28308d9af9ad428cc96dc873beeb707d56",
+            " 0ADA0A28308D9AF9AD428CC96DC873BEEB707D56 ",
+            "0ada0a28",
+            "0ada0a28308d9af9ad428cc96dc873beeb707d5g",
+            "0ada0a28308d9af9ad428cc96dc873beeb707d5600",
+            "",
+        ];
         let parsed = thumbprints(&listed.map(String::from));
-        let want: Thumbprint = [0x0a, 0xda, 0x0a, 0x28, 0x30, 0x8d, 0x9a, 0xf9, 0xad, 0x42, 0x8c, 0xc9, 0x6d, 0xc8, 0x73, 0xbe, 0xeb, 0x70, 0x7d, 0x56];
+        let want: Thumbprint = [
+            0x0a, 0xda, 0x0a, 0x28, 0x30, 0x8d, 0x9a, 0xf9, 0xad, 0x42, 0x8c, 0xc9, 0x6d, 0xc8, 0x73, 0xbe, 0xeb, 0x70,
+            0x7d, 0x56,
+        ];
         assert_eq!(parsed, [want, want]);
     }
 
     /// Local as Prowlarr counts it, IPv4-mapped addresses as IPv4.
     #[test]
     fn local_addresses_are_prowlarrs() {
-        let local = ["127.0.0.1", "127.0.2.4", "10.77.0.1", "172.16.5.1", "172.31.255.255", "192.168.7.1", "169.254.9.1", "::1", "fd12:3456::1", "fc00::1", "fe80::1", "::ffff:192.168.7.1", "::ffff:127.0.0.1"];
-        let not = ["100.64.3.1", "172.32.0.1", "172.15.255.255", "203.0.113.7", "8.8.8.8", "2001:db8::7", "fec0::1", "::ffff:203.0.113.7", "0.0.0.0", "::"];
+        let local = [
+            "127.0.0.1",
+            "127.0.2.4",
+            "10.77.0.1",
+            "172.16.5.1",
+            "172.31.255.255",
+            "192.168.7.1",
+            "169.254.9.1",
+            "::1",
+            "fd12:3456::1",
+            "fc00::1",
+            "fe80::1",
+            "::ffff:192.168.7.1",
+            "::ffff:127.0.0.1",
+        ];
+        let not = [
+            "100.64.3.1",
+            "172.32.0.1",
+            "172.15.255.255",
+            "203.0.113.7",
+            "8.8.8.8",
+            "2001:db8::7",
+            "fec0::1",
+            "::ffff:203.0.113.7",
+            "0.0.0.0",
+            "::",
+        ];
         for a in local {
             assert!(is_local(a.parse().unwrap()), "{a}");
         }
@@ -515,7 +622,8 @@ mod tests {
             assert_eq!(got, want, "{host} at {peer}");
         }
         assert_eq!(Validation::default(), Enabled);
-        let parsed: Vec<Validation> = serde_json::from_str(r#"["enabled", "disabledForLocalAddresses", "disabled"]"#).unwrap();
+        let parsed: Vec<Validation> =
+            serde_json::from_str(r#"["enabled", "disabledForLocalAddresses", "disabled"]"#).unwrap();
         assert_eq!(parsed, [Enabled, DisabledForLocalAddresses, Disabled]);
     }
 
@@ -558,7 +666,14 @@ pub(crate) mod testing {
     fn server(chain: Vec<CertificateDer<'static>>, key: &KeyPair) -> Arc<rustls::ServerConfig> {
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
-        Arc::new(rustls::ServerConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_no_client_auth().with_single_cert(chain, key).expect("server certificate"))
+        Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .expect("versions")
+                .with_no_client_auth()
+                .with_single_cert(chain, key)
+                .expect("server certificate"),
+        )
     }
 
     /// A server presenting `chain` and signing with `key`, whether or not the key is the
@@ -575,7 +690,13 @@ pub(crate) mod testing {
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
         let signing = provider.key_provider.load_private_key(key).expect("signing key");
         let fixed = Fixed(Arc::new(rustls::sign::CertifiedKey::new(chain, signing)));
-        Arc::new(rustls::ServerConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_no_client_auth().with_cert_resolver(Arc::new(fixed)))
+        Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .expect("versions")
+                .with_no_client_auth()
+                .with_cert_resolver(Arc::new(fixed)),
+        )
     }
 
     pub fn pki() -> &'static Pki {
@@ -636,8 +757,28 @@ fn sessions_resume_across_many_sites() {
         }
         let mut s = rustls::ServerConnection::new(server.clone()).unwrap();
         for _ in 0..4 {
-            pass(&mut |w| while c.wants_write() { c.write_tls(w).unwrap(); }, &mut |r| { s.read_tls(r).unwrap(); s.process_new_packets().unwrap(); });
-            pass(&mut |w| while s.wants_write() { s.write_tls(w).unwrap(); }, &mut |r| { c.read_tls(r).unwrap(); c.process_new_packets().unwrap(); });
+            pass(
+                &mut |w| {
+                    while c.wants_write() {
+                        c.write_tls(w).unwrap();
+                    }
+                },
+                &mut |r| {
+                    s.read_tls(r).unwrap();
+                    s.process_new_packets().unwrap();
+                },
+            );
+            pass(
+                &mut |w| {
+                    while s.wants_write() {
+                        s.write_tls(w).unwrap();
+                    }
+                },
+                &mut |r| {
+                    c.read_tls(r).unwrap();
+                    c.process_new_packets().unwrap();
+                },
+            );
         }
         assert!(!c.is_handshaking() && !s.is_handshaking());
         c.handshake_kind() == Some(rustls::HandshakeKind::Resumed)
@@ -649,7 +790,9 @@ fn sessions_resume_across_many_sites() {
         Arc::new(s)
     };
     let names: Vec<String> = (0..60).map(|i| format!("s{i}.sites.test")).collect();
-    let round = |client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>| names.iter().filter(|n| finish(open(client, n), server)).count();
+    let round = |client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>| {
+        names.iter().filter(|n| finish(open(client, n), server)).count()
+    };
     let with = |resumption: Resumption| {
         let mut c = (*config(pki.roots.clone(), &[])).clone();
         c.resumption = resumption;
@@ -657,9 +800,17 @@ fn sessions_resume_across_many_sites() {
     };
 
     let (rustls_own, server) = (with(Resumption::default()), site());
-    assert_eq!((round(&rustls_own, &server), round(&rustls_own, &server)), (0, 0), "rustls's own cache, 60 sites in turn");
+    assert_eq!(
+        (round(&rustls_own, &server), round(&rustls_own, &server)),
+        (0, 0),
+        "rustls's own cache, 60 sites in turn"
+    );
     let (ours, server) = (config(pki.roots.clone(), &[]), site());
-    assert_eq!([round(&ours, &server), round(&ours, &server), round(&ours, &server)], [0, 60, 60], "dredgr's, 60 sites in turn");
+    assert_eq!(
+        [round(&ours, &server), round(&ours, &server), round(&ours, &server)],
+        [0, 60, 60],
+        "dredgr's, 60 sites in turn"
+    );
 
     let opened = [open(&ours, "s0.sites.test"), open(&ours, "s0.sites.test"), open(&ours, "s0.sites.test")];
     assert_eq!(opened.map(|c| finish(c, &server)), [true, true, false], "two tickets kept a site");
@@ -712,7 +863,11 @@ fn system_trust_is_the_roots_and_the_systems() {
     let unrelated = roots(vec![pki.ders[2].clone()]).unwrap();
     let unknown = Err(rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer));
     assert_eq!(handshake(system_config(pki.roots.clone(), &[]), &pki.site), Ok(()), "signed by a root");
-    assert_eq!(handshake(system_config(unrelated.clone(), &[]), &pki.site), unknown, "signed by no root here or the system's");
+    assert_eq!(
+        handshake(system_config(unrelated.clone(), &[]), &pki.site),
+        unknown,
+        "signed by no root here or the system's"
+    );
     assert_eq!(handshake(config(unrelated.clone(), &[]), &pki.site), unknown, "the roots given only");
     let listed = thumbprints(&[dredgr_engine::sha1::sha1(&pki.ders[0]).iter().map(|b| format!("{b:02x}")).collect()]);
     assert_eq!(handshake(system_config(unrelated, &listed), &pki.site), Ok(()), "the site's thumbprint listed");
@@ -757,7 +912,10 @@ fn handshake_cost() {
     }
     #[cfg(windows)]
     fn thread_cpu_ns() -> u64 {
-        use windows_sys::Win32::{Foundation::FILETIME, System::Threading::{GetCurrentThread, GetThreadTimes}};
+        use windows_sys::Win32::{
+            Foundation::FILETIME,
+            System::Threading::{GetCurrentThread, GetThreadTimes},
+        };
         let t = || FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
         let (mut created, mut exited, mut kernel, mut user) = (t(), t(), t(), t());
         // SAFETY: the current thread's pseudo-handle; writes the out-parameters only.
@@ -774,7 +932,9 @@ fn handshake_cost() {
             spent += thread_cpu_ns() - t;
         };
         let mut c = None;
-        timed(&mut || c = Some(rustls::ClientConnection::new(client.clone(), server_name("localhost:443").unwrap()).unwrap()));
+        timed(&mut || {
+            c = Some(rustls::ClientConnection::new(client.clone(), server_name("localhost:443").unwrap()).unwrap())
+        });
         let mut c = c.unwrap();
         let mut s = rustls::ServerConnection::new(server.clone()).unwrap();
         let mut wire = Vec::new();
@@ -783,8 +943,10 @@ fn handshake_cost() {
         timed(&mut || c.writer().write_all(b"GET / HTTP/1.1\r\n\r\n").unwrap());
         for _ in 0..20 {
             wire.clear();
-            timed(&mut || while c.wants_write() {
-                c.write_tls(&mut wire).unwrap();
+            timed(&mut || {
+                while c.wants_write() {
+                    c.write_tls(&mut wire).unwrap();
+                }
             });
             s.read_tls(&mut &wire[..]).unwrap();
             s.process_new_packets().unwrap();
@@ -833,7 +995,12 @@ fn handshake_cost() {
             resumed += usize::from(r);
         }
         ns.sort_unstable();
-        println!("{what}: client CPU per connection (handshake, request, 46 kB answer) p50 {} us, p10 {} us, p90 {} us; {resumed} of 400 resumed", ns[200] / 1000, ns[40] / 1000, ns[360] / 1000);
+        println!(
+            "{what}: client CPU per connection (handshake, request, 46 kB answer) p50 {} us, p10 {} us, p90 {} us; {resumed} of 400 resumed",
+            ns[200] / 1000,
+            ns[40] / 1000,
+            ns[360] / 1000
+        );
     }
     // An answer alone on a kept connection: what decrypting it costs, fed to rustls as the
     // transport does (4 kB per `read_tls`, rustls's own limit) with the plaintext taken in 16 kB.
@@ -884,6 +1051,12 @@ fn handshake_cost() {
             assert_eq!(got, size);
         }
         ns.sort_unstable();
-        println!("answer of {size} bytes on a kept connection: client CPU p50 {} us, p10 {} us, p90 {} us ({:?})", ns[200] / 1000, ns[40] / 1000, ns[360] / 1000, c.negotiated_cipher_suite().map(|s| s.suite()));
+        println!(
+            "answer of {size} bytes on a kept connection: client CPU p50 {} us, p10 {} us, p90 {} us ({:?})",
+            ns[200] / 1000,
+            ns[40] / 1000,
+            ns[360] / 1000,
+            c.negotiated_cipher_suite().map(|s| s.suite())
+        );
     }
 }

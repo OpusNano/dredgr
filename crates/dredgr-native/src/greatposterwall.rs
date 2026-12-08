@@ -48,11 +48,46 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: false, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: false, default: "" },
-    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.", required: false, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech torrents only", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "cookie",
+        label: "Cookie",
+        kind: SettingKind::Password,
+        help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechToken",
+        label: "Use Freeleech Tokens",
+        kind: SettingKind::Select(TOKENS),
+        help: "When to use freeleech tokens",
+        required: false,
+        default: "0",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech torrents only",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -66,7 +101,16 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "greatposterwall-out-of-range", "greatposterwall-time-zone", "greatposterwall-token-retry"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "greatposterwall-out-of-range",
+        "greatposterwall-time-zone",
+        "greatposterwall-token-retry",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -93,7 +137,12 @@ const CHINA: FixedZone = FixedZone(8 * 3600);
 const LOGIN_PAGE: &str = "We are being redirected to the login page. Most likely your session expired or was killed. Recheck your cookie or credentials and try testing the indexer.";
 
 /// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
-const NO_TOKEN: [&str; 4] = ["You do not have any freeleech tokens left.", "You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"];
+const NO_TOKEN: [&str; 4] = [
+    "You do not have any freeleech tokens left.",
+    "You do not have enough freeleech tokens",
+    "This torrent is too large.",
+    "You cannot use tokens here",
+];
 
 /// Which site an instance is: the runs are one, the addresses and answers each site's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -164,10 +213,14 @@ impl GreatPosterWall {
             }
         }
         if !missing.is_empty() {
-            return Err(format!("{}: {} required: a username and a password, or the cookie of an account with two-factor login", kind.spec().name, match missing[..] {
-                [one] => format!("setting {one} is"),
-                _ => format!("settings {} are", missing.join(", ")),
-            }));
+            return Err(format!(
+                "{}: {} required: a username and a password, or the cookie of an account with two-factor login",
+                kind.spec().name,
+                match missing[..] {
+                    [one] => format!("setting {one} is"),
+                    _ => format!("settings {} are", missing.join(", ")),
+                }
+            ));
         }
         let (cookie, cookie_values) = if blank("cookie") {
             (None, Vec::new())
@@ -178,8 +231,20 @@ impl GreatPosterWall {
         };
         let caps = match kind {
             Kind::GreatPosterWall => {
-                let mappings = vec![Mapping { tracker: "1".into(), standard: 2000, custom: Some(custom_id("1")), desc: Some("Movies 电影".into()), default: false }];
-                Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() }
+                let mappings = vec![Mapping {
+                    tracker: "1".into(),
+                    standard: 2000,
+                    custom: Some(custom_id("1")),
+                    desc: Some("Movies 电影".into()),
+                    default: false,
+                }];
+                Caps {
+                    limits: Some((PAGE, PAGE)),
+                    search: Mode { params: vec!["q"] },
+                    movie: Mode { params: vec!["q", "imdbid"] },
+                    map: CategoryMap { mappings },
+                    ..Caps::default()
+                }
             }
             Kind::SecretCinema => crate::secretcinema::caps(),
             Kind::DicMusic => crate::dicmusic::caps(),
@@ -192,7 +257,18 @@ impl GreatPosterWall {
             "2" => TokenUse::Required,
             _ => TokenUse::Never,
         };
-        Ok(GreatPosterWall { kind, base, username: get("username").to_string(), password: get("password").to_string(), cookie, cookie_values, tokens, freeleech: get("freeleechOnly") == "true", exclude_scene: get("excludeScene") == "true", caps })
+        Ok(GreatPosterWall {
+            kind,
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            cookie,
+            cookie_values,
+            tokens,
+            freeleech: get("freeleechOnly") == "true",
+            exclude_scene: get("excludeScene") == "true",
+            caps,
+        })
     }
 
     pub(crate) fn spec(&self) -> &'static Spec {
@@ -253,7 +329,11 @@ impl GreatPosterWall {
         push_pair(&mut body, "password", &self.password);
         push_pair(&mut body, "keeplogged", "1");
         let login = format!("{}login.php", self.base);
-        let headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into()), ("Referer".into(), login.clone()), ("Accept".into(), "application/json".into())];
+        let headers = vec![
+            ("Content-Type".into(), "application/x-www-form-urlencoded".into()),
+            ("Referer".into(), login.clone()),
+            ("Accept".into(), "application/json".into()),
+        ];
         Request { method: Method::Post, url: login, headers, body: Some(body) }
     }
 
@@ -269,12 +349,33 @@ impl GreatPosterWall {
             Some(_) if self.cookie.is_none() && session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, logged_in: false, result: None, categories: query.categories.clone(), rss: is_rss(query), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            rss: is_rss(query),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
         let login = if self.logs_in_for_grabs() && session.is_empty() { GrabLogin::Due } else { GrabLogin::None };
-        GrabRun { t: self, session, link: link.to_string(), url: link.to_string(), hops: 0, asked_again: false, login, logged_in: false, waiting: false, result: None }
+        GrabRun {
+            t: self,
+            session,
+            link: link.to_string(),
+            url: link.to_string(),
+            hops: 0,
+            asked_again: false,
+            login,
+            logged_in: false,
+            waiting: false,
+            result: None,
+        }
     }
 
     /// Whether a grab the site turns away to its login page logs in and asks again:
@@ -285,7 +386,11 @@ impl GreatPosterWall {
 
     /// Whether `url` is on the site (its cookies go there only).
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 }
@@ -345,7 +450,12 @@ impl SearchRun<'_> {
                     headers.push(("Cookie".to_string(), c));
                 }
                 headers.push(("Accept".into(), "application/json".into()));
-                Step::Request(Request { method: Method::Get, url: self.url.clone().expect("a search with an address"), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().expect("a search with an address"),
+                    headers,
+                    body: None,
+                })
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::LoginWait | State::SearchWait => panic!("{}: stepped while an answer is owed", self.t.spec().name),
@@ -363,7 +473,10 @@ impl SearchRun<'_> {
             },
             State::SearchWait => {
                 // Turned away: log in and ask once more (observed `login` `renewed`, `c-401`).
-                if self.t.cookie.is_none() && !self.logged_in && (is_redirect(resp.status) || names_bad_credentials(&resp.body)) {
+                if self.t.cookie.is_none()
+                    && !self.logged_in
+                    && (is_redirect(resp.status) || names_bad_credentials(&resp.body))
+                {
                     self.session.clear();
                     self.state = State::LoginDue;
                     return;
@@ -377,8 +490,14 @@ impl SearchRun<'_> {
                         let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
                         (read, ends)
                     }
-                    Kind::SecretCinema => (crate::secretcinema::read(self.t, url, &resp, &self.categories), crate::gazelle::ends_session(&resp)),
-                    Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock), crate::gazelle::ends_session(&resp)),
+                    Kind::SecretCinema => (
+                        crate::secretcinema::read(self.t, url, &resp, &self.categories),
+                        crate::gazelle::ends_session(&resp),
+                    ),
+                    Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (
+                        crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock),
+                        crate::gazelle::ends_session(&resp),
+                    ),
                 };
                 if ends {
                     self.session.clear();
@@ -443,7 +562,11 @@ pub(crate) fn refused(url: &str, resp: &Response) -> SearchError {
         && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
     {
         let to = dredgr_engine::release::resolve_url(url, location);
-        return SearchError::Response(if is_login_page(&to) { LOGIN_PAGE.to_string() } else { format!("Redirected to {to} from indexer request") });
+        return SearchError::Response(if is_login_page(&to) {
+            LOGIN_PAGE.to_string()
+        } else {
+            format!("Redirected to {to} from indexer request")
+        });
     }
     SearchError::Status(resp.status)
 }
@@ -455,9 +578,12 @@ fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], rss:
     }
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("GreatPosterWall's answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+        .map_err(|e| SearchError::Response(format!("GreatPosterWall's answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("GreatPosterWall's answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;
@@ -566,7 +692,12 @@ fn poster(base: &str, cover: &str) -> Option<String> {
 /// A torrent's date key, release and peers; none when it is dropped (tokens required and none
 /// can be spent, a blank name, the requested categories). One Prowlarr cannot convert
 /// ([`SearchError::Row`]) is left out, the others kept (Prowlarr fails the search on it).
-fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u32]) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn torrent(
+    t: &GreatPosterWall,
+    g: &GroupInfo,
+    r: Item<Torrent>,
+    requested: &[u32],
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let r = match r {
         Item::Is(r) => r,
         Item::Null => return Err(SearchError::Row("a torrent that is null".into())),
@@ -599,7 +730,16 @@ fn torrent(t: &GreatPosterWall, g: &GroupInfo, r: Item<Torrent>, requested: &[u3
     }
     let title = dredgr_engine::filter::html_decode(&name).trim().to_string();
     let hd = matches!(resolution.as_deref(), Some("1080p" | "1080i" | "720p"));
-    let categories = vec![2000, if hd { 2040 } else if resolution.as_deref() == Some("2160p") { 2045 } else { 2030 }];
+    let categories = vec![
+        2000,
+        if hd {
+            2040
+        } else if resolution.as_deref() == Some("2160p") {
+            2045
+        } else {
+            2030
+        },
+    ];
     if title.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -723,7 +863,9 @@ impl GrabRun<'_> {
         }
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -739,7 +881,9 @@ impl GrabRun<'_> {
                     self.hops = 0;
                     return;
                 } else if self.hops >= MAX_GRAB_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times")))
+                    Err(SearchError::Redirects(format!(
+                        "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
+                    )))
                 } else {
                     self.hops += 1;
                     self.url = to;
@@ -763,7 +907,14 @@ impl GrabRun<'_> {
     /// The pair's name read without case: Secret Cinema's links say `useToken` (EXPLAINED
     /// `secretcinema-token-retry`).
     fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again || self.t.tokens != TokenUse::Preferred || resp.body.first().is_none_or(|&b| b == b'd') || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1"))) {
+        if self.asked_again
+            || self.t.tokens != TokenUse::Preferred
+            || resp.body.first().is_none_or(|&b| b == b'd')
+            || !self
+                .url
+                .split_once('?')
+                .is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1")))
+        {
             return false;
         }
         let page = String::from_utf8_lossy(&resp.body);
@@ -808,7 +959,8 @@ fn is_login_page(url: &str) -> bool {
 /// The link without its `usetoken` pair (named in any case).
 pub(crate) fn without_token(url: &str) -> String {
     let Some((path, query)) = url.split_once('?') else { return url.to_string() };
-    let kept: Vec<&str> = query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
+    let kept: Vec<&str> =
+        query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
     if kept.is_empty() { path.to_string() } else { format!("{path}?{}", kept.join("&")) }
 }
 
@@ -994,8 +1146,12 @@ mod tests {
     const BASE: &str = "https://greatposterwall.com/";
 
     fn gpw(extra: &[(&'static str, &'static str)]) -> GreatPosterWall {
-        let settings: Vec<(&str, &str)> = [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
-        GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        let settings: Vec<(&str, &str)> =
+            [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
+        GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| {
+            settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
+        .expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -1008,11 +1164,18 @@ mod tests {
     fn the_requests_are_prowlarrs() {
         let t = gpw(&[]);
         let at = |rest: &str| Some(format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc{rest}"));
-        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
+        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query {
+            season: season.map(Into::into),
+            ep: ep.map(Into::into),
+            ..q(SearchType::Tv, text)
+        };
         let cases: Vec<(Query, Option<String>)> = vec![
             (q(SearchType::Search, ""), at("")),
             (q(SearchType::Search, "Some.Film.2024"), at("&searchstr=Some+Film+2024")),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"), at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"),
+                at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC"),
+            ),
             (q(SearchType::Search, "  lead  and   trail  "), at("&searchstr=lead++and+++trail")),
             (q(SearchType::Movie, "Some.Film: 2024!"), at("&searchstr=Some+Film%3A+2024!")),
             (Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") }, at("&searchstr=tt0111161")),
@@ -1032,8 +1195,14 @@ mod tests {
             assert_eq!(t.search_url(&query), want, "{query:?}");
         }
         let free = gpw(&[("freeleechOnly", "true")]);
-        assert_eq!(free.search_url(&Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "") }), at("&freetorrent=1&searchstr=tt0111161"));
-        assert_eq!(free.search_url(&Query { categories: vec![2000], ..q(SearchType::Search, "x") }), at("&searchstr=x&filter_cat[1]=1&freetorrent=1"));
+        assert_eq!(
+            free.search_url(&Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "") }),
+            at("&freetorrent=1&searchstr=tt0111161")
+        );
+        assert_eq!(
+            free.search_url(&Query { categories: vec![2000], ..q(SearchType::Search, "x") }),
+            at("&searchstr=x&filter_cat[1]=1&freetorrent=1")
+        );
         // The login: the form as given, spaces kept.
         let odd = GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| match n {
             "username" => " dredgr user&=+é ",
@@ -1043,16 +1212,30 @@ mod tests {
         .expect("valid");
         let login = odd.login_request();
         assert_eq!((login.method, login.url.as_str()), (Method::Post, "https://greatposterwall.com/login.php"));
-        assert_eq!(login.body.as_deref(), Some("username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1"));
-        assert!(login.headers.contains(&("Accept".into(), "application/json".into())) && login.headers.contains(&("Referer".into(), "https://greatposterwall.com/login.php".into())));
-        assert!(is_rss(&q(SearchType::Movie, " ")) && !is_rss(&q(SearchType::Search, "x")) && !is_rss(&Query { imdbid: Some("tt1".into()), ..q(SearchType::Movie, "") }));
+        assert_eq!(
+            login.body.as_deref(),
+            Some("username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1")
+        );
+        assert!(
+            login.headers.contains(&("Accept".into(), "application/json".into()))
+                && login.headers.contains(&("Referer".into(), "https://greatposterwall.com/login.php".into()))
+        );
+        assert!(
+            is_rss(&q(SearchType::Movie, " "))
+                && !is_rss(&q(SearchType::Search, "x"))
+                && !is_rss(&Query { imdbid: Some("tt1".into()), ..q(SearchType::Movie, "") })
+        );
     }
 
     /// Prowlarr's validator (observed `add-*`); the cookie setting as its header sends it
     /// (`cookie-spaces`); what is kept out of logs.
     #[test]
     fn settings_are_checked_and_the_cookie_is_sent_as_given() {
-        let made = |s: &[(&str, &str)]| GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| s.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v));
+        let made = |s: &[(&str, &str)]| {
+            GreatPosterWall::new(Kind::GreatPosterWall, BASE.into(), |n| {
+                s.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+            })
+        };
         let refused = |s: &[(&str, &str)]| made(s).err().unwrap_or_default();
         assert!(refused(&[]).contains("settings username, password, cookie are required"));
         assert!(refused(&[("username", "  "), ("password", " ")]).contains("username, password, cookie"));
@@ -1062,7 +1245,17 @@ mod tests {
         assert_eq!(c.cookie.as_deref(), Some("session=s-1; other=x"));
         assert_eq!(c.secrets(), ["session=s-1; other=x", "s-1", "x"]);
         assert_eq!(gpw(&[]).secrets(), ["u", "p-fake"]);
-        assert_eq!(crate::Native::new("greatposterwall", BASE, &[("useFreeleechToken".into(), "3".into()), ("cookie".into(), "a=b".into())]).err().as_deref().map(|e| e.contains("one of 0, 1, 2")), Some(true));
+        assert_eq!(
+            crate::Native::new(
+                "greatposterwall",
+                BASE,
+                &[("useFreeleechToken".into(), "3".into()), ("cookie".into(), "a=b".into())]
+            )
+            .err()
+            .as_deref()
+            .map(|e| e.contains("one of 0, 1, 2")),
+            Some(true)
+        );
     }
 
     fn at(text: &str) -> Option<i64> {
@@ -1093,7 +1286,10 @@ mod tests {
     }
 
     fn group(id: u32, imdb: &str, torrents: &[String], extra: &str) -> String {
-        format!(r#"{{"groupId":{id},"groupName":"Film {id}","cover":"https://img.test/{id}.jpg","tags":["drama"],"bookmarked":false,"groupYear":2024,"maxSize":8589934592,"totalSeeders":50,"imdbId":"{imdb}","doubanId":"1","torrents":[{}]{extra}}}"#, torrents.join(","))
+        format!(
+            r#"{{"groupId":{id},"groupName":"Film {id}","cover":"https://img.test/{id}.jpg","tags":["drama"],"bookmarked":false,"groupYear":2024,"maxSize":8589934592,"totalSeeders":50,"imdbId":"{imdb}","doubanId":"1","torrents":[{}]{extra}}}"#,
+            torrents.join(",")
+        )
     }
 
     fn answer(groups: &[String]) -> String {
@@ -1101,7 +1297,11 @@ mod tests {
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json; charset=utf-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn read_with(t: &GreatPosterWall, resp: &Response, requested: &[u32], rss: bool) -> Result<Outcome, SearchError> {
@@ -1116,13 +1316,47 @@ mod tests {
     /// ids.
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
-        let one = |extra: &str| page(&answer(&[group(901, "tt0111161", &[torrent(9101, "Some.Film.2024.1080p-GRP", "1080p", "2026-11-10 12:34:56", extra)], "")])).expect("read").remove(0);
+        let one = |extra: &str| {
+            page(&answer(&[group(
+                901,
+                "tt0111161",
+                &[torrent(9101, "Some.Film.2024.1080p-GRP", "1080p", "2026-11-10 12:34:56", extra)],
+                "",
+            )]))
+            .expect("read")
+            .remove(0)
+        };
         let r = one("");
-        assert_eq!((r.guid.as_deref(), r.download.as_deref()), (Some("https://greatposterwall.com/torrents.php?id=901&torrentid=9101"), Some("https://greatposterwall.com/torrents.php?action=download&id=9101")));
-        assert_eq!((r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.imdb, r.poster.as_deref()), (&[2000, 2040][..], Some(3), Some(140), Some(25), Some(4_294_967_296), Some(111_161), Some("https://img.test/901.jpg")));
+        assert_eq!(
+            (r.guid.as_deref(), r.download.as_deref()),
+            (
+                Some("https://greatposterwall.com/torrents.php?id=901&torrentid=9101"),
+                Some("https://greatposterwall.com/torrents.php?action=download&id=9101")
+            )
+        );
+        assert_eq!(
+            (r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.imdb, r.poster.as_deref()),
+            (
+                &[2000, 2040][..],
+                Some(3),
+                Some(140),
+                Some(25),
+                Some(4_294_967_296),
+                Some(111_161),
+                Some("https://img.test/901.jpg")
+            )
+        );
         assert_eq!((r.minimum_ratio, r.minimum_seed_time, r.tags), (Some(1.0), Some(172_800), 0));
         assert_eq!(one(r#","scene":1"#).tags, tags::SCENE);
-        for (res, cat) in [("1080i", 2040), ("720p", 2040), ("2160p", 2045), ("1080P", 2030), ("", 2030), ("4K", 2030), (" 720p", 2030)] {
+        for (res, cat) in [
+            ("1080i", 2040),
+            ("720p", 2040),
+            ("2160p", 2045),
+            ("1080P", 2030),
+            ("", 2030),
+            ("4K", 2030),
+            (" 720p", 2030),
+        ] {
             assert_eq!(one(&format!(r#","resolution":"{res}""#)).categories, [2000, cat], "{res}");
         }
         // Flags give 0/1 (neutral 0/0); a known free type overrides them.
@@ -1150,22 +1384,68 @@ mod tests {
         // size's fraction rounded half to even.
         assert_eq!(one(r#","torrentId":"9101""#).guid, r.guid);
         assert!(one(r#","torrentId":null"#).guid.is_some_and(|g| g.ends_with("&torrentid=0")));
-        assert_eq!((one(r#","seeders":"30""#).seeders, one(r#","seeders":null"#).seeders, one(r#","snatches":null"#).grabs), (Some(30), Some(0), Some(0)));
-        assert_eq!((one(r#","size":"1234""#).size, one(r#","size":5.5"#).size, one(r#","size":4.5"#).size, one(r#","size":-5"#).size, one(r#","size":null"#).size), (Some(1234), Some(6), Some(4), Some(-5), Some(0)));
-        assert_eq!((one(r#","fileName":42"#).title, one(r#","fileName":"  A&#39;s &amp;amp; B&nbsp;C  ""#).title), ("42".to_string(), "A's &amp; B\u{a0}C".to_string()));
+        assert_eq!(
+            (one(r#","seeders":"30""#).seeders, one(r#","seeders":null"#).seeders, one(r#","snatches":null"#).grabs),
+            (Some(30), Some(0), Some(0))
+        );
+        assert_eq!(
+            (
+                one(r#","size":"1234""#).size,
+                one(r#","size":5.5"#).size,
+                one(r#","size":4.5"#).size,
+                one(r#","size":-5"#).size,
+                one(r#","size":null"#).size
+            ),
+            (Some(1234), Some(6), Some(4), Some(-5), Some(0))
+        );
+        assert_eq!(
+            (one(r#","fileName":42"#).title, one(r#","fileName":"  A&#39;s &amp;amp; B&nbsp;C  ""#).title),
+            ("42".to_string(), "A's &amp; B\u{a0}C".to_string())
+        );
         assert_eq!(one(r#","resolution":1080"#).categories, [2000, 2030]);
         assert_eq!(one(r#","extra":{"a":[1]},"jinzhuan":"false""#).title, "Some.Film.2024.1080p-GRP");
         // Counts below 0 as 0, the peer sum unwrapped (EXPLAINED `greatposterwall-out-of-range`).
         assert_eq!((one(r#","seeders":-3"#).seeders, one(r#","fileCount":-1"#).files), (Some(0), Some(0)));
         // Keys without case.
-        let upper = torrent(9101, "x", "1080p", "2026-11-10 12:34:56", "").replace("\"seeders\"", "\"SEEDERS\"").replace("\"fileName\"", "\"FILENAME\"");
+        let upper = torrent(9101, "x", "1080p", "2026-11-10 12:34:56", "")
+            .replace("\"seeders\"", "\"SEEDERS\"")
+            .replace("\"fileName\"", "\"FILENAME\"");
         assert_eq!(page(&answer(&[group(901, "", &[upper], "")])).expect("read")[0].seeders, Some(25));
         // IMDb ids as `ParseUtil.GetImdbId` reads them; covers as Prowlarr links them.
-        let imdb = |id: &str| page(&answer(&[group(901, id, &[torrent(1, "x", "", "2026-11-10 12:34:56", "")], "")])).expect("read")[0].imdb;
-        assert_eq!((imdb("tt12345678"), imdb("0111161"), imdb("TT0111161"), imdb(" tt0111161"), imdb("tt0000000"), imdb("none")), (Some(12_345_678), Some(111_161), None, None, None, None));
-        let cover = |c: &str| page(&answer(&[group(901, "", &[torrent(1, "x", "", "2026-11-10 12:34:56", "")], &format!(r#","cover":{c}"#))])).expect("read")[0].poster.clone();
-        assert_eq!(cover(r#""static/covers/1.jpg""#).as_deref(), Some("https://greatposterwall.com/static/covers/1.jpg"));
-        assert_eq!(cover(r#""/static/covers/1.jpg""#).as_deref(), Some("https://greatposterwall.com/static/covers/1.jpg"));
+        let imdb = |id: &str| {
+            page(&answer(&[group(901, id, &[torrent(1, "x", "", "2026-11-10 12:34:56", "")], "")])).expect("read")[0]
+                .imdb
+        };
+        assert_eq!(
+            (
+                imdb("tt12345678"),
+                imdb("0111161"),
+                imdb("TT0111161"),
+                imdb(" tt0111161"),
+                imdb("tt0000000"),
+                imdb("none")
+            ),
+            (Some(12_345_678), Some(111_161), None, None, None, None)
+        );
+        let cover = |c: &str| {
+            page(&answer(&[group(
+                901,
+                "",
+                &[torrent(1, "x", "", "2026-11-10 12:34:56", "")],
+                &format!(r#","cover":{c}"#),
+            )]))
+            .expect("read")[0]
+                .poster
+                .clone()
+        };
+        assert_eq!(
+            cover(r#""static/covers/1.jpg""#).as_deref(),
+            Some("https://greatposterwall.com/static/covers/1.jpg")
+        );
+        assert_eq!(
+            cover(r#""/static/covers/1.jpg""#).as_deref(),
+            Some("https://greatposterwall.com/static/covers/1.jpg")
+        );
         assert_eq!((cover(r#""httpfoo""#).as_deref(), cover(r#""""#), cover("null")), (Some("httpfoo"), None, None));
     }
 
@@ -1175,13 +1455,36 @@ mod tests {
     fn torrents_are_left_out_dropped_and_sorted() {
         let t = |id: u32, time: &str, extra: &str| torrent(id, &format!("T{id}"), "1080p", time, extra);
         let body = answer(&[
-            group(1, "", &[t(1, "2026-11-01 00:00:00", ""), t(2, "2026-11-12 08:00:00", ""), t(3, "2026-11-10 12:34:56", ""), t(4, "2026-11-10 12:34:56", "")], ""),
-            group(2, "", &[t(5, "yesterday", ""), t(6, "2026-11-11 00:00:00", r#","fileName":"   ""#), t(7, "2026-11-11 00:00:00", r#","seeders":3.0"#), t(8, "2026-11-09 00:00:00", r#","canUseToken":false"#)], ""),
+            group(
+                1,
+                "",
+                &[
+                    t(1, "2026-11-01 00:00:00", ""),
+                    t(2, "2026-11-12 08:00:00", ""),
+                    t(3, "2026-11-10 12:34:56", ""),
+                    t(4, "2026-11-10 12:34:56", ""),
+                ],
+                "",
+            ),
+            group(
+                2,
+                "",
+                &[
+                    t(5, "yesterday", ""),
+                    t(6, "2026-11-11 00:00:00", r#","fileName":"   ""#),
+                    t(7, "2026-11-11 00:00:00", r#","seeders":3.0"#),
+                    t(8, "2026-11-09 00:00:00", r#","canUseToken":false"#),
+                ],
+                "",
+            ),
             group(3, "", &[t(9, "2026-11-30 00:00:00", "")], r#","groupId":901.5"#),
         ]);
         let got = read_with(&gpw(&[]), &json(&body), &[], false).expect("read");
         assert_eq!(got.releases.iter().map(|r| r.title()).collect::<Vec<_>>(), ["T2", "T3", "T4", "T8", "T1"]);
-        assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 4: a torrent's time \"yesterday\" is not a date".into() }));
+        assert_eq!(
+            got.unread,
+            Some(Unread { rows: 3, first: "row 4: a torrent's time \"yesterday\" is not a date".into() })
+        );
         // Tokens required: what can spend none and is not free is dropped.
         let required = read_with(&gpw(&[("useFreeleechToken", "2")]), &json(&body), &[], false).expect("read");
         assert_eq!(required.releases.len(), 4);
@@ -1189,11 +1492,36 @@ mod tests {
         assert_eq!(read_with(&gpw(&[]), &json(&body), &[2000], false).expect("read").releases.len(), 5);
         assert_eq!(read_with(&gpw(&[]), &json(&body), &[100_001], false).expect("read").releases.len(), 0);
         // An RSS fetch keeps the newest 50; others every torrent.
-        let many: Vec<String> = (0..30).map(|g| group(g, "", &[t(g * 2, &format!("2026-11-{:02} 00:00:00", 1 + g % 28), ""), t(g * 2 + 1, "2026-11-01 00:00:00", "")], "")).collect();
-        assert_eq!((read_with(&gpw(&[]), &json(&answer(&many)), &[], true).expect("read").releases.len(), read_with(&gpw(&[]), &json(&answer(&many)), &[], false).expect("read").releases.len()), (50, 60));
+        let many: Vec<String> = (0..30)
+            .map(|g| {
+                group(
+                    g,
+                    "",
+                    &[
+                        t(g * 2, &format!("2026-11-{:02} 00:00:00", 1 + g % 28), ""),
+                        t(g * 2 + 1, "2026-11-01 00:00:00", ""),
+                    ],
+                    "",
+                )
+            })
+            .collect();
+        assert_eq!(
+            (
+                read_with(&gpw(&[]), &json(&answer(&many)), &[], true).expect("read").releases.len(),
+                read_with(&gpw(&[]), &json(&answer(&many)), &[], false).expect("read").releases.len()
+            ),
+            (50, 60)
+        );
         // Every torrent unreadable fails the search with the first one's reason.
-        for bad in [r#","torrentId":4000000000"#, r#","fileName":null"#, r#","isFreeleech":"1""#, r#","editionId":"x""#] {
-            assert!(matches!(page(&answer(&[group(1, "", &[t(1, "2026-11-01 00:00:00", bad)], "")])), Err(SearchError::Row(_))), "{bad}");
+        for bad in [r#","torrentId":4000000000"#, r#","fileName":null"#, r#","isFreeleech":"1""#, r#","editionId":"x""#]
+        {
+            assert!(
+                matches!(
+                    page(&answer(&[group(1, "", &[t(1, "2026-11-01 00:00:00", bad)], "")])),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
         assert!(matches!(page(&answer(&[group(1, "", &[], r#","torrents":null"#)])), Err(SearchError::Row(_))));
         assert_eq!(page(&answer(&[group(1, "", &[], "")])).expect("no torrents").len(), 0);
@@ -1219,20 +1547,48 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":"x","results":[]}}"#, "[]", "", "null", "{\"status\": \"success\", "] {
+        for bad in [
+            r#"{"status":"success","response":[]}"#,
+            r#"{"status":"success","response":{"results":null}}"#,
+            r#"{"status":"success","response":{"currentPage":1}}"#,
+            r#"{"status":"success","response":{"pages":"x","results":[]}}"#,
+            "[]",
+            "",
+            "null",
+            "{\"status\": \"success\", ",
+        ] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
         // Only a JSON type, a charset allowed; only 200; a redirect named.
-        let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });
+        let typed = |ct: &str| {
+            count(&Response {
+                status: 200,
+                headers: vec![("content-type".into(), ct.into())],
+                body: one.as_bytes().to_vec(),
+            })
+        };
         assert_eq!(typed("application/json").expect("read"), 1);
         for ct in ["text/plain", "text/javascript", "text/html; charset=utf-8", ""] {
             assert!(typed(ct).is_err(), "{ct}");
         }
-        assert_eq!(count(&Response { status: 503, headers: Vec::new(), body: Vec::new() }), Err(SearchError::Status(503)));
-        let redirect = |to: &str| count(&Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() });
+        assert_eq!(
+            count(&Response { status: 503, headers: Vec::new(), body: Vec::new() }),
+            Err(SearchError::Status(503))
+        );
+        let redirect = |to: &str| {
+            count(&Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() })
+        };
         assert_eq!(redirect("login.php"), Err(SearchError::Response(LOGIN_PAGE.into())));
-        assert_eq!(redirect("https://greatposterwall.com/LOGIN.php?referral=ajax.php"), Err(SearchError::Response(LOGIN_PAGE.into())));
-        assert_eq!(redirect("index.php"), Err(SearchError::Response("Redirected to https://greatposterwall.com/index.php from indexer request".into())));
+        assert_eq!(
+            redirect("https://greatposterwall.com/LOGIN.php?referral=ajax.php"),
+            Err(SearchError::Response(LOGIN_PAGE.into()))
+        );
+        assert_eq!(
+            redirect("index.php"),
+            Err(SearchError::Response(
+                "Redirected to https://greatposterwall.com/index.php from indexer request".into()
+            ))
+        );
     }
 
     fn status(s: u16) -> Response {
@@ -1240,7 +1596,11 @@ mod tests {
     }
 
     fn logged_in(cookie: &str) -> Response {
-        Response { status: 302, headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))], body: Vec::new() }
+        Response {
+            status: 302,
+            headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))],
+            body: Vec::new(),
+        }
     }
 
     /// What a search did: each request's method and cookie header, the releases or the
@@ -1254,10 +1614,17 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = q(SearchType::Search, "x");
-        let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC }))), |req| {
-            sent.push((req.method, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone())));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::GreatPosterWall(t.search(
+                &mut session,
+                &query,
+                Clock { now: Timestamp(0), zone: &dredgr_engine::date::UTC },
+            ))),
+            |req| {
+                sent.push((req.method, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone())));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()), session)
     }
 
@@ -1273,10 +1640,16 @@ mod tests {
         let held = || Session::from_cookies(vec![("session".into(), "s-1".into())]);
         // No session: the login first, its cookie sent.
         let (sent, out, session) = search(&t, Session::new(), vec![logged_in("session=s-1"), ok.clone()]);
-        assert_eq!((sent, out, session.header()), (vec![(Method::Post, None), (Method::Get, Some("session=s-1".into()))], Ok(1), Some("session=s-1".into())));
+        assert_eq!(
+            (sent, out, session.header()),
+            (vec![(Method::Post, None), (Method::Get, Some("session=s-1".into()))], Ok(1), Some("session=s-1".into()))
+        );
         // A session held: asked with it; turned away, logged in once and asked again.
         let (sent, out, session) = search(&t, held(), vec![away.clone(), logged_in("session=s-2"), ok.clone()]);
-        assert_eq!((sent.len(), sent[2].1.as_deref(), out, session.header()), (3, Some("session=s-2"), Ok(1), Some("session=s-2".into())));
+        assert_eq!(
+            (sent.len(), sent[2].1.as_deref(), out, session.header()),
+            (3, Some("session=s-2"), Ok(1), Some("session=s-2".into()))
+        );
         let (sent, out, _) = search(&t, held(), vec![bad.clone(), logged_in("session=s-2"), ok.clone()]);
         assert_eq!((sent.len(), out), (3, Ok(1)));
         // Turned away after the login too: fails, the session dropped; `bad credentials` then
@@ -1307,8 +1680,16 @@ mod tests {
     #[test]
     fn grabs_send_the_session_and_retry_without_a_token() {
         let link = "https://greatposterwall.com/torrents.php?action=download&id=9309&usetoken=1";
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
-        let page = |text: &str| Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: format!("<html><body><p>{text}</p></body></html>").into_bytes() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
+        let page = |text: &str| Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: format!("<html><body><p>{text}</p></body></html>").into_bytes(),
+        };
         let grab = |t: &GreatPosterWall, link: &str, answers: Vec<Response>| {
             let mut session = Session::from_cookies(vec![("session".into(), "s-1".into())]);
             let mut sent: Vec<(String, Option<String>)> = Vec::new();
@@ -1320,29 +1701,63 @@ mod tests {
             (sent, out.map(|o| o.grabbed))
         };
         let preferred = gpw(&[("useFreeleechToken", "1")]);
-        let (sent, got) = grab(&preferred, link, vec![page("You do not have any freeleech tokens left. Please use the regular DL link."), file.clone()]);
-        assert_eq!(sent, [(link.to_string(), Some("session=s-1".to_string())), ("https://greatposterwall.com/torrents.php?action=download&id=9309".to_string(), Some("session=s-1".to_string()))]);
+        let (sent, got) = grab(
+            &preferred,
+            link,
+            vec![page("You do not have any freeleech tokens left. Please use the regular DL link."), file.clone()],
+        );
+        assert_eq!(
+            sent,
+            [
+                (link.to_string(), Some("session=s-1".to_string())),
+                (
+                    "https://greatposterwall.com/torrents.php?action=download&id=9309".to_string(),
+                    Some("session=s-1".to_string())
+                )
+            ]
+        );
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
-        for text in ["You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"] {
+        for text in
+            ["You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"]
+        {
             assert_eq!(grab(&preferred, link, vec![page(text), file.clone()]).0.len(), 2, "{text}");
         }
         // Once only; another page, tokens required, a link without the token: as it came.
-        let (sent, got) = grab(&preferred, link, vec![page("You cannot use tokens here"), page("You cannot use tokens here")]);
+        let (sent, got) =
+            grab(&preferred, link, vec![page("You cannot use tokens here"), page("You cannot use tokens here")]);
         assert!(sent.len() == 2 && matches!(got, Ok(Some(Grabbed::File(_)))));
         assert_eq!(grab(&preferred, link, vec![page("Your request is broken.")]).0.len(), 1);
-        assert_eq!(grab(&gpw(&[("useFreeleechToken", "2")]), link, vec![page("You cannot use tokens here")]).0.len(), 1);
-        assert_eq!(grab(&preferred, "https://greatposterwall.com/torrents.php?action=download&id=9", vec![page("You cannot use tokens here")]).0.len(), 1);
+        assert_eq!(
+            grab(&gpw(&[("useFreeleechToken", "2")]), link, vec![page("You cannot use tokens here")]).0.len(),
+            1
+        );
+        assert_eq!(
+            grab(
+                &preferred,
+                "https://greatposterwall.com/torrents.php?action=download&id=9",
+                vec![page("You cannot use tokens here")]
+            )
+            .0
+            .len(),
+            1
+        );
         // Redirects followed, the cookie only on the site; a magnet the answer; a failure the
         // site's.
-        let redirect = |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
+        let redirect =
+            |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
         let (sent, got) = grab(&gpw(&[]), link, vec![redirect("https://files.test/x.torrent"), file.clone()]);
         assert_eq!((sent[1].0.as_str(), sent[1].1.as_deref()), ("https://files.test/x.torrent", None));
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
-        assert!(matches!(grab(&gpw(&[]), link, vec![redirect("magnet:?xt=urn:btih:77")]).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:77"));
+        assert!(
+            matches!(grab(&gpw(&[]), link, vec![redirect("magnet:?xt=urn:btih:77")]).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:77")
+        );
         assert_eq!(grab(&gpw(&[]), link, vec![status(403)]).1.err(), Some(SearchError::Status(403)));
         let c = gpw(&[("cookie", "session=c-9")]);
         assert_eq!(grab(&c, link, vec![file]).0[0].1.as_deref(), Some("session=c-9"));
-        assert_eq!(without_token("https://x/t.php?action=download&usetoken=1&id=9"), "https://x/t.php?action=download&id=9");
+        assert_eq!(
+            without_token("https://x/t.php?action=download&usetoken=1&id=9"),
+            "https://x/t.php?action=download&id=9"
+        );
     }
     /// EXPLAINED `gazelle-grab-login`: a grab turned away to the login page logs in
     /// once and asks for the link again; turned away again it fails on the login page, no loop;
@@ -1351,32 +1766,59 @@ mod tests {
     #[test]
     fn grabs_log_in_once_when_the_session_ended() {
         let link = "https://greatposterwall.com/torrents.php?action=download&id=9309&usetoken=1";
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
         let away = |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
-        let login_page = Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: b"<html><form action=\"login.php\"></form></html>".to_vec() };
-        let logged_in = Response { status: 302, headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), "session=s-2; path=/".into())], body: Vec::new() };
+        let login_page = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: b"<html><form action=\"login.php\"></form></html>".to_vec(),
+        };
+        let logged_in = Response {
+            status: 302,
+            headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), "session=s-2; path=/".into())],
+            body: Vec::new(),
+        };
         let grab_at = |t: &GreatPosterWall, link: &str, cookie: Option<&str>, answers: Vec<Response>| {
-            let mut session = Session::from_cookies(cookie.map(|c| ("session".to_string(), c.to_string())).into_iter().collect());
+            let mut session =
+                Session::from_cookies(cookie.map(|c| ("session".to_string(), c.to_string())).into_iter().collect());
             let mut sent: Vec<(Method, String, Option<String>)> = Vec::new();
             let mut left = answers.into_iter();
             let out = run_blocking(NativeRun(Inner::GreatPosterWallGrab(t.grab(&mut session, link))), |req| {
-                sent.push((req.method, req.url.clone(), req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone())));
+                sent.push((
+                    req.method,
+                    req.url.clone(),
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()),
+                ));
                 left.next().expect("an answer for every request")
             });
             (sent, out.map(|o| o.grabbed), session)
         };
-        let grab = |t: &GreatPosterWall, cookie: Option<&str>, answers: Vec<Response>| grab_at(t, link, cookie, answers);
+        let grab =
+            |t: &GreatPosterWall, cookie: Option<&str>, answers: Vec<Response>| grab_at(t, link, cookie, answers);
         let t = gpw(&[]);
         let login = "https://greatposterwall.com/login.php";
         // The session ended: the login, the link again with the new session, the file.
-        let (sent, got, session) = grab(&t, Some("s-1"), vec![away("login.php?referral=torrents.php"), logged_in.clone(), file.clone()]);
+        let (sent, got, session) =
+            grab(&t, Some("s-1"), vec![away("login.php?referral=torrents.php"), logged_in.clone(), file.clone()]);
         let asked: Vec<_> = sent.iter().map(|(m, u, c)| (*m, u.as_str(), c.as_deref())).collect();
-        assert_eq!(asked, [(Method::Get, link, Some("session=s-1")), (Method::Post, login, None), (Method::Get, link, Some("session=s-2"))]);
+        assert_eq!(
+            asked,
+            [
+                (Method::Get, link, Some("session=s-1")),
+                (Method::Post, login, None),
+                (Method::Get, link, Some("session=s-2"))
+            ]
+        );
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
         assert_eq!(session.header().as_deref(), Some("session=s-2"));
         // Turned away again after the login: followed to the login page, which is no torrent
         // here (the server's check fails it); one login only.
-        let (sent, got, _) = grab(&t, Some("s-1"), vec![away("login.php"), logged_in.clone(), away("/login.php"), login_page.clone()]);
+        let (sent, got, _) =
+            grab(&t, Some("s-1"), vec![away("login.php"), logged_in.clone(), away("/login.php"), login_page.clone()]);
         assert_eq!(sent.iter().filter(|(m, ..)| *m == Method::Post).count(), 1);
         assert_eq!(sent.last().map(|(_, u, _)| u.as_str()), Some(login));
         assert!(matches!(got, Ok(Some(Grabbed::File(r))) if r.body == login_page.body));
@@ -1394,7 +1836,12 @@ mod tests {
         let c = gpw(&[("cookie", "session=c-9")]);
         let (sent, ..) = grab(&c, None, vec![away("login.php"), login_page.clone()]);
         assert!(sent.len() == 2 && sent.iter().all(|(m, ..)| *m == Method::Get));
-        let dic = GreatPosterWall::new(Kind::DicMusic, "https://dicmusic.com/".into(), |n| match n { "username" => "u", "password" => "p", _ => "" }).expect("settings");
+        let dic = GreatPosterWall::new(Kind::DicMusic, "https://dicmusic.com/".into(), |n| match n {
+            "username" => "u",
+            "password" => "p",
+            _ => "",
+        })
+        .expect("settings");
         let dic_link = "https://dicmusic.com/torrents.php?action=download&id=7";
         let (sent, got, _) = grab_at(&dic, dic_link, Some("s-1"), vec![away("login.php"), logged_in, file]);
         assert_eq!((sent[1].1.as_str(), sent[2].1.as_str()), ("https://dicmusic.com/login.php", dic_link));

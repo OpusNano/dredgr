@@ -77,7 +77,9 @@ fn source((source, e): (String, Events)) -> SourceStats {
 /// The query parameter `name` as RFC 3339, in unix milliseconds.
 fn moment(call: &Call, name: &str) -> Result<Option<i64>, Problem> {
     let Some(v) = call.query.get(&name.to_ascii_lowercase()) else { return Ok(None) };
-    crate::openapi::parse_rfc3339(v).map(Some).ok_or_else(|| Problem::new(StatusCode::BAD_REQUEST, format!("{name}: {v:?} is not an RFC 3339 time (2026-11-16T15:04:05Z).")))
+    crate::openapi::parse_rfc3339(v).map(Some).ok_or_else(|| {
+        Problem::new(StatusCode::BAD_REQUEST, format!("{name}: {v:?} is not an RFC 3339 time (2026-11-16T15:04:05Z)."))
+    })
 }
 
 fn time_of(ms: i64) -> DateTime {
@@ -96,10 +98,14 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }
-    let summary = store.call(move |c| crate::store::history::summary(c, since, until, &indexers)).await.map_err(|e| {
-        crate::log!(Error, "summing the history: {e}");
-        Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store could not read the history; dredgr's log says why.")
-    })?;
+    let summary =
+        store.call(move |c| crate::store::history::summary(c, since, until, &indexers)).await.map_err(|e| {
+            crate::log!(Error, "summing the history: {e}");
+            Problem::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "The store could not read the history; dredgr's log says why.",
+            )
+        })?;
     let indexers = summary
         .indexers
         .into_iter()
@@ -112,7 +118,12 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
             sources: by_source.into_iter().map(source).collect(),
         })
         .collect();
-    Ok(Stats { since: since.map(time_of), until: time_of(until), indexers, sources: summary.sources.into_iter().map(source).collect() })
+    Ok(Stats {
+        since: since.map(time_of),
+        until: time_of(until),
+        indexers,
+        sources: summary.sources.into_iter().map(source).collect(),
+    })
 }
 
 pub struct MetricsText(String);
@@ -151,7 +162,13 @@ pub(super) async fn metrics(call: Call) -> Result<MetricsText, Problem> {
         .iter()
         .map(|ix| {
             let status = ix.status(now);
-            crate::metrics::IndexerGauges { id: ix.id, name: ix.name.clone(), enabled: ix.cfg.options.enable, backoff_s: ix.disabled(now).map_or(0, |(s, _)| s), failing: status.failing_since.is_some() }
+            crate::metrics::IndexerGauges {
+                id: ix.id,
+                name: ix.name.clone(),
+                enabled: ix.cfg.options.enable,
+                backoff_s: ix.disabled(now).map_or(0, |(s, _)| s),
+                failing: status.failing_since.is_some(),
+            }
         })
         .collect();
     let (begun, ended) = crate::alloc::requests();

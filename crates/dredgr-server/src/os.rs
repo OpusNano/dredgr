@@ -135,6 +135,9 @@ mod tests {
         assert_eq!(v(r"\\server\share\dredgr\dredgr.db"), r"\\?\UNC\server\share\dredgr\dredgr.db");
         assert_eq!(v(r"\\?\C:\data\dredgr.db"), r"\\?\C:\data\dredgr.db");
         let relative = v("dredgr.db");
-        assert!(relative.starts_with(r"\\?\") && relative.ends_with(r"\dredgr.db") && relative.len() > 15, "{relative}");
+        assert!(
+            relative.starts_with(r"\\?\") && relative.ends_with(r"\dredgr.db") && relative.len() > 15,
+            "{relative}"
+        );
     }
 }

@@ -29,27 +29,138 @@ use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS};
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
-const TYPES: &[(&str, &str)] = &[("0", "All torrents"), ("1", "Only active"), ("2", "Freeleech"), ("3", "Freeleech or VIP"), ("4", "VIP"), ("5", "Not VIP")];
+const TYPES: &[(&str, &str)] = &[
+    ("0", "All torrents"),
+    ("1", "Only active"),
+    ("2", "Freeleech"),
+    ("3", "Freeleech or VIP"),
+    ("4", "VIP"),
+    ("5", "Not VIP"),
+];
 
 const LANGUAGES: &[(&str, &str)] = &[
-    ("1", "English"), ("17", "Afrikaans"), ("32", "Arabic"), ("35", "Bengali"), ("51", "Bosnian"), ("18", "Bulgarian"), ("6", "Burmese"), ("44", "Cantonese"),
-    ("19", "Catalan"), ("2", "Chinese"), ("49", "Croatian"), ("20", "Czech"), ("21", "Danish"), ("22", "Dutch"), ("61", "Estonian"), ("39", "Farsi"),
-    ("23", "Finnish"), ("36", "French"), ("37", "German"), ("26", "Greek"), ("59", "Greek, Ancient"), ("3", "Gujarati"), ("27", "Hebrew"), ("8", "Hindi"),
-    ("28", "Hungarian"), ("63", "Icelandic"), ("53", "Indonesian"), ("56", "Irish"), ("43", "Italian"), ("38", "Japanese"), ("12", "Javanese"), ("5", "Kannada"),
-    ("41", "Korean"), ("50", "Lithuanian"), ("46", "Latin"), ("62", "Latvian"), ("33", "Malay"), ("58", "Malayalam"), ("57", "Manx"), ("9", "Marathi"),
-    ("48", "Norwegian"), ("45", "Polish"), ("34", "Portuguese"), ("52", "Brazilian Portuguese (BP)"), ("14", "Punjabi"), ("30", "Romanian"), ("16", "Russian"),
-    ("24", "Scottish Gaelic"), ("60", "Sanskrit"), ("31", "Serbian"), ("54", "Slovenian"), ("4", "Spanish"), ("55", "Castilian Spanish"), ("40", "Swedish"),
-    ("29", "Tagalog"), ("11", "Tamil"), ("10", "Telugu"), ("7", "Thai"), ("42", "Turkish"), ("25", "Ukrainian"), ("15", "Urdu"), ("13", "Vietnamese"), ("47", "Other"),
+    ("1", "English"),
+    ("17", "Afrikaans"),
+    ("32", "Arabic"),
+    ("35", "Bengali"),
+    ("51", "Bosnian"),
+    ("18", "Bulgarian"),
+    ("6", "Burmese"),
+    ("44", "Cantonese"),
+    ("19", "Catalan"),
+    ("2", "Chinese"),
+    ("49", "Croatian"),
+    ("20", "Czech"),
+    ("21", "Danish"),
+    ("22", "Dutch"),
+    ("61", "Estonian"),
+    ("39", "Farsi"),
+    ("23", "Finnish"),
+    ("36", "French"),
+    ("37", "German"),
+    ("26", "Greek"),
+    ("59", "Greek, Ancient"),
+    ("3", "Gujarati"),
+    ("27", "Hebrew"),
+    ("8", "Hindi"),
+    ("28", "Hungarian"),
+    ("63", "Icelandic"),
+    ("53", "Indonesian"),
+    ("56", "Irish"),
+    ("43", "Italian"),
+    ("38", "Japanese"),
+    ("12", "Javanese"),
+    ("5", "Kannada"),
+    ("41", "Korean"),
+    ("50", "Lithuanian"),
+    ("46", "Latin"),
+    ("62", "Latvian"),
+    ("33", "Malay"),
+    ("58", "Malayalam"),
+    ("57", "Manx"),
+    ("9", "Marathi"),
+    ("48", "Norwegian"),
+    ("45", "Polish"),
+    ("34", "Portuguese"),
+    ("52", "Brazilian Portuguese (BP)"),
+    ("14", "Punjabi"),
+    ("30", "Romanian"),
+    ("16", "Russian"),
+    ("24", "Scottish Gaelic"),
+    ("60", "Sanskrit"),
+    ("31", "Serbian"),
+    ("54", "Slovenian"),
+    ("4", "Spanish"),
+    ("55", "Castilian Spanish"),
+    ("40", "Swedish"),
+    ("29", "Tagalog"),
+    ("11", "Tamil"),
+    ("10", "Telugu"),
+    ("7", "Thai"),
+    ("42", "Turkish"),
+    ("25", "Ukrainian"),
+    ("15", "Urdu"),
+    ("13", "Vietnamese"),
+    ("47", "Other"),
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "mamId", label: "Mam Id", kind: SettingKind::Text, help: "Mam Session Id (Created Under Preferences -> Security)", required: true, default: "" },
-    Setting { name: "searchType", label: "Search Type", kind: SettingKind::Select(TYPES), help: "Specify the desired search type", required: false, default: "0" },
-    Setting { name: "searchInDescription", label: "Search in description", kind: SettingKind::Checkbox, help: "Search text in the description", required: false, default: "false" },
-    Setting { name: "searchInSeries", label: "Search in series", kind: SettingKind::Checkbox, help: "Search text in the series", required: false, default: "false" },
-    Setting { name: "searchInFilenames", label: "Search in filenames", kind: SettingKind::Checkbox, help: "Search text in the filenames", required: false, default: "false" },
-    Setting { name: "searchLanguages", label: "Search Languages", kind: SettingKind::MultiSelect(LANGUAGES), help: "Specify the desired languages. If unspecified, all available languages will be searched", required: false, default: "" },
-    Setting { name: "useFreeleechWedge", label: "Use Freeleech Wedges", kind: SettingKind::Checkbox, help: "Use freeleech wedges on the files of torrents not free", required: false, default: "false" },
+    Setting {
+        name: "mamId",
+        label: "Mam Id",
+        kind: SettingKind::Text,
+        help: "Mam Session Id (Created Under Preferences -> Security)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "searchType",
+        label: "Search Type",
+        kind: SettingKind::Select(TYPES),
+        help: "Specify the desired search type",
+        required: false,
+        default: "0",
+    },
+    Setting {
+        name: "searchInDescription",
+        label: "Search in description",
+        kind: SettingKind::Checkbox,
+        help: "Search text in the description",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchInSeries",
+        label: "Search in series",
+        kind: SettingKind::Checkbox,
+        help: "Search text in the series",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchInFilenames",
+        label: "Search in filenames",
+        kind: SettingKind::Checkbox,
+        help: "Search text in the filenames",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchLanguages",
+        label: "Search Languages",
+        kind: SettingKind::MultiSelect(LANGUAGES),
+        help: "Specify the desired languages. If unspecified, all available languages will be searched",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechWedge",
+        label: "Use Freeleech Wedges",
+        kind: SettingKind::Checkbox,
+        help: "Use freeleech wedges on the files of torrents not free",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -63,7 +174,17 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "native-select-options", "rows-left-out", "myanonamouse-out-of-range", "myanonamouse-class", "myanonamouse-author-info", "myanonamouse-cookie-setting", "myanonamouse-json-type"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "native-select-options",
+        "rows-left-out",
+        "myanonamouse-out-of-range",
+        "myanonamouse-class",
+        "myanonamouse-author-info",
+        "myanonamouse-cookie-setting",
+        "myanonamouse-json-type",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
@@ -203,7 +324,16 @@ pub(crate) const CLASS_KEPT_AS: &str = "dredgr:mam-class";
 
 impl MyAnonamouse {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> MyAnonamouse {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -219,7 +349,8 @@ impl MyAnonamouse {
             "5" => "nVIP",
             _ => "all",
         };
-        let languages = get("searchLanguages").split(',').map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
+        let languages =
+            get("searchLanguages").split(',').map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect();
         MyAnonamouse {
             base,
             mam_id: cookie_value(get("mamId")).to_string(),
@@ -256,8 +387,14 @@ impl MyAnonamouse {
         url.push_str("&tor[searchType]=");
         url.push_str(self.search_type);
         url.push_str("&tor[srchIn][title]=true&tor[srchIn][author]=true&tor[srchIn][narrator]=true&tor[searchIn]=torrents&tor[sortType]=default");
-        url.push_str(&format!("&tor[startNumber]={}&perpage={}&thumbnails=1&description=1", q.offset.unwrap_or(0), q.limit.unwrap_or(PAGE)));
-        for (on, field) in [(self.in_description, "description"), (self.in_series, "series"), (self.in_filenames, "filenames")] {
+        url.push_str(&format!(
+            "&tor[startNumber]={}&perpage={}&thumbnails=1&description=1",
+            q.offset.unwrap_or(0),
+            q.limit.unwrap_or(PAGE)
+        ));
+        for (on, field) in
+            [(self.in_description, "description"), (self.in_series, "series"), (self.in_filenames, "filenames")]
+        {
             if on {
                 url.push_str(&format!("&tor[srchIn][{field}]=true"));
             }
@@ -304,7 +441,18 @@ impl MyAnonamouse {
 
     pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, session, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, asked_401: false, rows: None, result: None, categories: query.categories.clone(), now: clock.now }
+        SearchRun {
+            t: self,
+            session,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            asked_401: false,
+            rows: None,
+            result: None,
+            categories: query.categories.clone(),
+            now: clock.now,
+        }
     }
 
     /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-rotated`).
@@ -353,13 +501,25 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                let headers = vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                let headers =
+                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::AskClass => {
                 self.state = State::WaitClass;
-                let headers = vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
-                Step::Request(Request { method: Method::Get, url: format!("{}/jsonLoad.php", self.t.base.trim_end_matches('/')), headers, body: None })
+                let headers =
+                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: format!("{}/jsonLoad.php", self.t.base.trim_end_matches('/')),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait | State::WaitClass => panic!("MyAnonamouse: stepped while an answer is owed"),
@@ -376,7 +536,8 @@ impl SearchRun<'_> {
 
     fn feed_search(&mut self, resp: Response) {
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -417,7 +578,9 @@ impl SearchRun<'_> {
                 // An answer of another status than 200 or 403, or not JSON, forgets the kept
                 // `mam_id`: the setting's is sent next (Prowlarr's; a 429 or 5xx is the
                 // transport's failure and keeps it).
-                if ((400..=499).contains(&resp.status) && !matches!(resp.status, 403 | 429)) || (resp.status == 200 && !is_json(&resp)) {
+                if ((400..=499).contains(&resp.status) && !matches!(resp.status, 403 | 429))
+                    || (resp.status == 200 && !is_json(&resp))
+                {
                     forget_cookies(self.session);
                 }
                 self.result = Some(Err(e));
@@ -641,7 +804,9 @@ impl<'de> serde::Deserialize<'de> for Torrent {
                     let slot = match key.to_ascii_lowercase().as_str() {
                         "id" => &mut t.id,
                         "title" => {
-                            t.title = Scalar::number_as_written(a.next_value::<&'de serde_json::value::RawValue>()?.get()).map_err(de::Error::custom)?;
+                            t.title =
+                                Scalar::number_as_written(a.next_value::<&'de serde_json::value::RawValue>()?.get())
+                                    .map_err(de::Error::custom)?;
                             continue;
                         }
                         "author_info" => &mut t.author,
@@ -822,9 +987,13 @@ impl<'de> serde::Deserialize<'de> for Answer {
 /// not an object (`list`, `null`), or no `data` (`object-empty`, `message`, `error-other`).
 fn read(resp: &Response) -> Result<Option<Vec<Torrent>>, SearchError> {
     if !is_json(resp) {
-        return Err(SearchError::Response(format!("Unexpected response header {} from indexer request, expected application/json", resp.header("content-type").unwrap_or(""))));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {} from indexer request, expected application/json",
+            resp.header("content-type").unwrap_or("")
+        )));
     }
-    let answer: Answer = crate::strict::from_slice_trailing(&resp.body).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_trailing(&resp.body)
+        .map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     if answer.not_object {
         return Err(SearchError::Response("not the site's answer".into()));
     }
@@ -836,15 +1005,27 @@ fn read(resp: &Response) -> Result<Option<Vec<Torrent>>, SearchError> {
         Data::List(rows) => Ok(Some(rows)),
         Data::Other => Err(SearchError::Response("the answer's `data` is not a list of torrents".into())),
         Data::None => {
-            let message = answer.message.text("message")?.filter(|m| !m.is_empty()).or_else(|| Some(error).filter(|e| !e.trim().is_empty()));
-            Err(SearchError::Response(format!("Unexpected response content from indexer request: {}", message.as_deref().unwrap_or("Check the logs for more information."))))
+            let message = answer
+                .message
+                .text("message")?
+                .filter(|m| !m.is_empty())
+                .or_else(|| Some(error).filter(|e| !e.trim().is_empty()));
+            Err(SearchError::Response(format!(
+                "Unexpected response content from indexer request: {}",
+                message.as_deref().unwrap_or("Check the logs for more information.")
+            )))
         }
     }
 }
 
 /// A torrent's release and peers; none when a filter drops it. In Prowlarr's order of
 /// conversion, each failing the torrent where Prowlarr's fails the search.
-fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn release_of(
+    t: &MyAnonamouse,
+    row: Torrent,
+    vip_user: bool,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     if row.not_object {
         return Err(SearchError::Row("a torrent that is not an object".into()));
     }
@@ -873,8 +1054,14 @@ fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32])
     let leechers = row.leechers.int32("leechers")?;
     let files = row.files.int32("numfiles")?;
     let size = row.size.text("size")?;
-    let published = added.as_deref().and_then(added_date).ok_or_else(|| SearchError::Row(format!("`added` {added:?} is not a date")))?;
-    let size = dredgr_engine::release::parse_size(size.as_deref().ok_or_else(|| SearchError::Row("a torrent without `size`".into()))?).map_err(|e| SearchError::Row(e.to_string()))?;
+    let published = added
+        .as_deref()
+        .and_then(added_date)
+        .ok_or_else(|| SearchError::Row(format!("`added` {added:?} is not a date")))?;
+    let size = dredgr_engine::release::parse_size(
+        size.as_deref().ok_or_else(|| SearchError::Row("a torrent without `size`".into()))?,
+    )
+    .map_err(|e| SearchError::Row(e.to_string()))?;
     let categories = category.as_deref().map(|c| t.caps.map.release_categories(c)).unwrap_or_default();
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
@@ -886,7 +1073,8 @@ fn release_of(t: &MyAnonamouse, row: Torrent, vip_user: bool, requested: &[u32])
         name.push_str(" by ");
         name.push_str(a);
     }
-    let flags: Vec<String> = [lang, filetype.map(|f| upper(&f))].into_iter().flatten().filter(|f| !f.is_empty()).collect();
+    let flags: Vec<String> =
+        [lang, filetype.map(|f| upper(&f))].into_iter().flatten().filter(|f| !f.is_empty()).collect();
     if !flags.is_empty() {
         name.push_str(" [");
         name.push_str(&flags.join(" / "));
@@ -1000,7 +1188,9 @@ fn added_date(text: &str) -> Option<Timestamp> {
     if b.len() != 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b' ' || b[13] != b':' || b[16] != b':' {
         return None;
     }
-    let num = |r: std::ops::Range<usize>| -> Option<u32> { b[r.clone()].iter().all(u8::is_ascii_digit).then(|| text[r].parse().ok()).flatten() };
+    let num = |r: std::ops::Range<usize>| -> Option<u32> {
+        b[r.clone()].iter().all(u8::is_ascii_digit).then(|| text[r].parse().ok()).flatten()
+    };
     let (y, mo, d, h, mi, s) = (num(0..4)?, num(5..7)?, num(8..10)?, num(11..13)?, num(14..16)?, num(17..19)?);
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     let days_in = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -1017,7 +1207,9 @@ mod tests {
     fn mam(settings: &[(&str, &str)]) -> MyAnonamouse {
         let mut all = vec![("mamId", "m-1")];
         all.extend_from_slice(settings);
-        MyAnonamouse::new("https://mam.example/".into(), |k| all.iter().rev().find(|(n, _)| *n == k).map_or("", |(_, v)| v))
+        MyAnonamouse::new("https://mam.example/".into(), |k| {
+            all.iter().rev().find(|(n, _)| *n == k).map_or("", |(_, v)| v)
+        })
     }
 
     fn q(kind: SearchType, term: Option<&str>) -> Query {
@@ -1031,9 +1223,19 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let t = mam(&[]);
-        let url = |q: &Query| t.search_url(q).map(|u| u.trim_start_matches("https://mam.example/tor/js/loadSearchJSONbasic.php?").to_string());
-        assert_eq!(url(&q(SearchType::Search, None)), Some(format!("tor[text]=&tor[searchType]=all{COMMON}&tor[startNumber]=0&perpage=100&thumbnails=1&description=1&tor[cat][]=0")));
-        let special = url(&q(SearchType::Search, Some("Ender's Game: Part 2 (x) & co +1 \"quoted\" a’b–c 100% [y] ;="))).expect("asked");
+        let url = |q: &Query| {
+            t.search_url(q)
+                .map(|u| u.trim_start_matches("https://mam.example/tor/js/loadSearchJSONbasic.php?").to_string())
+        };
+        assert_eq!(
+            url(&q(SearchType::Search, None)),
+            Some(format!(
+                "tor[text]=&tor[searchType]=all{COMMON}&tor[startNumber]=0&perpage=100&thumbnails=1&description=1&tor[cat][]=0"
+            ))
+        );
+        let special =
+            url(&q(SearchType::Search, Some("Ender's Game: Part 2 (x) & co +1 \"quoted\" a’b–c 100% [y] ;=")))
+                .expect("asked");
         assert!(special.starts_with("tor[text]=Ender+s+Game+Part+2+x+co+1+quoted+a+b+c+100+y&"), "{special}");
         let accent = url(&q(SearchType::Search, Some("Café Łódź x_y 2²"))).expect("asked");
         assert!(accent.starts_with("tor[text]=Caf%C3%A9+%C5%81%C3%B3d%C5%BA+x_y+2&"), "{accent}");
@@ -1045,9 +1247,26 @@ mod tests {
         assert_eq!(url(&Query { categories: vec![2000], ..q(SearchType::Search, None) }), None);
         let custom = url(&Query { categories: vec![100_041, 100_013], ..q(SearchType::Search, None) }).expect("asked");
         assert!(custom.ends_with("&tor[cat][0]=13&tor[cat][1]=41"), "{custom}");
-        let paged = url(&Query { limit: Some(50), offset: Some(100), minsize: Some(1000), maxsize: Some(2000), ..q(SearchType::Search, None) }).expect("asked");
-        assert!(paged.contains("&tor[startNumber]=100&perpage=50&") && paged.ends_with("&tor[cat][]=0&tor[minSize]=1000&tor[maxSize]=2000&tor[unit]=1"), "{paged}");
-        let t = mam(&[("searchInDescription", "true"), ("searchInSeries", "true"), ("searchInFilenames", "true"), ("searchLanguages", "37,1,52"), ("searchType", "3")]);
+        let paged = url(&Query {
+            limit: Some(50),
+            offset: Some(100),
+            minsize: Some(1000),
+            maxsize: Some(2000),
+            ..q(SearchType::Search, None)
+        })
+        .expect("asked");
+        assert!(
+            paged.contains("&tor[startNumber]=100&perpage=50&")
+                && paged.ends_with("&tor[cat][]=0&tor[minSize]=1000&tor[maxSize]=2000&tor[unit]=1"),
+            "{paged}"
+        );
+        let t = mam(&[
+            ("searchInDescription", "true"),
+            ("searchInSeries", "true"),
+            ("searchInFilenames", "true"),
+            ("searchLanguages", "37,1,52"),
+            ("searchType", "3"),
+        ]);
         let all = t.search_url(&q(SearchType::Search, Some("Dune"))).expect("asked");
         assert!(all.contains("tor[searchType]=fl-VIP&"), "{all}");
         assert!(all.ends_with("&tor[srchIn][description]=true&tor[srchIn][series]=true&tor[srchIn][filenames]=true&tor[browse_lang][0]=37&tor[browse_lang][1]=1&tor[browse_lang][2]=52&tor[cat][]=0"), "{all}");
@@ -1066,7 +1285,11 @@ mod tests {
 
     fn rows(body: &str, vip: bool) -> Result<Vec<Release>, SearchError> {
         let t = mam(&[("useFreeleechWedge", "true")]);
-        let resp = Response { status: 200, headers: vec![("Content-Type".into(), "application/json".into())], body: body.as_bytes().to_vec() };
+        let resp = Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        };
         let rows = read(&resp)?.unwrap_or_default();
         let mut out = Vec::new();
         for r in rows {
@@ -1087,8 +1310,18 @@ mod tests {
         assert_eq!((r.seeders, r.size, r.published), (Some(0), Some(1_288_490_188), Timestamp(1_795_178_096)));
         assert_eq!(r.download_volume_factor, Some(1.0));
         let r = &rows(row, true).expect("read")[0];
-        assert_eq!((r.download_volume_factor, r.download.as_deref()), (Some(0.0), Some("https://mam.example/tor/download.php?tid=4101")));
-        for bad in [r#""vip": "1""#, r#""vip": null"#, r#""id": 1.5"#, r#""seeders": """#, r#""title": {}"#, r#""added": "2026-11-20T12:34:56""#] {
+        assert_eq!(
+            (r.download_volume_factor, r.download.as_deref()),
+            (Some(0.0), Some("https://mam.example/tor/download.php?tid=4101"))
+        );
+        for bad in [
+            r#""vip": "1""#,
+            r#""vip": null"#,
+            r#""id": 1.5"#,
+            r#""seeders": """#,
+            r#""title": {}"#,
+            r#""added": "2026-11-20T12:34:56""#,
+        ] {
             let body = row.replacen("\"size\": \"1.2 GiB\"", &format!("\"size\": \"1.2 GiB\", {bad}"), 1);
             assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "{bad}");
         }
@@ -1096,7 +1329,13 @@ mod tests {
         // a boolean fails its torrent (`title-bool`).
         let body = row.replacen("\"title\": \"Dune\"", "\"title\":true", 1);
         assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "title true");
-        for (title, read) in [("1984", "1984"), ("12345678901234567890", "12345678901234567890"), (" -2.50", "-2.50"), ("1E3", "1E3"), ("null", "")] {
+        for (title, read) in [
+            ("1984", "1984"),
+            ("12345678901234567890", "12345678901234567890"),
+            (" -2.50", "-2.50"),
+            ("1E3", "1E3"),
+            ("null", ""),
+        ] {
             let body = row.replacen("\"title\": \"Dune\"", &format!("\"title\":{title}"), 1);
             let r = &rows(&body, false).expect(title)[0];
             assert_eq!(r.title.split(" by ").next(), Some(read), "{title}");

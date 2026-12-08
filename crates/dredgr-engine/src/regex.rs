@@ -86,7 +86,11 @@ impl Regex {
             .build()
             .map_err(|e| err(format!("does not compile: {e}")))?;
         if inner.captures_len() != translated.groups.len() + 1 {
-            return Err(err(format!("internal: counted {} groups, engine has {}", translated.groups.len(), inner.captures_len() - 1)));
+            return Err(err(format!(
+                "internal: counted {} groups, engine has {}",
+                translated.groups.len(),
+                inner.captures_len() - 1
+            )));
         }
         // .NET numbering: group 0, then unnamed groups in order, then each distinct name in order
         // of first appearance. A repeated name shares one number; the engine keeps the last one
@@ -149,7 +153,12 @@ impl Regex {
 
     /// [`Regex::replace_all`] appended to `out`; `false` (and `out` as it was) when nothing
     /// matched, so the input stands unchanged.
-    pub fn replace_all_into(&self, input: &str, replacement: &Replacement, out: &mut String) -> Result<bool, MatchError> {
+    pub fn replace_all_into(
+        &self,
+        input: &str,
+        replacement: &Replacement,
+        out: &mut String,
+    ) -> Result<bool, MatchError> {
         let mut last = 0;
         let mut matched = false;
         // Without a group in the replacement, plain matches do: fancy-regex allocates a set of
@@ -364,8 +373,8 @@ struct Translated {
 
 /// The general categories .NET's `\p{...}` accepts, case-sensitive.
 const CATEGORIES: &[&str] = &[
-    "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Ps", "Pe", "Pi", "Pf", "Po", "S", "Sm", "Sc",
-    "Sk", "So", "Z", "Zs", "Zl", "Zp", "C", "Cc", "Cf", "Cs", "Co", "Cn",
+    "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Ps", "Pe", "Pi",
+    "Pf", "Po", "S", "Sm", "Sc", "Sk", "So", "Z", "Zs", "Zl", "Zp", "C", "Cc", "Cf", "Cs", "Co", "Cn",
 ];
 
 /// Unicode blocks that `\p{Is...}` may name. Only blocks the corpus uses plus a few close
@@ -411,7 +420,10 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                     let close = chars[i + 3..].iter().position(|&c| c == '}').ok_or("unclosed \\p{")? + i + 3;
                     let name: String = chars[i + 3..close].iter().collect();
                     if let Some(block) = name.strip_prefix("Is") {
-                        let &(_, lo, hi) = BLOCKS.iter().find(|(n, _, _)| *n == block).ok_or_else(|| format!("Unicode block `{name}` is not supported yet"))?;
+                        let &(_, lo, hi) = BLOCKS
+                            .iter()
+                            .find(|(n, _, _)| *n == block)
+                            .ok_or_else(|| format!("Unicode block `{name}` is not supported yet"))?;
                         let range = format!(r"\x{{{lo:04X}}}-\x{{{hi:04X}}}");
                         let negated = e == 'P';
                         match (in_class, negated) {
@@ -481,7 +493,9 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                     out.push('\\');
                     out.push(c);
                 }
-                '-' if chars.get(i + 1) == Some(&'[') => return Err("character-class subtraction is not supported".into()),
+                '-' if chars.get(i + 1) == Some(&'[') => {
+                    return Err("character-class subtraction is not supported".into());
+                }
                 '-' if chars.get(i + 1) == Some(&'-') => out.push_str(r"\-"),
                 _ => out.push(c),
             }
@@ -519,9 +533,12 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                 if hidden.is_some() {
                     return Err("only one balanced-brackets group is supported".into());
                 }
-                for (needle, times) in [(format!("<{name}>"), 1), (format!("-{name}>"), 1), (format!("(?({name})"), 1)] {
+                for (needle, times) in [(format!("<{name}>"), 1), (format!("-{name}>"), 1), (format!("(?({name})"), 1)]
+                {
                     if pattern.matches(needle.as_str()).count() != times {
-                        return Err(format!("balancing group `{name}` is used outside the balanced-brackets idiom; not supported"));
+                        return Err(format!(
+                            "balancing group `{name}` is used outside the balanced-brackets idiom; not supported"
+                        ));
                     }
                 }
                 hidden = Some(groups.len());
@@ -550,12 +567,16 @@ fn translate(pattern: &str) -> Result<Translated, String> {
                 };
                 if let Some(close_char) = named {
                     let start = if chars.get(i + 2) == Some(&'P') { i + 4 } else { i + 3 };
-                    let close = chars[start..].iter().position(|&c| c == close_char).ok_or("unclosed group name")? + start;
+                    let close =
+                        chars[start..].iter().position(|&c| c == close_char).ok_or("unclosed group name")? + start;
                     let name: String = chars[start..close].iter().collect();
                     if name.contains('-') {
                         return Err("balancing groups are not supported".into());
                     }
-                    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') || name.starts_with(|c: char| c.is_ascii_digit()) {
+                    if name.is_empty()
+                        || !name.chars().all(|c| c.is_alphanumeric() || c == '_')
+                        || name.starts_with(|c: char| c.is_ascii_digit())
+                    {
                         return Err(format!("group name `{name}` is not supported"));
                     }
                     groups.push(Some(name.clone()));
@@ -635,7 +656,9 @@ fn balanced_idiom(chars: &[char]) -> Option<(usize, String, String)> {
     let name = |at: &mut usize| -> Option<String> {
         let len = chars[*at..].iter().position(|&c| c == '>')?;
         let name: String = chars[*at..*at + len].iter().collect();
-        let ok = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !name.starts_with(|c: char| c.is_ascii_digit());
+        let ok = !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !name.starts_with(|c: char| c.is_ascii_digit());
         *at += len + 1;
         ok.then_some(name)
     };
@@ -884,7 +907,10 @@ mod tests {
         let re = Regex::new(&format!(r"(x)(?<a>y)\(({BALANCED})\)(?<b>z)")).unwrap();
         assert_eq!(re.group_count(), 6);
         let caps = re.captures("xy(1(2)3)z").unwrap().unwrap();
-        assert_eq!((caps.get(1), caps.get(2), caps.get(3), caps.get(4), caps.get(5)), (Some("x"), Some("1(2)3"), Some("y"), None, Some("z")));
+        assert_eq!(
+            (caps.get(1), caps.get(2), caps.get(3), caps.get(4), caps.get(5)),
+            (Some("x"), Some("1(2)3"), Some("y"), None, Some("z"))
+        );
         assert_eq!(replace(&format!(r"\(({BALANCED})\)"), "(a)", "[$1|$2|${o}|$+]"), "[a|||]");
         assert_eq!(replace(r"\[((?>[^\]\[]+|(?<d>)\[|(?<-d>)\])*(?(d)(?!)))\]", "[a[b]c]", "$1"), "a[b]c");
         assert_eq!(replace(r"<((?>[^<>]+|(?<d>)<|(?<-d>)>)*(?(d)(?!)))>", "<a<b>c>", "$1"), "a<b>c");

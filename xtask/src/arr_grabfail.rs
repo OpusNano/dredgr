@@ -31,11 +31,41 @@ pub type Case = (&'static str, u16, &'static str, &'static str, &'static [(&'sta
 
 pub const CASES: &[Case] = &[
     ("agfok", 200, "application/x-bittorrent", TORRENT, &[]),
-    ("agf404", 404, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"404\" description=\"Release no longer available\" />", &[]),
-    ("agf410", 410, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />", &[]),
-    ("agf500", 500, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />", &[]),
-    ("agf502", 502, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"900\" description=\"grab failed\" />", &[]),
-    ("agf429", 429, "application/rss+xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled\" />", &[("Retry-After", "600")]),
+    (
+        "agf404",
+        404,
+        "application/rss+xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"404\" description=\"Release no longer available\" />",
+        &[],
+    ),
+    (
+        "agf410",
+        410,
+        "application/rss+xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />",
+        &[],
+    ),
+    (
+        "agf500",
+        500,
+        "application/rss+xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"500\" description=\"Download failed\" />",
+        &[],
+    ),
+    (
+        "agf502",
+        502,
+        "application/rss+xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"900\" description=\"grab failed\" />",
+        &[],
+    ),
+    (
+        "agf429",
+        429,
+        "application/rss+xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled\" />",
+        &[("Retry-After", "600")],
+    ),
     ("agftext", 200, "application/x-bittorrent", "hello", &[]),
 ];
 
@@ -75,16 +105,24 @@ fn set_sites() {
             {"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")},
             {"path": "dl/1.torrent", "status": status, "content_type": ct, "body": body, "headers": headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>()},
         ]);
-        set_site(site, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &feed(&url, site))}));
+        set_site(
+            site,
+            json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &feed(&url, site))}),
+        );
     }
 }
 
 /// The app's status row for its indexer `id`: escalation level and the back-off's length (s).
 fn app_status(app: &Arr, id: u64) -> Value {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension as _};
-    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
+    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .expect("the app's database");
     let row: Option<(i64, Option<String>, Option<String>)> = db
-        .query_row("SELECT EscalationLevel, MostRecentFailure, DisabledTill FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .query_row(
+            "SELECT EscalationLevel, MostRecentFailure, DisabledTill FROM IndexerStatus WHERE ProviderId = ?1",
+            [id as i64],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
         .optional()
         .expect("IndexerStatus");
     match row {
@@ -126,7 +164,10 @@ impl Via<'_> {
 /// `HttpClient` line "HTTP Error - Res: HTTP/1.1 [GET] <url>: 404.NotFound (n bytes)"), if any.
 fn first_failure(log: &str, base: &str) -> Option<u64> {
     let under = format!("{base}/");
-    log.lines().filter(|l| l.contains("|HTTP Error - Res: ") || l.contains("|HttpClient|HTTP Error - Res: ")).filter(|l| l.contains(&under)).find_map(|l| l.rsplit(": ").next()?.split('.').next()?.parse().ok())
+    log.lines()
+        .filter(|l| l.contains("|HTTP Error - Res: ") || l.contains("|HttpClient|HTTP Error - Res: "))
+        .filter(|l| l.contains(&under))
+        .find_map(|l| l.rsplit(": ").next()?.split('.').next()?.parse().ok())
 }
 
 /// One app: every case's indexer added, one search, one grab per case; and the app's version.
@@ -135,7 +176,11 @@ fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
     let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join(format!("{dir}/{name}")));
     let folder = rig::run_dir().join(format!("{dir}/{name}-blackhole"));
     add_blackhole(&app, &folder);
-    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None)
+        .json()
+        .as_array()
+        .cloned()
+        .expect("schema array");
     let template = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema");
     let cats = if name == "sonarr" { [5000] } else { [2000] };
     let mut ids = Vec::new();
@@ -163,12 +208,23 @@ fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
         ids.push(r.json()["id"].as_u64().expect("id"));
     }
     let (target, query) = if name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
-    let r = crate::http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120).unwrap_or_else(|e| panic!("{name} search: {e}"));
+    let r = crate::http::request(
+        "GET",
+        &app.url(&format!("/api/v3/release?{target}={query}")),
+        &[("X-Api-Key", &app.key)],
+        None,
+        120,
+    )
+    .unwrap_or_else(|e| panic!("{name} search: {e}"));
     assert_eq!(r.status, 200, "{name} search: {} {:.300}", r.status, r.body);
     let releases = r.json().as_array().cloned().unwrap_or_default();
     let mut out = Vec::new();
     for ((&(site, status, ..), &id), base) in CASES.iter().zip(&ids).zip(&bases) {
-        let pick = releases.iter().filter(|r| r["indexerId"].as_u64() == Some(id)).find(|r| r["title"].as_str().is_some_and(|t| t.starts_with(if name == "sonarr" { "Mock.Release." } else { "Mock.Movie." })));
+        let pick = releases.iter().filter(|r| r["indexerId"].as_u64() == Some(id)).find(|r| {
+            r["title"]
+                .as_str()
+                .is_some_and(|t| t.starts_with(if name == "sonarr" { "Mock.Release." } else { "Mock.Movie." }))
+        });
         let Some(pick) = pick else {
             eprintln!("  {name} {site}: no release from indexer {id}");
             out.push(json!({"app": name, "site": site, "answer": status, "grab": Value::Null}));
@@ -178,14 +234,30 @@ fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
             std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
         }
         let (mark, from) = (log_mark(), crate::arr::app_log_len(&app));
-        let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": id, target: query}).to_string()));
+        let r = api(
+            &app.url(""),
+            &app.key,
+            "POST",
+            "/api/v3/release",
+            Some(&json!({"guid": pick["guid"], "indexerId": id, target: query}).to_string()),
+        );
         std::thread::sleep(std::time::Duration::from_millis(300));
         let asked = mock_log_since(mark).iter().filter(|e| e["site"] == site).count();
         let wrote = std::fs::read_dir(&folder).expect("blackhole folder").count();
-        let message = if r.status == 200 { String::new() } else { serde_json::from_str::<Value>(&r.body).ok().and_then(|v| v["message"].as_str().map(str::to_string)).unwrap_or_else(|| format!("{:.200}", r.body)) };
+        let message = if r.status == 200 {
+            String::new()
+        } else {
+            serde_json::from_str::<Value>(&r.body)
+                .ok()
+                .and_then(|v| v["message"].as_str().map(str::to_string))
+                .unwrap_or_else(|| format!("{:.200}", r.body))
+        };
         let st = app_status(&app, id);
         let got = if wrote > 0 { Some(200) } else { first_failure(&crate::arr::app_log(&app, from), base) };
-        eprintln!("  {name:6} {site:8} link answers {status}: the app got {got:?}, answered {} {message:.120} | wrote {wrote} | site asked {asked} | status {st}", r.status);
+        eprintln!(
+            "  {name:6} {site:8} link answers {status}: the app got {got:?}, answered {} {message:.120} | wrote {wrote} | site asked {asked} | status {st}",
+            r.status
+        );
         out.push(json!({"app": name, "site": site, "answer": status, "got": got, "grab": r.status, "message": message, "wrote": wrote, "asked": asked, "status": st}));
     }
     (out, app.version.clone())
@@ -223,7 +295,15 @@ pub const EXPECTED: &[(&str, &str, u16, bool)] = &[
 /// Torrent Blackhole and no magnet in the release (neither manager's feed carries one) the apps
 /// then drop the failure without recording it (their `TorrentClientBase`, `PreferTorrentFile`):
 /// how they react to each status is [`EXPECTED`]'s recording, made with a magnet present.
-pub const EXPECTED_DREDGR: &[(&str, u64)] = &[("agfok", 200), ("agf404", 404), ("agf410", 404), ("agf500", 500), ("agf502", 500), ("agf429", 429), ("agftext", 500)];
+pub const EXPECTED_DREDGR: &[(&str, u64)] = &[
+    ("agfok", 200),
+    ("agf404", 404),
+    ("agf410", 404),
+    ("agf500", 500),
+    ("agf502", 500),
+    ("agf429", 429),
+    ("agftext", 500),
+];
 
 /// The cases of a run through dredgr that differ from [`EXPECTED_DREDGR`]: the status the app
 /// got, the site asked once, and no failure recorded for a gone release.
@@ -233,7 +313,11 @@ pub fn differences_dredgr(found: &[Value]) -> Vec<String> {
         for &(site, status) in EXPECTED_DREDGR {
             match found.iter().find(|c| c["app"] == app && c["site"] == site) {
                 None => out.push(format!("{app} {site}: not run")),
-                Some(c) if c["got"].as_u64() != Some(status) || c["asked"].as_u64() != Some(1) || (status == 404 && c["status"]["failure"] != false) => {
+                Some(c)
+                    if c["got"].as_u64() != Some(status)
+                        || c["asked"].as_u64() != Some(1)
+                        || (status == 404 && c["status"]["failure"] != false) =>
+                {
                     out.push(format!("{app} {site}: due {status} from dredgr, the site asked once; got {c}"));
                 }
                 Some(_) => {}
@@ -277,7 +361,11 @@ pub fn run_dredgr() -> bool {
     let doc = json!({"sonarr": sonarr, "radarr": radarr, "dredgr": dredgr.version, "cases": all});
     std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write record");
     let ok = diffs.is_empty();
-    eprintln!("\narr grabfail dredgr: {} ({})", if ok { "both apps as expected through dredgr" } else { "FAILED (see above)" }, path.display());
+    eprintln!(
+        "\narr grabfail dredgr: {} ({})",
+        if ok { "both apps as expected through dredgr" } else { "FAILED (see above)" },
+        path.display()
+    );
     ok
 }
 
@@ -296,9 +384,14 @@ pub fn run() -> bool {
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/grab"));
     std::fs::create_dir_all(&dir).expect("golden dir");
     let doc = json!({"sonarr": sonarr, "radarr": radarr, "cases": all});
-    std::fs::write(dir.join("apps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("apps.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     let ok = diffs.is_empty();
-    eprintln!("\narr grabfail: {} ({})", if ok { "both apps as recorded before" } else { "FAILED (see above)" }, dir.join("apps.json").display());
+    eprintln!(
+        "\narr grabfail: {} ({})",
+        if ok { "both apps as recorded before" } else { "FAILED (see above)" },
+        dir.join("apps.json").display()
+    );
     ok
 }
 
@@ -314,9 +407,17 @@ mod tests {
     fn the_apps_recorded_answers_are_the_expected_ones() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/grab/apps.json"));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt arr grabfail`", path.display()))).expect("json");
+        let doc: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt arr grabfail`", path.display())),
+        )
+        .expect("json");
         let cases = doc["cases"].as_array().cloned().unwrap_or_default();
         assert_eq!(super::differences(&cases), Vec::<String>::new());
-        assert!(doc["sonarr"].as_str().is_some_and(|v| v.starts_with("4.")) && doc["radarr"].as_str().is_some_and(|v| v.starts_with("7.")), "{doc:.200}");
+        assert!(
+            doc["sonarr"].as_str().is_some_and(|v| v.starts_with("4."))
+                && doc["radarr"].as_str().is_some_and(|v| v.starts_with("7.")),
+            "{doc:.200}"
+        );
     }
 }

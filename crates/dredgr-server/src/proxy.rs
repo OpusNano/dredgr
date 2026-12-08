@@ -88,7 +88,11 @@ impl std::fmt::Debug for Proxy {
 impl Proxy {
     /// `host:port` to connect to (IPv6 in brackets).
     pub fn address(&self) -> String {
-        if self.host.contains(':') { format!("[{}]:{}", self.host, self.port) } else { format!("{}:{}", self.host, self.port) }
+        if self.host.contains(':') {
+            format!("[{}]:{}", self.host, self.port)
+        } else {
+            format!("{}:{}", self.host, self.port)
+        }
     }
 
     /// What is wrong with it for its protocol, or None: SOCKS5 carries a user name and a
@@ -98,8 +102,12 @@ impl Proxy {
         if self.host.is_empty() || self.port == 0 {
             return Some("give the proxy's host and port");
         }
-        if self.host.parse::<IpAddr>().is_err() && !self.host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_') {
-            return Some("the host is a name (letters, digits, `-`, `.`) or an IP address, without a scheme, port or path");
+        if self.host.parse::<IpAddr>().is_err()
+            && !self.host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_')
+        {
+            return Some(
+                "the host is a name (letters, digits, `-`, `.`) or an IP address, without a scheme, port or path",
+            );
         }
         if self.host.len() > 253 {
             return Some("a host name has at most 253 characters");
@@ -108,11 +116,21 @@ impl Proxy {
             return Some("the credentials cannot hold a NUL character");
         }
         match self.kind {
-            Kind::Socks5 if self.username.len() > 255 || self.password.len() > 255 => Some("SOCKS5 takes a user name and a password of at most 255 bytes each"),
-            Kind::Socks5 if self.username.is_empty() != self.password.is_empty() => Some("SOCKS5 takes a user name and a password together, or neither"),
-            Kind::Socks4 if !self.password.is_empty() => Some("SOCKS4 takes no password (only a user name, sent as the user id)"),
-            Kind::Http if self.username.contains(':') => Some("an HTTP proxy's user name cannot hold `:` (Basic credentials, RFC 7617)"),
-            Kind::Http if self.username.is_empty() && !self.password.is_empty() => Some("give the user name with the password"),
+            Kind::Socks5 if self.username.len() > 255 || self.password.len() > 255 => {
+                Some("SOCKS5 takes a user name and a password of at most 255 bytes each")
+            }
+            Kind::Socks5 if self.username.is_empty() != self.password.is_empty() => {
+                Some("SOCKS5 takes a user name and a password together, or neither")
+            }
+            Kind::Socks4 if !self.password.is_empty() => {
+                Some("SOCKS4 takes no password (only a user name, sent as the user id)")
+            }
+            Kind::Http if self.username.contains(':') => {
+                Some("an HTTP proxy's user name cannot hold `:` (Basic credentials, RFC 7617)")
+            }
+            Kind::Http if self.username.is_empty() && !self.password.is_empty() => {
+                Some("give the user name with the password")
+            }
             _ => None,
         }
     }
@@ -224,7 +242,9 @@ impl Proxies {
     /// lowest id, then of the FlareSolverrs binding it the one of lowest id; none, straight to
     /// the site, no solver.
     fn carrying(&self, id: u32, tags: &[u32]) -> impl Iterator<Item = &Configured> {
-        let lowest = |solver: bool| self.0.iter().filter(|p| p.via.solver().is_some() == solver && p.binds(id, tags)).min_by_key(|p| p.id);
+        let lowest = |solver: bool| {
+            self.0.iter().filter(|p| p.via.solver().is_some() == solver && p.binds(id, tags)).min_by_key(|p| p.id)
+        };
         lowest(false).into_iter().chain(lowest(true))
     }
 
@@ -296,7 +316,17 @@ impl Global {
     /// `bypass`, `bypass_local`, true when left out, as Prowlarr's default), checked.
     pub fn from_text(text: &str) -> Result<Global, String> {
         let t: GlobalText = serde_json::from_str(text).map_err(|e| format!("not a proxy ({e})"))?;
-        let g = Global { proxy: Arc::new(Proxy { kind: t.kind, host: t.host, port: t.port, username: t.username, password: t.password }), bypass: t.bypass, bypass_local: t.bypass_local };
+        let g = Global {
+            proxy: Arc::new(Proxy {
+                kind: t.kind,
+                host: t.host,
+                port: t.port,
+                username: t.username,
+                password: t.password,
+            }),
+            bypass: t.bypass,
+            bypass_local: t.bypass_local,
+        };
         g.check()?;
         Ok(g)
     }
@@ -304,7 +334,15 @@ impl Global {
     /// The text [`Global::from_text`] reads back.
     pub fn text(&self) -> String {
         let p = &*self.proxy;
-        let t = GlobalText { kind: p.kind, host: p.host.clone(), port: p.port, username: p.username.clone(), password: p.password.clone(), bypass: self.bypass.clone(), bypass_local: self.bypass_local };
+        let t = GlobalText {
+            kind: p.kind,
+            host: p.host.clone(),
+            port: p.port,
+            username: p.username.clone(),
+            password: p.password.clone(),
+            bypass: self.bypass.clone(),
+            bypass_local: self.bypass_local,
+        };
         serde_json::to_string(&t).expect("a proxy is JSON")
     }
 
@@ -314,9 +352,16 @@ impl Global {
         if let Some(why) = self.proxy.problem() {
             return Err(why.into());
         }
-        let bad = |b: &String| b.is_empty() || b.len() > 253 || !b.bytes().all(|c| c.is_ascii_alphanumeric() || b"-._*:".contains(&c)) || b.contains("://");
+        let bad = |b: &String| {
+            b.is_empty()
+                || b.len() > 253
+                || !b.bytes().all(|c| c.is_ascii_alphanumeric() || b"-._*:".contains(&c))
+                || b.contains("://")
+        };
         if let Some(b) = self.bypass.iter().find(|b| bad(b)) {
-            return Err(format!("the bypass entry {b:?} is not a host pattern (a name or an address, `*` for any run of characters)"));
+            return Err(format!(
+                "the bypass entry {b:?} is not a host pattern (a name or an address, `*` for any run of characters)"
+            ));
         }
         Ok(())
     }
@@ -468,7 +513,13 @@ impl Shared {
     /// The agent a solver last solved `host`'s challenge with (as URLs give it: a port, brackets).
     pub fn agent(&self, host: &str) -> Option<Arc<str>> {
         let bare = split_host(host, false).0;
-        self.0.agents.lock().expect("agents lock").iter().find(|(h, _)| h.eq_ignore_ascii_case(bare)).map(|(_, a)| Arc::clone(a))
+        self.0
+            .agents
+            .lock()
+            .expect("agents lock")
+            .iter()
+            .find(|(h, _)| h.eq_ignore_ascii_case(bare))
+            .map(|(_, a)| Arc::clone(a))
     }
 
     /// A solver solved `host`'s challenge with `agent`.
@@ -532,7 +583,8 @@ pub fn tunnel<'a>(tcp: &'a mut TcpStream, proxy: &'a Proxy, host: &'a str, port:
 
 /// A tunnel being opened: boxed behind `dyn`, so its code is in one place rather than in every
 /// future that connects to a site (binary size).
-pub type Tunnel<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<IpAddr>, TransportError>> + Send + 'a>>;
+pub type Tunnel<'a> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<IpAddr>, TransportError>> + Send + 'a>>;
 
 async fn open(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<Option<IpAddr>, TransportError> {
     let literal = host.parse::<IpAddr>().ok();
@@ -561,13 +613,26 @@ async fn dial(target: &str) -> std::io::Result<TcpStream> {
 /// for a site: for those the connection is all that can be checked without one.
 pub async fn greet(proxy: &Proxy, limit: std::time::Duration) -> Result<(), TransportError> {
     let attempt = async {
-        let mut tcp = dial(&proxy.address()).await.map_err(|e| TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", proxy.kind.word(), proxy.address())))?;
+        let mut tcp = dial(&proxy.address()).await.map_err(|e| {
+            TransportError::Connection(format!(
+                "cannot connect to the {} proxy {}: {e}",
+                proxy.kind.word(),
+                proxy.address()
+            ))
+        })?;
         if proxy.kind == Kind::Socks5 {
             socks5_greet(&mut tcp, proxy).await?;
         }
         Ok(())
     };
-    tokio::time::timeout(limit, attempt).await.map_err(|_| TransportError::Connection(format!("the {} proxy {} did not answer within {} s", proxy.kind.word(), proxy.address(), limit.as_secs_f64())))?
+    tokio::time::timeout(limit, attempt).await.map_err(|_| {
+        TransportError::Connection(format!(
+            "the {} proxy {} did not answer within {} s",
+            proxy.kind.word(),
+            proxy.address(),
+            limit.as_secs_f64()
+        ))
+    })?
 }
 
 fn broken(proxy: &Proxy, e: std::io::Error) -> TransportError {
@@ -597,7 +662,10 @@ async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> R
     let end = loop {
         let n = tcp.read(&mut chunk).await.map_err(|e| broken(proxy, e))?;
         if n == 0 {
-            return Err(TransportError::Connection(format!("the proxy {} closed the connection before answering CONNECT", proxy.address())));
+            return Err(TransportError::Connection(format!(
+                "the proxy {} closed the connection before answering CONNECT",
+                proxy.address()
+            )));
         }
         buf.extend_from_slice(&chunk[..n]);
         if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -624,9 +692,12 @@ async fn connect(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> R
 
 async fn socks4(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
     // The site's IPv4 address, resolved here (SOCKS4 has no names).
-    let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| TransportError::Unreached(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address())))?;
+    let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| {
+        TransportError::Unreached(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address()))
+    })?;
     let Some(std::net::SocketAddr::V4(v4)) = addrs.into_iter().find(std::net::SocketAddr::is_ipv4) else {
-        return Err(proxy.unreached(format_args!("cannot reach {host}: SOCKS4 carries IPv4 addresses only, and {host} has none")));
+        return Err(proxy
+            .unreached(format_args!("cannot reach {host}: SOCKS4 carries IPv4 addresses only, and {host} has none")));
     };
     let mut out = Vec::with_capacity(9 + proxy.username.len());
     out.extend_from_slice(&[4, 1]);
@@ -672,14 +743,22 @@ async fn socks5_greet(tcp: &mut TcpStream, proxy: &Proxy) -> Result<(), Transpor
                 return Err(proxy.refused("refused the credentials"));
             }
         }
-        0xFF if !with_credentials => return Err(proxy.refused("wants credentials; give the proxy a user name and password")),
+        0xFF if !with_credentials => {
+            return Err(proxy.refused("wants credentials; give the proxy a user name and password"));
+        }
         0xFF => return Err(proxy.refused("accepts none of the offered methods (none, user name and password)")),
         m => return Err(proxy.refused(format_args!("chose method {m}, which was not offered"))),
     }
     Ok(())
 }
 
-async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, literal: Option<IpAddr>) -> Result<(), TransportError> {
+async fn socks5(
+    tcp: &mut TcpStream,
+    proxy: &Proxy,
+    host: &str,
+    port: u16,
+    literal: Option<IpAddr>,
+) -> Result<(), TransportError> {
     socks5_greet(tcp, proxy).await?;
     let mut out = Vec::with_capacity(7 + host.len());
     out.extend_from_slice(&[5, 1, 0]);
@@ -714,7 +793,9 @@ async fn socks5(tcp: &mut TcpStream, proxy: &Proxy, host: &str, port: u16, liter
             8 => "address type not supported",
             _ => "an unknown reason",
         };
-        return Err(proxy.unreached(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1])));
+        return Err(
+            proxy.unreached(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1]))
+        );
     }
     // The address the proxy bound: read and dropped.
     let rest = match reply[3] {
@@ -787,7 +868,12 @@ pub(crate) mod testing {
     fn basic_ok(rules: &Rules, auth: Option<&str>) -> bool {
         match &rules.username {
             None => true,
-            Some(u) => auth == Some(&format!("Basic {}", super::base64(format!("{u}:{}", rules.password.clone().unwrap_or_default()).as_bytes()))),
+            Some(u) => {
+                auth == Some(&format!(
+                    "Basic {}",
+                    super::base64(format!("{u}:{}", rules.password.clone().unwrap_or_default()).as_bytes())
+                ))
+            }
         }
     }
 
@@ -807,7 +893,8 @@ pub(crate) mod testing {
     }
 
     fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
-        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim()))
+        head.lines()
+            .find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim()))
     }
 
     async fn http(mut s: TcpStream, rules: Rules, log: Log) {
@@ -847,14 +934,22 @@ pub(crate) mod testing {
                 }
             }
             let body: Vec<u8> = buf.drain(..len).collect();
-            let forwarded = head.replacen(&line, &format!("{method} {} HTTP/1.1", if path.is_empty() { "/" } else { path }), 1);
-            let forwarded: String = forwarded.lines().filter(|l| !l.to_ascii_lowercase().starts_with("proxy-authorization:")).map(|l| format!("{l}\r\n")).collect::<String>();
+            let forwarded =
+                head.replacen(&line, &format!("{method} {} HTTP/1.1", if path.is_empty() { "/" } else { path }), 1);
+            let forwarded: String = forwarded
+                .lines()
+                .filter(|l| !l.to_ascii_lowercase().starts_with("proxy-authorization:"))
+                .map(|l| format!("{l}\r\n"))
+                .collect::<String>();
             if upstream.as_ref().is_none_or(|(a, _)| a != authority) {
                 let Ok(up) = TcpStream::connect(authority).await else { return };
                 upstream = Some((authority.to_string(), up));
             }
             let up = &mut upstream.as_mut().expect("upstream").1;
-            if up.write_all(forwarded.trim_end_matches("\r\n").as_bytes()).await.is_err() || up.write_all(b"\r\n\r\n").await.is_err() || up.write_all(&body).await.is_err() {
+            if up.write_all(forwarded.trim_end_matches("\r\n").as_bytes()).await.is_err()
+                || up.write_all(b"\r\n\r\n").await.is_err()
+                || up.write_all(&body).await.is_err()
+            {
                 return;
             }
             let mut ubuf = Vec::new();
@@ -984,7 +1079,13 @@ mod tests {
 
     #[test]
     fn basic_credentials_are_standard_base64() {
-        let p = Proxy { kind: Kind::Http, host: "h".into(), port: 1, username: "Aladdin".into(), password: "open sesame".into() };
+        let p = Proxy {
+            kind: Kind::Http,
+            host: "h".into(),
+            port: 1,
+            username: "Aladdin".into(),
+            password: "open sesame".into(),
+        };
         // RFC 7617's example.
         assert_eq!(p.basic().as_deref(), Some("Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="));
         assert_eq!(base64(b"pu:pp"), "cHU6cHA=");
@@ -1011,10 +1112,27 @@ mod tests {
         ] {
             assert_eq!(wildcard(pattern, host), matches, "{pattern} {host}");
         }
-        for (host, is) in [("127.0.20.1", true), ("::1", true), ("::ffff:127.0.0.1", true), ("localhost", true), ("sonarr", true), ("192.168.1.5", false), ("tracker.example", false), ("fe80::1", false)] {
+        for (host, is) in [
+            ("127.0.20.1", true),
+            ("::1", true),
+            ("::ffff:127.0.0.1", true),
+            ("localhost", true),
+            ("sonarr", true),
+            ("192.168.1.5", false),
+            ("tracker.example", false),
+            ("fe80::1", false),
+        ] {
             assert_eq!(local(host), is, "{host}");
         }
-        let http = |port| Arc::new(Proxy { kind: Kind::Http, host: "10.0.0.1".into(), port, username: String::new(), password: String::new() });
+        let http = |port| {
+            Arc::new(Proxy {
+                kind: Kind::Http,
+                host: "10.0.0.1".into(),
+                port,
+                username: String::new(),
+                password: String::new(),
+            })
+        };
         let shared = Shared::from(Some(Global { proxy: http(3128), bypass: vec!["*.lan".into()], bypass_local: true }));
         assert_eq!(shared.route("tracker.example:8443", true).map(|p| p.port), Some(3128));
         assert_eq!(shared.route("[::1]:9117", false), None);
@@ -1036,7 +1154,13 @@ mod tests {
 
     #[test]
     fn each_protocols_limits_are_checked() {
-        let p = |kind, user: &str, pass: &str| Proxy { kind, host: "h".into(), port: 1, username: user.into(), password: pass.into() };
+        let p = |kind, user: &str, pass: &str| Proxy {
+            kind,
+            host: "h".into(),
+            port: 1,
+            username: user.into(),
+            password: pass.into(),
+        };
         assert_eq!(p(Kind::Http, "u", "p").problem(), None);
         assert_eq!(p(Kind::Http, "", "").problem(), None);
         assert!(p(Kind::Http, "u:x", "p").problem().is_some());
@@ -1048,6 +1172,9 @@ mod tests {
         assert!(p(Kind::Socks5, &"u".repeat(256), "p").problem().is_some());
         assert!(Proxy { port: 0, ..p(Kind::Http, "", "") }.problem().is_some());
         assert!(!format!("{:?}", p(Kind::Socks5, "u", "secret")).contains("secret"));
-        assert_eq!([Kind::Http, Kind::Socks4, Kind::Socks5].map(|k| Kind::from_word(k.word())), [Some(Kind::Http), Some(Kind::Socks4), Some(Kind::Socks5)]);
+        assert_eq!(
+            [Kind::Http, Kind::Socks4, Kind::Socks5].map(|k| Kind::from_word(k.word())),
+            [Some(Kind::Http), Some(Kind::Socks4), Some(Kind::Socks5)]
+        );
     }
 }

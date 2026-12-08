@@ -32,9 +32,17 @@ impl Collect {
             assert_eq!(ns, end, "{:?}", self.attr_text);
             if vs >= ns + n.len() {
                 let gap = &self.attr_text[ns + n.len()..vs];
-                assert!(gap.bytes().all(|b| matches!(b, b'=' | b'"' | b'\'' | b'\t' | b'\n' | b'\x0C' | b' ')), "{gap:?} in {:?}", self.attr_text);
+                assert!(
+                    gap.bytes().all(|b| matches!(b, b'=' | b'"' | b'\'' | b'\t' | b'\n' | b'\x0C' | b' ')),
+                    "{gap:?} in {:?}",
+                    self.attr_text
+                );
             } else {
-                assert!(v.is_empty() && vs == ns, "an attribute without a value has an empty span where it began: {:?}", self.attr_text);
+                assert!(
+                    v.is_empty() && vs == ns,
+                    "an attribute without a value has an empty span where it began: {:?}",
+                    self.attr_text
+                );
             }
             end = (ns + n.len()).max(vs + v.len());
         }
@@ -45,7 +53,8 @@ impl Collect {
 impl Sink for Collect {
     fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
         self.flush();
-        let attrs: serde_json::Map<String, Value> = tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
+        let attrs: serde_json::Map<String, Value> =
+            tag.attrs(&self.attr_text, &self.attr_spans).map(|(n, v)| (n.to_string(), json!(v))).collect();
         self.assert_storage_holds_only_attributes_of(tag);
         self.attr_spans.clear();
         self.attr_text.clear();
@@ -74,7 +83,10 @@ impl Sink for Collect {
     }
     fn eof(&mut self) {
         self.flush();
-        assert!(self.attr_spans.is_empty() && self.attr_text.is_empty(), "attributes of a tag cut off by the end of the input are dropped");
+        assert!(
+            self.attr_spans.is_empty() && self.attr_text.is_empty(),
+            "attributes of a tag cut off by the end of the input are dropped"
+        );
     }
     fn cdata_allowed(&self) -> bool {
         false
@@ -114,7 +126,9 @@ fn unescape_value(v: &Value) -> Option<Value> {
     Some(match v {
         Value::String(s) => Value::String(unescape(s)?),
         Value::Array(a) => Value::Array(a.iter().map(unescape_value).collect::<Option<_>>()?),
-        Value::Object(o) => Value::Object(o.iter().map(|(k, v)| Some((unescape(k)?, unescape_value(v)?))).collect::<Option<_>>()?),
+        Value::Object(o) => {
+            Value::Object(o.iter().map(|(k, v)| Some((unescape(k)?, unescape_value(v)?))).collect::<Option<_>>()?)
+        }
         other => other.clone(),
     })
 }
@@ -151,7 +165,8 @@ fn state(name: &str) -> State {
 #[test]
 fn html5lib_tokenizer_tests() {
     let entries = std::fs::read_dir(DIR).unwrap_or_else(|e| panic!("{DIR}: {e}; run rig/fetch.sh html5lib-tests"));
-    let mut files: Vec<_> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "test")).collect();
+    let mut files: Vec<_> =
+        entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "test")).collect();
     files.sort();
     let (mut run, mut skipped, mut failures) = (0, 0, Vec::new());
     for file in &files {
@@ -171,7 +186,9 @@ fn html5lib_tokenizer_tests() {
                 (t["input"].as_str().unwrap().to_string(), t["output"].clone())
             };
             let expected = coalesce(expected.as_array().unwrap());
-            let states: Vec<&str> = t["initialStates"].as_array().map_or(vec!["Data state"], |a| a.iter().map(|s| s.as_str().unwrap()).collect());
+            let states: Vec<&str> = t["initialStates"]
+                .as_array()
+                .map_or(vec!["Data state"], |a| a.iter().map(|s| s.as_str().unwrap()).collect());
             for st in states {
                 run += 1;
                 let text = preprocess(&input);
@@ -192,5 +209,10 @@ fn html5lib_tokenizer_tests() {
         }
     }
     eprintln!("html5lib tokenizer: {run} runs, {} failures, {skipped} skipped (lone surrogates)", failures.len());
-    assert!(failures.is_empty(), "{} of {run} failed:\n{}", failures.len(), failures.iter().take(30).cloned().collect::<Vec<_>>().join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} of {run} failed:\n{}",
+        failures.len(),
+        failures.iter().take(30).cloned().collect::<Vec<_>>().join("\n")
+    );
 }

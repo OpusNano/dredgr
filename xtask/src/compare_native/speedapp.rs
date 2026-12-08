@@ -17,8 +17,24 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "speedapp", implementation: "SpeedApp", groups, clocked, request_headers: &[], preset: None, api_host: false };
-pub const RETROFLIX: Tracker = Tracker { name: "retroflix", implementation: "RetroFlix", groups: retroflix, clocked: none, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "speedapp",
+    implementation: "SpeedApp",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
+pub const RETROFLIX: Tracker = Tracker {
+    name: "retroflix",
+    implementation: "RetroFlix",
+    groups: retroflix,
+    clocked: none,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 pub(super) const LOGIN: &str = "api/login";
 pub(super) const SEARCH: &str = "api/torrent";
@@ -206,7 +222,16 @@ fn groups() -> Vec<Group> {
             ]);
             s
         }),
-        group("rows", vec![Step::Site { site: site("tok6", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }]),
+        group(
+            "rows",
+            vec![
+                Step::Site { site: site("tok6", &rows()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Grab { item: 5 },
+            ],
+        ),
         group("filter", {
             let mut t = vec![
                 torrent(301, "Alpha Beta Gamma 2019", 8, "2026-11-10T10:00:00+00:00"),
@@ -237,12 +262,24 @@ fn groups() -> Vec<Group> {
         group("grab-bad", {
             let mut s = site("tok8", &few());
             s["routes"][2]["body"] = json!(BAD_TORRENT);
-            vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 1 }]
+            vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Grab { item: 1 },
+            ]
         }),
         group("grab-401", {
             let mut s = site("tok9", &few());
             s["routes"][2] = json!({"method": "GET", "path": "api/torrent/4201/download", "status": 401, "content_type": "application/json", "body": "{\"code\":401,\"message\":\"Expired JWT Token\"}"});
-            vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search")])]
+            vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                search("after", &[("t", "search")]),
+            ]
         }),
         group("expired", {
             let mut s = add("tok10a");
@@ -257,7 +294,17 @@ fn groups() -> Vec<Group> {
         }),
         group("e401-always", {
             let mut s = add("tok11");
-            s.extend([Step::Site { site: site_with("tok11", search_route(401, "application/json", "{\"code\":401,\"message\":\"Invalid JWT Token\"}")) }, search("refused", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tok11", &few()) }, search("after", &[("t", "search"), ("q", "film")])]);
+            s.extend([
+                Step::Site {
+                    site: site_with(
+                        "tok11",
+                        search_route(401, "application/json", "{\"code\":401,\"message\":\"Invalid JWT Token\"}"),
+                    ),
+                },
+                search("refused", &[("t", "search"), ("q", "film")]),
+                Step::Site { site: site("tok11", &few()) },
+                search("after", &[("t", "search"), ("q", "film")]),
+            ]);
             s
         }),
         group("kept", {
@@ -274,8 +321,26 @@ fn groups() -> Vec<Group> {
             ]);
             s
         }),
-        group("test-fails", vec![Step::Site { site: site_with("tok12", search_route(500, "application/json", "{\"message\":\"Server Error\"}")) }, Step::Add { force: false }, Step::Site { site: site("tok12", &few()) }, Step::Retry]),
-        group("force-fails", vec![Step::Site { site: site_with("tok13", search_route(500, "application/json", "{\"message\":\"Server Error\"}")) }, Step::Add { force: true }]),
+        group(
+            "test-fails",
+            vec![
+                Step::Site {
+                    site: site_with("tok12", search_route(500, "application/json", "{\"message\":\"Server Error\"}")),
+                },
+                Step::Add { force: false },
+                Step::Site { site: site("tok12", &few()) },
+                Step::Retry,
+            ],
+        ),
+        group(
+            "force-fails",
+            vec![
+                Step::Site {
+                    site: site_with("tok13", search_route(500, "application/json", "{\"message\":\"Server Error\"}")),
+                },
+                Step::Add { force: true },
+            ],
+        ),
         group("add-empty", vec![Step::Site { site: site("tok14", &[]) }, Step::Add { force: false }]),
     ];
     for (name, settings, force) in [
@@ -283,7 +348,11 @@ fn groups() -> Vec<Group> {
         ("add-blank", vec![("email", json!("  ")), ("password", json!(" "))], false),
         ("add-nopass", vec![("email", json!("dredgr@example.test")), ("password", json!(""))], false),
         ("add-none-force", Vec::new(), true),
-        ("add-email-odd", vec![("email", json!(" Odd \"user\"@example.test ")), ("password", json!("p\\a\"ss é"))], false),
+        (
+            "add-email-odd",
+            vec![("email", json!(" Odd \"user\"@example.test ")), ("password", json!("p\\a\"ss é"))],
+            false,
+        ),
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site("tokadd", &few()) }, Step::Add { force }] });
     }
@@ -302,12 +371,25 @@ fn groups() -> Vec<Group> {
         ("login-redirect", {
             let mut s = site_login("tokl", 302, html, "");
             s["routes"][0]["headers"] = json!([["Location", "{BASE}api/login2"]]);
-            s["routes"].as_array_mut().expect("routes").push(json!({"path": "api/login2", "status": 200, "content_type": js, "body": "{\"token\":\"tokl\"}"}));
+            s["routes"]
+                .as_array_mut()
+                .expect("routes")
+                .push(json!({"path": "api/login2", "status": 200, "content_type": js, "body": "{\"token\":\"tokl\"}"}));
             s
         }),
     ];
     for (name, s) in logins {
-        g.push(group(name, vec![Step::Site { site: s }, Step::Add { force: false }, Step::ForceIfRefused, search("search", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tokl", &few()) }, search("after", &[("t", "search"), ("q", "other")])]));
+        g.push(group(
+            name,
+            vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("search", &[("t", "search"), ("q", "film")]),
+                Step::Site { site: site("tokl", &few()) },
+                search("after", &[("t", "search"), ("q", "other")]),
+            ],
+        ));
     }
     let failing: Vec<(&'static str, Value)> = vec![
         ("e403", search_route(403, html, "<html>Forbidden</html>")),
@@ -326,7 +408,10 @@ fn groups() -> Vec<Group> {
         ("ctype-ld", search_route(200, "application/ld+json", &answer(&few()))),
         ("ctype-text", search_route(200, "text/json", &answer(&few()))),
         ("ctype-upper", search_route(200, "Application/JSON", &answer(&few()))),
-        ("redirect-page", json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": html, "headers": [["Location", "{BASE}api/torrent2"]], "body": "", "needs_session": true})),
+        (
+            "redirect-page",
+            json!({"method": "GET", "path": SEARCH, "status": 302, "content_type": html, "headers": [["Location", "{BASE}api/torrent2"]], "body": "", "needs_session": true}),
+        ),
         ("list-of-lists", search_route(200, js, "[[1]]")),
     ];
     for (name, route) in failing {
@@ -334,7 +419,17 @@ fn groups() -> Vec<Group> {
         if name == "redirect-page" {
             s["routes"].as_array_mut().expect("routes").push(json!({"method": "GET", "path": "api/torrent2", "status": 200, "content_type": js, "body": answer(&few())}));
         }
-        g.push(group(name, vec![Step::Site { site: site("tokf", &few()) }, Step::Add { force: false }, Step::Site { site: s }, search("keyword", &[("t", "search"), ("q", "film")]), Step::Site { site: site("tokf", &few()) }, search("after", &[("t", "search"), ("q", "film")])]));
+        g.push(group(
+            name,
+            vec![
+                Step::Site { site: site("tokf", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: s },
+                search("keyword", &[("t", "search"), ("q", "film")]),
+                Step::Site { site: site("tokf", &few()) },
+                search("after", &[("t", "search"), ("q", "film")]),
+            ],
+        ));
     }
     // A group each: Prowlarr backs an indexer off after a failure.
     type Change = fn(&mut Value);
@@ -412,15 +507,33 @@ fn groups() -> Vec<Group> {
     for (case, change) in variants {
         let mut rows = few();
         change(&mut rows[0]);
-        g.push(group(case, vec![Step::Site { site: site("tokv", &few()) }, Step::Add { force: false }, Step::Site { site: site("tokv", &rows) }, search(case, &[("t", "search")])]));
+        g.push(group(
+            case,
+            vec![
+                Step::Site { site: site("tokv", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site("tokv", &rows) },
+                search(case, &[("t", "search")]),
+            ],
+        ));
     }
     // Prowlarr's guid is the torrent's `url`.
     let mut twice = few();
     twice.push(twice[0].clone());
     let mut same_url = few();
     same_url[1]["url"] = same_url[0]["url"].clone();
-    g.push(group("dup-row", vec![Step::Site { site: site("tokd", &twice) }, Step::Add { force: false }, search("rss", &[("t", "search")])]));
-    g.push(group("dup-url", vec![Step::Site { site: site("tokd", &same_url) }, Step::Add { force: false }, search("rss", &[("t", "search")])]));
+    g.push(group(
+        "dup-row",
+        vec![Step::Site { site: site("tokd", &twice) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+    ));
+    g.push(group(
+        "dup-url",
+        vec![
+            Step::Site { site: site("tokd", &same_url) },
+            Step::Add { force: false },
+            search("rss", &[("t", "search")]),
+        ],
+    ));
     g
 }
 
@@ -434,19 +547,22 @@ fn clocked() -> Vec<Group> {
         site_with(token, r)
     };
     let held = |name: &'static str, token: &'static str, failing: Value| {
-        group(name, vec![
-            Step::Site { site: site(token, &few()) },
-            Step::Add { force: false },
-            q("first"),
-            Step::Site { site: failing },
-            q("limited"),
-            q("held"),
-            Step::Caps,
-            Step::Grab { item: 0 },
-            Step::Site { site: site(token, &few()) },
-            Step::Past,
-            q("after"),
-        ])
+        group(
+            name,
+            vec![
+                Step::Site { site: site(token, &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: failing },
+                q("limited"),
+                q("held"),
+                Step::Caps,
+                Step::Grab { item: 0 },
+                Step::Site { site: site(token, &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        )
     };
     let mut bad_row = few();
     bad_row[0]["category"] = Value::Null;
@@ -458,32 +574,54 @@ fn clocked() -> Vec<Group> {
         held("c-503", "tokc3", failing("tokc3", 503, "{\"message\":\"Unavailable\"}", None)),
         held("c-403", "tokc4", failing("tokc4", 403, "{\"message\":\"Forbidden\"}", None)),
         held("c-row-bad", "tokc6", site("tokc6", &bad_row)),
-        group("c-login-429", vec![
-            Step::Site { site: site("tokc5", &few()) },
-            Step::Add { force: false },
-            q("first"),
-            Step::Site { site: login_limited },
-            q("limited"),
-            q("held"),
-            Step::Site { site: site("tokc5b", &few()) },
-            Step::Past,
-            q("after"),
-        ]),
-        group("c-login-401", vec![
-            Step::Site { site: site("tokc7", &few()) },
-            Step::Add { force: false },
-            q("first"),
-            Step::Site { site: site_login("tokc7b", 401, "application/json", "{\"code\":401,\"message\":\"Invalid credentials.\"}") },
-            q("refused"),
-            q("held"),
-            Step::Site { site: site("tokc7b", &few()) },
-            Step::Past,
-            q("after"),
-        ]),
+        group(
+            "c-login-429",
+            vec![
+                Step::Site { site: site("tokc5", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site { site: login_limited },
+                q("limited"),
+                q("held"),
+                Step::Site { site: site("tokc5b", &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        ),
+        group(
+            "c-login-401",
+            vec![
+                Step::Site { site: site("tokc7", &few()) },
+                Step::Add { force: false },
+                q("first"),
+                Step::Site {
+                    site: site_login(
+                        "tokc7b",
+                        401,
+                        "application/json",
+                        "{\"code\":401,\"message\":\"Invalid credentials.\"}",
+                    ),
+                },
+                q("refused"),
+                q("held"),
+                Step::Site { site: site("tokc7b", &few()) },
+                Step::Past,
+                q("after"),
+            ],
+        ),
         group("c-grab-429", {
             let mut s = site("tokc8", &few());
             s["routes"][2] = json!({"method": "GET", "path": "api/torrent/4201/download", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": "{\"message\":\"Too Many Attempts.\"}"});
-            vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, q("held"), Step::Site { site: site("tokc8", &few()) }, Step::Past, q("after")]
+            vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                q("held"),
+                Step::Site { site: site("tokc8", &few()) },
+                Step::Past,
+                q("after"),
+            ]
         }),
     ]
 }
@@ -497,22 +635,43 @@ fn retroflix() -> Vec<Group> {
     t[2]["category"] = json!({"id": 402, "name": "TV Series"});
     let rsite = |token: &str| site(token, &t);
     vec![
-        group("modes", vec![
-            Step::Site { site: rsite("tokr1") },
-            Step::Add { force: false },
-            Step::Caps,
-            search("rss", &[("t", "search")]),
-            search("tv-q-season-ep", &[("t", "tvsearch"), ("q", "Show Film"), ("season", "1"), ("ep", "2")]),
-            search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
-            search("music", &[("t", "music"), ("q", "Some Film")]),
-            search("book", &[("t", "book"), ("q", "Some Film")]),
-            search("cat-movies", &[("t", "search"), ("q", "film"), ("cat", "2000")]),
-            search("cat-tv-hd", &[("t", "search"), ("q", "film"), ("cat", "5040")]),
-            search("cat-books", &[("t", "search"), ("q", "film"), ("cat", "7000,3000")]),
-            search("limit-offset", &[("t", "search"), ("q", "film"), ("limit", "20"), ("offset", "40")]),
-        ]),
-        group("rows", vec![Step::Site { site: rsite("tokr2") }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }]),
-        group("expired", vec![Step::Site { site: rsite("tokr3a") }, Step::Add { force: false }, Step::Stored, Step::Site { site: site("tokr3b", &t) }, search("after", &[("t", "search"), ("q", "film")]), Step::Stored]),
+        group(
+            "modes",
+            vec![
+                Step::Site { site: rsite("tokr1") },
+                Step::Add { force: false },
+                Step::Caps,
+                search("rss", &[("t", "search")]),
+                search("tv-q-season-ep", &[("t", "tvsearch"), ("q", "Show Film"), ("season", "1"), ("ep", "2")]),
+                search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
+                search("music", &[("t", "music"), ("q", "Some Film")]),
+                search("book", &[("t", "book"), ("q", "Some Film")]),
+                search("cat-movies", &[("t", "search"), ("q", "film"), ("cat", "2000")]),
+                search("cat-tv-hd", &[("t", "search"), ("q", "film"), ("cat", "5040")]),
+                search("cat-books", &[("t", "search"), ("q", "film"), ("cat", "7000,3000")]),
+                search("limit-offset", &[("t", "search"), ("q", "film"), ("limit", "20"), ("offset", "40")]),
+            ],
+        ),
+        group(
+            "rows",
+            vec![
+                Step::Site { site: rsite("tokr2") },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+            ],
+        ),
+        group(
+            "expired",
+            vec![
+                Step::Site { site: rsite("tokr3a") },
+                Step::Add { force: false },
+                Step::Stored,
+                Step::Site { site: site("tokr3b", &t) },
+                search("after", &[("t", "search"), ("q", "film")]),
+                Step::Stored,
+            ],
+        ),
     ]
 }
 
@@ -528,14 +687,23 @@ mod tests {
     use crate::rig;
 
     fn golden(t: &Tracker, phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(t)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(t)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
         assert_eq!(doc["digest"], digest(t, phase).as_str(), "the model changed: `cargo xt compare native {}`", t.name);
         doc
     }
 
     fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"].as_array().expect("groups").iter().find(|g| g["name"] == name).unwrap_or_else(|| panic!("no group {name}"))
+        doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|g| g["name"] == name)
+            .unwrap_or_else(|| panic!("no group {name}"))
     }
 
     #[test]
@@ -551,12 +719,22 @@ mod tests {
     #[test]
     fn the_token_is_kept_in_api_key() {
         let doc = golden(&super::TRACKER, Phase::Cases);
-        let kept: Vec<&str> = group(&doc, "kept")["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == "stored").map(|s| s["kept"]["settings_api_key"].as_str().expect("a token")).collect();
+        let kept: Vec<&str> = group(&doc, "kept")["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .filter(|s| s["step"] == "stored")
+            .map(|s| s["kept"]["settings_api_key"].as_str().expect("a token"))
+            .collect();
         assert_eq!(kept, ["tokk1", "tokk1", "tokk2", "tokk2"]);
-        let (name, session) = dredgr_native::stored_session("SpeedApp", &serde_json::json!({"apiKey": "tokk2"})).expect("SpeedApp keeps one");
+        let (name, session) = dredgr_native::stored_session("SpeedApp", &serde_json::json!({"apiKey": "tokk2"}))
+            .expect("SpeedApp keeps one");
         assert!(doc["stored_settings"].as_array().expect("names").contains(&serde_json::json!(name)), "{name}");
         assert_eq!(session, Some(vec![("token".to_string(), "tokk2".to_string())]));
-        assert_eq!(dredgr_native::stored_session("RetroFlix", &serde_json::json!({"apiKey": null})), Some(("apiKey", None)));
+        assert_eq!(
+            dredgr_native::stored_session("RetroFlix", &serde_json::json!({"apiKey": null})),
+            Some(("apiKey", None))
+        );
     }
 
     /// The login and the searches as Prowlarr sends them (`modes-tv`'s add): a bare `Bearer`
@@ -565,7 +743,14 @@ mod tests {
     fn prowlarr_searches_before_it_logs_in() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let add = &group(&doc, "modes-tv")["steps"][1]["upstream"];
-        let asked: Vec<(&str, &str, u64)> = add.as_array().expect("upstream").iter().map(|u| (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0))).collect();
+        let asked: Vec<(&str, &str, u64)> = add
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .map(|u| {
+                (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0))
+            })
+            .collect();
         let search = "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=";
         assert_eq!(asked, [("GET", search, 401), ("POST", "/api/login", 200), ("GET", search, 200)]);
         assert_eq!(add[1]["body"], r#"{"username":"dredgr@example.test","password":"dredgrpass"}"#);

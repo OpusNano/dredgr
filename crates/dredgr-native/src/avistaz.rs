@@ -42,13 +42,42 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username (only member rank and above can use the API on this indexer)", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "pid", label: "PID", kind: SettingKind::Password, help: "PID from My Account or My Profile page", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username (only member rank and above can use the API on this indexer)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "pid",
+        label: "PID",
+        kind: SettingKind::Password,
+        help: "PID from My Account or My Profile page",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
 ];
 
-const DECLARED: &[&str] = &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"];
+const DECLARED: &[&str] =
+    &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"];
 
 /// A member of the family: its spec and what it does differently from the base.
 #[derive(Debug)]
@@ -81,10 +110,26 @@ enum RowCategories {
 }
 
 /// The base's type categories: movies and TV, each with its three qualities.
-const BY_TYPE: RowCategories = RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
+const BY_TYPE: RowCategories =
+    RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
 
 const fn spec(id: &'static str, name: &'static str, description: &'static str, links: &'static [&'static str]) -> Spec {
-    Spec { id, name, implementation: name, description, language: "en-US", links, legacy: &[], privacy: Privacy::Private, settings: SETTINGS, compared_with: "3.1.0.5799", declared: DECLARED, pages: false, lengths: &[], query_limit: None }
+    Spec {
+        id,
+        name,
+        implementation: name,
+        description,
+        language: "en-US",
+        links,
+        legacy: &[],
+        privacy: Privacy::Private,
+        settings: SETTINGS,
+        compared_with: "3.1.0.5799",
+        declared: DECLARED,
+        pages: false,
+        lengths: &[],
+        query_limit: None,
+    }
 }
 
 pub const AVISTAZ: Member = Member {
@@ -98,7 +143,12 @@ pub const AVISTAZ: Member = Member {
 };
 
 pub const CINEMAZ: Member = Member {
-    spec: spec("cinemaz", "CinemaZ", "CinemaZ (EuTorrents) is a Private Torrent Tracker for FOREIGN NON-ASIAN MOVIES.", &["https://cinemaz.to/"]),
+    spec: spec(
+        "cinemaz",
+        "CinemaZ",
+        "CinemaZ (EuTorrents) is a Private Torrent Tracker for FOREIGN NON-ASIAN MOVIES.",
+        &["https://cinemaz.to/"],
+    ),
     tv: &["q", "season", "ep", "imdbid", "genre"],
     movie: &["q", "imdbid", "genre"],
     rows: BY_TYPE,
@@ -108,7 +158,12 @@ pub const CINEMAZ: Member = Member {
 };
 
 pub const PRIVATEHD: Member = Member {
-    spec: spec("privatehd", "PrivateHD", "PrivateHD (PHD) is a Private Torrent Tracker for HD MOVIES / TV and the sister-site of AvistaZ, CinemaZ, ExoticaZ, and AnimeZ", &["https://privatehd.to/"]),
+    spec: spec(
+        "privatehd",
+        "PrivateHD",
+        "PrivateHD (PHD) is a Private Torrent Tracker for HD MOVIES / TV and the sister-site of AvistaZ, CinemaZ, ExoticaZ, and AnimeZ",
+        &["https://privatehd.to/"],
+    ),
     tv: &["q", "season", "ep", "imdbid", "tvdbid", "genre"],
     movie: &["q", "imdbid", "tmdbid", "genre"],
     rows: BY_TYPE,
@@ -118,7 +173,12 @@ pub const PRIVATEHD: Member = Member {
 };
 
 pub const EXOTICAZ: Member = Member {
-    spec: spec("exoticaz", "ExoticaZ", "ExoticaZ (YourExotic) is a Private Torrent Tracker for 3X", &["https://exoticaz.to/"]),
+    spec: spec(
+        "exoticaz",
+        "ExoticaZ",
+        "ExoticaZ (YourExotic) is a Private Torrent Tracker for 3X",
+        &["https://exoticaz.to/"],
+    ),
     tv: &[],
     movie: &[],
     rows: RowCategories::Keys(&[
@@ -137,7 +197,12 @@ pub const EXOTICAZ: Member = Member {
 };
 
 pub const ANIMEZ: Member = Member {
-    spec: spec("animez", "AnimeZ", "AnimeZ (ex-AnimeTorrents) is a Private Torrent Tracker for ANIME / MANGA", &["https://animez.to/"]),
+    spec: spec(
+        "animez",
+        "AnimeZ",
+        "AnimeZ (ex-AnimeTorrents) is a Private Torrent Tracker for ANIME / MANGA",
+        &["https://animez.to/"],
+    ),
     tv: &["q", "season", "ep"],
     movie: &["q"],
     rows: RowCategories::Format(&[
@@ -191,8 +256,28 @@ pub struct AvistaZ {
 impl AvistaZ {
     pub(crate) fn new<'s>(member: &'static Member, base: String, get: impl Fn(&str) -> &'s str) -> AvistaZ {
         let mappings = match member.rows {
-            RowCategories::Type(types) => types.iter().flat_map(|(tracker, cats)| cats.iter().map(move |&standard| Mapping { tracker: (*tracker).to_string(), standard, custom: None, desc: None, default: false })).collect(),
-            RowCategories::Keys(keys) | RowCategories::Format(keys) => keys.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect(),
+            RowCategories::Type(types) => types
+                .iter()
+                .flat_map(|(tracker, cats)| {
+                    cats.iter().map(move |&standard| Mapping {
+                        tracker: (*tracker).to_string(),
+                        standard,
+                        custom: None,
+                        desc: None,
+                        default: false,
+                    })
+                })
+                .collect(),
+            RowCategories::Keys(keys) | RowCategories::Format(keys) => keys
+                .iter()
+                .map(|&(tracker, standard, desc)| Mapping {
+                    tracker: tracker.to_string(),
+                    standard,
+                    custom: Some(custom_id(tracker)),
+                    desc: Some(desc.to_string()),
+                    default: false,
+                })
+                .collect(),
         };
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
@@ -203,7 +288,15 @@ impl AvistaZ {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        AvistaZ { member, base, username: get("username").to_string(), password: get("password").to_string(), pid: get("pid").to_string(), freeleech: get("freeleechOnly") == "true", caps }
+        AvistaZ {
+            member,
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            pid: get("pid").to_string(),
+            freeleech: get("freeleechOnly") == "true",
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -215,7 +308,12 @@ impl AvistaZ {
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
         push_pair(&mut body, "pid", self.pid.trim());
-        Request { method: Method::Post, url: format!("{}{LOGIN_PATH}", self.base), headers: vec![("Accept".into(), "application/json".into())], body: Some(body) }
+        Request {
+            method: Method::Post,
+            url: format!("{}{LOGIN_PATH}", self.base),
+            headers: vec![("Accept".into(), "application/json".into())],
+            body: Some(body),
+        }
     }
 
     /// The search's URL, or none when the site is not asked: a book search, categories asked
@@ -302,7 +400,9 @@ impl AvistaZ {
         let term = term::sanitized(q.q.as_deref().unwrap_or(""));
         match q.kind {
             SearchType::Book => return None,
-            SearchType::Tv => push_pair(&mut url, "search", format!("{term} {}", episode_term(q, self.member.bare_episode)).trim()),
+            SearchType::Tv => {
+                push_pair(&mut url, "search", format!("{term} {}", episode_term(q, self.member.bare_episode)).trim())
+            }
             SearchType::Search | SearchType::Music | SearchType::Movie => push_pair(&mut url, "search", term.trim()),
         }
         Some(url)
@@ -315,7 +415,16 @@ impl AvistaZ {
             Some(_) if token(session).is_none() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, clock, url, state, logged_in: false, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            session,
+            clock,
+            url,
+            state,
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 }
 
@@ -334,7 +443,9 @@ pub(crate) fn episode_term(q: &Query, bare: bool) -> String {
         (None | Some(0), _) => String::new(),
         // A date that exists only (observed BeyondHD `tv-daily-bad`: `2024` and `13/45` are
         // `S2024E1345`).
-        (Some(s), Some(e)) if i32::try_from(s).is_ok_and(|y| crate::btn::daily(y, e).is_some()) => format!("{s:04}.{}", e.replace('/', ".")),
+        (Some(s), Some(e)) if i32::try_from(s).is_ok_and(|y| crate::btn::daily(y, e).is_some()) => {
+            format!("{s:04}.{}", e.replace('/', "."))
+        }
         (Some(s), Some(e)) => match term::number(Some(e)) {
             Some(n) => format!("S{s:02}E{n:02}"),
             None => format!("S{s:02}E{e}"),
@@ -380,7 +491,12 @@ impl SearchRun<'_> {
                 self.state = State::SearchWait;
                 let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
                 let url = self.url.clone().expect("a search with a URL");
-                Step::Request(Request { method: Method::Get, url, headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url,
+                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
+                    body: None,
+                })
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::LoginWait | State::SearchWait => panic!("AvistaZ: stepped while an answer is owed"),
@@ -469,9 +585,13 @@ fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError>
                 Ok(())
             }
             Ok(_) => Err(SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))),
-            Err(_) => Err(SearchError::Login(LoginError::Rejected("Invalid response from AvistaZ, the response is not valid JSON".into()))),
+            Err(_) => Err(SearchError::Login(LoginError::Rejected(
+                "Invalid response from AvistaZ, the response is not valid JSON".into(),
+            ))),
         },
-        401 | 422 => Err(SearchError::Login(LoginError::Rejected(message(&resp.body).unwrap_or_else(|| "Unauthorized request to indexer".into())))),
+        401 | 422 => Err(SearchError::Login(LoginError::Rejected(
+            message(&resp.body).unwrap_or_else(|| "Unauthorized request to indexer".into()),
+        ))),
         s => Err(SearchError::Login(LoginError::Status(s))),
     }
 }
@@ -517,7 +637,12 @@ impl GrabRun<'_> {
             State::Search => {
                 self.state = State::SearchWait;
                 let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
+                    body: None,
+                })
             }
             State::Finished => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
@@ -554,14 +679,18 @@ impl GrabRun<'_> {
                 self.state = State::LoginDue;
             }
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     return self.finish(Err(SearchError::Status(resp.status)));
                 };
                 if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                     return self.finish(Ok(Grabbed::Magnet(location)));
                 }
                 if self.hops >= MAX_GRAB_REDIRECTS {
-                    return self.finish(Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"))));
+                    return self.finish(Err(SearchError::Redirects(format!(
+                        "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
+                    ))));
                 }
                 self.hops += 1;
                 self.url = dredgr_engine::release::resolve_url(&self.url, &location);
@@ -632,8 +761,22 @@ const HASH: usize = 13;
 const SIZE: usize = 14;
 const FILE_NAME: usize = 15;
 const ROW_FIELDS: &[&str] = &[
-    "type", "video_quality", "format", "release_title", "created_at_iso", "seed", "leech", "file_count", "completed",
-    "download_multiply", "upload_multiply", "url", "download", "info_hash", "file_size", "file_name",
+    "type",
+    "video_quality",
+    "format",
+    "release_title",
+    "created_at_iso",
+    "seed",
+    "leech",
+    "file_count",
+    "completed",
+    "download_multiply",
+    "upload_multiply",
+    "url",
+    "download",
+    "info_hash",
+    "file_size",
+    "file_name",
 ];
 
 /// A row's field's place in [`ROW_FIELDS`].
@@ -755,7 +898,11 @@ impl<'a> Row<'a> {
         match self.get(i) {
             None => Ok(None),
             Some(Field::Int(n)) => Ok(Some(*n as f64)),
-            Some(v) => v.to_value().as_f64().map(Some).ok_or_else(|| SearchError::Row(format!("`{}` is not a number: {}", ROW_FIELDS[i], v.to_value()))),
+            Some(v) => v
+                .to_value()
+                .as_f64()
+                .map(Some)
+                .ok_or_else(|| SearchError::Row(format!("`{}` is not a number: {}", ROW_FIELDS[i], v.to_value()))),
         }
     }
 
@@ -815,7 +962,13 @@ fn id_text(id: Option<&Field<'_>>) -> Option<String> {
 
 /// The page's releases, newest first; a row without a size, title or category dropped; only
 /// those in the categories asked for.
-fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+fn read_rows(
+    member: &Member,
+    map: &CategoryMap,
+    body: &[u8],
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Outcome, SearchError> {
     let not_json = |e: serde_json::Error| SearchError::Response(format!("not the API's JSON: {e}"));
     let page = shape::from_slice::<Obj<Page>>(body).map_err(not_json)?;
     let rows = match &page {
@@ -839,7 +992,8 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
                 // A row without the object fails (Prowlarr: the search, `cat-null`); every key's
                 // categories in turn, a category twice when two keys give it (observed, `rows`:
                 // `{"2", "3"}` gave 6050, 100002, 6050, 100003); none mapped drops the row.
-                let ids = f.category_keys().ok_or_else(|| SearchError::Row("a row without its `category` object".into()))?;
+                let ids =
+                    f.category_keys().ok_or_else(|| SearchError::Row("a row without its `category` object".into()))?;
                 let mut out = Vec::new();
                 for id in ids {
                     let from = out.len();
@@ -856,7 +1010,9 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
             }
         };
         let date = f.text(DATE)?;
-        let published = date.and_then(|d| term::date(d, clock)).ok_or_else(|| SearchError::Row(format!("the date {date:?} cannot be read")))?;
+        let published = date
+            .and_then(|d| term::date(d, clock))
+            .ok_or_else(|| SearchError::Row(format!("the date {date:?} cannot be read")))?;
         let (seed, leech) = (f.int(SEED)?, f.int(LEECH)?);
         let (files, grabs) = (f.int(FILE_COUNT)?, f.int(COMPLETED)?);
         let (dvf, uvf) = (f.double(DOWN)?, f.double(UP)?);
@@ -881,7 +1037,11 @@ fn read_rows(member: &Member, map: &CategoryMap, body: &[u8], clock: &Clock<'_>,
         };
         let gb = size as f64 / 1024f64.powi(3);
         let seed_time = if size > 0 {
-            if gb > 50.0 { ((100.0 * gb.ln() - 219.2023) as i64 * 3600).max(0) as u64 } else { 259_200 + (gb * 7200.0) as u64 }
+            if gb > 50.0 {
+                ((100.0 * gb.ln() - 219.2023) as i64 * 3600).max(0) as u64
+            } else {
+                259_200 + (gb * 7200.0) as u64
+            }
         } else {
             259_200
         };
@@ -957,14 +1117,17 @@ mod tests {
     use super::*;
 
     fn row(category: &str, kind: &str) -> String {
-        format!(r#"{{"url":"u","download":"d","category":{category},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":{kind},"file_size":1,"seed":1,"leech":0}}"#)
+        format!(
+            r#"{{"url":"u","download":"d","category":{category},"created_at_iso":"2026-11-10T12:00:00Z","file_name":"t","type":{kind},"file_size":1,"seed":1,"leech":0}}"#
+        )
     }
 
     fn read(member: &'static Member, rows: &[String], requested: &[u32]) -> Result<Vec<Vec<u32>>, SearchError> {
         let t = AvistaZ::new(member, "http://x/".into(), |_| "v");
         let body = format!(r#"{{"data":[{}],"meta":{{"category":{{"9":"x"}}}}}}"#, rows.join(","));
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        read_rows(member, &t.caps.map, body.as_bytes(), &clock, requested).map(|r| r.releases.iter().map(|r| r.categories().to_vec()).collect())
+        read_rows(member, &t.caps.map, body.as_bytes(), &clock, requested)
+            .map(|r| r.releases.iter().map(|r| r.categories().to_vec()).collect())
     }
 
     /// ExoticaZ's categories are its `category` keys in the answer's order, each key's standard
@@ -973,15 +1136,31 @@ mod tests {
     /// other rows read; a page of only such rows fails the search; the reader is shared.
     #[test]
     fn categories_by_key_keep_the_answers_order() {
-        let got = read(&EXOTICAZ, &[row(r#"{"6":"BluRay","4":"x"}"#, r#""Anime""#), row(r#"{"2":"a","3":null}"#, "null"), row(r#"{"99":"x"}"#, "null"), row("{}", "null")], &[]).expect("read");
+        let got = read(
+            &EXOTICAZ,
+            &[
+                row(r#"{"6":"BluRay","4":"x"}"#, r#""Anime""#),
+                row(r#"{"2":"a","3":null}"#, "null"),
+                row(r#"{"99":"x"}"#, "null"),
+                row("{}", "null"),
+            ],
+            &[],
+        )
+        .expect("read");
         assert_eq!(got, [vec![6040, 100_006, 6050, 100_004], vec![6050, 100_002, 6050, 100_003]]);
-        assert_eq!(read(&EXOTICAZ, &[row(r#"{"6":"a"}"#, "null"), row(r#"{"7":"a"}"#, "null")], &[6060]).expect("read"), [vec![6060, 100_007]]);
+        assert_eq!(
+            read(&EXOTICAZ, &[row(r#"{"6":"a"}"#, "null"), row(r#"{"7":"a"}"#, "null")], &[6060]).expect("read"),
+            [vec![6060, 100_007]]
+        );
         for bad in ["null", r#"["1"]"#, r#"{"1":5}"#, "3", r#""1""#] {
             assert!(read(&EXOTICAZ, &[row(bad, "null")], &[]).is_err(), "{bad}");
         }
         assert!(read(&AVISTAZ, &[row(r#"{"1":5}"#, r#""Movie""#)], &[]).is_err());
         assert_eq!(read(&AVISTAZ, &[row("null", r#""Movie""#)], &[]).expect("read"), [vec![2030]]);
-        assert!(read(&CINEMAZ, &[row(r#"{"1":"Movie"}"#, r#""Anime""#)], &[]).is_err(), "the base refuses a type it does not know");
+        assert!(
+            read(&CINEMAZ, &[row(r#"{"1":"Movie"}"#, r#""Anime""#)], &[]).is_err(),
+            "the base refuses a type it does not know"
+        );
     }
 
     /// ExoticaZ's row whose `category` is of the wrong kind (a list, a number, a text, an object
@@ -992,7 +1171,9 @@ mod tests {
     fn a_torrent_that_cannot_be_read_is_left_out() {
         let t = AvistaZ::new(&EXOTICAZ, "http://x/".into(), |_| "v");
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        let page = |rows: &[String]| read_rows(&EXOTICAZ, &t.caps.map, format!(r#"{{"data":[{}]}}"#, rows.join(",")).as_bytes(), &clock, &[]);
+        let page = |rows: &[String]| {
+            read_rows(&EXOTICAZ, &t.caps.map, format!(r#"{{"data":[{}]}}"#, rows.join(",")).as_bytes(), &clock, &[])
+        };
         let good = row(r#"{"2":"a"}"#, "null");
         for (bad, why) in [
             (row(r#"["1"]"#, "null"), r#"`category` is not an object of texts: ["1"]"#),
@@ -1003,17 +1184,31 @@ mod tests {
             ("[1]".to_string(), "a row that is not an object: [1]"),
         ] {
             let got = page(&[bad.clone(), good.clone(), bad.clone()]).expect(why);
-            assert_eq!(got.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>(), [vec![6050, 100_002]], "{why}");
+            assert_eq!(
+                got.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>(),
+                [vec![6050, 100_002]],
+                "{why}"
+            );
             assert_eq!(got.unread, Some(Unread { rows: 2, first: format!("row 0: {why}") }), "{why}");
             assert!(matches!(page(&[bad]), Err(SearchError::Row(m)) if m == why), "{why}");
         }
         for body in [r#"{"data":{"0":{}}}"#, r#"{"data":null}"#] {
-            assert!(matches!(read_rows(&EXOTICAZ, &t.caps.map, body.as_bytes(), &clock, &[]), Err(SearchError::Response(_))), "{body}");
+            assert!(
+                matches!(
+                    read_rows(&EXOTICAZ, &t.caps.map, body.as_bytes(), &clock, &[]),
+                    Err(SearchError::Response(_))
+                ),
+                "{body}"
+            );
         }
     }
 
     fn answer(status: u16, headers: &[(&str, &str)], body: &str) -> Response {
-        Response { status, headers: headers.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect(), body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: headers.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect(),
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     /// AnimeZ's grab: the file with the token and JSON accepted; without a token a login
@@ -1032,23 +1227,41 @@ mod tests {
         session.set(TOKEN, "tok1");
         let mut sent = Vec::new();
         let mut answers = vec![unauthorized.clone(), login.clone(), file.clone()].into_iter();
-        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/rss/download/1/a.torrent"))), |r| {
-            sent.push((r.method, r.url.clone(), r.headers.clone()));
-            answers.next().expect("an answer")
-        });
+        let got = crate::run_blocking(
+            crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/rss/download/1/a.torrent"))),
+            |r| {
+                sent.push((r.method, r.url.clone(), r.headers.clone()));
+                answers.next().expect("an answer")
+            },
+        );
         assert!(matches!(got, Ok(Outcome { grabbed: Some(Grabbed::File(_)), .. })), "{got:?}");
         assert_eq!(sent.len(), 3);
-        assert_eq!(sent[0].2, [("Accept".to_string(), "application/json".to_string()), ("Authorization".to_string(), "Bearer tok1".to_string())]);
+        assert_eq!(
+            sent[0].2,
+            [
+                ("Accept".to_string(), "application/json".to_string()),
+                ("Authorization".to_string(), "Bearer tok1".to_string())
+            ]
+        );
         assert_eq!((sent[1].0, sent[1].1.as_str()), (Method::Post, "http://x/api/v1/jackett/auth"));
         assert_eq!(sent[2].2[1].1, "Bearer tok2");
         assert_eq!(token(&session), Some("tok2"));
         let mut answers = vec![unauthorized.clone(), login.clone(), unauthorized.clone()].into_iter();
-        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/f"))), |_| answers.next().expect("an answer"));
+        let got = crate::run_blocking(
+            crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/f"))),
+            |_| answers.next().expect("an answer"),
+        );
         assert!(matches!(got, Err(SearchError::Status(401))), "{got:?}");
         let mut empty = Session::default();
         let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
-        let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut empty, "http://x/f"))), |_| answers.next().expect("an answer"));
-        assert!(matches!(&got, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:00"), "{got:?}");
+        let got =
+            crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut empty, "http://x/f"))), |_| {
+                answers.next().expect("an answer")
+            });
+        assert!(
+            matches!(&got, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:00"),
+            "{got:?}"
+        );
     }
 
     /// A search's answer names JSON in any case (RFC 9110 8.3.1); any other type fails it.
@@ -1060,7 +1273,14 @@ mod tests {
             let mut session = Session::default();
             session.set(TOKEN, "tok");
             let mut answers = vec![answer(200, &[("content-type", ct)], r#"{"data":[]}"#)].into_iter();
-            let got = crate::run_blocking(crate::NativeRun(crate::Inner::AvistaZ(t.search(&mut session, &query, Clock { now: Timestamp(1_795_877_402), zone: &UTC }))), |_| answers.next().expect("one answer"));
+            let got = crate::run_blocking(
+                crate::NativeRun(crate::Inner::AvistaZ(t.search(
+                    &mut session,
+                    &query,
+                    Clock { now: Timestamp(1_795_877_402), zone: &UTC },
+                ))),
+                |_| answers.next().expect("one answer"),
+            );
             assert_eq!(got.is_ok(), ok, "{ct}: {got:?}");
         }
     }
@@ -1071,12 +1291,29 @@ mod tests {
     #[test]
     fn animez_asks_its_own_query() {
         let t = AvistaZ::new(&ANIMEZ, "http://x/".into(), |k| if k == "freeleechOnly" { "true" } else { "v" });
-        let q = |kind: SearchType, text: &str, cats: &[u32]| Query { kind, q: Some(text.into()), categories: cats.to_vec(), ..Query::default() };
-        let url = |q: &Query| t.search_url(q).map(|u| u.trim_start_matches("http://x/api/v1/jackett/torrents?").to_string());
-        assert_eq!(url(&q(SearchType::Search, "x", &[7000])).as_deref(), Some("limit=50&format[]=MANGA&format[]=NOVEL&format[]=ONE_SHOT&freeleech=1&search=x"));
-        assert_eq!(url(&Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Show", &[]) }).as_deref(), Some("limit=50&freeleech=1&search=Show+S01E02"));
+        let q = |kind: SearchType, text: &str, cats: &[u32]| Query {
+            kind,
+            q: Some(text.into()),
+            categories: cats.to_vec(),
+            ..Query::default()
+        };
+        let url =
+            |q: &Query| t.search_url(q).map(|u| u.trim_start_matches("http://x/api/v1/jackett/torrents?").to_string());
+        assert_eq!(
+            url(&q(SearchType::Search, "x", &[7000])).as_deref(),
+            Some("limit=50&format[]=MANGA&format[]=NOVEL&format[]=ONE_SHOT&freeleech=1&search=x")
+        );
+        assert_eq!(
+            url(&Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Show", &[]) }).as_deref(),
+            Some("limit=50&freeleech=1&search=Show+S01E02")
+        );
         assert_eq!(url(&q(SearchType::Music, "Album", &[])).as_deref(), Some("limit=50&freeleech=1&search=Album"));
-        for asks_nothing in [q(SearchType::Book, "x", &[]), q(SearchType::Search, "x", &[2040]), Query { imdbid: Some("tt1".into()), ..q(SearchType::Movie, "", &[]) }, Query { genre: Some("Drama".into()), ..q(SearchType::Tv, "x", &[]) }] {
+        for asks_nothing in [
+            q(SearchType::Book, "x", &[]),
+            q(SearchType::Search, "x", &[2040]),
+            Query { imdbid: Some("tt1".into()), ..q(SearchType::Movie, "", &[]) },
+            Query { genre: Some("Drama".into()), ..q(SearchType::Tv, "x", &[]) },
+        ] {
             assert_eq!(url(&asks_nothing), None, "{asks_nothing:?}");
         }
     }
@@ -1086,18 +1323,48 @@ mod tests {
     #[test]
     fn animez_reads_format_and_release_title() {
         let t = AvistaZ::new(&ANIMEZ, "http://x/".into(), |_| "v");
-        let row = |format: &str, release: &str, file: &str| format!(r#"{{"url":"u","download":"d","created_at_iso":"2026-11-10T12:00:00Z","file_name":{file},"release_title":{release},"format":{format},"type":"Anime","file_size":1}}"#);
-        let body = format!(r#"{{"data":[{}]}}"#, [row(r#""TV""#, r#""Release""#, r#""file""#), row(r#""manga""#, r#"" ""#, r#""file2""#), row(r#""MKV""#, r#""a""#, r#""b""#), row("null", r#""a""#, r#""b""#), row(r#""NOVEL""#, r#""only""#, "null")].join(","));
+        let row = |format: &str, release: &str, file: &str| {
+            format!(
+                r#"{{"url":"u","download":"d","created_at_iso":"2026-11-10T12:00:00Z","file_name":{file},"release_title":{release},"format":{format},"type":"Anime","file_size":1}}"#
+            )
+        };
+        let body = format!(
+            r#"{{"data":[{}]}}"#,
+            [
+                row(r#""TV""#, r#""Release""#, r#""file""#),
+                row(r#""manga""#, r#"" ""#, r#""file2""#),
+                row(r#""MKV""#, r#""a""#, r#""b""#),
+                row("null", r#""a""#, r#""b""#),
+                row(r#""NOVEL""#, r#""only""#, "null")
+            ]
+            .join(",")
+        );
         let clock = Clock { now: Timestamp(0), zone: &UTC };
-        let got: Vec<(String, Vec<u32>)> = read_rows(&ANIMEZ, &t.caps.map, body.as_bytes(), &clock, &[]).expect("read").releases.iter().map(|r| (r.title().to_string(), r.categories().to_vec())).collect();
+        let got: Vec<(String, Vec<u32>)> = read_rows(&ANIMEZ, &t.caps.map, body.as_bytes(), &clock, &[])
+            .expect("read")
+            .releases
+            .iter()
+            .map(|r| (r.title().to_string(), r.categories().to_vec()))
+            .collect();
         let custom = |id: &str| custom_id(id);
-        assert_eq!(got, [("Release".to_string(), vec![5070, custom("TV")]), ("file2".to_string(), vec![7030, custom("MANGA")]), ("only".to_string(), vec![7060, custom("NOVEL")])]);
+        assert_eq!(
+            got,
+            [
+                ("Release".to_string(), vec![5070, custom("TV")]),
+                ("file2".to_string(), vec![7030, custom("MANGA")]),
+                ("only".to_string(), vec![7060, custom("NOVEL")])
+            ]
+        );
     }
 
     /// The episode term: AvistaZ's `E<ep>` without a season, the others nothing.
     #[test]
     fn only_avistaz_searches_an_episode_without_a_season() {
-        let q = |season: Option<&str>, ep: Option<&str>| Query { season: season.map(str::to_string), ep: ep.map(str::to_string), ..Query::default() };
+        let q = |season: Option<&str>, ep: Option<&str>| Query {
+            season: season.map(str::to_string),
+            ep: ep.map(str::to_string),
+            ..Query::default()
+        };
         assert_eq!(episode_term(&q(None, Some("323")), true), "E323");
         assert_eq!(episode_term(&q(Some("0"), Some("5")), true), "E5");
         assert_eq!(episode_term(&q(None, Some("323")), false), "");
@@ -1146,21 +1413,43 @@ mod tests {
         assert_eq!((r.languages.as_deref(), r.subs), (Some("x\nz"), None));
         assert_eq!((r.download_volume_factor, r.upload_volume_factor), (Some(1.0), Some(18_446_744_073_709_551_615.0)));
         assert_eq!((r.imdb, r.tmdb, r.tvdb), (Some(1_234_567), Some(12), Some(81189)));
-        assert!(run(&AVISTAZ, &with(r#","movie_tv":[1]"#)).expect("read").releases.get(0).is_some_and(|r| r.to_owned().imdb.is_none()));
-        let cats = |body: &str| run(&EXOTICAZ, body).map(|o| o.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>());
-        assert_eq!(cats(&with(r#","category":{"6":"a","2":"b","6":null}"#)).expect("read"), [vec![6040, 100_006, 6050, 100_002, 6040, 100_006]]);
+        assert!(
+            run(&AVISTAZ, &with(r#","movie_tv":[1]"#))
+                .expect("read")
+                .releases
+                .get(0)
+                .is_some_and(|r| r.to_owned().imdb.is_none())
+        );
+        let cats = |body: &str| {
+            run(&EXOTICAZ, body).map(|o| o.releases.iter().map(|r| r.categories().to_vec()).collect::<Vec<_>>())
+        };
+        assert_eq!(
+            cats(&with(r#","category":{"6":"a","2":"b","6":null}"#)).expect("read"),
+            [vec![6040, 100_006, 6050, 100_002, 6040, 100_006]]
+        );
         let ok = with("");
-        for body in [format!(r#"{{"data":[1],{}"#, &ok[1..]), format!(r#"{{"data":null,{}"#, &ok[1..]), format!(r#"{{"data":[{{"category":[]}}],{}"#, &ok[1..]), with(r#","category":3,"category":{"1":"a"}"#)] {
+        for body in [
+            format!(r#"{{"data":[1],{}"#, &ok[1..]),
+            format!(r#"{{"data":null,{}"#, &ok[1..]),
+            format!(r#"{{"data":[{{"category":[]}}],{}"#, &ok[1..]),
+            with(r#","category":3,"category":{"1":"a"}"#),
+        ] {
             assert_eq!(cats(&body).expect("read"), [vec![6040, 100_001]], "{body}");
             assert!(run(&AVISTAZ, &body).is_ok(), "{body}");
         }
-        assert_eq!(row_error(&EXOTICAZ, &with(r#","category":{"1":"a"},"category":[]"#)), "`category` is not an object of texts: []");
+        assert_eq!(
+            row_error(&EXOTICAZ, &with(r#","category":{"1":"a"},"category":[]"#)),
+            "`category` is not an object of texts: []"
+        );
         for body in [r#"{"data":[]"#, r#"{"data":[]} x"#, "{\"data\":[\"\\ud800\"]}"] {
             let want = format!("not the API's JSON: {}", serde_json::from_str::<Value>(body).expect_err("not JSON"));
             assert!(matches!(run(&EXOTICAZ, body), Err(SearchError::Response(e)) if e == want), "{body}");
         }
         for body in ["[]", "{}", r#"{"data":{}}"#, r#"{"data":[],"data":null}"#] {
-            assert!(matches!(run(&AVISTAZ, body), Err(SearchError::Response(e)) if e == "the answer has no `data` list"), "{body}");
+            assert!(
+                matches!(run(&AVISTAZ, body), Err(SearchError::Response(e)) if e == "the answer has no `data` list"),
+                "{body}"
+            );
         }
     }
 }

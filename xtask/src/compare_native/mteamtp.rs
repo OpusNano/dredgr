@@ -18,7 +18,15 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "mteamtp", implementation: "MTeamTp", groups, clocked, request_headers: &["user-agent"], preset: None, api_host: true };
+pub const TRACKER: Tracker = Tracker {
+    name: "mteamtp",
+    implementation: "MTeamTp",
+    groups,
+    clocked,
+    request_headers: &["user-agent"],
+    preset: None,
+    api_host: true,
+};
 
 pub(super) const KEY: &str = "dredgr-apikey-fake-0000-0002";
 
@@ -86,9 +94,14 @@ pub(super) fn torrents() -> Vec<Value> {
         ("Café & <Spécial> \"Quoted\" 2024 1080p", "419", "2026-11-12 06:00:00"),
         ("\u{1f}Trim\u{85}Next\u{1c}", "419", "2026-11-12 07:00:00"),
     ];
-    let mut t: Vec<Value> = rows.iter().enumerate().map(|(i, (name, cat, date))| torrent(5101 + i as u32, name, cat, date)).collect();
+    let mut t: Vec<Value> =
+        rows.iter().enumerate().map(|(i, (name, cat, date))| torrent(5101 + i as u32, name, cat, date)).collect();
     // Every discount Prowlarr reads, in other cases, one it does not know.
-    for (i, d) in ["FREE", "_2X_FREE", "PERCENT_50", "_2X_PERCENT_50", "PERCENT_70", "_2X", "free", "_2x_free", "PERCENT_30", ""].iter().enumerate() {
+    for (i, d) in
+        ["FREE", "_2X_FREE", "PERCENT_50", "_2X_PERCENT_50", "PERCENT_70", "_2X", "free", "_2x_free", "PERCENT_30", ""]
+            .iter()
+            .enumerate()
+    {
         t[1 + i]["status"]["discount"] = json!(d);
     }
     t[11]["status"]["seeders"] = json!("0");
@@ -107,7 +120,14 @@ pub(super) fn adult() -> Vec<Value> {
     ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"]
         .iter()
         .enumerate()
-        .map(|(i, cat)| torrent(6101 + i as u32, &format!("Adult.Thing.{i:02}.1080p"), cat, &format!("2026-11-{:02} 09:30:00", 1 + i)))
+        .map(|(i, cat)| {
+            torrent(
+                6101 + i as u32,
+                &format!("Adult.Thing.{i:02}.1080p"),
+                cat,
+                &format!("2026-11-{:02} 09:30:00", 1 + i),
+            )
+        })
         .collect()
 }
 
@@ -140,11 +160,18 @@ pub(super) fn site_with(searches: &[Value]) -> Value {
 }
 
 pub(super) fn site(normal: &[Value], adult: &[Value]) -> Value {
-    site_with(&[adult_route(200, "application/json", &answer(adult)), search_route(200, "application/json", &answer(normal))])
+    site_with(&[
+        adult_route(200, "application/json", &answer(adult)),
+        search_route(200, "application/json", &answer(normal)),
+    ])
 }
 
 fn refused() -> Value {
-    site_with(&[search_route(200, "application/json", r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#)])
+    site_with(&[search_route(
+        200,
+        "application/json",
+        r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#,
+    )])
 }
 
 fn few() -> Vec<Value> {
@@ -297,18 +324,77 @@ fn groups() -> Vec<Group> {
         Group {
             name: "freeleech",
             settings: creds(&[("freeleechOnly", json!(true))]),
-            steps: vec![Step::Site { site: site(&torrents(), &adult()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("movie", &[("t", "movie"), ("q", "Some Film")])],
+            steps: vec![
+                Step::Site { site: site(&torrents(), &adult()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("movie", &[("t", "movie"), ("q", "Some Film")]),
+            ],
         },
-        Group { name: "key-spaces", settings: vec![("apiKey", json!(format!(" {KEY} ")))], steps: vec![Step::Site { site: served() }, Step::Add { force: false }, search("rss", &[("t", "movie")]), Step::Grab { item: 0 }] },
+        Group {
+            name: "key-spaces",
+            settings: vec![("apiKey", json!(format!(" {KEY} ")))],
+            steps: vec![
+                Step::Site { site: served() },
+                Step::Add { force: false },
+                search("rss", &[("t", "movie")]),
+                Step::Grab { item: 0 },
+            ],
+        },
         // Prowlarr's test refuses a header that is not ASCII; then saved anyway.
-        Group { name: "key-wide", settings: vec![("apiKey", json!("dredgr-apikey-fake-é&=+ 1"))], steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "movie")])] },
-        Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: served() }, Step::Retry, Step::Test] },
-        Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
-        Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[], &[]) }, Step::Add { force: false }] },
-        Group { name: "add-adult-only", settings: creds(&[]), steps: vec![Step::Site { site: site(&[], &few_adult()) }, Step::Add { force: false }] },
-        Group { name: "key-revoked", settings: creds(&[]), steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "movie"), ("q", "Some Film")]), Step::Test] },
+        Group {
+            name: "key-wide",
+            settings: vec![("apiKey", json!("dredgr-apikey-fake-é&=+ 1"))],
+            steps: vec![
+                Step::Site { site: served() },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "movie")]),
+            ],
+        },
+        Group {
+            name: "test-fails",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: refused() },
+                Step::Add { force: false },
+                Step::Site { site: served() },
+                Step::Retry,
+                Step::Test,
+            ],
+        },
+        Group {
+            name: "force-fails",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: refused() }, Step::Add { force: true }],
+        },
+        Group {
+            name: "add-empty",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: site(&[], &[]) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "add-adult-only",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: site(&[], &few_adult()) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "key-revoked",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: served() },
+                Step::Add { force: false },
+                Step::Site { site: refused() },
+                search("after", &[("t", "movie"), ("q", "Some Film")]),
+                Step::Test,
+            ],
+        },
     ];
-    for (name, settings, force) in [("add-none", Vec::new(), false), ("add-blank", vec![("apiKey", json!("  "))], false), ("add-none-force", Vec::new(), true)] {
+    for (name, settings, force) in [
+        ("add-none", Vec::new(), false),
+        ("add-blank", vec![("apiKey", json!("  "))], false),
+        ("add-none-force", Vec::new(), true),
+    ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: served() }, Step::Add { force }] });
     }
     // The token or the file answered otherwise; a search after it: whether the grab backed the
@@ -322,16 +408,36 @@ fn groups() -> Vec<Group> {
         ("token-number", TOKEN, ok_token(r#"{"code":"0","message":"SUCCESS","data":5101}"#)),
         ("token-object", TOKEN, ok_token(r#"{"code":"0","message":"SUCCESS","data":{"url":"x"}}"#)),
         ("token-relative", TOKEN, ok_token(&format!(r#"{{"code":"0","message":"SUCCESS","data":"{FILE}?tid=5101"}}"#))),
-        ("token-401", TOKEN, json!({"status": 401, "content_type": "application/json", "body": r#"{"code":"401","message":"Unauthorized","data":null}"#})),
+        (
+            "token-401",
+            TOKEN,
+            json!({"status": 401, "content_type": "application/json", "body": r#"{"code":"401","message":"Unauthorized","data":null}"#}),
+        ),
         ("token-500", TOKEN, json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
-        ("token-upper", TOKEN, ok_token(&format!(r#"{{"CODE":"0","MESSAGE":"SUCCESS","DATA":"{{API}}{FILE}?tid=5101"}}"#))),
+        (
+            "token-upper",
+            TOKEN,
+            ok_token(&format!(r#"{{"CODE":"0","MESSAGE":"SUCCESS","DATA":"{{API}}{FILE}?tid=5101"}}"#)),
+        ),
         ("file-403", FILE, json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
         ("file-404", FILE, json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>"})),
         ("file-500", FILE, json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
-        ("file-html", FILE, json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>"})),
+        (
+            "file-html",
+            FILE,
+            json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>"}),
+        ),
         ("file-bad", FILE, json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT})),
-        ("file-magnet", FILE, json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": ""})),
-        ("file-redirect", FILE, json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{API}files/moved.torrent"]], "body": ""})),
+        (
+            "file-magnet",
+            FILE,
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": ""}),
+        ),
+        (
+            "file-redirect",
+            FILE,
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{API}files/moved.torrent"]], "body": ""}),
+        ),
     ];
     for (name, path, route) in grabs {
         let mut s = served();
@@ -343,7 +449,17 @@ fn groups() -> Vec<Group> {
         if name == "file-redirect" {
             routes.push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("movie", &[("t", "movie")]), Step::Grab { item: 0 }, search("after", &[("t", "movie"), ("q", "Some Film")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("movie", &[("t", "movie")]),
+                Step::Grab { item: 0 },
+                search("after", &[("t", "movie"), ("q", "Some Film")]),
+            ],
+        });
     }
     // A search answered otherwise, after an add on a working site; a search after it: whether
     // the failure backed the indexer off.
@@ -358,7 +474,10 @@ fn groups() -> Vec<Group> {
         ("e404", search_route(404, "text/html", "<html>Not found</html>")),
         ("e429", search_route(429, "application/json", r#"{"code":"429","message":"Too many requests","data":null}"#)),
         ("e500", search_route(500, "text/html", "<html>Server Error</html>")),
-        ("e503", search_route(503, "application/json", r#"{"code":"503","message":"Service unavailable","data":null}"#)),
+        (
+            "e503",
+            search_route(503, "application/json", r#"{"code":"503","message":"Service unavailable","data":null}"#),
+        ),
         ("html", search_route(200, "text/html; charset=utf-8", "<html>blocked</html>")),
         ("text-plain", search_route(200, "text/plain", &few_json())),
         ("no-type", search_route(200, "", &few_json())),
@@ -384,7 +503,10 @@ fn groups() -> Vec<Group> {
         ("null", ok("null".into())),
         ("total-zero", ok(format!(r#"{{"code":"0","message":"SUCCESS","data":{{"total":"0","data":[{}]}}}}"#, one()))),
         ("trailing-comma", ok(format!(r#"{{"code":"0","message":"SUCCESS","data":{{"data":[{},],}},}}"#, one()))),
-        ("comment", ok(format!("{{\"code\":\"0\", /* c */ \"message\":\"SUCCESS\",\"data\":{{\"data\":[{}]}}}}", one()))),
+        (
+            "comment",
+            ok(format!("{{\"code\":\"0\", /* c */ \"message\":\"SUCCESS\",\"data\":{{\"data\":[{}]}}}}", one())),
+        ),
         ("bom", ok(format!("\u{feff}{}", few_json()))),
         ("keys-upper-top", ok(format!(r#"{{"CODE":"0","MESSAGE":"SUCCESS","DATA":{{"DATA":[{}]}}}}"#, one()))),
         ("code-error-success", ok(format!(r#"{{"code":"1","message":"SUCCESS","data":{{"data":[{}]}}}}"#, one()))),
@@ -407,14 +529,37 @@ fn groups() -> Vec<Group> {
     // A basic search of normal and adult categories (two requests) whose one request fails: the
     // adult one, the normal one.
     for (name, routes) in [
-        ("adult-fails", vec![adult_route(500, "text/html", "<html>Server Error</html>"), search_route(200, "application/json", &answer(&few()))]),
-        ("normal-fails", vec![adult_route(200, "application/json", &answer(&few_adult())), search_route(500, "text/html", "<html>Server Error</html>")]),
-        ("adult-error", vec![adult_route(200, "application/json", r#"{"code":"1","message":"No adult access","data":null}"#), search_route(200, "application/json", &answer(&few()))]),
+        (
+            "adult-fails",
+            vec![
+                adult_route(500, "text/html", "<html>Server Error</html>"),
+                search_route(200, "application/json", &answer(&few())),
+            ],
+        ),
+        (
+            "normal-fails",
+            vec![
+                adult_route(200, "application/json", &answer(&few_adult())),
+                search_route(500, "text/html", "<html>Server Error</html>"),
+            ],
+        ),
+        (
+            "adult-error",
+            vec![
+                adult_route(200, "application/json", r#"{"code":"1","message":"No adult access","data":null}"#),
+                search_route(200, "application/json", &answer(&few())),
+            ],
+        ),
     ] {
         g.push(Group {
             name,
             settings: creds(&[]),
-            steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::Site { site: site_with(&routes) }, search("basic", &[("t", "search"), ("q", "Some Film"), ("cat", "2040,6000")])],
+            steps: vec![
+                Step::Site { site: served() },
+                Step::Add { force: false },
+                Step::Site { site: site_with(&routes) },
+                search("basic", &[("t", "search"), ("q", "Some Film"), ("cat", "2040,6000")]),
+            ],
         });
     }
     // Torrent 5101 (the first) in other shapes, each in a group of its own (a failure backs the
@@ -490,7 +635,11 @@ fn groups() -> Vec<Group> {
         let mut body = None;
         match value {
             Some(v) if v == "__upper__" => {
-                let upper = |o: &Value| Value::Object(o.as_object().expect("object").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect());
+                let upper = |o: &Value| {
+                    Value::Object(
+                        o.as_object().expect("object").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect(),
+                    )
+                };
                 if field.is_empty() {
                     t[0] = upper(&t[0]);
                 } else {
@@ -501,7 +650,10 @@ fn groups() -> Vec<Group> {
                 let first = serde_json::to_string(&t[0]).expect("JSON");
                 let twice = format!("{{\"name\":\"First.Name.2024.720p-GRP\",{}", &first[1..]);
                 let rest: Vec<String> = t[1..].iter().map(Value::to_string).collect();
-                body = Some(format!(r#"{{"code":"0","message":"SUCCESS","data":{{"data":[{twice},{}]}}}}"#, rest.join(",")));
+                body = Some(format!(
+                    r#"{{"code":"0","message":"SUCCESS","data":{{"data":[{twice},{}]}}}}"#,
+                    rest.join(",")
+                ));
             }
             v => set_at(&mut t[0], field, v),
         }
@@ -509,7 +661,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: creds(&[]),
-            steps: vec![Step::Site { site: served() }, Step::Add { force: false }, Step::Site { site: site_with(&[route]) }, search(case, &[("t", "movie")])],
+            steps: vec![
+                Step::Site { site: served() },
+                Step::Add { force: false },
+                Step::Site { site: site_with(&[route]) },
+                search(case, &[("t", "movie")]),
+            ],
         });
     }
     g
@@ -544,11 +701,28 @@ fn clocked() -> Vec<Group> {
         ],
     };
     vec![
-        group("c-401", failing(401, "application/json", r#"{"code":"401","message":"Unauthorized","data":null}"#, None)),
+        group(
+            "c-401",
+            failing(401, "application/json", r#"{"code":"401","message":"Unauthorized","data":null}"#, None),
+        ),
         group("c-403", failing(403, "application/json", r#"{"code":"403","message":"Forbidden","data":null}"#, None)),
-        group("c-429", failing(429, "application/json", r#"{"code":"429","message":"Too many requests","data":null}"#, None)),
-        group("c-429-after", failing(429, "application/json", r#"{"code":"429","message":"Too many requests","data":null}"#, Some("120"))),
-        group("c-503", failing(503, "application/json", r#"{"code":"503","message":"Service unavailable","data":null}"#, None)),
+        group(
+            "c-429",
+            failing(429, "application/json", r#"{"code":"429","message":"Too many requests","data":null}"#, None),
+        ),
+        group(
+            "c-429-after",
+            failing(
+                429,
+                "application/json",
+                r#"{"code":"429","message":"Too many requests","data":null}"#,
+                Some("120"),
+            ),
+        ),
+        group(
+            "c-503",
+            failing(503, "application/json", r#"{"code":"503","message":"Service unavailable","data":null}"#, None),
+        ),
         group("c-message", refused()),
     ]
 }
@@ -564,18 +738,37 @@ mod tests {
     use super::{FILE, KEY, SEARCH, TOKEN};
     use crate::rig;
 
-    const AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.35";
+    const AGENT: &str =
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.35";
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native mteamtp`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native mteamtp`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn upstream(s: &Value) -> &Vec<Value> {
@@ -587,14 +780,20 @@ mod tests {
         upstream(s)
             .iter()
             .map(|u| {
-                assert_eq!((u["method"].as_str(), u["uri"].as_str()), (Some("POST"), Some(format!("/{SEARCH}").as_str())));
+                assert_eq!(
+                    (u["method"].as_str(), u["uri"].as_str()),
+                    (Some("POST"), Some(format!("/{SEARCH}").as_str()))
+                );
                 serde_json::from_str(u["body"].as_str().expect("a body")).expect("JSON body")
             })
             .collect()
     }
 
     fn titles(s: &Value) -> Vec<String> {
-        s["items"].as_array().map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect()).unwrap_or_default()
+        s["items"]
+            .as_array()
+            .map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect())
+            .unwrap_or_default()
     }
 
     /// The requests: the API's host, the key in `x-api-key` with the fixed agent; the body's
@@ -614,7 +813,8 @@ mod tests {
             b["pageSize"] = json!(100);
             b
         };
-        let adult = ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"];
+        let adult =
+            ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"];
         let mut adult_body = n(&adult, json!({}));
         adult_body["mode"] = json!("adult");
         let want: Vec<(&str, &str, Vec<Value>)> = vec![
@@ -642,11 +842,31 @@ mod tests {
             assert_eq!(bodies(step(&doc, g, "search", Some(case))), expected, "{g} {case}");
         }
         let u = &upstream(step(&doc, "modes-a", "search", Some("rss")))[0];
-        assert_eq!(u["headers"], json!([["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT], ["content-type", "application/json"]]));
+        assert_eq!(
+            u["headers"],
+            json!([
+                ["accept", "application/json"],
+                ["x-api-key", KEY],
+                ["user-agent", AGENT],
+                ["content-type", "application/json"]
+            ])
+        );
         assert!(u["body"].as_str().expect("body").starts_with("{\n  \"mode\": \"normal\",\n  \"categories\": [],\n"));
         let grab = upstream(step(&doc, "rows", "grab", None));
-        assert_eq!(grab[0], json!({"method": "POST", "uri": format!("/{TOKEN}?id=5102"), "headers": [["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT]], "body": null, "status": 200, "content_type": "application/json", "response_headers": [], "body_file": grab[0]["body_file"]}), "the token asked with the key and no body");
-        assert_eq!((grab[1]["method"].as_str(), grab[1]["uri"].as_str(), &grab[1]["headers"]), (Some("GET"), Some(format!("/{FILE}?sign=dredgr-sign-fake&t=1&tid=5101&uid=1").as_str()), &json!([["user-agent", AGENT]])), "the file asked with the agent only");
+        assert_eq!(
+            grab[0],
+            json!({"method": "POST", "uri": format!("/{TOKEN}?id=5102"), "headers": [["accept", "application/json"], ["x-api-key", KEY], ["user-agent", AGENT]], "body": null, "status": 200, "content_type": "application/json", "response_headers": [], "body_file": grab[0]["body_file"]}),
+            "the token asked with the key and no body"
+        );
+        assert_eq!(
+            (grab[1]["method"].as_str(), grab[1]["uri"].as_str(), &grab[1]["headers"]),
+            (
+                Some("GET"),
+                Some(format!("/{FILE}?sign=dredgr-sign-fake&t=1&tid=5101&uid=1").as_str()),
+                &json!([["user-agent", AGENT]])
+            ),
+            "the file asked with the agent only"
+        );
         assert_eq!(step(&doc, "modes-a", "add", None)["stored"]["supportsPagination"], false);
     }
 
@@ -661,21 +881,88 @@ mod tests {
         let t = titles(rss);
         assert_eq!(t.len(), 25);
         assert!(!t.iter().any(|x| x.contains("Unknown Category")));
-        assert_eq!(&t[..4], ["Some.Film.2024.480p.DVDRip-GRP", "Trim Next", "Café & <Spécial> \"Quoted\" 2024 1080p", "Spaced Name With Breaks Ideographic No-break Em"]);
-        let item = |id: u32| rss["items"].as_array().expect("items").iter().find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("/detail/{id}")))).unwrap_or_else(|| panic!("{id}"));
-        assert_eq!((item(5101)["pubDate"].as_str(), item(5101)["category"].as_str()), (Some("Tue, 10 Nov 2026 05:34:56 +0100"), Some("2040,100419")));
-        let factors: Vec<(&str, &str)> = (5102..=5111).map(|id| (item(id)["attr:downloadvolumefactor"].as_str().unwrap_or(""), item(id)["attr:uploadvolumefactor"].as_str().unwrap_or(""))).collect();
-        assert_eq!(factors, [("0", "1"), ("0", "2"), ("0.5", "1"), ("0.5", "2"), ("0.3", "1"), ("1", "1"), ("0", "1"), ("0", "2"), ("1", "1"), ("1", "1")]);
-        assert_eq!((item(5101)["attr:minimumratio"].as_str(), item(5101)["attr:minimumseedtime"].as_str()), (Some("1"), Some("172800")));
-        for (g, case, n) in [("filter", "none", 25), ("freeleech", "rss", 25), ("cats-a", "movies", 9), ("cats-b", "movie-mixed", 5), ("cats-a", "mixed", 20), ("paging", "limit-small", 3), ("name-blank", "name-blank", 2), ("cat-padded", "cat-padded", 2), ("message-error-rows", "keyword", 1), ("total-zero", "keyword", 1), ("message-error-empty-rows", "keyword", 0), ("null", "keyword", 0)] {
+        assert_eq!(
+            &t[..4],
+            [
+                "Some.Film.2024.480p.DVDRip-GRP",
+                "Trim Next",
+                "Café & <Spécial> \"Quoted\" 2024 1080p",
+                "Spaced Name With Breaks Ideographic No-break Em"
+            ]
+        );
+        let item = |id: u32| {
+            rss["items"]
+                .as_array()
+                .expect("items")
+                .iter()
+                .find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("/detail/{id}"))))
+                .unwrap_or_else(|| panic!("{id}"))
+        };
+        assert_eq!(
+            (item(5101)["pubDate"].as_str(), item(5101)["category"].as_str()),
+            (Some("Tue, 10 Nov 2026 05:34:56 +0100"), Some("2040,100419"))
+        );
+        let factors: Vec<(&str, &str)> = (5102..=5111)
+            .map(|id| {
+                (
+                    item(id)["attr:downloadvolumefactor"].as_str().unwrap_or(""),
+                    item(id)["attr:uploadvolumefactor"].as_str().unwrap_or(""),
+                )
+            })
+            .collect();
+        assert_eq!(
+            factors,
+            [
+                ("0", "1"),
+                ("0", "2"),
+                ("0.5", "1"),
+                ("0.5", "2"),
+                ("0.3", "1"),
+                ("1", "1"),
+                ("0", "1"),
+                ("0", "2"),
+                ("1", "1"),
+                ("1", "1")
+            ]
+        );
+        assert_eq!(
+            (item(5101)["attr:minimumratio"].as_str(), item(5101)["attr:minimumseedtime"].as_str()),
+            (Some("1"), Some("172800"))
+        );
+        for (g, case, n) in [
+            ("filter", "none", 25),
+            ("freeleech", "rss", 25),
+            ("cats-a", "movies", 9),
+            ("cats-b", "movie-mixed", 5),
+            ("cats-a", "mixed", 20),
+            ("paging", "limit-small", 3),
+            ("name-blank", "name-blank", 2),
+            ("cat-padded", "cat-padded", 2),
+            ("message-error-rows", "keyword", 1),
+            ("total-zero", "keyword", 1),
+            ("message-error-empty-rows", "keyword", 0),
+            ("null", "keyword", 0),
+        ] {
             assert_eq!(titles(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
-        let last = |g: &str| step(&doc, g, "search", Some(g))["items"].as_array().and_then(|i| i.last()).cloned().unwrap_or_default();
+        let last = |g: &str| {
+            step(&doc, g, "search", Some(g))["items"].as_array().and_then(|i| i.last()).cloned().unwrap_or_default()
+        };
         for g in ["date-null", "date-iso", "date-digits", "date-spaces", "date-offset"] {
             let t = last(g);
-            assert!(t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")) && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Mon, 07 Dec 2026")), "{g}: a torrent without a date it reads sorts last but shows the search's time: {t}");
+            assert!(
+                t["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101"))
+                    && t["pubDate"].as_str().is_some_and(|d| d.starts_with("Mon, 07 Dec 2026")),
+                "{g}: a torrent without a date it reads sorts last but shows the search's time: {t}"
+            );
         }
-        let twice = step(&doc, "key-twice", "search", Some("key-twice"))["items"].as_array().expect("items").iter().find(|i| i["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101"))).cloned().unwrap_or_default();
+        let twice = step(&doc, "key-twice", "search", Some("key-twice"))["items"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .find(|i| i["guid"].as_str().is_some_and(|x| x.ends_with("/detail/5101")))
+            .cloned()
+            .unwrap_or_default();
         assert_eq!(twice["title"], "Some.Film.2024.1080p.BluRay.x264-GRP", "a key twice: the last value read");
     }
 
@@ -686,25 +973,65 @@ mod tests {
     #[test]
     fn mteamtp_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, asks) in [("e401", 1), ("e500", 3), ("html", 1), ("text-plain", 1), ("type-upper", 1), ("bom", 1), ("comment", 1), ("message-error", 1), ("message-number", 1), ("data-error-inner", 1)] {
+        for (g, asks) in [
+            ("e401", 1),
+            ("e500", 3),
+            ("html", 1),
+            ("text-plain", 1),
+            ("type-upper", 1),
+            ("bom", 1),
+            ("comment", 1),
+            ("message-error", 1),
+            ("message-number", 1),
+            ("data-error-inner", 1),
+        ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), upstream(s).len()), (Some(429), asks), "{g}");
         }
-        for g in ["charset", "message-success-lower", "message-empty", "message-none", "object", "keys-upper-top", "code-error-success", "trailing-comma"] {
+        for g in [
+            "charset",
+            "message-success-lower",
+            "message-empty",
+            "message-none",
+            "object",
+            "keys-upper-top",
+            "code-error-success",
+            "trailing-comma",
+        ] {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], 200, "{g}");
         }
         for (g, asks) in [("adult-fails", 4), ("normal-fails", 3), ("adult-error", 2)] {
             let s = step(&doc, g, "search", Some("basic"));
             assert_eq!((s["status"].as_u64(), upstream(s).len()), (Some(429), asks), "{g}");
         }
-        for case in ["id-number", "id-big", "name-null", "cat-number", "files-null", "size-float", "status-null", "discount-null", "seeders-number", "date-number"] {
+        for case in [
+            "id-number",
+            "id-big",
+            "name-null",
+            "cat-number",
+            "files-null",
+            "size-float",
+            "status-null",
+            "discount-null",
+            "seeders-number",
+            "date-number",
+        ] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (g, status) in [("token-html", 500), ("token-error", 500), ("token-relative", 500), ("token-upper", 200), ("file-404", 410), ("file-redirect", 200)] {
+        for (g, status) in [
+            ("token-html", 500),
+            ("token-error", 500),
+            ("token-relative", 500),
+            ("token-upper", 200),
+            ("file-404", 410),
+            ("file-redirect", 200),
+        ] {
             assert_eq!(step(&doc, g, "grab", None)["status"], status, "{g}");
         }
         let clock = golden(Phase::Clocked);
-        for (g, backoff, asks) in [("c-401", 60, 1), ("c-429", 3600, 1), ("c-429-after", 300, 1), ("c-503", 60, 3), ("c-message", 60, 1)] {
+        for (g, backoff, asks) in
+            [("c-401", 60, 1), ("c-429", 3600, 1), ("c-429-after", 300, 1), ("c-503", 60, 3), ("c-message", 60, 1)]
+        {
             let s = step(&clock, g, "search", Some("limited"));
             assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), upstream(s).len()), (Some(backoff), asks), "{g}");
         }

@@ -92,8 +92,24 @@ pub const BLOCKLIST: &str = ".blocklist";
 /// Prowlarr/Indexers' `scripts/blocklist.txt` as of 2026-12-06, for when no listed source brings
 /// it.
 const BLOCKLIST_COPY: &[&str] = &[
-    "uniongang.yml", "uniongangcookie.yml", "ygg-api.yml", "yggtorrent.yml", "yggcookie.yml", "yggtorrent-turbo.yml", "yggcookie-turbo.yml", "u2p.yml", "sharewood.yml",
-    "anirena.yml", "torrentgalaxy.yml", "scenelinks.yml", "therarbg.yml", "ildragonero.yml", "rutracker-ru.yml", "magnetz.yml", "tvchaosuk.yml", "torrentgalaxyclone.yml",
+    "uniongang.yml",
+    "uniongangcookie.yml",
+    "ygg-api.yml",
+    "yggtorrent.yml",
+    "yggcookie.yml",
+    "yggtorrent-turbo.yml",
+    "yggcookie-turbo.yml",
+    "u2p.yml",
+    "sharewood.yml",
+    "anirena.yml",
+    "torrentgalaxy.yml",
+    "scenelinks.yml",
+    "therarbg.yml",
+    "ildragonero.yml",
+    "rutracker-ru.yml",
+    "magnetz.yml",
+    "tvchaosuk.yml",
+    "torrentgalaxyclone.yml",
 ];
 /// Jackett's definitions taken although Prowlarr/Indexers' blocklist names them: it blocked them
 /// because the site refused user agents starting with `Prowlarr`, and dredgr identifies as
@@ -229,7 +245,15 @@ pub fn read_meta_at(folder: &Path) -> Option<Meta> {
         serde_json::Value::Null => Some(None),
         l => l.as_str().map(|s| Some(s.to_string())),
     };
-    Some(Meta { url: v["url"].as_str()?.to_string(), etag: text("etag")?, last_modified: text("last_modified")?, checked: v["checked"].as_i64()?, files: usize::try_from(v["files"].as_u64()?).ok()?, note: text("note")?, blocklisted: v["blocklisted"].as_bool() })
+    Some(Meta {
+        url: v["url"].as_str()?.to_string(),
+        etag: text("etag")?,
+        last_modified: text("last_modified")?,
+        checked: v["checked"].as_i64()?,
+        files: usize::try_from(v["files"].as_u64()?).ok()?,
+        note: text("note")?,
+        blocklisted: v["blocklisted"].as_bool(),
+    })
 }
 
 fn write_meta(folder: &Path, meta: &Meta) -> std::io::Result<()> {
@@ -362,7 +386,12 @@ pub async fn run(state: Arc<crate::api::State>) {
 /// When `url` is next asked (Unix seconds), by its record, its folder and its failures.
 pub fn next(state: &crate::api::State, url: &str) -> i64 {
     let sys = &state.system;
-    due(read_meta(&sys.data_dir, url).as_ref(), dir(&sys.data_dir, url).is_dir(), &sys.definitions.status(url), offered(state))
+    due(
+        read_meta(&sys.data_dir, url).as_ref(),
+        dir(&sys.data_dir, url).is_dir(),
+        &sys.definitions.status(url),
+        offered(state),
+    )
 }
 
 /// Ask the sources `text` lists now (`when_due`: those still due once the round under way, if
@@ -383,10 +412,16 @@ pub fn once_via<'a>(state: &'a Arc<crate::api::State>, via: &'a Transport, text:
 /// A round under way: each listed source's state after it, in order.
 pub type Round<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<(String, Status)>> + Send + 'a>>;
 
-async fn round(state: &Arc<crate::api::State>, via: Option<&Transport>, text: &str, when_due: bool) -> Vec<(String, Status)> {
+async fn round(
+    state: &Arc<crate::api::State>,
+    via: Option<&Transport>,
+    text: &str,
+    when_due: bool,
+) -> Vec<(String, Status)> {
     let sys = &state.system;
     let running = sys.definitions.running.lock().await;
-    let urls: Vec<String> = sources(text).map(str::to_string).filter(|u| !when_due || next(state, u) <= state.now()).collect();
+    let urls: Vec<String> =
+        sources(text).map(str::to_string).filter(|u| !when_due || next(state, u) <= state.now()).collect();
     let mut changed = false;
     match via {
         Some(via) => {
@@ -450,7 +485,10 @@ async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
     let data_dir = sys.data_dir.clone();
     sys.catalogue.set_sources(&data_dir, catalogue_dirs(&data_dir, text));
     let moved = retarget(state).await;
-    let asked = sources(text).all(|u| sys.definitions.status(u).last_try.is_some() || (read_meta(&data_dir, u).is_some() && dir(&data_dir, u).is_dir()));
+    let asked = sources(text).all(|u| {
+        sys.definitions.status(u).last_try.is_some()
+            || (read_meta(&data_dir, u).is_some() && dir(&data_dir, u).is_dir())
+    });
     let (st, text) = (Arc::clone(state), text.to_string());
     let tidied = tokio::task::spawn_blocking(move || {
         // Under the edit lock: no indexer is made on a file between the look at what is used and
@@ -463,9 +501,17 @@ async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
                 Ok((removed, 0)) => {
                     let _ = std::fs::remove_dir_all(folder);
                     let _ = std::fs::remove_file(meta_path(folder));
-                    crate::log!(Info, "definitions: {} removed, its source no longer listed ({removed} file(s))", folder.display());
+                    crate::log!(
+                        Info,
+                        "definitions: {} removed, its source no longer listed ({removed} file(s))",
+                        folder.display()
+                    );
                 }
-                Ok((_, kept)) => crate::log!(Info, "definitions: {} keeps {kept} file(s) indexers use that no listed source offers", folder.display()),
+                Ok((_, kept)) => crate::log!(
+                    Info,
+                    "definitions: {} keeps {kept} file(s) indexers use that no listed source offers",
+                    folder.display()
+                ),
                 Err(why) => crate::log!(Warn, "definitions: {}: {why}", folder.display()),
             }
         }
@@ -493,7 +539,11 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
     let sys = &state.system;
     let data_dir = sys.data_dir.clone();
     let on: Vec<(u32, PathBuf)> = state.config.with(|c| {
-        c.indexers.values().filter(|ix| ix.cfg.source == crate::config::Source::Api).filter_map(|ix| ix.cfg.definition.clone().filter(|p| downloaded(&data_dir, p)).map(|p| (ix.id, p))).collect()
+        c.indexers
+            .values()
+            .filter(|ix| ix.cfg.source == crate::config::Source::Api)
+            .filter_map(|ix| ix.cfg.definition.clone().filter(|p| downloaded(&data_dir, p)).map(|p| (ix.id, p)))
+            .collect()
     });
     if on.is_empty() {
         return 0;
@@ -514,10 +564,19 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
     let mut renewed = Vec::new();
     let edit = sys.edit.lock().await;
     for (id, from, to) in moves {
-        let Some(old) = state.indexer(id).filter(|ix| ix.cfg.definition.as_deref() == Some(from.as_path())) else { continue };
+        let Some(old) = state.indexer(id).filter(|ix| ix.cfg.definition.as_deref() == Some(from.as_path())) else {
+            continue;
+        };
         let path = to.display().to_string();
         if let Some(store) = &sys.store {
-            let saved = store.call(move |c| c.execute("UPDATE indexer SET definition = ?2 WHERE id = ?1 AND kind = 'definition'", rusqlite::params![id, path])).await;
+            let saved = store
+                .call(move |c| {
+                    c.execute(
+                        "UPDATE indexer SET definition = ?2 WHERE id = ?1 AND kind = 'definition'",
+                        rusqlite::params![id, path],
+                    )
+                })
+                .await;
             if let Err(e) = saved {
                 crate::log!(Warn, "indexer {id} ({}): cannot move it to {}: {e}", old.name, to.display());
                 continue;
@@ -527,7 +586,13 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
         cfg.definition = Some(to.clone());
         let ix = crate::native::indexers::build(state, cfg, Some(&old));
         crate::native::indexers::swap(state, id, Some(Arc::clone(&ix)));
-        crate::log!(Info, "indexer {id} ({}): runs {} now, the file the folders offer for its definition (was {})", ix.name, to.display(), from.display());
+        crate::log!(
+            Info,
+            "indexer {id} ({}): runs {} now, the file the folders offer for its definition (was {})",
+            ix.name,
+            to.display(),
+            from.display()
+        );
         renewed.push(ix);
     }
     drop(edit);
@@ -544,12 +609,15 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
 /// file as it is now (a refresh wrote it, a user edited it); its session, back-off and counted
 /// uses carry over, as for a change through the API. Then the apps are synced (the categories
 /// may have changed). How many were made anew.
-pub fn take_changed(state: &Arc<crate::api::State>) -> std::pin::Pin<Box<dyn std::future::Future<Output = usize> + Send + '_>> {
+pub fn take_changed(
+    state: &Arc<crate::api::State>,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = usize> + Send + '_>> {
     Box::pin(take_changed_now(state))
 }
 
 async fn take_changed_now(state: &Arc<crate::api::State>) -> usize {
-    let definitions: Vec<Arc<crate::indexer::Indexer>> = state.config.with(|c| c.indexers.values().filter(|ix| !ix.is_generic()).cloned().collect());
+    let definitions: Vec<Arc<crate::indexer::Indexer>> =
+        state.config.with(|c| c.indexers.values().filter(|ix| !ix.is_generic()).cloned().collect());
     let changed: Vec<u32> = definitions.iter().filter(|ix| ix.definition_changed()).map(|ix| ix.id).collect();
     drop(definitions);
     if changed.is_empty() {
@@ -577,7 +645,13 @@ async fn take_changed_now(state: &Arc<crate::api::State>) -> usize {
 
 /// Ask `url` through `via` for its archive (conditionally on the one its folder holds) and
 /// mirror a new one into the folder, keeping the dropped files an indexer uses; then record it.
-pub async fn refresh(state: &Arc<crate::api::State>, via: &Transport, url: &str, meta: Option<&Meta>, now: i64) -> Result<Done, String> {
+pub async fn refresh(
+    state: &Arc<crate::api::State>,
+    via: &Transport,
+    url: &str,
+    meta: Option<&Meta>,
+    now: i64,
+) -> Result<Done, String> {
     let st = Arc::clone(state);
     let settle: Settle = Box::new(move |folder, holds| {
         // Under the edit lock: no indexer is made on a file between the look at what is used and
@@ -593,11 +667,26 @@ pub async fn refresh(state: &Arc<crate::api::State>, via: &Transport, url: &str,
 /// [`refresh`] of each source `text` lists, one after another, for a dredgr that is not running
 /// (`dredgr import`): no indexer runs, so every file a source dropped is removed. `offer`: the
 /// setting `offerBlocklistedDefinitions`. Each source's outcome, in order.
-pub async fn refresh_stopped(via: &Transport, data_dir: &Path, text: &str, offer: bool, now: i64) -> Vec<(String, Result<Done, String>)> {
+pub async fn refresh_stopped(
+    via: &Transport,
+    data_dir: &Path,
+    text: &str,
+    offer: bool,
+    now: i64,
+) -> Vec<(String, Result<Done, String>)> {
     let mut out = Vec::new();
     for url in sources(text) {
         let meta = read_meta(data_dir, url);
-        let got = fetch(via, data_dir, url, meta.as_ref(), now, (!offer).then(|| blocklist(data_dir, text)), Box::new(|folder, holds| settle_dropped(folder, holds, &|_| false))).await;
+        let got = fetch(
+            via,
+            data_dir,
+            url,
+            meta.as_ref(),
+            now,
+            (!offer).then(|| blocklist(data_dir, text)),
+            Box::new(|folder, holds| settle_dropped(folder, holds, &|_| false)),
+        )
+        .await;
         out.push((url.to_string(), got));
     }
     out
@@ -607,8 +696,17 @@ pub async fn refresh_stopped(via: &Transport, data_dir: &Path, text: &str, offer
 /// folders of the sources `text` lists keep it, else the copy here; less
 /// [`TAKEN_DESPITE_BLOCKLIST`].
 fn blocklist(data_dir: &Path, text: &str) -> HashSet<String> {
-    let kept: Vec<String> = dirs(data_dir, text).iter().filter_map(|d| std::fs::read_to_string(d.join(BLOCKLIST)).ok()).flat_map(|t| t.lines().map(str::to_string).collect::<Vec<_>>()).filter(|l| !l.is_empty()).collect();
-    if kept.is_empty() { blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())) } else { blocked_by(kept.into_iter()) }
+    let kept: Vec<String> = dirs(data_dir, text)
+        .iter()
+        .filter_map(|d| std::fs::read_to_string(d.join(BLOCKLIST)).ok())
+        .flat_map(|t| t.lines().map(str::to_string).collect::<Vec<_>>())
+        .filter(|l| !l.is_empty())
+        .collect();
+    if kept.is_empty() {
+        blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string()))
+    } else {
+        blocked_by(kept.into_iter())
+    }
 }
 
 /// What becomes of the files the source no longer holds: given the folder and the archive's names
@@ -617,11 +715,27 @@ type Settle = Box<dyn FnOnce(&Path, Option<&HashSet<String>>) -> Result<(usize, 
 
 /// `blocked`: the definitions a Jackett archive's are not taken for; none: all are taken (the
 /// setting `offerBlocklistedDefinitions`).
-fn fetch<'a>(transport: &'a Transport, data_dir: &'a Path, url: &'a str, meta: Option<&'a Meta>, now: i64, blocked: Option<HashSet<String>>, settle: Settle) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
+fn fetch<'a>(
+    transport: &'a Transport,
+    data_dir: &'a Path,
+    url: &'a str,
+    meta: Option<&'a Meta>,
+    now: i64,
+    blocked: Option<HashSet<String>>,
+    settle: Settle,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Done, String>> + Send + 'a>> {
     Box::pin(fetch_now(transport, data_dir, url, meta, now, blocked, settle))
 }
 
-async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Option<&Meta>, now: i64, blocked: Option<HashSet<String>>, settle: Settle) -> Result<Done, String> {
+async fn fetch_now(
+    transport: &Transport,
+    data_dir: &Path,
+    url: &str,
+    meta: Option<&Meta>,
+    now: i64,
+    blocked: Option<HashSet<String>>,
+    settle: Settle,
+) -> Result<Done, String> {
     let folder = dir(data_dir, url);
     let held = meta.filter(|_| folder.is_dir());
     let offer = blocked.is_none();
@@ -635,7 +749,10 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         headers.extend(since.as_deref().map(|s| ("If-Modified-Since", s)));
         let resp = transport.call("GET", &at, &headers, None, LIMIT).await.map_err(|e| e.to_string())?;
         if matches!(resp.status, 301 | 302 | 303 | 307 | 308) && hops < REDIRECTS {
-            let to = resp.header("location").and_then(|l| follow(&at, l)).ok_or_else(|| format!("answered {} without a usable Location", resp.status))?;
+            let to = resp
+                .header("location")
+                .and_then(|l| follow(&at, l))
+                .ok_or_else(|| format!("answered {} without a usable Location", resp.status))?;
             at = to;
             hops += 1;
             continue;
@@ -651,13 +768,28 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         }
         s => return Err(format!("answered {s}")),
     };
-    let (url, files, note, blocklisted) = (url.to_string(), held.map_or(0, |m| m.files), held.and_then(|m| m.note.clone()), held.and_then(|m| m.blocklisted));
+    let (url, files, note, blocklisted) = (
+        url.to_string(),
+        held.map_or(0, |m| m.files),
+        held.and_then(|m| m.note.clone()),
+        held.and_then(|m| m.blocklisted),
+    );
     tokio::task::spawn_blocking(move || {
         let staged = body.map(|zip| stage(&folder, &zip, &blocked.unwrap_or_default())).transpose()?;
         let blocklisted = staged.as_ref().map_or(blocklisted, |s| s.jackett.then_some(offer));
         let (removed, kept) = settle(&folder, staged.as_ref().map(|s| &s.names))?;
         let (done, note) = match staged {
-            Some(s) => (Done::Installed(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked }), s.note),
+            Some(s) => (
+                Done::Installed(Installed {
+                    files: s.names.len(),
+                    written: s.written,
+                    removed,
+                    kept,
+                    skipped: s.skipped,
+                    blocked: s.blocked,
+                }),
+                s.note,
+            ),
             None => {
                 if removed > 0 {
                     crate::log!(Info, "definitions: {removed} {url} dropped removed (no indexer uses them now)");
@@ -667,7 +799,8 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
         };
         let files = if let Done::Installed(i) = done { i.files } else { files };
         crate::alloc::trim();
-        write_meta(&folder, &Meta { url, etag, last_modified, checked: now, files, note, blocklisted }).map_err(|e| format!("cannot record the download: {e}"))?;
+        write_meta(&folder, &Meta { url, etag, last_modified, checked: now, files, note, blocklisted })
+            .map_err(|e| format!("cannot record the download: {e}"))?;
         Ok(done)
     })
     .await
@@ -676,7 +809,8 @@ async fn fetch_now(transport: &Transport, data_dir: &Path, url: &str, meta: Opti
 
 /// The names of the files in `folder` the configured indexers run on.
 fn used_in(state: &crate::api::State, folder: &Path) -> HashSet<String> {
-    let paths: Vec<PathBuf> = state.config.with(|c| c.indexers.values().filter_map(|ix| ix.cfg.definition.clone()).collect());
+    let paths: Vec<PathBuf> =
+        state.config.with(|c| c.indexers.values().filter_map(|ix| ix.cfg.definition.clone()).collect());
     files_in(&paths, folder)
 }
 
@@ -685,7 +819,9 @@ pub(crate) fn files_in(paths: &[PathBuf], folder: &Path) -> HashSet<String> {
     let canonical = folder.canonicalize().ok();
     paths
         .iter()
-        .filter(|p| p.parent().is_some_and(|d| d == folder || (canonical.is_some() && d.canonicalize().ok() == canonical)))
+        .filter(|p| {
+            p.parent().is_some_and(|d| d == folder || (canonical.is_some() && d.canonicalize().ok() == canonical))
+        })
         .filter_map(|p| p.file_name()?.to_str().map(str::to_string))
         .collect()
 }
@@ -707,7 +843,10 @@ fn follow(from: &str, location: &str) -> Option<String> {
 /// not starting with `.` (the catalogue takes a file's name as its id).
 fn is_definition(name: &str) -> bool {
     let Some(id) = name.strip_suffix(".yml") else { return false };
-    !id.is_empty() && id.len() <= 200 && !id.starts_with('.') && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+    !id.is_empty()
+        && id.len() <= 200
+        && !id.starts_with('.')
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
 }
 
 fn write_synced(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -730,11 +869,21 @@ pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<In
 
 /// [`install`] with a Jackett archive's definitions taken as when a listed Prowlarr/Indexers
 /// source holds `blocklist` (its `scripts/blocklist.txt`), as a refresh takes them.
-pub fn install_listed(dir: &Path, zip: &[u8], blocklist: &str, keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
+pub fn install_listed(
+    dir: &Path,
+    zip: &[u8],
+    blocklist: &str,
+    keep: &dyn Fn(&str) -> bool,
+) -> Result<Installed, String> {
     install_blocking(dir, zip, &blocked_by(blocklist_names(blocklist).into_iter()), keep)
 }
 
-fn install_blocking(dir: &Path, zip: &[u8], blocked: &HashSet<String>, keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
+fn install_blocking(
+    dir: &Path,
+    zip: &[u8],
+    blocked: &HashSet<String>,
+    keep: &dyn Fn(&str) -> bool,
+) -> Result<Installed, String> {
     let s = stage(dir, zip, blocked)?;
     let (removed, kept) = settle_dropped(dir, Some(&s.names), keep)?;
     Ok(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked })
@@ -804,7 +953,10 @@ fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Take
         }
     }
     if t.files.is_empty() && t.blocked == 0 {
-        return Err(format!("the archive holds no definition: no .yml file at its top, in Prowlarr/Indexers' definitions/v{}/ or v{}/, or in Jackett's {JACKETT_DIR}", SCHEMAS[0], SCHEMAS[1]));
+        return Err(format!(
+            "the archive holds no definition: no .yml file at its top, in Prowlarr/Indexers' definitions/v{}/ or v{}/, or in Jackett's {JACKETT_DIR}",
+            SCHEMAS[0], SCHEMAS[1]
+        ));
     }
     Ok(t)
 }
@@ -834,9 +986,17 @@ fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, St
     if let Some((twice, _)) = t.files.iter().find(|(n, _)| !names.insert(n.clone())) {
         return Err(format!("the archive holds {twice} twice"));
     }
-    let text = |e: &zip::Entry| zip::read(zip, e, MAX_FILE).map(|d| String::from_utf8_lossy(&d).into_owned()).map_err(|e| e.to_string());
-    let newer = t.newer.max(t.versions.map(text).transpose()?.as_deref().and_then(max_version).filter(|v| *v > SCHEMAS[0]));
-    let note = newer.map(|v| format!("the source holds definitions of schema version {v}; dredgr reads versions {} and {} only", SCHEMAS[0], SCHEMAS[1]));
+    let text = |e: &zip::Entry| {
+        zip::read(zip, e, MAX_FILE).map(|d| String::from_utf8_lossy(&d).into_owned()).map_err(|e| e.to_string())
+    };
+    let newer =
+        t.newer.max(t.versions.map(text).transpose()?.as_deref().and_then(max_version).filter(|v| *v > SCHEMAS[0]));
+    let note = newer.map(|v| {
+        format!(
+            "the source holds definitions of schema version {v}; dredgr reads versions {} and {} only",
+            SCHEMAS[0], SCHEMAS[1]
+        )
+    });
     let list = t.blocklist.map(text).transpose()?.map(|t| blocklist_names(&t));
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for path in listing(dir)? {
@@ -880,17 +1040,36 @@ fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, St
     for (tmp, path) in &pending {
         std::fs::rename(tmp, path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    Ok(Staged { written, skipped: entries.len() - names.len() - t.blocked, blocked: t.blocked, names, note, jackett: t.jackett })
+    Ok(Staged {
+        written,
+        skipped: entries.len() - names.len() - t.blocked,
+        blocked: t.blocked,
+        names,
+        note,
+        jackett: t.jackett,
+    })
 }
 
 /// The definitions of `dir` its source no longer holds: those not in `holds` (the archive just
 /// installed), or, without one, those `.dropped` names. The ones `keep` asks for are named in
 /// `.dropped` (written first), the others removed. How many were removed and kept.
-fn settle_dropped(dir: &Path, holds: Option<&HashSet<String>>, keep: &dyn Fn(&str) -> bool) -> Result<(usize, usize), String> {
+fn settle_dropped(
+    dir: &Path,
+    holds: Option<&HashSet<String>>,
+    keep: &dyn Fn(&str) -> bool,
+) -> Result<(usize, usize), String> {
     let candidates: Vec<String> = match holds {
-        Some(holds) => listing(dir)?.iter().filter(|p| p.extension().is_some_and(|x| x == "yml")).filter_map(|p| p.file_name()?.to_str().map(str::to_string)).filter(|n| !holds.contains(n)).collect(),
+        Some(holds) => listing(dir)?
+            .iter()
+            .filter(|p| p.extension().is_some_and(|x| x == "yml"))
+            .filter_map(|p| p.file_name()?.to_str().map(str::to_string))
+            .filter(|n| !holds.contains(n))
+            .collect(),
         None if !dir.is_dir() => return Ok((0, 0)),
-        None => crate::catalogue::dropped_in(dir).into_iter().filter(|n| is_definition(n) && dir.join(n).is_file()).collect(),
+        None => crate::catalogue::dropped_in(dir)
+            .into_iter()
+            .filter(|n| is_definition(n) && dir.join(n).is_file())
+            .collect(),
     };
     let (mut kept, gone): (Vec<String>, Vec<String>) = candidates.into_iter().partition(|n| keep(n));
     let list = dir.join(crate::catalogue::DROPPED);

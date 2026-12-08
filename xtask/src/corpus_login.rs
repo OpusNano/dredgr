@@ -38,7 +38,8 @@ const LOGGED_OUT_TO: &str = "/login";
 const WELCOME: &str = "dredgr-welcome";
 /// What [`LOGGED_OUT_TO`] answers, for definitions whose search path follows redirects
 /// (selezen): a page without rows, as a tracker's login page is to the search.
-const LOGGED_OUT_PAGE: &str = "<!DOCTYPE html>\n<html><head><title>Please log in</title></head><body><p>Please log in.</p></body></html>\n";
+const LOGGED_OUT_PAGE: &str =
+    "<!DOCTYPE html>\n<html><head><title>Please log in</title></head><body><p>Please log in.</p></body></html>\n";
 
 /// The page the login lands on: a logout link, and the text of every `:not(:contains(...))` in
 /// the login's `error` selectors, which fail a login whose page lacks it (polishtracker-api's
@@ -54,13 +55,22 @@ fn welcome_page(def: &Definition) -> String {
             rest = &rest[close..];
         }
     }
-    format!("<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p>{needed}<a href=\"logout.php\">Logout</a></body></html>\n")
+    format!(
+        "<!DOCTYPE html>\n<html><head><title>Welcome</title></head><body><p>Welcome back.</p>{needed}<a href=\"logout.php\">Logout</a></body></html>\n"
+    )
 }
 
 /// The parts of the mock site's configuration that make it hold a session and log in: `session`
 /// and `routes`. An error says why the login could not be set up (the definition then stays out
 /// of L2).
-pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String, String)], page: &Page, now: i64, zone: &dyn Zone) -> Result<Value, String> {
+pub(crate) fn site(
+    compiled: &CompiledDefinition,
+    url: &str,
+    settings: &[(String, String)],
+    page: &Page,
+    now: i64,
+    zone: &dyn Zone,
+) -> Result<Value, String> {
     let def = &compiled.definition;
     let method = def.login.as_ref().and_then(|l| l.method.as_deref()).unwrap_or_default();
     let landing_page = if method == "form" { Some(login_page(def)?) } else { None };
@@ -82,13 +92,24 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         let n = sent.len();
         let html = |status: u16, headers: Vec<(&str, &str)>, body: &str| {
             let page = Page::html(def, body);
-            Response { status, headers: std::iter::once(("Content-Type".to_string(), page.content_type)).chain(headers.into_iter().map(|(k, v)| (k.to_string(), v.to_string()))).collect(), body: page.body }
+            Response {
+                status,
+                headers: std::iter::once(("Content-Type".to_string(), page.content_type))
+                    .chain(headers.into_iter().map(|(k, v)| (k.to_string(), v.to_string())))
+                    .collect(),
+                body: page.body,
+            }
         };
         if n == 1 {
             return html(302, vec![("Location", LOGGED_OUT_TO)], "");
         }
         // A search path with `followredirect` asks for the redirect's target.
-        if n == 2 && req.method == dredgr_engine::search::Method::Get && format!("/{path}") == LOGGED_OUT_TO && q.is_empty() && def.search.paths.first().is_some_and(|p| p.follow_redirect) {
+        if n == 2
+            && req.method == dredgr_engine::search::Method::Get
+            && format!("/{path}") == LOGGED_OUT_TO
+            && q.is_empty()
+            && def.search.paths.first().is_some_and(|p| p.follow_redirect)
+        {
             return html(200, vec![], LOGGED_OUT_PAGE);
         }
         if let Some(lp) = &landing_page
@@ -108,7 +129,11 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
         if path == WELCOME {
             return html(200, vec![], &welcome);
         }
-        Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone() }
+        Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), page.content_type.clone())],
+            body: page.body.clone(),
+        }
     });
     match outcome {
         Ok(_) => {}
@@ -128,7 +153,10 @@ pub(crate) fn site(compiled: &CompiledDefinition, url: &str, settings: &[(String
     };
     let mut routes = Vec::new();
     if let (Some((path, q)), Some(body)) = (landing, landing_page) {
-        routes.push(with_page(json!({"method": "GET", "path": path, "query": q, "headers": [["Set-Cookie", format!("{PRE}; path=/")]]}), &body));
+        routes.push(with_page(
+            json!({"method": "GET", "path": path, "query": q, "headers": [["Set-Cookie", format!("{PRE}; path=/")]]}),
+            &body,
+        ));
     }
     if method == "get" {
         routes.push(with_page(json!({"method": m, "path": path, "query": q, "login": true}), &welcome));
@@ -167,7 +195,8 @@ fn split(url: &str) -> (String, String) {
 fn login_page(def: &Definition) -> Result<String, String> {
     let login = def.login.as_ref().expect("login block");
     let form_text = login.form.as_ref().map_or("form", |s| s.text.as_str());
-    let form = Compound::parse(form_text).ok_or_else(|| format!("login.form `{form_text}` is not a compound selector the generator knows"))?;
+    let form = Compound::parse(form_text)
+        .ok_or_else(|| format!("login.form `{form_text}` is not a compound selector the generator knows"))?;
     if form.tag != "form" {
         return Err(format!("login.form `{form_text}` does not select a form"));
     }
@@ -175,8 +204,14 @@ fn login_page(def: &Definition) -> Result<String, String> {
     let mut fields = String::from("<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n");
     let mut names: Vec<String> = Vec::new();
     for (name, sel) in &login.selector_inputs {
-        let text = sel.selector.as_ref().map(|s| s.text.as_str()).ok_or_else(|| format!("selectorinput `{name}` without a selector"))?;
-        let c = Compound::parse(text).ok_or_else(|| format!("selectorinput `{name}`: `{text}` is not a compound selector the generator knows"))?;
+        let text = sel
+            .selector
+            .as_ref()
+            .map(|s| s.text.as_str())
+            .ok_or_else(|| format!("selectorinput `{name}` without a selector"))?;
+        let c = Compound::parse(text).ok_or_else(|| {
+            format!("selectorinput `{name}`: `{text}` is not a compound selector the generator knows")
+        })?;
         let mut attrs = c.attrs.clone();
         if let Some(a) = &sel.attribute {
             attrs.retain(|(k, _)| k != a);
@@ -202,7 +237,8 @@ fn login_page(def: &Definition) -> Result<String, String> {
         // of its own when the selector does not give one.
         let mut attrs = vec![("type".to_string(), "text".to_string())];
         if login.selectors {
-            let c = Compound::parse(key).ok_or_else(|| format!("login input `{key}` is not a compound selector the generator knows"))?;
+            let c = Compound::parse(key)
+                .ok_or_else(|| format!("login input `{key}` is not a compound selector the generator knows"))?;
             if c.tag != "input" || c.contains.is_some() || !c.has_names.is_empty() {
                 return Err(format!("login input `{key}` does not select a plain input"));
             }
@@ -226,7 +262,11 @@ fn login_page(def: &Definition) -> Result<String, String> {
     }
     for name in &form.has_names {
         if !names.contains(name) {
-            fields.push_str(&element("input", &[("type".into(), "password".into()), ("name".into(), name.clone())], ""));
+            fields.push_str(&element(
+                "input",
+                &[("type".into(), "password".into()), ("name".into(), name.clone())],
+                "",
+            ));
             fields.push('\n');
         }
     }
@@ -279,7 +319,8 @@ struct Compound {
 impl Compound {
     fn parse(text: &str) -> Option<Compound> {
         let s = text.trim();
-        let ident_end = |s: &str| s.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).unwrap_or(s.len());
+        let ident_end =
+            |s: &str| s.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).unwrap_or(s.len());
         let mut c = Compound::default();
         let n = ident_end(s);
         c.tag = s[..n].to_ascii_lowercase();
@@ -311,7 +352,14 @@ impl Compound {
                             let name = inner[..i].trim_end_matches(['^', '$', '*', '~', '|']).trim();
                             (name, unquote(inner[i + 1..].trim()))
                         }
-                        None => (inner.trim(), if inner.trim().eq_ignore_ascii_case("onsubmit") { "return true;".to_string() } else { String::new() }),
+                        None => (
+                            inner.trim(),
+                            if inner.trim().eq_ignore_ascii_case("onsubmit") {
+                                "return true;".to_string()
+                            } else {
+                                String::new()
+                            },
+                        ),
                     };
                     c.attrs.push((name.to_ascii_lowercase(), value));
                     rest = &rest[end + 1..];
@@ -398,7 +446,10 @@ mod tests {
         let c = Compound::parse("form[action$=\"act=Login&CODE=01\"]").unwrap();
         assert_eq!(c.attrs, vec![("action".to_string(), "act=Login&CODE=01".to_string())]);
         let c = Compound::parse("form#loginbox_form.a.b").unwrap();
-        assert_eq!(c.attrs, vec![("id".to_string(), "loginbox_form".to_string()), ("class".to_string(), "a b".to_string())]);
+        assert_eq!(
+            c.attrs,
+            vec![("id".to_string(), "loginbox_form".to_string()), ("class".to_string(), "a b".to_string())]
+        );
         let c = Compound::parse("form:has(input[name=\"password\"])").unwrap();
         assert_eq!(c.has_names, vec!["password".to_string()]);
         let c = Compound::parse("script:contains(\"stKey: \")").unwrap();
@@ -433,7 +484,16 @@ mod dry {
             if c.unsupported().is_some() || !matches!(m.as_str(), "get" | "post" | "form") {
                 continue;
             }
-            let settings: Vec<(String, String)> = c.definition.settings.iter().flatten().filter(|s| matches!(s.kind.as_str(), "text" | "password") && s.default.as_deref().unwrap_or("").is_empty()).map(|s| (s.name.clone(), "dredgr".into())).collect();
+            let settings: Vec<(String, String)> = c
+                .definition
+                .settings
+                .iter()
+                .flatten()
+                .filter(|s| {
+                    matches!(s.kind.as_str(), "text" | "password") && s.default.as_deref().unwrap_or("").is_empty()
+                })
+                .map(|s| (s.name.clone(), "dredgr".into()))
+                .collect();
             let page = crate::corpus_search::empty_page(&c.definition);
             match site(&c, url, &settings, &page, 1_800_000_000, &dredgr_engine::date::UTC) {
                 Ok(_) => ok += 1,

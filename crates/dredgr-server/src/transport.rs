@@ -84,7 +84,14 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Limits {
-        Limits { connect: Duration::from_secs(10), stall: Duration::from_secs(30), learned_floor: Duration::from_secs(20), fixed: None, spacing: HOST_SPACING, tracker_spacing: true }
+        Limits {
+            connect: Duration::from_secs(10),
+            stall: Duration::from_secs(30),
+            learned_floor: Duration::from_secs(20),
+            fixed: None,
+            spacing: HOST_SPACING,
+            tracker_spacing: true,
+        }
     }
 }
 
@@ -369,12 +376,21 @@ fn still_open(stream: &tokio::net::TcpStream) -> bool {
     let mut b = 0u8;
     #[cfg(unix)]
     // SAFETY: a one-byte peek into a local, on a socket this function borrows for the call.
-    let n = unsafe { libc::recv(std::os::fd::AsRawFd::as_raw_fd(stream), (&raw mut b).cast(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT) };
+    let n = unsafe {
+        libc::recv(std::os::fd::AsRawFd::as_raw_fd(stream), (&raw mut b).cast(), 1, libc::MSG_PEEK | libc::MSG_DONTWAIT)
+    };
     // Windows: no per-call flag, but the runtime's sockets are non-blocking; the error
     // is `WSAGetLastError`'s, which is the thread's last error.
     #[cfg(windows)]
     // SAFETY: as above.
-    let n = unsafe { windows_sys::Win32::Networking::WinSock::recv(std::os::windows::io::AsRawSocket::as_raw_socket(stream) as _, (&raw mut b).cast(), 1, windows_sys::Win32::Networking::WinSock::MSG_PEEK) };
+    let n = unsafe {
+        windows_sys::Win32::Networking::WinSock::recv(
+            std::os::windows::io::AsRawSocket::as_raw_socket(stream) as _,
+            (&raw mut b).cast(),
+            1,
+            windows_sys::Win32::Networking::WinSock::MSG_PEEK,
+        )
+    };
     n < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::WouldBlock
 }
 
@@ -388,11 +404,17 @@ fn still_open(stream: &tokio::net::TcpStream) -> bool {
 pub(crate) async fn connect_tcp(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpStream> {
     #[cfg(windows)]
     if addr.ip().to_canonical().is_loopback() {
-        use windows_sys::Win32::Networking::WinSock::{SIO_TCP_INITIAL_RTO, TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS, TCP_INITIAL_RTO_PARAMETERS, WSAIoctl};
+        use windows_sys::Win32::Networking::WinSock::{
+            SIO_TCP_INITIAL_RTO, TCP_INITIAL_RTO_DEFAULT_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS,
+            TCP_INITIAL_RTO_PARAMETERS, WSAIoctl,
+        };
         let socket = if addr.is_ipv4() { tokio::net::TcpSocket::new_v4()? } else { tokio::net::TcpSocket::new_v6()? };
         // `MaxSynRetransmissions` is a byte; the header's constant, a `USHORT`, is cast to it
         // there too.
-        let params = TCP_INITIAL_RTO_PARAMETERS { Rtt: TCP_INITIAL_RTO_DEFAULT_RTT as u16, MaxSynRetransmissions: TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8 };
+        let params = TCP_INITIAL_RTO_PARAMETERS {
+            Rtt: TCP_INITIAL_RTO_DEFAULT_RTT as u16,
+            MaxSynRetransmissions: TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS as u8,
+        };
         let mut returned = 0u32;
         // SAFETY: the socket is open and owned by `socket` for the call; the input is `params`, a
         // local of the size given; no output buffer and no overlapped I/O (the call completes).
@@ -496,7 +518,14 @@ impl Transport {
     /// connections, history or a definition's accepted certificates (set again when the
     /// definition is compiled).
     pub fn fresh(&self) -> Transport {
-        Transport { roots: self.roots.clone(), validation: self.validation.clone(), proxy: self.proxy.clone(), global: self.global.clone(), solver: self.solver.clone(), ..Transport::new(self.limits) }
+        Transport {
+            roots: self.roots.clone(),
+            validation: self.validation.clone(),
+            proxy: self.proxy.clone(),
+            global: self.global.clone(),
+            solver: self.solver.clone(),
+            ..Transport::new(self.limits)
+        }
     }
 
     /// A transport for trying `proxy` on this one's sites (the proxy test): [`fresh`]'s
@@ -563,7 +592,13 @@ impl Transport {
             h1::write_all(&mut link.conn, &request).await?;
             h1::read_head(&mut link.conn, &mut buf).await
         };
-        let head = tokio::time::timeout(limit, asked).await.map_err(|_| TransportError::Connection(format!("the http proxy {} did not answer HEAD within {} s", p.address(), limit.as_secs_f64())))??;
+        let head = tokio::time::timeout(limit, asked).await.map_err(|_| {
+            TransportError::Connection(format!(
+                "the http proxy {} did not answer HEAD within {} s",
+                p.address(),
+                limit.as_secs_f64()
+            ))
+        })??;
         if head.status == 407 {
             return Err(self.refused_407(p));
         }
@@ -622,7 +657,9 @@ impl Transport {
         let mut idle = self.idle.lock().expect("idle lock");
         let now = Instant::now();
         idle.retain(|c| now.duration_since(c.since) < IDLE_TIMEOUT);
-        while let Some(at) = idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls && same_proxy(c.via.as_ref(), via)) {
+        while let Some(at) =
+            idle.iter().rposition(|c| c.host == site.host && c.tls == site.tls && same_proxy(c.via.as_ref(), via))
+        {
             let c = idle.remove(at);
             if still_open(c.conn.tcp()) && self.allowed(&c) {
                 return Some(Link { conn: c.conn, via: c.via, site_ip: c.site_ip });
@@ -638,7 +675,9 @@ impl Transport {
     pub fn close_idle(&self, now: Instant) -> usize {
         let mut idle = self.idle.lock().expect("idle lock");
         let before = idle.len();
-        idle.retain(|c| now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(c.conn.tcp()) && self.allowed(c));
+        idle.retain(|c| {
+            now.saturating_duration_since(c.since) < IDLE_TIMEOUT && still_open(c.conn.tcp()) && self.allowed(c)
+        });
         before - idle.len()
     }
 
@@ -657,7 +696,14 @@ impl Transport {
             let oldest = idle.iter().position(same).expect("a connection to this site");
             idle.remove(oldest);
         }
-        idle.push(Idle { host: site.host.to_string(), tls: site.tls, via: link.via, site_ip: link.site_ip, conn: link.conn, since: Instant::now() });
+        idle.push(Idle {
+            host: site.host.to_string(),
+            tls: site.tls,
+            via: link.via,
+            site_ip: link.site_ip,
+            conn: link.conn,
+            since: Instant::now(),
+        });
     }
 
     /// A new connection to `site` through `via` (or straight), the proxy's handshake and the
@@ -686,7 +732,11 @@ impl Transport {
         let through = std::sync::atomic::AtomicBool::new(false);
         let attempt = async {
             let mut stream = tcp.await.map_err(|e| match via {
-                Some(p) => TransportError::Connection(format!("cannot connect to the {} proxy {}: {e}", p.kind.word(), p.address())),
+                Some(p) => TransportError::Connection(format!(
+                    "cannot connect to the {} proxy {}: {e}",
+                    p.kind.word(),
+                    p.address()
+                )),
                 None => TransportError::Connection(format!("cannot connect to {host}: {e}")),
             })?;
             let _ = stream.set_nodelay(true);
@@ -726,19 +776,37 @@ impl Transport {
     /// Note what a new connection through `proxy` showed of it ([`crate::proxy::Shared::seen`]):
     /// it worked once its part was `through`; before, it failed unless it refused the
     /// site ([`TransportError::Unreached`]).
-    fn saw<T>(&self, proxy: &Proxy, through: bool, tried: &Result<Result<T, TransportError>, tokio::time::error::Elapsed>) {
+    fn saw<T>(
+        &self,
+        proxy: &Proxy,
+        through: bool,
+        tried: &Result<Result<T, TransportError>, tokio::time::error::Elapsed>,
+    ) {
         match tried {
             _ if through => self.global.worked(proxy, crate::indexer::unix_now()),
             Ok(Err(TransportError::Unreached(_))) | Ok(Ok(_)) => {}
             Ok(Err(e)) => self.global.failed(proxy, crate::indexer::unix_now(), e.to_string()),
-            Err(_) => self.global.failed(proxy, crate::indexer::unix_now(), format!("the {} proxy {} gave no way to the site within {} s", proxy.kind.word(), proxy.address(), self.limits.connect.as_secs_f64())),
+            Err(_) => self.global.failed(
+                proxy,
+                crate::indexer::unix_now(),
+                format!(
+                    "the {} proxy {} gave no way to the site within {} s",
+                    proxy.kind.word(),
+                    proxy.address(),
+                    self.limits.connect.as_secs_f64()
+                ),
+            ),
         }
     }
 
     /// An HTTP proxy's 407 to a request dredgr sent with its credentials or without (it wants
     /// some): the proxy's refusal, noted as its failure.
     fn refused_407(&self, p: &Proxy) -> TransportError {
-        let why = if p.basic().is_some() { "refused the credentials (407)" } else { "wants credentials (407); give the proxy a user name and password" };
+        let why = if p.basic().is_some() {
+            "refused the credentials (407)"
+        } else {
+            "wants credentials (407); give the proxy a user name and password"
+        };
         let e = TransportError::Proxy(format!("the http proxy {} {why}", p.address()));
         self.global.failed(p, crate::indexer::unix_now(), e.to_string());
         e
@@ -763,14 +831,34 @@ impl Transport {
     /// Send a request with Prowlarr's spacing and retries, and return the site's answer
     /// (whatever its status) or a transport failure. With a `stop`, a request (or a retry) that
     /// waits for its turn is dropped unsent once the stop says so.
-    pub async fn send(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes) -> Result<Response, TransportError> {
+    pub async fn send(
+        &self,
+        queue: &HostQueue,
+        gap: Duration,
+        req: &Request,
+        deadline: Instant,
+        stop: Option<&Stop<'_>>,
+        times: &mut SendTimes,
+    ) -> Result<Response, TransportError> {
         self.send_with(queue, gap, req, deadline, stop, times, RETRIES_5XX).await
     }
 
     /// [`Transport::send`] with `retries_5xx` more attempts at most on a 5xx answer to a GET
     /// ([`RETRIES_5XX`] for a search, [`GRAB_RETRIES_5XX`] for a grab).
-    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
-    pub async fn send_with(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32) -> Result<Response, TransportError> {
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the queue, spacing, deadline, stop and retries are independent inputs"
+    )]
+    pub async fn send_with(
+        &self,
+        queue: &HostQueue,
+        gap: Duration,
+        req: &Request,
+        deadline: Instant,
+        stop: Option<&Stop<'_>>,
+        times: &mut SendTimes,
+        retries_5xx: u32,
+    ) -> Result<Response, TransportError> {
         self.send_from(queue, gap, req, deadline, stop, times, retries_5xx, false).await
     }
 
@@ -778,8 +866,20 @@ impl Transport {
     /// order with each one's times. Those to the first request's host share one turn of it, which
     /// keeps the host for `hold` (at least `gap`): a site's limit counts the group, not each of
     /// its requests. The others, and every retry, take their own turns.
-    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
-    pub async fn send_together(&self, queue: &HostQueue, gap: Duration, hold: Duration, reqs: &[Request], deadline: Instant, stop: Option<&Stop<'_>>, retries_5xx: u32) -> Vec<(Result<Response, TransportError>, SendTimes)> {
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the queue, spacing, deadline, stop and retries are independent inputs"
+    )]
+    pub async fn send_together(
+        &self,
+        queue: &HostQueue,
+        gap: Duration,
+        hold: Duration,
+        reqs: &[Request],
+        deadline: Instant,
+        stop: Option<&Stop<'_>>,
+        retries_5xx: u32,
+    ) -> Vec<(Result<Response, TransportError>, SendTimes)> {
         let host = reqs.first().and_then(|r| Site::of(&r.url).ok()).map(|s| s.host.to_string());
         let waited = Instant::now();
         let turn = match &host {
@@ -808,7 +908,14 @@ impl Transport {
     }
 
     /// Take `host`'s next turn and hold it for `gap`, waiting for it unless the stop says so.
-    async fn take_turn(&self, queue: &HostQueue, host: &str, gap: Duration, deadline: Instant, stop: Option<&Stop<'_>>) -> Result<(), TransportError> {
+    async fn take_turn(
+        &self,
+        queue: &HostQueue,
+        host: &str,
+        gap: Duration,
+        deadline: Instant,
+        stop: Option<&Stop<'_>>,
+    ) -> Result<(), TransportError> {
         if stop.is_some_and(|s| (s.stopped)()) {
             return Err(TransportError::Stopped);
         }
@@ -828,8 +935,21 @@ impl Transport {
 
     /// [`Transport::send_with`], whose first attempt goes at once when `turn_taken` (the caller
     /// took the host's turn for it).
-    #[allow(clippy::too_many_arguments, reason = "the queue, spacing, deadline, stop and retries are independent inputs")]
-    async fn send_from(&self, queue: &HostQueue, gap: Duration, req: &Request, deadline: Instant, stop: Option<&Stop<'_>>, times: &mut SendTimes, retries_5xx: u32, turn_taken: bool) -> Result<Response, TransportError> {
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the queue, spacing, deadline, stop and retries are independent inputs"
+    )]
+    async fn send_from(
+        &self,
+        queue: &HostQueue,
+        gap: Duration,
+        req: &Request,
+        deadline: Instant,
+        stop: Option<&Stop<'_>>,
+        times: &mut SendTimes,
+        retries_5xx: u32,
+        turn_taken: bool,
+    ) -> Result<Response, TransportError> {
         let host = Site::of(&req.url)?.host;
         let (mut answers_5xx, mut broken) = (0, 0);
         let mut wait = !turn_taken;
@@ -889,7 +1009,8 @@ impl Transport {
             None => self.build(req, &site, via.as_deref())?,
             Some(_) => {
                 let agent = self.global.agent(site.host);
-                let dressed = crate::solver::dressed(req, agent.as_deref(), &self.solved.lock().expect("solved lock").cookies);
+                let dressed =
+                    crate::solver::dressed(req, agent.as_deref(), &self.solved.lock().expect("solved lock").cookies);
                 self.build(&dressed, &site, via.as_deref())?
             }
         };
@@ -906,7 +1027,12 @@ impl Transport {
         if self.solved.lock().expect("solved lock").round != round {
             return Ok(());
         }
-        let fail = |why: &str| TransportError::Solver(format!("the site's bot check stopped the request and FlareSolverr at {} {why}", without_query(&solver.url)));
+        let fail = |why: &str| {
+            TransportError::Solver(format!(
+                "the site's bot check stopped the request and FlareSolverr at {} {why}",
+                without_query(&solver.url)
+            ))
+        };
         let full = solver.timeout + crate::solver::SLACK;
         let limit = full.min(deadline.saturating_duration_since(Instant::now()));
         let answer = self.ask_solver(solver, &crate::solver::command(req, solver.timeout), limit).await;
@@ -917,14 +1043,22 @@ impl Transport {
             Ok(answer) => {
                 let solution = crate::solver::solution(&answer);
                 match &solution {
-                    Err(why) if !crate::solver::spoke(&answer) => self.global.solver_failed(solver, crate::indexer::unix_now(), format!("the FlareSolverr at {} {why}", without_query(&solver.url))),
+                    Err(why) if !crate::solver::spoke(&answer) => self.global.solver_failed(
+                        solver,
+                        crate::indexer::unix_now(),
+                        format!("the FlareSolverr at {} {why}", without_query(&solver.url)),
+                    ),
                     _ => self.global.solver_worked(solver, crate::indexer::unix_now()),
                 }
                 solution.map_err(|why| fail(&why))?
             }
             Err(why) => {
                 if limit == full || !why.starts_with("did not answer") {
-                    self.global.solver_failed(solver, crate::indexer::unix_now(), format!("the FlareSolverr at {} {why}", without_query(&solver.url)));
+                    self.global.solver_failed(
+                        solver,
+                        crate::indexer::unix_now(),
+                        format!("the FlareSolverr at {} {why}", without_query(&solver.url)),
+                    );
                 }
                 return Err(fail(&why));
             }
@@ -938,7 +1072,12 @@ impl Transport {
 
     /// Send `command` to `solver`'s API, within `limit`, the global proxy's way (never the
     /// indexer's proxy: recorded): its answer, or why there is none.
-    pub async fn ask_solver(&self, solver: &crate::solver::Solver, command: &[u8], limit: Duration) -> Result<Response, String> {
+    pub async fn ask_solver(
+        &self,
+        solver: &crate::solver::Solver,
+        command: &[u8],
+        limit: Duration,
+    ) -> Result<Response, String> {
         let endpoint = solver.endpoint();
         let site = Site::of(&endpoint).map_err(|e| format!("could not be asked: {e}"))?;
         let via = self.global.route(site.host, site.tls);
@@ -951,21 +1090,52 @@ impl Transport {
     /// One request outside the engine's (an app's API): any method, a JSON body, the
     /// whole exchange within `limit` (connection included), no retries or spacing: the caller
     /// decides what a failure means. Shares the pool, TLS and decoding of the engine's requests.
-    pub async fn call(&self, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
+    pub async fn call(
+        &self,
+        method: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        json: Option<&[u8]>,
+        limit: Duration,
+    ) -> Result<Response, TransportError> {
         self.call_via(self.route(&Site::of(url)?), method, url, headers, json, limit).await
     }
 
     /// [`Transport::call`] through `via` (none: straight).
-    async fn call_via(&self, via: Option<Arc<Proxy>>, method: &str, url: &str, headers: &[(&str, &str)], json: Option<&[u8]>, limit: Duration) -> Result<Response, TransportError> {
+    async fn call_via(
+        &self,
+        via: Option<Arc<Proxy>>,
+        method: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        json: Option<&[u8]>,
+        limit: Duration,
+    ) -> Result<Response, TransportError> {
         let site = Site::of(url)?;
-        let request = self.build_parts(method, url, headers.iter().copied(), json.map(|b| ("application/json", b)), &site, via.as_deref())?;
+        let request = self.build_parts(
+            method,
+            url,
+            headers.iter().copied(),
+            json.map(|b| ("application/json", b)),
+            &site,
+            via.as_deref(),
+        )?;
         let mut times = SendTimes::default();
-        tokio::time::timeout(limit, self.exchange(&site, via.as_ref(), &request, &mut times, limit)).await.map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
+        tokio::time::timeout(limit, self.exchange(&site, via.as_ref(), &request, &mut times, limit))
+            .await
+            .map_err(|_| TransportError::Timeout(Cut::Fixed(limit)))?
     }
 
     /// Write `request` on a connection to `site` (a kept one, or a new one) and read the answer;
     /// the connection is kept when the answer ended cleanly. A body may pause up to `stall`.
-    async fn exchange(&self, site: &Site<'_>, via: Option<&Arc<Proxy>>, request: &[u8], times: &mut SendTimes, stall: Duration) -> Result<Response, TransportError> {
+    async fn exchange(
+        &self,
+        site: &Site<'_>,
+        via: Option<&Arc<Proxy>>,
+        request: &[u8],
+        times: &mut SendTimes,
+        stall: Duration,
+    ) -> Result<Response, TransportError> {
         let started = Instant::now();
         let mut link = match self.checkout(site, via) {
             Some(s) => s,
@@ -1030,17 +1200,41 @@ impl Transport {
         };
         // A body is a form unless the request names its type (a native tracker's JSON-RPC call,
         // BroadcasTheNet's), which then is not written twice.
-        let own_type = req.body.as_ref().and_then(|_| req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type"))).map(|(_, v)| v.as_str());
-        let headers = req.headers.iter().filter(|(k, _)| own_type.is_none() || !k.eq_ignore_ascii_case("content-type")).map(|(k, v)| (k.as_str(), v.as_str()));
-        self.build_parts(method, &req.url, headers, req.body.as_deref().map(|b| (own_type.unwrap_or("application/x-www-form-urlencoded"), b.as_bytes())), site, via)
+        let own_type = req
+            .body
+            .as_ref()
+            .and_then(|_| req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-type")))
+            .map(|(_, v)| v.as_str());
+        let headers = req
+            .headers
+            .iter()
+            .filter(|(k, _)| own_type.is_none() || !k.eq_ignore_ascii_case("content-type"))
+            .map(|(k, v)| (k.as_str(), v.as_str()));
+        self.build_parts(
+            method,
+            &req.url,
+            headers,
+            req.body.as_deref().map(|b| (own_type.unwrap_or("application/x-www-form-urlencoded"), b.as_bytes())),
+            site,
+            via,
+        )
     }
 
     /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
     /// the type is sent even for an empty body, the length for a body that is not and for any
     /// POST).
     #[allow(clippy::too_many_arguments, reason = "a request's parts and the way it goes are independent inputs")]
-    fn build_parts<'h>(&self, method: &str, url: &str, headers: impl Iterator<Item = (&'h str, &'h str)> + Clone, body: Option<(&str, &[u8])>, site: &Site<'_>, via: Option<&Proxy>) -> Result<Vec<u8>, TransportError> {
-        let refuse = |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
+    fn build_parts<'h>(
+        &self,
+        method: &str,
+        url: &str,
+        headers: impl Iterator<Item = (&'h str, &'h str)> + Clone,
+        body: Option<(&str, &[u8])>,
+        site: &Site<'_>,
+        via: Option<&Proxy>,
+    ) -> Result<Vec<u8>, TransportError> {
+        let refuse =
+            |e: &dyn std::fmt::Display| TransportError::Unsupported(format!("cannot send {}: {e}", without_query(url)));
         let rest = url.split_once("://").map_or("", |(_, r)| r);
         let target = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => rest[i..].split('#').next().unwrap_or("/").to_string(),
@@ -1055,7 +1249,10 @@ impl Transport {
         lines.push((hyper::header::USER_AGENT, own_agent.unwrap_or(&self.user_agent)));
         for (k, v) in headers {
             let name = hyper::header::HeaderName::from_bytes(k.as_bytes()).map_err(|e| refuse(&e))?;
-            if name == hyper::header::CONTENT_LENGTH || name == hyper::header::TRANSFER_ENCODING || name == hyper::header::USER_AGENT {
+            if name == hyper::header::CONTENT_LENGTH
+                || name == hyper::header::TRANSFER_ENCODING
+                || name == hyper::header::USER_AGENT
+            {
                 continue;
             }
             lines.push((name, v));
@@ -1088,7 +1285,11 @@ impl Transport {
             }
         }
         let pq = target.path_and_query().map_or("/", |p| p.as_str());
-        let mut out = Vec::with_capacity(64 + pq.len() + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>() + body.map_or(0, <[u8]>::len));
+        let mut out = Vec::with_capacity(
+            64 + pq.len()
+                + lines.iter().map(|(k, v)| k.as_str().len() + v.len() + 4).sum::<usize>()
+                + body.map_or(0, <[u8]>::len),
+        );
         out.extend_from_slice(method.as_bytes());
         out.push(b' ');
         if absolute {
@@ -1167,11 +1368,7 @@ impl<'a> Site<'a> {
             Some(close) => self.host[close..].contains(':'),
             None => self.host.contains(':'),
         };
-        if has_port {
-            self.host.into()
-        } else {
-            format!("{}:{}", self.host, if self.tls { 443 } else { 80 }).into()
-        }
+        if has_port { self.host.into() } else { format!("{}:{}", self.host, if self.tls { 443 } else { 80 }).into() }
     }
 }
 
@@ -1233,12 +1430,20 @@ pub(crate) mod tests {
     }
 
     fn short(connect: u64, stall: u64, floor: u64) -> Limits {
-        Limits { connect: Duration::from_millis(connect), stall: Duration::from_millis(stall), learned_floor: Duration::from_millis(floor), fixed: None, spacing: HOST_SPACING, tracker_spacing: true }
+        Limits {
+            connect: Duration::from_millis(connect),
+            stall: Duration::from_millis(stall),
+            learned_floor: Duration::from_millis(floor),
+            fixed: None,
+            spacing: HOST_SPACING,
+            tracker_spacing: true,
+        }
     }
 
     async fn get(t: &Transport, url: &str, within: Duration) -> Result<Response, TransportError> {
         let req = Request { method: Method::Get, url: url.to_string(), headers: Vec::new(), body: None };
-        t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + within, None, &mut SendTimes::default()).await
+        t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + within, None, &mut SendTimes::default())
+            .await
     }
 
     #[tokio::test]
@@ -1288,14 +1493,20 @@ pub(crate) mod tests {
                 assert!(t.attempt_limit().is_none(), "no limit before {LEARN_AFTER} answers");
             }
         }
-        assert!(matches!(t.attempt_limit(), Some((d, Cut::Learned { answers: LEARN_AFTER, .. })) if d == Duration::from_millis(250)));
+        assert!(
+            matches!(t.attempt_limit(), Some((d, Cut::Learned { answers: LEARN_AFTER, .. })) if d == Duration::from_millis(250))
+        );
         let started = Instant::now();
         let r = get(&t, &url, Duration::from_secs(10)).await;
         assert!(matches!(r, Err(TransportError::Timeout(Cut::Learned { answers: LEARN_AFTER, .. }))), "{r:?}");
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(250) && took < Duration::from_secs(2), "cut after {took:?}");
         let r = get(&t, &url, Duration::from_millis(100)).await;
-        assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Deadline), "the request's deadline wins when it comes first");
+        assert_eq!(
+            r.unwrap_err(),
+            TransportError::Timeout(Cut::Deadline),
+            "the request's deadline wins when it comes first"
+        );
     }
 
     #[tokio::test]
@@ -1344,7 +1555,16 @@ pub(crate) mod tests {
         let started = Instant::now();
         let mut times = SendTimes::default();
         let req = Request { method: Method::Get, url: format!("http://{addr}/x"), headers: Vec::new(), body: None };
-        let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(10), None, &mut times).await;
+        let r = t
+            .send(
+                &HostQueue::default(),
+                Duration::ZERO,
+                &req,
+                Instant::now() + Duration::from_secs(10),
+                None,
+                &mut times,
+            )
+            .await;
         assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Connect(Duration::from_millis(300))));
         assert_eq!(times.attempts, 1, "a connect timeout is not retried");
         let took = started.elapsed();
@@ -1392,7 +1612,10 @@ pub(crate) mod tests {
     /// A local HTTPS site with `config`'s certificate, at 127.0.0.2 (a loopback address the
     /// certificate validation setting does not exempt), answering every request with
     /// `answer`; the heads it received, and how many connections it accepted.
-    fn tls_site(config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
+    fn tls_site(
+        config: Arc<rustls::ServerConfig>,
+        answer: &'static [u8],
+    ) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
         tls_site_at("127.0.0.2", "127.0.0.2", config, answer)
     }
 
@@ -1400,7 +1623,12 @@ pub(crate) mod tests {
     type Heads = Arc<Mutex<Vec<String>>>;
 
     /// The same, listening at `bind` and reached in its URL as `host`.
-    fn tls_site_at(bind: &str, host: &str, config: Arc<rustls::ServerConfig>, answer: &'static [u8]) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
+    fn tls_site_at(
+        bind: &str,
+        host: &str,
+        config: Arc<rustls::ServerConfig>,
+        answer: &'static [u8],
+    ) -> (String, Heads, Arc<std::sync::atomic::AtomicUsize>) {
         use std::io::{Read as _, Write as _};
         // A name (`localhost`) may resolve to `::1` first: the site listens there too, on the same
         // port, so a connection by name reaches this site whichever address it takes, never
@@ -1463,7 +1691,12 @@ pub(crate) mod tests {
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
         let port = url.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-        assert_eq!(heads.lock().expect("heads")[0], format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"));
+        assert_eq!(
+            heads.lock().expect("heads")[0],
+            format!(
+                "GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"
+            )
+        );
     }
 
     /// A certificate dredgr cannot trust, or one for another name, fails the request with the
@@ -1474,7 +1707,11 @@ pub(crate) mod tests {
         let pki = crate::tls::testing::pki();
         let cases = [
             (&pki.self_signed, "invalid peer certificate: UnknownIssuer", "UnknownCA"),
-            (&pki.other_name, "invalid peer certificate: certificate not valid for name \"127.0.0.2\"", "BadCertificate"),
+            (
+                &pki.other_name,
+                "invalid peer certificate: certificate not valid for name \"127.0.0.2\"",
+                "BadCertificate",
+            ),
         ];
         for (server, why, alert) in cases {
             let (url, heads, accepted) = tls_site(server.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
@@ -1505,8 +1742,18 @@ pub(crate) mod tests {
             ("self-signed, its own", &pki.self_signed, vec![print(self_signed)], None),
             ("another name, its own", &pki.other_name, vec![print(other_name)], None),
             ("self-signed, its own among others", &pki.self_signed, vec![print(site), print(self_signed)], None),
-            ("self-signed, another's", &pki.self_signed, vec![print(other_name)], Some("invalid peer certificate: UnknownIssuer")),
-            ("another name, its issuer's", &pki.other_name, vec![print(ca)], Some("invalid peer certificate: certificate not valid for name")),
+            (
+                "self-signed, another's",
+                &pki.self_signed,
+                vec![print(other_name)],
+                Some("invalid peer certificate: UnknownIssuer"),
+            ),
+            (
+                "another name, its issuer's",
+                &pki.other_name,
+                vec![print(ca)],
+                Some("invalid peer certificate: certificate not valid for name"),
+            ),
             ("trusted, another's listed", &pki.site, vec![print(self_signed)], None),
         ];
         for (case, server, listed, refused) in cases {
@@ -1520,7 +1767,11 @@ pub(crate) mod tests {
                     (other, _) => panic!("{case}: {other:?}"),
                 }
             }
-            assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), if refused.is_some() { 2 } else { 1 }, "{case}: one connection kept, or one attempt per refused request");
+            assert_eq!(
+                accepted.load(std::sync::atomic::Ordering::SeqCst),
+                if refused.is_some() { 2 } else { 1 },
+                "{case}: one connection kept, or one attempt per refused request"
+            );
         }
         let (url, _, _) = tls_site(pki.self_signed.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
         let listing = Transport::default().with_roots(pki.roots.clone());
@@ -1529,7 +1780,10 @@ pub(crate) mod tests {
         let plain = Transport::default().with_roots(pki.roots.clone());
         assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))));
         plain.accept_certificates(vec![print(self_signed)]);
-        assert!(matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))), "the first connection fixed the exceptions");
+        assert!(
+            matches!(get(&plain, &url, Duration::from_secs(5)).await, Err(TransportError::Tls(_))),
+            "the first connection fixed the exceptions"
+        );
     }
 
     /// The certificate validation setting: a site addressed as this machine is not
@@ -1558,7 +1812,9 @@ pub(crate) mod tests {
                 for _ in 0..2 {
                     match get(&t, &url, Duration::from_secs(5)).await {
                         Ok(r) if want => assert_eq!(r.body, b"ok"),
-                        Err(TransportError::Tls(e)) if !want => assert!(e.starts_with("invalid peer certificate"), "{e}"),
+                        Err(TransportError::Tls(e)) if !want => {
+                            assert!(e.starts_with("invalid peer certificate"), "{e}")
+                        }
                         other => panic!("{host} under {validation:?}: {other:?}"),
                     }
                 }
@@ -1572,8 +1828,12 @@ pub(crate) mod tests {
                 let (url, _, _) = tls_site_at(bind, host, pki.stolen.clone(), ok);
                 let t = Transport::default().with_roots(pki.roots.clone()).validating(validation);
                 match get(&t, &url, Duration::from_secs(5)).await {
-                    Err(TransportError::Tls(e)) if validation == Enabled && host != "localhost" => assert_eq!(e, "invalid peer certificate: UnknownIssuer", "checked, the issuer fails first"),
-                    Err(TransportError::Tls(e)) => assert_eq!(e, "invalid peer certificate: BadSignature", "{host} under {validation:?}"),
+                    Err(TransportError::Tls(e)) if validation == Enabled && host != "localhost" => {
+                        assert_eq!(e, "invalid peer certificate: UnknownIssuer", "checked, the issuer fails first")
+                    }
+                    Err(TransportError::Tls(e)) => {
+                        assert_eq!(e, "invalid peer certificate: BadSignature", "{host} under {validation:?}")
+                    }
                     other => panic!("{host} under {validation:?}: {other:?}"),
                 }
             }
@@ -1601,7 +1861,9 @@ pub(crate) mod tests {
         assert_eq!(accepted.load(SeqCst), 1);
         setting.set(Enabled);
         assert_eq!(t.close_idle(Instant::now()), 1, "tightened: the sweep closes it");
-        assert!(matches!(get(&t, &url, within).await, Err(TransportError::Tls(e)) if e.starts_with("invalid peer certificate")));
+        assert!(
+            matches!(get(&t, &url, within).await, Err(TransportError::Tls(e)) if e.starts_with("invalid peer certificate"))
+        );
         assert_eq!(accepted.load(SeqCst), 2);
         setting.set(Disabled);
         assert!(get(&t, &url, within).await.is_ok());
@@ -1631,7 +1893,10 @@ pub(crate) mod tests {
         });
         let t = Transport::new(short(200, 5000, 5000)).with_roots(crate::tls::testing::pki().roots.clone());
         let started = Instant::now();
-        assert_eq!(get(&t, &url, Duration::from_secs(5)).await.unwrap_err(), TransportError::Timeout(Cut::Connect(Duration::from_millis(200))));
+        assert_eq!(
+            get(&t, &url, Duration::from_secs(5)).await.unwrap_err(),
+            TransportError::Timeout(Cut::Connect(Duration::from_millis(200)))
+        );
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 
@@ -1687,12 +1952,22 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn a_connection_the_site_closes_is_not_reused() {
-        let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 2\r\n\r\nok", true).await;
+        let (url, accepted) =
+            counting_site(b"HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 2\r\n\r\nok", true).await;
         let t = Transport::default();
         for _ in 0..3 {
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
-            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
+            let r = t
+                .send(
+                    &HostQueue::default(),
+                    Duration::ZERO,
+                    &req,
+                    Instant::now() + Duration::from_secs(5),
+                    None,
+                    &mut times,
+                )
+                .await;
             assert_eq!(r.expect("answer").body, b"ok");
             assert_eq!(times.attempts, 1);
         }
@@ -1702,7 +1977,16 @@ pub(crate) mod tests {
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
             tokio::time::sleep(Duration::from_millis(20)).await;
-            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
+            let r = t
+                .send(
+                    &HostQueue::default(),
+                    Duration::ZERO,
+                    &req,
+                    Instant::now() + Duration::from_secs(5),
+                    None,
+                    &mut times,
+                )
+                .await;
             assert_eq!(r.expect("answer").body, b"ok");
             assert_eq!(times.attempts, 1, "no failed attempt on a closed idle connection");
         }
@@ -1716,7 +2000,8 @@ pub(crate) mod tests {
         let page = b"<html>a page, a page, a page</html>".repeat(20);
         let gz = crate::decode::mock_encode::gzip(&page);
         let answer = |body: &[u8]| -> &'static [u8] {
-            let mut a = format!("HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-length: {}\r\n\r\n", body.len()).into_bytes();
+            let mut a = format!("HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-length: {}\r\n\r\n", body.len())
+                .into_bytes();
             a.extend_from_slice(body);
             Box::leak(a.into_boxed_slice())
         };
@@ -1724,12 +2009,28 @@ pub(crate) mod tests {
         let (url, _) = counting_site(answer(&gz), false).await;
         let resp = get(&t, &url, Duration::from_secs(5)).await.expect("answer");
         assert_eq!(resp.body, page);
-        assert!(!resp.headers.iter().any(|(k, _)| k == "content-encoding" || k == "content-length"), "{:?}", resp.headers);
+        assert!(
+            !resp.headers.iter().any(|(k, _)| k == "content-encoding" || k == "content-length"),
+            "{:?}",
+            resp.headers
+        );
         let (url, _) = counting_site(answer(&gz[..gz.len() / 2]), false).await;
         let req = Request { method: Method::Get, url, headers: Vec::new(), body: None };
         let mut times = SendTimes::default();
-        let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
-        assert_eq!(r.map(|r| r.status), Err(TransportError::Compressed("gzip data ends before its end (cut short)".into())));
+        let r = t
+            .send(
+                &HostQueue::default(),
+                Duration::ZERO,
+                &req,
+                Instant::now() + Duration::from_secs(5),
+                None,
+                &mut times,
+            )
+            .await;
+        assert_eq!(
+            r.map(|r| r.status),
+            Err(TransportError::Compressed("gzip data ends before its end (cut short)".into()))
+        );
         assert_eq!(times.attempts, 1);
     }
 
@@ -1740,9 +2041,23 @@ pub(crate) mod tests {
         let url = site(|_| Some((b"HTTP/1.1 500 Oops\r\ncontent-length: 0\r\n\r\n".to_vec(), false))).await;
         let t = Transport::default();
         for (method, attempts) in [(Method::Get, 3), (Method::Post, 1)] {
-            let req = Request { method, url: url.clone(), headers: Vec::new(), body: (method == Method::Post).then(|| "a=1".into()) };
+            let req = Request {
+                method,
+                url: url.clone(),
+                headers: Vec::new(),
+                body: (method == Method::Post).then(|| "a=1".into()),
+            };
             let mut times = SendTimes::default();
-            let r = t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await;
+            let r = t
+                .send(
+                    &HostQueue::default(),
+                    Duration::ZERO,
+                    &req,
+                    Instant::now() + Duration::from_secs(5),
+                    None,
+                    &mut times,
+                )
+                .await;
             assert_eq!((r.map(|r| r.status), times.attempts), (Ok(500), attempts), "{method:?}");
         }
     }
@@ -1763,7 +2078,10 @@ pub(crate) mod tests {
                     buf.extend_from_slice(&chunk[..n]);
                     if let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
                         let head = String::from_utf8_lossy(&buf[..end + 4]).to_string();
-                        let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length: ")).map_or(0, |v| v.parse().expect("length"));
+                        let len: usize = head
+                            .lines()
+                            .find_map(|l| l.strip_prefix("content-length: "))
+                            .map_or(0, |v| v.parse().expect("length"));
                         while buf.len() < end + 4 + len {
                             let n = s.read(&mut chunk).await.expect("read");
                             buf.extend_from_slice(&chunk[..n]);
@@ -1777,22 +2095,50 @@ pub(crate) mod tests {
             heads
         });
         let t = Transport::default();
-        let get = Request { method: Method::Get, url: format!("http://{addr}/a/b?q=x%20y#frag"), headers: vec![("Cookie".into(), "k=v".into())], body: None };
+        let get = Request {
+            method: Method::Get,
+            url: format!("http://{addr}/a/b?q=x%20y#frag"),
+            headers: vec![("Cookie".into(), "k=v".into())],
+            body: None,
+        };
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
-        let post = Request { method: Method::Post, url: format!("http://user:pw@{addr}?z=1"), headers: vec![("User-Agent".into(), "Def/1.0".into()), ("Accept-Encoding".into(), "identity".into())], body: Some("a=1&b=2".into()) };
+        let post = Request {
+            method: Method::Post,
+            url: format!("http://user:pw@{addr}?z=1"),
+            headers: vec![("User-Agent".into(), "Def/1.0".into()), ("Accept-Encoding".into(), "identity".into())],
+            body: Some("a=1&b=2".into()),
+        };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
-        let empty = Request { method: Method::Post, url: format!("http://{addr}/dl.php?id=1"), headers: Vec::new(), body: None };
+        let empty = Request {
+            method: Method::Post,
+            url: format!("http://{addr}/dl.php?id=1"),
+            headers: Vec::new(),
+            body: None,
+        };
         t.send_once(&empty, &mut SendTimes::default()).await.expect("a POST without a body");
-        let json = Request { method: Method::Post, url: format!("http://{addr}/"), headers: vec![("Content-Type".into(), "application/json".into())], body: Some("{}".into()) };
+        let json = Request {
+            method: Method::Post,
+            url: format!("http://{addr}/"),
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: Some("{}".into()),
+        };
         t.send_once(&json, &mut SendTimes::default()).await.expect("a body of the type the request names");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("site"),
             vec![
-                format!("GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\n\r\n"),
-                format!("POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\naccept-encoding: identity\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"),
-                format!("POST /dl.php?id=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-length: 0\r\n\r\n"),
-                format!("POST / HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n{{}}"),
+                format!(
+                    "GET /a/b?q=x%20y HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\n\r\n"
+                ),
+                format!(
+                    "POST /?z=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: Def/1.0\r\naccept-encoding: identity\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"
+                ),
+                format!(
+                    "POST /dl.php?id=1 HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-length: 0\r\n\r\n"
+                ),
+                format!(
+                    "POST / HTTP/1.1\r\nhost: {addr}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n{{}}"
+                ),
             ]
         );
     }
@@ -1805,20 +2151,39 @@ pub(crate) mod tests {
         }
         assert_eq!(h.limit(Duration::from_secs(20)), None);
         h.add(Duration::from_millis(5000));
-        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(40), p99: Duration::from_secs(5), answers: 20 }), "of 20, the p99 by nearest rank is the largest");
-        assert_eq!(h.limit(Duration::from_secs(60)), Some(Cut::Learned { limit: Duration::from_secs(60), p99: Duration::from_secs(5), answers: 20 }));
+        assert_eq!(
+            h.limit(Duration::from_secs(20)),
+            Some(Cut::Learned { limit: Duration::from_secs(40), p99: Duration::from_secs(5), answers: 20 }),
+            "of 20, the p99 by nearest rank is the largest"
+        );
+        assert_eq!(
+            h.limit(Duration::from_secs(60)),
+            Some(Cut::Learned { limit: Duration::from_secs(60), p99: Duration::from_secs(5), answers: 20 })
+        );
         let mut h = History::default();
         for _ in 0..99 {
             h.add(Duration::from_millis(500));
         }
         h.add(Duration::from_secs(9));
-        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(4), p99: Duration::from_millis(500), answers: 100 }), "one slow answer of 100 is above the p99");
+        assert_eq!(
+            h.limit(Duration::from_secs(1)),
+            Some(Cut::Learned { limit: Duration::from_secs(4), p99: Duration::from_millis(500), answers: 100 }),
+            "one slow answer of 100 is above the p99"
+        );
         h.add(Duration::from_secs(9));
-        assert_eq!(h.limit(Duration::from_secs(1)), Some(Cut::Learned { limit: Duration::from_secs(72), p99: Duration::from_secs(9), answers: 100 }), "two are not");
+        assert_eq!(
+            h.limit(Duration::from_secs(1)),
+            Some(Cut::Learned { limit: Duration::from_secs(72), p99: Duration::from_secs(9), answers: 100 }),
+            "two are not"
+        );
         for _ in 0..100 {
             h.add(Duration::from_millis(10));
         }
-        assert_eq!(h.limit(Duration::from_secs(20)), Some(Cut::Learned { limit: Duration::from_secs(20), p99: Duration::from_millis(10), answers: 100 }), "only the last 100 count");
+        assert_eq!(
+            h.limit(Duration::from_secs(20)),
+            Some(Cut::Learned { limit: Duration::from_secs(20), p99: Duration::from_millis(10), answers: 100 }),
+            "only the last 100 count"
+        );
     }
 
     #[tokio::test(start_paused = true)]
@@ -1831,7 +2196,10 @@ pub(crate) mod tests {
         assert_eq!(t0.elapsed(), Duration::ZERO);
         assert!(q.wait_turn("a", HOST_SPACING, far).await);
         assert_eq!(t0.elapsed(), HOST_SPACING);
-        assert!(!q.wait_turn("a", HOST_SPACING, Instant::now() + Duration::from_secs(1)).await, "turn after the deadline");
+        assert!(
+            !q.wait_turn("a", HOST_SPACING, Instant::now() + Duration::from_secs(1)).await,
+            "turn after the deadline"
+        );
         let t1 = Instant::now();
         q.not_before("c", t1 + Duration::from_millis(2150));
         assert!(q.wait_turn("c", HOST_SPACING, far).await);
@@ -1850,7 +2218,11 @@ pub(crate) mod tests {
         let left = Instant::now() + HOST_SPACING;
         assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left));
         q.give_back("a", left);
-        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left + HOST_SPACING), "the queued request keeps its spacing");
+        assert_eq!(
+            q.reserve("a", HOST_SPACING, far),
+            Turn::At(left + HOST_SPACING),
+            "the queued request keeps its spacing"
+        );
         q.give_back("b", Instant::now());
         assert_eq!(q.reserve("b", HOST_SPACING, far), Turn::Now, "an unknown host is unchanged");
     }
@@ -1874,33 +2246,58 @@ pub(crate) mod tests {
         let pki = crate::tls::testing::pki();
         let ok: &'static [u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
         let basic = "Basic cHU6cHA=";
-        for (kind, user, pass) in [(Kind::Http, "", ""), (Kind::Http, "pu", "pp"), (Kind::Socks4, "", ""), (Kind::Socks4, "pu", ""), (Kind::Socks5, "", ""), (Kind::Socks5, "pu", "pp")] {
-            let rules = crate::proxy::testing::Rules { username: (!user.is_empty()).then(|| user.to_string()), password: (!pass.is_empty()).then(|| pass.to_string()), refuse: false };
+        for (kind, user, pass) in [
+            (Kind::Http, "", ""),
+            (Kind::Http, "pu", "pp"),
+            (Kind::Socks4, "", ""),
+            (Kind::Socks4, "pu", ""),
+            (Kind::Socks5, "", ""),
+            (Kind::Socks5, "pu", "pp"),
+        ] {
+            let rules = crate::proxy::testing::Rules {
+                username: (!user.is_empty()).then(|| user.to_string()),
+                password: (!pass.is_empty()).then(|| pass.to_string()),
+                refuse: false,
+            };
             let (plain, plain_accepted) = counting_site(ok, false).await;
             let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
-            let named = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok".to_vec(), false))).await.replace("127.0.0.1", "localhost");
+            let named = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok".to_vec(), false)))
+                .await
+                .replace("127.0.0.1", "localhost");
             let named_port = named.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
             let (https, heads, tls_accepted) = tls_site(pki.site.clone(), ok);
             let tls_port = https.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
             for (url, sent) in [(&plain, 3), (&named, 1), (&https, 2)] {
                 let (proxy_port, log, accepted) = crate::proxy::testing::start(rules.clone()).await;
-                let t = Transport::default().with_roots(pki.roots.clone()).through(Some(proxy(kind, proxy_port, user, pass)));
+                let t = Transport::default()
+                    .with_roots(pki.roots.clone())
+                    .through(Some(proxy(kind, proxy_port, user, pass)));
                 for _ in 0..sent {
-                    assert_eq!(get(&t, url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()), "{kind:?} {user:?} {url}");
+                    assert_eq!(
+                        get(&t, url, Duration::from_secs(5)).await.map(|r| r.body),
+                        Ok(b"ok".to_vec()),
+                        "{kind:?} {user:?} {url}"
+                    );
                 }
                 assert_eq!(accepted.load(SeqCst), 1, "{kind:?} {url}: one connection to the proxy, kept");
                 let auth = if user.is_empty() { "-" } else { basic };
                 let creds = if user.is_empty() { "-".to_string() } else { format!("{user}:{pass}") };
                 let methods = if user.is_empty() { "[0]" } else { "[0, 2]" };
                 let want: Vec<String> = match (kind, url == &https, url == &named) {
-                    (Kind::Http, false, false) => (0..sent).map(|_| format!("http GET http://127.0.0.1:{port}/x?a=1 HTTP/1.1 {auth}")).collect(),
-                    (Kind::Http, false, true) => vec![format!("http GET http://localhost:{named_port}/x HTTP/1.1 {auth}")],
+                    (Kind::Http, false, false) => {
+                        (0..sent).map(|_| format!("http GET http://127.0.0.1:{port}/x?a=1 HTTP/1.1 {auth}")).collect()
+                    }
+                    (Kind::Http, false, true) => {
+                        vec![format!("http GET http://localhost:{named_port}/x HTTP/1.1 {auth}")]
+                    }
                     (Kind::Http, true, _) => vec![format!("http CONNECT 127.0.0.2:{tls_port} HTTP/1.1 {auth}")],
                     (Kind::Socks4, false, false) => vec![format!("socks4 127.0.0.1:{port} {user}")],
                     (Kind::Socks4, false, true) => vec![format!("socks4 127.0.0.1:{named_port} {user}")],
                     (Kind::Socks4, true, _) => vec![format!("socks4 127.0.0.2:{tls_port} {user}")],
                     (Kind::Socks5, false, false) => vec![format!("socks5 {methods} 127.0.0.1:{port} {creds}")],
-                    (Kind::Socks5, false, true) => vec![format!("socks5 {methods} name localhost:{named_port} {creds}")],
+                    (Kind::Socks5, false, true) => {
+                        vec![format!("socks5 {methods} name localhost:{named_port} {creds}")]
+                    }
                     (Kind::Socks5, true, _) => vec![format!("socks5 {methods} 127.0.0.2:{tls_port} {creds}")],
                 };
                 assert_eq!(proxy_log(&log), want, "{kind:?} {user:?} {url}");
@@ -1908,7 +2305,16 @@ pub(crate) mod tests {
             assert_eq!(plain_accepted.load(SeqCst), 1, "{kind:?}: the site saw one connection");
             assert_eq!(tls_accepted.load(SeqCst), 1, "{kind:?}");
             let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-            assert_eq!(heads.lock().expect("heads").clone(), vec![format!("GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{tls_port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"); 2], "{kind:?}: inside the tunnel, the site's own request");
+            assert_eq!(
+                heads.lock().expect("heads").clone(),
+                vec![
+                    format!(
+                        "GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{tls_port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"
+                    );
+                    2
+                ],
+                "{kind:?}: inside the tunnel, the site's own request"
+            );
         }
     }
 
@@ -1928,14 +2334,21 @@ pub(crate) mod tests {
         })
         .await;
         let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
-        let (https, heads, tls_accepted) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let (https, heads, tls_accepted) =
+            tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
         let tls_port = https.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
         let mut tunnels = 0;
         for (kind, user, pass) in [(Kind::Http, "pu", "pp"), (Kind::Socks4, "pu", ""), (Kind::Socks5, "pu", "pp")] {
-            let rules = crate::proxy::testing::Rules { username: Some(user.into()), password: (!pass.is_empty()).then(|| pass.to_string()), refuse: false };
+            let rules = crate::proxy::testing::Rules {
+                username: Some(user.into()),
+                password: (!pass.is_empty()).then(|| pass.to_string()),
+                refuse: false,
+            };
             for url in [&plain, &https] {
                 let (proxy_port, log, _) = crate::proxy::testing::start(rules.clone()).await;
-                let t = Transport::default().with_roots(pki.roots.clone()).through(Some(proxy(kind, proxy_port, user, pass)));
+                let t = Transport::default()
+                    .with_roots(pki.roots.clone())
+                    .through(Some(proxy(kind, proxy_port, user, pass)));
                 let reached = t.reach(url).await;
                 let head = kind == Kind::Http && url == &plain;
                 assert_eq!(reached, Ok(head.then_some(200)), "{kind:?} {url}");
@@ -1945,16 +2358,36 @@ pub(crate) mod tests {
                 if head {
                     assert_eq!(logged[0], format!("http HEAD http://127.0.0.1:{port}/x HTTP/1.1 Basic cHU6cHA="));
                 } else {
-                    assert!(logged[0].contains(&if url == &https { format!("127.0.0.2:{tls_port}") } else { format!("127.0.0.1:{port}") }), "{kind:?} {url}: {logged:?}");
+                    assert!(
+                        logged[0].contains(&if url == &https {
+                            format!("127.0.0.2:{tls_port}")
+                        } else {
+                            format!("127.0.0.1:{port}")
+                        }),
+                        "{kind:?} {url}: {logged:?}"
+                    );
                 }
             }
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
         assert_eq!((requests.load(SeqCst), tunnels), (1, 5), "one HEAD to the plain site; the tunnels sent nothing");
         assert_eq!(tls_accepted.load(SeqCst), 3, "each TLS tunnel completed its handshake");
-        assert!(heads.lock().expect("heads").iter().all(|h| h.starts_with("error: ")), "no request inside the tunnels: {:?}", heads.lock().expect("heads"));
-        let (bad_port, _, _) = crate::proxy::testing::start(crate::proxy::testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
-        for (kind, url, why) in [(Kind::Http, &plain, "refused the credentials (407)"), (Kind::Http, &https, "refused the credentials (407)"), (Kind::Socks5, &plain, "refused the credentials")] {
+        assert!(
+            heads.lock().expect("heads").iter().all(|h| h.starts_with("error: ")),
+            "no request inside the tunnels: {:?}",
+            heads.lock().expect("heads")
+        );
+        let (bad_port, _, _) = crate::proxy::testing::start(crate::proxy::testing::Rules {
+            username: Some("pu".into()),
+            password: Some("pp".into()),
+            refuse: false,
+        })
+        .await;
+        for (kind, url, why) in [
+            (Kind::Http, &plain, "refused the credentials (407)"),
+            (Kind::Http, &https, "refused the credentials (407)"),
+            (Kind::Socks5, &plain, "refused the credentials"),
+        ] {
             let t = Transport::default().through(Some(proxy(kind, bad_port, "pu", "wrong")));
             match t.reach(url).await {
                 Err(TransportError::Proxy(e)) => assert!(e.ends_with(why), "{kind:?} {url}: {e}"),
@@ -1962,12 +2395,23 @@ pub(crate) mod tests {
             }
         }
         let closed_port = crate::REFUSING_PORT;
-        assert!(matches!(Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await, Err(TransportError::Connection(_))));
+        assert!(matches!(
+            Transport::default().through(Some(proxy(Kind::Socks5, closed_port, "", ""))).reach(&plain).await,
+            Err(TransportError::Connection(_))
+        ));
         let limit = Duration::from_secs(5);
         assert_eq!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "pp"), limit).await, Ok(()));
-        assert!(matches!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "wrong"), limit).await, Err(TransportError::Proxy(e)) if e.ends_with("refused the credentials")));
-        assert_eq!(crate::proxy::greet(&proxy(Kind::Http, bad_port, "pu", "wrong"), limit).await, Ok(()), "HTTP says nothing before a request");
-        assert!(matches!(crate::proxy::greet(&proxy(Kind::Http, closed_port, "", ""), limit).await, Err(TransportError::Connection(e)) if e.starts_with("cannot connect to the http proxy")));
+        assert!(
+            matches!(crate::proxy::greet(&proxy(Kind::Socks5, bad_port, "pu", "wrong"), limit).await, Err(TransportError::Proxy(e)) if e.ends_with("refused the credentials"))
+        );
+        assert_eq!(
+            crate::proxy::greet(&proxy(Kind::Http, bad_port, "pu", "wrong"), limit).await,
+            Ok(()),
+            "HTTP says nothing before a request"
+        );
+        assert!(
+            matches!(crate::proxy::greet(&proxy(Kind::Http, closed_port, "", ""), limit).await, Err(TransportError::Connection(e)) if e.starts_with("cannot connect to the http proxy"))
+        );
     }
 
     /// What an HTTP proxy receives for a plain site: the target in absolute form with
@@ -1984,7 +2428,8 @@ pub(crate) mod tests {
             for _ in 0..2 {
                 let mut buf = Vec::new();
                 let mut chunk = [0u8; 4096];
-                while !buf.windows(4).any(|w| w == b"\r\n\r\n") || (buf.starts_with(b"POST") && !buf.ends_with(b"a=1")) {
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") || (buf.starts_with(b"POST") && !buf.ends_with(b"a=1"))
+                {
                     let n = s.read(&mut chunk).await.expect("read");
                     if n == 0 {
                         return heads;
@@ -1997,16 +2442,30 @@ pub(crate) mod tests {
             heads
         });
         let t = Transport::default().through(Some(proxy(Kind::Http, port, "pu", "pp")));
-        let get = Request { method: Method::Get, url: "http://user:pw@tracker.invalid:8080/a/b?q=x%20y#frag".into(), headers: vec![("Cookie".into(), "k=v".into())], body: None };
+        let get = Request {
+            method: Method::Get,
+            url: "http://user:pw@tracker.invalid:8080/a/b?q=x%20y#frag".into(),
+            headers: vec![("Cookie".into(), "k=v".into())],
+            body: None,
+        };
         t.send_once(&get, &mut SendTimes::default()).await.expect("get");
-        let post = Request { method: Method::Post, url: "http://tracker.invalid:8080/login".into(), headers: Vec::new(), body: Some("a=1".into()) };
+        let post = Request {
+            method: Method::Post,
+            url: "http://tracker.invalid:8080/login".into(),
+            headers: Vec::new(),
+            body: Some("a=1".into()),
+        };
         t.send_once(&post, &mut SendTimes::default()).await.expect("post");
         let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             seen.await.expect("proxy"),
             vec![
-                format!("GET http://tracker.invalid:8080/a/b?q=x%20y HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\n"),
-                format!("POST http://tracker.invalid:8080/login HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 3\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\na=1"),
+                format!(
+                    "GET http://tracker.invalid:8080/a/b?q=x%20y HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\ncookie: k=v\r\naccept-encoding: gzip, br\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\n"
+                ),
+                format!(
+                    "POST http://tracker.invalid:8080/login HTTP/1.1\r\nhost: tracker.invalid:8080\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\ncontent-type: application/x-www-form-urlencoded\r\ncontent-length: 3\r\nproxy-authorization: Basic cHU6cHA=\r\n\r\na=1"
+                ),
             ]
         );
     }
@@ -2019,7 +2478,8 @@ pub(crate) mod tests {
     async fn a_refusing_proxy_fails_the_request_once() {
         use crate::proxy::testing::Rules;
         let (plain, site_accepted) = counting_site(&b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok"[..], false).await;
-        let (https, _, _) = tls_site(crate::tls::testing::pki().site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
+        let (https, _, _) =
+            tls_site(crate::tls::testing::pki().site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
         let refuse = Rules { refuse: true, ..Rules::default() };
         let creds = Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false };
         // (protocol, its rules, the credentials dredgr has, the URL, the message's end, whether
@@ -2031,20 +2491,55 @@ pub(crate) mod tests {
             (Kind::Http, refuse.clone(), ("", ""), &https, "(502 Bad Gateway)", false),
             (Kind::Http, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials (407)", true),
             (Kind::Http, creds.clone(), ("pu", "wrong"), &https, "refused the credentials (407)", true),
-            (Kind::Http, creds.clone(), ("", ""), &plain, "wants credentials (407); give the proxy a user name and password", true),
+            (
+                Kind::Http,
+                creds.clone(),
+                ("", ""),
+                &plain,
+                "wants credentials (407); give the proxy a user name and password",
+                true,
+            ),
             (Kind::Socks5, creds.clone(), ("pu", "wrong"), &plain, "refused the credentials", true),
-            (Kind::Socks5, creds.clone(), ("", ""), &plain, "wants credentials; give the proxy a user name and password", true),
-            (Kind::Socks4, Rules { username: Some("pu".into()), ..Rules::default() }, ("other", ""), &plain, "(SOCKS4 code 91)", false),
+            (
+                Kind::Socks5,
+                creds.clone(),
+                ("", ""),
+                &plain,
+                "wants credentials; give the proxy a user name and password",
+                true,
+            ),
+            (
+                Kind::Socks4,
+                Rules { username: Some("pu".into()), ..Rules::default() },
+                ("other", ""),
+                &plain,
+                "(SOCKS4 code 91)",
+                false,
+            ),
         ];
         for (kind, rules, (user, pass), url, why, own) in cases {
             let (port, log, _) = crate::proxy::testing::start(rules).await;
             let shared = crate::proxy::Shared::default();
             let p = proxy(kind, port, user, pass);
-            let t = Transport::default().with_roots(crate::tls::testing::pki().roots.clone()).globally(shared.clone()).through(Some(p.clone()));
+            let t = Transport::default()
+                .with_roots(crate::tls::testing::pki().roots.clone())
+                .globally(shared.clone())
+                .through(Some(p.clone()));
             let mut times = SendTimes::default();
             let req = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
-            let named = |e: &str| e.starts_with(&format!("the {} proxy 127.0.0.3:{port} ", kind.word())) && e.ends_with(why);
-            match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
+            let named =
+                |e: &str| e.starts_with(&format!("the {} proxy 127.0.0.3:{port} ", kind.word())) && e.ends_with(why);
+            match t
+                .send(
+                    &HostQueue::default(),
+                    Duration::ZERO,
+                    &req,
+                    Instant::now() + Duration::from_secs(5),
+                    None,
+                    &mut times,
+                )
+                .await
+            {
                 Err(TransportError::Proxy(e)) if own => assert!(named(&e), "{kind:?}: {e}"),
                 Err(TransportError::Unreached(e)) if !own => assert!(named(&e), "{kind:?}: {e}"),
                 other => panic!("{kind:?} {user:?} {url}: {other:?}"),
@@ -2060,13 +2555,29 @@ pub(crate) mod tests {
         let t = Transport::default().globally(shared.clone()).through(Some(proxy(Kind::Socks5, port, "", "")));
         let mut times = SendTimes::default();
         let req = Request { method: Method::Get, url: plain.clone(), headers: Vec::new(), body: None };
-        match t.send(&HostQueue::default(), Duration::ZERO, &req, Instant::now() + Duration::from_secs(5), None, &mut times).await {
-            Err(TransportError::Connection(e)) => assert!(e.starts_with(&format!("cannot connect to the socks5 proxy 127.0.0.3:{port}: ")), "{e}"),
+        match t
+            .send(
+                &HostQueue::default(),
+                Duration::ZERO,
+                &req,
+                Instant::now() + Duration::from_secs(5),
+                None,
+                &mut times,
+            )
+            .await
+        {
+            Err(TransportError::Connection(e)) => {
+                assert!(e.starts_with(&format!("cannot connect to the socks5 proxy 127.0.0.3:{port}: ")), "{e}")
+            }
             other => panic!("{other:?}"),
         }
         assert_eq!(times.attempts, 4);
         let seen = shared.seen(&proxy(Kind::Socks5, port, "", ""));
-        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.contains("cannot connect to the socks5 proxy")), "{seen:?}");
+        assert!(
+            seen.failing_since.is_some()
+                && seen.last_failure.as_ref().is_some_and(|(_, w)| w.contains("cannot connect to the socks5 proxy")),
+            "{seen:?}"
+        );
     }
 
     /// What connections through a proxy show of it: failing from its own failure on
@@ -2084,10 +2595,13 @@ pub(crate) mod tests {
             let t = t.fresh();
             async move { t.send_once(&req, &mut SendTimes::default()).await.map(|r| r.status) }
         };
-        let (port, _, _) = start(Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
+        let (port, _, _) =
+            start(Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
         let shared = crate::proxy::Shared::default();
         let (wrong, right) = (proxy(Kind::Socks5, port, "pu", "wrong"), proxy(Kind::Socks5, port, "pu", "pp"));
-        let t = |p: &Proxy| Transport::default().with_roots(pki.roots.clone()).globally(shared.clone()).through(Some(p.clone()));
+        let t = |p: &Proxy| {
+            Transport::default().with_roots(pki.roots.clone()).globally(shared.clone()).through(Some(p.clone()))
+        };
         assert!(get(&t(&wrong), &plain).await.is_err());
         let first = shared.seen(&wrong);
         let since = first.failing_since.expect("failing");
@@ -2095,12 +2609,19 @@ pub(crate) mod tests {
         assert_eq!(shared.seen(&wrong).failing_since, Some(since), "failing since the first failure");
         assert_eq!(shared.seen(&right), crate::proxy::Seen::default(), "another proxy (its credentials) is unseen");
         shared.worked(&right, 5);
-        assert_eq!(shared.seen(&right), crate::proxy::Seen { last_check: Some((5, true)), ..Default::default() }, "a proxy never failing: its passing check kept");
+        assert_eq!(
+            shared.seen(&right),
+            crate::proxy::Seen { last_check: Some((5, true)), ..Default::default() },
+            "a proxy never failing: its passing check kept"
+        );
         let (ok_port, _, _) = start(Rules::default()).await;
         let open = proxy(Kind::Socks5, ok_port, "", "");
         shared.failed(&open, 1, "before".into());
         let through = Transport::default().globally(shared.clone()).through(Some(open.clone()));
-        assert!(matches!(get(&through, &https).await, Err(TransportError::Tls(_))), "no roots: the certificate is refused");
+        assert!(
+            matches!(get(&through, &https).await, Err(TransportError::Tls(_))),
+            "no roots: the certificate is refused"
+        );
         let seen = shared.seen(&open);
         assert_eq!((seen.failing_since, seen.last_failure.clone()), (None, Some((1, "before".into()))));
         assert!(seen.last_check.is_some_and(|c| c.1 && c.0 > 1), "{seen:?}");
@@ -2114,7 +2635,11 @@ pub(crate) mod tests {
         let slow = Transport::new(limits).globally(shared.clone()).through(Some(mute.clone()));
         assert!(matches!(get(&slow, &plain).await, Err(TransportError::Timeout(Cut::Connect(_)))));
         let seen = shared.seen(&mute);
-        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|(_, w)| w.ends_with("gave no way to the site within 0.2 s")), "{seen:?}");
+        assert!(
+            seen.failing_since.is_some()
+                && seen.last_failure.as_ref().is_some_and(|(_, w)| w.ends_with("gave no way to the site within 0.2 s")),
+            "{seen:?}"
+        );
         shared.keep_seen(&[&mute], &[]);
         assert_eq!(shared.seen(&wrong), crate::proxy::Seen::default());
         assert!(shared.seen(&mute).failing_since.is_some());
@@ -2131,7 +2656,9 @@ pub(crate) mod tests {
         let (a, _, a_accepted) = crate::proxy::testing::start(Default::default()).await;
         let (b, _, b_accepted) = crate::proxy::testing::start(Default::default()).await;
         let mut t = Transport::default();
-        let ask = async |t: &Transport| assert_eq!(get(t, &url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()));
+        let ask = async |t: &Transport| {
+            assert_eq!(get(t, &url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()))
+        };
         ask(&t).await;
         t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
         ask(&t).await;
@@ -2141,7 +2668,11 @@ pub(crate) mod tests {
         ask(&t).await;
         t.proxy = None;
         ask(&t).await;
-        assert_eq!((site_accepted.load(SeqCst), a_accepted.load(SeqCst), b_accepted.load(SeqCst)), (3, 1, 1), "straight, through a, through b: one connection each, each used again");
+        assert_eq!(
+            (site_accepted.load(SeqCst), a_accepted.load(SeqCst), b_accepted.load(SeqCst)),
+            (3, 1, 1),
+            "straight, through a, through b: one connection each, each used again"
+        );
         assert_eq!(t.idle.lock().expect("idle").len(), 3);
     }
 
@@ -2181,7 +2712,9 @@ pub(crate) mod tests {
 
     /// A local HTTP server: each request's head and body to `handle`, which gives the answer's
     /// status, headers and body, after a delay. Bodies by their length only.
-    pub(crate) async fn server(handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static) -> String {
+    pub(crate) async fn server(
+        handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static,
+    ) -> String {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
@@ -2203,7 +2736,14 @@ pub(crate) mod tests {
                             }
                         };
                         let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                        let len: usize = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse().unwrap_or(0))).unwrap_or(0);
+                        let len: usize = head
+                            .lines()
+                            .find_map(|l| {
+                                l.to_ascii_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .map(|v| v.trim().parse().unwrap_or(0))
+                            })
+                            .unwrap_or(0);
                         while buf.len() < end + len {
                             match s.read(&mut chunk).await {
                                 Ok(0) | Err(_) => return,
@@ -2231,14 +2771,21 @@ pub(crate) mod tests {
     }
 
     fn head_value(head: &str, name: &str) -> String {
-        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())).unwrap_or_default()
+        head.lines()
+            .find_map(|l| {
+                l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())
+            })
+            .unwrap_or_default()
     }
 
     /// A site behind a Cloudflare-style check (the cookie `cf_clearance` of `clearance` and the
     /// solver's agent let through), and a solver that hands them out (or fails, with `fails`),
     /// as the mock plays them; the site's log (request line, agent, cookie) and the
     /// solver's (commands).
-    pub(crate) async fn checked_site(fails: bool, delay: Duration) -> (String, String, Arc<Mutex<String>>, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<String>>>) {
+    pub(crate) async fn checked_site(
+        fails: bool,
+        delay: Duration,
+    ) -> (String, String, Arc<Mutex<String>>, Arc<Mutex<Vec<String>>>, Arc<Mutex<Vec<String>>>) {
         let clearance = Arc::new(Mutex::new("one".to_string()));
         let (site_log, solver_log) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
         let (c, log) = (Arc::clone(&clearance), Arc::clone(&site_log));
@@ -2249,7 +2796,12 @@ pub(crate) mod tests {
             if ua == "Solver/1" && cookie.split("; ").any(|p| p == want) {
                 return (200, Vec::new(), b"ok".to_vec(), Duration::ZERO);
             }
-            (403, vec![("Server".into(), "cloudflare".into())], b"<html><title>Just a moment...</title></html>".to_vec(), Duration::ZERO)
+            (
+                403,
+                vec![("Server".into(), "cloudflare".into())],
+                b"<html><title>Just a moment...</title></html>".to_vec(),
+                Duration::ZERO,
+            )
         })
         .await;
         let (c, log) = (Arc::clone(&clearance), Arc::clone(&solver_log));
@@ -2288,8 +2840,14 @@ pub(crate) mod tests {
         let calls = drain(&solver_log);
         assert_eq!(calls.len(), 1, "{calls:?}");
         assert!(calls[0].starts_with("POST /v1 HTTP/1.1 {"), "{calls:?}");
-        let cmd: serde_json::Value = serde_json::from_str(calls[0].split_once(' ').unwrap().1.split_once(" {").map(|(_, b)| format!("{{{b}")).unwrap().as_str()).expect("json");
-        assert_eq!(cmd, serde_json::json!({"cmd": "request.get", "url": format!("{site}api?q=1"), "maxTimeout": 5000, "proxy": {}}));
+        let cmd: serde_json::Value = serde_json::from_str(
+            calls[0].split_once(' ').unwrap().1.split_once(" {").map(|(_, b)| format!("{{{b}")).unwrap().as_str(),
+        )
+        .expect("json");
+        assert_eq!(
+            cmd,
+            serde_json::json!({"cmd": "request.get", "url": format!("{site}api?q=1"), "maxTimeout": 5000, "proxy": {}})
+        );
         let r = get(&t, &format!("{site}dl/1"), Duration::from_secs(5)).await.expect("answered");
         assert_eq!(r.status, 200);
         assert_eq!(drain(&site_log), ["GET /dl/1 HTTP/1.1 | Solver/1 | cf_clearance=one"]);
@@ -2297,11 +2855,21 @@ pub(crate) mod tests {
         *clearance.lock().unwrap() = "two".into();
         let r = get(&t, &format!("{site}api?q=2"), Duration::from_secs(5)).await.expect("answered");
         assert_eq!(r.status, 200);
-        assert_eq!(drain(&site_log), ["GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=one", "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=two"]);
+        assert_eq!(
+            drain(&site_log),
+            [
+                "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=one",
+                "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=two"
+            ]
+        );
         assert_eq!(drain(&solver_log).len(), 1);
-        let other = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
+        let other =
+            Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
         assert_eq!(get(&other, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 200);
-        assert_eq!(drain(&site_log), ["GET /api HTTP/1.1 | Solver/1 | ", "GET /api HTTP/1.1 | Solver/1 | cf_clearance=two"]);
+        assert_eq!(
+            drain(&site_log),
+            ["GET /api HTTP/1.1 | Solver/1 | ", "GET /api HTTP/1.1 | Solver/1 | cf_clearance=two"]
+        );
         assert_eq!(drain(&solver_log).len(), 1);
         let plain = Transport::new(short(1000, 1000, 10_000)).globally(shared);
         assert_eq!(get(&plain, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
@@ -2317,7 +2885,9 @@ pub(crate) mod tests {
     async fn a_proxy_and_a_solver_carry_an_indexer_together() {
         let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
         let (port, log, _) = crate::proxy::testing::start(Default::default()).await;
-        let t = Transport::new(short(1000, 1000, 10_000)).through(Some(proxy(Kind::Http, port, "", ""))).solving(Some(solver_at(&solver)));
+        let t = Transport::new(short(1000, 1000, 10_000))
+            .through(Some(proxy(Kind::Http, port, "", "")))
+            .solving(Some(solver_at(&solver)));
         let r = get(&t, &format!("{site}api?q=1"), Duration::from_secs(5)).await.expect("answered");
         assert_eq!((r.status, &r.body[..]), (200, &b"ok"[..]));
         let sent = std::mem::take(&mut *site_log.lock().unwrap());
@@ -2344,12 +2914,30 @@ pub(crate) mod tests {
 
         let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
         let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&solver)));
-        let post = Request { method: Method::Post, url: format!("{site}login"), headers: Vec::new(), body: Some("u=a&p=b".into()) };
-        let r = t.send(&HostQueue::default(), Duration::ZERO, &post, Instant::now() + Duration::from_secs(5), None, &mut SendTimes::default()).await.expect("answered");
+        let post = Request {
+            method: Method::Post,
+            url: format!("{site}login"),
+            headers: Vec::new(),
+            body: Some("u=a&p=b".into()),
+        };
+        let r = t
+            .send(
+                &HostQueue::default(),
+                Duration::ZERO,
+                &post,
+                Instant::now() + Duration::from_secs(5),
+                None,
+                &mut SendTimes::default(),
+            )
+            .await
+            .expect("answered");
         assert_eq!(r.status, 200);
         let call = solver_log.lock().unwrap()[0].clone();
         let cmd: serde_json::Value = serde_json::from_str(&call[call.find(" {").unwrap() + 1..]).expect("json");
-        assert_eq!((cmd["cmd"].as_str(), cmd["postData"].as_str(), cmd["headers"]["contentType"].as_str()), (Some("request.post"), Some("u=a&p=b"), Some("application/x-www-form-urlencoded")));
+        assert_eq!(
+            (cmd["cmd"].as_str(), cmd["postData"].as_str(), cmd["headers"]["contentType"].as_str()),
+            (Some("request.post"), Some("u=a&p=b"), Some("application/x-www-form-urlencoded"))
+        );
         assert_eq!(site_log.lock().unwrap().len(), 2);
 
         let (site, solver, _, site_log, solver_log) = checked_site(true, Duration::ZERO).await;
@@ -2359,7 +2947,15 @@ pub(crate) mod tests {
         assert_eq!((site_log.lock().unwrap().len(), solver_log.lock().unwrap().len()), (1, 1));
 
         let (site, _, _, site_log, _) = checked_site(false, Duration::ZERO).await;
-        let wrong = server(|_, _| (200, Vec::new(), br#"{"status":"ok","solution":{"userAgent":"Other/1","cookies":[]}}"#.to_vec(), Duration::ZERO)).await;
+        let wrong = server(|_, _| {
+            (
+                200,
+                Vec::new(),
+                br#"{"status":"ok","solution":{"userAgent":"Other/1","cookies":[]}}"#.to_vec(),
+                Duration::ZERO,
+            )
+        })
+        .await;
         let t = Transport::new(short(1000, 1000, 10_000)).solving(Some(solver_at(&wrong)));
         assert_eq!(get(&t, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
         assert_eq!(site_log.lock().unwrap().len(), 2);
@@ -2384,17 +2980,29 @@ pub(crate) mod tests {
         let m = Arc::clone(&mode);
         let solver = server(move |_, _| match m.load(std::sync::atomic::Ordering::SeqCst) {
             0 => (502, Vec::new(), b"<html>Bad Gateway</html>".to_vec(), Duration::ZERO),
-            1 => (500, Vec::new(), br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 5.0 seconds."}"#.to_vec(), Duration::ZERO),
+            1 => (
+                500,
+                Vec::new(),
+                br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 5.0 seconds."}"#
+                    .to_vec(),
+                Duration::ZERO,
+            ),
             _ => (200, Vec::new(), b"{}".to_vec(), Duration::from_secs(30)),
         })
         .await;
         let fs = solver_at(&solver);
         let t = || Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(fs.clone()));
         let e = get(&t(), &format!("{site}a"), Duration::from_secs(5)).await.expect_err("not FlareSolverr's answer");
-        assert!(matches!(&e, TransportError::Solver(m) if m.contains("answered 502 with something that is not FlareSolverr's JSON")), "{e}");
+        assert!(
+            matches!(&e, TransportError::Solver(m) if m.contains("answered 502 with something that is not FlareSolverr's JSON")),
+            "{e}"
+        );
         let seen = shared.solver_seen(&fs);
         assert!(seen.failing_since.is_some(), "{seen:?}");
-        assert_eq!(seen.last_failure.map(|f| f.1), Some(format!("the FlareSolverr at {solver} answered 502 with something that is not FlareSolverr's JSON")));
+        assert_eq!(
+            seen.last_failure.map(|f| f.1),
+            Some(format!("the FlareSolverr at {solver} answered 502 with something that is not FlareSolverr's JSON"))
+        );
         mode.store(1, std::sync::atomic::Ordering::SeqCst);
         assert!(get(&t(), &format!("{site}b"), Duration::from_secs(5)).await.is_err());
         assert_eq!(shared.solver_seen(&fs).failing_since, None);
@@ -2407,7 +3015,11 @@ pub(crate) mod tests {
         let t = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(down.clone()));
         assert!(get(&t, &format!("{site}d"), Duration::from_secs(5)).await.is_err());
         let seen = shared.solver_seen(&down);
-        assert!(seen.failing_since.is_some() && seen.last_failure.as_ref().is_some_and(|f| f.1.contains("could not be asked")), "{seen:?}");
+        assert!(
+            seen.failing_since.is_some()
+                && seen.last_failure.as_ref().is_some_and(|f| f.1.contains("could not be asked")),
+            "{seen:?}"
+        );
         assert_eq!(shared.solver_seen(&fs).failing_since, None, "another solver");
     }
 }

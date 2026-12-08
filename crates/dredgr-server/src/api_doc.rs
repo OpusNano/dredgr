@@ -10,7 +10,8 @@ use serde_json::Value;
 
 /// The order of the sections: the service first, then what a user sets up, in that order. A tag
 /// the list lacks comes after them, in the order it is first met.
-const TAG_ORDER: [&str; 10] = ["system", "indexers", "definitions", "search", "apps", "sync profiles", "tags", "proxies", "history", "import"];
+const TAG_ORDER: [&str; 10] =
+    ["system", "indexers", "definitions", "search", "apps", "sync profiles", "tags", "proxies", "history", "import"];
 
 /// The methods of one path in this order.
 const METHOD_ORDER: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -55,7 +56,9 @@ pub fn markdown(doc: &Value) -> String {
                 }
             }
         }
-        v.sort_by_key(|(method, path, _)| (path.clone(), METHOD_ORDER.iter().position(|m| m == method).unwrap_or(METHOD_ORDER.len())));
+        v.sort_by_key(|(method, path, _)| {
+            (path.clone(), METHOD_ORDER.iter().position(|m| m == method).unwrap_or(METHOD_ORDER.len()))
+        });
         v
     };
     tags.retain(|t| !ops(t).is_empty());
@@ -64,7 +67,12 @@ pub fn markdown(doc: &Value) -> String {
     for tag in &tags {
         let _ = writeln!(out, "- [{}](#{})", capital(tag), anchor(&section(tag)));
         for (method, path, op) in ops(tag) {
-            let _ = writeln!(out, "  - [`{method} {path}`](#{}): {}", anchor(&format!("{method} {path}")), one_line(op["summary"].as_str().unwrap_or("")));
+            let _ = writeln!(
+                out,
+                "  - [`{method} {path}`](#{}): {}",
+                anchor(&format!("{method} {path}")),
+                one_line(op["summary"].as_str().unwrap_or(""))
+            );
         }
     }
     out.push_str("- [Types](#types)\n\n");
@@ -88,7 +96,12 @@ pub fn markdown(doc: &Value) -> String {
                     let name = p["name"].as_str().unwrap_or("");
                     let place = p["in"].as_str().unwrap_or("");
                     let required = if p["required"].as_bool() == Some(true) { ", required" } else { "" };
-                    let _ = writeln!(out, "- `{name}` ({place}, {}{required}): {}", type_of(&p["schema"]), indented(p["description"].as_str().unwrap_or("")));
+                    let _ = writeln!(
+                        out,
+                        "- `{name}` ({place}, {}{required}): {}",
+                        type_of(&p["schema"]),
+                        indented(p["description"].as_str().unwrap_or(""))
+                    );
                 }
                 out.push('\n');
             }
@@ -104,7 +117,13 @@ pub fn markdown(doc: &Value) -> String {
                     .as_object()
                     .into_iter()
                     .flatten()
-                    .map(|(media, c)| if c["schema"].is_null() { format!("`{media}`") } else { format!("{} as `{media}`", body_of(&c["schema"])) })
+                    .map(|(media, c)| {
+                        if c["schema"].is_null() {
+                            format!("`{media}`")
+                        } else {
+                            format!("{} as `{media}`", body_of(&c["schema"]))
+                        }
+                    })
                     .collect();
                 let code = if code == "default" { "other".to_string() } else { format!("`{code}`") };
                 if bodies.is_empty() {
@@ -127,11 +146,17 @@ pub fn markdown(doc: &Value) -> String {
             let _ = writeln!(out, "{}\n", d.trim());
         }
         if let Some(props) = s["properties"].as_object() {
-            let required: Vec<&str> = s["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let required: Vec<&str> =
+                s["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
             for (field, f) in props {
                 let req = if required.contains(&field.as_str()) { ", always present" } else { "" };
                 let d = f["description"].as_str().unwrap_or("");
-                let _ = writeln!(out, "- `{field}` ({}{req}){}", type_of(f), if d.is_empty() { String::new() } else { format!(": {}", indented(d)) });
+                let _ = writeln!(
+                    out,
+                    "- `{field}` ({}{req}){}",
+                    type_of(f),
+                    if d.is_empty() { String::new() } else { format!(": {}", indented(d)) }
+                );
             }
             if let Some(extra) = s.get("additionalProperties").filter(|a| a.is_object()) {
                 let _ = writeln!(out, "- any other name: {}", type_of(extra));
@@ -139,7 +164,13 @@ pub fn markdown(doc: &Value) -> String {
             out.push('\n');
             for t in s["x-problemTypes"].as_array().into_iter().flatten() {
                 let _ = writeln!(out, "#### Problem: {}\n", t["name"].as_str().unwrap_or(""));
-                let _ = writeln!(out, "`type` `{}`, `title` \"{}\". {}\n", t["type"].as_str().unwrap_or(""), t["title"].as_str().unwrap_or(""), t["description"].as_str().unwrap_or(""));
+                let _ = writeln!(
+                    out,
+                    "`type` `{}`, `title` \"{}\". {}\n",
+                    t["type"].as_str().unwrap_or(""),
+                    t["title"].as_str().unwrap_or(""),
+                    t["description"].as_str().unwrap_or("")
+                );
             }
         } else {
             let _ = writeln!(out, "Type: {}\n", type_of(s));
@@ -163,7 +194,9 @@ fn type_of(s: &Value) -> String {
     let base = |t: &str| -> String {
         match t {
             "array" => format!("array of {}", type_of(&s["items"])),
-            "object" if s["additionalProperties"].is_object() => format!("object of {}", type_of(&s["additionalProperties"])),
+            "object" if s["additionalProperties"].is_object() => {
+                format!("object of {}", type_of(&s["additionalProperties"]))
+            }
             "string" if s["format"].is_string() => format!("string ({})", s["format"].as_str().unwrap_or("")),
             "integer" if s["format"].is_string() => format!("integer ({})", s["format"].as_str().unwrap_or("")),
             other => other.to_string(),
@@ -175,7 +208,8 @@ fn type_of(s: &Value) -> String {
         _ => "any".to_string(),
     };
     if let Some(values) = s["enum"].as_array() {
-        let vs: Vec<String> = values.iter().map(|v| format!("`{}`", v.as_str().map_or_else(|| v.to_string(), str::to_string))).collect();
+        let vs: Vec<String> =
+            values.iter().map(|v| format!("`{}`", v.as_str().map_or_else(|| v.to_string(), str::to_string))).collect();
         t = format!("{t}, one of {}", vs.join(", "));
     }
     t
@@ -215,7 +249,11 @@ fn one_line(text: &str) -> String {
 
 /// A text placed in a list item: its later lines indented under the item.
 fn indented(text: &str) -> String {
-    text.trim().lines().map(|l| if l.is_empty() { String::new() } else { l.to_string() }).collect::<Vec<_>>().join("\n  ")
+    text.trim()
+        .lines()
+        .map(|l| if l.is_empty() { String::new() } else { l.to_string() })
+        .collect::<Vec<_>>()
+        .join("\n  ")
 }
 
 #[cfg(test)]
@@ -226,8 +264,14 @@ mod tests {
     #[test]
     fn types_in_words() {
         assert_eq!(type_of(&json!({ "type": ["string", "null"] })), "string or null");
-        assert_eq!(type_of(&json!({ "type": "array", "items": { "$ref": "#/components/schemas/Tag" } })), "array of [Tag](#tag)");
-        assert_eq!(type_of(&json!({ "anyOf": [{ "$ref": "#/components/schemas/LimitsUnit" }, { "type": "null" }] })), "[LimitsUnit](#limitsunit) or null");
+        assert_eq!(
+            type_of(&json!({ "type": "array", "items": { "$ref": "#/components/schemas/Tag" } })),
+            "array of [Tag](#tag)"
+        );
+        assert_eq!(
+            type_of(&json!({ "anyOf": [{ "$ref": "#/components/schemas/LimitsUnit" }, { "type": "null" }] })),
+            "[LimitsUnit](#limitsunit) or null"
+        );
         assert_eq!(type_of(&json!({ "type": "string", "enum": ["a", "b"] })), "string, one of `a`, `b`");
         assert_eq!(anchor("GET /indexers/{id}/test"), "get-indexersidtest");
     }
@@ -237,14 +281,23 @@ mod tests {
     fn every_operation_and_type_is_there_and_every_link_lands() {
         let doc = crate::native::document("");
         let md = markdown(&doc);
-        let headings: Vec<String> = md.lines().filter_map(|l| l.strip_prefix("#### ").or_else(|| l.strip_prefix("### ")).or_else(|| l.strip_prefix("## "))).map(anchor).collect();
+        let headings: Vec<String> = md
+            .lines()
+            .filter_map(|l| {
+                l.strip_prefix("#### ").or_else(|| l.strip_prefix("### ")).or_else(|| l.strip_prefix("## "))
+            })
+            .map(anchor)
+            .collect();
         let mut unique = headings.clone();
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), headings.len(), "two headings share an anchor");
         for (path, item) in doc["paths"].as_object().unwrap() {
             for method in item.as_object().unwrap().keys() {
-                assert!(headings.contains(&anchor(&format!("{} {path}", method.to_ascii_uppercase()))), "{method} {path} has no heading");
+                assert!(
+                    headings.contains(&anchor(&format!("{} {path}", method.to_ascii_uppercase()))),
+                    "{method} {path} has no heading"
+                );
             }
         }
         for name in doc["components"]["schemas"].as_object().unwrap().keys() {
@@ -252,7 +305,10 @@ mod tests {
         }
         for t in crate::native::ProblemType::ALL {
             assert!(headings.contains(&format!("problem-{}", t.name())), "problem type {} has no heading", t.name());
-            assert!(format!("{}{}", crate::native::PROBLEM_TYPES, t.name()).ends_with(&format!("api.md#problem-{}", t.name())));
+            assert!(
+                format!("{}{}", crate::native::PROBLEM_TYPES, t.name())
+                    .ends_with(&format!("api.md#problem-{}", t.name()))
+            );
         }
         let mut rest = md.as_str();
         while let Some(i) = rest.find("](#") {

@@ -99,8 +99,7 @@ pub fn fmt_http_date(unix: u64) -> String {
 
 fn rfc822_with_zone(unix: u64, zone: &str) -> String {
     const DOW: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
-    const MON: [&str; 12] =
-        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const MON: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let days = unix / 86_400;
     let (y, m, d) = civil(days as i64);
     let s = unix % 86_400;
@@ -286,7 +285,8 @@ pub fn details_page(site: &str, id: u64) -> String {
     }
     out.push_str("</pre></div>\n<h2 id=\"filelist\">Files</h2>\n<table class=\"filelist\"><tr><td class=\"colhead\">Path</td><td class=\"colhead\">Size</td></tr>\n");
     for f in 1..=30 {
-        let _ = writeln!(out, "<tr><td>{}/{}.part{f:02}.rar</td><td>{}</td></tr>", r.title, r.title, fmt_size(r.size / 30));
+        let _ =
+            writeln!(out, "<tr><td>{}/{}.part{f:02}.rar</td><td>{}</td></tr>", r.title, r.title, fmt_size(r.size / 30));
     }
     out.push_str("</table>\n<h2>Comments</h2>\n");
     for c in 1..=25u64 {
@@ -325,7 +325,11 @@ fn unit3d_view(r: &Release) -> (String, u64, String) {
         .replace("{id}", &r.id.to_string())
         .replace("{s:02}", &format!("{:02}", 1 + (n / 20) % 30))
         .replace("{e:02}", &format!("{:02}", 1 + n % 20));
-    let size = if r.id.is_multiple_of(4) { format!("{:.1} MiB", (r.size % 1_000_000_000) as f64 / 1_048_576.0) } else { format!("{:.2} GiB", r.size as f64 / 1_073_741_824.0) };
+    let size = if r.id.is_multiple_of(4) {
+        format!("{:.1} MiB", (r.size % 1_000_000_000) as f64 / 1_048_576.0)
+    } else {
+        format!("{:.2} GiB", r.size as f64 / 1_073_741_824.0)
+    };
     (title, 1 + r.id % 6, size)
 }
 
@@ -377,8 +381,19 @@ pub fn html_page_unit3d(site: &str, total: usize, range: std::ops::Range<usize>)
          var tpl = '<a href=\"#\">x</a></div>'; // </span> in a string\n</script>\n\
          </head>\n<body class=\"theme-dark\">\n<div id=app>\n<header><nav class=\"top-nav\" aria-label=\"Main\">\n<ul class=top-nav__main-menus>\n",
     );
-    for (href, item, icon) in [("", "Home", "house"), ("torrents", "Torrents", "magnet"), ("requests", "Requests", "hands-helping"), ("forums", "Forums", "comments"), ("wikis", "Wiki", "book"), ("rss", "RSS", "rss"), ("users/mockuser", "Profile", "user")] {
-        let _ = writeln!(out, "<li class='top-nav__dropdown'><a class=\"top-nav__link\" href=\"/{href}\"><i class=\"fa-solid fa-{icon}\"></i> {item}</a></li>");
+    for (href, item, icon) in [
+        ("", "Home", "house"),
+        ("torrents", "Torrents", "magnet"),
+        ("requests", "Requests", "hands-helping"),
+        ("forums", "Forums", "comments"),
+        ("wikis", "Wiki", "book"),
+        ("rss", "RSS", "rss"),
+        ("users/mockuser", "Profile", "user"),
+    ] {
+        let _ = writeln!(
+            out,
+            "<li class='top-nav__dropdown'><a class=\"top-nav__link\" href=\"/{href}\"><i class=\"fa-solid fa-{icon}\"></i> {item}</a></li>"
+        );
     }
     let _ = write!(
         out,
@@ -424,7 +439,11 @@ pub fn html_page_unit3d(site: &str, total: usize, range: std::ops::Range<usize>)
             up = r.id % 17
         );
         if r.id.is_multiple_of(3) {
-            let _ = writeln!(out, "<a class=\"meta-id-tag\" href=\"https://www.imdb.com/title/tt{:07}/\" target=_blank>IMDB</a>", 133_093 + r.id);
+            let _ = writeln!(
+                out,
+                "<a class=\"meta-id-tag\" href=\"https://www.imdb.com/title/tt{:07}/\" target=_blank>IMDB</a>",
+                133_093 + r.id
+            );
         }
         if r.id.is_multiple_of(5) {
             out.push_str("<span class=\"torrent-listings-freeleech\" title='100% Free'><i class=\"fas fa-star text-gold\"></i></span>\n");
@@ -513,7 +532,12 @@ pub fn json_page_unit3d(site: &str, base: &str, total: usize, range: std::ops::R
             ["WEB-DL", "Remux", "Encode", "WEBRip", "HDTV", "Full Disc"][(r.id % 6) as usize],
             ["1080p", "2160p", "720p", "1080i", "576p", "Other"][(r.id % 6) as usize],
         );
-        json_str(&format!("[center][b]{title}[/b][/center]\r\nLine \"two\" with café, naïve and 😀\r\n[url=https://mock.invalid/x]link[/url]"), &mut out);
+        json_str(
+            &format!(
+                "[center][b]{title}[/b][/center]\r\nLine \"two\" with café, naïve and 😀\r\n[url=https://mock.invalid/x]link[/url]"
+            ),
+            &mut out,
+        );
         let files = 1 + r.id % 4;
         let _ = write!(out, ",\"info_hash\":\"{}\",\"size\":{},\"num_file\":{files},\"files\":[", r.infohash, r.size);
         for f in 0..files {
@@ -665,7 +689,11 @@ pub fn ptp_film(i: usize) -> usize {
 /// torrents. Roughly 0.5 kB per torrent.
 pub fn json_page_ptp(site: &str, total: usize, range: std::ops::Range<usize>) -> String {
     let mut out = String::with_capacity(range.len() * 600 + 256);
-    let _ = write!(out, "{{\"TotalResults\":\"{total}\",\"Page\":\"{}\",\"Movies\":[", range.start / range.len().max(1) + 1);
+    let _ = write!(
+        out,
+        "{{\"TotalResults\":\"{total}\",\"Page\":\"{}\",\"Movies\":[",
+        range.start / range.len().max(1) + 1
+    );
     let mut film: Option<usize> = None;
     for i in range {
         let r = release(site, i);
@@ -713,14 +741,28 @@ pub fn json_page_ptp(site: &str, total: usize, range: std::ops::Range<usize>) ->
             r.seeders,
             r.leechers
         );
-        json_str(&format!("Mock.Film.{:04}.{}.{resolution}.{}.{}-MOCK", f + 1, 1960 + f % 66, ["BluRay", "WEB-DL", "BluRay", "DVDRip"][i % 4], ["x264", "x264", "x265", "XviD"][i % 4]), &mut out);
+        json_str(
+            &format!(
+                "Mock.Film.{:04}.{}.{resolution}.{}.{}-MOCK",
+                f + 1,
+                1960 + f % 66,
+                ["BluRay", "WEB-DL", "BluRay", "DVDRip"][i % 4],
+                ["x264", "x264", "x265", "XviD"][i % 4]
+            ),
+            &mut out,
+        );
         let free = match r.id % 7 {
             0 => "\"Freeleech\"",
             3 => "\"Half Leech\"",
             5 => "\"Neutral Leech\"",
             _ => "null",
         };
-        let _ = write!(out, ",\"Checked\":{},\"GoldenPopcorn\":{},\"FreeleechType\":{free}}}", !r.id.is_multiple_of(9), r.id.is_multiple_of(5));
+        let _ = write!(
+            out,
+            ",\"Checked\":{},\"GoldenPopcorn\":{},\"FreeleechType\":{free}}}",
+            !r.id.is_multiple_of(9),
+            r.id.is_multiple_of(5)
+        );
     }
     if film.is_some() {
         out.push_str("]}");
@@ -839,7 +881,14 @@ pub fn torrent_file(site: &str, id: u64, size: Option<usize>) -> Vec<u8> {
     let announce = "http://127.0.0.1/announce";
     let head = format!("d8:announce{}:{announce}", announce.len());
     const PIECE: u64 = 262_144;
-    let info = |pieces: usize| format!("4:infod6:lengthi{}e4:name{}:{name}12:piece lengthi{PIECE}e6:pieces{}:", pieces as u64 * PIECE, name.len(), pieces * 20);
+    let info = |pieces: usize| {
+        format!(
+            "4:infod6:lengthi{}e4:name{}:{name}12:piece lengthi{PIECE}e6:pieces{}:",
+            pieces as u64 * PIECE,
+            name.len(),
+            pieces * 20
+        )
+    };
     let len_without_comment = |pieces: usize| head.len() + info(pieces).len() + pieces * 20 + 2;
     let digits = |n: usize| n.to_string().len();
     let (pieces, comment) = match size {
@@ -918,12 +967,19 @@ mod tests {
         for (i, r) in rows.iter().enumerate() {
             assert_eq!(r["download"], format!("http://h:1/download/{}.torrent", i + 1));
             assert!(r["url"].as_str().unwrap().starts_with("http://h:1/torrent/"));
-            assert!(r["file_size"].as_i64().unwrap() > 0 && r["seed"].is_i64() && r["leech"].is_i64() && r["completed"].is_i64());
+            assert!(
+                r["file_size"].as_i64().unwrap() > 0
+                    && r["seed"].is_i64()
+                    && r["leech"].is_i64()
+                    && r["completed"].is_i64()
+            );
             assert!(["Movie", "TV-Show"].contains(&r["type"].as_str().unwrap()));
             assert!(r["category"].as_object().unwrap().values().all(serde_json::Value::is_string));
             assert!(r["created_at_iso"].as_str().unwrap().ends_with("+00:00"));
             assert_eq!(r["audio"][0]["language"], "English");
-            assert!(["imdb", "tmdb", "tvdb"].iter().all(|k| r["movie_tv"][k].is_string() || r["movie_tv"][k].is_null()));
+            assert!(
+                ["imdb", "tmdb", "tvdb"].iter().all(|k| r["movie_tv"][k].is_string() || r["movie_tv"][k].is_null())
+            );
         }
         assert_eq!(rows.iter().filter(|r| r["download_multiply"] == 0).count(), 13);
         assert!(json_page_avistaz("s", "http://h:1/", 0..50).contains("http:\\/\\/h:1\\/"), "slashes escaped");
@@ -953,10 +1009,17 @@ mod tests {
         let tids = |q: &str| -> Vec<u64> {
             let v: serde_json::Value = serde_json::from_str(&tamilmv_search(q, 20)).unwrap();
             assert_eq!(v["total"], 20);
-            v["results"].as_array().unwrap().iter().map(|r| {
-                assert!(r["title"].as_str().unwrap().starts_with(&format!("{q} ")) && r["starter_role"] == "Uploader");
-                r["tid"].as_u64().unwrap()
-            }).collect()
+            v["results"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| {
+                    assert!(
+                        r["title"].as_str().unwrap().starts_with(&format!("{q} ")) && r["starter_role"] == "Uploader"
+                    );
+                    r["tid"].as_u64().unwrap()
+                })
+                .collect()
         };
         let (a, b) = (tids("t1q"), tids("t2q"));
         assert!(a.iter().all(|t| *t >= 10_000 && !b.contains(t)), "{a:?} {b:?}");
@@ -975,15 +1038,22 @@ mod tests {
         assert_eq!(films.len(), 40);
         let counts: Vec<usize> = films.iter().take(4).map(|f| f["Torrents"].as_array().unwrap().len()).collect();
         assert_eq!(counts, [3, 2, 1, 4]);
-        let ids: Vec<u64> = films.iter().flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap())).collect();
+        let ids: Vec<u64> = films
+            .iter()
+            .flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap()))
+            .collect();
         assert_eq!(ids, (1..=100).collect::<Vec<_>>());
         assert_eq!(v["TotalResults"], "100");
         let t = &films[0]["Torrents"][0];
         assert!(t["Size"].is_string() && t["Seeders"].is_string() && t["Scene"].is_boolean());
         let v: serde_json::Value = serde_json::from_str(&json_page_ptp("s", 100, 1..4)).unwrap();
-        let counts: Vec<usize> = v["Movies"].as_array().unwrap().iter().map(|f| f["Torrents"].as_array().unwrap().len()).collect();
+        let counts: Vec<usize> =
+            v["Movies"].as_array().unwrap().iter().map(|f| f["Torrents"].as_array().unwrap().len()).collect();
         assert_eq!(counts, [2, 1]);
-        assert_eq!(json_page_ptp("s", 100, 0..0), "{\"TotalResults\":\"100\",\"Page\":\"1\",\"Movies\":[],\"AuthKey\":\"mockauthkey\",\"PassKey\":\"mockpasskey\"}");
+        assert_eq!(
+            json_page_ptp("s", 100, 0..0),
+            "{\"TotalResults\":\"100\",\"Page\":\"1\",\"Movies\":[],\"AuthKey\":\"mockauthkey\",\"PassKey\":\"mockpasskey\"}"
+        );
     }
 
     #[test]
@@ -995,7 +1065,8 @@ mod tests {
 
     #[test]
     fn unit3d_pages_are_well_formed() {
-        let v: serde_json::Value = serde_json::from_str(&json_page_unit3d("s", "http://h/site/s/", 150, 0..100)).unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&json_page_unit3d("s", "http://h/site/s/", 150, 0..100)).unwrap();
         let rows = v["data"].as_array().unwrap();
         assert_eq!(rows.len(), 100);
         assert_eq!(rows[0]["attributes"]["name"], "Amélie.1.2001.1080p.BluRay.DTS.x264-MÖCK");

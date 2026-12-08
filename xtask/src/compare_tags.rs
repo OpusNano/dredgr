@@ -21,16 +21,21 @@ const SITE: &str = "tagsite";
 /// message; anything else as JSON, or as text when it is not JSON.
 fn kept_body(body: &Value) -> Value {
     match body {
-        Value::Object(o) if o.contains_key("implementation") => json!({"id": o.get("id"), "name": o.get("name"), "tags": o.get("tags")}),
+        Value::Object(o) if o.contains_key("implementation") => {
+            json!({"id": o.get("id"), "name": o.get("name"), "tags": o.get("tags")})
+        }
         Value::Object(o) if o.contains_key("message") => json!({"message": o["message"]}),
-        Value::Object(o) if o.contains_key("errorCode") => json!({"propertyName": o.get("propertyName"), "attemptedValue": o.get("attemptedValue"), "errorCode": o["errorCode"], "errorMessage": o.get("errorMessage")}),
+        Value::Object(o) if o.contains_key("errorCode") => {
+            json!({"propertyName": o.get("propertyName"), "attemptedValue": o.get("attemptedValue"), "errorCode": o["errorCode"], "errorMessage": o.get("errorMessage")})
+        }
         Value::Array(a) => Value::Array(a.iter().map(kept_body).collect()),
         other => other.clone(),
     }
 }
 
 fn kept(status: u16, body: &str) -> Value {
-    let body = serde_json::from_str::<Value>(body).map_or_else(|_| json!(body.chars().take(1500).collect::<String>()), |v| kept_body(&v));
+    let body = serde_json::from_str::<Value>(body)
+        .map_or_else(|_| json!(body.chars().take(1500).collect::<String>()), |v| kept_body(&v));
     json!({"status": status, "body": body})
 }
 
@@ -54,7 +59,12 @@ pub fn run() -> bool {
         let text = body.as_ref().map(Value::to_string);
         let r = api(&key, method, path, text.as_deref());
         let got = kept(r.status, &r.body);
-        println!("{label}: {method} {path} {} -> {} {}", text.as_deref().unwrap_or(""), r.status, r.body.chars().take(300).collect::<String>());
+        println!(
+            "{label}: {method} {path} {} -> {} {}",
+            text.as_deref().unwrap_or(""),
+            r.status,
+            r.body.chars().take(300).collect::<String>()
+        );
         let request = body.as_ref().map(kept_body);
         steps.push(json!({"step": label, "method": method, "path": path, "request": request, "answer": got}));
         got
@@ -73,12 +83,31 @@ pub fn run() -> bool {
     let movies_id = id_of(&movies).expect("Movies got an id");
     call("get Movies", "GET", &format!("/api/v1/tag/{movies_id}"), None);
     call("get missing", "GET", "/api/v1/tag/9999", None);
-    call("rename Movies to Films", "PUT", &format!("/api/v1/tag/{movies_id}"), Some(json!({"id": movies_id, "label": "Films"})));
-    call("rename Films onto tv", "PUT", &format!("/api/v1/tag/{movies_id}"), Some(json!({"id": movies_id, "label": "tv"})));
-    call("rename Films to a bad label", "PUT", &format!("/api/v1/tag/{movies_id}"), Some(json!({"id": movies_id, "label": "bad label"})));
+    call(
+        "rename Movies to Films",
+        "PUT",
+        &format!("/api/v1/tag/{movies_id}"),
+        Some(json!({"id": movies_id, "label": "Films"})),
+    );
+    call(
+        "rename Films onto tv",
+        "PUT",
+        &format!("/api/v1/tag/{movies_id}"),
+        Some(json!({"id": movies_id, "label": "tv"})),
+    );
+    call(
+        "rename Films to a bad label",
+        "PUT",
+        &format!("/api/v1/tag/{movies_id}"),
+        Some(json!({"id": movies_id, "label": "bad label"})),
+    );
     call("rename missing", "PUT", "/api/v1/tag/9999", Some(json!({"id": 9999, "label": "nothing"})));
     let list = call("list", "GET", "/api/v1/tag", None);
-    let tv_id = list["body"].as_array().and_then(|a| a.iter().find(|t| t["label"] == "tv")).and_then(|t| t["id"].as_u64()).expect("tv");
+    let tv_id = list["body"]
+        .as_array()
+        .and_then(|a| a.iter().find(|t| t["label"] == "tv"))
+        .and_then(|t| t["id"].as_u64())
+        .expect("tv");
 
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
@@ -127,7 +156,11 @@ mod replay {
     use crate::rig;
 
     async fn ask(state: &Arc<State>, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
-        let mut req = hyper::Request::builder().method(method).uri(format!("/dredgr/v1{path}")).header("host", "localhost:9696").header("X-Api-Key", "k");
+        let mut req = hyper::Request::builder()
+            .method(method)
+            .uri(format!("/dredgr/v1{path}"))
+            .header("host", "localhost:9696")
+            .header("X-Api-Key", "k");
         if body.is_some() {
             req = req.header("Content-Type", "application/json");
         }
@@ -140,7 +173,13 @@ mod replay {
 
     /// A tag answer as (id, label, holders), in id order: Prowlarr lists by label, dredgr by id.
     fn tags_of(v: &Value, holders: &str) -> Vec<(u64, String, Value)> {
-        let one = |t: &Value| (t["id"].as_u64().unwrap_or(0), t["label"].as_str().unwrap_or("").to_string(), t.get(holders).cloned().unwrap_or(Value::Null));
+        let one = |t: &Value| {
+            (
+                t["id"].as_u64().unwrap_or(0),
+                t["label"].as_str().unwrap_or("").to_string(),
+                t.get(holders).cloned().unwrap_or(Value::Null),
+            )
+        };
         let mut all: Vec<_> = match v {
             Value::Array(a) => a.iter().map(one).collect(),
             other => vec![one(other)],
@@ -153,11 +192,20 @@ mod replay {
     async fn tags_answer_as_prowlarr() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/tags/tags.json"));
-        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare tags`", path.display()))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare tags`", path.display())),
+        )
+        .expect("json");
         let dir = std::env::temp_dir().join(format!("dredgr-tags-replay-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), ..System::default() };
+        let system = System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            data_dir: dir.clone(),
+            ..System::default()
+        };
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -169,12 +217,21 @@ mod replay {
             system,
         });
         let mut prowlarr_to_dredgr_id: Vec<(u64, u64)> = Vec::new();
-        let known = |v: &Value, tags: &[(u64, String, Value)]| -> Value { v.as_array().map_or(Value::Null, |a| a.iter().filter(|t| tags.iter().any(|k| Some(k.0) == t.as_u64())).cloned().collect()) };
+        let known = |v: &Value, tags: &[(u64, String, Value)]| -> Value {
+            v.as_array().map_or(Value::Null, |a| {
+                a.iter().filter(|t| tags.iter().any(|k| Some(k.0) == t.as_u64())).cloned().collect()
+            })
+        };
         let mut steps = 0;
         for step in golden["steps"].as_array().expect("steps") {
-            let (name, method, prowlarr_path) = (step["step"].as_str().expect("step"), step["method"].as_str().expect("method"), step["path"].as_str().expect("path"));
+            let (name, method, prowlarr_path) = (
+                step["step"].as_str().expect("step"),
+                step["method"].as_str().expect("method"),
+                step["path"].as_str().expect("path"),
+            );
             let request = &step["request"];
-            let (want_status, want) = (step["answer"]["status"].as_u64().expect("status") as u16, &step["answer"]["body"]);
+            let (want_status, want) =
+                (step["answer"]["status"].as_u64().expect("status") as u16, &step["answer"]["body"]);
             let segments: Vec<&str> = prowlarr_path.trim_start_matches("/api/v1/").split('/').collect();
             let all_tags = tags_of(&ask(&state, "GET", "/tags", None).await.1, "indexerIds");
             let (got_status, got) = match (method, segments.as_slice()) {
@@ -200,7 +257,11 @@ mod replay {
                     got
                 }
                 ("GET", ["indexer", id]) => {
-                    let ours = prowlarr_to_dredgr_id.iter().find(|(p, _)| p.to_string() == *id).map(|(_, d)| *d).expect("an indexer added before");
+                    let ours = prowlarr_to_dredgr_id
+                        .iter()
+                        .find(|(p, _)| p.to_string() == *id)
+                        .map(|(_, d)| *d)
+                        .expect("an indexer added before");
                     ask(&state, "GET", &format!("/indexers/{ours}"), None).await
                 }
                 other => panic!("{name}: no dredgr request for {other:?}"),
@@ -222,19 +283,41 @@ mod replay {
                 _ => {}
             }
             let ok = |s: u16| (200..300).contains(&s);
-            assert!(ok(want_status) == ok(got_status) && (ok(want_status) || want_status == got_status), "{name}: Prowlarr {want_status}, dredgr {got_status} {got}");
+            assert!(
+                ok(want_status) == ok(got_status) && (ok(want_status) || want_status == got_status),
+                "{name}: Prowlarr {want_status}, dredgr {got_status} {got}"
+            );
             if !ok(got_status) || got.is_null() {
                 continue;
             }
             match segments.as_slice() {
-                ["indexer", ..] => assert_eq!(got["tags"], known(&want["tags"], &all_tags), "{name}: the tags it holds, those that exist"),
+                ["indexer", ..] => assert_eq!(
+                    got["tags"],
+                    known(&want["tags"], &all_tags),
+                    "{name}: the tags it holds, those that exist"
+                ),
                 ["tag", "detail"] => {
-                    let map = |v: &Value| -> Value { v.as_array().map_or(Value::Null, |a| a.iter().map(|p| json!(prowlarr_to_dredgr_id.iter().find(|(x, _)| Some(*x) == p.as_u64()).map_or(0, |(_, d)| *d))).collect()) };
-                    let want: Vec<_> = tags_of(want, "indexerIds").into_iter().map(|(i, l, h)| (i, l, map(&h))).collect();
+                    let map = |v: &Value| -> Value {
+                        v.as_array().map_or(Value::Null, |a| {
+                            a.iter()
+                                .map(|p| {
+                                    json!(
+                                        prowlarr_to_dredgr_id
+                                            .iter()
+                                            .find(|(x, _)| Some(*x) == p.as_u64())
+                                            .map_or(0, |(_, d)| *d)
+                                    )
+                                })
+                                .collect()
+                        })
+                    };
+                    let want: Vec<_> =
+                        tags_of(want, "indexerIds").into_iter().map(|(i, l, h)| (i, l, map(&h))).collect();
                     assert_eq!(tags_of(&got, "indexerIds"), want, "{name}");
                 }
                 _ => {
-                    let strip = |v: Vec<(u64, String, Value)>| v.into_iter().map(|(i, l, _)| (i, l)).collect::<Vec<_>>();
+                    let strip =
+                        |v: Vec<(u64, String, Value)>| v.into_iter().map(|(i, l, _)| (i, l)).collect::<Vec<_>>();
                     assert_eq!(strip(tags_of(&got, "indexerIds")), strip(tags_of(want, "indexerIds")), "{name}");
                 }
             }

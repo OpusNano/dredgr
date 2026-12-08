@@ -22,7 +22,7 @@
 
 use crate::api::{Answer, Reply};
 use bytes::Bytes;
-use hyper::header::{HeaderValue, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, IF_NONE_MATCH, LOCATION, VARY};
+use hyper::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, IF_NONE_MATCH, LOCATION, VARY};
 use hyper::{Method, Request, Response, StatusCode};
 
 /// One GUI file as built in: its path from `gui/`, content type, gzip member and length.
@@ -44,7 +44,10 @@ pub use built::{ASSETS, HASH, INDEX};
 /// `default-src`. With it: no sniffing, no referrer (the URL holds searches; never to a tracker),
 /// the opener policy (tracker pages opened from Search).
 pub const HEADERS: [(&str, &str); 4] = [
-    ("content-security-policy", "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
+    (
+        "content-security-policy",
+        "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    ),
     ("x-content-type-options", "nosniff"),
     ("referrer-policy", "no-referrer"),
     ("cross-origin-opener-policy", "same-origin"),
@@ -225,7 +228,9 @@ fn takes_gzip(value: &str) -> bool {
         let mut parts = item.split(';');
         let name = parts.next().unwrap_or("").trim();
         let coding = ["gzip", "x-gzip", "*"].iter().any(|c| name.eq_ignore_ascii_case(c));
-        let q = parts.filter_map(|p| p.trim().strip_prefix("q=").or_else(|| p.trim().strip_prefix("Q="))).find_map(|q| q.trim().parse::<f32>().ok());
+        let q = parts
+            .filter_map(|p| p.trim().strip_prefix("q=").or_else(|| p.trim().strip_prefix("Q=")))
+            .find_map(|q| q.trim().parse::<f32>().ok());
         coding && q.is_none_or(|q| q > 0.0)
     })
 }
@@ -238,7 +243,7 @@ fn matches(value: &str, tag: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::{handle, Snapshot, State};
+    use crate::api::{Snapshot, State, handle};
     use crate::store::Current;
     use std::sync::Arc;
 
@@ -255,7 +260,12 @@ mod tests {
         })
     }
 
-    async fn get(state: &Arc<State>, method: &str, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, hyper::HeaderMap, Vec<u8>) {
+    async fn get(
+        state: &Arc<State>,
+        method: &str,
+        uri: &str,
+        headers: &[(&str, &str)],
+    ) -> (StatusCode, hyper::HeaderMap, Vec<u8>) {
         let mut b = Request::builder().method(method).uri(uri);
         for (k, v) in headers {
             b = b.header(*k, *v);
@@ -423,7 +433,11 @@ mod tests {
                     assert_gui_headers(&h);
                 }
                 let (st, h, _) = get(&s, method, &format!("{base}/3/"), &[]).await;
-                assert_eq!((st, h["location"].to_str().unwrap()), (StatusCode::FOUND, format!("{base}/").as_str()), "{method} {base}/3/");
+                assert_eq!(
+                    (st, h["location"].to_str().unwrap()),
+                    (StatusCode::FOUND, format!("{base}/").as_str()),
+                    "{method} {base}/3/"
+                );
                 for path in ["/3x", "/x3", "/3//", "/3/x", "/-3", "//3"] {
                     let (st, _, _) = get(&s, method, &format!("{base}{path}"), &[]).await;
                     assert_eq!(st, StatusCode::NOT_FOUND, "{method} {base}{path}");
@@ -432,15 +446,29 @@ mod tests {
             let (st, _, _) = get(&s, "POST", &format!("{base}/3"), &[]).await;
             assert_eq!(st, StatusCode::NOT_FOUND);
             let (st, h, _) = get(&s, "GET", &format!("{base}/3/api?t=caps"), &[]).await;
-            assert!(st != StatusCode::OK && st != StatusCode::FOUND && !h.contains_key("content-security-policy"), "{st}");
+            assert!(
+                st != StatusCode::OK && st != StatusCode::FOUND && !h.contains_key("content-security-policy"),
+                "{st}"
+            );
         }
         let s = state("/prowlarr");
         s.system.settings.lock().unwrap().values.authentication_method = crate::auth::Method::Forms;
-        s.system.auth.set(Some(crate::auth::User { username: "u".into(), hash: Arc::new(crate::auth::Hash::new("p").unwrap()) }));
-        for (path, to) in [("/prowlarr/3", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3"), ("/prowlarr/3/", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%2F"), ("/prowlarr/3?t=caps&q=a b", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%3Ft%3Dcaps%26q%3Da%20b")] {
+        s.system.auth.set(Some(crate::auth::User {
+            username: "u".into(),
+            hash: Arc::new(crate::auth::Hash::new("p").unwrap()),
+        }));
+        for (path, to) in [
+            ("/prowlarr/3", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3"),
+            ("/prowlarr/3/", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%2F"),
+            ("/prowlarr/3?t=caps&q=a b", "/prowlarr/login?returnUrl=%2Fprowlarr%2F3%3Ft%3Dcaps%26q%3Da%20b"),
+        ] {
             for method in ["GET", "HEAD"] {
                 let (st, h, body) = get(&s, method, &path.replace(' ', "%20"), &[]).await;
-                assert_eq!((st, h["location"].to_str().unwrap(), body.len()), (StatusCode::FOUND, to.replace("a%20b", "a%2520b").as_str(), 0), "{method} {path}");
+                assert_eq!(
+                    (st, h["location"].to_str().unwrap(), body.len()),
+                    (StatusCode::FOUND, to.replace("a%20b", "a%2520b").as_str(), 0),
+                    "{method} {path}"
+                );
             }
         }
         let (st, _, _) = get(&s, "GET", "/prowlarr/3", &[("x-api-key", "k")]).await;

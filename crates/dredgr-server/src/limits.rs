@@ -58,7 +58,12 @@ pub struct Refused {
 impl Refused {
     /// Prowlarr's text (observed).
     pub fn text(&self) -> String {
-        format!("User configurable Indexer {} Limit of {} in last {} hour(s) reached.", self.kind.word(), self.limit, self.unit.seconds() / 3600)
+        format!(
+            "User configurable Indexer {} Limit of {} in last {} hour(s) reached.",
+            self.kind.word(),
+            self.limit,
+            self.unit.seconds() / 3600
+        )
     }
 }
 
@@ -119,16 +124,28 @@ mod tests {
             u.note(Use::Query, at);
         }
         let r = u.refused(Use::Query, 1400, &hour).expect("at the limit");
-        assert_eq!((r.retry_after, r.text()), (1000 + 3600 - 1400, "User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.".to_string()));
+        assert_eq!(
+            (r.retry_after, r.text()),
+            (1000 + 3600 - 1400, "User configurable Indexer Query Limit of 3 in last 1 hour(s) reached.".to_string())
+        );
         assert_eq!(u.refused(Use::Query, 4599, &hour).map(|r| r.retry_after), Some(1));
         assert_eq!(u.refused(Use::Query, 4600, &hour), None, "the first an hour old");
         assert_eq!(u.refused(Use::Grab, 1400, &hour), None, "grabs count apart");
         assert_eq!(u.refused(Use::Query, 1400, &opts(None, Some(1), LimitsUnit::Hour)), None, "no limit");
         let day = opts(Some(2), None, LimitsUnit::Day);
         let r = u.refused(Use::Query, 10_000, &day).expect("a day counts what an hour no longer does");
-        assert_eq!((r.retry_after, r.text()), (1200 + 86_400 - 10_000, "User configurable Indexer Query Limit of 2 in last 24 hour(s) reached.".to_string()));
+        assert_eq!(
+            (r.retry_after, r.text()),
+            (
+                1200 + 86_400 - 10_000,
+                "User configurable Indexer Query Limit of 2 in last 24 hour(s) reached.".to_string()
+            )
+        );
         u.note(Use::Grab, 2000);
-        assert_eq!(u.refused(Use::Grab, 2001, &hour).map(|r| (r.retry_after, r.text())), Some((3599, "User configurable Indexer Grab Limit of 1 in last 1 hour(s) reached.".to_string())));
+        assert_eq!(
+            u.refused(Use::Grab, 2001, &hour).map(|r| (r.retry_after, r.text())),
+            Some((3599, "User configurable Indexer Grab Limit of 1 in last 1 hour(s) reached.".to_string()))
+        );
     }
 
     #[test]

@@ -47,7 +47,13 @@ pub const VALUES: &[(&str, &str)] = &[
 ];
 
 /// The values also added to a Generic Newznab indexer.
-pub const NEWZNAB: &[(&str, &str)] = &[("yesterday", "{D-1}"), ("in 3 days", "{D+3}"), ("slashes", "{M/D/Y+3}"), ("padded", " {D+3} "), ("words", "soon")];
+pub const NEWZNAB: &[(&str, &str)] = &[
+    ("yesterday", "{D-1}"),
+    ("in 3 days", "{D+3}"),
+    ("slashes", "{M/D/Y+3}"),
+    ("padded", " {D+3} "),
+    ("words", "soon"),
+];
 
 /// Civil date (year, month, day) of a count of days since 1970-01-01 (Howard Hinnant's).
 pub fn civil(days: i64) -> (i64, i64, i64) {
@@ -164,7 +170,10 @@ pub fn run() -> bool {
             (forced.status == 201).then(|| forced.json())
         };
         if let Some(s) = saved {
-            let stored = s["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == "vipExpiration")).map_or(Value::Null, |f| f["value"].clone());
+            let stored = s["fields"]
+                .as_array()
+                .and_then(|f| f.iter().find(|f| f["name"] == "vipExpiration"))
+                .map_or(Value::Null, |f| f["value"].clone());
             step["id"] = s["id"].clone();
             step["stored"] = json!(stored.as_str().map(|v| placeholders(v, day0)));
         }

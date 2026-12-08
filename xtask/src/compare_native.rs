@@ -36,67 +36,67 @@ use crate::corpus::hex;
 use crate::http;
 use crate::rig;
 
-mod gazellegames;
-mod myanonamouse;
-mod headphones;
-mod nzbindex;
-mod shazbat;
-mod torrentpotato;
-mod simurg;
-mod torrentscsv;
-mod knaben;
-mod toloka;
-mod rutracker;
-mod anidub;
-mod subsplease;
-mod anidex;
-mod bakabt;
 mod alpharatio;
+mod anidex;
+mod anidub;
+mod anilibria;
 mod animebytes;
 mod animez;
+mod audiobookbay;
 mod avistaz;
+mod bakabt;
 mod beyondhd;
 mod bithdtv;
 mod brokenstones;
 mod btn;
 mod desigaane;
 mod dicmusic;
+mod dontorrent;
 mod family;
 mod filelist;
+mod gazellegames;
 mod greatposterwall;
 mod hdbits;
 mod hdtorrents;
-mod iptorrents;
-mod libble;
-mod mteamtp;
-mod nebulance;
-mod orpheus;
-mod redacted;
-mod secretcinema;
-mod speedcd;
-mod revolutiontt;
-mod pixelhd;
-mod scenehd;
-mod speedapp;
-mod norbits;
+mod headphones;
 mod immortalseed;
-mod pretome;
-mod torrentsyndikat;
-mod uniotaku;
-mod torrentbytes;
-mod xspeeds;
-mod torrentday;
-mod torrentnetwork;
-mod anilibria;
-mod audiobookbay;
-mod mejortorrent;
-mod dontorrent;
-mod tamilmv;
+mod iptorrents;
+mod knaben;
+mod libble;
 mod lostfilm;
-mod torrentrss;
+mod mejortorrent;
+mod mteamtp;
+mod myanonamouse;
+mod nebulance;
+mod norbits;
+mod nzbindex;
+mod orpheus;
+mod pixelhd;
+mod pretome;
 mod ptp;
+mod redacted;
 #[cfg(test)]
 pub(crate) mod replay;
+mod revolutiontt;
+mod rutracker;
+mod scenehd;
+mod secretcinema;
+mod shazbat;
+mod simurg;
+mod speedapp;
+mod speedcd;
+mod subsplease;
+mod tamilmv;
+mod toloka;
+mod torrentbytes;
+mod torrentday;
+mod torrentnetwork;
+mod torrentpotato;
+mod torrentrss;
+mod torrentscsv;
+mod torrentsyndikat;
+mod uniotaku;
+mod xspeeds;
 
 /// Bumped when what a step records or how a group runs changes: every tracker is then recorded
 /// again.
@@ -221,15 +221,22 @@ pub const RECORDED_ONLY: &[Tracker] = &[];
 
 /// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
 /// only (`compare jackett`, [`crate::compare_jackett::REFERENCES`]), never against Prowlarr.
-pub const JACKETT_ONLY: &[Tracker] = &[simurg::TRACKER, torrentnetwork::TRACKER, anilibria::TRACKER, audiobookbay::TRACKER, mejortorrent::TRACKER, dontorrent::TRACKER, lostfilm::TRACKER, tamilmv::TRACKER];
+pub const JACKETT_ONLY: &[Tracker] = &[
+    simurg::TRACKER,
+    torrentnetwork::TRACKER,
+    anilibria::TRACKER,
+    audiobookbay::TRACKER,
+    mejortorrent::TRACKER,
+    dontorrent::TRACKER,
+    lostfilm::TRACKER,
+    tamilmv::TRACKER,
+];
 
 /// Trackers whose API is at one fixed name whatever address the indexer is added at (Knaben's
 /// `https://api.knaben.org/v1`): the tracker, the API's host, the base URL its groups are
 /// added at. Every group reaches the same name through the mock's proxy, so the groups run one
 /// after another, each group's site removed when it ends ([`Tracker::api_host`] is set too).
-pub const FIXED_API: &[(&str, &str, &str)] = &[
-    ("knaben", "api.knaben.org", "https://knaben.org/"),
-];
+pub const FIXED_API: &[(&str, &str, &str)] = &[("knaben", "api.knaben.org", "https://knaben.org/")];
 
 pub fn fixed_api(tracker: &str) -> Option<&'static str> {
     FIXED_API.iter().find(|f| f.0 == tracker).map(|f| f.1)
@@ -244,7 +251,11 @@ fn schema_item<'a>(schema: &'a [Value], t: &Tracker) -> &'a Value {
     let mut of = schema.iter().filter(|i| i["implementation"] == t.implementation).peekable();
     let first = of.peek().copied().unwrap_or_else(|| panic!("no {} in Prowlarr's schema", t.implementation));
     match t.preset {
-        Some(name) => schema.iter().find(|i| i["implementation"] == t.implementation && i["name"] == name).unwrap_or_else(|| panic!("no {} named {name} in Prowlarr's schema (the first: {})", t.implementation, first["name"])),
+        Some(name) => {
+            schema.iter().find(|i| i["implementation"] == t.implementation && i["name"] == name).unwrap_or_else(|| {
+                panic!("no {} named {name} in Prowlarr's schema (the first: {})", t.implementation, first["name"])
+            })
+        }
         None => first,
     }
 }
@@ -317,11 +328,17 @@ const CLOCK_FORMAT: u32 = 1;
 /// whose API is at another host ([`Tracker::api_host`]), that host's name.
 pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
     let (named, numbered): (Vec<&Tracker>, Vec<&Tracker>) = trackers.iter().partition(|t| t.api_host);
-    let names: Vec<String> = numbered.iter().flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
+    let names: Vec<String> = numbered
+        .iter()
+        .flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name)))
+        .collect();
     let mut hosts = crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str));
     for t in named {
         for g in phase.groups(t) {
-            hosts.insert(format!("{}/{}", t.name, g.name), fixed_api(t.name).map_or_else(|| format!("api.{}.{}.test", g.name, t.name), str::to_string));
+            hosts.insert(
+                format!("{}/{}", t.name, g.name),
+                fixed_api(t.name).map_or_else(|| format!("api.{}.{}.test", g.name, t.name), str::to_string),
+            );
         }
     }
     hosts
@@ -354,7 +371,10 @@ pub fn api_of(base: &str) -> String {
 /// URL with `https` (a link the site gives in another scheme than it is asked in: BTN's), and
 /// of `{API}` the API's address at another host ([`api_of`]).
 pub fn with_base(model: &str, base: &str) -> String {
-    model.replace("{SBASE}", &base.replacen("http://", "https://", 1)).replace("{API}", &api_of(base)).replace("{BASE}", base)
+    model
+        .replace("{SBASE}", &base.replacen("http://", "https://", 1))
+        .replace("{API}", &api_of(base))
+        .replace("{BASE}", base)
 }
 
 pub(crate) fn site_name(tracker: &str, group: &str) -> String {
@@ -376,7 +396,11 @@ pub(crate) fn keep(bodies: &Path, bytes: &[u8]) -> String {
 /// The bytes of a logged body (`body` or `resp_body`, one character a byte when flagged).
 fn logged_bytes(entry: &Value, key: &str) -> Vec<u8> {
     let text = entry[key].as_str().unwrap_or("");
-    if entry[format!("{key}_latin1")] == true { text.chars().map(|c| c as u32 as u8).collect() } else { text.as_bytes().to_vec() }
+    if entry[format!("{key}_latin1")] == true {
+        text.chars().map(|c| c as u32 as u8).collect()
+    } else {
+        text.as_bytes().to_vec()
+    }
 }
 
 /// The requests the site got, as the golden keeps them: method, path and query, the headers
@@ -428,7 +452,9 @@ fn scrub_app_keys(rec: &mut Value) {
 /// A validation or error answer of Prowlarr's API as the golden keeps it.
 fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect()),
+        Ok(Value::Array(a)) => Value::Array(
+            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
+        ),
         Ok(v) => v.get("message").cloned().unwrap_or(v),
         Err(_) => json!(body),
     }
@@ -453,14 +479,28 @@ fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
         }
     }
     for (k, _) in &group.settings {
-        assert!(item["fields"].as_array().expect("fields").iter().any(|f| f["name"] == *k), "{}: no field {k} in Prowlarr's schema (its fields: {})", group.name, item["fields"].as_array().expect("fields").iter().filter_map(|f| f["name"].as_str()).collect::<Vec<_>>().join(", "));
+        assert!(
+            item["fields"].as_array().expect("fields").iter().any(|f| f["name"] == *k),
+            "{}: no field {k} in Prowlarr's schema (its fields: {})",
+            group.name,
+            item["fields"]
+                .as_array()
+                .expect("fields")
+                .iter()
+                .filter_map(|f| f["name"].as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
     }
     item
 }
 
 /// The download links of a feed's items, in order.
 pub(crate) fn links(feed: &str) -> Vec<String> {
-    feed.split("<item>").skip(1).filter_map(|c| c.split("<link>").nth(1)?.split("</link>").next().map(|l| l.replace("&amp;", "&"))).collect()
+    feed.split("<item>")
+        .skip(1)
+        .filter_map(|c| c.split("<link>").nth(1)?.split("</link>").next().map(|l| l.replace("&amp;", "&")))
+        .collect()
 }
 
 /// Prowlarr's status of indexer `id` as a clocked step keeps it: whether it is in back-off now
@@ -482,8 +522,20 @@ fn status(key: &str, id: u64, clock: &rig::Clock) -> Value {
 const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 
 /// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
-#[allow(clippy::too_many_arguments, reason = "a group's run needs the phase's Prowlarr, schema, host, folders and clock")]
-fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &str, bodies: &Path, db: &Path, clock: Option<&rig::Clock>) -> Value {
+#[allow(
+    clippy::too_many_arguments,
+    reason = "a group's run needs the phase's Prowlarr, schema, host, folders and clock"
+)]
+fn record_group(
+    key: &str,
+    schema: &Value,
+    t: &Tracker,
+    group: &Group,
+    host: &str,
+    bodies: &Path,
+    db: &Path,
+    clock: Option<&rig::Clock>,
+) -> Value {
     let tracker = t.name;
     let site = site_name(tracker, group.name);
     let base = site_at(t, host);
@@ -510,7 +562,9 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 steps.push(json!({"step": "force", "skipped": true}));
                 continue;
             }
-            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past | Step::Stored if id.is_none() && forced_add_refused => {
+            Step::Search { .. } | Step::Test | Step::Caps | Step::Grab { .. } | Step::Past | Step::Stored
+                if id.is_none() && forced_add_refused =>
+            {
                 steps.push(json!({"step": match step { Step::Search { .. } => "search", Step::Test => "test", Step::Caps => "caps", Step::Grab { .. } => "grab", Step::Stored => "stored", _ => "past" }, "case": match step { Step::Search { case, .. } => json!(case), _ => Value::Null }, "skipped": true}));
                 continue;
             }
@@ -544,8 +598,16 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 let query = format!("/{id}/api?{}&extended=1&apikey={{APIKEY}}", encode(params));
                 // When it was asked, by Prowlarr's clock: a site's relative dates (IPTorrents'
                 // `2 hours ago`) are read against it.
-                let at = clock.map_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64), rig::Clock::now);
-                let reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", key)), 120).unwrap_or_else(|e| panic!("{case} on {name}: {e}"));
+                let at = clock.map_or_else(
+                    || {
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(0, |d| d.as_secs() as i64)
+                    },
+                    rig::Clock::now,
+                );
+                let reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", key)), 120)
+                    .unwrap_or_else(|e| panic!("{case} on {name}: {e}"));
                 let body = scrub_key(&reply.body, key);
                 if reply.status == 200 {
                     last_feed.clone_from(&body);
@@ -559,7 +621,8 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
             }
             Step::Caps => {
                 let id = id.unwrap_or_else(|| panic!("{name}: caps before the add"));
-                let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30).unwrap_or_else(|e| panic!("caps of {name}: {e}"));
+                let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30)
+                    .unwrap_or_else(|e| panic!("caps of {name}: {e}"));
                 json!({"step": "caps", "status": reply.status, "headers": kept_headers(&reply), "body": scrub_key(&reply.body, key)})
             }
             Step::Grab { item: n } => {
@@ -570,11 +633,14 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 };
                 let url = link.replace("{APIKEY}", key);
                 // A link Prowlarr's server does not serve (empty, a magnet): kept as written.
-                let Some(path) = url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}")) else {
+                let Some(path) =
+                    url.split_once("://").and_then(|(_, rest)| rest.split_once('/')).map(|(_, p)| format!("/{p}"))
+                else {
                     steps.push(json!({"step": "grab", "item": n, "link": link}));
                     continue;
                 };
-                let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60).unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
+                let (reply, bytes) = http::get_bytes(&rig::prowlarr_url(&path), 60)
+                    .unwrap_or_else(|e| panic!("grab {n} on {name}: {e}"));
                 json!({"step": "grab", "item": n, "status": reply.status, "headers": kept_headers(&reply), "body_file": keep(bodies, &bytes)})
             }
             Step::Stored => {
@@ -585,7 +651,8 @@ fn record_group(key: &str, schema: &Value, t: &Tracker, group: &Group, host: &st
                 let id = id.unwrap_or_else(|| panic!("{name}: past a back-off before the add"));
                 let clock = clock.unwrap_or_else(|| panic!("{name}: Past outside the clocked phase"));
                 let s = status(key, id, clock);
-                let till = s["disabledTill"].as_str().and_then(crate::compare_ladder::unix).filter(|_| s["disabled"] == true);
+                let till =
+                    s["disabledTill"].as_str().and_then(crate::compare_ladder::unix).filter(|_| s["disabled"] == true);
                 if let Some(t) = till {
                     clock.advance_to(t + 3);
                 }
@@ -617,14 +684,20 @@ pub fn run() -> bool {
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/native"));
     std::fs::create_dir_all(&dir).expect("golden dir");
     for a in &asked {
-        assert!(recorded().any(|t| t.name == a), "no tracker {a} (known: {})", recorded().map(|t| t.name).collect::<Vec<_>>().join(", "));
+        assert!(
+            recorded().any(|t| t.name == a),
+            "no tracker {a} (known: {})",
+            recorded().map(|t| t.name).collect::<Vec<_>>().join(", ")
+        );
     }
     let due = |phase: Phase| -> Vec<&Tracker> {
         recorded()
             .filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name))
             .filter(|t| !phase.groups(t).is_empty())
             .filter(|t| {
-                let kept = std::fs::read_to_string(dir.join(format!("{}.json", phase.stem(t)))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+                let kept = std::fs::read_to_string(dir.join(format!("{}.json", phase.stem(t))))
+                    .ok()
+                    .and_then(|s| serde_json::from_str::<Value>(&s).ok());
                 let same = kept.is_some_and(|k| k["digest"] == digest(t, phase).as_str());
                 if same && !fresh {
                     println!("{}: unchanged (digest), not recorded again", phase.stem(t));
@@ -653,9 +726,17 @@ pub fn run() -> bool {
 /// indexer's names, the first's order first: an unset optional setting is not stored (Shazbat's
 /// `showPagesFetchLimit`), and which group's indexer is first is a race.
 fn stored_settings(data: &Path, implementation: &str) -> Value {
-    let db = dredgr_server::store::rusqlite::Connection::open_with_flags(data.join("prowlarr.db"), dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
-    let mut rows = db.prepare("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id").expect("the query");
-    let all: Vec<String> = rows.query_map([implementation], |r| r.get(0)).map(|it| it.filter_map(Result::ok).collect()).unwrap_or_default();
+    let db = dredgr_server::store::rusqlite::Connection::open_with_flags(
+        data.join("prowlarr.db"),
+        dredgr_server::store::rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .expect("Prowlarr's database");
+    let mut rows =
+        db.prepare("SELECT Settings FROM Indexers WHERE Implementation = ?1 ORDER BY Id").expect("the query");
+    let all: Vec<String> = rows
+        .query_map([implementation], |r| r.get(0))
+        .map(|it| it.filter_map(Result::ok).collect())
+        .unwrap_or_default();
     let mut names: Vec<String> = Vec::new();
     for settings in all {
         let v: Value = serde_json::from_str(&settings).unwrap_or(Value::Null);
@@ -674,10 +755,20 @@ fn stored_settings(data: &Path, implementation: &str) -> Value {
 fn kept_session(db: &Path, id: u64) -> Value {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension};
     let db = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
-    let settings: String = db.query_row("SELECT Settings FROM Indexers WHERE Id = ?1", [id as i64], |r| r.get(0)).expect("the indexer's row");
+    let settings: String = db
+        .query_row("SELECT Settings FROM Indexers WHERE Id = ?1", [id as i64], |r| r.get(0))
+        .expect("the indexer's row");
     let settings: Value = serde_json::from_str(&settings).expect("settings JSON");
-    let status: Option<(Option<String>, Option<String>)> = db.query_row("SELECT Cookies, CookiesExpirationDate FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| Ok((r.get(0)?, r.get(1)?))).optional().expect("IndexerStatus");
-    let cookies = status.as_ref().and_then(|(c, _)| c.as_deref()).map(|c| serde_json::from_str::<Value>(c).unwrap_or_else(|_| json!(c)));
+    let status: Option<(Option<String>, Option<String>)> = db
+        .query_row("SELECT Cookies, CookiesExpirationDate FROM IndexerStatus WHERE ProviderId = ?1", [id as i64], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .optional()
+        .expect("IndexerStatus");
+    let cookies = status
+        .as_ref()
+        .and_then(|(c, _)| c.as_deref())
+        .map(|c| serde_json::from_str::<Value>(c).unwrap_or_else(|_| json!(c)));
     let mut kept = json!({"settings_token": settings.get("token"), "status_row": status.is_some(), "status_cookies": cookies, "status_cookies_expire": status.and_then(|(_, e)| e)});
     // The SpeedApp family keeps its login's token in the hidden setting `apiKey`.
     if let Some(key) = settings.get("apiKey") {
@@ -721,8 +812,20 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         .collect();
     let started = Instant::now();
     let at_fixed_api = |(t, _, _): &(&Tracker, Group, Value)| fixed_api(t.name).is_some();
-    let threads = if clock.is_some() { 1 } else { rig::record_threads(work.iter().filter(|w| !at_fixed_api(w)).count()) };
-    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| record_group(&key, item, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(phase.stem(t)), &data.join("prowlarr.db"), clock);
+    let threads =
+        if clock.is_some() { 1 } else { rig::record_threads(work.iter().filter(|w| !at_fixed_api(w)).count()) };
+    let one = |(t, g, item): &(&Tracker, Group, Value), clock: Option<&rig::Clock>| {
+        record_group(
+            &key,
+            item,
+            t,
+            g,
+            &hosts[&format!("{}/{}", t.name, g.name)],
+            &dir.join(phase.stem(t)),
+            &data.join("prowlarr.db"),
+            clock,
+        )
+    };
     let done: Vec<Value> = match &clock {
         Some(clock) => work.iter().map(|w| one(w, Some(clock))).collect(),
         // The groups at one fixed API host share it, so they cannot tell their requests apart.
@@ -731,7 +834,8 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     println!("{} groups in {:.0} s ({threads} at once)", done.len(), started.elapsed().as_secs_f64());
     for t in due {
         let item = schema_item(&schema, t);
-        let groups: Vec<&Value> = work.iter().zip(&done).filter(|((wt, _, _), _)| wt.name == t.name).map(|(_, d)| d).collect();
+        let groups: Vec<&Value> =
+            work.iter().zip(&done).filter(|((wt, _, _), _)| wt.name == t.name).map(|(_, d)| d).collect();
         for g in &groups {
             let line: Vec<String> = g["steps"]
                 .as_array()
@@ -739,8 +843,18 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
                 .iter()
                 .filter(|s| s["step"] != "site")
                 .map(|s| {
-                    let backoff = s["indexer_status"]["backoff_s"].as_i64().filter(|_| s["indexer_status"]["disabled"] == true).map(|b| format!("({b}s)")).unwrap_or_default();
-                    format!("{}{}={}/{}{backoff}", s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(), s["status"].as_u64().map_or_else(String::new, |n| n.to_string()), s["upstream"].as_array().map_or(0, Vec::len))
+                    let backoff = s["indexer_status"]["backoff_s"]
+                        .as_i64()
+                        .filter(|_| s["indexer_status"]["disabled"] == true)
+                        .map(|b| format!("({b}s)"))
+                        .unwrap_or_default();
+                    format!(
+                        "{}{}={}/{}{backoff}",
+                        s["step"].as_str().unwrap_or(""),
+                        s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(),
+                        s["status"].as_u64().map_or_else(String::new, |n| n.to_string()),
+                        s["upstream"].as_array().map_or(0, Vec::len)
+                    )
                 })
                 .collect();
             println!("{}/{:<12} {}", t.name, g["name"].as_str().unwrap_or(""), line.join(" "));
@@ -749,13 +863,22 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         if let Some(clock) = &clock {
             doc["clock_offset_s"] = json!(clock.offset());
         }
-        std::fs::write(dir.join(format!("{}.json", phase.stem(t))), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+        std::fs::write(
+            dir.join(format!("{}.json", phase.stem(t))),
+            serde_json::to_string_pretty(&doc).expect("json") + "\n",
+        )
+        .expect("write golden");
     }
 }
 
 /// Runs `f` on every item, the results in the items' order: the items `alone` one at a time,
 /// after the rest have run `threads` at a time.
-fn par_map_apart<T: Sync, R: Send>(items: &[T], threads: usize, alone: impl Fn(&T) -> bool, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+fn par_map_apart<T: Sync, R: Send>(
+    items: &[T],
+    threads: usize,
+    alone: impl Fn(&T) -> bool,
+    f: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
     let (apart, together): (Vec<usize>, Vec<usize>) = (0..items.len()).partition(|&i| alone(&items[i]));
     let mut out: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
     for (i, r) in together.iter().zip(crate::corpus_search::par_map(&together, threads, |&i| f(&items[i]))) {
@@ -777,15 +900,20 @@ mod tests {
         let running = std::sync::atomic::AtomicUsize::new(0);
         let most = std::sync::atomic::AtomicUsize::new(0);
         let order = std::sync::Mutex::new(Vec::new());
-        let out = par_map_apart(&items, 4, |i| i % 3 == 0, |&i| {
-            let now = running.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-            most.fetch_max(now, std::sync::atomic::Ordering::SeqCst);
-            assert!(i % 3 != 0 || now == 1, "item {i} ran beside another");
-            std::thread::sleep(std::time::Duration::from_millis(5));
-            order.lock().unwrap().push(i);
-            running.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-            i * 10
-        });
+        let out = par_map_apart(
+            &items,
+            4,
+            |i| i % 3 == 0,
+            |&i| {
+                let now = running.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                most.fetch_max(now, std::sync::atomic::Ordering::SeqCst);
+                assert!(i % 3 != 0 || now == 1, "item {i} ran beside another");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                order.lock().unwrap().push(i);
+                running.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                i * 10
+            },
+        );
         assert_eq!(out, items.iter().map(|i| i * 10).collect::<Vec<_>>());
         let order = order.into_inner().unwrap();
         assert_eq!(order[order.len() - 4..], [0, 3, 6, 9]);
@@ -799,20 +927,45 @@ mod tests {
         for phase in [Phase::Cases, Phase::Clocked] {
             let hosts = hosts(&all, phase);
             let at_fixed_api = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_some()).count();
-            let distinct: std::collections::BTreeSet<&String> = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_none()).map(|(_, v)| v).collect();
+            let distinct: std::collections::BTreeSet<&String> = hosts
+                .iter()
+                .filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_none())
+                .map(|(_, v)| v)
+                .collect();
             assert_eq!(distinct.len() + at_fixed_api, hosts.len(), "groups at once never read each other's requests");
             for t in &all {
                 for g in phase.groups(t) {
                     let h = &hosts[&format!("{}/{}", t.name, g.name)];
-                    assert!(if let Some(api) = fixed_api(t.name) { h == api } else if t.api_host { h.starts_with("api.") && h.ends_with(".test") } else { h.starts_with(&format!("{}.", phase.net())) }, "{}/{}: {h}", t.name, g.name);
+                    assert!(
+                        if let Some(api) = fixed_api(t.name) {
+                            h == api
+                        } else if t.api_host {
+                            h.starts_with("api.") && h.ends_with(".test")
+                        } else {
+                            h.starts_with(&format!("{}.", phase.net()))
+                        },
+                        "{}/{}: {h}",
+                        t.name,
+                        g.name
+                    );
                 }
             }
             for t in recorded() {
                 for g in phase.groups(t) {
                     assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
-                    assert!(matches!(g.steps.first(), Some(Step::Site { .. })), "{}/{}: the site comes first", t.name, g.name);
+                    assert!(
+                        matches!(g.steps.first(), Some(Step::Site { .. })),
+                        "{}/{}: the site comes first",
+                        t.name,
+                        g.name
+                    );
                     assert_eq!(g.name.starts_with("c-"), phase == Phase::Clocked, "{}/{}", t.name, g.name);
-                    assert!(phase == Phase::Clocked || !g.steps.iter().any(|s| matches!(s, Step::Past)), "{}/{}: Past outside the clocked phase", t.name, g.name);
+                    assert!(
+                        phase == Phase::Clocked || !g.steps.iter().any(|s| matches!(s, Step::Past)),
+                        "{}/{}: Past outside the clocked phase",
+                        t.name,
+                        g.name
+                    );
                 }
             }
         }
@@ -826,7 +979,10 @@ mod tests {
         assert_eq!(api_of(&base), "https://api.rows.mteamtp.test/");
         assert_eq!(api_of("https://kp.m-team.cc/"), "https://api.m-team.cc/");
         assert_eq!(api_of("http://127.11.3.4:18080/"), "https://api.11.3.4:18080/");
-        assert_eq!(with_base("{API}x {BASE}y", &base), "https://api.rows.mteamtp.test/x https://kp.rows.mteamtp.test/y");
+        assert_eq!(
+            with_base("{API}x {BASE}y", &base),
+            "https://api.rows.mteamtp.test/x https://kp.rows.mteamtp.test/y"
+        );
         let plain = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");
         assert_eq!(site_at(plain, "127.11.0.1"), format!("http://127.11.0.1:{}/", rig::MOCK_PORT));
         assert_eq!(site_at(&knaben::TRACKER, "api.knaben.org"), "https://knaben.org/");
@@ -838,7 +994,15 @@ mod tests {
         let t = TRACKERS.iter().find(|t| !t.api_host).expect("a tracker at its own address");
         assert_eq!(digest(t, Phase::Cases), digest(t, Phase::Cases));
         assert_ne!(digest(t, Phase::Cases), digest(t, Phase::Clocked));
-        let other = Tracker { name: t.name, implementation: t.implementation, groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }], clocked: t.clocked, request_headers: &[], preset: None, api_host: false };
+        let other = Tracker {
+            name: t.name,
+            implementation: t.implementation,
+            groups: || vec![Group { name: "x", settings: vec![], steps: vec![Step::Caps] }],
+            clocked: t.clocked,
+            request_headers: &[],
+            preset: None,
+            api_host: false,
+        };
         assert_ne!(digest(t, Phase::Cases), digest(&other, Phase::Cases));
         assert_eq!(digest(t, Phase::Clocked), digest(&other, Phase::Clocked));
     }
@@ -852,35 +1016,85 @@ mod tests {
     #[test]
     fn native_settings_are_prowlarrs_fields() {
         for t in TRACKERS {
-            let doc: Value = serde_json::from_str(&std::fs::read_to_string(rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), t.name))).expect("golden")).expect("JSON");
-            let spec = dredgr_native::TRACKERS.iter().find(|s| s.implementation == t.implementation).unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
+            let doc: Value = serde_json::from_str(
+                &std::fs::read_to_string(rig::root().join(format!(
+                    "verify/golden/prowlarr-{}/native/{}.json",
+                    rig::pin("PROWLARR_VERSION"),
+                    t.name
+                )))
+                .expect("golden"),
+            )
+            .expect("JSON");
+            let spec = dredgr_native::TRACKERS
+                .iter()
+                .find(|s| s.implementation == t.implementation)
+                .unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
             let fields = doc["schema"]["fields"].as_array().expect("fields");
             let stored = doc["stored_settings"].as_array().expect("stored_settings");
             for s in spec.settings {
-                let f = fields.iter().find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name))).unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
+                let f = fields
+                    .iter()
+                    .find(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(s.name)))
+                    .unwrap_or_else(|| panic!("{}: {} is not a field of Prowlarr's schema", t.name, s.name));
                 // Prowlarr leaves a null setting out of what it stores (NorBits' 2FA code, unset
                 // in the recorded indexer): an optional one whose schema value is null and whose
                 // schema name is exactly dredgr's may be absent.
                 let null_left_out = !s.required && f["value"].is_null() && f["name"] == s.name;
-                assert!(null_left_out || stored.iter().any(|n| n == s.name), "{}: Prowlarr stores no setting {} ({stored:?})", t.name, s.name);
+                assert!(
+                    null_left_out || stored.iter().any(|n| n == s.name),
+                    "{}: Prowlarr stores no setting {} ({stored:?})",
+                    t.name,
+                    s.name
+                );
                 let want: &[(&str, &str)] = match s.kind {
                     dredgr_native::SettingKind::Text => &[("textbox", "userName"), ("textbox", "normal")],
                     // A cookie is a login: a secret in dredgr where Prowlarr's schema shows it too
                     // (Torrent RSS Feed's; EXPLAINED `torrentrss-cookie-secret`).
-                    dredgr_native::SettingKind::Password if s.name == "cookie" => &[("textbox", "password"), ("textbox", "normal")],
+                    dredgr_native::SettingKind::Password if s.name == "cookie" => {
+                        &[("textbox", "password"), ("textbox", "normal")]
+                    }
                     // So is a passkey (SceneHD's; EXPLAINED `scenehd-passkey-secret`).
-                    dredgr_native::SettingKind::Password if s.name == "passkey" => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password"), ("textbox", "normal")],
-                    dredgr_native::SettingKind::Password => &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")],
+                    dredgr_native::SettingKind::Password if s.name == "passkey" => &[
+                        ("password", "password"),
+                        ("textbox", "apiKey"),
+                        ("textbox", "password"),
+                        ("textbox", "normal"),
+                    ],
+                    dredgr_native::SettingKind::Password => {
+                        &[("password", "password"), ("textbox", "apiKey"), ("textbox", "password")]
+                    }
                     dredgr_native::SettingKind::Checkbox => &[("checkbox", "normal")],
-                    dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => &[("select", "normal")],
+                    dredgr_native::SettingKind::MultiSelect(_) | dredgr_native::SettingKind::Select(_) => {
+                        &[("select", "normal")]
+                    }
                     dredgr_native::SettingKind::Number => &[("number", "normal")],
                 };
-                assert!(want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy), "{}: {}: {} {}", t.name, s.name, f["type"], f["privacy"]);
+                assert!(
+                    want.iter().any(|(ty, privacy)| f["type"] == *ty && f["privacy"] == *privacy),
+                    "{}: {}: {} {}",
+                    t.name,
+                    s.name,
+                    f["type"],
+                    f["privacy"]
+                );
                 // A multi-select offers Prowlarr's options; a checkbox defaults as Prowlarr's
                 // (HDBits' `useFilenames` is ticked).
-                if let dredgr_native::SettingKind::MultiSelect(options) | dredgr_native::SettingKind::Select(options) = s.kind {
-                    let theirs: Vec<String> = f["selectOptions"].as_array().expect("selectOptions").iter().map(|o| o["value"].to_string()).collect();
-                    assert_eq!(options.iter().map(|(v, _)| (*v).to_string()).collect::<Vec<_>>(), theirs, "{}: {}", t.name, s.name);
+                if let dredgr_native::SettingKind::MultiSelect(options) | dredgr_native::SettingKind::Select(options) =
+                    s.kind
+                {
+                    let theirs: Vec<String> = f["selectOptions"]
+                        .as_array()
+                        .expect("selectOptions")
+                        .iter()
+                        .map(|o| o["value"].to_string())
+                        .collect();
+                    assert_eq!(
+                        options.iter().map(|(v, _)| (*v).to_string()).collect::<Vec<_>>(),
+                        theirs,
+                        "{}: {}",
+                        t.name,
+                        s.name
+                    );
                 }
                 if s.kind == dredgr_native::SettingKind::Checkbox {
                     assert_eq!(s.default, f["value"].to_string(), "{}: {}: the default", t.name, s.name);
@@ -889,8 +1103,19 @@ mod tests {
             // A hidden field holding the login's session is the session's (the SpeedApp
             // family's `apiKey`), not a setting.
             let session = dredgr_native::stored_session(t.implementation, &Value::Null).map(|(n, _)| n);
-            for f in fields.iter().filter(|f| !(f["hidden"] == "hidden" && f["name"].as_str() == session)).filter_map(|f| f["name"].as_str()) {
-                assert!(spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f)) || f == "baseUrl" || f.starts_with("baseSettings.") || f.starts_with("torrentBaseSettings."), "{}: Prowlarr's field {f} is not one of dredgr's settings", t.name);
+            for f in fields
+                .iter()
+                .filter(|f| !(f["hidden"] == "hidden" && f["name"].as_str() == session))
+                .filter_map(|f| f["name"].as_str())
+            {
+                assert!(
+                    spec.settings.iter().any(|s| s.name.eq_ignore_ascii_case(f))
+                        || f == "baseUrl"
+                        || f.starts_with("baseSettings.")
+                        || f.starts_with("torrentBaseSettings."),
+                    "{}: Prowlarr's field {f} is not one of dredgr's settings",
+                    t.name
+                );
             }
         }
     }

@@ -25,12 +25,12 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::arr::{api, start_dredgr, start_prowlarr, Site};
+use crate::arr::{Site, api, start_dredgr, start_prowlarr};
 use crate::baseline::{log_mark, mock_log_since, set_site};
 use crate::rig::{self, Arr, Sut};
-use crate::stats::{percentile, Run, OTHERS_WARN_CORES};
+use crate::stats::{OTHERS_WARN_CORES, Run, percentile};
 
 const SITES: usize = 20;
 /// Site latencies in ms; sites 2k and 2k+1 (one JSON, one HTML) get entry k.
@@ -52,7 +52,8 @@ fn sites() -> Vec<(Site, Value)> {
             let name = format!("f3{kind}{k}");
             let url = rig::Range::ArrBench.site_url(k + 1, &name);
             let latency = LATENCY_MS[k / 2];
-            let config = json!({"kind": kind, "total": TOTALS[k % 5], "latency_ms": latency, "jitter_ms": latency / 10});
+            let config =
+                json!({"kind": kind, "total": TOTALS[k % 5], "latency_ms": latency, "jitter_ms": latency / 10});
             (Site { kind, name, url, id: k as u64 + 1 }, config)
         })
         .collect()
@@ -152,7 +153,11 @@ pub(crate) fn start_seeded(name: &'static str, dir: &Path) -> Arr {
 /// [`start_seeded`], then `extra` (SQL) run on the seeded database before the app starts again.
 pub(crate) fn start_seeded_with(name: &'static str, dir: &Path, extra: &str) -> Arr {
     let first = rig::start_arr(name, dir, true);
-    eprintln!("{name} {}: database created in {:.1} s; stopping it to seed", first.version, first.ready_after.as_secs_f64());
+    eprintln!(
+        "{name} {}: database created in {:.1} s; stopping it to seed",
+        first.version,
+        first.ready_after.as_secs_f64()
+    );
     drop(first);
     sqlite(&dir.join(format!("{name}.db")), &seed_sql(name));
     if !extra.is_empty() {
@@ -187,7 +192,11 @@ fn add_indexers(app: &Arr, schema: &[Value], m: &Sut, tag: u64, sites: &[Site], 
                 }
             }
             let r = api(&app.url(""), &app.key, "POST", "/api/v3/indexer?forceSave=true", Some(&item.to_string()));
-            assert_eq!(r.status, 201, "{}: adding {}'s indexer {} failed: {} {:.300}", app.name, m.name, s.name, r.status, r.body);
+            assert_eq!(
+                r.status, 201,
+                "{}: adding {}'s indexer {} failed: {} {:.300}",
+                app.name, m.name, s.name, r.status, r.body
+            );
             r.json()["id"].as_u64().expect("indexer id")
         })
         .collect()
@@ -212,7 +221,8 @@ fn wait_turn(last_end: Option<Instant>, last_any: Option<Instant>) {
 /// once with their request counts if any, slowest site answer in ms, unix µs of the first
 /// request, unix µs of the last answer).
 fn site_span(mark: u64, sites: &[Site]) -> (usize, Option<Value>, f64, u64, u64) {
-    let entries: Vec<Value> = mock_log_since(mark).into_iter().filter(|e| e["site"].as_str().is_some_and(|s| s.starts_with("f3"))).collect();
+    let entries: Vec<Value> =
+        mock_log_since(mark).into_iter().filter(|e| e["site"].as_str().is_some_and(|s| s.starts_with("f3"))).collect();
     let mut per_site: BTreeMap<String, usize> = sites.iter().map(|s| (s.name.clone(), 0)).collect();
     for e in &entries {
         *per_site.entry(e["site"].as_str().unwrap_or("").to_string()).or_default() += 1;
@@ -257,7 +267,8 @@ fn short_sites(app: &str, side: &Side, sites: &[Site], releases: &[Value]) -> Ve
     let mut got: Vec<BTreeMap<String, usize>> = vec![BTreeMap::new(); sites.len()];
     for r in releases {
         if let Some(k) = r["indexerId"].as_u64().and_then(|id| side.app_ids.iter().position(|&a| a == id)) {
-            let from = r["guid"].as_str().and_then(|g| g.split_once("/site/")?.1.split('/').next()).unwrap_or("?").to_string();
+            let from =
+                r["guid"].as_str().and_then(|g| g.split_once("/site/")?.1.split('/').next()).unwrap_or("?").to_string();
             *got[k].entry(from).or_default() += 1;
         }
     }
@@ -268,15 +279,22 @@ fn short_sites(app: &str, side: &Side, sites: &[Site], releases: &[Value]) -> Ve
         .filter_map(|(k, (s, from))| {
             let want = expected(app, TOTALS[k % 5]);
             let n: usize = from.values().sum();
-            (n != want || from.keys().any(|f| *f != s.name)).then(|| json!({"site": s.name, "got": n, "due": want, "links_of": from}))
+            (n != want || from.keys().any(|f| *f != s.name))
+                .then(|| json!({"site": s.name, "got": n, "due": want, "links_of": from}))
         })
         .collect()
 }
 
 fn search(app: &Arr, side: &Side, sites: &[Site]) -> (Sample, Vec<Value>, Vec<Value>) {
     let mark = log_mark();
-    let r = crate::http::request("GET", &app.url(&format!("/api/v3/release?{}", side.search_query)), &[("X-Api-Key", &app.key)], None, 120)
-        .unwrap_or_else(|e| panic!("{} search through {}: {e}", app.name, side.sut.name));
+    let r = crate::http::request(
+        "GET",
+        &app.url(&format!("/api/v3/release?{}", side.search_query)),
+        &[("X-Api-Key", &app.key)],
+        None,
+        120,
+    )
+    .unwrap_or_else(|e| panic!("{} search through {}: {e}", app.name, side.sut.name));
     assert_eq!(r.status, 200, "{} search through {}: {} {:.300}", app.name, side.sut.name, r.status, r.body);
     let releases = r.json().as_array().cloned().unwrap_or_default();
     let (site_requests, misrouted, slowest_site, first, last) = site_span(mark, sites);
@@ -312,7 +330,15 @@ fn timespan_us(t: &str) -> Option<u64> {
 /// The app's own duration of an `RssSync` through `sides[i]` (from its command record), with
 /// what the mock saw. Only that manager's indexers are left RSS-enabled first, then the turn is
 /// waited for.
-fn rss_sync(app: &Arr, sides: &[Side], sites: &[Site], i: usize, last_end: Option<Instant>, last_any: Option<Instant>, want: usize) -> (Sample, Option<Value>) {
+fn rss_sync(
+    app: &Arr,
+    sides: &[Side],
+    sites: &[Site],
+    i: usize,
+    last_end: Option<Instant>,
+    last_any: Option<Instant>,
+    want: usize,
+) -> (Sample, Option<Value>) {
     let side = &sides[i];
     for other in sides {
         let r = api(
@@ -342,7 +368,10 @@ fn rss_sync(app: &Arr, sides: &[Side], sites: &[Site], i: usize, last_end: Optio
     // The API gives `started` and `ended` to the whole second; `duration` is exact. The command
     // starts as it is queued (no other command runs), so the app's answer to the POST stands
     // for its start in the split against the mock's times.
-    let duration_us = c["duration"].as_str().and_then(timespan_us).unwrap_or_else(|| panic!("{} RssSync: no duration in {c}", app.name));
+    let duration_us = c["duration"]
+        .as_str()
+        .and_then(timespan_us)
+        .unwrap_or_else(|| panic!("{} RssSync: no duration in {c}", app.name));
     let start_us = r.done_us;
     let end_us = start_us + duration_us;
     let (site_requests, misrouted, slowest_site, first, last) = site_span(mark, sites);
@@ -396,10 +425,17 @@ fn extra(samples: &[Sample], others: (u64, f64), more: Value) -> Value {
 fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut [Run; 2]) -> bool {
     let app = start_seeded(name, &rig::run_dir().join("arr-bench").join(name));
     let (unit, cats, ids) = if name == "sonarr" { ("episodeId", [5000], [1, 2]) } else { ("movieId", [2000], [1, 2]) };
-    let listed = api(&app.url(""), &app.key, "GET", if name == "sonarr" { "/api/v3/series" } else { "/api/v3/movie" }, None).json();
-    let titles: Vec<&str> = listed.as_array().map(|a| a.iter().filter_map(|s| s["title"].as_str()).collect()).unwrap_or_default();
+    let listed =
+        api(&app.url(""), &app.key, "GET", if name == "sonarr" { "/api/v3/series" } else { "/api/v3/movie" }, None)
+            .json();
+    let titles: Vec<&str> =
+        listed.as_array().map(|a| a.iter().filter_map(|s| s["title"].as_str()).collect()).unwrap_or_default();
     assert_eq!(titles.len(), 2, "{name} does not list the two seeded items: {listed:.300}");
-    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None)
+        .json()
+        .as_array()
+        .cloned()
+        .expect("schema array");
     let sides: Vec<Side> = managers
         .iter()
         .zip(ids)
@@ -407,7 +443,8 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
             let tag = n;
             let app_ids = add_indexers(&app, &schema, m, tag, sites, &cats);
             // Sonarr: series n's searched episode is S01E(n+1) (episode ids run 1..10, 11..20).
-            let query = if name == "sonarr" { format!("{unit}={}", (n - 1) * 10 + n + 1) } else { format!("{unit}={n}") };
+            let query =
+                if name == "sonarr" { format!("{unit}={}", (n - 1) * 10 + n + 1) } else { format!("{unit}={n}") };
             Side { sut: m, tag, app_ids, search_query: query }
         })
         .collect();
@@ -430,7 +467,13 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
             last_end[i] = Some(Instant::now());
             last_any = last_end[i];
             if !s.complete {
-                eprintln!("  {} {name} search {turn} through {}: {} of {want} releases; {}", if i == 0 { "!!" } else { "  " }, sides[i].sut.name, s.items, Value::from(short.clone()));
+                eprintln!(
+                    "  {} {name} search {turn} through {}: {} of {want} releases; {}",
+                    if i == 0 { "!!" } else { "  " },
+                    sides[i].sut.name,
+                    s.items,
+                    Value::from(short.clone())
+                );
                 incomplete[i].push(json!({"turn": turn, "kind": "search", "releases": s.items, "short_sites": short}));
                 ok &= sides[i].sut.name != "dredgr";
             }
@@ -442,7 +485,8 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
                         let key = r["rejections"].as_array().map_or(String::new(), |a| {
                             a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" | ")
                         });
-                        let same_for_either_episode: String = key.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect();
+                        let same_for_either_episode: String =
+                            key.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect();
                         *v.entry(same_for_either_episode).or_default() += 1;
                     }
                     rejections[i] = Some(v);
@@ -467,7 +511,8 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
                     s.items,
                     misrouted.clone().unwrap_or(Value::Null)
                 );
-                incomplete[i].push(json!({"turn": turn, "kind": "rss", "reports": s.items, "site_requests_not_one": misrouted}));
+                incomplete[i]
+                    .push(json!({"turn": turn, "kind": "rss", "reports": s.items, "site_requests_not_one": misrouted}));
                 ok &= sides[i].sut.name != "dredgr";
             }
             if turn >= WARM_RSS {
@@ -478,7 +523,10 @@ fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut
     let rss_others = rig::Load::now().others_since(&rss_started);
     for (others, what) in [(search_others, "searches"), (rss_others, "RSS syncs")] {
         if others.1 > OTHERS_WARN_CORES {
-            eprintln!("  !!   {name} {what}: processes outside the rig used {:.2} cores on average; these rows are suspect", others.1);
+            eprintln!(
+                "  !!   {name} {what}: processes outside the rig used {:.2} cores on average; these rows are suspect",
+                others.1
+            );
         }
     }
 
@@ -550,7 +598,12 @@ pub fn run() -> bool {
     let dredgr = start_dredgr(&sites);
     eprintln!("dredgr {} answered /ping after {:.3} s", dredgr.version, dredgr.ready_after.as_secs_f64());
     let prowlarr = start_prowlarr(&sites);
-    eprintln!("Prowlarr {} up after {:.1} s; {} indexers added", prowlarr.version, prowlarr.ready_after.as_secs_f64(), sites.len());
+    eprintln!(
+        "Prowlarr {} up after {:.1} s; {} indexers added",
+        prowlarr.version,
+        prowlarr.ready_after.as_secs_f64(),
+        sites.len()
+    );
     let date = {
         let out = Command::new("date").args(["-u", "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
         String::from_utf8_lossy(&out.stdout).trim().to_string()

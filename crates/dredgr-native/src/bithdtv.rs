@@ -30,7 +30,14 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "The site's cookie, as your browser sends it (uid=..; pass=..)", required: true, default: "" }];
+const SETTINGS: &[Setting] = &[Setting {
+    name: "cookie",
+    label: "Cookie",
+    kind: SettingKind::Password,
+    help: "The site's cookie, as your browser sends it (uid=..; pass=..)",
+    required: true,
+    default: "",
+}];
 
 pub const SPEC: Spec = Spec {
     id: "bithdtv",
@@ -43,7 +50,13 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "bithdtv-cookie-refused", "bithdtv-relative-details-link"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "bithdtv-cookie-refused",
+        "bithdtv-relative-details-link",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -84,7 +97,16 @@ pub struct BitHdtv {
 impl BitHdtv {
     /// The cookie required (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BitHdtv {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
@@ -145,7 +167,15 @@ impl BitHdtv {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, clock, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            clock,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 
     /// A torrent's file, fetched with the cookie.
@@ -177,8 +207,14 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                let headers = vec![("Accept".into(), "text/html".into()), ("Cookie".into(), cookie_header(&self.t.cookie))];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                let headers =
+                    vec![("Accept".into(), "text/html".into()), ("Cookie".into(), cookie_header(&self.t.cookie))];
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("BitHDTV: stepped while an answer is owed"),
@@ -188,7 +224,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "BitHDTV: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -283,7 +320,14 @@ fn count(text: &str) -> Result<u64, SearchError> {
     dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
-fn torrent(t: &BitHdtv, doc: &Document, row: NodeId, clock: &Clock<'_>, requested: &[u32], seen: &mut std::collections::HashSet<String>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &BitHdtv,
+    doc: &Document,
+    row: NodeId,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    seen: &mut std::collections::HashSet<String>,
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));
     let cells: Vec<NodeId> = doc.element_children(row).collect();
@@ -308,14 +352,20 @@ fn torrent(t: &BitHdtv, doc: &Document, row: NodeId, clock: &Clock<'_>, requeste
     }
     let files = count(&doc.text(cell(3)?))?;
     let grabs = count(&doc.text(cell(7)?))?;
-    let file = sel.download.select_first(doc, row).and_then(|a| doc.attr(a, "href")).ok_or_else(|| missing("download link"))?;
+    let file = sel
+        .download
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .ok_or_else(|| missing("download link"))?;
     let download = format!("{}{file}", t.base);
     let cat = doc.element_children(cell(1)?).next().ok_or_else(|| missing("category link"))?;
     let cat = doc.attr(cat, "href").ok_or_else(|| missing("category link"))?;
     let category = query_value(cat, "cat").unwrap_or("");
     let date = doc.text(cell(5)?);
     let date = net_trim(&date);
-    let published = date_format().parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published = date_format()
+        .parse(date, clock)
+        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size = dredgr_engine::release::parse_size(&doc.text(cell(6)?)).map_err(|e| SearchError::Row(e.to_string()))?;
     let seeders = count(net_trim(&doc.text(cell(8)?)))?;
     let leechers = count(net_trim(&doc.text(cell(9)?)))?;
@@ -356,7 +406,11 @@ fn torrent(t: &BitHdtv, doc: &Document, row: NodeId, clock: &Clock<'_>, requeste
 
 /// A site category's standard and custom categories.
 fn categories(id: &str) -> Vec<u32> {
-    CATEGORIES.iter().filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id)).flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)]).collect()
+    CATEGORIES
+        .iter()
+        .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id))
+        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
+        .collect()
 }
 
 /// The value of `name` in a link's query.
@@ -383,7 +437,15 @@ mod tests {
 
     fn q(kind: SearchType, text: &str, season: &str, ep: &str, imdb: &str, categories: Vec<u32>) -> Query {
         let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind, q: some(text), season: some(season), ep: some(ep), imdbid: some(imdb), categories, ..Query::default() }
+        Query {
+            kind,
+            q: some(text),
+            season: some(season),
+            ep: some(ep),
+            imdbid: some(imdb),
+            categories,
+            ..Query::default()
+        }
     }
 
     /// The requests as Prowlarr's (golden `native/bithdtv.json`, `modes-*`, `cats-*`): the term
@@ -393,16 +455,30 @@ mod tests {
     #[test]
     fn requests_are_prowlarrs() {
         let t = bh();
-        let at = |cat: &str, search: &str, options: &str| Some(format!("{BASE}torrents.php?cat={cat}&search={search}&options={options}"));
+        let at = |cat: &str, search: &str, options: &str| {
+            Some(format!("{BASE}torrents.php?cat={cat}&search={search}&options={options}"))
+        };
         let s = |text: &str| q(SearchType::Search, text, "", "", "", vec![]);
         assert_eq!(t.search_url(&s("")), at("0", "", "0"));
         assert_eq!(t.search_url(&s("Some.Film.2020")), at("0", "Some.Film.2020", "0"));
         assert_eq!(t.search_url(&s("  lead  and   trail  ")), at("0", "lead++and+++trail", "0"));
-        assert_eq!(t.search_url(&s("Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v @w")), at("0", "Some+Film+(2020)+%5Bx%5D+a_b+c-d+ef+gh+1+2+%27q%27+r+s%2B+t%2Fu+v+%40w", "0"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "", vec![])), at("0", "Some+Show+S01E02", "0"));
+        assert_eq!(
+            t.search_url(&s("Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v @w")),
+            at("0", "Some+Film+(2020)+%5Bx%5D+a_b+c-d+ef+gh+1+2+%27q%27+r+s%2B+t%2Fu+v+%40w", "0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "", vec![])),
+            at("0", "Some+Show+S01E02", "0")
+        );
         assert_eq!(t.search_url(&q(SearchType::Tv, "", "3", "", "", vec![])), at("0", "S03", "0"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "tt0320037", vec![])), at("0", "tt0320037", "4"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "", "", "111161", vec![])), at("0", "tt0111161", "4"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "tt0320037", vec![])),
+            at("0", "tt0320037", "4")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "Some Film", "", "", "111161", vec![])),
+            at("0", "tt0111161", "4")
+        );
         let cat = |c: Vec<u32>| t.search_url(&q(SearchType::Search, "", "", "", "", c));
         assert_eq!(cat(vec![2050]), at("0", "", "0"));
         assert_eq!(cat(vec![3040]), at("6", "", "0"));
@@ -418,7 +494,12 @@ mod tests {
     /// `cookie-attrs`).
     #[test]
     fn cookie_attributes_are_left_out() {
-        assert_eq!(cookie_header("uid=4321; path=/; pass=x; domain=.bit-hdtv.com; Expires=Thu, 01 Jan 2030 00:00:00 GMT; HttpOnly=1"), "uid=4321; pass=x");
+        assert_eq!(
+            cookie_header(
+                "uid=4321; path=/; pass=x; domain=.bit-hdtv.com; Expires=Thu, 01 Jan 2030 00:00:00 GMT; HttpOnly=1"
+            ),
+            "uid=4321; pass=x"
+        );
     }
 
     fn row(bg: &str, cat: &str, name: &str, cells: &str) -> String {
@@ -426,15 +507,21 @@ mod tests {
     }
 
     fn page(rows: &str) -> String {
-        format!("<html><body><div id=\"needseed\"><table align=\"center\"></table><br><table><tr><td>h</td></tr>{}</table></div><table align=\"CENTER\"><tr><td>form</td></tr></table><br><table><tr><td>header</td></tr>{rows}</table></body></html>", row("", CAT, &link(9, "Needs Seed"), CELLS))
+        format!(
+            "<html><body><div id=\"needseed\"><table align=\"center\"></table><br><table><tr><td>h</td></tr>{}</table></div><table align=\"CENTER\"><tr><td>form</td></tr></table><br><table><tr><td>header</td></tr>{rows}</table></body></html>",
+            row("", CAT, &link(9, "Needs Seed"), CELLS)
+        )
     }
 
     fn link(id: u32, title: &str) -> String {
-        format!("<a href=\"https://www.bit-hdtv.com/details.php?id={id}\" title=\"{title}\">x</a> <a href=\"download.php?id={id}\">dl</a>")
+        format!(
+            "<a href=\"https://www.bit-hdtv.com/details.php?id={id}\" title=\"{title}\">x</a> <a href=\"download.php?id={id}\">dl</a>"
+        )
     }
 
     const CAT: &str = "<a href=\"torrents.php?cat=2\">c</a>";
-    const CELLS: &str = "<td>3</td><td>0</td><td>2026-11-21<br>18:45:00</td><td>8.74<br>GB</td><td>1,234</td><td> 7 </td><td>2</td>";
+    const CELLS: &str =
+        "<td>3</td><td>0</td><td>2026-11-21<br>18:45:00</td><td>8.74<br>GB</td><td>1,234</td><td> 7 </td><td>2</td>";
 
     /// Rows as Prowlarr reads them (golden `native/bithdtv.json`, `rows`, the variants): the
     /// first row and `#needseed` gone, cells by position, the title from the link's `title`,
@@ -445,7 +532,12 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let rows = [
             row(" bgcolor=\"#CCFF99\"", CAT, &link(1, "Some Film"), CELLS),
-            row(" bgcolor=\"#DDDDDD\"", "<a href=\"torrents.php?x=1&amp;cat=10\">c</a>", "<a href=\"details.php?id=2\" title=\"Some Show\">x</a><a href=\"download.php?id=2\">d</a>", CELLS),
+            row(
+                " bgcolor=\"#DDDDDD\"",
+                "<a href=\"torrents.php?x=1&amp;cat=10\">c</a>",
+                "<a href=\"details.php?id=2\" title=\"Some Show\">x</a><a href=\"download.php?id=2\">d</a>",
+                CELLS,
+            ),
             row(" bgcolor=\"#ffff99\"", CAT, &link(1, "Twice"), CELLS),
             row("", CAT, &link(3, "Bad Date"), &CELLS.replace("2026-11-21<br>", "2026-11-21 ")),
             row("", CAT, "<a href=\"https://www.bit-hdtv.com/details.php?id=4\" title=\"No Link\">x</a>", CELLS),
@@ -456,11 +548,23 @@ mod tests {
         let out = read(&bh(), &page(&rows), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), ["Some Film", "Some Show"]);
-        assert_eq!((r[0].published, r[0].categories.clone(), r[0].size, r[0].files), (Timestamp(1_795_283_100), vec![2050, 100_002], Some(9_384_503_541), Some(3)));
-        assert_eq!((r[0].guid.as_deref(), r[0].download.as_deref()), (Some("https://www.bit-hdtv.com/details.php?id=1"), Some("https://www.bit-hdtv.com/download.php?id=1")));
+        assert_eq!(
+            (r[0].published, r[0].categories.clone(), r[0].size, r[0].files),
+            (Timestamp(1_795_283_100), vec![2050, 100_002], Some(9_384_503_541), Some(3))
+        );
+        assert_eq!(
+            (r[0].guid.as_deref(), r[0].download.as_deref()),
+            (Some("https://www.bit-hdtv.com/details.php?id=1"), Some("https://www.bit-hdtv.com/download.php?id=1"))
+        );
         assert_eq!((r[0].grabs, r[0].seeders, r[0].leechers), (Some(1234), Some(7), Some(2)));
-        assert_eq!((r[0].download_volume_factor, r[0].upload_volume_factor, r[0].minimum_ratio, r[0].minimum_seed_time), (Some(0.0), Some(2.0), Some(1.0), Some(172_800)));
-        assert_eq!((r[1].details.as_deref(), r[1].categories.clone()), (Some("https://www.bit-hdtv.com/details.php?id=2"), vec![5000, 100_010]));
+        assert_eq!(
+            (r[0].download_volume_factor, r[0].upload_volume_factor, r[0].minimum_ratio, r[0].minimum_seed_time),
+            (Some(0.0), Some(2.0), Some(1.0), Some(172_800))
+        );
+        assert_eq!(
+            (r[1].details.as_deref(), r[1].categories.clone()),
+            (Some("https://www.bit-hdtv.com/details.php?id=2"), vec![5000, 100_010])
+        );
         assert_eq!((r[1].download_volume_factor, r[1].upload_volume_factor), (Some(1.0), Some(2.0)));
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3));
         let tv = read(&bh(), &page(&rows), &clock, &[5000]).expect("read");
@@ -474,7 +578,11 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let login = "<html><form action=\"takelogin.php\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></html>";
         assert!(matches!(read(&bh(), login, &clock, &[]), Err(SearchError::Response(m)) if m == REFUSED));
-        for page in ["<html>Site maintenance</html>", "", "<html><table align=\"center\"></table><br><p>Nothing found!</p></html>"] {
+        for page in [
+            "<html>Site maintenance</html>",
+            "",
+            "<html><table align=\"center\"></table><br><p>Nothing found!</p></html>",
+        ] {
             assert!(read(&bh(), page, &clock, &[]).expect("read").releases.is_empty(), "{page}");
         }
     }

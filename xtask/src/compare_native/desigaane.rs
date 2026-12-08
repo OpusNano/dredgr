@@ -17,10 +17,26 @@ use super::dicmusic::{Site, clock, groups_full, site, table};
 use super::greatposterwall::creds;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "desigaane", implementation: "DesiGaane", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "desigaane",
+    implementation: "DesiGaane",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 /// DesiGaane's one category name in the rows (in two other cases too); no cookie setting.
-const SITE: Site = Site { first: "Music", other_case: "music", named: ["Music", "MUSIC", "Music"], singles: ["Music"; 4], single_case: ("s-cat-case", "mUsIc"), cookie: false, cats };
+const SITE: Site = Site {
+    first: "Music",
+    other_case: "music",
+    named: ["Music", "MUSIC", "Music"],
+    singles: ["Music"; 4],
+    single_case: ("s-cat-case", "mUsIc"),
+    cookie: false,
+    cats,
+};
 
 fn groups() -> Vec<Group> {
     table(&SITE)
@@ -36,18 +52,41 @@ fn cats(s: &Site) -> Vec<Group> {
     let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
         name,
         settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }].into_iter().chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)]))).collect(),
+        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
+            .into_iter()
+            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
+            .collect(),
     };
     vec![
-        g("cats-a", [("audio", "3000"), ("audio-sub", "3010"), ("pc", "4000"), ("movies", "2000"), ("part-mapped", "3000,5040")]),
-        g("cats-b", [("custom", "100001"), ("custom-unknown", "100002"), ("custom-mix", "100001,3000"), ("both", "3000,4000"), ("sub-mix", "3010,3040")]),
+        g(
+            "cats-a",
+            [
+                ("audio", "3000"),
+                ("audio-sub", "3010"),
+                ("pc", "4000"),
+                ("movies", "2000"),
+                ("part-mapped", "3000,5040"),
+            ],
+        ),
+        g(
+            "cats-b",
+            [
+                ("custom", "100001"),
+                ("custom-unknown", "100002"),
+                ("custom-mix", "100001,3000"),
+                ("both", "3000,4000"),
+                ("sub-mix", "3010,3040"),
+            ],
+        ),
     ]
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream};
+    use super::super::dicmusic::tests::{
+        Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream,
+    };
 
     /// The last request of a search (after the login a first search costs), if any.
     fn asked(doc: &serde_json::Value, g: &str, case: &str) -> Vec<Ask> {
@@ -102,6 +141,11 @@ mod tests {
     fn desigaane_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let clock = golden(&super::TRACKER, Phase::Clocked);
-        common_fails(&doc, &clock, &["add-none", "add-user-only", "add-blank", "add-none-force"], &["login-500", "login-403", "login-429", "login-json", "login-banned"]);
+        common_fails(
+            &doc,
+            &clock,
+            &["add-none", "add-user-only", "add-blank", "add-none-force"],
+            &["login-500", "login-403", "login-429", "login-json", "login-banned"],
+        );
     }
 }

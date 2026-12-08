@@ -41,7 +41,12 @@ const SPACING: Duration = Duration::from_millis(2100);
 /// The probe definition's id, links and legacy links.
 pub const DEF: &str = "dredgrlegacy";
 pub const DEF_LINKS: &[&str] = &["https://new.legacyprobe.test/", "https://alt.legacyprobe.test/"];
-pub const DEF_LEGACY: &[&str] = &["https://old.legacyprobe.test/", "https://older.legacyprobe.test", "http://plain.legacyprobe.test/", "https://path.legacyprobe.test/sub/"];
+pub const DEF_LEGACY: &[&str] = &[
+    "https://old.legacyprobe.test/",
+    "https://older.legacyprobe.test",
+    "http://plain.legacyprobe.test/",
+    "https://path.legacyprobe.test/sub/",
+];
 /// The base URLs [`DEF`] is added at: (case, base URL).
 pub const DEF_CASES: &[(&str, &str)] = &[
     ("current", "https://new.legacyprobe.test/"),
@@ -105,7 +110,9 @@ pub(crate) fn proxy_settings(key: &str) {
 
 fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect()),
+        Ok(Value::Array(a)) => Value::Array(
+            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
+        ),
         Ok(v) => v.get("message").cloned().unwrap_or(v),
         Err(_) => json!(body),
     }
@@ -113,11 +120,20 @@ fn errors(body: &str) -> Value {
 
 /// A field's value in an indexer item.
 fn field(item: &Value, name: &str) -> Value {
-    item["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == name)).and_then(|f| f.get("value").cloned()).unwrap_or(Value::Null)
+    item["fields"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["name"] == name))
+        .and_then(|f| f.get("value").cloned())
+        .unwrap_or(Value::Null)
 }
 
 fn set_field(item: &mut Value, name: &str, value: Value) {
-    let f = item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["name"] == name).unwrap_or_else(|| panic!("no field {name}"));
+    let f = item["fields"]
+        .as_array_mut()
+        .expect("fields")
+        .iter_mut()
+        .find(|f| f["name"] == name)
+        .unwrap_or_else(|| panic!("no field {name}"));
     f["value"] = value;
 }
 
@@ -127,7 +143,11 @@ fn reached(group: &str, hosts: &[String], seq: u64) -> Vec<Value> {
     for h in hosts {
         for e in mock_log(&site_name(group, h), seq) {
             let uri = e["uri"].as_str().unwrap_or("");
-            let path = if uri.starts_with('/') { uri.to_string() } else { uri.splitn(4, '/').nth(3).map_or("/".into(), |p| format!("/{p}")) };
+            let path = if uri.starts_with('/') {
+                uri.to_string()
+            } else {
+                uri.splitn(4, '/').nth(3).map_or("/".into(), |p| format!("/{p}"))
+            };
             out.push(json!({"seq": e["seq"], "host": h, "tls": e["tls"].as_bool().unwrap_or(false), "method": e["method"], "path": path, "via": e["via"]}));
         }
     }
@@ -140,11 +160,22 @@ fn reached(group: &str, hosts: &[String], seq: u64) -> Vec<Value> {
 
 /// The `<comments>` (details) links of a feed, in order.
 fn details(feed: &str) -> Vec<String> {
-    feed.split("<comments>").skip(1).filter_map(|c| c.split("</comments>").next().map(|l| l.replace("&amp;", "&"))).collect()
+    feed.split("<comments>")
+        .skip(1)
+        .filter_map(|c| c.split("</comments>").next().map(|l| l.replace("&amp;", "&")))
+        .collect()
 }
 
 /// One case: added at `base`, shown, searched.
-fn record_case(key: &str, group: &str, hosts: &[String], case: &str, mut item: Value, base: &str, search: &str) -> Value {
+fn record_case(
+    key: &str,
+    group: &str,
+    hosts: &[String],
+    case: &str,
+    mut item: Value,
+    base: &str,
+    search: &str,
+) -> Value {
     item["name"] = json!(format!("{group}-{case}"));
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -174,7 +205,8 @@ fn record_case(key: &str, group: &str, hosts: &[String], case: &str, mut item: V
     doc["shown"] = json!({"baseUrl": field(&stored, "baseUrl"), "indexerUrls": stored["indexerUrls"], "legacyUrls": stored["legacyUrls"]});
     std::thread::sleep(SPACING);
     let seq = mock_seq();
-    let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?{search}&apikey={key}")), 120).unwrap_or_else(|e| panic!("{group}-{case}: {e}"));
+    let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?{search}&apikey={key}")), 120)
+        .unwrap_or_else(|e| panic!("{group}-{case}: {e}"));
     std::thread::sleep(Duration::from_millis(300));
     doc["search"] = json!({"query": search, "status": reply.status, "reached": reached(group, hosts, seq), "details": details(&reply.body).into_iter().take(1).collect::<Vec<_>>(),
         "body": if reply.status == 200 { Value::Null } else { json!(reply.body.replace(key, "{APIKEY}")) }});
@@ -185,14 +217,23 @@ fn record_case(key: &str, group: &str, hosts: &[String], case: &str, mut item: V
 /// The definition probe's sites: the generated JSON pages at every host it may reach.
 fn def_sites(group: &str, hosts: &[String]) {
     for h in hosts {
-        let r = mock("PUT", &format!("/__mock/sites/{}", site_name(group, h)), Some(&json!({"kind": "json", "total": 2, "host": h}).to_string()));
+        let r = mock(
+            "PUT",
+            &format!("/__mock/sites/{}", site_name(group, h)),
+            Some(&json!({"kind": "json", "total": 2, "host": h}).to_string()),
+        );
         assert_eq!(r.status, 200, "mock refused the site at {h}: {}", r.body);
     }
 }
 
 /// The indexer rows of Prowlarr's database: id, the base URL its settings hold.
 fn rows(data: &Path) -> Value {
-    let out = std::process::Command::new("sqlite3").arg("-json").arg(data.join("prowlarr.db")).arg("SELECT Id, Settings FROM Indexers ORDER BY Id").output().expect("sqlite3");
+    let out = std::process::Command::new("sqlite3")
+        .arg("-json")
+        .arg(data.join("prowlarr.db"))
+        .arg("SELECT Id, Settings FROM Indexers ORDER BY Id")
+        .output()
+        .expect("sqlite3");
     assert!(out.status.success(), "sqlite3: {}", String::from_utf8_lossy(&out.stderr));
     let rows: Value = serde_json::from_slice(&out.stdout).unwrap_or(json!([]));
     Value::Array(
@@ -224,7 +265,9 @@ pub fn run() -> bool {
     let key = prowlarr.key.clone();
     proxy_settings(&key);
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let item_of = |pick: &dyn Fn(&Value) -> bool, what: &str| schema.iter().find(|i| pick(i)).unwrap_or_else(|| panic!("{what} is not in Prowlarr's schema")).clone();
+    let item_of = |pick: &dyn Fn(&Value) -> bool, what: &str| {
+        schema.iter().find(|i| pick(i)).unwrap_or_else(|| panic!("{what} is not in Prowlarr's schema")).clone()
+    };
 
     struct Group {
         name: String,
@@ -236,16 +279,36 @@ pub fn run() -> bool {
     }
     let mut groups = Vec::new();
     let def_item = item_of(&|i| i["definitionName"] == DEF, DEF);
-    let mut hosts: Vec<String> = DEF_LINKS.iter().chain(DEF_LEGACY).chain(DEF_CASES.iter().map(|(_, b)| b)).map(|u| host(u)).collect();
+    let mut hosts: Vec<String> =
+        DEF_LINKS.iter().chain(DEF_LEGACY).chain(DEF_CASES.iter().map(|(_, b)| b)).map(|u| host(u)).collect();
     hosts.sort();
     hosts.dedup();
-    groups.push(Group { name: "def".into(), item: def_item, hosts, cases: DEF_CASES.iter().map(|(c, b)| ((*c).to_string(), (*b).to_string())).collect(), site: None, search: "t=search&q=probe" });
+    groups.push(Group {
+        name: "def".into(),
+        item: def_item,
+        hosts,
+        cases: DEF_CASES.iter().map(|(c, b)| ((*c).to_string(), (*b).to_string())).collect(),
+        site: None,
+        search: "t=search&q=probe",
+    });
     let mut natives = Vec::new();
     for t in TRACKERS {
         let item = item_of(&|i| i["implementation"] == t.implementation, t.implementation);
-        let legacy: Vec<String> = item["legacyUrls"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
-        let links: Vec<String> = item["indexerUrls"].as_array().into_iter().flatten().filter_map(|u| u.as_str().map(str::to_string)).collect();
-        natives.push(json!({"tracker": t.name, "implementation": t.implementation, "indexerUrls": links, "legacyUrls": legacy}));
+        let legacy: Vec<String> = item["legacyUrls"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|u| u.as_str().map(str::to_string))
+            .collect();
+        let links: Vec<String> = item["indexerUrls"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|u| u.as_str().map(str::to_string))
+            .collect();
+        natives.push(
+            json!({"tracker": t.name, "implementation": t.implementation, "indexerUrls": links, "legacyUrls": legacy}),
+        );
         if legacy.is_empty() {
             continue;
         }
@@ -254,12 +317,17 @@ pub fn run() -> bool {
         for (k, v) in &first.settings {
             set_field(&mut item, k, v.clone());
         }
-        let site = first.steps.iter().find_map(|s| if let Step::Site { site } = s { Some(site.clone()) } else { None }).expect("a site step");
+        let site = first
+            .steps
+            .iter()
+            .find_map(|s| if let Step::Site { site } = s { Some(site.clone()) } else { None })
+            .expect("a site step");
         let mut hosts: Vec<String> = links.iter().chain(&legacy).map(|u| host(u)).collect();
         hosts.extend(crate::compare_native::fixed_api(t.name).map(str::to_string));
         hosts.sort();
         hosts.dedup();
-        let mut cases: Vec<(String, String)> = legacy.iter().enumerate().map(|(n, u)| (format!("legacy{n}"), u.clone())).collect();
+        let mut cases: Vec<(String, String)> =
+            legacy.iter().enumerate().map(|(n, u)| (format!("legacy{n}"), u.clone())).collect();
         // Whether a native tracker matches as a definition does: its first legacy address with
         // the host in capitals, and with the slash added or dropped.
         let l = &legacy[0];
@@ -276,7 +344,8 @@ pub fn run() -> bool {
             None => def_sites(&g.name, &g.hosts),
             Some(model) => {
                 for h in &g.hosts {
-                    let mut cfg: Value = serde_json::from_str(&with_base(&model.to_string(), &format!("https://{h}/"))).expect("site JSON");
+                    let mut cfg: Value = serde_json::from_str(&with_base(&model.to_string(), &format!("https://{h}/")))
+                        .expect("site JSON");
                     cfg["host"] = json!(h);
                     let r = mock("PUT", &format!("/__mock/sites/{}", site_name(&g.name, h)), Some(&cfg.to_string()));
                     assert_eq!(r.status, 200, "mock refused the site of {} at {h}: {}", g.name, r.body);
@@ -287,7 +356,8 @@ pub fn run() -> bool {
     let threads = rig::record_threads(groups.len());
     let started = std::time::Instant::now();
     let docs: Vec<Value> = crate::corpus_search::par_map(&groups, threads, |g| {
-        let cases: Vec<Value> = g.cases.iter().map(|(c, b)| record_case(&key, &g.name, &g.hosts, c, g.item.clone(), b, g.search)).collect();
+        let cases: Vec<Value> =
+            g.cases.iter().map(|(c, b)| record_case(&key, &g.name, &g.hosts, c, g.item.clone(), b, g.search)).collect();
         json!({"group": g.name, "hosts": g.hosts, "cases": cases})
     });
     eprintln!("{} groups in {:.0} s ({threads} at once)", docs.len(), started.elapsed().as_secs_f64());
@@ -298,12 +368,20 @@ pub fn run() -> bool {
     let before = record_case(&key, "move", &move_hosts, "before", move_item, MOVE_BEFORE, "t=search&q=probe");
     let move_id = before["indexer_id"].as_u64().expect("the moved indexer");
     prowlarr.proc.stop();
-    std::fs::write(custom.join(format!("{MOVE}.yml")), definition(MOVE, &[MOVE_AFTER], &[MOVE_BEFORE])).expect("definition");
+    std::fs::write(custom.join(format!("{MOVE}.yml")), definition(MOVE, &[MOVE_AFTER], &[MOVE_BEFORE]))
+        .expect("definition");
     let rows_before_restart = rows(&data);
     // A native tracker's row at a legacy address, as an older Prowlarr or a restored backup
     // leaves it: written while Prowlarr is stopped.
-    let planted = docs.iter().flat_map(|g| g["cases"].as_array().expect("cases").iter().map(move |c| (g, c))).find(|(g, c)| g["group"] == "filelist" && c["baseUrl"] == "https://filelist.ro/").map(|(_, c)| c["indexer_id"].as_u64().expect("id")).expect("the FileList case at filelist.ro");
-    let sql = format!("UPDATE Indexers SET Settings = json_set(Settings, '$.baseUrl', 'https://filelist.ro/') WHERE Id = {planted}");
+    let planted = docs
+        .iter()
+        .flat_map(|g| g["cases"].as_array().expect("cases").iter().map(move |c| (g, c)))
+        .find(|(g, c)| g["group"] == "filelist" && c["baseUrl"] == "https://filelist.ro/")
+        .map(|(_, c)| c["indexer_id"].as_u64().expect("id"))
+        .expect("the FileList case at filelist.ro");
+    let sql = format!(
+        "UPDATE Indexers SET Settings = json_set(Settings, '$.baseUrl', 'https://filelist.ro/') WHERE Id = {planted}"
+    );
     let out = std::process::Command::new("sqlite3").arg(data.join("prowlarr.db")).arg(&sql).output().expect("sqlite3");
     assert!(out.status.success(), "sqlite3: {}", String::from_utf8_lossy(&out.stderr));
     let prowlarr = rig::start_prowlarr_at(&data);
@@ -313,21 +391,30 @@ pub fn run() -> bool {
     let stored = api(&key, "GET", &format!("/api/v1/indexer/{move_id}"), None).json();
     after["shown"] = json!({"baseUrl": field(&stored, "baseUrl"), "indexerUrls": stored["indexerUrls"], "legacyUrls": stored["legacyUrls"]});
     let seq = mock_seq();
-    let reply = http::get(&rig::prowlarr_url(&format!("/{move_id}/api?t=search&q=probe&apikey={key}")), 120).expect("search after the move");
+    let reply = http::get(&rig::prowlarr_url(&format!("/{move_id}/api?t=search&q=probe&apikey={key}")), 120)
+        .expect("search after the move");
     std::thread::sleep(Duration::from_millis(300));
     after["search"] = json!({"status": reply.status, "reached": reached("move", &move_hosts, seq), "details": details(&reply.body).into_iter().take(1).collect::<Vec<_>>()});
 
-    let filelist_hosts: Vec<String> = groups.iter().find(|g| g.name == "filelist").expect("filelist group").hosts.clone();
+    let filelist_hosts: Vec<String> =
+        groups.iter().find(|g| g.name == "filelist").expect("filelist group").hosts.clone();
     let mut planted_doc = json!({"id": planted, "row": "https://filelist.ro/"});
     let stored = api(&key, "GET", &format!("/api/v1/indexer/{planted}"), None).json();
     planted_doc["shown"] = field(&stored, "baseUrl");
     let seq = mock_seq();
-    let reply = http::get(&rig::prowlarr_url(&format!("/{planted}/api?t=search&apikey={key}")), 120).expect("search of the planted row");
+    let reply = http::get(&rig::prowlarr_url(&format!("/{planted}/api?t=search&apikey={key}")), 120)
+        .expect("search of the planted row");
     std::thread::sleep(Duration::from_millis(300));
     planted_doc["search"] = json!({"status": reply.status, "reached": reached("filelist", &filelist_hosts, seq), "details": details(&reply.body).into_iter().take(1).collect::<Vec<_>>()});
     let planted_doc = planted_doc;
 
-    let ids: Vec<(u64, String)> = api(&key, "GET", "/api/v1/indexer", None).json().as_array().expect("indexers").iter().map(|i| (i["id"].as_u64().expect("id"), i["name"].as_str().unwrap_or("").to_string())).collect();
+    let ids: Vec<(u64, String)> = api(&key, "GET", "/api/v1/indexer", None)
+        .json()
+        .as_array()
+        .expect("indexers")
+        .iter()
+        .map(|i| (i["id"].as_u64().expect("id"), i["name"].as_str().unwrap_or("").to_string()))
+        .collect();
     let rows_after_restart = rows(&data);
     let mut shown = Vec::new();
     for (id, name) in &ids {
@@ -354,8 +441,23 @@ pub fn run() -> bool {
     std::fs::write(dir.join("legacy.json"), text + "\n").expect("write golden");
     for g in doc["groups"].as_array().expect("groups") {
         for c in g["cases"].as_array().expect("cases") {
-            let hosts = |v: &Value| v["reached"].as_array().map(|a| a.iter().map(|e| e["host"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(","));
-            println!("{:<12} {:<26} {:<42} add {} {:?} | shown {} | search {} {:?} {}", g["group"].as_str().unwrap_or(""), c["case"].as_str().unwrap_or(""), c["baseUrl"].as_str().unwrap_or(""), c["add"]["status"], hosts(&c["add"]), c["shown"]["baseUrl"], c["search"]["status"], hosts(&c["search"]), c["search"]["details"]);
+            let hosts = |v: &Value| {
+                v["reached"].as_array().map(|a| {
+                    a.iter().map(|e| e["host"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(",")
+                })
+            };
+            println!(
+                "{:<12} {:<26} {:<42} add {} {:?} | shown {} | search {} {:?} {}",
+                g["group"].as_str().unwrap_or(""),
+                c["case"].as_str().unwrap_or(""),
+                c["baseUrl"].as_str().unwrap_or(""),
+                c["add"]["status"],
+                hosts(&c["add"]),
+                c["shown"]["baseUrl"],
+                c["search"]["status"],
+                hosts(&c["search"]),
+                c["search"]["details"]
+            );
         }
     }
     println!("move: before {:?}, after {}", doc["move"]["before"]["search"]["reached"], doc["move"]["after_restart"]);
@@ -376,12 +478,21 @@ mod tests {
     fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/legacy/legacy.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare legacy`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare legacy`", path.display())),
+        )
+        .expect("json")
     }
 
     /// The hosts a step's requests reached, deduplicated.
     fn reached(step: &Value) -> Vec<String> {
-        let mut h: Vec<String> = step["reached"].as_array().expect("reached").iter().map(|e| e["host"].as_str().expect("host").to_string()).collect();
+        let mut h: Vec<String> = step["reached"]
+            .as_array()
+            .expect("reached")
+            .iter()
+            .map(|e| e["host"].as_str().expect("host").to_string())
+            .collect();
         h.dedup();
         h
     }
@@ -449,7 +560,11 @@ mod tests {
     /// Addresses a native tracker's site left after the pinned Prowlarr was made, which dredgr
     /// lists as legacy and Prowlarr does not (`verify/EXPLAINED.toml` `rutracker-nl-legacy`,
     /// `revolutiontt-revopeers`): (tracker, address).
-    const LEGACY_AHEAD_OF_PROWLARR: &[(&str, &str)] = &[("rutracker", "https://rutracker.nl/"), ("revolutiontt", "https://revott.me/"), ("revolutiontt", "https://www.gimmepeers.com/")];
+    const LEGACY_AHEAD_OF_PROWLARR: &[(&str, &str)] = &[
+        ("rutracker", "https://rutracker.nl/"),
+        ("revolutiontt", "https://revott.me/"),
+        ("revolutiontt", "https://www.gimmepeers.com/"),
+    ];
 
     /// The same rule for native trackers, with the legacy addresses Prowlarr's schema lists,
     /// which dredgr's specs must list alike; an address in an older row is kept and shown, its
@@ -460,9 +575,14 @@ mod tests {
         let g = golden();
         for n in g["natives"].as_array().unwrap() {
             let spec = dredgr_native::spec(n["tracker"].as_str().unwrap()).expect("a native tracker");
-            let mut legacy: Vec<&str> = n["legacyUrls"].as_array().unwrap().iter().map(|u| u.as_str().unwrap()).collect();
+            let mut legacy: Vec<&str> =
+                n["legacyUrls"].as_array().unwrap().iter().map(|u| u.as_str().unwrap()).collect();
             for &(_, moved) in LEGACY_AHEAD_OF_PROWLARR.iter().filter(|(id, _)| *id == spec.id) {
-                assert!(!legacy.contains(&moved), "{}: in LEGACY_AHEAD_OF_PROWLARR, but Prowlarr has {moved} as legacy too", spec.id);
+                assert!(
+                    !legacy.contains(&moved),
+                    "{}: in LEGACY_AHEAD_OF_PROWLARR, but Prowlarr has {moved} as legacy too",
+                    spec.id
+                );
                 legacy.push(moved);
             }
             let mut ours = spec.legacy.to_vec();
@@ -477,27 +597,43 @@ mod tests {
             let settings = crate::compare_native::replay::settings(&(table.groups)()[0], spec);
             for c in group["cases"].as_array().unwrap() {
                 let base = c["baseUrl"].as_str().unwrap();
-                let native = dredgr_native::Native::new(spec.id, base, &settings).unwrap_or_else(|e| panic!("{name} {}: {e}", c["case"]));
+                let native = dredgr_native::Native::new(spec.id, base, &settings)
+                    .unwrap_or_else(|e| panic!("{name} {}: {e}", c["case"]));
                 if JOINED_WITHOUT_SLASH.contains(&name) && !base.ends_with('/') && !spec.legacy.contains(&base) {
-                    assert!(c["add"]["status"] == 400 && reached(&c["add"]).is_empty(), "{name} {}: in JOINED_WITHOUT_SLASH, but Prowlarr's add reached the site", c["case"]);
+                    assert!(
+                        c["add"]["status"] == 400 && reached(&c["add"]).is_empty(),
+                        "{name} {}: in JOINED_WITHOUT_SLASH, but Prowlarr's add reached the site",
+                        c["case"]
+                    );
                     assert_eq!(native.base_url(), format!("{base}/"), "{name} {}: dredgr adds the slash", c["case"]);
                     continue;
                 }
                 // Where a legacy address goes: the first link, Prowlarr's where dredgr's is another.
-                let first = MOVED_ELSEWHERE.iter().find(|(id, _)| *id == name).map_or(spec.links[0], |(_, theirs)| *theirs);
+                let first =
+                    MOVED_ELSEWHERE.iter().find(|(id, _)| *id == name).map_or(spec.links[0], |(_, theirs)| *theirs);
                 let ours = if native.base_url() == spec.links[0] { first } else { native.base_url() };
                 let asked = crate::compare_native::fixed_api(name).map_or_else(|| host(ours), str::to_string);
                 assert_eq!(reached(&c["add"]), [asked.as_str()], "{name} {}: the add's test", c["case"]);
-                let searched: &[&str] = if ASK_NOTHING_WITHOUT_A_TERM.contains(&name) { &[] } else { &[asked.as_str()] };
+                let searched: &[&str] =
+                    if ASK_NOTHING_WITHOUT_A_TERM.contains(&name) { &[] } else { &[asked.as_str()] };
                 assert_eq!(reached(&c["search"]), searched, "{name} {}: the search", c["case"]);
                 let exact = spec.legacy.contains(&base);
-                assert_eq!(c["shown"]["baseUrl"].as_str().unwrap(), if exact { first } else { base }, "{name} {}: Prowlarr's add", c["case"]);
+                assert_eq!(
+                    c["shown"]["baseUrl"].as_str().unwrap(),
+                    if exact { first } else { base },
+                    "{name} {}: Prowlarr's add",
+                    c["case"]
+                );
             }
         }
         let p = &g["planted_native"];
-        assert_eq!((p["row"].as_str(), p["shown"].as_str()), (Some("https://filelist.ro/"), Some("https://filelist.ro/")));
+        assert_eq!(
+            (p["row"].as_str(), p["shown"].as_str()),
+            (Some("https://filelist.ro/"), Some("https://filelist.ro/"))
+        );
         assert_eq!(reached(&p["search"]), ["filelist.io"]);
-        let row = g["after_restart"]["rows_after_save"].as_array().unwrap().iter().find(|r| r["id"] == p["id"]).expect("row");
+        let row =
+            g["after_restart"]["rows_after_save"].as_array().unwrap().iter().find(|r| r["id"] == p["id"]).expect("row");
         assert_eq!(row["baseUrl"], "https://filelist.ro/", "a save keeps the older row's address");
     }
 

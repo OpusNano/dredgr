@@ -31,8 +31,22 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -46,7 +60,16 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "anidub-relative-link", "anidub-page-redirect", "anidub-failing-list-no-login"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "anidub-relative-link",
+        "anidub-page-redirect",
+        "anidub-failing-list-no-login",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -123,7 +146,16 @@ pub struct Anidub {
 
 impl Anidub {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Anidub {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -159,11 +191,28 @@ impl Anidub {
             return Some(Request { method: Method::Get, url: self.base.clone(), headers: vec![accept()], body: None });
         }
         let mut body = String::new();
-        for (k, v) in [("do", "search"), ("subaction", "search"), ("search_start", "1"), ("full_search", "1"), ("result_from", "1")] {
+        for (k, v) in [
+            ("do", "search"),
+            ("subaction", "search"),
+            ("search_start", "1"),
+            ("full_search", "1"),
+            ("result_from", "1"),
+        ] {
             push_pair(&mut body, k, v);
         }
         push_pair(&mut body, "story", &story(words));
-        for (k, v) in [("titleonly", "3"), ("searchuser", ""), ("replyless", "0"), ("replylimit", "0"), ("searchdate", "0"), ("beforeafter", "after"), ("sortby", ""), ("resorder", "desc"), ("showposts", "1"), ("catlist[]", "0")] {
+        for (k, v) in [
+            ("titleonly", "3"),
+            ("searchuser", ""),
+            ("replyless", "0"),
+            ("replylimit", "0"),
+            ("searchdate", "0"),
+            ("beforeafter", "after"),
+            ("sortby", ""),
+            ("resorder", "desc"),
+            ("showposts", "1"),
+            ("catlist[]", "0"),
+        ] {
             push_pair(&mut body, k, v);
         }
         let url = format!("{}/index.php?do=search", self.base.trim_end_matches('/'));
@@ -231,7 +280,8 @@ fn net_trim(s: &str) -> &str {
 /// break), then white space at its end.
 fn story(term: &str) -> String {
     static TAIL: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let tail = TAIL.get_or_init(|| dredgr_engine::regex::Regex::new(r"(?:[SsEe]?\d{1,4}){1,2}$").expect("the pattern compiles"));
+    let tail = TAIL
+        .get_or_init(|| dredgr_engine::regex::Regex::new(r"(?:[SsEe]?\d{1,4}){1,2}$").expect("the pattern compiles"));
     let none = dredgr_engine::regex::Replacement::new("", tail);
     let cut = tail.replace_all(term, &none).map_or_else(|_| term.to_string(), |c| c.into_owned());
     cut.trim_end_matches(char::is_whitespace).to_string()
@@ -298,7 +348,12 @@ impl SearchRun<'_> {
             State::List => {
                 self.state = State::ListWait;
                 self.asked += 1;
-                let mut r = self.search.clone().unwrap_or_else(|| Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None });
+                let mut r = self.search.clone().unwrap_or_else(|| Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: Vec::new(),
+                    body: None,
+                });
                 if self.hops > 0 {
                     // A redirect of the list: asked with `GET`, as .NET's client does.
                     r = Request { method: Method::Get, url: self.url.clone(), headers: vec![accept()], body: None };
@@ -312,7 +367,9 @@ impl SearchRun<'_> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::GuestWait | State::LoginWait | State::ListWait | State::PageWait => panic!("Anidub: stepped while an answer is owed"),
+            State::GuestWait | State::LoginWait | State::ListWait | State::PageWait => {
+                panic!("Anidub: stepped while an answer is owed")
+            }
         }
     }
 
@@ -330,7 +387,9 @@ impl SearchRun<'_> {
                 self.login.absorb(&resp.headers);
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}")))));
+                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                            "more than {MAX_REDIRECTS}"
+                        )))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -343,8 +402,11 @@ impl SearchRun<'_> {
                 let page = String::from_utf8_lossy(&resp.body);
                 if !page.contains(LOGGED_IN) {
                     let doc = Document::parse(&page);
-                    let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(message.unwrap_or_else(|| "Unknown error message, please report.".into())))));
+                    let message =
+                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
+                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
+                    ))));
                 }
                 *self.session = std::mem::take(&mut self.login);
                 self.logged_in = true;
@@ -380,7 +442,13 @@ impl SearchRun<'_> {
                 // A link read against the list's address (EXPLAINED `anidub-relative-link`:
                 // Prowlarr fails the search on one that is not absolute).
                 let list = self.url.clone();
-                self.pages = selectors().links.select_all(&doc, DOCUMENT).into_iter().map(|n| net_trim(doc.attr(n, "href").unwrap_or("")).to_string()).map(|h| if h.is_empty() { h } else { dredgr_engine::release::resolve_url(&list, &h) }).collect();
+                self.pages = selectors()
+                    .links
+                    .select_all(&doc, DOCUMENT)
+                    .into_iter()
+                    .map(|n| net_trim(doc.attr(n, "href").unwrap_or("")).to_string())
+                    .map(|h| if h.is_empty() { h } else { dredgr_engine::release::resolve_url(&list, &h) })
+                    .collect();
                 self.next = 0;
                 self.next_page();
             }
@@ -403,7 +471,15 @@ impl SearchRun<'_> {
                 match read {
                     Ok(page) => {
                         let url = self.url.clone();
-                        if let Err(e) = read_page(self.t, &page, &url, &self.clock, &self.categories, &mut self.tally, &mut self.releases) {
+                        if let Err(e) = read_page(
+                            self.t,
+                            &page,
+                            &url,
+                            &self.clock,
+                            &self.categories,
+                            &mut self.tally,
+                            &mut self.releases,
+                        ) {
                             return self.finish(Err(e));
                         }
                     }
@@ -432,7 +508,9 @@ impl SearchRun<'_> {
             self.next += 1;
             if href.is_empty() {
                 // Not asked: the list's own page (Prowlarr fails the search on it).
-                if let Err(e) = self.tally.count::<()>(Err(SearchError::Row("a release's link without its address".into()))) {
+                if let Err(e) =
+                    self.tally.count::<()>(Err(SearchError::Row("a release's link without its address".into())))
+                {
                     return self.finish(Err(e));
                 }
                 continue;
@@ -523,7 +601,15 @@ fn count(doc: &Document, tab: NodeId, sel: &Selector, what: &str) -> Result<i64,
 }
 
 /// A release page's releases, one a tab, each counted as a torrent read or left out.
-fn read_page(t: &Anidub, text: &str, url: &str, clock: &Clock<'_>, requested: &[u32], tally: &mut Rows, out: &mut Releases) -> Result<(), SearchError> {
+fn read_page(
+    t: &Anidub,
+    text: &str,
+    url: &str,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    tally: &mut Rows,
+    out: &mut Releases,
+) -> Result<(), SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
     let tabs = sel.tabs.select_all(&doc, DOCUMENT);
@@ -546,7 +632,15 @@ fn read_page(t: &Anidub, text: &str, url: &str, clock: &Clock<'_>, requested: &[
     Ok(())
 }
 
-fn tab_release(t: &Anidub, doc: &Document, tab: NodeId, title: Option<&str>, published: Result<Timestamp, SearchError>, url: &str, categories: &[u32]) -> Result<(Release, u64), SearchError> {
+fn tab_release(
+    t: &Anidub,
+    doc: &Document,
+    tab: NodeId,
+    title: Option<&str>,
+    published: Result<Timestamp, SearchError>,
+    url: &str,
+    categories: &[u32],
+) -> Result<(Release, u64), SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
     let title = title.ok_or_else(|| bad("a page without its title (#news-title)"))?;
@@ -593,7 +687,11 @@ fn quality(id: &str) -> String {
 /// The categories of a release page at `url`: the first path start that matches.
 fn categories(t: &Anidub, url: &str) -> Vec<u32> {
     let path = path_of(url);
-    PATHS.iter().find(|(start, _)| path.starts_with(start)).map(|(_, id)| t.caps.map.release_categories(id)).unwrap_or_default()
+    PATHS
+        .iter()
+        .find(|(start, _)| path.starts_with(start))
+        .map(|(_, id)| t.caps.map.release_categories(id))
+        .unwrap_or_default()
 }
 
 /// The path of an absolute URL (`/` when it has none), without its query and fragment.
@@ -607,7 +705,10 @@ fn path_of(url: &str) -> &str {
 /// `Сегодня` and `Вчера` today's and yesterday's date there; now when it cannot be read.
 fn date(doc: &Document, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
     static FORMAT: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    let li = selectors().date.select_first(doc, DOCUMENT).ok_or_else(|| SearchError::Row("a page without its date".into()))?;
+    let li = selectors()
+        .date
+        .select_first(doc, DOCUMENT)
+        .ok_or_else(|| SearchError::Row("a page without its date".into()))?;
     let text = match doc.last_child(li).map(|c| doc.kind(c)) {
         Some(Kind::Text(s)) => net_trim(s).to_string(),
         _ => String::new(),
@@ -651,7 +752,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -714,7 +817,10 @@ mod tests {
         }
         assert_eq!(r.url, "https://tr.anidub.example/index.php?do=search");
         let body = r.body.expect("a form");
-        assert!(body.starts_with("do=search&subaction=search&search_start=1&full_search=1&result_from=1&story="), "{body}");
+        assert!(
+            body.starts_with("do=search&subaction=search&search_start=1&full_search=1&result_from=1&story="),
+            "{body}"
+        );
         assert!(body.ends_with("&titleonly=3&searchuser=&replyless=0&replylimit=0&searchdate=0&beforeafter=after&sortby=&resorder=desc&showposts=1&catlist[]=0"), "{body}");
         Some(body.split("story=").nth(1).and_then(|s| s.split('&').next()).unwrap_or("").to_string())
     }
@@ -744,20 +850,31 @@ mod tests {
         ] {
             assert_eq!(story_of(&q(SearchType::Search, Some(term))).as_deref(), Some(sent), "{term:?}");
         }
-        let tv = |season: Option<&str>, ep: Option<&str>, term: Option<&str>| Query { season: season.map(str::to_string), ep: ep.map(str::to_string), ..q(SearchType::Tv, term) };
+        let tv = |season: Option<&str>, ep: Option<&str>, term: Option<&str>| Query {
+            season: season.map(str::to_string),
+            ep: ep.map(str::to_string),
+            ..q(SearchType::Tv, term)
+        };
         assert_eq!(story_of(&tv(Some("1"), Some("2"), Some("Some Show"))).as_deref(), Some("Some+Show"));
         assert_eq!(story_of(&tv(Some("3"), None, None)).as_deref(), Some(""));
-        assert_eq!(story_of(&tv(Some("2024"), Some("11/05"), Some("Some Show"))).as_deref(), Some("Some+Show+2024.11."));
+        assert_eq!(
+            story_of(&tv(Some("2024"), Some("11/05"), Some("Some Show"))).as_deref(),
+            Some("Some+Show+2024.11.")
+        );
         let imdb = Query { imdbid: Some("tt5311514".into()), ..q(SearchType::Movie, None) };
         assert!(anidub().search_request(&imdb).is_none());
     }
 
     fn page(date: &str, blocks: &str) -> String {
-        format!("<html><body><h1 id=\"news-title\"> Шоу / Show </h1><ul class=\"story_inf\"><li>a</li><li><a href=\"x\">c</a> {date}</li></ul><div id=\"tabs\">{blocks}</div></body></html>")
+        format!(
+            "<html><body><h1 id=\"news-title\"> Шоу / Show </h1><ul class=\"story_inf\"><li>a</li><li><a href=\"x\">c</a> {date}</li></ul><div id=\"tabs\">{blocks}</div></body></html>"
+        )
     }
 
     fn tab(id: &str, size: &str) -> String {
-        format!("<div id=\"{id}\"><ul class=\"list down\"><li class=\"red\">{size}</li><li class=\"li_distribute_m\">5</li><li class=\"li_swing_m\">2</li><li class=\"li_download_m\">9</li></ul></div>")
+        format!(
+            "<div id=\"{id}\"><ul class=\"list down\"><li class=\"red\">{size}</li><li class=\"li_distribute_m\">5</li><li class=\"li_swing_m\">2</li><li class=\"li_download_m\">9</li></ul></div>"
+        )
     }
 
     fn read(url: &str, html: &str) -> (Releases, Rows) {
@@ -771,19 +888,39 @@ mod tests {
     /// quality named, the guid the page's address and the tab's id, the category by the path.
     #[test]
     fn releases_are_prowlarrs() {
-        let html = page("12-05-2024, 18:30", &format!("<div class=\"torrent_c\" id=\" tv720 \">{}</div><div class=\"torrent_c\">{}</div><div class=\"torrent_c\" id=\"web-x\">{}</div>", tab("torrent_1011_info", "8.75 GB"), tab("torrent_1012_info", "8,75 ГБ"), tab("t9", "1 KB")));
+        let html = page(
+            "12-05-2024, 18:30",
+            &format!(
+                "<div class=\"torrent_c\" id=\" tv720 \">{}</div><div class=\"torrent_c\">{}</div><div class=\"torrent_c\" id=\"web-x\">{}</div>",
+                tab("torrent_1011_info", "8.75 GB"),
+                tab("torrent_1012_info", "8,75 ГБ"),
+                tab("t9", "1 KB")
+            ),
+        );
         let (r, _) = read("https://tr.anidub.example/anime_tv/full/101-x.html?p=2", &html);
         let titles: Vec<&str> = r.iter().map(|x| x.title()).collect();
         assert_eq!(titles, ["Шоу / Show [HDTV 720p]", "Шоу / Show", "Шоу / Show [WEB-X]"]);
         let all: Vec<Release> = r.iter().map(|x| x.to_owned()).collect();
-        assert_eq!(all[0].guid.as_deref(), Some("https://tr.anidub.example/anime_tv/full/101-x.html?p=2torrent_1011_info"));
+        assert_eq!(
+            all[0].guid.as_deref(),
+            Some("https://tr.anidub.example/anime_tv/full/101-x.html?p=2torrent_1011_info")
+        );
         assert_eq!(all[0].download.as_deref(), Some("https://tr.anidub.example/engine/download.php?id=1011"));
         assert_eq!(all[0].categories, [5070, custom_id("14")]);
         assert_eq!(all[1].size, Some(8));
         assert_eq!(all[2].download.as_deref(), Some("https://tr.anidub.example/engine/download.php?id=t9"));
-        assert_eq!(read("https://tr.anidub.example/Anime_TV/x.html", &html).0.len(), 0, "a path naming no category: not given");
-        let (r, tally) = read("https://tr.anidub.example/anime_tvx/1.html", &html.replace("<li class=\"red\">8.75 GB</li>", ""));
-        assert_eq!((r.len(), tally.finish().expect("some read").map(|u| u.rows)), (2, Some(1)), "a tab without its size: left out");
+        assert_eq!(
+            read("https://tr.anidub.example/Anime_TV/x.html", &html).0.len(),
+            0,
+            "a path naming no category: not given"
+        );
+        let (r, tally) =
+            read("https://tr.anidub.example/anime_tvx/1.html", &html.replace("<li class=\"red\">8.75 GB</li>", ""));
+        assert_eq!(
+            (r.len(), tally.finish().expect("some read").map(|u| u.rows)),
+            (2, Some(1)),
+            "a tab without its size: left out"
+        );
     }
 
     /// Dates (observed `date-*`): `d-MM-yyyy, HH:mm` Moscow time exactly, `Сегодня` and `Вчера`
@@ -801,7 +938,17 @@ mod tests {
         assert_eq!(at("29-02-2024, 01:30"), 1_709_159_400);
         assert_eq!(at("Вчера, 00:00"), 1_795_726_800);
         assert_eq!(at("Сегодня, 23:59"), 1_795_899_540);
-        for bad in ["15-5-2024, 18:30", "15-05-2024, 8:30", "15-05-2024, 18:30:15", "15-05-2024 18:30", "15-05-2024,  18:30", "31-02-2024, 18:30", "давно", "сегодня, 10:15", ""] {
+        for bad in [
+            "15-5-2024, 18:30",
+            "15-05-2024, 8:30",
+            "15-05-2024, 18:30:15",
+            "15-05-2024 18:30",
+            "15-05-2024,  18:30",
+            "31-02-2024, 18:30",
+            "давно",
+            "сегодня, 10:15",
+            "",
+        ] {
             assert_eq!(at(bad), now, "{bad:?}");
         }
     }

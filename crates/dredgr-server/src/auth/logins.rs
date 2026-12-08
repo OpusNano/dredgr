@@ -118,7 +118,21 @@ pub(crate) fn random_text() -> std::io::Result<String> {
 impl Logins {
     /// The sessions the store kept (`store::logins::load`, which left out the ended ones).
     pub fn new(rows: Vec<Row>) -> Logins {
-        let held = rows.into_iter().map(|r| (r.key, Held { created: r.created, last_used: r.last_used, written: r.last_used, csrf: r.csrf.into(), remember: r.remember })).collect();
+        let held = rows
+            .into_iter()
+            .map(|r| {
+                (
+                    r.key,
+                    Held {
+                        created: r.created,
+                        last_used: r.last_used,
+                        written: r.last_used,
+                        csrf: r.csrf.into(),
+                        remember: r.remember,
+                    },
+                )
+            })
+            .collect();
         Logins { held: Mutex::new(held) }
     }
 
@@ -136,7 +150,8 @@ impl Logins {
         let key = key_of(&cookie).ok_or_else(|| std::io::Error::other("a cookie of the wrong shape"))?;
         let csrf: Arc<str> = csrf.into();
         let mut held = self.held.lock().expect("logins lock");
-        let dropped = if held.len() >= MOST { held.iter().min_by_key(|(_, h)| h.last_used).map(|(k, _)| *k) } else { None };
+        let dropped =
+            if held.len() >= MOST { held.iter().min_by_key(|(_, h)| h.last_used).map(|(k, _)| *k) } else { None };
         if let Some(k) = &dropped {
             held.remove(k);
         }
@@ -159,7 +174,16 @@ impl Logins {
             h.written = h.last_used;
             h.last_used
         });
-        Found::Valid(Session { key, csrf: Arc::clone(&h.csrf), remember: h.remember, created: h.created, touched: touch.is_some() }, touch)
+        Found::Valid(
+            Session {
+                key,
+                csrf: Arc::clone(&h.csrf),
+                remember: h.remember,
+                created: h.created,
+                touched: touch.is_some(),
+            },
+            touch,
+        )
     }
 
     /// End the session of `key`; whether it was held.
@@ -201,7 +225,10 @@ mod tests {
         assert!(matches!(l.find(&a.cookie, t + IDLE), Found::Ended(k) if k == a.row.key));
         assert!(matches!(l.find(&a.cookie, t + IDLE), Found::Unknown), "gone");
         let b = l.open(0, true).expect("open");
-        assert_eq!((b.session.cookie_age(0), b.session.cookie_age(LIFETIME - 5), b.session.cookie_age(LIFETIME + 5)), (IDLE, 5, 0));
+        assert_eq!(
+            (b.session.cookie_age(0), b.session.cookie_age(LIFETIME - 5), b.session.cookie_age(LIFETIME + 5)),
+            (IDLE, 5, 0)
+        );
         for day in 1..30 {
             assert!(matches!(l.find(&b.cookie, day * 86_400), Found::Valid(..)), "day {day}");
         }
@@ -218,6 +245,8 @@ mod tests {
         assert_eq!(l.end_all(), MOST - 1);
         assert!(l.is_empty());
         let again = Logins::new(vec![first.row.clone()]);
-        assert!(matches!(again.find(&first.cookie, 30_000), Found::Valid(s, Some(30_000)) if s.csrf == first.session.csrf));
+        assert!(
+            matches!(again.find(&first.cookie, 30_000), Found::Valid(s, Some(30_000)) if s.csrf == first.session.csrf)
+        );
     }
 }

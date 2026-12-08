@@ -187,7 +187,8 @@ fn files(dir: &Path) -> Value {
             continue;
         }
         let bytes = std::fs::read(e.path()).expect("read a definition");
-        let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+        let mtime =
+            meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
         let stem = name.strip_suffix(".yml").unwrap_or(&name);
         let text = String::from_utf8_lossy(&bytes);
         let version = [1, 2].into_iter().find(|&v| index_files(v).iter().any(|(f, t)| f == stem && *t == text));
@@ -199,7 +200,10 @@ fn files(dir: &Path) -> Value {
 /// What the golden keeps of a mock log entry: upstream requests whole but for the agent, trace
 /// and host; site requests as their URI.
 fn kept(e: &Value) -> Value {
-    let headers: Vec<&Value> = e["headers"].as_array().map(|h| h.iter().filter(|h| !matches!(h[0].as_str(), Some("user-agent" | "traceparent" | "host"))).collect()).unwrap_or_default();
+    let headers: Vec<&Value> = e["headers"]
+        .as_array()
+        .map(|h| h.iter().filter(|h| !matches!(h[0].as_str(), Some("user-agent" | "traceparent" | "host"))).collect())
+        .unwrap_or_default();
     if e["site"] == UPSTREAM {
         json!({"method": e["method"], "uri": e["uri"], "status": e["status"], "headers": headers, "via": e["via"], "tls": e["tls"]})
     } else {
@@ -212,7 +216,8 @@ fn settle(since: u64, quiet: Duration, limit: Duration) -> Vec<Value> {
     let start = Instant::now();
     let mut last = (0, Instant::now());
     loop {
-        let log = mock("GET", &format!("/__mock/log?since={since}"), None).json().as_array().cloned().unwrap_or_default();
+        let log =
+            mock("GET", &format!("/__mock/log?since={since}"), None).json().as_array().cloned().unwrap_or_default();
         if log.len() != last.0 {
             last = (log.len(), Instant::now());
         } else if last.1.elapsed() >= quiet || start.elapsed() >= limit {
@@ -240,7 +245,14 @@ impl Run {
     /// The test definitions Prowlarr's list offers.
     fn listed(&self) -> Vec<String> {
         let schema = self.prowlarr("GET", "/api/v1/indexer/schema", None).json();
-        let mut names: Vec<String> = schema.as_array().expect("schema").iter().filter_map(|i| i["definitionName"].as_str()).filter(|n| n.starts_with("df")).map(String::from).collect();
+        let mut names: Vec<String> = schema
+            .as_array()
+            .expect("schema")
+            .iter()
+            .filter_map(|i| i["definitionName"].as_str())
+            .filter(|n| n.starts_with("df"))
+            .map(String::from)
+            .collect();
         names.sort();
         names
     }
@@ -265,7 +277,14 @@ impl Run {
         self.ids
             .iter()
             .map(|(def, id)| {
-                let r = crate::http::request("GET", &rig::prowlarr_url(&format!("/{id}/api?t=search&q={q}&apikey={}", self.key)), &[], None, 60).expect("search");
+                let r = crate::http::request(
+                    "GET",
+                    &rig::prowlarr_url(&format!("/{id}/api?t=search&q={q}&apikey={}", self.key)),
+                    &[],
+                    None,
+                    60,
+                )
+                .expect("search");
                 let items = r.body.matches("<item>").count();
                 json!({"definition": def, "status": r.status, "items": items})
             })
@@ -282,8 +301,13 @@ impl Run {
         let upstream: Vec<Value> = log.iter().filter(|e| e["site"] == UPSTREAM).map(kept).collect();
         let sites: Vec<Value> = log.iter().filter(|e| e["site"] != UPSTREAM).map(kept).collect();
         let files = files(&self.data.join("Definitions"));
-        eprintln!("{label} (t {t} s): upstream {:?}; sites {:?}", upstream.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>(), sites.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>());
-        let mut step = json!({"step": label, "t_s": t, "did": did, "upstream": upstream, "sites": sites, "files": files});
+        eprintln!(
+            "{label} (t {t} s): upstream {:?}; sites {:?}",
+            upstream.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>(),
+            sites.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>()
+        );
+        let mut step =
+            json!({"step": label, "t_s": t, "did": did, "upstream": upstream, "sites": sites, "files": files});
         if list {
             step["listed"] = listed;
         }
@@ -349,7 +373,8 @@ pub fn run() -> bool {
     let mut prowlarr = rig::start_prowlarr_clocked(&data, Some(&clock));
     let start = clock.now() - real_start.elapsed().as_secs() as i64;
     eprintln!("Prowlarr {} is up on the stepped clock with the mock as its global proxy", prowlarr.version);
-    let mut run = Run { key: prowlarr.key.clone(), data: data.clone(), clock, start, ids: Vec::new(), steps: Vec::new() };
+    let mut run =
+        Run { key: prowlarr.key.clone(), data: data.clone(), clock, start, ids: Vec::new(), steps: Vec::new() };
 
     {
         let log = settle(before, Duration::from_secs(6), Duration::from_secs(60));
@@ -363,7 +388,11 @@ pub fn run() -> bool {
         let schema = r.prowlarr("GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema");
         let mut out = Vec::new();
         for def in ["dfa", "dfb", "dfd"] {
-            let mut item = schema.iter().find(|i| i["definitionName"] == def).unwrap_or_else(|| panic!("{def} not listed")).clone();
+            let mut item = schema
+                .iter()
+                .find(|i| i["definitionName"] == def)
+                .unwrap_or_else(|| panic!("{def} not listed"))
+                .clone();
             item["enable"] = json!(true);
             item["appProfileId"] = json!(1);
             item["name"] = json!(def);
@@ -436,11 +465,20 @@ mod tests {
     pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/upstream/upstream.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare upstream`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare upstream`", path.display())),
+        )
+        .expect("json")
     }
 
     pub(super) fn step<'g>(g: &'g Value, label: &str) -> &'g Value {
-        g["steps"].as_array().expect("steps").iter().find(|s| s["step"] == label).unwrap_or_else(|| panic!("no step {label:?} in the golden"))
+        g["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == label)
+            .unwrap_or_else(|| panic!("no step {label:?} in the golden"))
     }
 
     fn uris(s: &Value) -> Vec<&str> {
@@ -458,19 +496,38 @@ mod tests {
     #[test]
     fn the_package_is_asked_whole_at_start_on_command_and_daily() {
         let g = golden();
-        let package_steps: Vec<&str> = g["steps"].as_array().unwrap().iter().filter(|s| uris(s).contains(&"/master/12/package.zip")).map(|s| s["step"].as_str().unwrap()).collect();
-        assert_eq!(package_steps, ["start", "version 2, update command", "the clock past 24 h", "source failing, update command", "restart"]);
+        let package_steps: Vec<&str> = g["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| uris(s).contains(&"/master/12/package.zip"))
+            .map(|s| s["step"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            package_steps,
+            ["start", "version 2, update command", "the clock past 24 h", "source failing, update command", "restart"]
+        );
         for s in g["steps"].as_array().unwrap() {
             for u in s["upstream"].as_array().unwrap() {
-                let headers: Vec<&str> = u["headers"].as_array().unwrap().iter().map(|h| h[0].as_str().unwrap()).collect();
+                let headers: Vec<&str> =
+                    u["headers"].as_array().unwrap().iter().map(|h| h[0].as_str().unwrap()).collect();
                 assert_eq!(headers, ["accept-encoding"], "{}: {u}", s["step"]);
-                assert_eq!((u["method"].as_str(), u["via"].as_str(), u["tls"].as_bool()), (Some("GET"), Some(super::PROXY), Some(true)), "{}: {u}", s["step"]);
+                assert_eq!(
+                    (u["method"].as_str(), u["via"].as_str(), u["tls"].as_bool()),
+                    (Some("GET"), Some(super::PROXY), Some(true)),
+                    "{}: {u}",
+                    s["step"]
+                );
             }
         }
         assert_eq!(step(&g, "the clock past 24 h")["did"]["scheduled_refresh_seen"], true);
         let mut start = uris(step(&g, "start"));
         start.sort_unstable();
-        assert_eq!(start, ["/master/12", "/master/12/package.zip"], "at start the package and the index, in either order");
+        assert_eq!(
+            start,
+            ["/master/12", "/master/12/package.zip"],
+            "at start the package and the index, in either order"
+        );
     }
 
     /// The folder: changed files overwritten, new ones added, a dropped one kept; a failing
@@ -479,13 +536,17 @@ mod tests {
     fn the_folder_keeps_what_the_package_drops() {
         let g = golden();
         let v = |n| Some(n);
-        let names = |files: &[(&str, Option<u64>)]| files.iter().map(|(f, v)| ((*f).to_string(), *v)).collect::<Vec<_>>();
+        let names =
+            |files: &[(&str, Option<u64>)]| files.iter().map(|(f, v)| ((*f).to_string(), *v)).collect::<Vec<_>>();
         assert_eq!(folder(step(&g, "start")), names(&[("dfa.yml", v(1)), ("dfb.yml", v(1)), ("dfc.yml", v(1))]));
         let after = names(&[("dfa.yml", v(2)), ("dfb.yml", v(1)), ("dfc.yml", v(2)), ("dfe.yml", v(2))]);
         assert_eq!(folder(step(&g, "version 2, update command")), after);
         assert_eq!(folder(step(&g, "source failing, update command")), after);
         assert_eq!(folder(step(&g, "search after the restart")), after);
-        assert!(g["steps"].as_array().unwrap().iter().all(|s| s["files"].get("dfd.yml").is_none()), "the index-only definition is never written to the folder");
+        assert!(
+            g["steps"].as_array().unwrap().iter().all(|s| s["files"].get("dfd.yml").is_none()),
+            "the index-only definition is never written to the folder"
+        );
     }
 
     /// The list offers what the index lists (a dropped definition no more, the index-only one
@@ -493,7 +554,14 @@ mod tests {
     #[test]
     fn the_list_is_the_index_or_the_folder() {
         let g = golden();
-        let listed = |label| step(&g, label)["listed"].as_array().expect("listed").iter().map(|v| v.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let listed = |label| {
+            step(&g, label)["listed"]
+                .as_array()
+                .expect("listed")
+                .iter()
+                .map(|v| v.as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
         let index = |v| index_files(v).into_iter().map(|(f, _)| f).collect::<Vec<_>>();
         assert_eq!(listed("list"), index(1));
         assert_eq!(listed("version 2, update command"), index(2));
@@ -503,7 +571,13 @@ mod tests {
 
     /// The `v` a step's search of `dfa` sent: which file the running indexer used.
     fn dfa_version(s: &Value) -> u32 {
-        let uri = s["sites"].as_array().unwrap().iter().find(|e| e["site"] == "dfa").and_then(|e| e["uri"].as_str()).unwrap_or_else(|| panic!("{}: dfa not searched", s["step"]));
+        let uri = s["sites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["site"] == "dfa")
+            .and_then(|e| e["uri"].as_str())
+            .unwrap_or_else(|| panic!("{}: dfa not searched", s["step"]));
         uri.split_once("v=").map_or(0, |(_, v)| v.parse().expect("v"))
     }
 
@@ -542,9 +616,14 @@ mod tests {
         for (file, text) in package(2) {
             assert_eq!(std::fs::read_to_string(dir.join(format!("{file}.yml"))).expect("written"), text, "{file}");
         }
-        let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".yml")).collect();
+        let mut names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".yml"))
+            .collect();
         names.sort();
-        let theirs: Vec<String> = folder(step(&golden(), "version 2, update command")).into_iter().map(|(f, _)| f).collect();
+        let theirs: Vec<String> =
+            folder(step(&golden(), "version 2, update command")).into_iter().map(|(f, _)| f).collect();
         assert_eq!(names, theirs);
         let i = dredgr_server::upstream::install(&dir, &zip(&package(2)), &|_| false).expect("v2 again");
         assert_eq!((i.removed, i.kept), (1, 0));
@@ -613,7 +692,9 @@ mod replay {
     }
 
     fn header(head: &str, name: &str) -> Option<String> {
-        head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()))
+        head.lines().find_map(|l| {
+            l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())
+        })
     }
 
     /// The source: the package of a version (`Last-Modified` as recorded), 304 to its own
@@ -645,9 +726,14 @@ mod replay {
         let store = dredgr_server::store::Store::open(dir).expect("store");
         let saver = dredgr_server::store::Saver::new(store.clone());
         let stored = store.call(|c| dredgr_server::store::indexers::load(c)).await.expect("indexers");
-        let indexers = stored.into_iter().map(|c| (c.id, Arc::new(dredgr_server::indexer::Indexer::new(c).saving(&saver, None, None, None)))).collect();
+        let indexers = stored
+            .into_iter()
+            .map(|c| (c.id, Arc::new(dredgr_server::indexer::Indexer::new(c).saving(&saver, None, None, None))))
+            .collect();
         let mut settings = dredgr_server::settings::Settings::default();
-        settings.set(dredgr_server::settings::Name::DefinitionsUrl, url, dredgr_server::settings::Source::Api).expect("url");
+        settings
+            .set(dredgr_server::settings::Name::DefinitionsUrl, url, dredgr_server::settings::Source::Api)
+            .expect("url");
         let dirs = vec![dir.join("definitions").join("custom"), dredgr_server::upstream::dir(dir, url)];
         let system = dredgr_server::api::System {
             catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(dirs)),
@@ -671,11 +757,17 @@ mod replay {
 
     async fn native(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
         use http_body_util::BodyExt as _;
-        let mut req = hyper::Request::builder().method(method).uri(format!("/dredgr/v1{path}")).header("host", "localhost:9696").header("X-Api-Key", "k");
+        let mut req = hyper::Request::builder()
+            .method(method)
+            .uri(format!("/dredgr/v1{path}"))
+            .header("host", "localhost:9696")
+            .header("X-Api-Key", "k");
         if body.is_some() {
             req = req.header("Content-Type", "application/json");
         }
-        let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default()))).expect("request");
+        let req = req
+            .body(http_body_util::Full::new(hyper::body::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default())))
+            .expect("request");
         let answer = dredgr_server::api::handle(Arc::clone(state), req).await;
         let status = answer.status().as_u16();
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
@@ -686,14 +778,25 @@ mod replay {
     async fn listed(state: &Arc<State>) -> Vec<String> {
         let (status, all) = native(state, "GET", "/definitions", None).await;
         assert_eq!(status, 200);
-        all.as_array().expect("list").iter().filter(|d| d["kind"] == "definition").map(|d| d["id"].as_str().expect("id").to_string()).collect()
+        all.as_array()
+            .expect("list")
+            .iter()
+            .filter(|d| d["kind"] == "definition")
+            .map(|d| d["id"].as_str().expect("id").to_string())
+            .collect()
     }
 
     /// The golden's list after a step, without what only the index offered (dredgr lists the
     /// folder: EXPLAINED `definitions-list-from-the-package`).
     fn golden_list(g: &Value, label: &str) -> Vec<String> {
         let index_only = g["index_only"].as_str().expect("index_only");
-        step(g, label)["listed"].as_array().expect("listed").iter().map(|v| v.as_str().unwrap().to_string()).filter(|d| d != index_only).collect()
+        step(g, label)["listed"]
+            .as_array()
+            .expect("listed")
+            .iter()
+            .map(|v| v.as_str().unwrap().to_string())
+            .filter(|d| d != index_only)
+            .collect()
     }
 
     /// dredgr's folder as the golden writes Prowlarr's: each definition and its version.
@@ -701,10 +804,14 @@ mod replay {
         let mut out: Vec<(String, Option<u64>)> = std::fs::read_dir(dredgr_server::upstream::dir(dir, url))
             .expect("folder")
             .filter_map(|e| e.ok())
-            .filter_map(|e| e.file_name().to_str().filter(|n| n.ends_with(".yml")).map(str::to_string).map(|n| (n, e.path())))
+            .filter_map(|e| {
+                e.file_name().to_str().filter(|n| n.ends_with(".yml")).map(str::to_string).map(|n| (n, e.path()))
+            })
             .map(|(n, p)| {
                 let text = std::fs::read_to_string(p).expect("read");
-                let v = [1u64, 2].into_iter().find(|&v| package(v as u32).iter().any(|(f, t)| format!("{f}.yml") == n && *t == text));
+                let v = [1u64, 2]
+                    .into_iter()
+                    .find(|&v| package(v as u32).iter().any(|(f, t)| format!("{f}.yml") == n && *t == text));
                 (n, v)
             })
             .collect();
@@ -714,7 +821,12 @@ mod replay {
 
     /// Search each indexer through its feed with `q`: the releases each answered, and the `v`
     /// its site was sent (0: none).
-    async fn search(state: &Arc<State>, sites: &[(&str, Arc<Site>)], ids: &[(&str, u32)], q: &str) -> Vec<(String, usize, u32)> {
+    async fn search(
+        state: &Arc<State>,
+        sites: &[(&str, Arc<Site>)],
+        ids: &[(&str, u32)],
+        q: &str,
+    ) -> Vec<(String, usize, u32)> {
         let mut out = Vec::new();
         for (def, id) in ids {
             let site = &sites.iter().find(|(d, _)| d == def).expect("site").1;
@@ -769,14 +881,23 @@ mod replay {
 
         let state = start(&dir, &url).await;
         let s = &dredgr_server::upstream::once(&state, &url, true).await[0].1;
-        assert_eq!((s.failures, s.last_done.map(|d| matches!(d, dredgr_server::upstream::Done::Installed(_)))), (0, Some(true)));
+        assert_eq!(
+            (s.failures, s.last_done.map(|d| matches!(d, dredgr_server::upstream::Done::Installed(_)))),
+            (0, Some(true))
+        );
         assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "start")));
         assert_eq!(listed(&state).await, golden_list(&g, "list"));
 
         let mut ids = Vec::new();
         for def in ["dfa", "dfb", "dfd"] {
             let base = &sites.iter().find(|(d, _, _)| *d == def).unwrap().2;
-            let (status, ix) = native(&state, "POST", "/indexers", Some(json!({"name": def, "kind": "definition", "definition": def, "baseUrl": base}))).await;
+            let (status, ix) = native(
+                &state,
+                "POST",
+                "/indexers",
+                Some(json!({"name": def, "kind": "definition", "definition": def, "baseUrl": base})),
+            )
+            .await;
             if def == "dfd" {
                 assert_eq!(status, 400, "dfd, only in the index, cannot be added: {ix}");
                 continue;
@@ -791,12 +912,28 @@ mod replay {
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
         assert_eq!(status, 200, "{r}");
-        assert_eq!((r["outcome"].as_str(), r["written"].as_u64(), r["removed"].as_u64(), r["kept"].as_u64(), r["definitions"].as_u64()), (Some("installed"), Some(3), Some(0), Some(1), Some(3)), "{r}");
+        assert_eq!(
+            (
+                r["outcome"].as_str(),
+                r["written"].as_u64(),
+                r["removed"].as_u64(),
+                r["kept"].as_u64(),
+                r["definitions"].as_u64()
+            ),
+            (Some("installed"), Some(3), Some(0), Some(1), Some(3)),
+            "{r}"
+        );
         assert_eq!(r["lastModified"], LAST_MODIFIED[2]);
         assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "version 2, update command")));
         assert_eq!(listed(&state).await, golden_list(&g, "version 2, update command"));
         let (_, files) = native(&state, "GET", "/definition-files", None).await;
-        let dropped: Vec<&str> = files.as_array().unwrap().iter().filter(|f| f["state"] == "dropped").map(|f| f["id"].as_str().unwrap()).collect();
+        let dropped: Vec<&str> = files
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|f| f["state"] == "dropped")
+            .map(|f| f["id"].as_str().unwrap())
+            .collect();
         assert_eq!(dropped, ["dfb"], "kept while its indexer uses it");
         assert_eq!(native(&state, "GET", "/definitions/dfb", None).await.0, 404, "not offered");
         let dfb = ids[1].1;
@@ -805,20 +942,38 @@ mod replay {
 
         // Searches right after: dfa runs version 2 at once (Prowlarr: version 1 until an idle
         // spell or a restart; EXPLAINED `definitions-changed-taken-at-once`); dfb still works.
-        let theirs = |label: &str| step(&g, label)["did"].as_array().unwrap().iter().filter(|d| d["definition"] != g["index_only"]).map(|d| (d["definition"].as_str().unwrap().to_string(), d["status"].as_u64().unwrap())).collect::<Vec<_>>();
+        let theirs = |label: &str| {
+            step(&g, label)["did"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|d| d["definition"] != g["index_only"])
+                .map(|d| (d["definition"].as_str().unwrap().to_string(), d["status"].as_u64().unwrap()))
+                .collect::<Vec<_>>()
+        };
         assert_eq!(theirs("search after the update"), [("dfa".to_string(), 200), ("dfb".to_string(), 200)]);
-        assert_eq!(search(&state, &site_list, &ids, "two").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
+        assert_eq!(
+            search(&state, &site_list, &ids, "two").await,
+            [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]
+        );
 
         *source.version.lock().unwrap() = (2, 500);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
-        assert_eq!((status, r["outcome"].as_str(), r["failures"].as_u64(), r["error"].as_str()), (200, Some("failed"), Some(1), Some("answered 500")), "{r}");
+        assert_eq!(
+            (status, r["outcome"].as_str(), r["failures"].as_u64(), r["error"].as_str()),
+            (200, Some("failed"), Some(1), Some("answered 500")),
+            "{r}"
+        );
         assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "source failing, update command")));
         // Prowlarr's list falls back to its folder (dfb again); dredgr's stays the folder without
         // the dropped file.
         assert_eq!(golden_list(&g, "source failing, update command"), ["dfa", "dfb", "dfc", "dfe"]);
         assert_eq!(listed(&state).await, ["dfa", "dfc", "dfe"]);
-        assert_eq!(search(&state, &site_list, &ids, "six").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
+        assert_eq!(
+            search(&state, &site_list, &ids, "six").await,
+            [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]
+        );
 
         *source.version.lock().unwrap() = (2, 200);
         let asked = source.asked.lock().unwrap().len();
@@ -828,14 +983,20 @@ mod replay {
         assert_eq!((s.last_try, source.asked.lock().unwrap().len()), (None, asked), "not due");
         assert_eq!(dredgr_folder(&dir, &url), folder(step(&g, "search after the restart")));
         assert_eq!(listed(&state).await, golden_list(&g, "restart"));
-        assert_eq!(search(&state, &site_list, &ids, "seven").await, [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]);
+        assert_eq!(
+            search(&state, &site_list, &ids, "seven").await,
+            [("dfa".to_string(), 3, 2), ("dfb".to_string(), 3, 0)]
+        );
 
         assert_eq!(native(&state, "DELETE", &format!("/indexers/{dfb}"), None).await.0, 204);
         let (status, r) = native(&state, "POST", "/definition-refresh", None).await;
         let r = &r["sources"][0];
         assert_eq!((status, r["outcome"].as_str()), (200, Some("unchanged")), "{r}");
         assert!(source.asked.lock().unwrap().len() > asked);
-        let mut names: Vec<String> = std::fs::read_dir(dredgr_server::upstream::dir(&dir, &url)).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        let mut names: Vec<String> = std::fs::read_dir(dredgr_server::upstream::dir(&dir, &url))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
         names.sort();
         assert_eq!(names, ["dfa.yml", "dfc.yml", "dfe.yml"], "the dropped file removed once no indexer uses it");
         let index: Vec<String> = index_files(2).into_iter().map(|(f, _)| f).filter(|f| f != "dfd").collect();

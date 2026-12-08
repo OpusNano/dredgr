@@ -16,10 +16,12 @@ fn main() {
         eprintln!("usage: install <folder> <archive.zip> [<blocklist.txt>]");
         std::process::exit(2)
     };
-    let read = |p: &str| std::fs::read(p).unwrap_or_else(|e| {
-        eprintln!("{p}: {e}");
-        std::process::exit(2)
-    });
+    let read = |p: &str| {
+        std::fs::read(p).unwrap_or_else(|e| {
+            eprintln!("{p}: {e}");
+            std::process::exit(2)
+        })
+    };
     let zip = read(zip);
     let done = match rest {
         [] => install(dir.as_ref(), &zip, &|_| false),

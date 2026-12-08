@@ -35,7 +35,11 @@ impl Words {
         if ids.iter().any(|v| v.as_deref().is_some_and(|v| !v.trim().is_empty())) {
             return None;
         }
-        let words = non_words(term).split(' ').filter(|w| w.encode_utf16().count() > 1 && !COMMON.iter().any(|c| c.eq_ignore_ascii_case(w))).map(str::to_lowercase).collect();
+        let words = non_words(term)
+            .split(' ')
+            .filter(|w| w.encode_utf16().count() > 1 && !COMMON.iter().any(|c| c.eq_ignore_ascii_case(w)))
+            .map(str::to_lowercase)
+            .collect();
         Some(Words(words))
     }
 

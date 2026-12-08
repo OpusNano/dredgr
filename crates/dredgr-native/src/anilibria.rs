@@ -53,12 +53,43 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://www.anilibria.tv/", "https://anilibria.top/"],
     privacy: Privacy::Public,
     settings: &[
-        Setting { name: "englishTitleOnly", label: "English title", kind: SettingKind::Checkbox, help: "Name releases by their English (mostly romaji) title instead of the Russian one, so Sonarr can match them", required: false, default: "true" },
-        Setting { name: "addSeasonToTitle", label: "Season in title", kind: SettingKind::Checkbox, help: "Put the season before the episodes (S02E01-E12) for Sonarr", required: false, default: "true" },
-        Setting { name: "addRussianToTitle", label: "RUS in title", kind: SettingKind::Checkbox, help: "End every title with RUS so Sonarr detects the language; English-only releases are then misidentified", required: false, default: "false" },
+        Setting {
+            name: "englishTitleOnly",
+            label: "English title",
+            kind: SettingKind::Checkbox,
+            help: "Name releases by their English (mostly romaji) title instead of the Russian one, so Sonarr can match them",
+            required: false,
+            default: "true",
+        },
+        Setting {
+            name: "addSeasonToTitle",
+            label: "Season in title",
+            kind: SettingKind::Checkbox,
+            help: "Put the season before the episodes (S02E01-E12) for Sonarr",
+            required: false,
+            default: "true",
+        },
+        Setting {
+            name: "addRussianToTitle",
+            label: "RUS in title",
+            kind: SettingKind::Checkbox,
+            help: "End every title with RUS so Sonarr detects the language; English-only releases are then misidentified",
+            required: false,
+            default: "false",
+        },
     ],
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "anilibria-latest-list", "anilibria-term", "anilibria-season", "anilibria-episodes", "anilibria-title-defaults", "anilibria-title-spaces", "anilibria-unknown-type"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "anilibria-latest-list",
+        "anilibria-term",
+        "anilibria-season",
+        "anilibria-episodes",
+        "anilibria-title-defaults",
+        "anilibria-title-spaces",
+        "anilibria-unknown-type",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -104,7 +135,16 @@ pub struct Anilibria {
 
 impl Anilibria {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Anilibria {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -113,7 +153,13 @@ impl Anilibria {
             ..Caps::default()
         };
         let on = |name: &str| get(name) == "true";
-        Anilibria { base, english_only: on("englishTitleOnly"), season: on("addSeasonToTitle"), russian: on("addRussianToTitle"), caps }
+        Anilibria {
+            base,
+            english_only: on("englishTitleOnly"),
+            season: on("addSeasonToTitle"),
+            russian: on("addRussianToTitle"),
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -146,7 +192,22 @@ impl Anilibria {
             Some(url) => (State::Ask, url.clone(), !url.contains("app/search/")),
             None => (State::Done, String::new(), true),
         };
-        SearchRun { t: self, state, url, latest, ids: Vec::new(), next: 0, offered: 0, sent: std::collections::VecDeque::new(), releases: Releases::default(), tally: Rows::default(), result: None, categories: query.categories.clone(), limit, clock }
+        SearchRun {
+            t: self,
+            state,
+            url,
+            latest,
+            ids: Vec::new(),
+            next: 0,
+            offered: 0,
+            sent: std::collections::VecDeque::new(),
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            categories: query.categories.clone(),
+            limit,
+            clock,
+        }
     }
 
     /// One torrent read: its release and peers; none when the categories asked leave it out.
@@ -157,7 +218,8 @@ impl Anilibria {
         }
         let hash = text(v, "hash").ok_or_else(|| row(format!("torrent {} has no hash", v["id"])))?;
         let label = text(v, "label").ok_or_else(|| row(format!("torrent {hash} has no label")))?;
-        let release = v.get("release").filter(|r| r.is_object()).ok_or_else(|| row(format!("torrent {hash} has no release")))?;
+        let release =
+            v.get("release").filter(|r| r.is_object()).ok_or_else(|| row(format!("torrent {hash} has no release")))?;
         let alias = text(release, "alias").ok_or_else(|| row(format!("torrent {hash}'s release has no alias")))?;
         let main = release.get("name").and_then(|n| text(n, "main"));
         let english = release.get("name").and_then(|n| text(n, "english"));
@@ -166,9 +228,16 @@ impl Anilibria {
         let leechers = number(v, "leechers")?.unwrap_or(0).max(0) as u64;
         let grabs = number(v, "completed_times")?.unwrap_or(0).max(0) as u64;
         let utc = Clock { now: clock.now, zone: &UTC };
-        let when = text(v, "updated_at").or_else(|| text(v, "created_at")).ok_or_else(|| row(format!("torrent {hash} has no date")))?;
-        let published = term::date(when, &utc).ok_or_else(|| row(format!("torrent {hash}'s date {when:?} is not a date")))?;
-        let kind = release.get("type").and_then(|t| text(t, "value")).filter(|k| CATEGORIES.iter().any(|c| c.0 == *k)).unwrap_or("TV");
+        let when = text(v, "updated_at")
+            .or_else(|| text(v, "created_at"))
+            .ok_or_else(|| row(format!("torrent {hash} has no date")))?;
+        let published =
+            term::date(when, &utc).ok_or_else(|| row(format!("torrent {hash}'s date {when:?} is not a date")))?;
+        let kind = release
+            .get("type")
+            .and_then(|t| text(t, "value"))
+            .filter(|k| CATEGORIES.iter().any(|c| c.0 == *k))
+            .unwrap_or("TV");
         let categories = self.caps.map.release_categories(kind);
         if !wanted(&categories, requested) {
             return Ok(None);
@@ -185,14 +254,21 @@ impl Anilibria {
             download: Some(format!("{}api/v1/anime/torrents/{hash}/file", self.base)),
             infohash: Some(hash.to_string()),
             // The site's magnet (its trackers in it), else one of the hash alone.
-            magnet: Some(text(v, "magnet").filter(|m| m.starts_with("magnet:")).map_or_else(|| format!("magnet:?xt=urn:btih:{hash}"), str::to_string)),
+            magnet: Some(
+                text(v, "magnet")
+                    .filter(|m| m.starts_with("magnet:"))
+                    .map_or_else(|| format!("magnet:?xt=urn:btih:{hash}"), str::to_string),
+            ),
             categories,
             size: Some(size),
             grabs: Some(grabs),
             seeders: Some(seeders),
             published,
             year: release.get("year").and_then(Value::as_u64).and_then(|y| u32::try_from(y).ok()),
-            poster: release.get("poster").and_then(|p| text(p, "src")).map(|src| format!("{}{}", self.base, src.trim_start_matches('/'))),
+            poster: release
+                .get("poster")
+                .and_then(|p| text(p, "src"))
+                .map(|src| format!("{}{}", self.base, src.trim_start_matches('/'))),
             download_volume_factor: Some(0.0),
             upload_volume_factor: Some(1.0),
             ..Release::default()
@@ -238,7 +314,8 @@ impl Anilibria {
 /// dash inside a word kept), any other character a space. The site matches `Re Zero` but not
 /// `Re:Zero` (py-aniliberty's notes).
 fn site_term(q: &str) -> String {
-    let spaced: String = q.chars().map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
+    let spaced: String =
+        q.chars().map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
     spaced.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -338,8 +415,12 @@ fn text<'v>(v: &'v Value, k: &str) -> Option<&'v str> {
 fn number(v: &Value, k: &str) -> Result<Option<i64>, SearchError> {
     match v.get(k) {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::Number(n)) => n.as_i64().map(Some).ok_or_else(|| SearchError::Row(format!("`{k}` {n} is not a whole number"))),
-        Some(Value::String(s)) => s.trim().parse().map(Some).map_err(|_| SearchError::Row(format!("`{k}` {s:?} is not a number"))),
+        Some(Value::Number(n)) => {
+            n.as_i64().map(Some).ok_or_else(|| SearchError::Row(format!("`{k}` {n} is not a whole number")))
+        }
+        Some(Value::String(s)) => {
+            s.trim().parse().map(Some).map_err(|_| SearchError::Row(format!("`{k}` {s:?} is not a number")))
+        }
         Some(other) => Err(SearchError::Row(format!("`{k}` is {}, not a number", kind(other)))),
     }
 }
@@ -438,11 +519,16 @@ impl SearchRun<'_> {
                 }
                 let body: Value = match serde_json::from_slice(&resp.body) {
                     Ok(v) => v,
-                    Err(e) => return self.finish(Err(SearchError::Response(format!("Anilibria's answer is not JSON: {e}")))),
+                    Err(e) => {
+                        return self.finish(Err(SearchError::Response(format!("Anilibria's answer is not JSON: {e}"))));
+                    }
                 };
                 if self.latest {
                     let Some(list) = body.get("data").and_then(Value::as_array) else {
-                        return self.finish(Err(SearchError::Response(format!("Anilibria's latest torrents are {}, not an object with `data`", kind(&body)))));
+                        return self.finish(Err(SearchError::Response(format!(
+                            "Anilibria's latest torrents are {}, not an object with `data`",
+                            kind(&body)
+                        ))));
                     };
                     if let Err(e) = self.read_torrents(list) {
                         return self.finish(Err(e));
@@ -450,7 +536,10 @@ impl SearchRun<'_> {
                     return self.end();
                 }
                 let Some(list) = body.as_array() else {
-                    return self.finish(Err(SearchError::Response(format!("Anilibria's search answer is {}, not a list of releases", kind(&body)))));
+                    return self.finish(Err(SearchError::Response(format!(
+                        "Anilibria's search answer is {}, not a list of releases",
+                        kind(&body)
+                    ))));
                 };
                 for r in list {
                     if let Some(id) = r.get("id").and_then(Value::as_u64)
@@ -555,7 +644,11 @@ mod tests {
     }
 
     fn json(status: u16, body: &Value) -> Response {
-        Response { status, headers: vec![("content-type".into(), "application/json".into())], body: body.to_string().into_bytes() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.to_string().into_bytes(),
+        }
     }
 
     fn torrent(id: u64, kind: &str, english: Option<&str>, label: &str) -> Value {
@@ -585,24 +678,59 @@ mod tests {
     #[test]
     fn asks_the_latest_list_or_the_term_as_words() {
         let t = al(true, true, false);
-        assert_eq!(t.search_url(&query(SearchType::Search, None, &[])).unwrap(), "https://al.test/api/v1/anime/torrents?limit=50");
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("  "), &[])).unwrap(), "https://al.test/api/v1/anime/torrents?limit=50");
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("Re:Zero kara.Hajimeru  JoJo's"), &[])).unwrap(), "https://al.test/api/v1/app/search/releases?query=Re%20Zero%20kara%20Hajimeru%20JoJo%27s");
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("Фрирен"), &[])).unwrap(), "https://al.test/api/v1/app/search/releases?query=%D0%A4%D1%80%D0%B8%D1%80%D0%B5%D0%BD");
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, None, &[])).unwrap(),
+            "https://al.test/api/v1/anime/torrents?limit=50"
+        );
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, Some("  "), &[])).unwrap(),
+            "https://al.test/api/v1/anime/torrents?limit=50"
+        );
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, Some("Re:Zero kara.Hajimeru  JoJo's"), &[])).unwrap(),
+            "https://al.test/api/v1/app/search/releases?query=Re%20Zero%20kara%20Hajimeru%20JoJo%27s"
+        );
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, Some("Фрирен"), &[])).unwrap(),
+            "https://al.test/api/v1/app/search/releases?query=%D0%A4%D1%80%D0%B8%D1%80%D0%B5%D0%BD"
+        );
         // The episode is not part of the term: the site matches names only.
-        let tv = Query { season: Some("2".into()), ep: Some("3".into()), ..query(SearchType::Tv, Some("Frieren"), &[]) };
+        let tv =
+            Query { season: Some("2".into()), ep: Some("3".into()), ..query(SearchType::Tv, Some("Frieren"), &[]) };
         assert_eq!(t.search_url(&tv).unwrap(), "https://al.test/api/v1/app/search/releases?query=Frieren");
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("x"), &[2000])), None, "a category the site lacks is not asked");
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, Some("x"), &[2000])),
+            None,
+            "a category the site lacks is not asked"
+        );
     }
 
     #[test]
     fn titles_carry_name_season_episodes_and_label() {
         let label = "Sousou no Frieren 2nd Season - AniLiberty.TOP [WEBRip 1080p][HEVC][1-10]";
-        assert_eq!(al(true, true, false).title(Some("Фрирен"), Some("Sousou no Frieren 2nd Season"), label), format!("Sousou no Frieren 2nd Season S02E01-E10 {label}"));
-        assert_eq!(al(false, false, false).title(Some("Фрирен"), Some("Frieren"), label), format!("Фрирен / E01-E10 {label}"));
+        assert_eq!(
+            al(true, true, false).title(Some("Фрирен"), Some("Sousou no Frieren 2nd Season"), label),
+            format!("Sousou no Frieren 2nd Season S02E01-E10 {label}")
+        );
+        assert_eq!(
+            al(false, false, false).title(Some("Фрирен"), Some("Frieren"), label),
+            format!("Фрирен / E01-E10 {label}")
+        );
         assert_eq!(al(true, true, true).title(None, Some("X"), "X [1080p][5]"), "X S01E05 X [1080p][5] RUS");
-        assert_eq!(al(true, true, false).title(None, Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]"), "Shaman King S01 Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]", "the resolution is not an episode");
-        assert_eq!(al(true, false, false).title(Some("Ван-Пис"), None, "A [1-2]"), "Ван-Пис E01-E02 A [1-2]", "no English name: the Russian one");
+        assert_eq!(
+            al(true, true, false).title(
+                None,
+                Some("Shaman King"),
+                "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]"
+            ),
+            "Shaman King S01 Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]",
+            "the resolution is not an episode"
+        );
+        assert_eq!(
+            al(true, false, false).title(Some("Ван-Пис"), None, "A [1-2]"),
+            "Ван-Пис E01-E02 A [1-2]",
+            "no English name: the Russian one"
+        );
     }
 
     #[test]
@@ -619,7 +747,14 @@ mod tests {
         ] {
             assert_eq!(season(label, english), want, "{label}");
         }
-        for (label, want) in [("A [WEBRip 1080p][HEVC][1-28]", Some((1, Some(28)))), ("A [x][12]", Some((12, None))), ("A [x][ 3 – 4 ]", Some((3, Some(4)))), ("A [WEB-Rip 1080p]", None), ("A", None), ("A [1-2 + OVA]", None)] {
+        for (label, want) in [
+            ("A [WEBRip 1080p][HEVC][1-28]", Some((1, Some(28)))),
+            ("A [x][12]", Some((12, None))),
+            ("A [x][ 3 – 4 ]", Some((3, Some(4)))),
+            ("A [WEB-Rip 1080p]", None),
+            ("A", None),
+            ("A [1-2 + OVA]", None),
+        ] {
             assert_eq!(episodes(label), want, "{label}");
         }
     }
@@ -632,17 +767,33 @@ mod tests {
         let list = json!({"data": [torrent(1, "TV", Some("One Piece"), "One Piece - A [WEBRip 1080p][AVC][1-24]"), torrent(2, "DORAMA", Some("D"), "D [x][1]"), torrent(3, "CLIP", Some("C"), "C [x][1]")]});
         run.feed(json(200, &list));
         let out = done(run.step()).unwrap();
-        assert_eq!(titles(&out), ["One Piece S01E01-E24 One Piece - A [WEBRip 1080p][AVC][1-24]", "D S01E01 D [x][1]", "C S01E01 C [x][1]"]);
+        assert_eq!(
+            titles(&out),
+            ["One Piece S01E01-E24 One Piece - A [WEBRip 1080p][AVC][1-24]", "D S01E01 D [x][1]", "C S01E01 C [x][1]"]
+        );
         let a = out.releases.get(0).unwrap().to_owned();
         assert_eq!(a.details.as_deref(), Some("https://al.test/anime/releases/release/one-piece"));
-        assert_eq!(a.guid.as_deref(), Some("https://al.test/anime/releases/release/one-piece/0000000000000000000000000000000000000001"));
-        assert_eq!(a.download.as_deref(), Some("https://al.test/api/v1/anime/torrents/0000000000000000000000000000000000000001/file"));
-        assert_eq!((a.size, a.seeders, a.grabs, a.year, a.download_volume_factor), (Some(1001), Some(5), Some(9), Some(1999), Some(0.0)));
+        assert_eq!(
+            a.guid.as_deref(),
+            Some("https://al.test/anime/releases/release/one-piece/0000000000000000000000000000000000000001")
+        );
+        assert_eq!(
+            a.download.as_deref(),
+            Some("https://al.test/api/v1/anime/torrents/0000000000000000000000000000000000000001/file")
+        );
+        assert_eq!(
+            (a.size, a.seeders, a.grabs, a.year, a.download_volume_factor),
+            (Some(1001), Some(5), Some(9), Some(1999), Some(0.0))
+        );
         assert_eq!(a.published, Timestamp(1_792_126_214));
         assert_eq!(a.poster.as_deref(), Some("https://al.test/storage/p.jpg"));
         assert_eq!(out.releases.get(0).unwrap().peers(), Some(7));
         assert_eq!(out.releases.get(1).unwrap().to_owned().categories, [5000, custom_id("DORAMA")]);
-        assert_eq!(out.releases.get(2).unwrap().to_owned().categories, [5070, custom_id("TV")], "a kind the list lacks is the TV series'");
+        assert_eq!(
+            out.releases.get(2).unwrap().to_owned().categories,
+            [5070, custom_id("TV")],
+            "a kind the list lacks is the TV series'"
+        );
     }
 
     #[test]
@@ -668,7 +819,9 @@ mod tests {
         let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
         request(run.step());
         run.feed(json(200, &json!([{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}, {"id": 5}, {"id": 6}])));
-        let ends = |reqs: Vec<Request>| reqs.iter().map(|r| r.url.rsplit('/').next().unwrap_or_default().to_string()).collect::<Vec<_>>();
+        let ends = |reqs: Vec<Request>| {
+            reqs.iter().map(|r| r.url.rsplit('/').next().unwrap_or_default().to_string()).collect::<Vec<_>>()
+        };
         let first = request(run.step());
         assert_eq!(ends(vec![first]), ["1"]);
         assert_eq!(ends(run.alongside()), ["2", "3", "4"]);
@@ -681,7 +834,10 @@ mod tests {
         run.feed(json(404, &json!({"message": "No query results"})));
         run.feed(json(200, &json!([torrent(6, "TV", Some("A"), "A [x][6]")])));
         let out = done(run.step()).unwrap();
-        assert_eq!(titles(&out), ["A S01E01 A [x][1]", "A S01E02 A [x][2]", "A S01E03 A [x][3]", "A S01E04 A [x][4]", "A S01E06 A [x][6]"]);
+        assert_eq!(
+            titles(&out),
+            ["A S01E01 A [x][1]", "A S01E02 A [x][2]", "A S01E03 A [x][3]", "A S01E04 A [x][4]", "A S01E06 A [x][6]"]
+        );
         assert_eq!(out.unread.map(|u| u.rows), Some(1));
 
         let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
@@ -692,7 +848,10 @@ mod tests {
         run.feed(json(429, &json!({})));
         run.feed(json(200, &json!([torrent(2, "TV", Some("A"), "A [x][2]")])));
         run.feed(json(200, &json!([torrent(3, "TV", Some("A"), "A [x][3]")])));
-        assert!(matches!(done(run.step()), Err(SearchError::Status(429))), "a 429 within a group fails the search; the group's other answers are left unread");
+        assert!(
+            matches!(done(run.step()), Err(SearchError::Status(429))),
+            "a 429 within a group fails the search; the group's other answers are left unread"
+        );
     }
 
     #[test]
@@ -713,7 +872,10 @@ mod tests {
         run.feed(json(200, &json!([{"id": 7}])));
         request(run.step());
         run.feed(json(429, &json!({})));
-        assert!(matches!(done(run.step()), Err(SearchError::Status(429))), "a 429 on a release's torrents backs the indexer off");
+        assert!(
+            matches!(done(run.step()), Err(SearchError::Status(429))),
+            "a 429 on a release's torrents backs the indexer off"
+        );
         let mut run = t.search(&query(SearchType::Search, Some("x"), &[]), clock());
         request(run.step());
         run.feed(json(200, &json!([])));

@@ -36,9 +36,30 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "twoFactorAuthCode", label: "2FA code", kind: SettingKind::Text, help: "Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.", required: false, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "twoFactorAuthCode",
+        label: "2FA code",
+        kind: SettingKind::Text,
+        help: "Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.",
+        required: false,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -52,7 +73,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "dicmusic-out-of-range", "libble-not-a-results-page", "libble-no-login-on-failure", "libble-no-category-icon"],
+    declared: &[
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "dicmusic-out-of-range",
+        "libble-not-a-results-page",
+        "libble-no-login-on-failure",
+        "libble-no-category-icon",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
@@ -71,10 +100,12 @@ const MAX_REDIRECTS: u32 = 4;
 const SEED_TIME: u64 = 259_200;
 
 /// The site's categories: its id, the standard category, its name.
-const CATEGORIES: &[(&str, u32, &str)] = &[("1", 3000, "Music"), ("2", 3000, "Libble Mixtapes"), ("7", 3020, "Music Videos")];
+const CATEGORIES: &[(&str, u32, &str)] =
+    &[("1", 3000, "Music"), ("2", 3000, "Libble Mixtapes"), ("7", 3020, "Music Videos")];
 
 /// What a search says of a page that is neither logged in nor a results page after a login.
-const NOT_RESULTS: &str = "Libble answered the search with a page that is neither logged in nor a list of torrents, right after logging in";
+const NOT_RESULTS: &str =
+    "Libble answered the search with a page that is neither logged in nor a list of torrents, right after logging in";
 
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
@@ -92,7 +123,16 @@ impl Libble {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]); the 2FA code optional.
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Libble {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -100,7 +140,13 @@ impl Libble {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        Libble { base, username: get("username").to_string(), password: get("password").to_string(), code: get("twoFactorAuthCode").to_string(), caps }
+        Libble {
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            code: get("twoFactorAuthCode").to_string(),
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -165,7 +211,10 @@ impl Libble {
         push_pair(&mut body, "keeplogged", "1");
         push_pair(&mut body, "login", "Login");
         let login = format!("{}login.php", self.base);
-        let headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into()), ("Referer".into(), login.clone())];
+        let headers = vec![
+            ("Content-Type".into(), "application/x-www-form-urlencoded".into()),
+            ("Referer".into(), login.clone()),
+        ];
         Request { method: Method::Post, url: login, headers, body: Some(body.trim_start_matches('&').to_string()) }
     }
 
@@ -176,7 +225,18 @@ impl Libble {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, hops: 0, follow: String::new(), logged_in: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            hops: 0,
+            follow: String::new(),
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -185,7 +245,11 @@ impl Libble {
 
     /// Whether `url` is on the site (its cookies go there only).
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 
@@ -298,7 +362,9 @@ impl SearchRun<'_> {
                     // `e404`); a page neither logged in nor holding the table even after a
                     // fresh login is not the search's answer (EXPLAINED
                     // `libble-not-a-results-page`: Prowlarr reads it as no releases).
-                    _ if !logged_in(&resp.body) && !resp.body.windows(13).any(|w| w == b"torrent_table") => Err(SearchError::Response(NOT_RESULTS.into())),
+                    _ if !logged_in(&resp.body) && !resp.body.windows(13).any(|w| w == b"torrent_table") => {
+                        Err(SearchError::Response(NOT_RESULTS.into()))
+                    }
                     _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
                 };
                 self.finish(read);
@@ -314,13 +380,21 @@ impl SearchRun<'_> {
         match resp.status {
             s if is_redirect(s) => {
                 let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()) else {
-                    return self.finish(Err(SearchError::Login(LoginError::Redirects("a redirect without a Location".into()))));
+                    return self.finish(Err(SearchError::Login(LoginError::Redirects(
+                        "a redirect without a Location".into(),
+                    ))));
                 };
                 if self.hops >= MAX_REDIRECTS {
-                    return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("the login was redirected more than {MAX_REDIRECTS} times")))));
+                    return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                        "the login was redirected more than {MAX_REDIRECTS} times"
+                    )))));
                 }
                 self.hops += 1;
-                let from = if self.follow.is_empty() { format!("{}login.php", self.t.base) } else { std::mem::take(&mut self.follow) };
+                let from = if self.follow.is_empty() {
+                    format!("{}login.php", self.t.base)
+                } else {
+                    std::mem::take(&mut self.follow)
+                };
                 self.follow = dredgr_engine::release::resolve_url(&from, location);
                 self.state = State::LoginFollow;
             }
@@ -330,7 +404,9 @@ impl SearchRun<'_> {
             }
             200..=299 => {
                 self.session.clear();
-                self.finish(Err(SearchError::Login(LoginError::Rejected(warning(&String::from_utf8_lossy(&resp.body))))));
+                self.finish(Err(SearchError::Login(LoginError::Rejected(warning(&String::from_utf8_lossy(
+                    &resp.body,
+                ))))));
             }
             s => {
                 self.session.clear();
@@ -371,13 +447,20 @@ impl SearchRun<'_> {
 /// The login page's reason (`#loginform > .warning`), or Prowlarr's words for none.
 fn warning(page: &str) -> String {
     let doc = Document::parse(page);
-    selectors().warning.select_first(&doc, DOCUMENT).map(|w| net_trim(&doc.text(w)).to_string()).unwrap_or_else(|| UNKNOWN.to_string())
+    selectors()
+        .warning
+        .select_first(&doc, DOCUMENT)
+        .map(|w| net_trim(&doc.text(w)).to_string())
+        .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
 /// A search's redirect as Prowlarr names it.
 fn refused(url: &str, resp: &Response) -> SearchError {
     match resp.header("location").map(str::trim).filter(|l| !l.is_empty()) {
-        Some(location) => SearchError::Response(format!("Redirected to {} from indexer request", dredgr_engine::release::resolve_url(url, location))),
+        Some(location) => SearchError::Response(format!(
+            "Redirected to {} from indexer request",
+            dredgr_engine::release::resolve_url(url, location)
+        )),
         None => SearchError::Status(resp.status),
     }
 }
@@ -440,10 +523,8 @@ fn has_class(doc: &Document, id: NodeId, class: &str) -> bool {
 
 /// A group's category from its icon's class (`cats_<name>`; another name or none: Other).
 fn category(class: &str) -> u32 {
-    let name = class
-        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .find_map(|w| w.strip_prefix("cats_"))
-        .unwrap_or("");
+    let name =
+        class.split(|c: char| !(c.is_alphanumeric() || c == '_')).find_map(|w| w.strip_prefix("cats_")).unwrap_or("");
     match name {
         "music" | "libblemixtapes" => 3000,
         "musicvideos" => 3020,
@@ -467,16 +548,24 @@ fn group(doc: &Document, row: NodeId) -> GroupInfo {
     let sel = selectors();
     let album = sel.album.select_first(doc, row).expect("matched by its album link");
     let id = query_value(doc.attr(album, "href").unwrap_or(""), "id").unwrap_or("").to_string();
-    let artists: Vec<String> = sel.artists.select_all(doc, row).into_iter().map(|a| net_trim(&doc.text(a)).to_string()).collect();
+    let artists: Vec<String> =
+        sel.artists.select_all(doc, row).into_iter().map(|a| net_trim(&doc.text(a)).to_string()).collect();
     let artist = if artists.is_empty() { "Various Artists".to_string() } else { artists.join(", ") };
     let year = sel.year.select_first(doc, row).map(|y| doc.text(y)).map_or(String::new(), |y| {
         let y = net_trim(&y);
         let b = y.as_bytes();
         let n = b.len();
-        if n >= 6 && b[n - 6] == b'[' && b[n - 1] == b']' && b[n - 5..n - 1].iter().all(u8::is_ascii_digit) { y[n - 6..].to_string() } else { String::new() }
+        if n >= 6 && b[n - 6] == b'[' && b[n - 1] == b']' && b[n - 5..n - 1].iter().all(u8::is_ascii_digit) {
+            y[n - 6..].to_string()
+        } else {
+            String::new()
+        }
     });
     let description = sel.tags.select_first(doc, row).map(|t| net_trim(&doc.text(t)).to_string());
-    let genre = description.as_deref().map(|d| d.split(',').map(net_trim).filter(|g| !g.is_empty()).collect::<Vec<_>>().join(", ")).filter(|g| !g.is_empty());
+    let genre = description
+        .as_deref()
+        .map(|d| d.split(',').map(net_trim).filter(|g| !g.is_empty()).collect::<Vec<_>>().join(", "))
+        .filter(|g| !g.is_empty());
     let poster = sel.poster.select_first(doc, row).and_then(|p| doc.attr(p, "title")).map(|p| net_trim(p).to_string());
     let category = sel.cat.select_first(doc, row).map_or(8000, |c| category(doc.attr(c, "class").unwrap_or("")));
     GroupInfo { id, artist, album: net_trim(&doc.text(album)).to_string(), year, description, genre, poster, category }
@@ -517,16 +606,31 @@ fn read(t: &Libble, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
     tally.end(releases)
 }
 
-fn torrent(t: &Libble, doc: &Document, row: NodeId, g: &GroupInfo, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, u64)>, SearchError> {
+fn torrent(
+    t: &Libble,
+    doc: &Document,
+    row: NodeId,
+    g: &GroupInfo,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, u64)>, SearchError> {
     let sel = selectors();
     let details = sel.details.select_first(doc, row).expect("matched by its details link");
     let info = format!("{}{}", t.base, net_trim(doc.attr(details, "href").unwrap_or("")));
-    let file = sel.download.select_first(doc, row).ok_or_else(|| SearchError::Row("a torrent without its download link".into()))?;
+    let file = sel
+        .download
+        .select_first(doc, row)
+        .ok_or_else(|| SearchError::Row("a torrent without its download link".into()))?;
     let download = format!("{}{}", t.base, doc.attr(file, "href").unwrap_or(""));
     let tags = first_text(doc, details);
     let tags = tags.trim_matches([' ', '/']);
     let title = format!("{} - {} {} {tags}", g.artist, g.album, g.year).trim_matches([' ', '-']).to_string();
-    let cell = |i: usize| sel.cells[i].select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| SearchError::Row(format!("a torrent without its cell {}", i + 2)));
+    let cell = |i: usize| {
+        sel.cells[i]
+            .select_first(doc, row)
+            .map(|c| doc.text(c))
+            .ok_or_else(|| SearchError::Row(format!("a torrent without its cell {}", i + 2)))
+    };
     let count = |text: String| dredgr_engine::release::parse_count(&text).map_err(|e| SearchError::Row(e.to_string()));
     let files = count(cell(0)?)?;
     let size = dredgr_engine::release::parse_size(net_trim(&cell(2)?)).map_err(|e| SearchError::Row(e.to_string()))?;
@@ -534,7 +638,12 @@ fn torrent(t: &Libble, doc: &Document, row: NodeId, g: &GroupInfo, clock: &Clock
     let seeders = count(cell(4)?)?;
     let leechers = count(cell(5)?)?;
     let utc = Clock { now: clock.now, zone: &UTC };
-    let published = match sel.date.select_first(doc, row).and_then(|d| doc.attr(d, "title")).and_then(|d| date_format().parse(d, &utc).ok()) {
+    let published = match sel
+        .date
+        .select_first(doc, row)
+        .and_then(|d| doc.attr(d, "title"))
+        .and_then(|d| date_format().parse(d, &utc).ok())
+    {
         Some(at) => at,
         None => crate::iptorrents::time_ago(&cell(1)?, clock)?,
     };
@@ -603,7 +712,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -655,7 +766,16 @@ mod tests {
 
     fn music(artist: &str, album: &str, label: &str, year: &str, genre: &str, q: &str) -> Query {
         let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind: SearchType::Music, q: some(q), artist: some(artist), album: some(album), label: some(label), year: some(year), genre: some(genre), ..Query::default() }
+        Query {
+            kind: SearchType::Music,
+            q: some(q),
+            artist: some(artist),
+            album: some(album),
+            label: some(label),
+            year: some(year),
+            genre: some(genre),
+            ..Query::default()
+        }
     }
 
     /// The requests as Prowlarr's (golden `native/libble.json`, `modes-*`, `cats-*`, `paging`):
@@ -666,22 +786,53 @@ mod tests {
         let t = lb("");
         let at = |rest: &str| Some(format!("{BASE}torrents.php?{rest}"));
         let tail = "action=advanced&order_by=time&order_way=desc";
-        assert_eq!(t.search_url(&music("Some Artist", "Some Album 2020", "Some Label", "2020", "rock", "")), at(&format!("artistname=Some+Artist&groupname=Some+Album&recordlabel=Some+Label&year=2020&taglist=rock&tags_type=0&{tail}")));
-        assert_eq!(t.search_url(&music("VA", "Some Album", "", "", "", "")), at(&format!("groupname=Some+Album&{tail}")));
-        assert_eq!(t.search_url(&music("va", "1999", "", "abcd", "", "")), at(&format!("artistname=va&groupname=1999&{tail}")));
-        assert_eq!(t.search_url(&music("", "Album1999", "", "", "", "Other Words")), at(&format!("groupname=Album1999&{tail}&searchstr=Other+Words")));
-        let paged = |offset, limit| Query { kind: SearchType::Search, offset, limit, categories: vec![3000], ..Query::default() };
-        assert_eq!(t.search_url(&paged(Some(100), Some(100))), at(&format!("{tail}&filter_cat[1]=1&filter_cat[2]=1&filter_cat[7]=1&page=2")));
-        assert_eq!(t.search_url(&paged(Some(50), None)), at(&format!("{tail}&filter_cat[1]=1&filter_cat[2]=1&filter_cat[7]=1")));
+        assert_eq!(
+            t.search_url(&music("Some Artist", "Some Album 2020", "Some Label", "2020", "rock", "")),
+            at(&format!(
+                "artistname=Some+Artist&groupname=Some+Album&recordlabel=Some+Label&year=2020&taglist=rock&tags_type=0&{tail}"
+            ))
+        );
+        assert_eq!(
+            t.search_url(&music("VA", "Some Album", "", "", "", "")),
+            at(&format!("groupname=Some+Album&{tail}"))
+        );
+        assert_eq!(
+            t.search_url(&music("va", "1999", "", "abcd", "", "")),
+            at(&format!("artistname=va&groupname=1999&{tail}"))
+        );
+        assert_eq!(
+            t.search_url(&music("", "Album1999", "", "", "", "Other Words")),
+            at(&format!("groupname=Album1999&{tail}&searchstr=Other+Words"))
+        );
+        let paged = |offset, limit| Query {
+            kind: SearchType::Search,
+            offset,
+            limit,
+            categories: vec![3000],
+            ..Query::default()
+        };
+        assert_eq!(
+            t.search_url(&paged(Some(100), Some(100))),
+            at(&format!("{tail}&filter_cat[1]=1&filter_cat[2]=1&filter_cat[7]=1&page=2"))
+        );
+        assert_eq!(
+            t.search_url(&paged(Some(50), None)),
+            at(&format!("{tail}&filter_cat[1]=1&filter_cat[2]=1&filter_cat[7]=1"))
+        );
         for kind in [SearchType::Movie, SearchType::Tv, SearchType::Book] {
             assert_eq!(t.search_url(&Query { kind, q: Some("x".into()), ..Query::default() }), None);
         }
         assert_eq!(t.search_url(&Query { kind: SearchType::Search, categories: vec![3010], ..Query::default() }), None);
-        assert_eq!((without_year("Some Album 1999"), without_year("1999"), without_year("Album1999"), without_year("A-2020")), ("Some Album ", "1999", "Album1999", "A-"));
+        assert_eq!(
+            (without_year("Some Album 1999"), without_year("1999"), without_year("Album1999"), without_year("A-2020")),
+            ("Some Album ", "1999", "Album1999", "A-")
+        );
     }
 
     fn page(rows: &str) -> String {
-        format!("<html><body><a href=\"logout.php?auth=1\">Logout</a><table id=\"torrent_table\"><tbody>{rows}</tbody></table></body></html>")
+        format!(
+            "<html><body><a href=\"logout.php?auth=1\">Logout</a><table id=\"torrent_table\"><tbody>{rows}</tbody></table></body></html>"
+        )
     }
 
     const ROWS: &str = "<tr class=\"group\"><td></td><td class=\"cats_col\"><div class=\"cat_icon cats_musicvideos\"></div></td><td><div class=\"thumbnail\" title=\" https://img.test/1.jpg \"></div></td>\
@@ -702,10 +853,22 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let out = read(&lb(""), &page(ROWS), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), ["A1, A2 - Live [2019] MKV / 1080p", "A1, A2 - Live [2019] FLAC", "Various Artists - Mix  MP3"]);
-        assert_eq!(r.iter().map(|x| (x.download_volume_factor, x.upload_volume_factor)).collect::<Vec<_>>(), [(Some(0.0), Some(0.0)), (Some(0.0), Some(1.0)), (Some(1.0), Some(1.0))]);
-        assert_eq!((r[0].categories.clone(), r[0].size, r[0].files, r[0].published), (vec![3020], Some(1_610_612_736), Some(1024), Timestamp(1_793_887_500)));
-        assert_eq!((r[1].published, r[0].poster.as_deref(), r[0].genre.as_deref()), (Timestamp(NOW.0 - 7200), Some("https://img.test/1.jpg"), Some("rock, pop")));
+        assert_eq!(
+            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
+            ["A1, A2 - Live [2019] MKV / 1080p", "A1, A2 - Live [2019] FLAC", "Various Artists - Mix  MP3"]
+        );
+        assert_eq!(
+            r.iter().map(|x| (x.download_volume_factor, x.upload_volume_factor)).collect::<Vec<_>>(),
+            [(Some(0.0), Some(0.0)), (Some(0.0), Some(1.0)), (Some(1.0), Some(1.0))]
+        );
+        assert_eq!(
+            (r[0].categories.clone(), r[0].size, r[0].files, r[0].published),
+            (vec![3020], Some(1_610_612_736), Some(1024), Timestamp(1_793_887_500))
+        );
+        assert_eq!(
+            (r[1].published, r[0].poster.as_deref(), r[0].genre.as_deref()),
+            (Timestamp(NOW.0 - 7200), Some("https://img.test/1.jpg"), Some("rock, pop"))
+        );
         assert_eq!(r[0].download.as_deref(), Some("https://libble.me/torrents.php?action=download&id=100"));
         assert_eq!((r[2].categories.clone(), out.unread.is_none()), (vec![8000], true));
     }
@@ -728,11 +891,18 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::Libble(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::Libble(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -742,18 +912,47 @@ mod tests {
     #[test]
     fn logins_follow_redirects_and_name_the_warning() {
         let t = lb("12 34");
-        assert_eq!(t.login_request().body.as_deref(), Some("username=u&password=p-fake&code=12+34&keeplogged=1&login=Login"));
+        assert_eq!(
+            t.login_request().body.as_deref(),
+            Some("username=u&password=p-fake&code=12+34&keeplogged=1&login=Login")
+        );
         let rows = page(ROWS);
         let mut s = Session::new();
-        let (sent, out) = search(&t, &mut s, vec![redirect("index.php", Some("session=s-1")), html(200, &page("")), html(200, &rows)]);
-        assert_eq!(sent, [(Method::Post, "login.php".into(), String::new()), (Method::Get, "index.php".into(), "session=s-1".into()), (Method::Get, "torrents.php".into(), "session=s-1".into())]);
+        let (sent, out) = search(
+            &t,
+            &mut s,
+            vec![redirect("index.php", Some("session=s-1")), html(200, &page("")), html(200, &rows)],
+        );
+        assert_eq!(
+            sent,
+            [
+                (Method::Post, "login.php".into(), String::new()),
+                (Method::Get, "index.php".into(), "session=s-1".into()),
+                (Method::Get, "torrents.php".into(), "session=s-1".into())
+            ]
+        );
         assert_eq!(out, Ok(3));
         // Held and turned away: the login, then the search once more.
-        let (sent, out) = search(&t, &mut s, vec![redirect("login.php", None), redirect("index.php", Some("session=s-2")), html(200, "logout.php"), html(200, &rows)]);
+        let (sent, out) = search(
+            &t,
+            &mut s,
+            vec![
+                redirect("login.php", None),
+                redirect("index.php", Some("session=s-2")),
+                html(200, "logout.php"),
+                html(200, &rows),
+            ],
+        );
         assert_eq!((sent.len(), sent[3].2.as_str(), out), (4, "session=s-2", Ok(3)));
         let refused = |page: &str| search(&t, &mut Session::new(), vec![html(200, page)]).1;
-        assert_eq!(refused("<form id=\"loginform\"><span class=\"warning\"> Wrong! </span></form>"), Err(SearchError::Login(dredgr_engine::login::LoginError::Rejected("Wrong!".into()))));
-        assert_eq!(refused("<form id=\"loginform\"><div><span class=\"warning\">Deep</span></div></form>"), Err(SearchError::Login(dredgr_engine::login::LoginError::Rejected(UNKNOWN.into()))));
+        assert_eq!(
+            refused("<form id=\"loginform\"><span class=\"warning\"> Wrong! </span></form>"),
+            Err(SearchError::Login(dredgr_engine::login::LoginError::Rejected("Wrong!".into())))
+        );
+        assert_eq!(
+            refused("<form id=\"loginform\"><div><span class=\"warning\">Deep</span></div></form>"),
+            Err(SearchError::Login(dredgr_engine::login::LoginError::Rejected(UNKNOWN.into())))
+        );
     }
 
     /// A page that is not the search's answer even right after a login fails (EXPLAINED
@@ -764,10 +963,17 @@ mod tests {
         let t = lb("");
         let held = || Session::from_cookies(vec![("session".into(), "s-1".into())]);
         let login = || redirect("index.php", Some("session=s-2"));
-        let (sent, out) = search(&t, &mut held(), vec![html(200, "maintenance"), login(), html(200, "logout.php"), html(200, "maintenance")]);
+        let (sent, out) = search(
+            &t,
+            &mut held(),
+            vec![html(200, "maintenance"), login(), html(200, "logout.php"), html(200, "maintenance")],
+        );
         assert_eq!((sent.len(), out), (4, Err(SearchError::Response(NOT_RESULTS.into()))));
         assert_eq!(search(&t, &mut held(), vec![html(200, "<a href=\"logout.php\">x</a>")]).1, Ok(0));
-        assert_eq!(search(&t, &mut held(), vec![html(429, "slow")]), (vec![(Method::Get, "torrents.php".into(), "session=s-1".into())], Err(SearchError::Status(429))));
+        assert_eq!(
+            search(&t, &mut held(), vec![html(429, "slow")]),
+            (vec![(Method::Get, "torrents.php".into(), "session=s-1".into())], Err(SearchError::Status(429)))
+        );
         assert_eq!(search(&t, &mut held(), vec![html(404, &page(ROWS))]).1, Ok(3));
     }
 }

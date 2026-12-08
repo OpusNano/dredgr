@@ -19,10 +19,38 @@ use crate::greatposterwall::TOKENS;
 use crate::{Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: false, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: false, default: "" },
-    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.", required: false, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "cookie",
+        label: "Cookie",
+        kind: SettingKind::Password,
+        help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechToken",
+        label: "Use Freeleech Tokens",
+        kind: SettingKind::Select(TOKENS),
+        help: "When to use freeleech tokens",
+        required: false,
+        default: "0",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -36,7 +64,17 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "dicmusic-out-of-range", "dicmusic-group-time", "dicmusic-cover", "dicmusic-token-retry"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "dicmusic-out-of-range",
+        "dicmusic-group-time",
+        "dicmusic-cover",
+        "dicmusic-token-retry",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -49,6 +87,21 @@ const PAGE: u32 = 100;
 const CATEGORIES: &[(&str, u32, &str)] = &[("1", 3000, "Music"), ("2", 4000, "Applications")];
 
 pub(crate) fn caps() -> Caps {
-    let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
-    Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, music: Mode { params: vec!["q", "album", "artist", "label", "year"] }, map: CategoryMap { mappings }, ..Caps::default() }
+    let mappings = CATEGORIES
+        .iter()
+        .map(|&(tracker, standard, desc)| Mapping {
+            tracker: tracker.into(),
+            standard,
+            custom: Some(custom_id(tracker)),
+            desc: Some(desc.into()),
+            default: false,
+        })
+        .collect();
+    Caps {
+        limits: Some((PAGE, PAGE)),
+        search: Mode { params: vec!["q"] },
+        music: Mode { params: vec!["q", "album", "artist", "label", "year"] },
+        map: CategoryMap { mappings },
+        ..Caps::default()
+    }
 }

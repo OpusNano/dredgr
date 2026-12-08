@@ -32,8 +32,22 @@ use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "The site's cookie, as your browser sends it", required: true, default: "" },
-    Setting { name: "userAgent", label: "Cookie User-Agent", kind: SettingKind::Text, help: "The user agent of the browser the cookie came from", required: true, default: "" },
+    Setting {
+        name: "cookie",
+        label: "Cookie",
+        kind: SettingKind::Password,
+        help: "The site's cookie, as your browser sends it",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "userAgent",
+        label: "Cookie User-Agent",
+        kind: SettingKind::Text,
+        help: "The user agent of the browser the cookie came from",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -47,7 +61,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "pixelhd-cookie-refused", "pixelhd-download-link", "pixelhd-imdb-link"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "pixelhd-cookie-refused",
+        "pixelhd-download-link",
+        "pixelhd-imdb-link",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -78,7 +99,12 @@ impl PixelHd {
     /// The cookie and agent required (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> PixelHd {
         let mappings = vec![Mapping { tracker: "1".into(), standard: 2040, custom: None, desc: None, default: false }];
-        let caps = Caps { search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() };
+        let caps = Caps {
+            search: Mode { params: vec!["q"] },
+            movie: Mode { params: vec!["q", "imdbid"] },
+            map: CategoryMap { mappings },
+            ..Caps::default()
+        };
         PixelHd { base, cookie: get("cookie").to_string(), agent: get("userAgent").to_string(), caps }
     }
 
@@ -110,7 +136,15 @@ impl PixelHd {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, clock, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            clock,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
@@ -142,8 +176,17 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                let headers = vec![("Accept".into(), "text/html".into()), ("Cookie".into(), cookie_header(&self.t.cookie)), ("User-Agent".into(), self.t.agent.clone())];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                let headers = vec![
+                    ("Accept".into(), "text/html".into()),
+                    ("Cookie".into(), cookie_header(&self.t.cookie)),
+                    ("User-Agent".into(), self.t.agent.clone()),
+                ];
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("PiXELHD: stepped while an answer is owed"),
@@ -153,7 +196,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "PiXELHD: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -233,7 +277,9 @@ fn read(t: &PixelHd, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
         let rows: Vec<NodeId> = sel.rows.select_all(&doc, poster);
         releases.reserve(rows.len(), 256);
         for row in rows {
-            if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, name.as_deref(), imdb, clock, requested, &mut seen))? {
+            if let Some(Some((release, peers))) =
+                tally.count(torrent(t, &doc, row, name.as_deref(), imdb, clock, requested, &mut seen))?
+            {
                 releases.push_with_peers(&release, peers);
             }
         }
@@ -260,7 +306,16 @@ fn count(text: &str) -> Result<u64, SearchError> {
 }
 
 #[allow(clippy::too_many_arguments, reason = "the film's heading and IMDb id and the search's state are lent apart")]
-fn torrent(t: &PixelHd, doc: &Document, row: NodeId, name: Option<&str>, imdb: Option<u64>, clock: &Clock<'_>, requested: &[u32], seen: &mut std::collections::HashSet<String>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &PixelHd,
+    doc: &Document,
+    row: NodeId,
+    name: Option<&str>,
+    imdb: Option<u64>,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    seen: &mut std::collections::HashSet<String>,
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));
     let cell = |i: usize| sel.cell[i - 1].select_first(doc, row).ok_or_else(|| missing("cells"));
@@ -270,15 +325,21 @@ fn torrent(t: &PixelHd, doc: &Document, row: NodeId, name: Option<&str>, imdb: O
     let title = net_trim(&format!("{} {}", name.unwrap_or(""), net_trim(&title_text))).to_string();
     let seeders = count(&doc.text(cell(7)?))?;
     let leechers = count(net_trim(&doc.text(cell(8)?)))?;
-    let size = dredgr_engine::release::parse_size(net_trim(&doc.text(cell(4)?))).map_err(|e| SearchError::Row(e.to_string()))?;
+    let size = dredgr_engine::release::parse_size(net_trim(&doc.text(cell(4)?)))
+        .map_err(|e| SearchError::Row(e.to_string()))?;
     let grabs = count(&doc.text(cell(6)?))?;
-    let stamp = sel.time.select_first(doc, row).and_then(|s| doc.attr(s, "title")).and_then(|d| date_format().parse(net_trim(d), clock).ok());
+    let stamp = sel
+        .time
+        .select_first(doc, row)
+        .and_then(|s| doc.attr(s, "title"))
+        .and_then(|d| date_format().parse(net_trim(d), clock).ok());
     let published = match stamp {
         Some(p) => p,
         None => {
             let ago = doc.text(cell(3)?);
             let ago = net_trim(&ago);
-            dredgr_engine::date::timeago(ago, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {ago:?}")))?
+            dredgr_engine::date::timeago(ago, clock)
+                .map_err(|_| SearchError::Row(format!("a date that cannot be read: {ago:?}")))?
         }
     };
     // The first download link, read against the site's address (a rooted or absolute one too);
@@ -347,12 +408,25 @@ mod tests {
         let t = px();
         let at = |rest: &str| Some(format!("{BASE}torrents.php?order_by=time&order_way=desc{rest}"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", vec![])), at(""));
-        assert_eq!(t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", vec![])), at("&groupname=lead++and+++trail"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", vec![])),
+            at("&groupname=lead++and+++trail")
+        );
         assert_eq!(t.search_url(&q(SearchType::Search, " -._ ", "", vec![])), at("&groupname=-._"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "tt0111161", vec![])), at("&imdbid=tt0111161&groupname=Some+Film"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "Some Film", "tt0111161", vec![])),
+            at("&imdbid=tt0111161&groupname=Some+Film")
+        );
         assert_eq!(t.search_url(&q(SearchType::Movie, "", "111161", vec![2000])), at("&imdbid=tt0111161"));
         assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "", vec![5000, 2040])), at("&groupname=Some+Film"));
-        for (kind, cats) in [(SearchType::Tv, vec![]), (SearchType::Music, vec![]), (SearchType::Book, vec![]), (SearchType::Search, vec![2045]), (SearchType::Search, vec![5000]), (SearchType::Search, vec![100_001])] {
+        for (kind, cats) in [
+            (SearchType::Tv, vec![]),
+            (SearchType::Music, vec![]),
+            (SearchType::Book, vec![]),
+            (SearchType::Search, vec![2045]),
+            (SearchType::Search, vec![5000]),
+            (SearchType::Search, vec![100_001]),
+        ] {
             assert_eq!(t.search_url(&q(kind, "Some Film", "", cats.clone())), None, "{kind:?} {cats:?}");
         }
     }
@@ -362,14 +436,19 @@ mod tests {
     }
 
     fn links(id: u32, text: &str) -> String {
-        format!("<a href=\"torrents.php?action=download&amp;id={id}&amp;torrent_pass=p\">DL</a> <a href=\"torrents.php?id=1&amp;torrentid={id}\">{text}</a>")
+        format!(
+            "<a href=\"torrents.php?action=download&amp;id={id}&amp;torrent_pass=p\">DL</a> <a href=\"torrents.php?id=1&amp;torrentid={id}\">{text}</a>"
+        )
     }
 
     const CELLS: &str = "<td>8.74 GB</td><td>3</td><td>1,234</td><td> 7 </td><td>-</td>";
     const AT: &str = "<span class=\"time\" title=\"Nov 21 2026, 18:45\">1 week ago</span>";
 
     fn page(head: &str, imdb: &str, rows: &str) -> String {
-        format!("<html><body><div class=\"browsePoster\"><strong>{head}</strong><a href=\"{imdb}\">IMDb</a><table><tr class=\"group_torrent edition\"><td colspan=\"8\">Standard</td></tr>{rows}</table></div><table>{}</table></body></html>", row(&links(9, "Stray"), AT, CELLS))
+        format!(
+            "<html><body><div class=\"browsePoster\"><strong>{head}</strong><a href=\"{imdb}\">IMDb</a><table><tr class=\"group_torrent edition\"><td colspan=\"8\">Standard</td></tr>{rows}</table></div><table>{}</table></body></html>",
+            row(&links(9, "Stray"), AT, CELLS)
+        )
     }
 
     const HEAD: &str = "<a href=\"torrents.php?id=1\" title=\"View Torrent\">Some Film</a> [2020 ]";
@@ -392,19 +471,46 @@ mod tests {
             row(&links(6, "Big"), AT, &CELLS.replace(" 7 ", "3000000000")),
         ]
         .concat();
-        let out = read(&px(), &page(HEAD, "https://www.imdb.com/title/tt0111161/?ref_=x", &rows), &clock, &[]).expect("read");
+        let out =
+            read(&px(), &page(HEAD, "https://www.imdb.com/title/tt0111161/?ref_=x", &rows), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), ["Some Film [2020] 1080p / MP4", "Some Film [2020] 720p"]);
-        assert_eq!((r[0].published, r[0].categories.clone(), r[0].size, r[0].imdb), (Timestamp(1_795_283_100), vec![2000, 2040], Some(9_384_503_541), Some(111_161)));
-        assert_eq!((r[0].guid.as_deref(), r[0].download.as_deref()), (Some("https://pixelhd.me/torrents.php?id=1&torrentid=1"), Some("https://pixelhd.me/torrents.php?action=download&id=1&torrent_pass=p")));
+        assert_eq!(
+            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
+            ["Some Film [2020] 1080p / MP4", "Some Film [2020] 720p"]
+        );
+        assert_eq!(
+            (r[0].published, r[0].categories.clone(), r[0].size, r[0].imdb),
+            (Timestamp(1_795_283_100), vec![2000, 2040], Some(9_384_503_541), Some(111_161))
+        );
+        assert_eq!(
+            (r[0].guid.as_deref(), r[0].download.as_deref()),
+            (
+                Some("https://pixelhd.me/torrents.php?id=1&torrentid=1"),
+                Some("https://pixelhd.me/torrents.php?action=download&id=1&torrent_pass=p")
+            )
+        );
         assert_eq!((r[0].grabs, r[0].seeders, r[0].leechers), (Some(1234), Some(7), Some(0)));
-        assert_eq!((r[0].download_volume_factor, r[0].upload_volume_factor, r[0].minimum_ratio, r[0].minimum_seed_time), (Some(0.0), Some(1.0), Some(1.0), Some(259_200)));
-        assert_eq!((r[1].published, r[1].download.as_deref()), (Timestamp(NOW.0 - 7200), Some("https://pixelhd.me/torrents.php?action=download&id=2")));
+        assert_eq!(
+            (r[0].download_volume_factor, r[0].upload_volume_factor, r[0].minimum_ratio, r[0].minimum_seed_time),
+            (Some(0.0), Some(1.0), Some(1.0), Some(259_200))
+        );
+        assert_eq!(
+            (r[1].published, r[1].download.as_deref()),
+            (Timestamp(NOW.0 - 7200), Some("https://pixelhd.me/torrents.php?action=download&id=2"))
+        );
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3));
         assert!(read(&px(), &page(HEAD, "", &rows), &clock, &[5000]).expect("read").releases.is_empty());
         // No heading: the torrent's text alone; no IMDb link: no id.
-        let bare = read(&px(), &page("Some Film", "https://example.test/", &row(&links(1, "1080p"), AT, CELLS)), &clock, &[]).expect("read");
-        assert_eq!((bare.releases.iter().next().map(|x| x.to_owned().title), bare.releases.iter().next().and_then(|x| x.to_owned().imdb)), (Some("1080p".into()), None));
+        let bare =
+            read(&px(), &page("Some Film", "https://example.test/", &row(&links(1, "1080p"), AT, CELLS)), &clock, &[])
+                .expect("read");
+        assert_eq!(
+            (
+                bare.releases.iter().next().map(|x| x.to_owned().title),
+                bare.releases.iter().next().and_then(|x| x.to_owned().imdb)
+            ),
+            (Some("1080p".into()), None)
+        );
     }
 
     /// IMDb ids from the film's link (golden `imdb-*`; `pixelhd-imdb-link` for a query or a
@@ -433,7 +539,12 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let login = "<html><form action=\"login.php\" method=\"post\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></html>";
         assert!(matches!(read(&px(), login, &clock, &[]), Err(SearchError::Response(m)) if m == REFUSED));
-        for page in ["<html>Site maintenance</html>", "", "{\"status\":\"failure\"}", "<html><h2>Your search did not match anything.</h2></html>"] {
+        for page in [
+            "<html>Site maintenance</html>",
+            "",
+            "{\"status\":\"failure\"}",
+            "<html><h2>Your search did not match anything.</h2></html>",
+        ] {
             assert!(read(&px(), page, &clock, &[]).expect("read").releases.is_empty(), "{page}");
         }
         let both = format!("{login}{}", page(HEAD, "", &row(&links(1, "1080p"), AT, CELLS)));

@@ -61,8 +61,19 @@ enum Simple {
     Class(String),
     /// `name` lower-cased (HTML pages compare names ignoring case); `written`, the name as
     /// written when that differs, for XML documents, which compare names exactly.
-    Attr { name: String, written: Option<Box<str>>, op: AttrOp, value: String, ignore_case: bool },
-    Nth { a: i32, b: i32, last: bool, of_type: bool },
+    Attr {
+        name: String,
+        written: Option<Box<str>>,
+        op: AttrOp,
+        value: String,
+        ignore_case: bool,
+    },
+    Nth {
+        a: i32,
+        b: i32,
+        last: bool,
+        of_type: bool,
+    },
     Root,
     Scope,
     Empty,
@@ -120,9 +131,19 @@ pub mod shape {
     pub enum Part {
         Id(String),
         Class(String),
-        Attr { name: String, op: AttrOp, value: String, ignore_case: bool },
+        Attr {
+            name: String,
+            op: AttrOp,
+            value: String,
+            ignore_case: bool,
+        },
         /// `:nth-child(an+b)` and its kin; `:first-child` is `a = 0, b = 1`.
-        Nth { a: i32, b: i32, last: bool, of_type: bool },
+        Nth {
+            a: i32,
+            b: i32,
+            last: bool,
+            of_type: bool,
+        },
         Root,
         Scope,
         Empty,
@@ -160,8 +181,12 @@ impl Compound {
             .map(|s| match s {
                 Simple::Id(v) => shape::Part::Id(v.clone()),
                 Simple::Class(v) => shape::Part::Class(v.clone()),
-                Simple::Attr { name, op, value, ignore_case, .. } => shape::Part::Attr { name: name.clone(), op: *op, value: value.clone(), ignore_case: *ignore_case },
-                Simple::Nth { a, b, last, of_type } => shape::Part::Nth { a: *a, b: *b, last: *last, of_type: *of_type },
+                Simple::Attr { name, op, value, ignore_case, .. } => {
+                    shape::Part::Attr { name: name.clone(), op: *op, value: value.clone(), ignore_case: *ignore_case }
+                }
+                Simple::Nth { a, b, last, of_type } => {
+                    shape::Part::Nth { a: *a, b: *b, last: *last, of_type: *of_type }
+                }
                 Simple::Root => shape::Part::Root,
                 Simple::Scope => shape::Part::Scope,
                 Simple::Empty => shape::Part::Empty,
@@ -343,7 +368,10 @@ impl Selector {
             Simple::Class(c) => Some(c.as_bytes()),
             _ => None,
         })?;
-        self.list.iter().all(|c| c.subject.simple.iter().any(|s| matches!(s, Simple::Class(w) if w.as_bytes() == first))).then_some(first)
+        self.list
+            .iter()
+            .all(|c| c.subject.simple.iter().any(|s| matches!(s, Simple::Class(w) if w.as_bytes() == first)))
+            .then_some(first)
     }
 
     /// [`Selector::matches`], with the subject's name tested first.
@@ -410,17 +438,26 @@ impl Simple {
                     _ => doc.attr_lower(el, name),
                 };
                 let Some(have) = have else { return *op == AttrOp::NotEqual };
-                let (have, value): (std::borrow::Cow<str>, std::borrow::Cow<str>) =
-                    if *ignore_case { (have.to_lowercase().into(), value.to_lowercase().into()) } else { (have.into(), value.as_str().into()) };
+                let (have, value): (std::borrow::Cow<str>, std::borrow::Cow<str>) = if *ignore_case {
+                    (have.to_lowercase().into(), value.to_lowercase().into())
+                } else {
+                    (have.into(), value.as_str().into())
+                };
                 match op {
                     AttrOp::Exists => true,
                     AttrOp::Equals => have == value,
                     // An empty value never matches these three, as in the CSS specification.
-                    AttrOp::Prefix => !value.is_empty() && have.len() >= value.len() && eq_short(&have.as_bytes()[..value.len()], value.as_bytes()),
+                    AttrOp::Prefix => {
+                        !value.is_empty()
+                            && have.len() >= value.len()
+                            && eq_short(&have.as_bytes()[..value.len()], value.as_bytes())
+                    }
                     AttrOp::Suffix => !value.is_empty() && have.ends_with(&*value),
                     AttrOp::Substring => !value.is_empty() && have.contains(&*value),
                     AttrOp::Word => !value.is_empty() && have.split_ascii_whitespace().any(|w| w == value),
-                    AttrOp::DashPrefix => have == value || have.strip_prefix(&*value).is_some_and(|r| r.starts_with('-')),
+                    AttrOp::DashPrefix => {
+                        have == value || have.strip_prefix(&*value).is_some_and(|r| r.starts_with('-'))
+                    }
                     AttrOp::NotEqual => have != value,
                 }
             }
@@ -453,7 +490,8 @@ impl Simple {
 fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
     let sibling_first = matches!(rel.steps.last(), Some((Combinator::Adjacent | Combinator::Sibling, _)));
     if sibling_first {
-        doc.following_elements(subject).any(|s| rel.matches(doc, s, subject) || doc.descendants(s).any(|d| rel.matches(doc, d, subject)))
+        doc.following_elements(subject)
+            .any(|s| rel.matches(doc, s, subject) || doc.descendants(s).any(|d| rel.matches(doc, d, subject)))
     } else {
         doc.descendants(subject).any(|d| rel.matches(doc, d, subject))
     }
@@ -680,12 +718,10 @@ impl Parser<'_> {
             "last-child" => nth(0, 1, true, false),
             "first-of-type" => nth(0, 1, false, true),
             "last-of-type" => nth(0, 1, true, true),
-            "only-child" => {
-                Simple::Not(Selector::from_list(vec![
-                    Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, false, false)] }, steps: vec![] },
-                    Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, true, false)] }, steps: vec![] },
-                ]))
-            }
+            "only-child" => Simple::Not(Selector::from_list(vec![
+                Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, false, false)] }, steps: vec![] },
+                Complex { subject: Compound { tag: None, simple: vec![nth(1, 2, true, false)] }, steps: vec![] },
+            ])),
             "nth-child" | "nth-last-child" | "nth-of-type" | "nth-last-of-type" => {
                 self.open()?;
                 let (a, b) = self.an_plus_b()?;
@@ -770,7 +806,13 @@ impl Parser<'_> {
                     "-" => -1,
                     a => num(a).ok_or_else(bad)?,
                 };
-                let b = if b.is_empty() { 0 } else if b.starts_with(['+', '-']) { num(b).ok_or_else(bad)? } else { return Err(bad()) };
+                let b = if b.is_empty() {
+                    0
+                } else if b.starts_with(['+', '-']) {
+                    num(b).ok_or_else(bad)?
+                } else {
+                    return Err(bad());
+                };
                 Ok((a, b))
             }
         }
@@ -880,15 +922,43 @@ mod tests {
 
     #[test]
     fn first_each_equals_every_selector_on_every_element() {
-        let page = PAGE.replace("<p></p>", "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent><span class=\" \tx\n tab  y\x0c\">s</span>");
+        let page = PAGE.replace(
+            "<p></p>",
+            "<p></p><torrent class=\"x\">t</torrent><torrent>u</torrent><span class=\" \tx\n tab  y\x0c\">s</span>",
+        );
         let doc = Document::parse(&page);
         let texts = [
-            "a", "td.name > a", "a[href^=\"download\"]", "*", ".reason", "torrent", "torrent.x", "b", "tr#tor_2 td", "[lang|=en]", "td:nth-child(2)",
-            "p:has(span)", "table", "a", "nosuch", "div *",
-            "td.name", ".box.wide", ".wide.box", "div.wide", ".BOX", "p.error, div.box", "p.error, .box.error", ".x", "torrent.x.y", "span.tab",
-            "td.name:not(.other)", "p.error span.reason",
+            "a",
+            "td.name > a",
+            "a[href^=\"download\"]",
+            "*",
+            ".reason",
+            "torrent",
+            "torrent.x",
+            "b",
+            "tr#tor_2 td",
+            "[lang|=en]",
+            "td:nth-child(2)",
+            "p:has(span)",
+            "table",
+            "a",
+            "nosuch",
+            "div *",
+            "td.name",
+            ".box.wide",
+            ".wide.box",
+            "div.wide",
+            ".BOX",
+            "p.error, div.box",
+            "p.error, .box.error",
+            ".x",
+            "torrent.x.y",
+            "span.tab",
+            "td.name:not(.other)",
+            "p.error span.reason",
         ];
-        let compiled: Vec<Selector> = texts.iter().map(|t| Selector::new(t).unwrap_or_else(|e| panic!("{t}: {e}"))).collect();
+        let compiled: Vec<Selector> =
+            texts.iter().map(|t| Selector::new(t).unwrap_or_else(|e| panic!("{t}: {e}"))).collect();
         let sels: Vec<&Selector> = compiled.iter().collect();
         let walk = FirstEach::new(&sels);
         let (mut want, mut got) = (Vec::new(), Vec::new());
@@ -921,8 +991,30 @@ mod tests {
         use shape::{Complex as C, Compound as K, Part as P};
         let k = |tag: Option<&str>, parts: Vec<P>| K { tag: tag.map(str::to_string), parts };
         let s = Selector::new("table.t > tbody tr:has(> td + a[href^=x]):not(:first-child)").unwrap().shape();
-        let rel = C { compounds: vec![(Combinator::Descendant, k(None, vec![P::Scope])), (Combinator::Child, k(Some("td"), vec![])), (Combinator::Adjacent, k(Some("a"), vec![P::Attr { name: "href".into(), op: AttrOp::Prefix, value: "x".into(), ignore_case: false }]))] };
-        let first = C { compounds: vec![(Combinator::Descendant, k(None, vec![P::Nth { a: 0, b: 1, last: false, of_type: false }]))] };
+        let rel = C {
+            compounds: vec![
+                (Combinator::Descendant, k(None, vec![P::Scope])),
+                (Combinator::Child, k(Some("td"), vec![])),
+                (
+                    Combinator::Adjacent,
+                    k(
+                        Some("a"),
+                        vec![P::Attr {
+                            name: "href".into(),
+                            op: AttrOp::Prefix,
+                            value: "x".into(),
+                            ignore_case: false,
+                        }],
+                    ),
+                ),
+            ],
+        };
+        let first = C {
+            compounds: vec![(
+                Combinator::Descendant,
+                k(None, vec![P::Nth { a: 0, b: 1, last: false, of_type: false }]),
+            )],
+        };
         assert_eq!(
             s,
             vec![C {
@@ -1013,8 +1105,16 @@ mod tests {
         let doc = Document::parse(PAGE);
         assert_eq!(sel(&doc, r#"td a:not(:contains("One"))a:not(:contains("Three"))a:contains("T")"#), ["a:Two HD"]);
         assert_eq!(sel(&doc, r#"tr:contains("dl")tr"#), ["tr#tor_1", "tr#tor_3"]);
-        assert_eq!(sel(&doc, ".nameTD"), Vec::<String>::new(), "a class name takes the letters, no element name follows");
-        assert_eq!(sel(&doc, r#":contains("GB")td"#), ["td:1 GB", "td:2 GB", "td:3 GB"], "the only element name, written last");
+        assert_eq!(
+            sel(&doc, ".nameTD"),
+            Vec::<String>::new(),
+            "a class name takes the letters, no element name follows"
+        );
+        assert_eq!(
+            sel(&doc, r#":contains("GB")td"#),
+            ["td:1 GB", "td:2 GB", "td:3 GB"],
+            "the only element name, written last"
+        );
         for bad in [r#"a:contains("x")td"#, "td.name*", "a[href]a b|c"] {
             assert!(Selector::new(bad).is_err(), "{bad} should not compile");
         }
@@ -1032,7 +1132,19 @@ mod tests {
 
     #[test]
     fn unsupported_and_malformed_selectors_are_errors() {
-        for bad in ["a:hover", "a::before", "td:nth-child(2 of .x)", "a[href", "a >", ":contains(\"x\"", "a:eq(1)", "ns|a", "", "a,,b", "td:nth-child(x)"] {
+        for bad in [
+            "a:hover",
+            "a::before",
+            "td:nth-child(2 of .x)",
+            "a[href",
+            "a >",
+            ":contains(\"x\"",
+            "a:eq(1)",
+            "ns|a",
+            "",
+            "a,,b",
+            "td:nth-child(x)",
+        ] {
             assert!(Selector::new(bad).is_err(), "{bad} should not compile");
         }
     }

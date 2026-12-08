@@ -20,8 +20,8 @@
 //! `verify/golden/<prowlarr>/sync/appdown-<mode>.json`, keys scrubbed as in `compare_sync`. Nothing
 //! leaves loopback; the run happens inside the rig namespace.
 
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -29,7 +29,10 @@ use serde_json::{Value, json};
 use crate::arr::api;
 use crate::baseline::set_site;
 use crate::compare_ladder::unix;
-use crate::compare_sync::{CLOSED, Down, ERROR, Log, REFUSED, UP, PROWLARR_URL, Proxy, Version, entry, generic_sites, layout, mock_site, set_field, settle, site_url};
+use crate::compare_sync::{
+    CLOSED, Down, ERROR, Log, PROWLARR_URL, Proxy, REFUSED, UP, Version, entry, generic_sites, layout, mock_site,
+    set_field, settle, site_url,
+};
 use crate::rig;
 
 /// The generic sites used, by their place in `generic_sites`: Prowlarr's indexers 1 (synctv),
@@ -61,7 +64,10 @@ struct Run {
 impl Run {
     fn prowlarr(&self, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
         let r = api(&self.base, &self.key, method, path, body.map(Value::to_string).as_deref());
-        (r.status, serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())))
+        (
+            r.status,
+            serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())),
+        )
     }
 
     /// Seconds since Prowlarr started, on its clock.
@@ -76,7 +82,11 @@ impl Run {
 
     fn health(&self) -> Vec<Value> {
         let (_, h) = self.prowlarr("GET", "/api/v1/health", None);
-        h.as_array().map(|a| a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()).unwrap_or_default()
+        h.as_array()
+            .map(|a| {
+                a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()
+            })
+            .unwrap_or_default()
     }
 
     /// An action through Prowlarr's API, recorded with its status and the answer's gist.
@@ -99,7 +109,14 @@ impl Run {
 
     fn add_indexer(&self, actions: &mut Vec<Value>, n: usize) -> u64 {
         let g = &generic_sites()[n];
-        let item = crate::compare_newznab::generic_item(&self.schema, g.implementation, g.name, &site_url(n, g.name), None, None);
+        let item = crate::compare_newznab::generic_item(
+            &self.schema,
+            g.implementation,
+            g.name,
+            &site_url(n, g.name),
+            None,
+            None,
+        );
         let a = self.act(actions, "POST", "/api/v1/indexer?forceSave=true", Some(item));
         a["id"].as_u64().unwrap_or_else(|| panic!("adding {}: {a}", g.name))
     }
@@ -157,7 +174,15 @@ impl Run {
         let by_check: Vec<Value> = self.log.lock().expect("log")[mark..].to_vec();
         let checked = self.health();
         let (sonarr, radarr) = (self.entries(&self.sonarr), self.entries(&self.radarr));
-        let line = |s: &Value| format!("{} {} {} -> {}", s["app"].as_str().unwrap_or(""), s["method"].as_str().unwrap_or(""), s["path"].as_str().unwrap_or(""), s["status"]);
+        let line = |s: &Value| {
+            format!(
+                "{} {} {} -> {}",
+                s["app"].as_str().unwrap_or(""),
+                s["method"].as_str().unwrap_or(""),
+                s["path"].as_str().unwrap_or(""),
+                s["status"]
+            )
+        };
         eprintln!(
             "{label} (t {t} s): {} request(s) to the apps ({})\n  health: {}\n  checked: {}",
             sent.len(),
@@ -182,14 +207,22 @@ impl Run {
 /// Prowlarr's task list as recorded: name, task name, interval (minutes).
 fn tasks(run: &Run) -> Vec<Value> {
     let (_, t) = run.prowlarr("GET", "/api/v1/system/task", None);
-    t.as_array().map(|a| a.iter().map(|t| json!({"name": t["name"], "taskName": t["taskName"], "interval": t["interval"]})).collect()).unwrap_or_default()
+    t.as_array()
+        .map(|a| {
+            a.iter().map(|t| json!({"name": t["name"], "taskName": t["taskName"], "interval": t["interval"]})).collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The `ApplicationIndexerSync` task's last and next execution (unix seconds on Prowlarr's
 /// clock).
 fn sync_task(run: &Run) -> (Option<i64>, Option<i64>) {
     let (_, t) = run.prowlarr("GET", "/api/v1/system/task", None);
-    let task = t.as_array().and_then(|a| a.iter().find(|t| t["taskName"] == "ApplicationIndexerSync")).cloned().unwrap_or(Value::Null);
+    let task = t
+        .as_array()
+        .and_then(|a| a.iter().find(|t| t["taskName"] == "ApplicationIndexerSync"))
+        .cloned()
+        .unwrap_or(Value::Null);
     let time = |k: &str| task[k].as_str().and_then(|s| unix(&strip_fraction(s)));
     (time("lastExecution"), time("nextExecution"))
 }
@@ -207,7 +240,11 @@ fn strip_fraction(s: &str) -> String {
 /// The ways Sonarr is down: the word on the command line and the golden's name, the proxy's
 /// mode, and what the golden says of it.
 const MODES: [(&str, u8, &str); 3] = [
-    ("closed", CLOSED, "Sonarr's proxy reads each request, records it with status 0 and closes the connection without an answer"),
+    (
+        "closed",
+        CLOSED,
+        "Sonarr's proxy reads each request, records it with status 0 and closes the connection without an answer",
+    ),
     ("refused", REFUSED, "nothing listens on Sonarr's address: connections are refused (no attempt is recorded)"),
     ("error", ERROR, "Sonarr's proxy answers each request 503 (Service Unavailable), recorded"),
 ];
@@ -236,7 +273,8 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up on the stepped clock; Sonarr down means {mode_name}", prowlarr.version);
     let key = prowlarr.key.clone();
     let base = rig::prowlarr_url("");
-    let schema = api(&base, &key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema =
+        api(&base, &key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let app_schema = api(&base, &key, "GET", "/api/v1/applications/schema", None).json();
 
     let log: Log = Arc::default();
@@ -246,13 +284,30 @@ pub fn run() -> bool {
     let sonarr = rig::start_arr("sonarr", &rig::run_dir().join("appdown/sonarr"), true);
     let radarr = rig::start_arr("radarr", &rig::run_dir().join("appdown/radarr"), true);
     eprintln!("Sonarr {} and Radarr {} are up", sonarr.version, radarr.version);
-    let mut run = Run { key: key.clone(), base, clock, start, sonarr, radarr, log, down, mode: (mode_name, mode), steps: Vec::new(), last: [Value::Null, Value::Null], schema };
+    let mut run = Run {
+        key: key.clone(),
+        base,
+        clock,
+        start,
+        sonarr,
+        radarr,
+        log,
+        down,
+        mode: (mode_name, mode),
+        steps: Vec::new(),
+        last: [Value::Null, Value::Null],
+        schema,
+    };
     let task_list = tasks(&run);
     // Whether Prowlarr shows an app's status the way it shows an indexer's (`/indexerstatus`).
     let (status_probe, _) = run.prowlarr("GET", "/api/v1/applicationstatus", None);
 
     let app_item = |implementation: &str, port: u16, app_key: &str| -> Value {
-        let mut item = app_schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == implementation)).expect("app in Prowlarr's schema").clone();
+        let mut item = app_schema
+            .as_array()
+            .and_then(|a| a.iter().find(|i| i["implementation"] == implementation))
+            .expect("app in Prowlarr's schema")
+            .clone();
         item["name"] = json!(implementation);
         item["syncLevel"] = json!("fullSync");
         set_field(&mut item, "prowlarrUrl", json!(PROWLARR_URL));
@@ -401,10 +456,17 @@ pub fn run() -> bool {
     });
     let mut text = String::new();
     layout(&doc, 0, &mut text);
-    let text = text.replace(&key, "{PROWLARR_KEY}").replace(&run.sonarr.key, "{SONARR_KEY}").replace(&run.radarr.key, "{RADARR_KEY}");
+    let text = text
+        .replace(&key, "{PROWLARR_KEY}")
+        .replace(&run.sonarr.key, "{SONARR_KEY}")
+        .replace(&run.radarr.key, "{RADARR_KEY}");
     std::fs::create_dir_all(&dir).expect("golden dir");
     std::fs::write(dir.join(format!("appdown-{mode_name}.json")), text + "\n").expect("write golden");
-    eprintln!("\nwritten to {} (real time {} s)", dir.join(format!("appdown-{mode_name}.json")).display(), real_start.elapsed().as_secs());
+    eprintln!(
+        "\nwritten to {} (real time {} s)",
+        dir.join(format!("appdown-{mode_name}.json")).display(),
+        real_start.elapsed().as_secs()
+    );
     true
 }
 
@@ -427,7 +489,8 @@ mod tests {
         let version = rig::pin("PROWLARR_VERSION");
         for (mode, _, _) in MODES {
             let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/appdown-{mode}.json"));
-            let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare appdown {mode}`", path.display()));
+            let text = std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare appdown {mode}`", path.display()));
             let hex_run = text.as_bytes().split(|b| !b.is_ascii_hexdigit()).map(<[u8]>::len).max().unwrap_or(0);
             assert!(hex_run < 32, "{mode}: a {hex_run}-digit hex run in the golden: an API key left in?");
             let doc: Value = serde_json::from_str(&text).expect("json");

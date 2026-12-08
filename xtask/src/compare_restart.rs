@@ -65,7 +65,9 @@ impl Run {
     /// Wait until site `n`'s back-off, as Prowlarr reports it, has run out (3 s more for clocks).
     fn wait_backoff(&self, n: usize) {
         let now = dredgr_server::indexer::unix_now();
-        if let Some(till) = status_of(&self.key, self.ids[n])["disabledTill"].as_str().and_then(unix).filter(|&t| t + 3 > now) {
+        if let Some(till) =
+            status_of(&self.key, self.ids[n])["disabledTill"].as_str().and_then(unix).filter(|&t| t + 3 > now)
+        {
             let wait = (till + 3 - now) as u64;
             println!("[{:>5} s] {}: waiting {wait} s for the back-off to end", self.secs(), SITES[n]);
             std::thread::sleep(Duration::from_secs(wait));
@@ -79,16 +81,28 @@ impl Run {
         self.since[n] = next;
         let sent = dredgr_server::indexer::unix_now();
         let q = format!("{site} {}", self.steps.len());
-        let r = http::get(&rig::prowlarr_url(&format!("/{id}/api?{}&apikey={}", encode(&[("t", "search"), ("q", &q)]), self.key)), 120).expect("feed");
+        let r = http::get(
+            &rig::prowlarr_url(&format!("/{id}/api?{}&apikey={}", encode(&[("t", "search"), ("q", &q)]), self.key)),
+            120,
+        )
+        .expect("feed");
         std::thread::sleep(SETTLE);
         let status = status_of(&self.key, id);
         let (next, up) = upstream(site, self.since[n]);
         self.since[n] = next;
-        let backoff = match (status["disabledTill"].as_str().and_then(unix), status["mostRecentFailure"].as_str().and_then(unix)) {
-            (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
-            _ => Value::Null,
-        };
-        println!("[{:>5} s] {site} {label}: {} (Retry-After {:?}); asked {} times; back-off {backoff}", self.secs(), r.status, r.header("Retry-After"), up.len());
+        let backoff =
+            match (status["disabledTill"].as_str().and_then(unix), status["mostRecentFailure"].as_str().and_then(unix))
+            {
+                (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
+                _ => Value::Null,
+            };
+        println!(
+            "[{:>5} s] {site} {label}: {} (Retry-After {:?}); asked {} times; back-off {backoff}",
+            self.secs(),
+            r.status,
+            r.header("Retry-After"),
+            up.len()
+        );
         self.steps.push(json!({
             "site": site,
             "label": label,
@@ -108,7 +122,8 @@ impl Run {
         let all = api(&self.key, "GET", "/api/v1/indexerstatus", None).json();
         let mut out = serde_json::Map::new();
         for (n, site) in SITES.iter().enumerate() {
-            let s = all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(self.ids[n])).cloned());
+            let s =
+                all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(self.ids[n])).cloned());
             out.insert(site.to_string(), s.unwrap_or(Value::Null));
         }
         Value::Object(out)
@@ -200,7 +215,8 @@ pub fn run() -> bool {
         "status_at_end": after_all,
         "steps": run.steps,
     });
-    std::fs::write(dir.join("restart.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("restart.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.join("restart.json").display());
     true
 }
@@ -228,11 +244,29 @@ mod replay {
     fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/restart.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare restart`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare restart`", path.display())),
+        )
+        .expect("json")
     }
 
     fn cfg(id: u32, site: &str) -> IndexerConfig {
-        IndexerConfig { id, name: site.into(), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        IndexerConfig {
+            id,
+            name: site.into(),
+            definition: None,
+            torznab: Some(Default::default()),
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        }
     }
 
     fn grace_at(secs: i64) {
@@ -251,13 +285,24 @@ mod replay {
             .await
             .expect("store");
         let saver = Saver::new(store.clone());
-        let indexers = stored.into_iter().map(|c| (c.name.clone(), Indexer::new(c.clone()).saving(&saver, None, statuses.remove(&c.id), None))).collect();
+        let indexers = stored
+            .into_iter()
+            .map(|c| (c.name.clone(), Indexer::new(c.clone()).saving(&saver, None, statuses.remove(&c.id), None)))
+            .collect();
         (store, saver, indexers)
     }
 
     fn failure(site: &str) -> Failure {
         let upstream_429 = (site == "restarta").then_some(Some(3600));
-        Failure { message: format!("{site} failed"), upstream_429, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }
+        Failure {
+            message: format!("{site} failed"),
+            upstream_429,
+            unsupported: false,
+            local: false,
+            status: None,
+            no_backoff: false,
+            login_rejected: false,
+        }
     }
 
     #[test]
@@ -268,7 +313,12 @@ mod replay {
 
     async fn replay() {
         let g = golden();
-        let ids: HashMap<String, u32> = g["ids"].as_object().expect("ids").iter().map(|(s, id)| (s.clone(), id.as_u64().expect("id") as u32)).collect();
+        let ids: HashMap<String, u32> = g["ids"]
+            .as_object()
+            .expect("ids")
+            .iter()
+            .map(|(s, id)| (s.clone(), id.as_u64().expect("id") as u32))
+            .collect();
         let stopped = g["stopped_at_secs"].as_i64().expect("stop");
         let dir = std::env::temp_dir().join(format!("dredgr-replay-restart-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -285,7 +335,8 @@ mod replay {
             let asked = !step["upstream"].as_array().expect("upstream").is_empty();
             let failed = step["answer_status"] != 200;
             if let Some(since) = step["secs_since_restart"].as_i64().filter(|_| before.is_empty()) {
-                before = indexers.iter().map(|(s, ix)| (s.clone(), ix.status(UnixMs::from_s(START + stopped)))).collect();
+                before =
+                    indexers.iter().map(|(s, ix)| (s.clone(), ix.status(UnixMs::from_s(START + stopped)))).collect();
                 drop(indexers);
                 saver.flush().await;
                 store.close().await;
@@ -293,7 +344,11 @@ mod replay {
                 let (store2, saver2, ix2) = start(&dir, &ids).await;
                 for (s, ix) in &ix2 {
                     let kept = dredgr_server::indexer::Status { last_success: None, ..before[s].clone() };
-                    assert_eq!(ix.status(UnixMs::from_s(START + stopped)), kept, "{s}: the status after the restart, all but the last success (kept in memory only)");
+                    assert_eq!(
+                        ix.status(UnixMs::from_s(START + stopped)),
+                        kept,
+                        "{s}: the status after the restart, all but the last success (kept in memory only)"
+                    );
                 }
                 indexers = ix2;
                 drop((store2, saver2));
@@ -302,22 +357,37 @@ mod replay {
             if !asked {
                 // Prowlarr refused it unsent with the back-off's time left.
                 let left = ix.disabled(UnixMs::from_s(t)).map(|(left, _)| left as i64);
-                let theirs: i64 = step["answer_retry_after"].as_str().and_then(|s| s.parse().ok()).expect("Retry-After");
-                assert!(left.is_some_and(|l| (l - theirs).abs() <= 4), "{site} {label}: in back-off for {left:?}, Prowlarr's Retry-After {theirs}");
+                let theirs: i64 =
+                    step["answer_retry_after"].as_str().and_then(|s| s.parse().ok()).expect("Retry-After");
+                assert!(
+                    left.is_some_and(|l| (l - theirs).abs() <= 4),
+                    "{site} {label}: in back-off for {left:?}, Prowlarr's Retry-After {theirs}"
+                );
                 checked.0 += 1;
                 continue;
             }
-            assert_eq!(ix.disabled(UnixMs::from_s(t)), None, "{site} {label}: Prowlarr asked the site, so no back-off holds");
+            assert_eq!(
+                ix.disabled(UnixMs::from_s(t)),
+                None,
+                "{site} {label}: Prowlarr asked the site, so no back-off holds"
+            );
             if failed {
                 ix.record(&Err(failure(site)), UnixMs::from_s(t));
             } else {
                 ix.record(&Ok(Default::default()), UnixMs::from_s(t));
             }
             let ours = ix.disabled(UnixMs::from_s(t)).map(|(left, _)| left as i64);
-            assert_eq!(ours, step["backoff_s"].as_i64(), "{site} {label}: the back-off in seconds, dredgr's then Prowlarr's");
+            assert_eq!(
+                ours,
+                step["backoff_s"].as_i64(),
+                "{site} {label}: the back-off in seconds, dredgr's then Prowlarr's"
+            );
             checked.1 += 1;
         }
-        assert!(!before.is_empty() && checked.0 >= 2 && checked.1 >= 6, "the recording has a restart, unsent and sent steps: {checked:?}");
+        assert!(
+            !before.is_empty() && checked.0 >= 2 && checked.1 >= 6,
+            "the recording has a restart, unsent and sent steps: {checked:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

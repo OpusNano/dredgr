@@ -37,8 +37,22 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -52,7 +66,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "hdtorrents-not-a-results-page", "hdtorrents-missing-parts", "hdtorrents-no-download-link"],
+    declared: &[
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "hdtorrents-not-a-results-page",
+        "hdtorrents-missing-parts",
+        "hdtorrents-no-download-link",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -103,7 +124,8 @@ const WELCOME: &str = "if your browser doesn't have javascript enabled";
 const NOT_AUTHORIZED: &[u8] = b"Error:You're not authorized";
 /// What a search says of a page that is not its answer (neither the results table nor a
 /// logged-in page).
-const NOT_RESULTS: &str = "HD-Torrents answered the search with a page that is neither logged in nor a list of torrents";
+const NOT_RESULTS: &str =
+    "HD-Torrents answered the search with a page that is neither logged in nor a list of torrents";
 /// What a search says when the site refuses the session it just gave.
 const STILL_REFUSED: &str = "HD-Torrents answered \"not authorized\" right after logging in";
 /// What the login says when the page names no reason.
@@ -124,7 +146,16 @@ impl HdTorrents {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> HdTorrents {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
@@ -152,7 +183,9 @@ impl HdTorrents {
         let words = term::sanitized(q.q.as_deref().unwrap_or(""));
         let (term, imdb) = match q.kind {
             SearchType::Movie => (q.q.as_deref().unwrap_or("").trim().to_string(), term::imdb(q)),
-            SearchType::Tv => (format!("{} {}", words, crate::avistaz::episode_term(q, false)).trim().to_string(), term::imdb(q)),
+            SearchType::Tv => {
+                (format!("{} {}", words, crate::avistaz::episode_term(q, false)).trim().to_string(), term::imdb(q))
+            }
             _ => (words.trim().to_string(), None),
         };
         let mut url = format!("{}torrents.php?", self.base);
@@ -161,7 +194,8 @@ impl HdTorrents {
             url.push_str(&c);
             url.push('&');
         }
-        let search = [imdb.unwrap_or_default(), term].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
+        let search =
+            [imdb.unwrap_or_default(), term].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
         let mut query = String::new();
         push_pair(&mut query, "search", &search);
         push_pair(&mut query, "active", "0");
@@ -176,7 +210,10 @@ impl HdTorrents {
         push_pair(&mut body, "uid", &self.username);
         push_pair(&mut body, "pwd", &self.password);
         let login = format!("{}login.php", self.base);
-        let headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into()), ("Referer".into(), login.clone())];
+        let headers = vec![
+            ("Content-Type".into(), "application/x-www-form-urlencoded".into()),
+            ("Referer".into(), login.clone()),
+        ];
         Request { method: Method::Post, url: login, headers, body: Some(body) }
     }
 
@@ -187,7 +224,16 @@ impl HdTorrents {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, logged_in: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -196,7 +242,11 @@ impl HdTorrents {
 
     /// Whether `url` is on the site (its cookies go there only).
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 
@@ -231,7 +281,10 @@ fn results_page(body: &[u8]) -> bool {
 /// A search's redirect as Prowlarr names it.
 fn refused(url: &str, resp: &Response) -> SearchError {
     match resp.header("location").map(str::trim).filter(|l| !l.is_empty()) {
-        Some(location) => SearchError::Response(format!("Redirected to {} from indexer request", dredgr_engine::release::resolve_url(url, location))),
+        Some(location) => SearchError::Response(format!(
+            "Redirected to {} from indexer request",
+            dredgr_engine::release::resolve_url(url, location)
+        )),
         None => SearchError::Status(resp.status),
     }
 }
@@ -294,7 +347,9 @@ impl SearchRun<'_> {
                     // search's answer, the session still refused right after a login, fail
                     // (EXPLAINED `hdtorrents-not-a-results-page`). 4xx pages are read (`e400`).
                     s if (300..400).contains(&s) => Err(refused(url, &resp)),
-                    _ if !results_page(&resp.body) => Err(SearchError::Response(if not_authorized(&resp.body) { STILL_REFUSED } else { NOT_RESULTS }.into())),
+                    _ if !results_page(&resp.body) => Err(SearchError::Response(
+                        if not_authorized(&resp.body) { STILL_REFUSED } else { NOT_RESULTS }.into(),
+                    )),
                     _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
                 };
                 self.finish(read);
@@ -354,7 +409,11 @@ impl SearchRun<'_> {
 /// The login page's reason (`div > font[color="#FF0000"]`), or Prowlarr's words for none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
-    selectors().error.select_first(&doc, DOCUMENT).map(|w| net_trim(&doc.text(w)).to_string()).unwrap_or_else(|| UNKNOWN.to_string())
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map(|w| net_trim(&doc.text(w)).to_string())
+        .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
 struct Selectors {
@@ -457,11 +516,22 @@ fn count(text: &str) -> Option<u64> {
     dredgr_engine::release::parse_count(text).ok()
 }
 
-fn torrent(t: &HdTorrents, doc: &Document, row: NodeId, free: bool, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &HdTorrents,
+    doc: &Document,
+    row: NodeId,
+    free: bool,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let cells: Vec<NodeId> = doc.element_children(row).collect();
-    let cell = |i: usize| cells.get(i).copied().ok_or_else(|| SearchError::Row(format!("a row without its cell {}", i + 1)));
-    let main = sel.link.select_first(doc, cell(2)?).ok_or_else(|| SearchError::Row("a row without its details link".into()))?;
+    let cell =
+        |i: usize| cells.get(i).copied().ok_or_else(|| SearchError::Row(format!("a row without its cell {}", i + 1)));
+    let main = sel
+        .link
+        .select_first(doc, cell(2)?)
+        .ok_or_else(|| SearchError::Row("a row without its details link".into()))?;
     let title = doc.text(main);
     // A blank title is no release (Prowlarr drops it: `title-blank`).
     if net_trim(&title).is_empty() {
@@ -473,14 +543,25 @@ fn torrent(t: &HdTorrents, doc: &Document, row: NodeId, free: bool, clock: &Cloc
     let poster = doc.attr(main, "onmouseover").and_then(|h| poster(&t.base, h));
     // The fifth cell's first element's link; one without (Prowlarr links the site's root:
     // EXPLAINED `hdtorrents-no-download-link`) or no element (Prowlarr fails) is left out.
-    let file = doc.element_children(cell(4)?).next().and_then(|a| doc.attr(a, "href")).ok_or_else(|| SearchError::Row("a row without its download link".into()))?;
+    let file = doc
+        .element_children(cell(4)?)
+        .next()
+        .and_then(|a| doc.attr(a, "href"))
+        .ok_or_else(|| SearchError::Row("a row without its download link".into()))?;
     let download = format!("{}{file}", t.base);
     let description = sel.span.select_first(doc, cell(2)?).map(|s| net_trim(&doc.text(s)).to_string());
     let size = dredgr_engine::release::parse_size(&doc.text(cell(7)?)).map_err(|e| SearchError::Row(e.to_string()))?;
-    let date = doc.element_children(cell(6)?).next().ok_or_else(|| SearchError::Row("a row without its date".into()))?;
+    let date =
+        doc.element_children(cell(6)?).next().ok_or_else(|| SearchError::Row("a row without its date".into()))?;
     let date = doc.attrs(date).map(|(name, _)| name).take(4).collect::<Vec<_>>().join(" ");
-    let published = date_format().parse(&date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
-    let first = doc.element_children(row).next().and_then(|c| doc.element_children(c).next()).ok_or_else(|| SearchError::Row("a row without its category link".into()))?;
+    let published = date_format()
+        .parse(&date, clock)
+        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let first = doc
+        .element_children(row)
+        .next()
+        .and_then(|c| doc.element_children(c).next())
+        .ok_or_else(|| SearchError::Row("a row without its category link".into()))?;
     let href = doc.attr(first, "href").unwrap_or("");
     // A link without a query Prowlarr fails on (`cat-no-query`); a category it does not know
     // drops the row (`cat-unknown`, `cat-text`).
@@ -497,7 +578,9 @@ fn torrent(t: &HdTorrents, doc: &Document, row: NodeId, free: bool, clock: &Cloc
     } else if end >= 4 && doc.text(cells[end - 4]) == "Edit" {
         end -= 4;
     }
-    let at = |back: usize| end.checked_sub(back).map(|i| cells[i]).ok_or_else(|| SearchError::Row("a row without its counts".into()));
+    let at = |back: usize| {
+        end.checked_sub(back).map(|i| cells[i]).ok_or_else(|| SearchError::Row("a row without its counts".into()))
+    };
     let seeders = count(&doc.text(at(3)?));
     let leechers = seeders.and(count(&doc.text(at(2)?)));
     let grabs = count(&doc.text(at(1)?));
@@ -515,7 +598,12 @@ fn torrent(t: &HdTorrents, doc: &Document, row: NodeId, free: bool, clock: &Cloc
     } else {
         (1.0, 1.0)
     };
-    let imdb = sel.imdb.select_first(doc, row).and_then(|a| doc.attr(a, "href")).and_then(|h| h.trim_end_matches('/').rsplit('/').next()).and_then(term::imdb_number);
+    let imdb = sel
+        .imdb
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .and_then(|h| h.trim_end_matches('/').rsplit('/').next())
+        .and_then(term::imdb_number);
     let release = Release {
         title,
         guid: Some(details.clone()),
@@ -570,7 +658,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -622,7 +712,15 @@ mod tests {
 
     fn q(kind: SearchType, text: &str, imdb: &str, season: &str, ep: &str, categories: Vec<u32>) -> Query {
         let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind, q: some(text), imdbid: some(imdb), season: some(season), ep: some(ep), categories, ..Query::default() }
+        Query {
+            kind,
+            q: some(text),
+            imdbid: some(imdb),
+            season: some(season),
+            ep: some(ep),
+            categories,
+            ..Query::default()
+        }
     }
 
     /// The requests as Prowlarr's (golden `native/hdtorrents.json`, `modes-*`, `cats-*`):
@@ -633,24 +731,58 @@ mod tests {
         let t = hdt();
         let at = |rest: &str| Some(format!("{BASE}torrents.php?{rest}"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![])), at("search=&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some.Film.2020", "", "", "", vec![])), at("search=Some%20Film%202020&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some Film (2020) [x]", "", "", "", vec![])), at("search=Some+Film+%282020%29+%5Bx%5D&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本", "", "", "", vec![])), at("search=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "tt0111161", "1", "", vec![])), at("search=tt0111161+Some+Show+S01&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "", "2026", "11/28", vec![])), at("search=Some+Show+2026%2011%2028&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, "Some.Film (2020)", "0111161", "", "", vec![])), at("search=tt0111161+Some%20Film+%282020%29&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![2000])), at("category[]=70&category[]=1&category[]=71&category[]=2&category[]=5&category[]=3&category[]=64&search=&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![3020])), at("category[]=61&category[]=62&category[]=57&category[]=45&category[]=66&search=&active=0&options=0"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![100044, 2045])), at("category[]=71&category[]=64&category[]=44&search=&active=0&options=0"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some.Film.2020", "", "", "", vec![])),
+            at("search=Some%20Film%202020&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some Film (2020) [x]", "", "", "", vec![])),
+            at("search=Some+Film+%282020%29+%5Bx%5D&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本", "", "", "", vec![])),
+            at("search=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "tt0111161", "1", "", vec![])),
+            at("search=tt0111161+Some+Show+S01&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "", "2026", "11/28", vec![])),
+            at("search=Some+Show+2026%2011%2028&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "Some.Film (2020)", "0111161", "", "", vec![])),
+            at("search=tt0111161+Some%20Film+%282020%29&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", "", "", vec![2000])),
+            at(
+                "category[]=70&category[]=1&category[]=71&category[]=2&category[]=5&category[]=3&category[]=64&search=&active=0&options=0"
+            )
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", "", "", vec![3020])),
+            at("category[]=61&category[]=62&category[]=57&category[]=45&category[]=66&search=&active=0&options=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", "", "", vec![100044, 2045])),
+            at("category[]=71&category[]=64&category[]=44&search=&active=0&options=0")
+        );
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![7000])), None);
     }
 
     fn row(cat: &str, title: &str, hover: &str, icons: &str, download: &str, date: &str, counts: &str) -> String {
-        format!("<tr><td class=\"mainblockcontent\">{cat}</td><td>HD</td><td><a href=\"details.php?id={}&amp;hit=1\"{hover}>{title}</a>{icons}<a href=\"http://www.imdb.com/title/tt0068646/\">i</a><br><span> Action </span></td><td>0</td><td>{download}</td><td>3</td><td>{date}</td><td>1.5 GB</td>{counts}</tr>", title.trim().replace(' ', "-"))
+        format!(
+            "<tr><td class=\"mainblockcontent\">{cat}</td><td>HD</td><td><a href=\"details.php?id={}&amp;hit=1\"{hover}>{title}</a>{icons}<a href=\"http://www.imdb.com/title/tt0068646/\">i</a><br><span> Action </span></td><td>0</td><td>{download}</td><td>3</td><td>{date}</td><td>1.5 GB</td>{counts}</tr>",
+            title.trim().replace(' ', "-")
+        )
     }
 
     fn page(rank: &str, rows: &str) -> String {
-        format!("<html><body><table class=\"navus\"><tr><td>Hi</td>{rank}<td><a href=\"logout.php?check_hash=1\">Logout</a></td></tr></table><table class=\"mainblockcontenttt\"><tr><td class=\"mainblockcontent\">Type</td></tr>{rows}</table></body></html>")
+        format!(
+            "<html><body><table class=\"navus\"><tr><td>Hi</td>{rank}<td><a href=\"logout.php?check_hash=1\">Logout</a></td></tr></table><table class=\"mainblockcontenttt\"><tr><td class=\"mainblockcontent\">Type</td></tr>{rows}</table></body></html>"
+        )
     }
 
     const DL: &str = "<a href=\"download.php?id=1&amp;f=x.torrent\"><img></a>";
@@ -668,9 +800,25 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let counts = |s: &str| s.split(' ').map(|c| format!("<td>{c}</td>")).collect::<String>();
         let rows = [
-            row(CAT, "Some Show S01E02", HOVER, " <img src=\"images/sign_free.png\"><img src=\"images/internal.png\">", DL, DATE, &counts("uploader 7 2 1,234")),
+            row(
+                CAT,
+                "Some Show S01E02",
+                HOVER,
+                " <img src=\"images/sign_free.png\"><img src=\"images/internal.png\">",
+                DL,
+                DATE,
+                &counts("uploader 7 2 1,234"),
+            ),
             row(CAT, "Edit One", "", " <img src=\"images/x125.png\">", DL, DATE, &counts("u 7 2 9 <a>Edit</a>")),
-            row(CAT, "Edit Four", "", " <img src=\"images/FREE.PNG\">", DL, DATE, &counts("u 7 2 9 Edit Delete Like Recommend")),
+            row(
+                CAT,
+                "Edit Four",
+                "",
+                " <img src=\"images/FREE.PNG\">",
+                DL,
+                DATE,
+                &counts("u 7 2 9 Edit Delete Like Recommend"),
+            ),
             row(CAT, "Big", "", " <img src=\"images/no_ratio.png\">", DL, DATE, &counts("3000000000 - n/a")),
             row(CAT, "No Link", "", "", "<span>n/a</span>", DATE, &counts("1 1 1")),
             row(CAT, "Bad Date", "", "", DL, "<span 5 nov 2026 14:05:33></span>", &counts("1 1 1")),
@@ -680,14 +828,47 @@ mod tests {
         .concat();
         let out = read(&hdt(), &page("<td>Rank: Power User</td>", &rows), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), ["Some Show S01E02", "Edit One", "Edit Four", "Big"]);
-        assert_eq!((r[0].published, r[0].categories.clone(), r[0].size), (Timestamp(1_793_887_533 - 3600), vec![5040, 100_059], Some(1_610_612_736)));
-        assert_eq!((r[0].poster.as_deref(), r[0].description.as_deref(), r[0].imdb, r[0].tags), (Some("https://hdts.ru/torrents/images/1.jpg"), Some("Action"), Some(68646), tags::INTERNAL));
-        assert_eq!((r[0].details.as_deref(), r[0].download.as_deref()), (Some("https://hdts.ru/details.php?id=Some-Show-S01E02&hit=1"), Some("https://hdts.ru/download.php?id=1&f=x.torrent")));
-        assert_eq!(r.iter().map(|x| (x.seeders, x.leechers, x.grabs)).collect::<Vec<_>>(), [(Some(7), Some(2), Some(1234)), (Some(7), Some(2), Some(9)), (Some(7), Some(2), Some(9)), (None, None, Some(0))]);
-        assert_eq!(r.iter().map(|x| (x.download_volume_factor, x.upload_volume_factor)).collect::<Vec<_>>(), [(Some(0.0), Some(1.0)), (Some(0.75), Some(1.0)), (Some(1.0), Some(1.0)), (Some(0.0), Some(0.0))]);
+        assert_eq!(
+            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
+            ["Some Show S01E02", "Edit One", "Edit Four", "Big"]
+        );
+        assert_eq!(
+            (r[0].published, r[0].categories.clone(), r[0].size),
+            (Timestamp(1_793_887_533 - 3600), vec![5040, 100_059], Some(1_610_612_736))
+        );
+        assert_eq!(
+            (r[0].poster.as_deref(), r[0].description.as_deref(), r[0].imdb, r[0].tags),
+            (Some("https://hdts.ru/torrents/images/1.jpg"), Some("Action"), Some(68646), tags::INTERNAL)
+        );
+        assert_eq!(
+            (r[0].details.as_deref(), r[0].download.as_deref()),
+            (
+                Some("https://hdts.ru/details.php?id=Some-Show-S01E02&hit=1"),
+                Some("https://hdts.ru/download.php?id=1&f=x.torrent")
+            )
+        );
+        assert_eq!(
+            r.iter().map(|x| (x.seeders, x.leechers, x.grabs)).collect::<Vec<_>>(),
+            [
+                (Some(7), Some(2), Some(1234)),
+                (Some(7), Some(2), Some(9)),
+                (Some(7), Some(2), Some(9)),
+                (None, None, Some(0))
+            ]
+        );
+        assert_eq!(
+            r.iter().map(|x| (x.download_volume_factor, x.upload_volume_factor)).collect::<Vec<_>>(),
+            [(Some(0.0), Some(1.0)), (Some(0.75), Some(1.0)), (Some(1.0), Some(1.0)), (Some(0.0), Some(0.0))]
+        );
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(2));
-        let free = |rank: &str| read(&hdt(), &page(rank, &rows), &clock, &[]).expect("read").releases.iter().next().map(|x| x.to_owned().download_volume_factor);
+        let free = |rank: &str| {
+            read(&hdt(), &page(rank, &rows), &clock, &[])
+                .expect("read")
+                .releases
+                .iter()
+                .next()
+                .map(|x| x.to_owned().download_volume_factor)
+        };
         assert_eq!((free("<td>Rank:  hd internal </td>"), free("")), (Some(Some(0.0)), Some(Some(0.0))));
         let one_cell = read(&hdt(), &page("", &rows).replace("<td>Hi</td>", ""), &clock, &[]).expect("read");
         assert_eq!(one_cell.releases.iter().nth(1).map(|x| x.to_owned().download_volume_factor), Some(Some(0.75)));
@@ -702,7 +883,11 @@ mod tests {
     }
 
     fn welcome(cookie: &str) -> Response {
-        Response { status: 200, headers: vec![("Set-Cookie".into(), format!("{cookie}; path=/"))], body: b"Login OK. IF YOUR BROWSER DOESN'T HAVE JAVASCRIPT ENABLED, click".to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("Set-Cookie".into(), format!("{cookie}; path=/"))],
+            body: b"Login OK. IF YOUR BROWSER DOESN'T HAVE JAVASCRIPT ENABLED, click".to_vec(),
+        }
     }
 
     /// A request as sent: its method, path and cookie.
@@ -714,11 +899,18 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::HdTorrents(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::HdTorrents(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -733,14 +925,29 @@ mod tests {
         let rows = page("", &row(CAT, "A", "", "", DL, DATE, "<td>1</td><td>1</td><td>1</td>"));
         let mut s = Session::new();
         let (sent, out) = search(&mut s, vec![welcome("PHPSESSID=s-1"), html(200, &rows)]);
-        assert_eq!(sent, [(Method::Post, "login.php".into(), String::new()), (Method::Get, "torrents.php".into(), "PHPSESSID=s-1".into())]);
+        assert_eq!(
+            sent,
+            [
+                (Method::Post, "login.php".into(), String::new()),
+                (Method::Get, "torrents.php".into(), "PHPSESSID=s-1".into())
+            ]
+        );
         assert_eq!(out, Ok(1));
         let (sent, out) = search(&mut s, vec![html(200, NOT_AUTHORIZED), welcome("PHPSESSID=s-2"), html(200, &rows)]);
         assert_eq!((sent.len(), sent[2].2.as_str(), out), (3, "PHPSESSID=s-2", Ok(1)));
         let refused = |r: Response| search(&mut Session::new(), vec![r]).1;
-        assert_eq!(refused(html(200, "<div><font color=\"#FF0000\"> Wrong! </font></div>")), Err(SearchError::Login(LoginError::Rejected("Wrong!".into()))));
-        assert_eq!(refused(Response { status: 302, headers: vec![("Location".into(), "index.php".into())], body: Vec::new() }), Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into()))));
-        assert_eq!(refused(html(500, "If your browser doesn't have javascript enabled")), Err(SearchError::Login(LoginError::Status(500))));
+        assert_eq!(
+            refused(html(200, "<div><font color=\"#FF0000\"> Wrong! </font></div>")),
+            Err(SearchError::Login(LoginError::Rejected("Wrong!".into())))
+        );
+        assert_eq!(
+            refused(Response { status: 302, headers: vec![("Location".into(), "index.php".into())], body: Vec::new() }),
+            Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into())))
+        );
+        assert_eq!(
+            refused(html(500, "If your browser doesn't have javascript enabled")),
+            Err(SearchError::Login(LoginError::Status(500)))
+        );
     }
 
     /// A page that is not the search's answer fails, as does "not authorized" right after a
@@ -750,12 +957,26 @@ mod tests {
     fn pages_that_are_not_answers_fail() {
         let held = || Session::from_cookies(vec![("PHPSESSID".into(), "s-1".into())]);
         assert_eq!(search(&mut held(), vec![html(403, "Forbidden")]).1, Err(SearchError::Response(NOT_RESULTS.into())));
-        let (sent, out) = search(&mut held(), vec![html(200, NOT_AUTHORIZED), welcome("PHPSESSID=s-2"), html(200, NOT_AUTHORIZED)]);
+        let (sent, out) =
+            search(&mut held(), vec![html(200, NOT_AUTHORIZED), welcome("PHPSESSID=s-2"), html(200, NOT_AUTHORIZED)]);
         assert_eq!((sent.len(), out), (3, Err(SearchError::Response(STILL_REFUSED.into()))));
         let moved = Response { status: 302, headers: vec![("Location".into(), "login.php".into())], body: Vec::new() };
-        assert_eq!(search(&mut held(), vec![moved]).1, Err(SearchError::Response("Redirected to https://hdts.ru/login.php from indexer request".into())));
+        assert_eq!(
+            search(&mut held(), vec![moved]).1,
+            Err(SearchError::Response("Redirected to https://hdts.ru/login.php from indexer request".into()))
+        );
         assert_eq!(search(&mut held(), vec![html(200, "<a href=\"logout.php\">x</a> No torrents found")]).1, Ok(0));
-        assert_eq!(search(&mut held(), vec![html(404, &page("", &row(CAT, "A", "", "", DL, DATE, "<td>1</td><td>1</td><td>1</td>")))]).1, Ok(1));
-        assert_eq!(search(&mut held(), vec![html(503, NOT_AUTHORIZED)]), (vec![(Method::Get, "torrents.php".into(), "PHPSESSID=s-1".into())], Err(SearchError::Status(503))));
+        assert_eq!(
+            search(
+                &mut held(),
+                vec![html(404, &page("", &row(CAT, "A", "", "", DL, DATE, "<td>1</td><td>1</td><td>1</td>")))]
+            )
+            .1,
+            Ok(1)
+        );
+        assert_eq!(
+            search(&mut held(), vec![html(503, NOT_AUTHORIZED)]),
+            (vec![(Method::Get, "torrents.php".into(), "PHPSESSID=s-1".into())], Err(SearchError::Status(503)))
+        );
     }
 }

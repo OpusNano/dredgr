@@ -8,35 +8,35 @@ mod bench_ab;
 #[cfg(test)]
 mod check_rules;
 mod compare;
-mod compare_jackett;
-mod compare_newznab;
-mod compare_ladder;
-mod compare_restart;
 mod compare_api;
+mod compare_appdown;
+mod compare_arrversion;
+mod compare_backup;
 mod compare_backuproutes;
 mod compare_barepaths;
-mod compare_appdown;
-mod compare_backup;
+mod compare_flare;
+mod compare_grabfail;
 mod compare_imported;
-mod compare_arrversion;
+mod compare_jackett;
+mod compare_ladder;
+mod compare_legacy;
+mod compare_limits;
+mod compare_native;
+mod compare_newznab;
+mod compare_options;
+mod compare_presets;
+mod compare_proxy;
+mod compare_redirect;
+mod compare_restart;
+mod compare_schema;
 mod compare_sync;
 mod compare_syncmore;
 mod compare_tags;
+mod compare_test;
+mod compare_upstream;
 mod compare_vip;
 mod compare_webhook;
 mod compare_webhookgrab;
-mod compare_upstream;
-mod compare_legacy;
-mod compare_presets;
-mod compare_schema;
-mod compare_native;
-mod compare_options;
-mod compare_limits;
-mod compare_redirect;
-mod compare_grabfail;
-mod compare_flare;
-mod compare_proxy;
-mod compare_test;
 mod corpus;
 mod corpus_answers;
 mod corpus_grab;
@@ -75,7 +75,10 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(2);
     }
     let ab_builds_before_entering_rig = task == "bench" && sub == "--ab" && !rig::contained();
-    let _soak_quiet = (!ab_builds_before_entering_rig && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode") || (task == "package" && matches!(sub.as_str(), "" | "musl")))).then(rig::hold_quiet);
+    let _soak_quiet = (!ab_builds_before_entering_rig
+        && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode")
+            || (task == "package" && matches!(sub.as_str(), "" | "musl"))))
+    .then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
             match std::env::args().nth(2).as_deref() {
@@ -89,13 +92,25 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::SUCCESS
         }
         "bench" if sub == "--ab" => {
-            if bench_ab::run(&std::env::args().skip(3).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+            if bench_ab::run(&std::env::args().skip(3).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(2)
+            }
         }
         "bench" => {
-            if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+            if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(2)
+            }
         }
         "ab" => {
-            if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+            if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(2)
+            }
         }
         "arr" => {
             let ok = match (std::env::args().nth(2).as_deref(), std::env::args().nth(3).as_deref()) {
@@ -103,7 +118,13 @@ fn main() -> std::process::ExitCode {
                 (Some("bench"), _) => arr_bench::run(),
                 (Some("grabfail"), None) => arr_grabfail::run(),
                 (Some("grabfail"), Some("dredgr")) => arr_grabfail::run_dredgr(),
-                (Some(topic), mode) => return unknown_topic("arr", &[topic, mode.unwrap_or("")].join(" "), &["bench", "grabfail", "grabfail dredgr"]),
+                (Some(topic), mode) => {
+                    return unknown_topic(
+                        "arr",
+                        &[topic, mode.unwrap_or("")].join(" "),
+                        &["bench", "grabfail", "grabfail dredgr"],
+                    );
+                }
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
@@ -112,43 +133,93 @@ fn main() -> std::process::ExitCode {
                 None => compare::run(),
                 Some(topic) => match COMPARE_TOPICS.iter().find(|(name, _)| *name == topic) {
                     Some((_, run)) => run(),
-                    None => return unknown_topic("compare", &topic, &COMPARE_TOPICS.iter().map(|(name, _)| *name).collect::<Vec<_>>()),
+                    None => {
+                        return unknown_topic(
+                            "compare",
+                            &topic,
+                            &COMPARE_TOPICS.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
+                        );
+                    }
                 },
             };
             if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
         }
         "corpus" => {
-            if corpus::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if corpus::run() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "login" => {
-            if login::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if login::run() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "defs" => {
-            if defs::run(std::env::args().skip(2).collect()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if defs::run(std::env::args().skip(2).collect()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "floor" => {
-            if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "decode" => {
-            if floor::decode(std::env::args().nth(2).and_then(|n| n.parse().ok())) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if floor::decode(std::env::args().nth(2).and_then(|n| n.parse().ok())) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "floor-ab" => {
-            if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "pgo" => {
-            if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "package" => {
-            if package::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if package::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "soak" => {
-            if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         "golden-summary" => {
-            if golden_summary::run(&std::env::args().skip(2).collect::<Vec<_>>()) { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+            if golden_summary::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(2)
+            }
         }
         "entities" => {
-            if entities::run() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            if entities::run() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
         }
         _ => {
             eprintln!(
@@ -196,7 +267,11 @@ fn main() -> std::process::ExitCode {
                  Tasks that start a system under test re-run themselves inside the rig's isolated\n\
                  network namespace (rig/ns.sh, rig/in.sh). Build first: cargo build --release\n                 The bench log is log.jsonl in $DREDGR_BENCH_DIR (default bench/, which git ignores)."
             );
-            if task.is_empty() || task == "help" || task == "--help" { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
+            if task.is_empty() || task == "help" || task == "--help" {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::from(2)
+            }
         }
     }
 }
@@ -265,11 +340,47 @@ fn release_build() -> bool {
 mod tests {
     #[test]
     fn the_timed_tasks_are_the_ones_refused_outside_the_release_build() {
-        let timed = [("baseline", ""), ("baseline", "startup"), ("bench", ""), ("bench", "b"), ("bench", "--ab"), ("bench", "c2-prowlarr"), ("ab", "x"), ("floor", ""), ("floor-ab", "a"), ("decode", ""), ("pgo", ""), ("pgo", "bench+shapes"), ("pgo", "musl"), ("package", ""), ("package", "musl"), ("soak", "run"), ("soak", "start"), ("soak", "--short"), ("arr", "bench")];
+        let timed = [
+            ("baseline", ""),
+            ("baseline", "startup"),
+            ("bench", ""),
+            ("bench", "b"),
+            ("bench", "--ab"),
+            ("bench", "c2-prowlarr"),
+            ("ab", "x"),
+            ("floor", ""),
+            ("floor-ab", "a"),
+            ("decode", ""),
+            ("pgo", ""),
+            ("pgo", "bench+shapes"),
+            ("pgo", "musl"),
+            ("package", ""),
+            ("package", "musl"),
+            ("soak", "run"),
+            ("soak", "start"),
+            ("soak", "--short"),
+            ("arr", "bench"),
+        ];
         for (task, sub) in timed {
             assert!(super::timed(task, sub), "{task} {sub}");
         }
-        let untimed = [("pgo", "train"), ("package", "smoke"), ("package", "target/release/dredgr"), ("soak", "status"), ("soak", "stop"), ("soak", "report"), ("soak", "inner"), ("arr", ""), ("compare", ""), ("compare", "ladder"), ("corpus", ""), ("login", "cap-"), ("defs", ""), ("entities", ""), ("", "")];
+        let untimed = [
+            ("pgo", "train"),
+            ("package", "smoke"),
+            ("package", "target/release/dredgr"),
+            ("soak", "status"),
+            ("soak", "stop"),
+            ("soak", "report"),
+            ("soak", "inner"),
+            ("arr", ""),
+            ("compare", ""),
+            ("compare", "ladder"),
+            ("corpus", ""),
+            ("login", "cap-"),
+            ("defs", ""),
+            ("entities", ""),
+            ("", ""),
+        ];
         for (task, sub) in untimed {
             assert!(!super::timed(task, sub), "{task} {sub}");
         }

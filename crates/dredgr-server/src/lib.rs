@@ -7,9 +7,9 @@
 
 pub mod alloc;
 pub mod api;
-pub mod auth;
 #[cfg(test)]
 mod api_doc;
+pub mod auth;
 pub mod backup;
 pub mod catalogue;
 pub mod cli;
@@ -24,27 +24,27 @@ pub mod history;
 pub mod import;
 pub mod indexer;
 pub mod limits;
+pub mod links;
 pub mod log;
 #[cfg(all(target_arch = "x86_64", any(test, target_env = "musl")))]
 pub mod mem;
-pub mod links;
 pub mod metrics;
+pub mod native;
+pub mod openapi;
 pub mod os;
 pub mod presets;
-pub mod proxy;
 mod prowlarr_api;
+pub mod proxy;
 #[cfg(windows)]
 pub mod service;
-pub mod native;
 pub mod settings;
 pub mod solver;
-pub mod sync;
-pub mod openapi;
-pub mod torznab;
-pub mod tls;
-pub mod transport;
 pub mod store;
+pub mod sync;
 pub mod timer;
+pub mod tls;
+pub mod torznab;
+pub mod transport;
 pub mod tz;
 pub mod upstream;
 pub mod webhook;

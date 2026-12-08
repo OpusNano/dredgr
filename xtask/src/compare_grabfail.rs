@@ -37,7 +37,8 @@ pub const CARDIGANN: &str = "dredgrbenchjson";
 pub const MAGNET: &str = "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three";
 
 /// A Torznab site's error document, as Torznab sites answer a bad or exhausted API key.
-pub const TORZNAB_ERROR: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
+pub const TORZNAB_ERROR: &str =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
 
 /// How the first release's link answers.
 #[derive(Clone, Copy, Debug)]
@@ -73,7 +74,11 @@ pub const CASES: &[(&str, &str, First)] = &[
     ("gft429", "torznab", First::Answer(429, "text/plain", "slow down", &[("Retry-After", "600")])),
     ("gft500", "torznab", First::Answer(500, "text/plain", "broken", &[])),
     ("gft503", "torznab", First::Answer(503, "text/plain", "busy", &[("Retry-After", "120")])),
-    ("gfthtml", "torznab", First::Answer(200, "text/html; charset=utf-8", "<html><body><p>Torrent not found</p></body></html>", &[])),
+    (
+        "gfthtml",
+        "torznab",
+        First::Answer(200, "text/html; charset=utf-8", "<html><body><p>Torrent not found</p></body></html>", &[]),
+    ),
     ("gfttext", "torznab", First::Answer(200, "text/plain", "hello", &[])),
     ("gftempty", "torznab", First::Answer(200, "application/x-bittorrent", "", &[])),
     ("gftbad", "torznab", First::Answer(200, "application/x-bittorrent", "d3:fooi1ee", &[])),
@@ -179,7 +184,9 @@ pub fn site_config(site: &str, kind: &str, first: First) -> Value {
         routes.push(r);
     }
     if matches!(first, First::RedirectTo404) {
-        routes.push(json!({"path": "gone/1.torrent", "status": 404, "content_type": "text/plain", "body": "no such torrent"}));
+        routes.push(
+            json!({"path": "gone/1.torrent", "status": 404, "content_type": "text/plain", "body": "no such torrent"}),
+        );
     }
     if kind == "torznab" {
         routes.push(json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)}));
@@ -208,7 +215,9 @@ fn upstream(site: &str, first: First, since: u64) -> Vec<Value> {
         log.extend(crate::compare::mock_log(h, since));
         log.sort_by_key(|e| e["seq"].as_u64());
     }
-    log.into_iter().map(|e| json!({"site": e["site"], "method": e["method"], "uri": e["uri"], "status": e["status"]})).collect()
+    log.into_iter()
+        .map(|e| json!({"site": e["site"], "method": e["method"], "uri": e["uri"], "status": e["status"]}))
+        .collect()
 }
 
 fn short(s: &str) -> String {
@@ -221,7 +230,8 @@ struct Run {
 
 impl Run {
     fn feed(&self, id: u64) -> (http::Reply, Value) {
-        let r = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=search&q=x&apikey={}", self.key)), 120).expect("feed");
+        let r =
+            http::get(&rig::prowlarr_url(&format!("/{id}/api?t=search&q=x&apikey={}", self.key)), 120).expect("feed");
         let items = feed_items(&r.body).len();
         let mut out = json!({"status": r.status, "items": items});
         if items == 0 {
@@ -237,15 +247,22 @@ impl Run {
         let (r, body) = http::request_bytes("GET", link, &[], None, 150).unwrap_or_else(|e| panic!("{link}: {e}"));
         let ms = t.elapsed().as_millis() as u64;
         std::thread::sleep(SETTLE);
-        let file = if body == TORRENT.as_bytes() { "torrent".to_string() } else { short(&scrub_key(&String::from_utf8_lossy(&body), &self.key)) };
-        let headers: Vec<Value> = kept_headers(&r).into_iter().filter(|h| h[0] != "content-type" && h[0] != "server").collect();
+        let file = if body == TORRENT.as_bytes() {
+            "torrent".to_string()
+        } else {
+            short(&scrub_key(&String::from_utf8_lossy(&body), &self.key))
+        };
+        let headers: Vec<Value> =
+            kept_headers(&r).into_iter().filter(|h| h[0] != "content-type" && h[0] != "server").collect();
         json!({"status": r.status, "content_type": r.header("content-type"), "headers": headers, "body": file, "ms": ms, "upstream": upstream(site, first, since)})
     }
 
     /// Prowlarr's status for the indexer: its back-off in seconds, when it has one.
     fn status(&self, id: u64) -> Value {
         let all = api(&self.key, "GET", "/api/v1/indexerstatus", None).json();
-        let Some(s) = all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(id))) else { return json!({"listed": false}) };
+        let Some(s) = all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(id))) else {
+            return json!({"listed": false});
+        };
         let secs = |k: &str| s[k].as_str().and_then(crate::compare_ladder::unix);
         let backoff = match (secs("disabledTill"), secs("mostRecentFailure")) {
             (Some(till), Some(failed)) => json!(till - failed),
@@ -270,7 +287,10 @@ fn record_case(run: &Run, i: usize, id: u64) -> Value {
     let second = run.grab(site, first, &links[1]);
     let (_, again) = run.feed(id);
     std::thread::sleep(SETTLE);
-    println!("--- {site}: grab {} {:.120} | status {status} | second {} | search {}", grab["status"], grab["body"], second["status"], again["status"]);
+    println!(
+        "--- {site}: grab {} {:.120} | status {status} | second {} | search {}",
+        grab["status"], grab["body"], second["status"], again["status"]
+    );
     json!({"site": site, "kind": kind, "id": id, "url": url, "config": site_config(site, kind, first), "first_link": first_link(site, kind, first), "search": search, "grab": grab, "status": status, "second": second, "search_after": again})
 }
 
@@ -309,7 +329,11 @@ pub fn run() -> bool {
         let item = if kind == "torznab" {
             crate::compare_newznab::generic_item(&schema, "Torznab", site, url.trim_end_matches('/'), None, None)
         } else {
-            let mut item = schema.iter().find(|s| s["definitionName"] == CARDIGANN).unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema")).clone();
+            let mut item = schema
+                .iter()
+                .find(|s| s["definitionName"] == CARDIGANN)
+                .unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema"))
+                .clone();
             item["enable"] = json!(true);
             item["appProfileId"] = json!(1);
             item["priority"] = json!(25);
@@ -330,13 +354,19 @@ pub fn run() -> bool {
     }
     let started = std::time::Instant::now();
     let threads = rig::record_threads(groups.len());
-    let mut cases: Vec<(usize, Value)> = crate::corpus_search::par_map(&groups, threads, |g| g.iter().map(|&i| (i, record_case(&run, i, ids[i]))).collect::<Vec<_>>()).into_iter().flatten().collect();
+    let mut cases: Vec<(usize, Value)> = crate::corpus_search::par_map(&groups, threads, |g| {
+        g.iter().map(|&i| (i, record_case(&run, i, ids[i]))).collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     cases.sort_by_key(|c| c.0);
     let cases: Vec<Value> = cases.into_iter().map(|c| c.1).collect();
     println!("\n{} cases in {:.0} s ({threads} at once)", CASES.len(), started.elapsed().as_secs_f64());
 
     let doc = json!({"prowlarr": version, "cases": cases});
-    std::fs::write(dir.join("grabfail.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("grabfail.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
@@ -365,7 +395,11 @@ mod tests {
     pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/grab/grabfail.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare grabfail`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare grabfail`", path.display())),
+        )
+        .expect("json")
     }
 
     /// Prowlarr 2.7.0's answer to a failed grab, by the rule read from the recording: (status,
@@ -433,8 +467,14 @@ mod tests {
             let (second, search) = (c["second"]["status"].as_u64(), c["search_after"]["status"].as_u64());
             if backoff {
                 assert_eq!((second, search), (Some(429), Some(429)), "{site}");
-                assert!(description(c["second"]["body"].as_str().unwrap_or("")).starts_with("Indexer is disabled till "), "{site}");
-                assert!(c["second"]["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "retry-after")), "{site}");
+                assert!(
+                    description(c["second"]["body"].as_str().unwrap_or("")).starts_with("Indexer is disabled till "),
+                    "{site}"
+                );
+                assert!(
+                    c["second"]["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "retry-after")),
+                    "{site}"
+                );
             } else {
                 assert_eq!((second, search), (Some(200), Some(200)), "{site}");
             }
@@ -442,13 +482,23 @@ mod tests {
             // ladder's first step at least as long: 900 s for 600).
             if let First::Answer(429, _, _, headers) = first {
                 let retry = headers.iter().find(|h| h.0 == "Retry-After").map(|h| h.1).expect("Retry-After");
-                assert!(grab["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "retry-after" && kv[1] == retry)), "{site}: {grab}");
+                assert!(
+                    grab["headers"]
+                        .as_array()
+                        .is_some_and(|h| h.iter().any(|kv| kv[0] == "retry-after" && kv[1] == retry)),
+                    "{site}: {grab}"
+                );
                 assert_eq!(c["status"]["backoff_s"].as_i64(), Some(900), "{site}");
             } else if backoff {
                 assert_eq!(c["status"]["backoff_s"].as_i64(), Some(60), "{site}: inside Prowlarr's first 15 minutes");
             }
             if matches!(first, First::RedirectMagnet) {
-                assert!(grab["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0] == "location" && kv[1] == MAGNET)), "{site}: {grab}");
+                assert!(
+                    grab["headers"]
+                        .as_array()
+                        .is_some_and(|h| h.iter().any(|kv| kv[0] == "location" && kv[1] == MAGNET)),
+                    "{site}: {grab}"
+                );
             }
             // A redirect on the same host waits the host's spacing (2 s); to another host it
             // does not.
@@ -500,9 +550,20 @@ mod replay {
             let rest = target.strip_prefix(&prefix).unwrap_or(target);
             let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
             let routes = self.config["routes"].as_array().cloned().unwrap_or_default();
-            let route = routes.iter().find(|r| r["path"] == path && r["query"].as_str().is_none_or(|q| q == query) && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method)));
-            let Some(r) = route.or(Some(&self.config["fallback"])).filter(|r| r.is_object()) else { return (404, Vec::new(), Vec::new()) };
-            let mut headers: Vec<(String, String)> = r["headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default();
+            let route = routes.iter().find(|r| {
+                r["path"] == path
+                    && r["query"].as_str().is_none_or(|q| q == query)
+                    && r["method"].as_str().is_none_or(|m| m.eq_ignore_ascii_case(method))
+            });
+            let Some(r) = route.or(Some(&self.config["fallback"])).filter(|r| r.is_object()) else {
+                return (404, Vec::new(), Vec::new());
+            };
+            let mut headers: Vec<(String, String)> = r["headers"]
+                .as_array()
+                .map(|h| {
+                    h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()
+                })
+                .unwrap_or_default();
             if let Some(ct) = r["content_type"].as_str() {
                 headers.push(("Content-Type".into(), ct.into()));
             }
@@ -525,7 +586,8 @@ mod replay {
                             let head = String::from_utf8_lossy(&buf[..end]).to_string();
                             buf.drain(..end + 4);
                             let mut first = head.split(' ');
-                            let (method, target) = (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
+                            let (method, target) =
+                                (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
                             if reset {
                                 site.log.lock().unwrap().push((site.name.clone(), method, target, 0));
                                 return;
@@ -560,7 +622,10 @@ mod replay {
 
     /// What dredgr answers where Prowlarr answered `c`: (status, whether the indexer backs off).
     fn due(c: &Value) -> (u64, bool) {
-        let last = c["grab"]["upstream"].as_array().and_then(|u| u.iter().rfind(|e| !e["uri"].as_str().unwrap_or("").contains("api"))).and_then(|e| e["status"].as_u64());
+        let last = c["grab"]["upstream"]
+            .as_array()
+            .and_then(|u| u.iter().rfind(|e| !e["uri"].as_str().unwrap_or("").contains("api")))
+            .and_then(|e| e["status"].as_u64());
         if matches!(last, Some(404 | 410)) {
             return (404, false);
         }
@@ -612,16 +677,46 @@ mod replay {
         }
         let cfg = if kind == "torznab" {
             let tz = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-            IndexerConfig { id: 1, name: site.clone(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: url.trim_end_matches('/').to_string(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+            IndexerConfig {
+                id: 1,
+                name: site.clone(),
+                definition: None,
+                torznab: Some(tz),
+                native: None,
+                newznab: None,
+                base_url: url.trim_end_matches('/').to_string(),
+                settings: Vec::new(),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            }
         } else {
             let def = rig::root().join(format!("rig/defs/{CARDIGANN}.yml"));
-            IndexerConfig { id: 1, name: site.clone(), definition: Some(def), torznab: None, native: None, newznab: None, base_url: url.clone(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+            IndexerConfig {
+                id: 1,
+                name: site.clone(),
+                definition: Some(def),
+                torznab: None,
+                native: None,
+                newznab: None,
+                base_url: url.clone(),
+                settings: Vec::new(),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            }
         };
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: [(1, Arc::new(Indexer::new(cfg)))].into_iter().collect() }),
+            config: dredgr_server::store::Current::new(Snapshot {
+                indexers: [(1, Arc::new(Indexer::new(cfg)))].into_iter().collect(),
+            }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -629,7 +724,13 @@ mod replay {
         });
         let mut diffs = Vec::new();
         let feed = ask(&state, "/1/api?t=search&q=x&apikey=k").await;
-        let links: Vec<String> = feed.body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect();
+        let links: Vec<String> = feed
+            .body
+            .split("<enclosure url=\"")
+            .skip(1)
+            .filter_map(|s| s.split('"').next())
+            .map(|l| l.replace("&amp;", "&"))
+            .collect();
         if feed.status != 200 || links.len() != 2 {
             return vec![format!("{site}: the search: {} {:.300}", feed.status, feed.body)];
         }
@@ -641,16 +742,26 @@ mod replay {
         let got: Got = ask(&state, &path(&links[0])).await;
         let ms = started.elapsed().as_millis();
         let ours = requests(&log);
-        let theirs: Vec<(String, String)> = c["grab"]["upstream"].as_array().expect("upstream").iter().filter(|u| !u["uri"].as_str().unwrap_or("").contains("api")).map(|u| (u["site"].as_str().unwrap_or("").to_string(), u["uri"].as_str().unwrap_or("").to_string())).collect();
+        let theirs: Vec<(String, String)> = c["grab"]["upstream"]
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .filter(|u| !u["uri"].as_str().unwrap_or("").contains("api"))
+            .map(|u| (u["site"].as_str().unwrap_or("").to_string(), u["uri"].as_str().unwrap_or("").to_string()))
+            .collect();
         let (status, backoff) = due(&c);
         if u64::from(got.status) != status {
             diffs.push(format!("{site}: grab: due {status} | dredgr {} {:.200}", got.status, got.body));
         }
         match got.status {
             200 if got.body != TORRENT => diffs.push(format!("{site}: the file: {:.100}", got.body)),
-            301 if got.location.as_deref() != Some(super::MAGNET) => diffs.push(format!("{site}: sent to {:?}", got.location)),
+            301 if got.location.as_deref() != Some(super::MAGNET) => {
+                diffs.push(format!("{site}: sent to {:?}", got.location))
+            }
             200 | 301 => {}
-            s if error_code(&got.body) != Some(&s.to_string()) => diffs.push(format!("{site}: the error document's code is not the status: {}", got.body)),
+            s if error_code(&got.body) != Some(&s.to_string()) => {
+                diffs.push(format!("{site}: the error document's code is not the status: {}", got.body))
+            }
             _ => {}
         }
         if status == 429 && got.retry_after.as_deref() != Some("600") {
@@ -684,11 +795,21 @@ mod replay {
         let again = ask(&state, "/1/api?t=search&q=x&apikey=k").await;
         let asked = requests(&log);
         if backoff {
-            if (second.status, again.status) != (429, 429) || !second.body.contains("Indexer is disabled till ") || second.retry_after.is_none() || !asked.is_empty() {
-                diffs.push(format!("{site}: in back-off: second grab {} {:.120}, search {}, site asked {asked:?}", second.status, second.body, again.status));
+            if (second.status, again.status) != (429, 429)
+                || !second.body.contains("Indexer is disabled till ")
+                || second.retry_after.is_none()
+                || !asked.is_empty()
+            {
+                diffs.push(format!(
+                    "{site}: in back-off: second grab {} {:.120}, search {}, site asked {asked:?}",
+                    second.status, second.body, again.status
+                ));
             }
         } else if (second.status, again.status) != (200, 200) || second.body != TORRENT {
-            diffs.push(format!("{site}: after the grab: second grab {} {:.120}, search {}", second.status, second.body, again.status));
+            diffs.push(format!(
+                "{site}: after the grab: second grab {} {:.120}, search {}",
+                second.status, second.body, again.status
+            ));
         }
         diffs
     }

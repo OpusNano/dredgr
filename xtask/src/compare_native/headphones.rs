@@ -13,7 +13,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "headphones", implementation: "Headphones", groups, clocked, request_headers: &["accept", "authorization"], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "headphones",
+    implementation: "Headphones",
+    groups,
+    clocked,
+    request_headers: &["accept", "authorization"],
+    preset: None,
+    api_host: false,
+};
 
 /// Headphones' public application key, as Prowlarr sends it (`dredgr_native::headphones::APP_KEY`,
 /// the test below holds them equal): named in the goldens (`APP_KEYS`).
@@ -43,8 +51,20 @@ fn item(id: u32, title: &str, date: &str, size: u64, cats: &[&str]) -> String {
 /// newest not first.
 fn items() -> Vec<String> {
     vec![
-        item(1001, "Some.Artist-Some.Album-2023-FLAC", "Tue, 02 Jan 2024 03:04:05 +0000", 412_000_000, &["3000", "3040"]),
-        item(1002, "Other Artist - Other Album (2024) [MP3 320]", "Fri, 22 Mar 2024 17:01:23 +0000", 120_000_000, &["3000", "3010"]),
+        item(
+            1001,
+            "Some.Artist-Some.Album-2023-FLAC",
+            "Tue, 02 Jan 2024 03:04:05 +0000",
+            412_000_000,
+            &["3000", "3040"],
+        ),
+        item(
+            1002,
+            "Other Artist - Other Album (2024) [MP3 320]",
+            "Fri, 22 Mar 2024 17:01:23 +0000",
+            120_000_000,
+            &["3000", "3010"],
+        ),
         item(1003, "Third.Artist-Live.Set-WEB-2019", "Sun, 12 May 2024 10:00:00 +0000", 90_000_000, &["3000"]),
     ]
 }
@@ -109,27 +129,49 @@ fn shapes() -> Vec<String> {
         item(2011, "Cat None", d, 1, &[]),
         item(2012, "Cat Custom", d, 1, &["100001"]),
         item(2014, "Cat Padded", d, 1, &[" 3010 "]),
-        plain(2015, "Size Enclosure").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "").replace("length=\"1000000\"", "length=\"5555\""),
-        plain(2016, "Size None").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "").replace(" length=\"1000000\"", ""),
-        plain(2017, "Size Text").replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "<newznab:attr name=\"size\" value=\"big\"/>"),
-        plain(2018, "Usenetdate Differs").replace("<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>", "<newznab:attr name=\"usenetdate\" value=\"Sat, 30 Mar 2024 08:00:00 +0000\"/>"),
-        plain(2019, "Usenetdate Missing").replace("<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>", ""),
-        plain(2021, "Guid Text").replace("<guid isPermaLink=\"true\">{BASE}details/2021</guid>", "<guid isPermaLink=\"false\">abc-2021</guid>"),
+        plain(2015, "Size Enclosure")
+            .replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "")
+            .replace("length=\"1000000\"", "length=\"5555\""),
+        plain(2016, "Size None")
+            .replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "")
+            .replace(" length=\"1000000\"", ""),
+        plain(2017, "Size Text")
+            .replace("<newznab:attr name=\"size\" value=\"1000000\"/>", "<newznab:attr name=\"size\" value=\"big\"/>"),
+        plain(2018, "Usenetdate Differs").replace(
+            "<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>",
+            "<newznab:attr name=\"usenetdate\" value=\"Sat, 30 Mar 2024 08:00:00 +0000\"/>",
+        ),
+        plain(2019, "Usenetdate Missing")
+            .replace("<newznab:attr name=\"usenetdate\" value=\"Mon, 01 Apr 2024 12:00:00 +0000\"/>", ""),
+        plain(2021, "Guid Text").replace(
+            "<guid isPermaLink=\"true\">{BASE}details/2021</guid>",
+            "<guid isPermaLink=\"false\">abc-2021</guid>",
+        ),
         // The enclosure's link differs from the item's: the enclosure's is the file.
         plain(2022, "Link Differs").replace("<link>{BASE}getnzb/2022.nzb</link>", "<link>{BASE}other/2022</link>"),
-        plain(2023, "Enclosure Missing").replace("<enclosure url=\"{BASE}getnzb/2023.nzb\" length=\"1000000\" type=\"application/x-nzb\"/>", ""),
+        plain(2023, "Enclosure Missing")
+            .replace("<enclosure url=\"{BASE}getnzb/2023.nzb\" length=\"1000000\" type=\"application/x-nzb\"/>", ""),
         plain(2025, "Enclosure Untyped").replace(" type=\"application/x-nzb\"", ""),
         plain(2026, "Enclosure Relative").replace("url=\"{BASE}getnzb/2026.nzb\"", "url=\"/getnzb/2026.nzb\""),
         plain(2027, "Comments Missing").replace("<comments>{BASE}details/2027#comments</comments>", ""),
-        plain(2028, "Grabs Text").replace("<newznab:attr name=\"grabs\" value=\"2028\"/>", "<newznab:attr name=\"grabs\" value=\"many\"/>"),
+        plain(2028, "Grabs Text")
+            .replace("<newznab:attr name=\"grabs\" value=\"2028\"/>", "<newznab:attr name=\"grabs\" value=\"many\"/>"),
         plain(2029, "Files Missing").replace("<newznab:attr name=\"files\" value=\"12\"/>", ""),
-        plain(2030, "Imdb Set").replace("<newznab:attr name=\"files\" value=\"12\"/>", "<newznab:attr name=\"files\" value=\"12\"/><newznab:attr name=\"imdb\" value=\"0133093\"/>"),
-        plain(2032, "Attr Upper").replace("name=\"category\"", "name=\"CATEGORY\"").replace("name=\"size\"", "name=\"Size\""),
+        plain(2030, "Imdb Set").replace(
+            "<newznab:attr name=\"files\" value=\"12\"/>",
+            "<newznab:attr name=\"files\" value=\"12\"/><newznab:attr name=\"imdb\" value=\"0133093\"/>",
+        ),
+        plain(2032, "Attr Upper")
+            .replace("name=\"category\"", "name=\"CATEGORY\"")
+            .replace("name=\"size\"", "name=\"Size\""),
         plain(2033, "Date Zulu").replace("Mon, 01 Apr 2024 12:00:00 +0000", "Mon, 01 Apr 2024 12:00:00 GMT"),
         plain(2034, "Date Iso").replace("Mon, 01 Apr 2024 12:00:00 +0000", "2024-04-01T12:00:00Z"),
         plain(2035, "Title Missing").replace("<title>Title Missing</title>", ""),
         plain(2036, "").replace("<title></title>", "<title> </title>"),
-        plain(2037, "Description Html").replace("<description>Description Html</description>", "<description>&lt;b&gt;bold&lt;/b&gt;</description>"),
+        plain(2037, "Description Html").replace(
+            "<description>Description Html</description>",
+            "<description>&lt;b&gt;bold&lt;/b&gt;</description>",
+        ),
         plain(2039, "Guid Twice").replace("{BASE}details/2039</guid>", "{BASE}details/2001</guid>"),
     ]
 }
@@ -167,7 +209,13 @@ fn groups() -> Vec<Group> {
                 Step::Caps,
                 search("rss", &[("t", "search")]),
                 search("keyword", &[("t", "search"), ("q", "Some Album")]),
-                search("q-special", &[("t", "search"), ("q", "Caf\u{e9} & co +1 \"quoted\" a\u{2019}b\u{2013}c 100% (x) [y] <z> \\ / #h ?q=1")]),
+                search(
+                    "q-special",
+                    &[
+                        ("t", "search"),
+                        ("q", "Caf\u{e9} & co +1 \"quoted\" a\u{2019}b\u{2013}c 100% (x) [y] <z> \\ / #h ?q=1"),
+                    ],
+                ),
                 search("q-plus", &[("t", "search"), ("q", "AC+DC")]),
                 search("spaces", &[("t", "search"), ("q", "  lead  and   trail  ")]),
                 search("q-blank", &[("t", "search"), ("q", "   ")]),
@@ -255,38 +303,84 @@ fn groups() -> Vec<Group> {
         Group {
             name: "shapes",
             settings: creds(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&shapes()) }, search("keyword", &[("t", "search"), ("q", "Album")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&shapes()) },
+                search("keyword", &[("t", "search"), ("q", "Album")]),
+            ],
         },
         Group {
             name: "creds-odd",
             settings: vec![("username", json!(" dredgr user ")), ("password", json!("p\u{e4}ss:w\u{20ac}rd \u{65e5}"))],
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "Album")]), Step::Grab { item: 0 }],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("keyword", &[("t", "search"), ("q", "Album")]),
+                Step::Grab { item: 0 },
+            ],
         },
-        Group { name: "creds-none", settings: Vec::new(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        Group { name: "creds-blank", settings: vec![("username", json!("  ")), ("password", json!(" "))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        Group { name: "add-empty", settings: creds(), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }, Step::ForceIfRefused, search("keyword", &[("t", "search"), ("q", "Album")])] },
+        Group {
+            name: "creds-none",
+            settings: Vec::new(),
+            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "creds-blank",
+            settings: vec![("username", json!("  ")), ("password", json!(" "))],
+            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "add-empty",
+            settings: creds(),
+            steps: vec![
+                Step::Site { site: site(&[]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("keyword", &[("t", "search"), ("q", "Album")]),
+            ],
+        },
         Group {
             name: "add-401",
             settings: creds(),
-            steps: vec![Step::Site { site: site_with(api_route(401, HTML, "<html>Unauthorized</html>")) }, Step::Add { force: false }],
+            steps: vec![
+                Step::Site { site: site_with(api_route(401, HTML, "<html>Unauthorized</html>")) },
+                Step::Add { force: false },
+            ],
         },
         Group {
             name: "add-auth-error",
             settings: creds(),
-            steps: vec![Step::Site { site: site_with(api_route(200, XML, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>")) }, Step::Add { force: false }],
+            steps: vec![
+                Step::Site {
+                    site: site_with(api_route(
+                        200,
+                        XML,
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>",
+                    )),
+                },
+                Step::Add { force: false },
+            ],
         },
     ];
     for (name, shaped) in declared_shapes() {
         g.push(Group {
             name,
             settings: creds(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&shaped) }, search("keyword", &[("t", "search"), ("q", "Album")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&shaped) },
+                search("keyword", &[("t", "search"), ("q", "Album")]),
+            ],
         });
     }
     // A search answered otherwise, after an add on a working site; a search after it: whether
     // the failure backed the indexer off.
     let one = || feed(&items()[..1]);
-    let error = |code: &str, description: &str| format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"{code}\" description=\"{description}\"/>");
+    let error = |code: &str, description: &str| {
+        format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"{code}\" description=\"{description}\"/>")
+    };
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, HTML, "<html>Bad request</html>")),
         ("e401", api_route(401, HTML, "<html>Unauthorized</html>")),
@@ -299,7 +393,12 @@ fn groups() -> Vec<Group> {
         ("e401-xml-error", api_route(401, XML, &error("100", "Incorrect user credentials"))),
         ("e403-xml-feed", api_route(403, RSS, &one())),
         ("e204", api_route(204, RSS, "")),
-        ("redirect-away", vec![json!({"method": "GET", "path": "api", "status": 302, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""})]),
+        (
+            "redirect-away",
+            vec![
+                json!({"method": "GET", "path": "api", "status": 302, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""}),
+            ],
+        ),
         ("error-100", api_route(200, XML, &error("100", "Incorrect user credentials"))),
         ("error-101", api_route(200, XML, &error("101", "Account suspended"))),
         ("error-200", api_route(200, XML, &error("200", "Missing parameter"))),
@@ -309,23 +408,82 @@ fn groups() -> Vec<Group> {
         ("error-900", api_route(200, XML, &error("900", "Unknown error"))),
         ("error-text-code", api_route(200, XML, &error("abc", "Odd error"))),
         ("error-no-description", api_route(200, XML, "<?xml version=\"1.0\"?><error code=\"300\"/>")),
-        ("error-nested", api_route(200, RSS, &one().replace("<channel>", "<channel><error code=\"300\" description=\"Nested error\"/>"))),
+        (
+            "error-nested",
+            api_route(
+                200,
+                RSS,
+                &one().replace("<channel>", "<channel><error code=\"300\" description=\"Nested error\"/>"),
+            ),
+        ),
         ("feed-as-html", api_route(200, HTML, &one())),
         ("feed-text-xml", api_route(200, XML, &one())),
         ("feed-no-type", api_route(200, "", &one())),
-        ("html-page", api_route(200, HTML, "<!DOCTYPE html><html><head><title>Login</title></head><body><form>Login</form></body></html>")),
+        (
+            "html-page",
+            api_route(
+                200,
+                HTML,
+                "<!DOCTYPE html><html><head><title>Login</title></head><body><form>Login</form></body></html>",
+            ),
+        ),
         ("empty-body", api_route(200, RSS, "")),
         ("not-xml", api_route(200, RSS, "{\"error\":\"json\"}")),
         ("truncated", api_route(200, RSS, &one()[..200])),
         ("bom", api_route(200, RSS, &format!("\u{feff}{}", one()))),
         ("no-channel", api_route(200, RSS, "<?xml version=\"1.0\"?><rss version=\"2.0\"></rss>")),
-        ("atom", api_route(200, RSS, "<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>x</title></feed>")),
+        (
+            "atom",
+            api_route(
+                200,
+                RSS,
+                "<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>x</title></feed>",
+            ),
+        ),
         ("no-items", api_route(200, RSS, &feed(&[]))),
-        ("date-missing", api_route(200, RSS, &feed(&[items()[0].replace("<pubDate>Tue, 02 Jan 2024 03:04:05 +0000</pubDate>", ""), items()[1].clone()]))),
-        ("date-bad", api_route(200, RSS, &feed(&[items()[0].replace("<pubDate>Tue, 02 Jan 2024 03:04:05 +0000</pubDate>", "<pubDate>not a date</pubDate>").replace("<newznab:attr name=\"usenetdate\" value=\"Tue, 02 Jan 2024 03:04:05 +0000\"/>", ""), items()[1].clone()]))),
-        ("usenetdate-bad", api_route(200, RSS, &feed(&[items()[1].clone(), items()[0].replace("<newznab:attr name=\"usenetdate\" value=\"Tue, 02 Jan 2024 03:04:05 +0000\"/>", "<newznab:attr name=\"usenetdate\" value=\"yesterday\"/>")]))),
+        (
+            "date-missing",
+            api_route(
+                200,
+                RSS,
+                &feed(&[
+                    items()[0].replace("<pubDate>Tue, 02 Jan 2024 03:04:05 +0000</pubDate>", ""),
+                    items()[1].clone(),
+                ]),
+            ),
+        ),
+        (
+            "date-bad",
+            api_route(
+                200,
+                RSS,
+                &feed(&[
+                    items()[0]
+                        .replace("<pubDate>Tue, 02 Jan 2024 03:04:05 +0000</pubDate>", "<pubDate>not a date</pubDate>")
+                        .replace("<newznab:attr name=\"usenetdate\" value=\"Tue, 02 Jan 2024 03:04:05 +0000\"/>", ""),
+                    items()[1].clone(),
+                ]),
+            ),
+        ),
+        (
+            "usenetdate-bad",
+            api_route(
+                200,
+                RSS,
+                &feed(&[
+                    items()[1].clone(),
+                    items()[0].replace(
+                        "<newznab:attr name=\"usenetdate\" value=\"Tue, 02 Jan 2024 03:04:05 +0000\"/>",
+                        "<newznab:attr name=\"usenetdate\" value=\"yesterday\"/>",
+                    ),
+                ]),
+            ),
+        ),
         ("all-torrents", api_route(200, RSS, &feed(&items()).replace("application/x-nzb", "application/x-bittorrent"))),
-        ("all-other-type", api_route(200, RSS, &feed(&items()).replace("application/x-nzb", "application/octet-stream"))),
+        (
+            "all-other-type",
+            api_route(200, RSS, &feed(&items()).replace("application/x-nzb", "application/octet-stream")),
+        ),
     ];
     for (name, route) in failing {
         let mut s = site_with(route);
@@ -349,17 +507,47 @@ fn groups() -> Vec<Group> {
     let grabs: Vec<(&'static str, Value)> = vec![
         ("grab-html", file_route(1001, 200, HTML, "<html><body>Please log in</body></html>")),
         ("grab-empty", file_route(1001, 200, NZB, "")),
-        ("grab-no-files", file_route(1001, 200, NZB, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"></nzb>\n")),
+        (
+            "grab-no-files",
+            file_route(
+                1001,
+                200,
+                NZB,
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"></nzb>\n",
+            ),
+        ),
         ("grab-bad-xml", file_route(1001, 200, NZB, "<?xml version=\"1.0\"?><nzb><file subject=\"x\">")),
-        ("grab-rss-root", file_route(1001, 200, NZB, "<?xml version=\"1.0\"?><rss><channel><file subject=\"x\"/></channel></rss>")),
-        ("grab-no-ns", file_route(1001, 200, NZB, "<?xml version=\"1.0\"?><nzb><file subject=\"x\"><groups><group>a.b</group></groups><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>")),
-        ("grab-error-xml", file_route(1001, 200, XML, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"300\" description=\"No such NZB\"/>")),
+        (
+            "grab-rss-root",
+            file_route(1001, 200, NZB, "<?xml version=\"1.0\"?><rss><channel><file subject=\"x\"/></channel></rss>"),
+        ),
+        (
+            "grab-no-ns",
+            file_route(
+                1001,
+                200,
+                NZB,
+                "<?xml version=\"1.0\"?><nzb><file subject=\"x\"><groups><group>a.b</group></groups><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>",
+            ),
+        ),
+        (
+            "grab-error-xml",
+            file_route(
+                1001,
+                200,
+                XML,
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"300\" description=\"No such NZB\"/>",
+            ),
+        ),
         ("grab-plain-type", file_route(1001, 200, "text/plain", &nzb("plain typed"))),
         ("grab-401", file_route(1001, 401, HTML, "<html>Unauthorized</html>")),
         ("grab-404", file_route(1001, 404, HTML, "<html>Not found</html>")),
         ("grab-429", file_route(1001, 429, HTML, "<html>Too many requests</html>")),
         ("grab-500", file_route(1001, 500, HTML, "<html>Server Error</html>")),
-        ("grab-redirect", json!({"method": "GET", "path": "getnzb/1001.nzb", "status": 302, "content_type": HTML, "headers": [["Location", "/files/1001.nzb"]], "body": ""})),
+        (
+            "grab-redirect",
+            json!({"method": "GET", "path": "getnzb/1001.nzb", "status": 302, "content_type": HTML, "headers": [["Location", "/files/1001.nzb"]], "body": ""}),
+        ),
     ];
     for (name, route) in grabs {
         let mut extra = vec![route];
@@ -410,7 +598,15 @@ fn clocked() -> Vec<Group> {
             q("after"),
         ],
     };
-    let error = |code: &str, description: &str| site_with(api_route(200, XML, &format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"{code}\" description=\"{description}\"/>")));
+    let error = |code: &str, description: &str| {
+        site_with(api_route(
+            200,
+            XML,
+            &format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"{code}\" description=\"{description}\"/>"
+            ),
+        ))
+    };
     vec![
         group("c-401", failing(401, "<html>Unauthorized</html>", None)),
         group("c-429", failing(429, "<html>Too many requests</html>", None)),
@@ -433,20 +629,43 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> (String, Value) {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let text = std::fs::read_to_string(path).expect("golden");
         let doc: Value = serde_json::from_str(&text).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native headphones`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native headphones`"
+        );
         (text, doc)
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn uris(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
+            .collect()
     }
 
     /// The key the goldens name is the one dredgr sends, and they hold it only by name.
@@ -475,11 +694,23 @@ mod tests {
         ] {
             assert_eq!(uris(step(&doc, g, "search", Some(case))), [format!("{base}{rest}")], "{g} {case}");
         }
-        for (g, case) in [("modes-other", "tv-q"), ("modes-other", "movie-q"), ("modes-other", "book-q"), ("modes-music", "music-artist"), ("cats", "unmapped-audio"), ("cats", "custom")] {
+        for (g, case) in [
+            ("modes-other", "tv-q"),
+            ("modes-other", "movie-q"),
+            ("modes-other", "book-q"),
+            ("modes-music", "music-artist"),
+            ("cats", "unmapped-audio"),
+            ("cats", "custom"),
+        ] {
             assert!(uris(step(&doc, g, "search", Some(case))).is_empty(), "{g} {case}: not asked");
         }
         let odd = step(&doc, "creds-odd", "search", Some("keyword"));
-        let auth = odd["upstream"][0]["headers"].as_array().expect("headers").iter().find(|h| h[0] == "authorization").map(|h| h[1].clone());
+        let auth = odd["upstream"][0]["headers"]
+            .as_array()
+            .expect("headers")
+            .iter()
+            .find(|h| h[0] == "authorization")
+            .map(|h| h[1].clone());
         assert_eq!(auth, Some(Value::from("Basic IGRyZWRnciB1c2VyIDpww6Rzczp34oKscmQg5pel")), "UTF-8, untrimmed");
         assert_eq!(uris(step(&doc, "e401", "search", Some("keyword"))).len(), 2, "a 401 asked twice");
     }
@@ -495,10 +726,13 @@ mod tests {
             let grab = step(&doc, g, "grab", None);
             assert_eq!((grab["status"].as_u64(), uris(grab).len()), (Some(301), 0), "{g}");
         }
-        assert_eq!(step(&doc, "e403-xml-feed", "search", Some("keyword"))["items"].as_array().map(Vec::len), Some(1), "a 403's feed read");
+        assert_eq!(
+            step(&doc, "e403-xml-feed", "search", Some("keyword"))["items"].as_array().map(Vec::len),
+            Some(1),
+            "a 403's feed read"
+        );
         let (_, clock) = golden(Phase::Clocked);
         assert_eq!(step(&clock, "c-error-100", "search", Some("limited"))["indexer_status"]["backoff_s"], 60);
         assert_eq!(step(&clock, "c-error-limit", "search", Some("limited"))["indexer_status"]["backoff_s"], 3600);
     }
 }
-

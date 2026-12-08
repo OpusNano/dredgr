@@ -82,7 +82,8 @@ fn number_text(t: &str) -> Option<f64> {
         "-Infinity" => return Some(f64::NEG_INFINITY),
         _ => {}
     }
-    let digits = !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'));
+    let digits =
+        !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'));
     digits.then(|| t.parse::<f64>().ok()).flatten().filter(|f| f.is_finite())
 }
 
@@ -180,7 +181,10 @@ pub(crate) fn without_trailing_commas(body: &[u8]) -> Option<Vec<u8>> {
 /// trackers, GreatPosterWall, SubsPlease, TorrentPotato; 2.7 refused it), text after the value
 /// refused (`trailing-text`; white space after it allowed, `trailing-space`). The body is first
 /// decoded by `content_type` as [`newtonsoft_text`] does.
-pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8], content_type: &str) -> Result<T, serde_json::Error> {
+pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(
+    body: &[u8],
+    content_type: &str,
+) -> Result<T, serde_json::Error> {
     let text = newtonsoft_text(body, content_type);
     let body = without_bom(&text);
     serde_json::from_slice::<T>(body).or_else(|e| {
@@ -201,8 +205,14 @@ pub(crate) fn from_slice_newtonsoft<T: serde::de::DeserializeOwned>(body: &[u8],
 /// is read as UTF-8 too, where Prowlarr fails one it does not know (EXPLAINED
 /// `newtonsoft-charset-unknown`).
 pub(crate) fn newtonsoft_text<'a>(body: &'a [u8], content_type: &str) -> Cow<'a, [u8]> {
-    let charset = content_type.split(';').skip(1).filter_map(|p| p.split_once('=')).find(|(k, _)| k.trim().eq_ignore_ascii_case("charset"));
-    let encoding = charset.and_then(|(_, v)| dredgr_engine::encoding::lookup(v.trim().trim_matches('"').trim())).unwrap_or(&dredgr_engine::encoding::UTF8);
+    let charset = content_type
+        .split(';')
+        .skip(1)
+        .filter_map(|p| p.split_once('='))
+        .find(|(k, _)| k.trim().eq_ignore_ascii_case("charset"));
+    let encoding = charset
+        .and_then(|(_, v)| dredgr_engine::encoding::lookup(v.trim().trim_matches('"').trim()))
+        .unwrap_or(&dredgr_engine::encoding::UTF8);
     match encoding.decode(body) {
         Cow::Borrowed(t) => Cow::Borrowed(t.as_bytes()),
         Cow::Owned(t) => Cow::Owned(t.into_bytes()),
@@ -232,7 +242,11 @@ pub(crate) fn without_comments(body: &[u8]) -> Option<Vec<u8>> {
         } else if b == b'"' {
             in_string = true;
         } else if b == b'/' && matches!(body.get(i + 1), Some(b'*' | b'/')) {
-            let end = if body[i + 1] == b'*' { body[i + 2..].windows(2).position(|w| w == b"*/").map_or(body.len(), |p| i + 2 + p + 2) } else { body[i..].iter().position(|&c| c == b'\n').map_or(body.len(), |p| i + p) };
+            let end = if body[i + 1] == b'*' {
+                body[i + 2..].windows(2).position(|w| w == b"*/").map_or(body.len(), |p| i + 2 + p + 2)
+            } else {
+                body[i..].iter().position(|&c| c == b'\n').map_or(body.len(), |p| i + p)
+            };
             out.push(b' ');
             dropped = true;
             i = end;
@@ -477,7 +491,10 @@ impl<'de, T: Row> serde::Deserialize<'de> for NestedList<T> {
             }
         }
         fn not_list<T: Row>(what: &str) -> NestedList<T> {
-            NestedList(Err(Kind(format!("a list of {}s is not a list, {what}", T::WHAT.trim_start_matches("a ").trim_start_matches("an ")))))
+            NestedList(Err(Kind(format!(
+                "a list of {}s is not a list, {what}",
+                T::WHAT.trim_start_matches("a ").trim_start_matches("an ")
+            ))))
         }
         d.deserialize_any(V(std::marker::PhantomData))
     }
@@ -556,22 +573,40 @@ mod tests {
             assert!(value(no).double::<serde_json::Error>("n").is_err(), "{no}");
         }
         assert!(value(r#""1""#).boolean::<serde_json::Error>("b").is_err());
-        assert!(value(r#""x""#).text::<serde_json::Error>("t").is_ok() && value("5").text::<serde_json::Error>("t").is_err());
+        assert!(
+            value(r#""x""#).text::<serde_json::Error>("t").is_ok()
+                && value("5").text::<serde_json::Error>("t").is_err()
+        );
     }
 
     #[test]
     fn newtonsoft_skips_a_byte_order_mark() {
-        assert_eq!(from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}", "application/json").ok(), Some(serde_json::json!({"a": 1})));
+        assert_eq!(
+            from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}", "application/json").ok(),
+            Some(serde_json::json!({"a": 1}))
+        );
         assert!(from_slice_trailing::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").is_err());
     }
 
     #[test]
     fn newtonsoft_decodes_by_the_charset() {
         let read = |body: &[u8], ct: &str| from_slice_newtonsoft::<serde_json::Value>(body, ct).ok();
-        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=ISO-8859-1"), Some(serde_json::json!({"t": "Caf\u{e9}"})));
-        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=\"windows-1251\""), Some(serde_json::json!({"t": "Caf\u{439}"})));
+        assert_eq!(
+            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=ISO-8859-1"),
+            Some(serde_json::json!({"t": "Caf\u{e9}"}))
+        );
+        assert_eq!(
+            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=\"windows-1251\""),
+            Some(serde_json::json!({"t": "Caf\u{439}"}))
+        );
         assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json"), Some(serde_json::json!({"t": "Caf\u{fffd}"})));
-        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=x-none"), Some(serde_json::json!({"t": "Caf\u{fffd}"})));
-        assert_eq!(read("{\"t\":\"Caf\u{e9}\"}".as_bytes(), "application/json; charset=utf-8"), Some(serde_json::json!({"t": "Caf\u{e9}"})));
+        assert_eq!(
+            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=x-none"),
+            Some(serde_json::json!({"t": "Caf\u{fffd}"}))
+        );
+        assert_eq!(
+            read("{\"t\":\"Caf\u{e9}\"}".as_bytes(), "application/json; charset=utf-8"),
+            Some(serde_json::json!({"t": "Caf\u{e9}"}))
+        );
     }
 }

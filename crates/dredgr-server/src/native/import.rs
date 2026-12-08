@@ -120,7 +120,8 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     if let Some(held) = held {
         return Err(Problem::new(StatusCode::CONFLICT, Refused::NotEmpty(held).to_string()));
     }
-    let (body, catalogue, scratch) = (call.body.clone(), Arc::clone(&sys.catalogue), sys.data_dir.join("prowlarr-import.db"));
+    let (body, catalogue, scratch) =
+        (call.body.clone(), Arc::clone(&sys.catalogue), sys.data_dir.join("prowlarr-import.db"));
     let (read, mut plan, before) = blocking(move || {
         crate::import::read(&body, &scratch).map(|read| {
             let plan = crate::import::plan::plan(&read, |id| catalogue.find(id), now);
@@ -129,7 +130,9 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         })
     })
     .await?
-    .map_err(|e| Problem::new(StatusCode::BAD_REQUEST, format!("The backup could not be read: {e}. Nothing was imported.")))?;
+    .map_err(|e| {
+        Problem::new(StatusCode::BAD_REQUEST, format!("The backup could not be read: {e}. Nothing was imported."))
+    })?;
     let mut lacking = None;
     if !before.is_empty() {
         let (url, via) = apply::source_for(&sys.settings.lock().expect("settings lock"), &plan);
@@ -139,7 +142,12 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
             drop(edit);
             let status = crate::upstream::once_via(&call.state, &via, &url).await;
             edit = sys.edit.lock().await;
-            Some(status.into_iter().filter_map(|(u, s)| s.error.filter(|_| s.failures > 0).map(|why| format!("{u}: {why}"))).collect::<Vec<_>>())
+            Some(
+                status
+                    .into_iter()
+                    .filter_map(|(u, s)| s.error.filter(|_| s.failures > 0).map(|why| format!("{u}: {why}")))
+                    .collect::<Vec<_>>(),
+            )
         };
         let still = if asked.is_some() {
             let catalogue = Arc::clone(&sys.catalogue);
@@ -153,13 +161,16 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         } else {
             before.clone()
         };
-        lacking = apply::lacking_outcome(&still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir)).map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
+        lacking =
+            apply::lacking_outcome(&still, &url, asked, "definitionsUrl", &crate::config::custom_dir(&sys.data_dir))
+                .map_err(|why| Problem::new(StatusCode::BAD_GATEWAY, why))?;
     }
     let mut notes = notes(&call, &plan);
     let after_plan_notes = plan.notes.len();
     notes.splice(after_plan_notes..after_plan_notes, lacking);
     let report = report(&call, &plan, notes);
-    let (settings, apps): (Vec<(crate::settings::Name, String)>, Vec<u32>) = (plan.settings.clone(), plan.apps.iter().map(|a| a.id).collect());
+    let (settings, apps): (Vec<(crate::settings::Name, String)>, Vec<u32>) =
+        (plan.settings.clone(), plan.apps.iter().map(|a| a.id).collect());
     let link_key = plan.prowlarr_link_key.clone();
     let loaded = store
         .call(move |c| {
@@ -168,7 +179,13 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
             }
             let indexers = crate::store::indexers::load(c)?;
             let sessions = crate::store::sessions::load(c, &indexers)?.sessions;
-            Ok(Ok((indexers, crate::store::uses::load(c, now)?, crate::store::status::load(c)?, crate::store::proxies::load(c)?, sessions)))
+            Ok(Ok((
+                indexers,
+                crate::store::uses::load(c, now)?,
+                crate::store::status::load(c)?,
+                crate::store::proxies::load(c)?,
+                sessions,
+            )))
         })
         .await
         .map_err(failed)?
@@ -181,20 +198,41 @@ pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
         })?;
     let made = serve(&call, loaded, &settings, &apps, link_key.as_deref());
     drop(edit);
-    crate::log!(Info, "Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}", report.indexers, report.apps, report.tags, report.sync_profiles, report.proxies, if report.proxies == 1 { "y" } else { "ies" });
+    crate::log!(
+        Info,
+        "Prowlarr backup imported through the API: {} indexer(s), {} app(s), {} tag(s), {} sync profile(s), {} prox{}",
+        report.indexers,
+        report.apps,
+        report.tags,
+        report.sync_profiles,
+        report.proxies,
+        if report.proxies == 1 { "y" } else { "ies" }
+    );
     for ix in &made {
         compile(ix).await;
     }
     Ok(report)
 }
 
-type Loaded = (Vec<crate::config::IndexerConfig>, std::collections::HashMap<u32, crate::limits::Uses>, std::collections::HashMap<u32, crate::indexer::Backoff>, Vec<crate::proxy::Configured>, std::collections::HashMap<u32, crate::store::sessions::Cookies>);
+type Loaded = (
+    Vec<crate::config::IndexerConfig>,
+    std::collections::HashMap<u32, crate::limits::Uses>,
+    std::collections::HashMap<u32, crate::indexer::Backoff>,
+    Vec<crate::proxy::Configured>,
+    std::collections::HashMap<u32, crate::store::sessions::Cookies>,
+);
 
 /// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
 /// to be compiled), the live settings, the apps' health, the key of Prowlarr's download links.
 /// Under the edit lock.
 #[inline(never)]
-fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String)], apps: &[u32], link_key: Option<&str>) -> Vec<Arc<crate::indexer::Indexer>> {
+fn serve(
+    call: &Call,
+    loaded: Loaded,
+    settings: &[(crate::settings::Name, String)],
+    apps: &[u32],
+    link_key: Option<&str>,
+) -> Vec<Arc<crate::indexer::Indexer>> {
     let sys = &call.state.system;
     if let Some(key) = link_key.and_then(crate::links::ProwlarrLinks::new) {
         *sys.prowlarr_links.write().expect("Prowlarr links lock") = Some(key);
@@ -210,7 +248,10 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
             continue;
         }
         let by = sys.carriage_for(&cfg);
-        let mut ix = crate::indexer::Indexer::new(cfg).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
+        let mut ix = crate::indexer::Indexer::new(cfg)
+            .validating(sys.validation.clone())
+            .globally(sys.global_proxy.clone())
+            .by(by);
         if let Some(saver) = &sys.saver {
             ix = ix.saving(saver, sessions.remove(&id), statuses.remove(&id), uses.remove(&id));
         }
@@ -244,7 +285,10 @@ fn serve(call: &Call, loaded: Loaded, settings: &[(crate::settings::Name, String
 
 fn failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "import: the store: {e}");
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was imported.")
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the work; dredgr's log says why. Nothing was imported.",
+    )
 }
 
 /// The plan's notes, then what is given at start over the import, then the API key's wait for
@@ -253,7 +297,11 @@ fn notes(call: &Call, plan: &Plan) -> Vec<Note> {
     let sys = &call.state.system;
     let given: Vec<(crate::settings::Name, String, Source)> = {
         let s = sys.settings.lock().expect("settings lock");
-        crate::settings::Name::ALL.iter().filter(|&&n| s.source(n).fixed()).map(|&n| (n, s.values.text(n), s.source(n))).collect()
+        crate::settings::Name::ALL
+            .iter()
+            .filter(|&&n| s.source(n).fixed())
+            .map(|&n| (n, s.values.text(n), s.source(n)))
+            .collect()
     };
     let given_key = sys.api_key_given.map(|source| (call.state.api_key.as_str(), source));
     let mut notes = plan.notes.clone();
@@ -280,7 +328,15 @@ fn report(call: &Call, plan: &Plan, notes: Vec<Note>) -> ImportReport {
         webhooks: count(plan.webhooks.len()),
         uses: count(plan.uses.len()),
         sessions: count(plan.sessions.len()),
-        settings: plan.settings.iter().map(|(n, v)| ImportedSetting { name: n.key().into(), value: n.shown(v), in_use: n.live() && !s.source(*n).fixed() }).collect(),
+        settings: plan
+            .settings
+            .iter()
+            .map(|(n, v)| ImportedSetting {
+                name: n.key().into(),
+                value: n.shown(v),
+                in_use: n.live() && !s.source(*n).fixed(),
+            })
+            .collect(),
         api_key: plan.api_key.is_some(),
         notes: notes.into_iter().map(note_of).collect(),
     }

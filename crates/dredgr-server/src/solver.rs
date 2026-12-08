@@ -54,7 +54,9 @@ impl Solver {
     /// What is wrong with it, or None: an HTTP or HTTPS URL with a host; a timeout of 1 s to
     /// 10 min.
     pub fn problem(&self) -> Option<&'static str> {
-        let rest = ["http://", "https://"].iter().find_map(|s| self.url.get(..s.len()).filter(|p| p.eq_ignore_ascii_case(s)).map(|_| &self.url[s.len()..]));
+        let rest = ["http://", "https://"]
+            .iter()
+            .find_map(|s| self.url.get(..s.len()).filter(|p| p.eq_ignore_ascii_case(s)).map(|_| &self.url[s.len()..]));
         let Some(rest) = rest else { return Some("the solver's URL starts with http:// or https://") };
         if rest.split(['/', '?', '#']).next().is_none_or(str::is_empty) {
             return Some("the solver's URL names its host");
@@ -70,7 +72,11 @@ impl Solver {
 }
 
 /// The titles of the challenge pages that make the solver called (recorded).
-const TITLES: [&[u8]; 3] = [b"<title>Just a moment...</title>", b"<title>Attention Required! | Cloudflare</title>", b"<title>DDoS-Guard</title>"];
+const TITLES: [&[u8]; 3] = [
+    b"<title>Just a moment...</title>",
+    b"<title>Attention Required! | Cloudflare</title>",
+    b"<title>DDoS-Guard</title>",
+];
 
 /// The `Server` values of the checks (letter case aside).
 const SERVERS: [&str; 3] = ["cloudflare", "cloudflare-nginx", "ddos-guard"];
@@ -78,7 +84,10 @@ const SERVERS: [&str; 3] = ["cloudflare", "cloudflare-nginx", "ddos-guard"];
 /// Whether `resp` is a bot check's challenge the solver is called for.
 pub fn challenged(resp: &Response) -> bool {
     matches!(resp.status, 403 | 503)
-        && resp.headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("server") && SERVERS.iter().any(|s| v.trim().eq_ignore_ascii_case(s)))
+        && resp
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("server") && SERVERS.iter().any(|s| v.trim().eq_ignore_ascii_case(s)))
         && TITLES.iter().any(|t| resp.body.windows(t.len()).any(|w| w == *t))
 }
 
@@ -104,14 +113,22 @@ pub struct Solution {
 /// The solver's answer to a command: its solution, or why there is none (its own `message`
 /// when it gave one).
 pub fn solution(resp: &Response) -> Result<Solution, String> {
-    let v: serde_json::Value = serde_json::from_slice(&resp.body).map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
+    let v: serde_json::Value = serde_json::from_slice(&resp.body)
+        .map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
     let message = v["message"].as_str().unwrap_or("").trim();
     if v["status"] != "ok" || resp.status != 200 {
         let shown: String = message.chars().take(300).collect();
-        return Err(if shown.is_empty() { format!("answered {} without a solution", resp.status) } else { format!("answered {}: {shown}", resp.status) });
+        return Err(if shown.is_empty() {
+            format!("answered {} without a solution", resp.status)
+        } else {
+            format!("answered {}: {shown}", resp.status)
+        });
     }
     let s = &v["solution"];
-    let user_agent = s["userAgent"].as_str().filter(|a| header_safe(a) && !a.is_empty()).ok_or("gave no user agent a request can carry")?;
+    let user_agent = s["userAgent"]
+        .as_str()
+        .filter(|a| header_safe(a) && !a.is_empty())
+        .ok_or("gave no user agent a request can carry")?;
     let cookies = s["cookies"]
         .as_array()
         .into_iter()
@@ -138,12 +155,17 @@ pub const TEST_LIMIT: Duration = Duration::from_secs(10);
 
 /// What its answer to [`TEST_COMMAND`] says: it works, or why not.
 pub fn tested(resp: &Response) -> Result<(), String> {
-    let v: serde_json::Value = serde_json::from_slice(&resp.body).map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
+    let v: serde_json::Value = serde_json::from_slice(&resp.body)
+        .map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
     if v["status"] == "ok" && resp.status == 200 {
         return Ok(());
     }
     let message: String = v["message"].as_str().unwrap_or("").trim().chars().take(300).collect();
-    Err(if message.is_empty() { format!("answered {} without its status ok", resp.status) } else { format!("answered {}: {message}", resp.status) })
+    Err(if message.is_empty() {
+        format!("answered {} without its status ok", resp.status)
+    } else {
+        format!("answered {}: {message}", resp.status)
+    })
 }
 
 fn header_safe(v: &str) -> bool {
@@ -185,7 +207,11 @@ mod tests {
     use super::*;
 
     fn answer(status: u16, server: Option<&str>, body: &str) -> Response {
-        Response { status, headers: server.map(|s| vec![("Server".to_string(), s.to_string())]).unwrap_or_default(), body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: server.map(|s| vec![("Server".to_string(), s.to_string())]).unwrap_or_default(),
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     #[test]
@@ -205,29 +231,70 @@ mod tests {
 
     #[test]
     fn the_command_is_the_challenged_request() {
-        let get = Request { method: Method::Get, url: "http://h/api?q=1".into(), headers: vec![("Cookie".into(), "a=b".into())], body: None };
+        let get = Request {
+            method: Method::Get,
+            url: "http://h/api?q=1".into(),
+            headers: vec![("Cookie".into(), "a=b".into())],
+            body: None,
+        };
         let v: serde_json::Value = serde_json::from_slice(&command(&get, Duration::from_secs(60))).expect("json");
-        assert_eq!(v, serde_json::json!({"cmd": "request.get", "url": "http://h/api?q=1", "maxTimeout": 60000, "proxy": {}}));
-        let post = Request { method: Method::Post, url: "http://h/login".into(), headers: Vec::new(), body: Some("u=a&p=b".into()) };
+        assert_eq!(
+            v,
+            serde_json::json!({"cmd": "request.get", "url": "http://h/api?q=1", "maxTimeout": 60000, "proxy": {}})
+        );
+        let post = Request {
+            method: Method::Post,
+            url: "http://h/login".into(),
+            headers: Vec::new(),
+            body: Some("u=a&p=b".into()),
+        };
         let v: serde_json::Value = serde_json::from_slice(&command(&post, Duration::from_secs(5))).expect("json");
-        assert_eq!(v, serde_json::json!({"cmd": "request.post", "url": "http://h/login", "maxTimeout": 5000, "proxy": {}, "postData": "u=a&p=b", "headers": {"contentType": "application/x-www-form-urlencoded"}}));
+        assert_eq!(
+            v,
+            serde_json::json!({"cmd": "request.post", "url": "http://h/login", "maxTimeout": 5000, "proxy": {}, "postData": "u=a&p=b", "headers": {"contentType": "application/x-www-form-urlencoded"}})
+        );
     }
 
     #[test]
     fn solutions_and_failures_are_read() {
         let ok = r#"{"status":"ok","message":"Challenge solved!","solution":{"userAgent":"UA/1","cookies":[{"name":"cf_clearance","value":"x1"},{"name":"bad","value":"a;b"},{"name":"s","value":"2"}]}}"#;
         let r = Response { status: 200, headers: Vec::new(), body: ok.into() };
-        assert_eq!(solution(&r), Ok(Solution { user_agent: "UA/1".into(), cookies: vec![("cf_clearance".into(), "x1".into()), ("s".into(), "2".into())] }));
-        let err = Response { status: 500, headers: Vec::new(), body: br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 60.0 seconds."}"#.to_vec() };
-        assert_eq!(solution(&err), Err("answered 500: Error: Error solving the challenge. Timeout after 60.0 seconds.".into()));
+        assert_eq!(
+            solution(&r),
+            Ok(Solution {
+                user_agent: "UA/1".into(),
+                cookies: vec![("cf_clearance".into(), "x1".into()), ("s".into(), "2".into())]
+            })
+        );
+        let err = Response {
+            status: 500,
+            headers: Vec::new(),
+            body: br#"{"status":"error","message":"Error: Error solving the challenge. Timeout after 60.0 seconds."}"#
+                .to_vec(),
+        };
+        assert_eq!(
+            solution(&err),
+            Err("answered 500: Error: Error solving the challenge. Timeout after 60.0 seconds.".into())
+        );
         assert!(solution(&Response { status: 200, headers: Vec::new(), body: b"<html>".to_vec() }).is_err());
     }
 
     #[test]
     fn requests_carry_the_solvers_agent_and_cookies_first() {
-        let req = Request { method: Method::Get, url: "http://h/".into(), headers: vec![("User-Agent".into(), "def".into()), ("Cookie".into(), "sid=1; cf_clearance=old".into())], body: None };
+        let req = Request {
+            method: Method::Get,
+            url: "http://h/".into(),
+            headers: vec![("User-Agent".into(), "def".into()), ("Cookie".into(), "sid=1; cf_clearance=old".into())],
+            body: None,
+        };
         let d = dressed(&req, Some("UA/1"), &[("cf_clearance".into(), "new".into())]);
-        assert_eq!(d.headers, vec![("User-Agent".to_string(), "UA/1".to_string()), ("Cookie".to_string(), "cf_clearance=new; sid=1".to_string())]);
+        assert_eq!(
+            d.headers,
+            vec![
+                ("User-Agent".to_string(), "UA/1".to_string()),
+                ("Cookie".to_string(), "cf_clearance=new; sid=1".to_string())
+            ]
+        );
         assert_eq!(dressed(&req, None, &[]), req);
     }
 

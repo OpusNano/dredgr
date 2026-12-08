@@ -75,7 +75,13 @@ pub fn decode(headers: &mut Vec<(String, String)>, body: Vec<u8>, limit: usize) 
     if body.is_empty() || !headers.iter().any(|(k, _)| k == "content-encoding") {
         return Ok(body);
     }
-    let mut codings: Vec<&str> = headers.iter().filter(|(k, _)| k == "content-encoding").flat_map(|(_, v)| v.split(',')).map(str::trim).filter(|c| !c.is_empty()).collect();
+    let mut codings: Vec<&str> = headers
+        .iter()
+        .filter(|(k, _)| k == "content-encoding")
+        .flat_map(|(_, v)| v.split(','))
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .collect();
     let mut body = body;
     let mut changed = false;
     while let Some(&last) = codings.last() {
@@ -106,7 +112,10 @@ fn undo(coding: Coding, data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
         Coding::Gzip => gunzip(data, &mut out, limit).map_err(|e| e.named(fail))?,
         Coding::Deflate => {
             out.reserve(data.len().saturating_mul(4).min(limit));
-            let zlib = data.len() >= 2 && data[0] & 0x0f == 8 && data[0] >> 4 <= 7 && (u16::from(data[0]) << 8 | u16::from(data[1])) % 31 == 0;
+            let zlib = data.len() >= 2
+                && data[0] & 0x0f == 8
+                && data[0] >> 4 <= 7
+                && (u16::from(data[0]) << 8 | u16::from(data[1])) % 31 == 0;
             let tried = if zlib { unzlib(data, &mut out, limit) } else { Err(Error::Bad("")) };
             match tried {
                 Ok(()) => {}
@@ -270,7 +279,10 @@ pub fn crc32(data: &[u8]) -> u32 {
 /// (`crc32_update(0, d) == crc32(d)`), for data read in pieces.
 pub fn crc32_update(crc: u32, data: &[u8]) -> u32 {
     #[cfg(target_arch = "x86_64")]
-    if data.len() >= 64 && std::arch::is_x86_feature_detected!("pclmulqdq") && std::arch::is_x86_feature_detected!("sse4.1") {
+    if data.len() >= 64
+        && std::arch::is_x86_feature_detected!("pclmulqdq")
+        && std::arch::is_x86_feature_detected!("sse4.1")
+    {
         let whole = data.len() & !15;
         // SAFETY: the features the function is compiled for were detected just above.
         let c = unsafe { clmul::crc32(!crc, &data[..whole]) };
@@ -332,7 +344,9 @@ mod clmul {
             // SAFETY: an unaligned load of 16 bytes that are there.
             unsafe { _mm_loadu_si128(block.as_ptr().cast()) }
         };
-        let fold = |x: __m128i, k: __m128i, next: __m128i| _mm_xor_si128(_mm_xor_si128(_mm_clmulepi64_si128(x, k, 0x00), _mm_clmulepi64_si128(x, k, 0x11)), next);
+        let fold = |x: __m128i, k: __m128i, next: __m128i| {
+            _mm_xor_si128(_mm_xor_si128(_mm_clmulepi64_si128(x, k, 0x00), _mm_clmulepi64_si128(x, k, 0x11)), next)
+        };
         let mut x1 = _mm_xor_si128(load(0), _mm_cvtsi32_si128(c as i32));
         let (mut x2, mut x3, mut x4) = (load(16), load(32), load(48));
         let mut at = 64;
@@ -443,7 +457,10 @@ mod adler_avx2 {
     pub(super) unsafe fn adler32(data: &[u8]) -> u32 {
         const MOD: u64 = 65521;
         let (mut a, mut b) = (1u64, 0u64);
-        let weights = _mm256_setr_epi8(32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1);
+        let weights = _mm256_setr_epi8(
+            32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5,
+            4, 3, 2, 1,
+        );
         let ones = _mm256_set1_epi16(1);
         let zero = _mm256_setzero_si256();
         let lanes64 = |v: __m256i| -> u64 {
@@ -681,10 +698,16 @@ impl Huffman {
     }
 }
 
-pub(crate) const LEN_BASE: [u16; 29] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-pub(crate) const LEN_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-pub(crate) const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
-pub(crate) const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+pub(crate) const LEN_BASE: [u16; 29] =
+    [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+pub(crate) const LEN_EXTRA: [u8; 29] =
+    [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+pub(crate) const DIST_BASE: [u16; 30] = [
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
+    8193, 12289, 16385, 24577,
+];
+pub(crate) const DIST_EXTRA: [u8; 30] =
+    [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 pub(crate) const CODE_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
 /// Raw deflate data, decoded alone (for `examples/inflate.rs`).
@@ -885,7 +908,15 @@ fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, w: &mut Window<'_>) ->
 /// One literal or copy into `buf` at `at`, which has [`ROOM`] bytes of room; `true` at the
 /// end-of-block code. `CHECKED` false: the caller filled the bit buffer (see [`codes`]).
 #[inline(always)]
-fn step<const CHECKED: bool>(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, buf: &mut [u8], at: &mut usize, start: usize, limit: usize) -> Result<bool, Error> {
+fn step<const CHECKED: bool>(
+    b: &mut Bits<'_>,
+    lit: &Huffman,
+    dist: &Huffman,
+    buf: &mut [u8],
+    at: &mut usize,
+    start: usize,
+    limit: usize,
+) -> Result<bool, Error> {
     let sym = if CHECKED { lit.decode(b)? } else { lit.decode_filled(b)? };
     if sym < 256 {
         if *at >= limit {
@@ -975,7 +1006,11 @@ mod tests {
     const LIMIT: usize = crate::transport::MAX_BODY;
 
     fn headers(coding: &str) -> Vec<(String, String)> {
-        vec![("content-type".into(), "text/html".into()), ("content-encoding".into(), coding.into()), ("content-length".into(), "1".into())]
+        vec![
+            ("content-type".into(), "text/html".into()),
+            ("content-encoding".into(), coding.into()),
+            ("content-length".into(), "1".into()),
+        ]
     }
 
     type Headers = Vec<(String, String)>;
@@ -1017,9 +1052,27 @@ mod tests {
     fn inputs() -> Vec<Vec<u8>> {
         let mut r = Rng(7);
         let random: Vec<u8> = (0..70_000).map(|_| r.next() as u8).collect();
-        let skewed: Vec<u8> = (0..120_000).map(|_| (r.next().trailing_zeros() as u8).wrapping_mul(7).wrapping_add(if r.below(50) == 0 { r.next() as u8 } else { 0 })).collect();
+        let skewed: Vec<u8> = (0..120_000)
+            .map(|_| {
+                (r.next().trailing_zeros() as u8).wrapping_mul(7).wrapping_add(if r.below(50) == 0 {
+                    r.next() as u8
+                } else {
+                    0
+                })
+            })
+            .collect();
         let runs: Vec<u8> = (0..50_000).map(|i| if (i / 300) % 2 == 0 { b'a' } else { (i % 3) as u8 }).collect();
-        vec![Vec::new(), b"a".to_vec(), b"hello, hello, hello".to_vec(), page(100), page(2000), random, skewed, runs, vec![0; 300_000]]
+        vec![
+            Vec::new(),
+            b"a".to_vec(),
+            b"hello, hello, hello".to_vec(),
+            page(100),
+            page(2000),
+            random,
+            skewed,
+            runs,
+            vec![0; 300_000],
+        ]
     }
 
     #[test]
@@ -1051,7 +1104,8 @@ mod tests {
                 Ok(body) => {
                     assert!(good, "{case:?} decoded, but is broken");
                     assert_eq!(body, page, "{case:?}");
-                    let left: Vec<&str> = h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect();
+                    let left: Vec<&str> =
+                        h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect();
                     match case {
                         Encoding::UnknownLabel => assert_eq!(left, ["zstd"]),
                         Encoding::Identity => assert_eq!(left, ["identity"], "nothing undone, headers as they were"),
@@ -1092,13 +1146,19 @@ mod tests {
                     assert_eq!(decoded("gzip", &[], LIMIT).0.expect("an empty body passed on as it is"), b"");
                 }
                 for (coding, body) in [("gzip", &gz), ("deflate", &zl), ("deflate", &raw)] {
-                    let got = decoded(coding, body, LIMIT).0.unwrap_or_else(|e| panic!("{coding} level {level}, {} bytes: {e}", input.len()));
+                    let got = decoded(coding, body, LIMIT)
+                        .0
+                        .unwrap_or_else(|e| panic!("{coding} level {level}, {} bytes: {e}", input.len()));
                     assert!(got == input, "{coding} level {level}, {} bytes: differs", input.len());
                 }
                 let mut ours = Vec::new();
                 let used = inflate(&raw, &mut ours, LIMIT).expect("inflate");
                 assert_eq!(used, raw.len());
-                assert_eq!(ours, miniz_oxide::inflate::decompress_to_vec(&raw).expect("miniz"), "raw inflate differs from miniz_oxide's");
+                assert_eq!(
+                    ours,
+                    miniz_oxide::inflate::decompress_to_vec(&raw).expect("miniz"),
+                    "raw inflate differs from miniz_oxide's"
+                );
             }
             let br = encode::br(&input);
             assert_eq!(decoded("br", &br, LIMIT).0.expect("br"), input);
@@ -1113,7 +1173,10 @@ mod tests {
         assert_eq!(decoded("GZip", &gz, LIMIT).0.expect("case"), page);
         assert_eq!(decoded("gzip, br", &gz_br, LIMIT).0.expect("stacked"), page);
         assert_eq!(decoded(" gzip ,identity,  BR ", &gz_br, LIMIT).0.expect("identity in the list"), page);
-        let mut h = vec![("content-encoding".to_string(), "gzip".to_string()), ("content-encoding".to_string(), "br".to_string())];
+        let mut h = vec![
+            ("content-encoding".to_string(), "gzip".to_string()),
+            ("content-encoding".to_string(), "br".to_string()),
+        ];
         assert_eq!(decode(&mut h, gz_br.clone(), LIMIT).expect("two lines"), page);
         assert!(h.is_empty());
         let (r, h) = decoded("gzip, zstd", &gz, LIMIT);
@@ -1122,7 +1185,10 @@ mod tests {
         assert!(h.iter().any(|(k, _)| k == "content-length"), "nothing undone, nothing changed");
         let (r, h) = decoded("zstd, gzip", &gz, LIMIT);
         assert_eq!(r.expect("unknown inside"), page);
-        assert_eq!(h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect::<Vec<_>>(), ["zstd"]);
+        assert_eq!(
+            h.iter().filter(|(k, _)| k == "content-encoding").map(|(_, v)| v.as_str()).collect::<Vec<_>>(),
+            ["zstd"]
+        );
         let mut h = vec![("content-length".to_string(), "3".to_string())];
         assert_eq!(decode(&mut h, b"abc".to_vec(), LIMIT).expect("plain"), b"abc");
         assert_eq!(h.len(), 1, "no coding: the headers untouched");
@@ -1133,7 +1199,10 @@ mod tests {
         let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
         // FLG 0xbb: FDICT set, and 0x78bb a multiple of 31.
         z[1] = 0xbb;
-        assert_eq!(decoded("deflate", &z, LIMIT).0.expect_err("dictionary").to_string(), "deflate data needs a preset dictionary");
+        assert_eq!(
+            decoded("deflate", &z, LIMIT).0.expect_err("dictionary").to_string(),
+            "deflate data needs a preset dictionary"
+        );
         // Raw deflate whose first two bytes pass as a zlib header (0x78 0x01): a stored block
         // "A", then a final stored block "B". Read as raw after the zlib reading fails.
         let raw = [0x78, 0x01, 0x00, 0xfe, 0xff, b'A', 0x01, 0x01, 0x00, 0xfe, 0xff, b'B'];
@@ -1141,8 +1210,14 @@ mod tests {
         let mut z = encode::Encoding::Deflate.encode(b"some text, some text");
         let n = z.len();
         z[n - 1] ^= 1;
-        assert_eq!(decoded("deflate", &z, LIMIT).0.expect_err("adler").to_string(), "deflate data has a wrong Adler-32");
-        assert_eq!(decoded("deflate", &z[..n - 4], LIMIT).0.expect_err("no adler").to_string(), "deflate data ends before its end (cut short)");
+        assert_eq!(
+            decoded("deflate", &z, LIMIT).0.expect_err("adler").to_string(),
+            "deflate data has a wrong Adler-32"
+        );
+        assert_eq!(
+            decoded("deflate", &z[..n - 4], LIMIT).0.expect_err("no adler").to_string(),
+            "deflate data ends before its end (cut short)"
+        );
         let plain = b"with a header crc";
         let mut gz = encode::gzip(plain);
         gz[3] |= FTEXT_HCRC;
@@ -1150,7 +1225,10 @@ mod tests {
         gz.splice(10..10, hcrc.to_le_bytes());
         assert_eq!(decoded("gzip", &gz, LIMIT).0.expect("fhcrc"), plain);
         gz[10] ^= 1;
-        assert_eq!(decoded("gzip", &gz, LIMIT).0.expect_err("bad fhcrc").to_string(), "gzip data has a wrong header CRC");
+        assert_eq!(
+            decoded("gzip", &gz, LIMIT).0.expect_err("bad fhcrc").to_string(),
+            "gzip data has a wrong header CRC"
+        );
         let mut gz = encode::gzip(plain);
         gz[3] |= 0x20;
         assert!(decoded("gzip", &gz, LIMIT).0.is_err(), "a reserved flag refused");
@@ -1246,11 +1324,16 @@ mod tests {
                     }
                     let stream = w.finish();
                     let mut out = Vec::new();
-                    let used = inflate(&stream, &mut out, LIMIT).unwrap_or_else(|e| panic!("distance {distance}, length {len}, tail {tail}: {e:?}"));
+                    let used = inflate(&stream, &mut out, LIMIT)
+                        .unwrap_or_else(|e| panic!("distance {distance}, length {len}, tail {tail}: {e:?}"));
                     assert_eq!(used, stream.len());
                     assert_eq!(out, want, "distance {distance}, length {len}, tail {tail}");
                     assert_eq!(miniz_oxide::inflate::decompress_to_vec(&stream).expect("miniz_oxide"), want);
-                    assert_eq!(inflate(&stream, &mut Vec::new(), want.len() - 1), Err(Error::TooLarge), "one byte under the limit");
+                    assert_eq!(
+                        inflate(&stream, &mut Vec::new(), want.len() - 1),
+                        Err(Error::TooLarge),
+                        "one byte under the limit"
+                    );
                 }
             }
         }
@@ -1287,7 +1370,9 @@ mod tests {
             }
             if std::ptr::eq(base, &raw) {
                 let mut ours = Vec::new();
-                if let (Ok(_), Ok(theirs)) = (inflate(&body, &mut ours, limit), miniz_oxide::inflate::decompress_to_vec_with_limit(&body, limit)) {
+                if let (Ok(_), Ok(theirs)) =
+                    (inflate(&body, &mut ours, limit), miniz_oxide::inflate::decompress_to_vec_with_limit(&body, limit))
+                {
                     assert_eq!(ours, theirs, "round {round}: both decoders took it but differ");
                 }
             }

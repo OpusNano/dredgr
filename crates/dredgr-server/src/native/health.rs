@@ -125,8 +125,23 @@ api_object! {
     }
 }
 
-fn issue(check: HealthCheck, level: HealthLevel, message: String, indexers: Vec<u32>, definitions: Vec<String>) -> HealthIssue {
-    HealthIssue { check, level, message, indexers, definitions, apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }
+fn issue(
+    check: HealthCheck,
+    level: HealthLevel,
+    message: String,
+    indexers: Vec<u32>,
+    definitions: Vec<String>,
+) -> HealthIssue {
+    HealthIssue {
+        check,
+        level,
+        message,
+        indexers,
+        definitions,
+        apps: Vec::new(),
+        proxies: Vec::new(),
+        webhooks: Vec::new(),
+    }
 }
 
 fn app_issue(check: HealthCheck, level: HealthLevel, message: String, apps: &[(u32, String)]) -> HealthIssue {
@@ -143,21 +158,31 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
 
 /// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
 /// (`crate::webhook`).
-pub(crate) fn issues(state: &State) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
+pub(crate) fn issues(
+    state: &State,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
     Box::pin(worked_out(state))
 }
 
 async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     let mut issues = Vec::new();
     if state.system.store.as_ref().is_some_and(|s| !s.running()) {
-        issues.push(issue(HealthCheck::StoreStopped, HealthLevel::Error, "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.".into(), Vec::new(), Vec::new()));
+        issues.push(issue(
+            HealthCheck::StoreStopped,
+            HealthLevel::Error,
+            "The store has stopped: changes are not saved. dredgr's log says why; restart dredgr.".into(),
+            Vec::new(),
+            Vec::new(),
+        ));
     }
     let all = by_id(state);
     let catalogue = Arc::clone(&state.system.catalogue);
-    let paths: Vec<(u32, std::path::PathBuf)> = all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
+    let paths: Vec<(u32, std::path::PathBuf)> =
+        all.iter().filter_map(|ix| ix.cfg.definition.clone().map(|p| (ix.id, p))).collect();
     let data_dir = state.system.data_dir.clone();
     let (unusable, refused) = blocking(move || {
-        let unusable: Vec<u32> = paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
+        let unusable: Vec<u32> =
+            paths.iter().filter(|(_, p)| catalogue.describe(p).is_err()).map(|(id, _)| *id).collect();
         let custom = crate::config::custom_dir(&data_dir);
         let refused: Vec<(String, Origin)> = catalogue
             .files()
@@ -178,35 +203,78 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     })
     .await?;
 
-    let named = |ids: &mut dyn Iterator<Item = &Arc<crate::indexer::Indexer>>| -> Vec<(u32, String)> { ids.map(|ix| (ix.id, ix.name.clone())).collect() };
+    let named = |ids: &mut dyn Iterator<Item = &Arc<crate::indexer::Indexer>>| -> Vec<(u32, String)> {
+        ids.map(|ix| (ix.id, ix.name.clone())).collect()
+    };
     let broken = named(&mut all.iter().filter(|ix| unusable.contains(&ix.id)));
     if !broken.is_empty() {
-        let message = format!("Indexers that cannot search, their definition file missing or refused: {}.", names(&broken));
-        issues.push(issue(HealthCheck::IndexerDefinitionUnusable, HealthLevel::Error, message, broken.iter().map(|b| b.0).collect(), Vec::new()));
+        let message =
+            format!("Indexers that cannot search, their definition file missing or refused: {}.", names(&broken));
+        issues.push(issue(
+            HealthCheck::IndexerDefinitionUnusable,
+            HealthLevel::Error,
+            message,
+            broken.iter().map(|b| b.0).collect(),
+            Vec::new(),
+        ));
     }
     // Prowlarr's error when every indexer is switched off (observed with one).
     let enabled = all.iter().filter(|ix| ix.cfg.options.enable).count();
     if enabled == 0 && !all.is_empty() {
-        issues.push(issue(HealthCheck::NoIndexersEnabled, HealthLevel::Error, "No indexer is enabled: searches find nothing.".into(), Vec::new(), Vec::new()));
+        issues.push(issue(
+            HealthCheck::NoIndexersEnabled,
+            HealthLevel::Error,
+            "No indexer is enabled: searches find nothing.".into(),
+            Vec::new(),
+            Vec::new(),
+        ));
     }
     let now = state.now();
-    let since = |ix: &crate::indexer::Indexer| if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(state.now_ms()).failing_since };
+    let since = |ix: &crate::indexer::Indexer| {
+        if unusable.contains(&ix.id) || !ix.cfg.options.enable { None } else { ix.status(state.now_ms()).failing_since }
+    };
     let long = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t >= FAILING_LONG_S)));
     let failing = named(&mut all.iter().filter(|ix| since(ix).is_some_and(|t| now - t < FAILING_LONG_S)));
     if !long.is_empty() {
         let message = format!("Indexers failing for 6 hours or more: {}.", names(&long));
-        issues.push(issue(HealthCheck::IndexersFailingLong, HealthLevel::Error, message, long.iter().map(|b| b.0).collect(), Vec::new()));
+        issues.push(issue(
+            HealthCheck::IndexersFailingLong,
+            HealthLevel::Error,
+            message,
+            long.iter().map(|b| b.0).collect(),
+            Vec::new(),
+        ));
     }
     if !failing.is_empty() {
         let broken_on = all.iter().filter(|ix| ix.cfg.options.enable && unusable.contains(&ix.id)).count();
         let none_works = failing.len() + long.len() + broken_on == enabled;
-        let (level, message) = if none_works { (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing))) } else { (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing))) };
-        issues.push(issue(HealthCheck::IndexersFailing, level, message, failing.iter().map(|b| b.0).collect(), Vec::new()));
+        let (level, message) = if none_works {
+            (HealthLevel::Error, format!("Indexers failing: {}; no indexer works.", names(&failing)))
+        } else {
+            (HealthLevel::Warning, format!("Indexers failing: {}.", names(&failing)))
+        };
+        issues.push(issue(
+            HealthCheck::IndexersFailing,
+            level,
+            message,
+            failing.iter().map(|b| b.0).collect(),
+            Vec::new(),
+        ));
     }
-    let partial = named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
+    let partial =
+        named(&mut all.iter().filter(|ix| ix.left_out_rows() && ix.cfg.options.enable && since(ix).is_none()));
     if !partial.is_empty() {
-        let message = format!("Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.", names(&partial));
-        issues.push(issue(HealthCheck::IndexersLeavingRowsOut, HealthLevel::Warning, message, partial.iter().map(|b| b.0).collect(), Vec::new()));
+        let message = format!(
+            "Indexers leaving out rows of the site's answer they could not read: {}; the log says which and why.",
+            names(&partial)
+        );
+        issues.push(issue(
+            HealthCheck::IndexersLeavingRowsOut,
+            HealthLevel::Warning,
+            message,
+            partial.iter().map(|b| b.0).collect(),
+            Vec::new(),
+        ));
     }
     vip(state, &all, &mut issues);
     proxies(state, &mut issues);
@@ -219,7 +287,9 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     }
     restart(state, &mut issues);
     if !refused.is_empty() {
-        let list = |origin: Origin| refused.iter().filter(|r| r.1 == origin).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ");
+        let list = |origin: Origin| {
+            refused.iter().filter(|r| r.1 == origin).map(|r| r.0.as_str()).collect::<Vec<_>>().join(", ")
+        };
         let (own, got, listed) = (list(Origin::Custom), list(Origin::Downloaded), list(Origin::Listed));
         let mut said = Vec::new();
         if !own.is_empty() {
@@ -232,7 +302,13 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
             said.push(format!("Definition files dredgr cannot load in the folders its config lists, so their sites cannot be added: {listed}. Settings, Definitions says why for each."));
         }
         let level = if own.is_empty() { HealthLevel::Notice } else { HealthLevel::Warning };
-        issues.push(issue(HealthCheck::DefinitionsRefused, level, said.join(" "), Vec::new(), refused.into_iter().map(|r| r.0).collect()));
+        issues.push(issue(
+            HealthCheck::DefinitionsRefused,
+            level,
+            said.join(" "),
+            Vec::new(),
+            refused.into_iter().map(|r| r.0).collect(),
+        ));
     }
     Ok(most_severe_first(issues))
 }
@@ -276,7 +352,10 @@ fn restart(state: &State, issues: &mut Vec<HealthIssue>) {
         said
     };
     if !said.is_empty() {
-        let message = format!("Saved settings wait for a restart: {}. Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.", said.join(", "));
+        let message = format!(
+            "Saved settings wait for a restart: {}. Restart dredgr to use them; if the apps then reach dredgr at another address, change each app's dredgr address in Apps.",
+            said.join(", ")
+        );
         issues.push(issue(HealthCheck::RestartPending, HealthLevel::Notice, message, Vec::new(), Vec::new()));
     }
 }
@@ -299,17 +378,27 @@ fn vip(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<Hea
     use dredgr_engine::date::Zone;
     let now = state.now();
     let today = (now + i64::from(state.zone.offset_at(now))).div_euclid(86_400);
-    for (check, level, what) in [(HealthCheck::IndexersVipExpired, HealthLevel::Error, "Indexers whose VIP has expired"), (HealthCheck::IndexersVipExpiring, HealthLevel::Warning, "Indexers whose VIP expires within a week")] {
+    for (check, level, what) in [
+        (HealthCheck::IndexersVipExpired, HealthLevel::Error, "Indexers whose VIP has expired"),
+        (HealthCheck::IndexersVipExpiring, HealthLevel::Warning, "Indexers whose VIP expires within a week"),
+    ] {
         let hit: Vec<(u32, String)> = all
             .iter()
             .filter(|ix| ix.cfg.options.enable)
             .filter_map(|ix| {
                 let date = ix.cfg.options.vip_expiration.as_deref()?;
-                (vip_standing(crate::config::vip_day(date)?, today) == Some(check)).then(|| (ix.id, format!("{} ({date})", ix.name)))
+                (vip_standing(crate::config::vip_day(date)?, today) == Some(check))
+                    .then(|| (ix.id, format!("{} ({date})", ix.name)))
             })
             .collect();
         if !hit.is_empty() {
-            issues.push(issue(check, level, format!("{what}: {}.", names(&hit)), hit.iter().map(|h| h.0).collect(), Vec::new()));
+            issues.push(issue(
+                check,
+                level,
+                format!("{what}: {}.", names(&hit)),
+                hit.iter().map(|h| h.0).collect(),
+                Vec::new(),
+            ));
         }
     }
 }
@@ -336,7 +425,16 @@ fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
     if !failing.is_empty() {
         let list = failing.iter().map(|(_, name, why)| format!("{name} ({why})")).collect::<Vec<_>>().join(", ");
         let ids = failing.iter().filter_map(|f| f.0).collect();
-        issues.push(HealthIssue { proxies: ids, ..issue(HealthCheck::ProxiesFailing, HealthLevel::Warning, format!("Proxies failing: {list}."), Vec::new(), Vec::new()) });
+        issues.push(HealthIssue {
+            proxies: ids,
+            ..issue(
+                HealthCheck::ProxiesFailing,
+                HealthLevel::Warning,
+                format!("Proxies failing: {list}."),
+                Vec::new(),
+                Vec::new(),
+            )
+        });
     }
 }
 
@@ -364,7 +462,11 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
     }
     if !failing.is_empty() {
         let every = failing.len() + long.len() == all.len();
-        let (level, message) = if every { (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing))) } else { (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing))) };
+        let (level, message) = if every {
+            (HealthLevel::Error, format!("Apps failing: {}; dredgr reaches no app.", names(&failing)))
+        } else {
+            (HealthLevel::Warning, format!("Apps failing: {}.", names(&failing)))
+        };
         issues.push(app_issue(HealthCheck::AppsFailing, level, message, &failing));
     }
 }
@@ -372,10 +474,24 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
 /// The indexers switched on that no app is sent, while an app syncs ([`HealthCheck::IndexersNotSynced`]).
 async fn not_synced(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
     let Ok(t) = crate::sync::run::targets(state).await else { return };
-    let none: Vec<(u32, String)> = t.of.iter().filter(|(_, apps)| t.syncing && apps.is_empty()).filter_map(|(id, _)| all.iter().find(|ix| ix.id == *id && ix.cfg.options.enable)).map(|ix| (ix.id, ix.name.clone())).collect();
+    let none: Vec<(u32, String)> =
+        t.of.iter()
+            .filter(|(_, apps)| t.syncing && apps.is_empty())
+            .filter_map(|(id, _)| all.iter().find(|ix| ix.id == *id && ix.cfg.options.enable))
+            .map(|ix| (ix.id, ix.name.clone()))
+            .collect();
     if !none.is_empty() {
-        let message = format!("Indexers sent to no app: {}. Every app that syncs leaves them out by its tags or sync categories; an indexer's details say which apps get it.", names(&none));
-        issues.push(issue(HealthCheck::IndexersNotSynced, HealthLevel::Notice, message, none.iter().map(|n| n.0).collect(), Vec::new()));
+        let message = format!(
+            "Indexers sent to no app: {}. Every app that syncs leaves them out by its tags or sync categories; an indexer's details say which apps get it.",
+            names(&none)
+        );
+        issues.push(issue(
+            HealthCheck::IndexersNotSynced,
+            HealthLevel::Notice,
+            message,
+            none.iter().map(|n| n.0).collect(),
+            Vec::new(),
+        ));
     }
 }
 
@@ -389,13 +505,21 @@ async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
     }
     let Some(all) = crate::webhook::all(state).await else { return };
     let why = |id: u32| failing.iter().find(|f| f.0 == id).map(|f| f.1.as_str());
-    let hit: Vec<(u32, String)> = all.iter().filter_map(|w| Some((w.id, format!("{} ({})", w.name, why(w.id)?)))).collect();
+    let hit: Vec<(u32, String)> =
+        all.iter().filter_map(|w| Some((w.id, format!("{} ({})", w.name, why(w.id)?)))).collect();
     if hit.is_empty() {
         return;
     }
     let mut wanting = all.iter().filter(|w| w.on_health_issue || w.on_health_restored || w.on_grab).peekable();
     let none_receives = wanting.peek().is_some() && wanting.all(|w| why(w.id).is_some());
-    let (level, end) = if none_receives { (HealthLevel::Error, "no webhook receives dredgr's events") } else { (HealthLevel::Warning, "the events that failed are not sent again") };
+    let (level, end) = if none_receives {
+        (HealthLevel::Error, "no webhook receives dredgr's events")
+    } else {
+        (HealthLevel::Warning, "the events that failed are not sent again")
+    };
     let message = format!("Webhooks failing: {}; {end}.", names(&hit));
-    issues.push(HealthIssue { webhooks: hit.iter().map(|h| h.0).collect(), ..issue(HealthCheck::WebhooksFailing, level, message, Vec::new(), Vec::new()) });
+    issues.push(HealthIssue {
+        webhooks: hit.iter().map(|h| h.0).collect(),
+        ..issue(HealthCheck::WebhooksFailing, level, message, Vec::new(), Vec::new())
+    });
 }

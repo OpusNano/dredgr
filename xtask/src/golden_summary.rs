@@ -22,13 +22,16 @@ pub fn run(args: &[String]) -> bool {
     let as_json = args.iter().any(|a| a == "--json");
     let names: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
     let [tracker] = names[..] else {
-        eprintln!("usage: cargo xt golden-summary <tracker> [--json]   (a native tracker or a definition, as named in verify/golden/)");
+        eprintln!(
+            "usage: cargo xt golden-summary <tracker> [--json]   (a native tracker or a definition, as named in verify/golden/)"
+        );
         return false;
     };
     let root = crate::rig::root();
     let mut files = Vec::new();
     for golden in golden_dirs(&root) {
-        for path in [golden.join(format!("native/{tracker}.json")), golden.join(format!("native/{tracker}-clock.json"))] {
+        for path in [golden.join(format!("native/{tracker}.json")), golden.join(format!("native/{tracker}-clock.json"))]
+        {
             if path.exists() {
                 files.push(native(&root, &path));
             }
@@ -39,7 +42,9 @@ pub fn run(args: &[String]) -> bool {
         }
     }
     if files.is_empty() {
-        eprintln!("golden-summary: no recording of `{tracker}` in verify/golden/ (native/<tracker>.json or corpus/<definition>/)");
+        eprintln!(
+            "golden-summary: no recording of `{tracker}` in verify/golden/ (native/<tracker>.json or corpus/<definition>/)"
+        );
         return false;
     }
     let explained = std::fs::read_to_string(root.join("verify/EXPLAINED.toml")).unwrap_or_default();
@@ -58,7 +63,13 @@ pub fn run(args: &[String]) -> bool {
 }
 
 fn golden_dirs(root: &Path) -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("verify/golden")).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("verify/golden"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
     dirs.sort();
     dirs
 }
@@ -87,7 +98,9 @@ impl Kinds {
     }
 
     fn to_json(&self) -> Value {
-        Value::Object(self.0.iter().map(|(k, by)| (k.clone(), json!({"n": by.values().sum::<u64>(), "status": by}))).collect())
+        Value::Object(
+            self.0.iter().map(|(k, by)| (k.clone(), json!({"n": by.values().sum::<u64>(), "status": by}))).collect(),
+        )
     }
 }
 
@@ -127,7 +140,11 @@ impl Items {
 
 /// A native recording's item, as its text values (the recording writes them as Torznab's text).
 fn item_of(v: &Value) -> Item {
-    v.as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.as_str().map_or_else(|| v.to_string(), str::to_string))).collect()
+    v.as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, v)| (k.clone(), v.as_str().map_or_else(|| v.to_string(), str::to_string)))
+        .collect()
 }
 
 fn native(root: &Path, path: &Path) -> Value {
@@ -222,7 +239,11 @@ fn concerns(d: &BTreeMap<String, String>, tracker: &str) -> bool {
     let key = key_of(d);
     key == tracker
         || key.strip_prefix(tracker).is_some_and(|rest| rest.starts_with('-'))
-        || d.values().any(|v| v.contains(&format!("native/{tracker}.json")) || v.contains(&format!("native/{tracker}-clock.json")) || v.contains(&format!("corpus/{tracker}/")))
+        || d.values().any(|v| {
+            v.contains(&format!("native/{tracker}.json"))
+                || v.contains(&format!("native/{tracker}-clock.json"))
+                || v.contains(&format!("corpus/{tracker}/"))
+        })
 }
 
 fn short(text: &str) -> String {
@@ -241,19 +262,29 @@ fn terse(s: &Value) -> String {
     for f in s["files"].as_array().into_iter().flatten() {
         let what = match f["kind"].as_str() {
             Some("native") if f["jackett"].is_string() => format!("native, {} groups", n(&f["groups"])),
-            Some("native") => format!("native {}, {} groups", f["implementation"].as_str().unwrap_or("?"), n(&f["groups"])),
+            Some("native") => {
+                format!("native {}, {} groups", f["implementation"].as_str().unwrap_or("?"), n(&f["groups"]))
+            }
             _ => format!("definition {}", f["file"].as_str().unwrap_or("?")),
         };
-        let reference = f["jackett"].as_str().map_or_else(|| format!("Prowlarr {}", f["prowlarr"].as_str().unwrap_or("?")), |j| format!("Jackett {j}"));
+        let reference = f["jackett"]
+            .as_str()
+            .map_or_else(|| format!("Prowlarr {}", f["prowlarr"].as_str().unwrap_or("?")), |j| format!("Jackett {j}"));
         out += &format!("{} ({what}; {reference})\n", f["path"].as_str().unwrap_or(""));
         if let Some(caps) = f.get("caps") {
-            out += &format!("  caps: status {}, {} categories, {} subcategories\n", caps["status"], n(&caps["categories"]), n(&caps["subcategories"]));
+            out += &format!(
+                "  caps: status {}, {} categories, {} subcategories\n",
+                caps["status"],
+                n(&caps["categories"]),
+                n(&caps["subcategories"])
+            );
         }
         if let Some(steps) = f["steps"].as_object() {
             let list: Vec<String> = steps
                 .iter()
                 .map(|(k, v)| {
-                    let by: Vec<String> = v["status"].as_object().into_iter().flatten().map(|(st, c)| format!("{st}×{c}")).collect();
+                    let by: Vec<String> =
+                        v["status"].as_object().into_iter().flatten().map(|(st, c)| format!("{st}×{c}")).collect();
                     format!("{k} {} ({})", n(&v["n"]), by.join(" "))
                 })
                 .collect();
@@ -272,7 +303,8 @@ fn terse(s: &Value) -> String {
             let fields = items["fields"].as_array().map_or(&[][..], Vec::as_slice);
             let width = fields.iter().filter_map(|x| x["name"].as_str()).map(str::len).max().unwrap_or(0);
             for x in fields {
-                let examples: Vec<String> = x["examples"].as_array().into_iter().flatten().filter_map(Value::as_str).map(short).collect();
+                let examples: Vec<String> =
+                    x["examples"].as_array().into_iter().flatten().filter_map(Value::as_str).map(short).collect();
                 out += &format!(
                     "    {:<width$} {:>6} {:>6}  {}\n",
                     x["name"].as_str().unwrap_or(""),
@@ -303,22 +335,33 @@ mod tests {
         assert_eq!(d.len(), 3);
         assert_eq!(d[0]["what"], "myanonamouse-json-type: a \"quoted\" answer");
         assert_eq!(key_of(&d[0]), "myanonamouse-json-type");
-        assert!(concerns(&d[0], "myanonamouse") && !concerns(&d[2], "myanonamouse"), "a longer name is another tracker");
+        assert!(
+            concerns(&d[0], "myanonamouse") && !concerns(&d[2], "myanonamouse"),
+            "a longer name is another tracker"
+        );
         assert!(concerns(&d[1], "torrentday") && !concerns(&d[1], "torrent"));
     }
 
     #[test]
     fn fields_counted_with_their_commonest_values() {
         let mut items = Items::default();
-        let item = |t: &str, s: &str| -> Item { [("title".to_string(), t.to_string()), ("attr:seeders".to_string(), s.to_string())].into_iter().collect() };
+        let item = |t: &str, s: &str| -> Item {
+            [("title".to_string(), t.to_string()), ("attr:seeders".to_string(), s.to_string())].into_iter().collect()
+        };
         items.answer(&[item("A", "1"), item("B", "1"), item("C", "2")]);
         items.answer(&[]);
         let mut only_title = Item::new();
         only_title.insert("title".into(), "A".into());
         items.answer(&[only_title]);
         let j = items.to_json();
-        assert_eq!((j["total"].as_u64(), j["answers"].as_u64(), j["answers_with_items"].as_u64(), j["most_in_one"].as_u64()), (Some(4), Some(3), Some(2), Some(3)));
-        assert_eq!(j["fields"][0], json!({"name": "attr:seeders", "present": 3, "distinct": 2, "examples": ["1", "2"]}));
+        assert_eq!(
+            (j["total"].as_u64(), j["answers"].as_u64(), j["answers_with_items"].as_u64(), j["most_in_one"].as_u64()),
+            (Some(4), Some(3), Some(2), Some(3))
+        );
+        assert_eq!(
+            j["fields"][0],
+            json!({"name": "attr:seeders", "present": 3, "distinct": 2, "examples": ["1", "2"]})
+        );
         assert_eq!(j["fields"][1], json!({"name": "title", "present": 4, "distinct": 3, "examples": ["A", "B", "C"]}));
         assert_eq!(short(&"x".repeat(50)), format!("\"{}…\"", "x".repeat(39)));
     }

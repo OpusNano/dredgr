@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
-use dredgr_engine::search::CompiledDefinition;
 use dredgr_engine::definition::{Definition, DownloadSelector, Filter, ResponseKind, Selector, Severity, load};
+use dredgr_engine::search::CompiledDefinition;
 
 use crate::rig;
 
@@ -19,8 +19,11 @@ pub fn run(dirs: Vec<String>) -> bool {
     };
     let mut files: Vec<PathBuf> = Vec::new();
     for dir in &dirs {
-        let entries = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh definitions)", dir.display()));
-        files.extend(entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "yml")));
+        let entries =
+            std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e} (run rig/fetch.sh definitions)", dir.display()));
+        files.extend(
+            entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "yml")),
+        );
     }
     files.sort();
 
@@ -65,7 +68,9 @@ pub fn run(dirs: Vec<String>) -> bool {
         }
         for d in &loaded.diagnostics {
             let severity = if d.severity == Severity::Error { "error" } else { "warning" };
-            let entry = groups.entry((severity.to_string(), format!("{}: {}", generalise(&d.path), d.message))).or_insert((0, String::new()));
+            let entry = groups
+                .entry((severity.to_string(), format!("{}: {}", generalise(&d.path), d.message)))
+                .or_insert((0, String::new()));
             entry.0 += 1;
             if entry.1.is_empty() {
                 entry.1 = format!("{name}:{} ({})", d.line, d.path);
@@ -113,7 +118,11 @@ fn check_date_formats(formats: &BTreeMap<String, usize>) -> bool {
             }
         }
     }
-    println!("dates: {} distinct dateparse formats ({} uses), {failures} round-trip failures", formats.len(), formats.values().sum::<usize>());
+    println!(
+        "dates: {} distinct dateparse formats ({} uses), {failures} round-trip failures",
+        formats.len(),
+        formats.values().sum::<usize>()
+    );
     failures == 0
 }
 
@@ -179,7 +188,8 @@ impl Totals {
         self.filters += search.fields.iter().map(|f| sel(&f.selector)).sum::<usize>();
         self.filters += search.error.iter().filter_map(|e| e.message.as_ref()).map(sel).sum::<usize>();
         if let Some(login) = &def.login {
-            self.filters += login.selector_inputs.iter().chain(&login.get_selector_inputs).map(|(_, s)| sel(s)).sum::<usize>();
+            self.filters +=
+                login.selector_inputs.iter().chain(&login.get_selector_inputs).map(|(_, s)| sel(s)).sum::<usize>();
             self.filters += login.error.iter().filter_map(|e| e.message.as_ref()).map(sel).sum::<usize>();
         }
         if let Some(download) = &def.download {

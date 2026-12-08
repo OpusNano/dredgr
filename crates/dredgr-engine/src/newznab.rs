@@ -100,7 +100,8 @@ impl Mode {
 
 /// The parameters each mode can name (as Prowlarr knows them; others are ignored).
 const SEARCH_PARAMS: &[&str] = &["q"];
-const TV_PARAMS: &[&str] = &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
+const TV_PARAMS: &[&str] =
+    &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
 const MOVIE_PARAMS: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
 const MUSIC_PARAMS: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
 const BOOK_PARAMS: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
@@ -167,7 +168,9 @@ impl fmt::Display for FeedError {
             FeedError::Auth(m) => write!(f, "{m}"),
             FeedError::RequestLimit => write!(f, "API limit reached"),
             FeedError::Api { code, description } => write!(f, "Torznab error {code}: {description}"),
-            FeedError::MissingDate => write!(f, "each item in the RSS feed must have a pubDate element with a valid publish date"),
+            FeedError::MissingDate => {
+                write!(f, "each item in the RSS feed must have a pubDate element with a valid publish date")
+            }
         }
     }
 }
@@ -238,7 +241,10 @@ fn error_of(doc: &Document, url: &str, protocol: Protocol) -> Option<FeedError> 
     let description = doc.attr(e, "description").unwrap_or("").to_string();
     Some(match code.parse::<i64>() {
         Ok(100..=199) => FeedError::Auth("Invalid API key".into()),
-        _ if !url.contains("apikey=") && (description == "Missing parameter" || protocol == Protocol::Usenet && description.to_ascii_lowercase().contains("apikey")) => {
+        _ if !url.contains("apikey=")
+            && (description == "Missing parameter"
+                || protocol == Protocol::Usenet && description.to_ascii_lowercase().contains("apikey")) =>
+        {
             FeedError::Auth("Indexer requires an API key".into())
         }
         _ if description == "Request limit reached" => FeedError::RequestLimit,
@@ -262,7 +268,10 @@ impl Caps {
         if let Some(e) = error_of(&doc, url, protocol) {
             return Err(e);
         }
-        let root = doc.root_element().filter(|&r| doc.name(r) == "caps").ok_or_else(|| FeedError::NotTorznab("no <caps> element".into()))?;
+        let root = doc
+            .root_element()
+            .filter(|&r| doc.name(r) == "caps")
+            .ok_or_else(|| FeedError::NotTorznab("no <caps> element".into()))?;
         let mut caps = Caps::default();
         if let Some(l) = child(&doc, root, "limits") {
             let n = |a: &str| doc.attr(l, a).and_then(|v| v.trim().parse::<u32>().ok());
@@ -290,12 +299,17 @@ impl Caps {
                 Mode { params }
             };
             caps.search = mode("search", SEARCH_PARAMS);
-            caps.raw_search = child(&doc, s, "search").and_then(|m| doc.attr(m, "searchEngine")) == Some("raw") && caps.search.available();
+            caps.raw_search = child(&doc, s, "search").and_then(|m| doc.attr(m, "searchEngine")) == Some("raw")
+                && caps.search.available();
             caps.tv = mode("tv-search", TV_PARAMS);
             caps.movie = mode("movie-search", MOVIE_PARAMS);
             // Newznab names it `audio-search`, Torznab `music-search`; Prowlarr reads only the
             // first. A site that writes only the Torznab name has music searches too.
-            caps.music = if child(&doc, s, "audio-search").is_some() { mode("audio-search", MUSIC_PARAMS) } else { mode("music-search", MUSIC_PARAMS) };
+            caps.music = if child(&doc, s, "audio-search").is_some() {
+                mode("audio-search", MUSIC_PARAMS)
+            } else {
+                mode("music-search", MUSIC_PARAMS)
+            };
             caps.book = mode("book-search", BOOK_PARAMS);
         }
         if let Some(cats) = child(&doc, root, "categories") {
@@ -307,7 +321,12 @@ impl Caps {
                 for sub in children(&doc, c, "subcat") {
                     let Some(sub_id) = doc.attr(sub, "id").and_then(|v| v.trim().parse::<u32>().ok()) else { continue };
                     let sub_name = doc.attr(sub, "name").unwrap_or("");
-                    caps.categories.push(SiteCategory { id: sub_id, name: format!("{name}/{sub_name}"), standard: sub_standard(standard, sub_id, sub_name), parent: Some(id) });
+                    caps.categories.push(SiteCategory {
+                        id: sub_id,
+                        name: format!("{name}/{sub_name}"),
+                        standard: sub_standard(standard, sub_id, sub_name),
+                        parent: Some(id),
+                    });
                 }
                 caps.categories.push(SiteCategory { id, name, standard, parent: None });
             }
@@ -316,7 +335,13 @@ impl Caps {
             mappings: caps
                 .categories
                 .iter()
-                .map(|c| Mapping { tracker: c.id.to_string(), standard: c.standard, custom: Some(crate::categories::CUSTOM_BASE + c.id), desc: Some(c.name.clone()), default: false })
+                .map(|c| Mapping {
+                    tracker: c.id.to_string(),
+                    standard: c.standard,
+                    custom: Some(crate::categories::CUSTOM_BASE + c.id),
+                    desc: Some(c.name.clone()),
+                    default: false,
+                })
                 .collect(),
         };
         Ok(caps)
@@ -413,7 +438,9 @@ fn push_query_value(text: &str, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     for &b in text.as_bytes() {
         match b {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' | b'~' => out.push(b as char),
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' | b'~' => {
+                out.push(b as char)
+            }
             b' ' => out.push('+'),
             _ => {
                 out.push('%');
@@ -511,7 +538,13 @@ impl Indexer {
         if let Some(l) = q.limit.filter(|&l| l > 0) {
             params.push(("limit", l.to_string()));
         }
-        let numbers = [("offset", q.offset.map(u64::from)), ("minage", q.minage.map(u64::from)), ("maxage", q.maxage.map(u64::from)), ("minsize", q.minsize), ("maxsize", q.maxsize)];
+        let numbers = [
+            ("offset", q.offset.map(u64::from)),
+            ("minage", q.minage.map(u64::from)),
+            ("maxage", q.maxage.map(u64::from)),
+            ("minsize", q.minsize),
+            ("maxsize", q.maxsize),
+        ];
         for (name, v) in numbers {
             if let Some(v) = v {
                 params.push((name, v.to_string()));
@@ -563,7 +596,13 @@ impl Indexer {
         let Some(channel) = child(&doc, root, "channel") else { return Ok(out) };
         let base = release::UrlBase::new(url);
         for item in children(&doc, channel, "item") {
-            let reader = ItemReader { doc: &doc, item, base: &base, caps: &self.caps, usenet: self.settings.protocol == Protocol::Usenet };
+            let reader = ItemReader {
+                doc: &doc,
+                item,
+                base: &base,
+                caps: &self.caps,
+                usenet: self.settings.protocol == Protocol::Usenet,
+            };
             let mark = out.mark();
             match reader.read(&mut out, clock) {
                 Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) => out.push_values(v),
@@ -632,7 +671,9 @@ impl ItemReader<'_> {
     fn read(&self, out: &mut Releases, clock: &Clock<'_>) -> Result<Option<ReleaseValues>, FeedError> {
         let attrs = self.attrs();
         // Attribute names compare ignoring case (observed: `SEEDERS`, `Category`).
-        let attr = |name: &str| attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v).filter(|v| !v.trim().is_empty());
+        let attr = |name: &str| {
+            attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v).filter(|v| !v.trim().is_empty())
+        };
         let all = |name: &'static str| attrs.iter().filter(move |(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v);
 
         // A Newznab item is dated by its `usenetdate` when it has one (observed, `nzitems`: it
@@ -642,7 +683,9 @@ impl ItemReader<'_> {
         let published = match usenet_date {
             Some(t) => t,
             None => {
-                let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else { return Err(FeedError::MissingDate) };
+                let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else {
+                    return Err(FeedError::MissingDate);
+                };
                 let Some(published) = parse_pub_date(&date_text, clock) else { return Ok(None) };
                 published
             }
@@ -656,7 +699,11 @@ impl ItemReader<'_> {
         let enclosures: Vec<NodeId> = children(self.doc, self.item, "enclosure").collect();
         let typed = |t: &str| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type") == Some(t));
         let untyped = || enclosures.iter().copied().find(|&e| self.doc.attr(e, "type").is_none());
-        let chosen = if self.usenet { typed(NZB).or_else(untyped) } else { typed(TORRENT).or_else(|| typed(MAGNET)).or_else(untyped) };
+        let chosen = if self.usenet {
+            typed(NZB).or_else(untyped)
+        } else {
+            typed(TORRENT).or_else(|| typed(MAGNET)).or_else(untyped)
+        };
         let Some(enclosure) = chosen else {
             return Ok(None);
         };
@@ -683,13 +730,26 @@ impl ItemReader<'_> {
             },
         };
         let count = |v: Option<i64>| v.map(|n| n.max(0) as u64);
-        let id = |names: &[&str]| names.iter().find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok())).filter(|&n| n > 0).map(|n| n as u64);
+        let id = |names: &[&str]| {
+            names
+                .iter()
+                .find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok()))
+                .filter(|&n| n > 0)
+                .map(|n| n as u64)
+        };
         // An IMDb id may carry its `tt` (Prowlarr then reads none).
-        let imdb = ["imdb", "imdbid"].iter().find_map(|n| attr(n).and_then(|v| {
-            let v = v.trim();
-            v.strip_prefix("tt").unwrap_or(v).parse::<i32>().ok()
-        })).filter(|&n| n > 0).map(|n| n as u64);
-        let factor = |name: &str| attr(name).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
+        let imdb = ["imdb", "imdbid"]
+            .iter()
+            .find_map(|n| {
+                attr(n).and_then(|v| {
+                    let v = v.trim();
+                    v.strip_prefix("tt").unwrap_or(v).parse::<i32>().ok()
+                })
+            })
+            .filter(|&n| n > 0)
+            .map(|n| n as u64);
+        let factor =
+            |name: &str| attr(name).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
         let (down, up) = (factor("downloadvolumefactor"), factor("uploadvolumefactor"));
         // An nzb has no ratio, so no flags (stated as none).
         let mut flags = tags::STATED;
@@ -719,7 +779,10 @@ impl ItemReader<'_> {
         let mut v = ReleaseValues::new(out.push_text(&title));
         v.guid = self.text("guid").map(|g| out.push_text(&g));
         v.description = self.text("description").filter(|d| !d.is_empty()).map(|d| out.push_text(&d));
-        v.details = self.text("comments").and_then(|c| self.resolve(c.trim_end_matches("#comments"))).map(|d| out.push_text(&d));
+        v.details = self
+            .text("comments")
+            .and_then(|c| self.resolve(c.trim_end_matches("#comments")))
+            .map(|d| out.push_text(&d));
         if self.usenet {
             v.download = Some(out.push_text(&link));
         } else {
@@ -734,7 +797,11 @@ impl ItemReader<'_> {
             // written empty when there is neither (observed).
             let hash = attr("infohash")
                 .map(|h| h.trim().to_string())
-                .or_else(|| magnet_attr.or(link.starts_with("magnet:").then_some(link.as_str())).and_then(release::magnet_infohash))
+                .or_else(|| {
+                    magnet_attr
+                        .or(link.starts_with("magnet:").then_some(link.as_str()))
+                        .and_then(release::magnet_infohash)
+                })
                 .unwrap_or_default();
             v.infohash = Some(out.push_text(&hash));
         }
@@ -742,7 +809,10 @@ impl ItemReader<'_> {
         let mut languages: Vec<&str> = all("language").filter(|l| !l.trim().is_empty()).collect();
         let elements: Vec<String>;
         if languages.is_empty() {
-            elements = children(self.doc, self.item, "language").map(|e| self.doc.text(e)).filter(|l| !l.trim().is_empty()).collect();
+            elements = children(self.doc, self.item, "language")
+                .map(|e| self.doc.text(e))
+                .filter(|l| !l.trim().is_empty())
+                .collect();
             languages = elements.iter().map(String::as_str).collect();
         }
         // Newznab sites list languages in one value: `English, French` is two (observed).
@@ -828,7 +898,13 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
     let month = MONTHS.iter().position(|m| month.len() >= 3 && month[..3].eq_ignore_ascii_case(m))? as u32 + 1;
     let year: i64 = match (year.len(), year.parse::<i64>().ok()?) {
         (4, y) => y,
-        (2, y) => if y < 50 { 2000 + y } else { 1900 + y },
+        (2, y) => {
+            if y < 50 {
+                2000 + y
+            } else {
+                1900 + y
+            }
+        }
         _ => return None,
     };
     let mut hms = time.split(':');
@@ -843,7 +919,11 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
     }
     let offset: i64 = match zone.first() {
         None => 0,
-        Some(z) if (z.starts_with('+') || z.starts_with('-')) && z.len() == 5 && z[1..].bytes().all(|b| b.is_ascii_digit()) => {
+        Some(z)
+            if (z.starts_with('+') || z.starts_with('-'))
+                && z.len() == 5
+                && z[1..].bytes().all(|b| b.is_ascii_digit()) =>
+        {
             let n: i64 = z[1..].parse().ok()?;
             let secs = (n / 100) * 3600 + (n % 100) * 60;
             if z.starts_with('-') { -secs } else { secs }
@@ -864,7 +944,8 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
         return Some(None);
     }
     if let Some(w) = weekday {
-        let ok = w.len() >= 3 && DAYS.iter().position(|d| w[..3].eq_ignore_ascii_case(d)) == Some(((days + 4).rem_euclid(7)) as usize);
+        let ok = w.len() >= 3
+            && DAYS.iter().position(|d| w[..3].eq_ignore_ascii_case(d)) == Some(((days + 4).rem_euclid(7)) as usize);
         if !ok {
             return Some(None);
         }
@@ -895,7 +976,10 @@ mod tests {
 
     #[test]
     fn entities_of_html_are_read_and_xml_stays_well_formed() {
-        assert_eq!(replace_html_entities("a &eacute; &nbsp;b &amp; &lt; &AMP; &nosuch; & c"), "a é \u{a0}b &amp; &lt; &amp; &nosuch; & c");
+        assert_eq!(
+            replace_html_entities("a &eacute; &nbsp;b &amp; &lt; &AMP; &nosuch; & c"),
+            "a é \u{a0}b &amp; &lt; &amp; &nosuch; & c"
+        );
         assert_eq!(replace_html_entities("a &"), "a &");
         assert_eq!(replace_html_entities("&eacute"), "&eacute");
     }
@@ -913,7 +997,10 @@ mod tests {
         assert_eq!(caps.tv.params, ["q", "season", "ep"]);
         assert_eq!(caps.music.params, ["q"], "Torznab's name for music search");
         let got: Vec<(u32, u32)> = caps.categories.iter().map(|c| (c.id, c.standard)).collect();
-        assert_eq!(got, [(11, 8010), (1, 8000), (5070, 5070), (5999, 5050), (5000, 5000), (2000, 2000), (8010, 8010), (3, 2000)]);
+        assert_eq!(
+            got,
+            [(11, 8010), (1, 8000), (5070, 5070), (5999, 5050), (5000, 5000), (2000, 2000), (8010, 8010), (3, 2000)]
+        );
         assert_eq!(caps.map.tracker_categories(&[8000]), ["11", "1", "8010"]);
     }
 
@@ -924,9 +1011,18 @@ mod tests {
         let ix = Indexer { settings: Settings::default(), caps };
         let clock = Clock { now: Timestamp(0), zone: &date::FixedZone(0) };
         let read = |body: &str| ix.read(&Query::default(), &resp(body), url, &clock).map(|r| r.len());
-        assert_eq!(read(r#"<error code="100" description="Incorrect user credentials"/>"#), Err(FeedError::Auth("Invalid API key".into())));
-        assert_eq!(read(r#"<error code="200" description="Missing parameter"/>"#), Err(FeedError::Auth("Indexer requires an API key".into())));
-        assert_eq!(read(r#"<rss><channel><error code="500" description="Request limit reached"/></channel></rss>"#), Err(FeedError::RequestLimit));
+        assert_eq!(
+            read(r#"<error code="100" description="Incorrect user credentials"/>"#),
+            Err(FeedError::Auth("Invalid API key".into()))
+        );
+        assert_eq!(
+            read(r#"<error code="200" description="Missing parameter"/>"#),
+            Err(FeedError::Auth("Indexer requires an API key".into()))
+        );
+        assert_eq!(
+            read(r#"<rss><channel><error code="500" description="Request limit reached"/></channel></rss>"#),
+            Err(FeedError::RequestLimit)
+        );
         assert!(matches!(read("<html><body>Log in</body></html>"), Err(FeedError::NotTorznab(_))));
         assert!(matches!(read(""), Err(FeedError::Xml(_))));
         assert_eq!(read("\u{feff}<rss><channel/></rss>"), Ok(0));
@@ -934,12 +1030,23 @@ mod tests {
         // Newznab: any description naming the key, without one in the URL (`nzerrapikey`).
         let apikey = r#"<error code="200" description="Missing parameter (apikey)"/>"#;
         assert!(matches!(read(apikey), Err(FeedError::Api { .. })), "Torznab's rule is the exact text");
-        let nz = Indexer { settings: Settings { protocol: Protocol::Usenet, ..Settings::default() }, caps: Caps::default() };
+        let nz =
+            Indexer { settings: Settings { protocol: Protocol::Usenet, ..Settings::default() }, caps: Caps::default() };
         let nz_read = |body: &str, url: &str| nz.read(&Query::default(), &resp(body), url, &clock).map(|r| r.len());
         assert_eq!(nz_read(apikey, url), Err(FeedError::Auth("Indexer requires an API key".into())));
-        assert!(matches!(nz_read(apikey, "http://x/api?t=search&apikey=k"), Err(FeedError::Api { .. })), "a key was sent: the site's error as it is");
-        let item = |attrs: &str| format!(r#"<rss xmlns:newznab="{NEWZNAB_NS}"><channel><item><title>x</title><enclosure url="http://x/1.nzb" type="application/x-nzb"/><newznab:attr name="category" value="5000"/>{attrs}</item></channel></rss>"#);
-        assert_eq!(nz_read(&item(r#"<newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>"#), url), Ok(1));
+        assert!(
+            matches!(nz_read(apikey, "http://x/api?t=search&apikey=k"), Err(FeedError::Api { .. })),
+            "a key was sent: the site's error as it is"
+        );
+        let item = |attrs: &str| {
+            format!(
+                r#"<rss xmlns:newznab="{NEWZNAB_NS}"><channel><item><title>x</title><enclosure url="http://x/1.nzb" type="application/x-nzb"/><newznab:attr name="category" value="5000"/>{attrs}</item></channel></rss>"#
+            )
+        };
+        assert_eq!(
+            nz_read(&item(r#"<newznab:attr name="usenetdate" value="Mon, 09 Nov 2026 22:00:00 +0000"/>"#), url),
+            Ok(1)
+        );
         assert_eq!(nz_read(&item(""), url), Err(FeedError::MissingDate));
     }
 }

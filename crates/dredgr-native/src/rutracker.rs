@@ -18,6 +18,7 @@
 //! - Grab: `<base>forum/dl.php?t=<id>` with the session; with `useMagnetLinks` the topic's page
 //!   and its `table.attach a.magnet-link`.
 
+#[rustfmt::skip]
 mod categories;
 
 use std::time::Duration;
@@ -36,10 +37,38 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "russianLetters", label: "Strip Russian letters", kind: SettingKind::Checkbox, help: "Removes russian letters", required: false, default: "false" },
-    Setting { name: "useMagnetLinks", label: "Use Magnet Links", kind: SettingKind::Checkbox, help: "When enabled this option will disable torrent links", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "russianLetters",
+        label: "Strip Russian letters",
+        kind: SettingKind::Checkbox,
+        help: "Removes russian letters",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "useMagnetLinks",
+        label: "Use Magnet Links",
+        kind: SettingKind::Checkbox,
+        help: "When enabled this option will disable torrent links",
+        required: false,
+        default: "false",
+    },
     Setting {
         name: "addRussianToTitle",
         label: "Add RUS to titles",
@@ -48,8 +77,22 @@ const SETTINGS: &[Setting] = &[
         required: false,
         default: "false",
     },
-    Setting { name: "moveFirstTagsToEndOfReleaseTitle", label: "Move first tags to end of release title", kind: SettingKind::Checkbox, help: "", required: false, default: "false" },
-    Setting { name: "moveAllTagsToEndOfReleaseTitle", label: "Move all tags to end of release title", kind: SettingKind::Checkbox, help: "", required: false, default: "false" },
+    Setting {
+        name: "moveFirstTagsToEndOfReleaseTitle",
+        label: "Move first tags to end of release title",
+        kind: SettingKind::Checkbox,
+        help: "",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "moveAllTagsToEndOfReleaseTitle",
+        label: "Move all tags to end of release title",
+        kind: SettingKind::Checkbox,
+        help: "",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -65,7 +108,16 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "rutracker-failing-list-no-login", "rutracker-utf8-page", "rutracker-categories-2026-11"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "rutracker-failing-list-no-login",
+        "rutracker-utf8-page",
+        "rutracker-categories-2026-11",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -100,7 +152,16 @@ pub struct RuTracker {
 
 impl RuTracker {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> RuTracker {
-        let mappings = categories::CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = categories::CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -141,7 +202,11 @@ impl RuTracker {
         }
         // Trimmed, not sanitized (observed `spaces`, `q-punct-ends`: `!Show!` sent `%Show%`).
         let term = net_trim(q.q.as_deref().unwrap_or(""));
-        let season = if q.kind == SearchType::Tv { q.season.as_deref().and_then(|s| s.trim().parse::<i32>().ok()).unwrap_or(0) } else { 0 };
+        let season = if q.kind == SearchType::Tv {
+            q.season.as_deref().and_then(|s| s.trim().parse::<i32>().ok()).unwrap_or(0)
+        } else {
+            0
+        };
         let mut nm = String::new();
         if !term.is_empty() {
             nm = wildcards(term);
@@ -197,7 +262,12 @@ impl RuTracker {
     fn login_request(&self) -> Request {
         let cp1251 = dredgr_engine::encoding::lookup("windows-1251").expect("windows-1251 is known");
         let mut body = String::new();
-        for (k, v) in [("login_username", self.username.as_str()), ("login_password", self.password.as_str()), ("login", "Login"), ("redirect", "index.php")] {
+        for (k, v) in [
+            ("login_username", self.username.as_str()),
+            ("login_password", self.password.as_str()),
+            ("login", "Login"),
+            ("redirect", "index.php"),
+        ] {
             if !body.is_empty() {
                 body.push('&');
             }
@@ -206,7 +276,10 @@ impl RuTracker {
             cp1251.push_url_encoded(v, &mut body);
         }
         let url = format!("{}forum/login.php", self.base);
-        let headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()), ("Referer".to_string(), url.clone())];
+        let headers = vec![
+            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
+            ("Referer".to_string(), url.clone()),
+        ];
         Request { method: Method::Post, url, headers, body: Some(body) }
     }
 }
@@ -214,7 +287,9 @@ impl RuTracker {
 /// The term as the site's search takes it: every run of characters other than `a-zA-Z`,
 /// `а-яА-ЯёЁ` and `0-9` one `%` (Prowlarr's `[^a-zA-Zа-яА-ЯёЁ0-9]+`).
 fn wildcards(term: &str) -> String {
-    let kept = |c: char| c.is_ascii_alphanumeric() || ('а'..='я').contains(&c) || ('А'..='Я').contains(&c) || c == 'ё' || c == 'Ё';
+    let kept = |c: char| {
+        c.is_ascii_alphanumeric() || ('а'..='я').contains(&c) || ('А'..='Я').contains(&c) || c == 'ё' || c == 'Ё'
+    };
     let mut out = String::with_capacity(term.len());
     let mut run = false;
     for c in term.chars() {
@@ -294,7 +369,9 @@ impl SearchRun<'_> {
                 self.login.absorb(&resp.headers);
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}")))));
+                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                            "more than {MAX_REDIRECTS}"
+                        )))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -307,8 +384,11 @@ impl SearchRun<'_> {
                 let page = text(&resp);
                 if !page.contains(LOGGED_IN) {
                     let doc = Document::parse(&page);
-                    let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(message.unwrap_or_else(|| "RuTracker Auth Failed".into())))));
+                    let message =
+                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
+                        message.unwrap_or_else(|| "RuTracker Auth Failed".into()),
+                    ))));
                 }
                 *self.session = std::mem::take(&mut self.login);
                 self.logged_in = true;
@@ -469,7 +549,9 @@ fn read(t: &RuTracker, text: &str, tally: &mut Rows, out: &mut Vec<(Release, u64
 
 /// A count as Prowlarr's `CoerceInt` reads it.
 fn count(text: &str, what: &str) -> Result<i64, SearchError> {
-    dredgr_engine::release::parse_count(text).map(|n| n as i64).map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
+    dredgr_engine::release::parse_count(text)
+        .map(|n| n as i64)
+        .map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
 }
 
 /// A row's release and its peers.
@@ -489,7 +571,11 @@ fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result
         }
         None => Vec::new(),
     };
-    let size = sel.size.select_first(doc, row).and_then(|n| doc.attr(n, "data-ts_text")).ok_or_else(|| bad("a row without its size (data-ts_text)"))?;
+    let size = sel
+        .size
+        .select_first(doc, row)
+        .and_then(|n| doc.attr(n, "data-ts_text"))
+        .ok_or_else(|| bad("a row without its size (data-ts_text)"))?;
     let size = dredgr_engine::release::parse_size(size).map_err(|e| SearchError::Row(e.to_string()))?;
     let seeders = match sel.seeders.select_first(doc, row) {
         Some(cell) if !doc.text(cell).contains("дн") => {
@@ -503,9 +589,16 @@ fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result
     let leechers = count(&doc.text(leechers), "leechers")?;
     let grabs = sel.grabs.select_first(doc, row).ok_or_else(|| bad("a row without its grabs"))?;
     let grabs = count(&doc.text(grabs), "grabs")?;
-    let date = sel.date.select_first(doc, row).and_then(|n| doc.attr(n, "data-ts_text")).ok_or_else(|| bad("a row without its date (data-ts_text)"))?;
-    let published = crate::lenient::parse_int64(date).and_then(crate::redacted::in_years).ok_or_else(|| bad(&format!("the date {date:?} is not seconds since 1970")))?;
-    let title_parsed = parse_title(&title, &categories, t.strip_russian, t.move_first, t.move_all, t.add_rus).map_err(|e| SearchError::Row(format!("the title {title:?}: {e}")))?;
+    let date = sel
+        .date
+        .select_first(doc, row)
+        .and_then(|n| doc.attr(n, "data-ts_text"))
+        .ok_or_else(|| bad("a row without its date (data-ts_text)"))?;
+    let published = crate::lenient::parse_int64(date)
+        .and_then(crate::redacted::in_years)
+        .ok_or_else(|| bad(&format!("the date {date:?} is not seconds since 1970")))?;
+    let title_parsed = parse_title(&title, &categories, t.strip_russian, t.move_first, t.move_all, t.add_rus)
+        .map_err(|e| SearchError::Row(format!("the title {title:?}: {e}")))?;
     let release = Release {
         title: title_parsed,
         guid: Some(details.clone()),
@@ -531,7 +624,11 @@ fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result
 /// argument.
 pub(crate) fn query_argument(href: &str, name: &str) -> Option<String> {
     let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
-    query.split('&').map(|p| p.split_once('=').unwrap_or((p, ""))).find(|(k, _)| *k == name).map(|(_, v)| dredgr_engine::filter::url_decode(v).into_owned())
+    query
+        .split('&')
+        .map(|p| p.split_once('=').unwrap_or((p, "")))
+        .find(|(k, _)| *k == name)
+        .map(|(_, v)| dredgr_engine::filter::url_decode(v).into_owned())
 }
 
 /// The title parser's regular expressions and their replacements, in order.
@@ -607,7 +704,14 @@ pub(crate) fn apply(title: String, rule: &(Regex, Replacement)) -> Result<String
 /// languages cut; ` RUS` added for both with `add_rus` (always: Prowlarr's test for a `RUS`
 /// already there never matches, its `\b` being a backspace); the Russian letters stripped; the
 /// tags moved; the rip names and the punctuation tidied.
-pub fn parse_title(title: &str, categories: &[u32], strip_russian: bool, move_first: bool, move_all: bool, add_rus: bool) -> Result<String, String> {
+pub fn parse_title(
+    title: &str,
+    categories: &[u32],
+    strip_russian: bool,
+    move_first: bool,
+    move_all: bool,
+    add_rus: bool,
+) -> Result<String, String> {
     let r = rules();
     let tv = categories.iter().any(|&c| (5000..6000).contains(&c));
     let movie = categories.iter().any(|&c| (2000..3000).contains(&c));
@@ -716,7 +820,9 @@ pub(crate) fn move_first_tags(input: &str) -> Result<String, String> {
         for (index, tag) in tags(&before, open, close) {
             if index > expected {
                 let units: Vec<u16> = output.encode_utf16().collect();
-                let between = units.get(expected..index).ok_or_else(|| "a tag beyond the title's end (Prowlarr's Substring throws)".to_string())?;
+                let between = units
+                    .get(expected..index)
+                    .ok_or_else(|| "a tag beyond the title's end (Prowlarr's Substring throws)".to_string())?;
                 if String::from_utf16_lossy(between).chars().all(char::is_whitespace) {
                     expected = index;
                 } else {
@@ -787,7 +893,9 @@ impl GrabRun<'_> {
         }
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -820,7 +928,9 @@ mod tests {
     use super::*;
 
     fn rt(settings: &[(&str, &str)]) -> RuTracker {
-        RuTracker::new("https://rutracker.org/".into(), |n| settings.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v))
+        RuTracker::new("https://rutracker.org/".into(), |n| {
+            settings.iter().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
     }
 
     fn q(kind: SearchType, term: Option<&str>) -> Query {
@@ -838,9 +948,18 @@ mod tests {
         };
         assert_eq!(nm(SearchType::Search, "  lead  and   trail  ", None), "lead%25and%25trail");
         assert_eq!(nm(SearchType::Search, "!Show!", None), "%25Show%25");
-        assert_eq!(nm(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% (x) [y]", None), "Caf%25co%251%25quoted%25a%25b%25c%25100%25x%25y%25");
-        assert_eq!(nm(SearchType::Search, "Україна їжак ґ", None), "%D0%A3%D0%BA%D1%80%D0%B0%25%D0%BD%D0%B0%25%D0%B6%D0%B0%D0%BA%25");
-        assert_eq!(nm(SearchType::Tv, "Breaking Bad", Some("2")), "Breaking%25Bad+%D0%A2%D0%92+%7C+%D0%A1%D0%B5%D0%B7%D0%BE%D0%BD%3A+2");
+        assert_eq!(
+            nm(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% (x) [y]", None),
+            "Caf%25co%251%25quoted%25a%25b%25c%25100%25x%25y%25"
+        );
+        assert_eq!(
+            nm(SearchType::Search, "Україна їжак ґ", None),
+            "%D0%A3%D0%BA%D1%80%D0%B0%25%D0%BD%D0%B0%25%D0%B6%D0%B0%D0%BA%25"
+        );
+        assert_eq!(
+            nm(SearchType::Tv, "Breaking Bad", Some("2")),
+            "Breaking%25Bad+%D0%A2%D0%92+%7C+%D0%A1%D0%B5%D0%B7%D0%BE%D0%BD%3A+2"
+        );
         assert_eq!(nm(SearchType::Tv, "Show", Some("0")), "Show");
         assert_eq!(nm(SearchType::Tv, " ", Some("3")), "");
         let mut audio = q(SearchType::Music, Some("Verdi"));
@@ -848,7 +967,13 @@ mod tests {
         assert_eq!(t.search_urls(&audio).len(), 3, "423 forums, 200 a request");
         let mut two = q(SearchType::Search, Some("x"));
         two.categories = vec![100_189, 2045];
-        assert_eq!(t.search_urls(&two), vec!["https://rutracker.org/forum/tracker.php?nm=x&f=718%2C775%2C1457%2C1940%2C272%2C271%2C84%2C189".to_string()]);
+        assert_eq!(
+            t.search_urls(&two),
+            vec![
+                "https://rutracker.org/forum/tracker.php?nm=x&f=718%2C775%2C1457%2C1940%2C272%2C271%2C84%2C189"
+                    .to_string()
+            ]
+        );
         two.categories = vec![6000];
         assert!(t.search_urls(&two).is_empty(), "no forum of the category: not asked");
     }
@@ -874,8 +999,14 @@ mod tests {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), 1325, "a forum id twice");
-        assert!(categories::CATEGORIES.iter().all(|c| c.2.starts_with("|- ") || !c.2.contains('|')), "a name with a stray prefix");
-        assert_eq!(dredgr_engine::definition::current_link("https://rutracker.nl/", SPEC.links, SPEC.legacy), "https://rutracker.org/");
+        assert!(
+            categories::CATEGORIES.iter().all(|c| c.2.starts_with("|- ") || !c.2.contains('|')),
+            "a name with a stray prefix"
+        );
+        assert_eq!(
+            dredgr_engine::definition::current_link("https://rutracker.nl/", SPEC.links, SPEC.legacy),
+            "https://rutracker.org/"
+        );
     }
 
     /// Titles as Prowlarr made them (golden `native/rutracker.json`, `rows`, `russian-letters`,
@@ -887,18 +1018,43 @@ mod tests {
         let movie = [2010, 100_007];
         let p = |title: &str, cats: &[u32]| parse_title(title, cats, false, false, false, false).expect("parses");
         assert_eq!(
-            p("Во все тяжкие / Breaking Bad / Сезон: 1-5 / Серии: 1-62 из 62 (Винс Гиллиган / Vince Gilligan) [2008, США, драма, BDRip 1080p] MVO (Кураж-Бамбей) + Original + Sub (Rus, Eng)", &tv),
+            p(
+                "Во все тяжкие / Breaking Bad / Сезон: 1-5 / Серии: 1-62 из 62 (Винс Гиллиган / Vince Gilligan) [2008, США, драма, BDRip 1080p] MVO (Кураж-Бамбей) + Original + Sub (Rus, Eng)",
+                &tv
+            ),
             "Во все тяжкие / Breaking Bad / S1E1-62 of 62 [2008, США, драма, BDRip 1080p] MVO + Original + )"
         );
-        assert_eq!(p("Игра престолов / Game of Thrones / Сезон: 8 / Серии: 1-6 из 6 (Дэвид Наттер) [2019, США, WEB-DLRip] Dub", &tv), "Игра престолов / Game of Thrones / S8E1-6 of 6 [2019, США, WEB-DL] Dub");
+        assert_eq!(
+            p(
+                "Игра престолов / Game of Thrones / Сезон: 8 / Серии: 1-6 из 6 (Дэвид Наттер) [2019, США, WEB-DLRip] Dub",
+                &tv
+            ),
+            "Игра престолов / Game of Thrones / S8E1-6 of 6 [2019, США, WEB-DL] Dub"
+        );
         assert_eq!(p("Офис / The Office / ТВ-3 [2007, США, HDTVRip]", &tv), "Офис / The Office / S3 [2007, США, HDTV]");
-        assert_eq!(p("Сериал (Режиссёр-постановщик / Director Name) / Сезон: 2 / Серии: 1-10 из ? [2020, США]", &tv), "Сериал / S2E1-10 of ? [2020, США]");
-        assert_eq!(p("Наруто / Naruto [ТВ-1] [220 из 220] [2002, Япония, DVDRip]", &anime), "Наруто / Naruto [S1] E220 of 220 [2002, Япония, DVDRip]");
+        assert_eq!(
+            p("Сериал (Режиссёр-постановщик / Director Name) / Сезон: 2 / Серии: 1-10 из ? [2020, США]", &tv),
+            "Сериал / S2E1-10 of ? [2020, США]"
+        );
+        assert_eq!(
+            p("Наруто / Naruto [ТВ-1] [220 из 220] [2002, Япония, DVDRip]", &anime),
+            "Наруто / Naruto [S1] E220 of 220 [2002, Япония, DVDRip]"
+        );
         let inception = "Начало / Inception (Кристофер Нолан / Christopher Nolan) [2010, США, Blu-ray Disc 1080p] Dub + Sub Rus, Eng";
         assert_eq!(p(inception, &movie), "Начало / Inception [2010, США, BR-DISK 1080p] Dub");
-        assert_eq!(parse_title(inception, &movie, true, false, false, false).expect("parses"), "Inception [2010, BR-DISK 1080p] Dub");
-        assert_eq!(parse_title("Ёлки / Yolki [2010, Россія, і, WEBRip]", &movie, true, false, false, false).expect("parses"), "Yolki [2010, WEBRip]");
-        assert_eq!(parse_title("Фильм / Movie [2005, DVD9] AVO (Гаврилов)", &[2070, 100_093], false, false, false, true).expect("parses"), "Фильм / Movie [2005, DVD9] AVO RUS");
+        assert_eq!(
+            parse_title(inception, &movie, true, false, false, false).expect("parses"),
+            "Inception [2010, BR-DISK 1080p] Dub"
+        );
+        assert_eq!(
+            parse_title("Ёлки / Yolki [2010, Россія, і, WEBRip]", &movie, true, false, false, false).expect("parses"),
+            "Yolki [2010, WEBRip]"
+        );
+        assert_eq!(
+            parse_title("Фильм / Movie [2005, DVD9] AVO (Гаврилов)", &[2070, 100_093], false, false, false, true)
+                .expect("parses"),
+            "Фильм / Movie [2005, DVD9] AVO RUS"
+        );
     }
 
     /// The tags moved as Prowlarr moved them (golden `tags-move-first`, `tags-move-all`).
@@ -907,9 +1063,23 @@ mod tests {
         let movie = [2010, 100_007];
         assert_eq!(tags("a (b (c)) (d", '(', ')'), vec![(2, "(b (c))")]);
         let first = |title: &str, cats: &[u32]| parse_title(title, cats, false, true, false, false).expect("parses");
-        assert_eq!(first("[Фильм] (Старое) Кино / Movie (Режиссёр / Director) [2001, (США), WEB-DL 1080p] [Extended]", &movie), "[2001, , WEB-DL 1080p] [Extended] [Фильм]");
-        assert_eq!(first("[A] [B] Show (x) / Сезон: 2 [2021] [A]", &[5020, 100_189]), "Show (x) / S2 [2021] [A] [A] [B]");
-        let all = parse_title("Кино / Movie [2002, [вложенные] теги, BDRip] (Дубляж (студия)) [Rus]", &movie, false, false, true, false).expect("parses");
+        assert_eq!(
+            first("[Фильм] (Старое) Кино / Movie (Режиссёр / Director) [2001, (США), WEB-DL 1080p] [Extended]", &movie),
+            "[2001, , WEB-DL 1080p] [Extended] [Фильм]"
+        );
+        assert_eq!(
+            first("[A] [B] Show (x) / Сезон: 2 [2021] [A]", &[5020, 100_189]),
+            "Show (x) / S2 [2021] [A] [A] [B]"
+        );
+        let all = parse_title(
+            "Кино / Movie [2002, [вложенные] теги, BDRip] (Дубляж (студия)) [Rus]",
+            &movie,
+            false,
+            false,
+            true,
+            false,
+        )
+        .expect("parses");
         assert_eq!(all, "Кино / Movie [2002, [вложенные] теги, BDRip] [Rus]");
     }
 }

@@ -122,10 +122,17 @@ fn unknown_keys_are_errors_with_path_and_line() {
 
 #[test]
 fn wrong_shapes_are_errors() {
-    assert_eq!(errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nfollowredirect: yes\n"))[0].message, "expected true or false");
+    assert_eq!(
+        errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nfollowredirect: yes\n"))[0].message,
+        "expected true or false"
+    );
     assert_eq!(errors(&with("type: private", "type: secret"))[0].path, "type");
     assert_eq!(errors(&with("encoding: UTF-8\n", "encoding: UTF-8\nrequestDelay: fast\n"))[0].path, "requestDelay");
-    assert_eq!(errors(&with("    - path: browse.php\n", "    - path: browse.php\n      response:\n        type: yaml\n"))[0].path, "search.paths[0].response.type");
+    assert_eq!(
+        errors(&with("    - path: browse.php\n", "    - path: browse.php\n      response:\n        type: yaml\n"))[0]
+            .path,
+        "search.paths[0].response.type"
+    );
     assert_eq!(errors(&with("    selector: tr\n", "    selector: [a, b]\n"))[0].path, "search.rows.selector");
 }
 
@@ -159,7 +166,10 @@ fn field_names_and_modifiers_are_checked() {
 
 #[test]
 fn filter_args_accept_one_value_or_a_list() {
-    let yaml = with("    title:\n      selector: a\n", "    title:\n      selector: a\n      filters:\n        - name: querystring\n          args: id\n        - name: replace\n          args: [\"a\", \"\"]\n        - name: trim\n");
+    let yaml = with(
+        "    title:\n      selector: a\n",
+        "    title:\n      selector: a\n      filters:\n        - name: querystring\n          args: id\n        - name: replace\n          args: [\"a\", \"\"]\n        - name: trim\n",
+    );
     let def = clean(&yaml);
     let filters = &def.search.fields[0].selector.filters;
     assert_eq!(filters[0].args, ["id"]);
@@ -187,8 +197,12 @@ fn bench_definitions_load_clean() {
 
 #[test]
 fn filters_are_compiled_and_placed() {
-    let field_filter = |filter: &str| with("    title:\n      selector: a\n", &format!("    title:\n      selector: a\n      filters:\n{filter}"));
-    clean(&field_filter("        - name: dateparse\n          args: \"yyyy-MM-dd HH:mm zzz\"\n        - name: split\n          args: [\"/\", -1]\n"));
+    let field_filter = |filter: &str| {
+        with("    title:\n      selector: a\n", &format!("    title:\n      selector: a\n      filters:\n{filter}"))
+    };
+    clean(&field_filter(
+        "        - name: dateparse\n          args: \"yyyy-MM-dd HH:mm zzz\"\n        - name: split\n          args: [\"/\", -1]\n",
+    ));
     for bad in [
         "        - name: nosuch\n",
         "        - name: dateparse\n          args: \"yyyy g\"\n",
@@ -200,7 +214,10 @@ fn filters_are_compiled_and_placed() {
         assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");
         assert!(errs[0].path.starts_with("search.fields.title.filters[0]"), "{errs:#?}");
     }
-    clean(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: andmatch\n        args: 66\n      - name: strdump\n"));
+    clean(&with(
+        "    selector: tr\n",
+        "    selector: tr\n    filters:\n      - name: andmatch\n        args: 66\n      - name: strdump\n",
+    ));
     let errs = errors(&with("    selector: tr\n", "    selector: tr\n    filters:\n      - name: tolower\n"));
     assert_eq!(errs.len(), 1, "{errs:#?}");
 }
@@ -216,7 +233,11 @@ fn json_selectors_are_compiled_in_json_definitions() {
     let errs = errors(&json.replacen("      selector: a\n", "      selector: a:first\n", 1));
     assert_eq!(errs.len(), 1, "{errs:#?}");
     assert_eq!(errs[0].path, "search.fields.title.selector");
-    clean(&json.replacen("    selector: tr\n", "    selector: \"data{{ if .Config.x }}:not(y){{ else }}{{ end }}\"\n", 1));
+    clean(&json.replacen(
+        "    selector: tr\n",
+        "    selector: \"data{{ if .Config.x }}:not(y){{ else }}{{ end }}\"\n",
+        1,
+    ));
     clean(&with("    selector: tr\n", "    selector: \"tr + tr:has(> td:nth-child(2n+1)):contains('x')\"\n"));
     let errs = errors(&with("    selector: tr\n", "    selector: data[*]\n"));
     assert_eq!(errs.len(), 1, "{errs:#?}");
@@ -231,7 +252,11 @@ fn login_selectors_are_compiled_as_css() {
     assert!(l.form.as_ref().and_then(|f| f.css()).is_some());
     assert!(l.error[0].selector.css().is_some());
     assert!(l.error[0].message.as_ref().and_then(|m| m.selector.as_ref()).and_then(|s| s.css()).is_some());
-    for (bad, path) in [("form: form#login", "login.form"), ("    - selector: div.error", "login.error[0].selector"), ("    selector: a[href=\"logout.php\"]", "login.test.selector")] {
+    for (bad, path) in [
+        ("form: form#login", "login.form"),
+        ("    - selector: div.error", "login.error[0].selector"),
+        ("    selector: a[href=\"logout.php\"]", "login.test.selector"),
+    ] {
         let broken = with("search:\n", login).replacen(bad, &format!("{bad}:hover"), 1);
         let errs = errors(&broken);
         assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");

@@ -12,11 +12,24 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "torrentrss", implementation: "TorrentRssIndexer", groups, clocked, request_headers: &["cookie"], preset: Some("Torrent RSS Feed"), api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "torrentrss",
+    implementation: "TorrentRssIndexer",
+    groups,
+    clocked,
+    request_headers: &["cookie"],
+    preset: Some("Torrent RSS Feed"),
+    api_host: false,
+};
 
 /// `default_mb`: Default Release Size, in MB.
 fn settings(path: &str, cookie: &str, zero: bool, default_mb: Option<f64>) -> Vec<(&'static str, Value)> {
-    vec![("baseUrl", json!(format!("{{BASE}}{path}"))), ("cookie", json!(cookie)), ("allowZeroSize", json!(zero)), ("defaultReleaseSize", default_mb.map_or(Value::Null, |m| json!(m)))]
+    vec![
+        ("baseUrl", json!(format!("{{BASE}}{path}"))),
+        ("cookie", json!(cookie)),
+        ("allowZeroSize", json!(zero)),
+        ("defaultReleaseSize", default_mb.map_or(Value::Null, |m| json!(m))),
+    ]
 }
 
 fn plain() -> Vec<(&'static str, Value)> {
@@ -62,7 +75,14 @@ fn enclosure(url: &str, kind: &str, length: u64) -> String {
 }
 
 fn enclosed(i: usize, extra: &[String]) -> String {
-    let mut p = vec![title(i), guid(i), pub_date(i), el("link", &format!("{{BASE}}details.php?id={}", i + 1)), el("comments", &format!("{{BASE}}details.php?id={}#comments", i + 1)), enclosure(&file(i), "application/x-bittorrent", bytes(i))];
+    let mut p = vec![
+        title(i),
+        guid(i),
+        pub_date(i),
+        el("link", &format!("{{BASE}}details.php?id={}", i + 1)),
+        el("comments", &format!("{{BASE}}details.php?id={}#comments", i + 1)),
+        enclosure(&file(i), "application/x-bittorrent", bytes(i)),
+    ];
     p.extend_from_slice(extra);
     item(&p)
 }
@@ -74,7 +94,10 @@ fn linked(i: usize, extra: &[String]) -> String {
 }
 
 fn feed_ns(items: &[String], ns: &str) -> String {
-    format!(r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"{ns}><channel><title>Some Feed</title><link>{{BASE}}</link><description>Torrents</description>{}</channel></rss>"#, items.concat())
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"{ns}><channel><title>Some Feed</title><link>{{BASE}}</link><description>Torrents</description>{}</channel></rss>"#,
+        items.concat()
+    )
 }
 
 fn feed(items: &[String]) -> String {
@@ -86,7 +109,8 @@ fn route(path: &str, status: u16, content_type: &str, body: &str) -> Value {
 }
 
 fn site_with(feed_route: Value) -> Value {
-    let mut routes: Vec<Value> = (1..=130).map(|n| route(&format!("dl/{n}.torrent"), 200, "application/x-bittorrent", TORRENT)).collect();
+    let mut routes: Vec<Value> =
+        (1..=130).map(|n| route(&format!("dl/{n}.torrent"), 200, "application/x-bittorrent", TORRENT)).collect();
     routes.push(feed_route);
     json!({"kind": "json", "total": 0, "routes": routes})
 }
@@ -110,7 +134,17 @@ fn rss() -> Step {
 }
 
 fn shape(name: &'static str, settings: Vec<(&'static str, Value)>, body: String) -> Group {
-    Group { name, settings, steps: vec![Step::Site { site: site(&body) }, Step::Add { force: false }, Step::ForceIfRefused, rss(), Step::Grab { item: 0 }] }
+    Group {
+        name,
+        settings,
+        steps: vec![
+            Step::Site { site: site(&body) },
+            Step::Add { force: false },
+            Step::ForceIfRefused,
+            rss(),
+            Step::Grab { item: 0 },
+        ],
+    }
 }
 
 fn groups() -> Vec<Group> {
@@ -327,8 +361,15 @@ fn ezrss(length: u64) -> String {
 
 /// An EZRSS feed known by its DTD alone, without the namespace on the root.
 fn ezrss_dtd() -> String {
-    let body = ezrss(0).replacen(r#" xmlns:torrent="http://xmlns.ezrss.it/0.1/""#, "", 1).replace("<torrent:", "<").replace("</torrent:", "</");
-    body.replacen("<rss", r#"<!DOCTYPE torrent PUBLIC "-//bitTorrent//DTD torrent 0.1//EN" "http://xmlns.ezrss.it/0.1/dtd/"><rss"#, 1)
+    let body = ezrss(0)
+        .replacen(r#" xmlns:torrent="http://xmlns.ezrss.it/0.1/""#, "", 1)
+        .replace("<torrent:", "<")
+        .replace("</torrent:", "</");
+    body.replacen(
+        "<rss",
+        r#"<!DOCTYPE torrent PUBLIC "-//bitTorrent//DTD torrent 0.1//EN" "http://xmlns.ezrss.it/0.1/dtd/"><rss"#,
+        1,
+    )
 }
 
 fn clocked() -> Vec<Group> {
@@ -374,18 +415,36 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native torrentrss`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native torrentrss`"
+        );
         doc
     }
 
     fn group<'a>(doc: &'a Value, g: &str) -> &'a Value {
-        doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"))
+        doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"))
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        group(doc, g)["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        group(doc, g)["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn uris(s: &Value) -> Vec<&str> {
@@ -410,7 +469,10 @@ mod tests {
         let doc = golden(Phase::Cases);
         let add = step(&doc, "modes-a", "add", None);
         assert_eq!((add["status"].as_u64(), uris(add)), (Some(201), vec!["/feed.rss", "/feed.rss"]));
-        assert_eq!(add["upstream"][0]["headers"], serde_json::json!([["accept", "application/rss+xml, text/rss+xml, application/xml, text/xml"]]));
+        assert_eq!(
+            add["upstream"][0]["headers"],
+            serde_json::json!([["accept", "application/rss+xml, text/rss+xml, application/xml, text/xml"]])
+        );
         for (g, case, asked, n) in [
             ("modes-a", "rss", 1, 6),
             ("modes-a", "rss-again", 1, 6),
@@ -429,14 +491,21 @@ mod tests {
             ("paging", "maxage", 1, 0),
         ] {
             let s = step(&doc, g, "search", Some(case));
-            assert_eq!((s["status"].as_u64(), uris(s).len(), s["items"].as_array().map_or(0, Vec::len)), (Some(200), asked, n), "{g} {case}");
+            assert_eq!(
+                (s["status"].as_u64(), uris(s).len(), s["items"].as_array().map_or(0, Vec::len)),
+                (Some(200), asked, n),
+                "{g} {case}"
+            );
         }
         let cookie = step(&doc, "cookie", "search", Some("rss"));
         assert_eq!(uris(cookie), ["/rss.php?passkey=dredgrpass&cat=1,2"]);
         assert_eq!(cookie["upstream"][0]["headers"][0], serde_json::json!(["cookie", "uid=1; pass=dredgrcookie"]));
         assert_eq!(uris(step(&doc, "slash", "search", Some("rss"))), ["/feed"]);
         let spaces = step(&doc, "spaces", "add", None);
-        assert_eq!((spaces["status"].as_u64(), uris(spaces).len(), spaces["errors"][0]["propertyName"].as_str()), (Some(400), 0, Some("BaseUrl")));
+        assert_eq!(
+            (spaces["status"].as_u64(), uris(spaces).len(), spaces["errors"][0]["propertyName"].as_str()),
+            (Some(400), 0, Some("BaseUrl"))
+        );
         let caps = step(&doc, "modes-b", "caps", None)["body"].as_str().expect("caps");
         assert!(caps.contains(r#"<category id="8000" name="Other" />"#) && !caps.contains("<subcat"), "{caps}");
     }
@@ -463,21 +532,38 @@ mod tests {
             ("atom", "Empty feed, cannot check if feed is parsable."),
             ("html", "Empty feed, cannot check if feed is parsable."),
             ("ezrss-no-items", "Unable to parse indexer: No results were found"),
-            ("no-pubdate", "Unable to parse indexer: Each item in the RSS feed must have a pubDate element with a valid publish date."),
-            ("rss-as-html", "Unable to parse indexer: Indexer responded with html content. Site is likely blocked or unavailable."),
+            (
+                "no-pubdate",
+                "Unable to parse indexer: Each item in the RSS feed must have a pubDate element with a valid publish date.",
+            ),
+            (
+                "rss-as-html",
+                "Unable to parse indexer: Indexer responded with html content. Site is likely blocked or unavailable.",
+            ),
         ] {
             for kind in ["add", "force"] {
                 let s = step(&doc, g, kind, None);
-                assert_eq!((s["status"].as_u64(), s["errors"][0]["errorMessage"].as_str()), (Some(400), Some(format!("{not_supported}{why}").as_str())), "{g} {kind}");
+                assert_eq!(
+                    (s["status"].as_u64(), s["errors"][0]["errorMessage"].as_str()),
+                    (Some(400), Some(format!("{not_supported}{why}").as_str())),
+                    "{g} {kind}"
+                );
             }
         }
         for g in ["http-404", "http-500"] {
             let msg = step(&doc, g, "add", None)["errors"][0]["errorMessage"].as_str().expect("message").to_string();
             assert!(msg.starts_with(&format!("{not_supported}Could not parse feed from http://")), "{g}: {msg}");
         }
-        for (g, end) in [("garbage", "Data at the root level is invalid. Line 1, position 1."), ("bom", "Data at the root level is invalid. Line 1, position 1."), ("cookie-bad", "Index was outside the bounds of the array.")] {
+        for (g, end) in [
+            ("garbage", "Data at the root level is invalid. Line 1, position 1."),
+            ("bom", "Data at the root level is invalid. Line 1, position 1."),
+            ("cookie-bad", "Index was outside the bounds of the array."),
+        ] {
             let msg = step(&doc, g, "force", None)["errors"][0]["errorMessage"].as_str().expect("message").to_string();
-            assert!(msg.starts_with("Unable to connect to indexer") && msg.ends_with(end), "{g}, .NET's own error: {msg}");
+            assert!(
+                msg.starts_with("Unable to connect to indexer") && msg.ends_with(end),
+                "{g}, .NET's own error: {msg}"
+            );
         }
         assert_eq!(step(&doc, "empty-then", "retry", None)["status"], 201);
     }
@@ -491,13 +577,36 @@ mod tests {
     #[test]
     fn torrentrss_reads_prowlarrs_fields() {
         let doc = golden(Phase::Cases);
-        assert_eq!(col(items(&doc, "link-desc", "rss"), "size"), ["1471026299", "734003200", "2684354560", "1294467072"]);
-        assert_eq!(col(items(&doc, "size-el-cap", "rss"), "size"), ["1503238554", "734003200", "3145728000", "1471152131"]);
-        assert_eq!(col(items(&doc, "small-enc-desc", "rss"), "size"), ["1610612736", "2684354560", "3758096384", "4831838208"]);
+        assert_eq!(
+            col(items(&doc, "link-desc", "rss"), "size"),
+            ["1471026299", "734003200", "2684354560", "1294467072"]
+        );
+        assert_eq!(
+            col(items(&doc, "size-el-cap", "rss"), "size"),
+            ["1503238554", "734003200", "3145728000", "1471152131"]
+        );
+        assert_eq!(
+            col(items(&doc, "small-enc-desc", "rss"), "size"),
+            ["1610612736", "2684354560", "3758096384", "4831838208"]
+        );
         assert_eq!(col(items(&doc, "small-enc-size", "rss"), "size")[0], "1468006400");
         assert_eq!(
             col(items(&doc, "size-formats", "rss"), "size"),
-            ["1294467072", "1610612736", "734003200", "4509715661", "3328599654", "0", "1048576", "536999887", "1610612736", "0", "1181116006", "0", "2362232013"]
+            [
+                "1294467072",
+                "1610612736",
+                "734003200",
+                "4509715661",
+                "3328599654",
+                "0",
+                "1048576",
+                "536999887",
+                "1610612736",
+                "0",
+                "1181116006",
+                "0",
+                "2362232013"
+            ]
         );
         assert_eq!(col(items(&doc, "desc-most", "rss"), "size"), ["1610612736", "1610612736", "1610612736", "0", "0"]);
         assert_eq!(col(items(&doc, "no-size-zero", "rss"), "size"), ["0", "0", "0"]);
@@ -509,18 +618,49 @@ mod tests {
         assert_eq!(col(seeders, "attr:peers"), ["24", "16", "20", "7", "1", "5", "0", "1", "1", "1"]);
         assert_eq!(col(items(&doc, "seeders-none", "rss"), "attr:seeders"), ["1"; 3]);
         let ez = items(&doc, "ezrss", "rss");
-        assert_eq!((col(ez, "attr:seeders"), col(ez, "attr:peers"), col(ez, "size")[0]), (vec!["10", "11", "12"], vec!["30", "31", "32"], "1468006400"));
+        assert_eq!(
+            (col(ez, "attr:seeders"), col(ez, "attr:peers"), col(ez, "size")[0]),
+            (vec!["10", "11", "12"], vec!["30", "31", "32"], "1468006400")
+        );
         assert_eq!(col(ez, "attr:infohash")[0], "000000000000000000000000000000000000FEED");
         assert_eq!(col(items(&doc, "ezrss-dtd", "rss"), "attr:seeders"), ["10", "11", "12"]);
-        assert_eq!(col(items(&doc, "magnet-link", "rss"), "attr:infohash")[0], "00000000000000000000000000000000020369CD");
+        assert_eq!(
+            col(items(&doc, "magnet-link", "rss"), "attr:infohash")[0],
+            "00000000000000000000000000000000020369CD"
+        );
         assert_eq!(step(&doc, "magnet-link", "grab", None)["status"], 301);
         assert_eq!(col(items(&doc, "bad-date", "rss"), "title").len(), 2);
         let dates = items(&doc, "dates", "rss");
-        assert_eq!(col(dates, "pubDate"), ["Mon, 10 Nov 2025 12:00:00 +0000", "Mon, 10 Nov 2025 12:00:00 +0000", "Mon, 10 Nov 2025 12:00:00 +0000", "Mon, 10 Nov 2025 06:30:00 +0000", "Mon, 10 Nov 2025 12:00:00 +0000", "Mon, 10 Nov 2025 20:00:00 +0000", "Mon, 10 Nov 2025 12:00:00 +0000", "Mon, 10 Nov 2025 12:00:00 +0000"]);
+        assert_eq!(
+            col(dates, "pubDate"),
+            [
+                "Mon, 10 Nov 2025 12:00:00 +0000",
+                "Mon, 10 Nov 2025 12:00:00 +0000",
+                "Mon, 10 Nov 2025 12:00:00 +0000",
+                "Mon, 10 Nov 2025 06:30:00 +0000",
+                "Mon, 10 Nov 2025 12:00:00 +0000",
+                "Mon, 10 Nov 2025 20:00:00 +0000",
+                "Mon, 10 Nov 2025 12:00:00 +0000",
+                "Mon, 10 Nov 2025 12:00:00 +0000"
+            ]
+        );
         assert_eq!(col(items(&doc, "no-title", "rss"), "title"), ["Some.Show.S01E01.720p.HDTV.x264-GRP", "Unknown"]);
-        assert_eq!(col(items(&doc, "entities", "rss"), "title"), ["Café & <Spécial> \"Quoted\"\u{a0}S01E01", "CData & <Raw> S01E02", "CtrlCharS01E03 &amp; Dash – ü", "  Spaced   Title  S01E04  ", "Undefined & Entity S01E05"]);
+        assert_eq!(
+            col(items(&doc, "entities", "rss"), "title"),
+            [
+                "Café & <Spécial> \"Quoted\"\u{a0}S01E01",
+                "CData & <Raw> S01E02",
+                "CtrlCharS01E03 &amp; Dash – ü",
+                "  Spaced   Title  S01E04  ",
+                "Undefined & Entity S01E05"
+            ]
+        );
         assert!(items(&doc, "modes-a", "rss").iter().all(|i| i["category"] == "8000"));
-        assert_eq!(col(items(&doc, "shape-change", "changed"), "size"), ["0"; 3], "a feed that changes its shape is read with the one guessed at the add");
+        assert_eq!(
+            col(items(&doc, "shape-change", "changed"), "size"),
+            ["0"; 3],
+            "a feed that changes its shape is read with the one guessed at the add"
+        );
         assert_eq!(uris(step(&doc, "shape-change", "test", None)), ["/feed.rss"]);
     }
 
@@ -530,9 +670,14 @@ mod tests {
     #[test]
     fn torrentrss_backs_off_as_prowlarr() {
         let doc = golden(Phase::Clocked);
-        for (g, asked, backoff) in [("c-500", 3, 60), ("c-429-after", 1, 300), ("c-html", 1, 60), ("c-garbage", 1, 60)] {
+        for (g, asked, backoff) in [("c-500", 3, 60), ("c-429-after", 1, 300), ("c-html", 1, 60), ("c-garbage", 1, 60)]
+        {
             let failing = step(&doc, g, "search", Some("failing"));
-            assert_eq!((failing["status"].as_u64(), uris(failing).len(), failing["indexer_status"]["backoff_s"].as_i64()), (Some(429), asked, Some(backoff)), "{g}");
+            assert_eq!(
+                (failing["status"].as_u64(), uris(failing).len(), failing["indexer_status"]["backoff_s"].as_i64()),
+                (Some(429), asked, Some(backoff)),
+                "{g}"
+            );
             for case in ["held", "held-keyword"] {
                 let s = step(&doc, g, "search", Some(case));
                 assert_eq!((s["status"].as_u64(), uris(s).len()), (Some(429), 0), "{g} {case}");

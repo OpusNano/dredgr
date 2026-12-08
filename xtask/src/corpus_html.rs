@@ -44,8 +44,8 @@
 //! same page is what the run compares.
 
 use dredgr_engine::categories::CategoryMap;
-use dredgr_engine::css::shape::{AttrOp, Combinator, Complex, Compound, Part};
 use dredgr_engine::css::Selector;
+use dredgr_engine::css::shape::{AttrOp, Combinator, Complex, Compound, Part};
 use dredgr_engine::definition::{Definition, Field};
 use dredgr_engine::html::{DOCUMENT, Document};
 use dredgr_engine::search::{Config, Outcome, SearchError};
@@ -62,7 +62,8 @@ const VALUE_BEFORE_CHOICE: &str = "value";
 /// The attribute that ties a rendered element to its node while the page is being built.
 const MARK: &str = "data-dredgr-node";
 
-pub(crate) const VOID: [&str; 14] = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
+pub(crate) const VOID: [&str; 14] =
+    ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
 
 #[derive(Clone, Debug)]
 enum AttrVal {
@@ -119,7 +120,22 @@ struct Node {
 
 impl Node {
     fn new(tag: &str, parent: Option<usize>) -> Node {
-        Node { tag: tag.into(), id: None, classes: Vec::new(), attrs: Vec::new(), ops: Vec::new(), kids: Vec::new(), parent, filler: false, tail: false, pinned: false, only: None, required: false, alts: 1, row_attrs: Vec::new() }
+        Node {
+            tag: tag.into(),
+            id: None,
+            classes: Vec::new(),
+            attrs: Vec::new(),
+            ops: Vec::new(),
+            kids: Vec::new(),
+            parent,
+            filler: false,
+            tail: false,
+            pinned: false,
+            only: None,
+            required: false,
+            alts: 1,
+            row_attrs: Vec::new(),
+        }
     }
 }
 
@@ -177,7 +193,10 @@ impl Model {
         let mut nodes = if xml {
             // `rss > channel` with the channel's title; node 1 stands for `head` and is not rendered.
             let mut rss = Node::new("rss", None);
-            rss.attrs = vec![("version".into(), AttrVal::Fixed("2.0".into())), ("xmlns:torznab".into(), AttrVal::Fixed(TORZNAB_NS.into()))];
+            rss.attrs = vec![
+                ("version".into(), AttrVal::Fixed("2.0".into())),
+                ("xmlns:torznab".into(), AttrVal::Fixed(TORZNAB_NS.into())),
+            ];
             vec![rss, Node::new("head", Some(HTML)), Node::new("channel", Some(HTML))]
         } else {
             vec![Node::new("html", None), Node::new("head", Some(HTML)), Node::new("body", Some(HTML))]
@@ -192,13 +211,27 @@ impl Model {
             nodes[HTML].kids = vec![Kid::El(1), Kid::El(BODY)];
             nodes[1].kids = vec![Kid::El(3)];
         }
-        Model { nodes, slots: Vec::new(), row: BODY, lead: 0, rows, omit: false, conditional: false, split: false, header: None, trail: false, split_as: None, xml }
+        Model {
+            nodes,
+            slots: Vec::new(),
+            row: BODY,
+            lead: 0,
+            rows,
+            omit: false,
+            conditional: false,
+            split: false,
+            header: None,
+            trail: false,
+            split_as: None,
+            xml,
+        }
     }
 
     /// The page as the engine reads it: HTML, or XML (the generator must make well-formed XML).
     fn parse(&self, body: &str) -> Document {
         if self.xml {
-            Document::parse_xml(body).unwrap_or_else(|e| panic!("the generated XML page is not well-formed ({e}):\n{body}"))
+            Document::parse_xml(body)
+                .unwrap_or_else(|e| panic!("the generated XML page is not well-formed ({e}):\n{body}"))
         } else {
             Document::parse(body)
         }
@@ -220,7 +253,11 @@ impl Model {
     /// The page as served: XML as UTF-8 (its declaration says so; no XML definition names
     /// another encoding), HTML in the definition's encoding.
     fn page(&self, def: &Definition, body: &str) -> Page {
-        if self.xml { Page { content_type: "application/rss+xml; charset=utf-8".into(), body: body.as_bytes().to_vec() } } else { Page::html(def, body) }
+        if self.xml {
+            Page { content_type: "application/rss+xml; charset=utf-8".into(), body: body.as_bytes().to_vec() }
+        } else {
+            Page::html(def, body)
+        }
     }
 
     fn add(&mut self, node: Node) -> usize {
@@ -261,7 +298,8 @@ impl Model {
     }
 
     fn render(&self, marks: bool) -> String {
-        let mut out = String::from(if self.xml { "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" } else { "<!DOCTYPE html>\n" });
+        let mut out =
+            String::from(if self.xml { "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" } else { "<!DOCTYPE html>\n" });
         self.render_node(HTML, None, marks, &mut out);
         out.push('\n');
         out
@@ -336,7 +374,9 @@ impl Model {
         if marks {
             out.push_str(&format!(" {MARK}=\"{n}\""));
         }
-        let per_row = |name: &str| -> Option<&str> { row.and_then(|r| node.row_attrs.iter().find(|(n, _)| n == name).and_then(|(_, v)| v[r].as_deref())) };
+        let per_row = |name: &str| -> Option<&str> {
+            row.and_then(|r| node.row_attrs.iter().find(|(n, _)| n == name).and_then(|(_, v)| v[r].as_deref()))
+        };
         if let Some(id) = per_row("id").or(node.id.as_deref()) {
             attr_out(out, "id", id);
         }
@@ -353,7 +393,9 @@ impl Model {
             };
             attr_out(out, name, &value);
         }
-        for (name, _) in node.row_attrs.iter().filter(|(n, _)| n != "id" && n != "class" && !node.attrs.iter().any(|(a, _)| a == n)) {
+        for (name, _) in
+            node.row_attrs.iter().filter(|(n, _)| n != "id" && n != "class" && !node.attrs.iter().any(|(a, _)| a == n))
+        {
             if let Some(v) = per_row(name) {
                 attr_out(out, name, v);
             }
@@ -389,7 +431,10 @@ impl Model {
             slot.alt_candidates[a].get(slot.alt_choice[a]).map_or("", |c| c[row].as_str())
         };
         match &slot.attr {
-            Some(a) => fit(v, self.nodes[slot.node].ops.iter().filter(|(n, _, _)| n == a).map(|(_, op, val)| (*op, val.as_str()))),
+            Some(a) => fit(
+                v,
+                self.nodes[slot.node].ops.iter().filter(|(n, _, _)| n == a).map(|(_, op, val)| (*op, val.as_str())),
+            ),
             None => v.to_string(),
         }
     }
@@ -426,7 +471,8 @@ pub(crate) fn text_out(out: &mut String, text: &str) {
 pub(crate) fn fit<'a>(value: &str, ops: impl Iterator<Item = (AttrOp, &'a str)>) -> String {
     let mut s = value.to_string();
     let digits = |s: &str| -> String {
-        let d: String = s.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
+        let d: String =
+            s.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
         if d.is_empty() { "1".into() } else { d }
     };
     for (op, v) in ops {
@@ -443,9 +489,15 @@ pub(crate) fn fit<'a>(value: &str, ops: impl Iterator<Item = (AttrOp, &'a str)>)
             AttrOp::Equals => s = v.to_string(),
             // The operator's text ends with what the value starts with (`/t/?category` and
             // `?category[0]=5`): joined over the overlap.
-            AttrOp::Prefix | AttrOp::Substring if !v.is_empty() && !s.contains(v) && overlap(v, &s) >= 2 => s = format!("{v}{}", &s[overlap(v, &s)..]),
+            AttrOp::Prefix | AttrOp::Substring if !v.is_empty() && !s.contains(v) && overlap(v, &s) >= 2 => {
+                s = format!("{v}{}", &s[overlap(v, &s)..])
+            }
             AttrOp::Prefix if !v.is_empty() && !s.starts_with(v) => {
-                s = if v.ends_with(['=', '/', '-', '_']) && (link_like(&s) || is_digits(&s)) { format!("{v}{}", digits(&s)) } else { format!("{v}{s}") };
+                s = if v.ends_with(['=', '/', '-', '_']) && (link_like(&s) || is_digits(&s)) {
+                    format!("{v}{}", digits(&s))
+                } else {
+                    format!("{v}{s}")
+                };
             }
             AttrOp::Substring if !v.is_empty() && !s.contains(v) => {
                 s = if is_digits(&s) {
@@ -459,7 +511,9 @@ pub(crate) fn fit<'a>(value: &str, ops: impl Iterator<Item = (AttrOp, &'a str)>)
                 };
             }
             AttrOp::Suffix if !v.is_empty() && !s.ends_with(v) => s = format!("{s}{v}"),
-            AttrOp::Word if !v.is_empty() && !s.split_ascii_whitespace().any(|w| w == v) => s = if s.is_empty() { v.to_string() } else { format!("{s} {v}") },
+            AttrOp::Word if !v.is_empty() && !s.split_ascii_whitespace().any(|w| w == v) => {
+                s = if s.is_empty() { v.to_string() } else { format!("{s} {v}") }
+            }
             AttrOp::DashPrefix if s != v && !s.starts_with(&format!("{v}-")) => s = format!("{v}-{s}"),
             AttrOp::NotEqual if s == v => s.push('x'),
             _ => {}
@@ -549,7 +603,10 @@ fn compound_css(c: &Compound, out: &mut String) {
             Part::Root => out.push_str(":root"),
             Part::Scope => out.push_str(":scope"),
             Part::Empty => out.push_str(":empty"),
-            Part::Not(list) => out.push_str(&format!(":not({})", list.iter().map(|c| css_of(&c.compounds)).collect::<Vec<_>>().join(", "))),
+            Part::Not(list) => out.push_str(&format!(
+                ":not({})",
+                list.iter().map(|c| css_of(&c.compounds)).collect::<Vec<_>>().join(", ")
+            )),
             Part::Has(list) => {
                 let rel: Vec<String> = list
                     .iter()
@@ -619,7 +676,8 @@ pub(crate) fn wrapper_chain(parent: &str, child: &str) -> Vec<&'static str> {
 }
 
 fn holds_text(tag: &str) -> bool {
-    !matches!(tag, "table" | "tbody" | "thead" | "tfoot" | "tr" | "colgroup" | "select" | "html" | "head") && !VOID.contains(&tag)
+    !matches!(tag, "table" | "tbody" | "thead" | "tfoot" | "tr" | "colgroup" | "select" | "html" | "head")
+        && !VOID.contains(&tag)
 }
 
 /// The page as built so far, parsed: the document, the row elements the rows selector finds,
@@ -796,8 +854,10 @@ impl Builder<'_> {
                 continue;
             }
             let name = node.attrs[i].0.clone();
-            let ops: Vec<(AttrOp, &str)> = node.ops.iter().filter(|(n, _, _)| *n == name).map(|(_, o, v)| (*o, v.as_str())).collect();
-            let start = if ops.iter().any(|(o, _)| *o == AttrOp::Prefix || *o == AttrOp::Substring) { "1001" } else { "" };
+            let ops: Vec<(AttrOp, &str)> =
+                node.ops.iter().filter(|(n, _, _)| *n == name).map(|(_, o, v)| (*o, v.as_str())).collect();
+            let start =
+                if ops.iter().any(|(o, _)| *o == AttrOp::Prefix || *o == AttrOp::Substring) { "1001" } else { "" };
             node.attrs[i].1 = AttrVal::Fixed(fit(start, ops.into_iter()));
         }
     }
@@ -828,7 +888,11 @@ impl Builder<'_> {
             self.m.nodes[n].pinned = true;
         }
         if let Some(a) = after {
-            let at = self.m.nodes[parent].kids.iter().position(|k| matches!(k, Kid::El(e) if *e == a)).map_or(self.m.nodes[parent].kids.len(), |i| i + 1);
+            let at = self.m.nodes[parent]
+                .kids
+                .iter()
+                .position(|k| matches!(k, Kid::El(e) if *e == a))
+                .map_or(self.m.nodes[parent].kids.len(), |i| i + 1);
             self.m.nodes[parent].kids.insert(at, Kid::El(n));
             return;
         }
@@ -841,21 +905,37 @@ impl Builder<'_> {
         let pos = if a == 0 {
             b.max(1)
         } else {
-            (1..=40).find(|&p| {
-                let d = p - b;
-                d % a == 0 && d / a >= 0
-            })
-            .unwrap_or(1)
+            (1..=40)
+                .find(|&p| {
+                    let d = p - b;
+                    d % a == 0 && d / a >= 0
+                })
+                .unwrap_or(1)
         } as usize;
         if last {
             // Counted from the end, among the kids kept last (every other kid comes before them).
             self.m.nodes[n].tail = true;
             loop {
-                let tails: Vec<usize> = self.m.element_kids(parent).into_iter().filter(|&e| self.m.nodes[e].tail && e != n && (!of_type || self.m.nodes[e].tag == tag)).collect();
-                let first_tail = |m: &Model| m.nodes[parent].kids.iter().position(|k| matches!(k, Kid::El(e) if m.nodes[*e].tail && *e != n)).unwrap_or(m.nodes[parent].kids.len());
+                let tails: Vec<usize> = self
+                    .m
+                    .element_kids(parent)
+                    .into_iter()
+                    .filter(|&e| self.m.nodes[e].tail && e != n && (!of_type || self.m.nodes[e].tag == tag))
+                    .collect();
+                let first_tail = |m: &Model| {
+                    m.nodes[parent]
+                        .kids
+                        .iter()
+                        .position(|k| matches!(k, Kid::El(e) if m.nodes[*e].tail && *e != n))
+                        .unwrap_or(m.nodes[parent].kids.len())
+                };
                 if tails.len() >= pos {
                     let at = tails[tails.len() - pos];
-                    let i = self.m.nodes[parent].kids.iter().position(|k| matches!(k, Kid::El(e) if *e == at)).expect("kid");
+                    let i = self.m.nodes[parent]
+                        .kids
+                        .iter()
+                        .position(|k| matches!(k, Kid::El(e) if *e == at))
+                        .expect("kid");
                     if self.m.nodes[at].filler && self.m.nodes[at].tag == tag {
                         self.m.nodes[parent].kids[i] = Kid::El(n);
                     } else {
@@ -876,12 +956,19 @@ impl Builder<'_> {
             }
         }
         // An alternative absent from the first row shares its position with the one present.
-        let counts = |m: &Model, e: usize| (!of_type || m.nodes[e].tag == tag) && m.nodes[e].only.as_ref().is_none_or(|o| o[0]);
+        let counts =
+            |m: &Model, e: usize| (!of_type || m.nodes[e].tag == tag) && m.nodes[e].only.as_ref().is_none_or(|o| o[0]);
         loop {
-            let kids: Vec<usize> = self.m.element_kids(parent).into_iter().filter(|&e| counts(&self.m, e) && !self.m.nodes[e].tail).collect();
+            let kids: Vec<usize> = self
+                .m
+                .element_kids(parent)
+                .into_iter()
+                .filter(|&e| counts(&self.m, e) && !self.m.nodes[e].tail)
+                .collect();
             if kids.len() >= pos {
                 let at = kids[pos - 1];
-                let i = self.m.nodes[parent].kids.iter().position(|k| matches!(k, Kid::El(e) if *e == at)).expect("kid");
+                let i =
+                    self.m.nodes[parent].kids.iter().position(|k| matches!(k, Kid::El(e) if *e == at)).expect("kid");
                 if self.m.nodes[at].filler && self.m.nodes[at].tag == tag {
                     // The new element takes the filler's place.
                     self.m.nodes[parent].kids[i] = Kid::El(n);
@@ -929,7 +1016,10 @@ impl Builder<'_> {
         };
         let (saved, made) = (self.m.nodes.clone(), self.made.len());
         let n = self.realize_below(comps, avoid);
-        if works(self) || comps[0].1.tag.as_deref() != Some(self.m.nodes[row].tag.as_str()) || comps[0].1.parts.iter().any(|p| matches!(p, Part::Nth { .. })) {
+        if works(self)
+            || comps[0].1.tag.as_deref() != Some(self.m.nodes[row].tag.as_str())
+            || comps[0].1.parts.iter().any(|p| matches!(p, Part::Nth { .. }))
+        {
             return n;
         }
         // A first compound naming the row's own tag can be the row itself (`tr[data-description]`,
@@ -967,7 +1057,10 @@ impl Builder<'_> {
             // `div`).
             && !(self.for_text && self.text_below(n))
         {
-            let texts = Compound { tag: None, parts: last.parts.iter().filter(|p| matches!(p, Part::Contains(_))).cloned().collect() };
+            let texts = Compound {
+                tag: None,
+                parts: last.parts.iter().filter(|p| matches!(p, Part::Contains(_))).cloned().collect(),
+            };
             self.apply(n, &texts);
             return n;
         }
@@ -979,7 +1072,11 @@ impl Builder<'_> {
                 }
                 // A position counted from the end found among the elements counted from the
                 // start (or the other way round) holds only by chance: a later element moves it.
-                let last = comps[k - 1].1.parts.iter().find_map(|p| if let Part::Nth { last, .. } = p { Some(*last) } else { None });
+                let last = comps[k - 1]
+                    .1
+                    .parts
+                    .iter()
+                    .find_map(|p| if let Part::Nth { last, .. } = p { Some(*last) } else { None });
                 if last.is_some_and(|l| l != self.m.nodes[n].tail) {
                     continue;
                 }
@@ -1022,7 +1119,10 @@ impl Builder<'_> {
         if placed.iter().all(|(s, x)| parsed.find(s) == Some(*x)) {
             return;
         }
-        let Some(&top) = self.made.iter().find(|&&x| self.m.nodes[x].parent.is_none_or(|p| !self.made.contains(&p))) else { return };
+        let Some(&top) = self.made.iter().find(|&&x| self.m.nodes[x].parent.is_none_or(|p| !self.made.contains(&p)))
+        else {
+            return;
+        };
         let Some(parent) = self.m.nodes[top].parent else { return };
         let kids = self.m.element_kids(parent);
         let Some(&next) = kids.iter().skip_while(|&&k| k != top).nth(1) else { return };
@@ -1076,7 +1176,11 @@ impl Builder<'_> {
             }
             false
         };
-        self.m.slots.iter().enumerate().any(|(i, s)| s.attr == *attr && inside(s.node) && fields[i].iter().any(|g| kind(g) != kind(f)))
+        self.m
+            .slots
+            .iter()
+            .enumerate()
+            .any(|(i, s)| s.attr == *attr && inside(s.node) && fields[i].iter().any(|g| kind(g) != kind(f)))
     }
 }
 
@@ -1089,13 +1193,25 @@ fn stem(name: &str) -> &str {
 
 /// What a field's values are, for telling apart fields that may share one element.
 fn kind(f: &Field) -> Role {
-    if f.selector.filters.iter().any(|fl| matches!(fl.name.as_str(), "dateparse" | "timeago" | "fuzzytime" | "timeparse")) { Role::Date } else { role(&f.name, "").0 }
+    if f.selector
+        .filters
+        .iter()
+        .any(|fl| matches!(fl.name.as_str(), "dateparse" | "timeago" | "fuzzytime" | "timeparse"))
+    {
+        Role::Date
+    } else {
+        role(&f.name, "").0
+    }
 }
 
 /// A complex selector written back without its `:contains(...)` parts, and without `:not(...)`
 /// of those alone.
 fn without_contains(compounds: &[(Combinator, Compound)]) -> String {
-    let only_contains = |list: &Vec<Complex>| list.iter().all(|c| c.compounds.iter().all(|(_, x)| x.tag.is_none() && x.parts.iter().all(|p| matches!(p, Part::Contains(_)))));
+    let only_contains = |list: &Vec<Complex>| {
+        list.iter().all(|c| {
+            c.compounds.iter().all(|(_, x)| x.tag.is_none() && x.parts.iter().all(|p| matches!(p, Part::Contains(_))))
+        })
+    };
     let stripped: Vec<(Combinator, Compound)> = compounds
         .iter()
         .map(|(comb, c)| {
@@ -1109,11 +1225,16 @@ fn without_contains(compounds: &[(Combinator, Compound)]) -> String {
 
 /// The texts a field's selector asks of its element with `:contains(...)`.
 fn contains_texts(def: &Definition, f: &Field, config: &Config) -> Vec<String> {
-    let Some(text) = f.selector.selector.as_ref().and_then(|s| field_selector(def, f, config, s).ok()) else { return Vec::new() };
+    let Some(text) = f.selector.selector.as_ref().and_then(|s| field_selector(def, f, config, s).ok()) else {
+        return Vec::new();
+    };
     let Ok(css) = Selector::new(&text) else { return Vec::new() };
     let shape = css.shape();
     let Some((_, last)) = shape[0].compounds.last() else { return Vec::new() };
-    last.parts.iter().filter_map(|p| if let Part::Contains(t) = p { Some(day_word(t).to_string()) } else { None }).collect()
+    last.parts
+        .iter()
+        .filter_map(|p| if let Part::Contains(t) = p { Some(day_word(t).to_string()) } else { None })
+        .collect()
 }
 
 /// A piece of a day word is that word (`:contains("day")` before a time).
@@ -1142,8 +1263,20 @@ impl Context for Earlier<'_> {
 }
 
 /// Field `f`'s selector `s` as the engine renders it on a generated page (see [`Earlier`]).
-fn field_selector(def: &Definition, f: &Field, config: &Config, s: &dredgr_engine::definition::Sel) -> Result<String, RenderError> {
-    let before = def.search.fields.iter().take_while(|g| g.name != f.name).filter(|g| g.selector.selector.is_some()).map(|g| g.name.as_str()).collect();
+fn field_selector(
+    def: &Definition,
+    f: &Field,
+    config: &Config,
+    s: &dredgr_engine::definition::Sel,
+) -> Result<String, RenderError> {
+    let before = def
+        .search
+        .fields
+        .iter()
+        .take_while(|g| g.name != f.name)
+        .filter(|g| g.selector.selector.is_some())
+        .map(|g| g.name.as_str())
+        .collect();
     s.text.render(&Earlier { settings: Settings(config), before })
 }
 
@@ -1153,18 +1286,37 @@ fn is_scope(c: &Compound) -> bool {
 
 /// A page for an HTML definition, checked with `check` (dredgr's engine on the page; the search
 /// must find every row).
-pub(crate) fn html_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+pub(crate) fn html_page(
+    def: &Definition,
+    cats: &CategoryMap,
+    config: &Config,
+    site: &str,
+    check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>,
+) -> Result<Generated, String> {
     page_of(def, cats, config, site, false, check)
 }
 
 /// The XML counterpart: the same element tree as an RSS document (`rss > channel`),
 /// elements named as the selectors name them (`torznab:attr` for one found by `[name=...]`
 /// alone), served as `application/rss+xml`.
-pub(crate) fn xml_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+pub(crate) fn xml_page(
+    def: &Definition,
+    cats: &CategoryMap,
+    config: &Config,
+    site: &str,
+    check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>,
+) -> Result<Generated, String> {
     page_of(def, cats, config, site, true, check)
 }
 
-fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xml: bool, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+fn page_of(
+    def: &Definition,
+    cats: &CategoryMap,
+    config: &Config,
+    site: &str,
+    xml: bool,
+    check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>,
+) -> Result<Generated, String> {
     // The page is the filters' input: what the selectors read is their output (amigosshare's
     // filters cut JSON out of a `<script>`). Such a page is written by hand instead
     // (`rig/pages/probepre-main.html`).
@@ -1172,12 +1324,19 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         return Err("preprocessingfilters: the selectors read the filters' output, not the page".into());
     }
     let settings = Settings(config);
-    let render = |t: &dredgr_engine::definition::Tpl| -> Result<String, String> { t.render(&settings).map_err(|e| format!("{e}")) };
-    let rows_text = render(&def.search.rows.selector.as_ref().ok_or("no rows selector")?.text).map_err(|e| format!("rows selector: {e}"))?;
+    let render = |t: &dredgr_engine::definition::Tpl| -> Result<String, String> {
+        t.render(&settings).map_err(|e| format!("{e}"))
+    };
+    let rows_text = render(&def.search.rows.selector.as_ref().ok_or("no rows selector")?.text)
+        .map_err(|e| format!("rows selector: {e}"))?;
     let rows_sel = Selector::new(&rows_text).map_err(|e| format!("rows selector: {e}"))?;
     let after = def.search.rows.after.unwrap_or(0) as usize;
     // `rows.dateheaders` read as a field named `date` would be, for its values.
-    let header_field: Option<Field> = def.search.rows.date_headers.clone().map(|selector| Field { name: "date".into(), modifiers: Vec::new(), selector });
+    let header_field: Option<Field> = def.search.rows.date_headers.clone().map(|selector| Field {
+        name: "date".into(),
+        modifiers: Vec::new(),
+        selector,
+    });
     let case_rows = def.search.fields.iter().map(|f| f.selector.case().len() + 1).max().unwrap_or(0);
     let n = case_rows.clamp(MIN_ROWS, MAX_ROWS);
     // The rows: the first complex selector of the list, from the document down. With `after`
@@ -1191,7 +1350,11 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
     if parts_listed && let Some((_, last)) = rows_chain.last_mut() {
         last.parts.retain(|p| !matches!(p, Part::Has(rels) if rels.iter().all(|r| matches!(r.compounds.get(1), Some((Combinator::Sibling | Combinator::Adjacent, _))))));
     }
-    let build_sel = if parts_listed { Selector::new(&css_of(&rows_chain)).map_err(|e| format!("rows selector: {e}"))? } else { rows_sel.clone() };
+    let build_sel = if parts_listed {
+        Selector::new(&css_of(&rows_chain)).map_err(|e| format!("rows selector: {e}"))?
+    } else {
+        rows_sel.clone()
+    };
     let mut b = Builder { m: Model::new(n, xml), rows_sel: &build_sel, made: Vec::new(), for_text: false };
     let rows_chain = &rows_chain;
     let mut cur = HTML;
@@ -1200,7 +1363,8 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             cur = HTML;
             continue;
         }
-        let comb = if i == 0 && !matches!(c.tag.as_deref(), Some("html" | "body")) { Combinator::Descendant } else { *comb };
+        let comb =
+            if i == 0 && !matches!(c.tag.as_deref(), Some("html" | "body")) { Combinator::Descendant } else { *comb };
         let from = if i == 0 && !matches!(c.tag.as_deref(), Some("html" | "body")) { BODY } else { cur };
         cur = b.make(from, comb, c, rows_chain.get(i + 1).and_then(|n| n.1.tag.as_deref()));
     }
@@ -1211,7 +1375,18 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         let mut x = Node::new(second.tag.as_deref().unwrap_or(&b.m.nodes[cur].tag.clone()), b.m.nodes[cur].parent);
         x.required = true;
         let x = b.m.add(x);
-        b.apply(x, &Compound { tag: None, parts: second.parts.iter().filter(|p| matches!(p, Part::Id(_) | Part::Class(_) | Part::Attr { .. })).cloned().collect() });
+        b.apply(
+            x,
+            &Compound {
+                tag: None,
+                parts: second
+                    .parts
+                    .iter()
+                    .filter(|p| matches!(p, Part::Id(_) | Part::Class(_) | Part::Attr { .. }))
+                    .cloned()
+                    .collect(),
+            },
+        );
         b.m.split_as = Some(x);
     }
     let split_chain = if parts_listed { &shape[1].compounds } else { rows_chain };
@@ -1266,7 +1441,12 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
     // Optional fields told apart by `:contains(...)` alone: the selector without those, its
     // field's kind, the node, and the field's name.
     let mut bases: Vec<(String, Role, usize, &str)> = Vec::new();
-    let positional = |f: &&Field| f.selector.selector.as_ref().is_some_and(|s| ["nth-", "first-", "last-", "only-"].iter().any(|p| s.text.as_str().contains(p)));
+    let positional = |f: &&Field| {
+        f.selector
+            .selector
+            .as_ref()
+            .is_some_and(|s| ["nth-", "first-", "last-", "only-"].iter().any(|p| s.text.as_str().contains(p)))
+    };
     let mut order: Vec<&Field> = def.search.fields.iter().collect();
     order.sort_by_key(|f| !positional(f));
     for f in order {
@@ -1288,7 +1468,9 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
                 // its text in this field's form in some rows.
                 let base = (sel.optional && text.contains(":contains(")).then(|| without_contains(&complex.compounds));
                 if let Some(base) = &base
-                    && let Some(&(_, _, n, _)) = bases.iter().find(|(b, k, _, name)| b == base && *k == kind(f) && (*k == Role::Date || stem(name) == stem(&f.name)))
+                    && let Some(&(_, _, n, _)) = bases.iter().find(|(b, k, _, name)| {
+                        b == base && *k == kind(f) && (*k == Role::Date || stem(name) == stem(&f.name))
+                    })
                 {
                     if b.m.nodes[n].alts == 1 {
                         // The first alternative's own texts show in its rows only.
@@ -1314,7 +1496,9 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
                         b.made.clear();
                         let fresh = b.realize(complex, Some(n));
                         let parsed = Parsed::of(&b.m, &build_sel);
-                        let kept = parsed.rows.len() == b.m.rows && placed.iter().all(|(s, x)| parsed.find(s) == Some(*x)) && parsed.find(&css) == Some(fresh);
+                        let kept = parsed.rows.len() == b.m.rows
+                            && placed.iter().all(|(s, x)| parsed.find(s) == Some(*x))
+                            && parsed.find(&css) == Some(fresh);
                         if fresh != n && kept {
                             n = fresh;
                         } else {
@@ -1360,7 +1544,16 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
                 i
             }
             None => {
-                b.m.slots.push(Slot { node: target, attr: attr.clone(), fields: vec![f.name.clone()], alt: vec![alt], candidates: Vec::new(), choice: 0, alt_candidates: Vec::new(), alt_choice: Vec::new() });
+                b.m.slots.push(Slot {
+                    node: target,
+                    attr: attr.clone(),
+                    fields: vec![f.name.clone()],
+                    alt: vec![alt],
+                    candidates: Vec::new(),
+                    choice: 0,
+                    alt_candidates: Vec::new(),
+                    alt_choice: Vec::new(),
+                });
                 slot_fields.push(vec![f]);
                 let i = b.m.slots.len() - 1;
                 match &attr {
@@ -1405,7 +1598,16 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             b.m.nodes[x].required = true;
         }
         let target = b.wrap_text(last);
-        b.m.slots.push(Slot { node: target, attr: None, fields: vec![hf.name.clone()], alt: vec![0], candidates: Vec::new(), choice: 0, alt_candidates: Vec::new(), alt_choice: Vec::new() });
+        b.m.slots.push(Slot {
+            node: target,
+            attr: None,
+            fields: vec![hf.name.clone()],
+            alt: vec![0],
+            candidates: Vec::new(),
+            choice: 0,
+            alt_candidates: Vec::new(),
+            alt_choice: Vec::new(),
+        });
         slot_fields.push(vec![hf]);
         b.m.nodes[target].kids.push(Kid::Slot(b.m.slots.len() - 1));
         b.m.header = Some(h);
@@ -1423,7 +1625,8 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             if shape[0].compounds.iter().any(|(_, c)| c.parts.iter().any(|p| matches!(p, Part::Root))) {
                 continue;
             }
-            let rows: Vec<bool> = (0..n).map(|i| if star && i == keys.len() { false } else { i % keys.len() == ki }).collect();
+            let rows: Vec<bool> =
+                (0..n).map(|i| if star && i == keys.len() { false } else { i % keys.len() == ki }).collect();
             // A key the field's element itself can match: its attributes, in those rows.
             let own = &shape[0].compounds;
             if own.len() == 1
@@ -1436,10 +1639,23 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
                     let el = &b.m.nodes[node];
                     match p {
                         Part::Id(v) => set.push(("id".into(), v.clone())),
-                        Part::Class(v) => set.push(("class".into(), el.classes.iter().chain(std::iter::once(v)).cloned().collect::<Vec<_>>().join(" "))),
+                        Part::Class(v) => set.push((
+                            "class".into(),
+                            el.classes.iter().chain(std::iter::once(v)).cloned().collect::<Vec<_>>().join(" "),
+                        )),
                         Part::Attr { name, op, value, .. } => {
-                            let ops: Vec<(AttrOp, &str)> = el.ops.iter().filter(|(n, _, _)| n == name).map(|(_, o, v)| (*o, v.as_str())).chain(std::iter::once((*op, value.as_str()))).collect();
-                            let start = if ops.iter().any(|(o, _)| matches!(o, AttrOp::Prefix | AttrOp::Substring)) { "1001" } else { "" };
+                            let ops: Vec<(AttrOp, &str)> = el
+                                .ops
+                                .iter()
+                                .filter(|(n, _, _)| n == name)
+                                .map(|(_, o, v)| (*o, v.as_str()))
+                                .chain(std::iter::once((*op, value.as_str())))
+                                .collect();
+                            let start = if ops.iter().any(|(o, _)| matches!(o, AttrOp::Prefix | AttrOp::Substring)) {
+                                "1001"
+                            } else {
+                                ""
+                            };
                             set.push((name.clone(), fit(start, ops.into_iter())));
                         }
                         _ => {}
@@ -1478,7 +1694,12 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         if alts == 1 {
             b.m.slots[i].candidates = slot_candidates(def, fields, &attr, cats, site, n, i, &[]);
             if std::env::var("CORPUS_DEBUG").is_ok_and(|v| v == "slots") {
-                eprintln!("slot {i} {:?} {:?}: {:?}", b.m.slots[i].fields, b.m.slots[i].attr, b.m.slots[i].candidates.first());
+                eprintln!(
+                    "slot {i} {:?} {:?}: {:?}",
+                    b.m.slots[i].fields,
+                    b.m.slots[i].attr,
+                    b.m.slots[i].candidates.first()
+                );
             }
             continue;
         }
@@ -1486,7 +1707,8 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         // word before a time); row `r` takes alternative `r % alts`.
         let per_alt: Vec<Vec<Vec<String>>> = (0..alts)
             .map(|a| {
-                let group: Vec<&Field> = fields.iter().zip(&b.m.slots[i].alt).filter(|(_, x)| **x == a).map(|(f, _)| *f).collect();
+                let group: Vec<&Field> =
+                    fields.iter().zip(&b.m.slots[i].alt).filter(|(_, x)| **x == a).map(|(f, _)| *f).collect();
                 let texts = group.first().map(|f| contains_texts(def, f, config)).unwrap_or_default();
                 slot_candidates(def, &group, &attr, cats, site, n, i, &texts)
             })
@@ -1563,7 +1785,11 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
         if let (Some(field), Some(r)) = (failed_field.as_deref(), row_of) {
             let reads = reads_of(def, field);
             let mut moved = false;
-            for s in m.slots.iter_mut().filter(|s| !s.alt_candidates.is_empty() && s.fields.iter().any(|f| f == field || reads.contains(f))) {
+            for s in m
+                .slots
+                .iter_mut()
+                .filter(|s| !s.alt_candidates.is_empty() && s.fields.iter().any(|f| f == field || reads.contains(f)))
+            {
                 let a = r % s.alt_candidates.len();
                 if s.alt_choice[a] + 1 < s.alt_candidates[a].len() {
                     s.alt_choice[a] += 1;
@@ -1575,12 +1801,22 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
             }
         }
         let advanced = match failed_field.as_deref() {
-            Some("no title") => advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| f.iter().any(|f| role(f, "").0 == Role::Title)),
+            Some("no title") => {
+                advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| {
+                    f.iter().any(|f| role(f, "").0 == Role::Title)
+                })
+            }
             // No row kept: the category (unmapped, or not one the search asks for) moves on.
-            None if last == "no release came out" => advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| f.iter().any(|f| matches!(role(f, "").0, Role::Category | Role::CategoryDesc))),
+            None if last == "no release came out" => {
+                advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| {
+                    f.iter().any(|f| matches!(role(f, "").0, Role::Category | Role::CategoryDesc))
+                })
+            }
             Some(field) => {
                 let reads = reads_of(def, field);
-                advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| f.iter().any(|f| f == field || reads.contains(f)))
+                advance_by(m.slots.iter_mut().map(|s| (&s.fields, s.candidates.len(), &mut s.choice)), |f| {
+                    f.iter().any(|f| f == field || reads.contains(f))
+                })
             }
             None => false,
         };
@@ -1602,7 +1838,16 @@ fn page_of(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, xm
 /// A slot's candidate values, per row: from what its fields are, shaped to pass their filters.
 /// `texts` (an alternative's `:contains(...)`) go before each value that lacks them.
 #[allow(clippy::too_many_arguments, reason = "the slot's inputs are independent")]
-fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &CategoryMap, site: &str, n: usize, k: usize, texts: &[String]) -> Vec<Vec<String>> {
+fn slot_candidates(
+    def: &Definition,
+    fields: &[&Field],
+    attr: &str,
+    cats: &CategoryMap,
+    site: &str,
+    n: usize,
+    k: usize,
+    texts: &[String],
+) -> Vec<Vec<String>> {
     // The field whose values are the hardest to read decides (a date over a title).
     let mut fields: Vec<Field> = fields.iter().map(|f| (*f).clone()).collect();
     fields.sort_by_key(priority);
@@ -1612,7 +1857,11 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         if !f.selector.filters.iter().any(|x| x.name == "dateparse")
             && let Some(layout) = consumer_layout(def, &f.name)
         {
-            f.selector.filters.push(dredgr_engine::definition::Filter { name: "dateparse".into(), args: vec![layout], compiled: None });
+            f.selector.filters.push(dredgr_engine::definition::Filter {
+                name: "dateparse".into(),
+                args: vec![layout],
+                compiled: None,
+            });
         }
     }
     let fields: Vec<&Field> = fields.iter().collect();
@@ -1625,7 +1874,12 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
             fields
                 .iter()
                 .flat_map(|f| &f.selector.filters)
-                .find(|x| x.name == "replace" && x.args.len() == 2 && x.args[0].contains(t.as_str()) && !x.args[1].trim().is_empty())
+                .find(|x| {
+                    x.name == "replace"
+                        && x.args.len() == 2
+                        && x.args[0].contains(t.as_str())
+                        && !x.args[1].trim().is_empty()
+                })
                 .map_or_else(|| t.clone(), |x| x.args[1].clone())
         })
         .collect();
@@ -1638,12 +1892,21 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
             fields.iter().flat_map(|f| &f.selector.filters).find_map(|x| {
                 let from = x.args.first()?.trim_start_matches("(?i)");
                 let to = x.args.get(1)?;
-                (matches!(x.name.as_str(), "replace" | "re_replace") && is_literal(from) && !to.trim().is_empty() && t.contains(from)).then(|| t.replace(from, to))
+                (matches!(x.name.as_str(), "replace" | "re_replace")
+                    && is_literal(from)
+                    && !to.trim().is_empty()
+                    && t.contains(from))
+                .then(|| t.replace(from, to))
             })
         })
         .collect();
     // Texts a `replace` removes (`.`), which a `:contains(...)` text may hold (`.m.`).
-    let removed: Vec<&str> = fields.iter().flat_map(|f| &f.selector.filters).filter(|x| x.name == "replace" && x.args.len() == 2 && x.args[1].is_empty() && !x.args[0].is_empty()).map(|x| x.args[0].as_str()).collect();
+    let removed: Vec<&str> = fields
+        .iter()
+        .flat_map(|f| &f.selector.filters)
+        .filter(|x| x.name == "replace" && x.args.len() == 2 && x.args[1].is_empty() && !x.args[0].is_empty())
+        .map(|x| x.args[0].as_str())
+        .collect();
     let with_texts = |v: String| -> String {
         let mut v = v;
         for t in rewritten.iter().flatten() {
@@ -1654,7 +1917,11 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
             }
         }
         // A rewritten text the value now holds stands for its text.
-        let texts: Vec<String> = texts.iter().zip(&rewritten).map(|(t, r)| r.as_ref().filter(|r| v.contains(r.as_str())).unwrap_or(t).clone()).collect();
+        let texts: Vec<String> = texts
+            .iter()
+            .zip(&rewritten)
+            .map(|(t, r)| r.as_ref().filter(|r| v.contains(r.as_str())).unwrap_or(t).clone())
+            .collect();
         for t in &texts {
             if !v.contains(t.as_str())
                 && let Some(w) = weave(&v, t, &removed)
@@ -1665,7 +1932,11 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         let lead: Vec<&str> = texts.iter().map(String::as_str).filter(|t| !v.contains(t)).collect();
         if lead.is_empty() { v } else { format!("{} {v}", lead.join(" ")) }
     };
-    let raw: Vec<Vec<String>> = candidates(fields, attr, cats, site, &def.encoding, n, k).into_iter().filter(|c| c.iter().all(|v| !v.is_array() && !v.is_object())).map(|c| c.iter().map(|v| with_texts(text_of(v))).collect()).collect();
+    let raw: Vec<Vec<String>> = candidates(fields, attr, cats, site, &def.encoding, n, k)
+        .into_iter()
+        .filter(|c| c.iter().all(|v| !v.is_array() && !v.is_object()))
+        .map(|c| c.iter().map(|v| with_texts(text_of(v))).collect())
+        .collect();
     // Values that went into their pattern whole first (a date the pattern samples around
     // instead, `1111-11-11`, reads as a date no site shows).
     let shaped: Vec<(Vec<String>, bool)> = raw
@@ -1693,7 +1964,9 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         let Some(own) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else { continue };
         for c in &mut all {
             for (r, v) in c.iter_mut().enumerate() {
-                let finds = re.captures(v).ok().flatten().is_some_and(|m| m.get(if re.group_count() > 0 { 1 } else { 0 }).is_some_and(|x| !x.trim().is_empty()));
+                let finds = re.captures(v).ok().flatten().is_some_and(|m| {
+                    m.get(if re.group_count() > 0 { 1 } else { 0 }).is_some_and(|x| !x.trim().is_empty())
+                });
                 if !finds && let Some((part, true)) = sample(pattern, &text_of(&own[r])) {
                     v.push(' ');
                     v.push_str(&part);
@@ -1726,12 +1999,15 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
                 }
                 let mut rest = (*g).clone();
                 rest.selector.filters.remove(0);
-                let Some(values) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else { continue };
+                let Some(values) = candidates(&[*g], attr, cats, site, &def.encoding, n, k).into_iter().next() else {
+                    continue;
+                };
                 own[*i] = Some(values.iter().map(|v| shape_value(&text_of(v), &[&rest]).0).collect());
             }
             for c in &mut all {
                 for (r, v) in c.iter_mut().enumerate() {
-                    let mut out: Vec<String> = own.iter().map(|o| o.as_ref().map_or(String::new(), |o| o[r].clone())).collect();
+                    let mut out: Vec<String> =
+                        own.iter().map(|o| o.as_ref().map_or(String::new(), |o| o[r].clone())).collect();
                     out.push(std::mem::take(v));
                     *v = out.join(sep);
                 }
@@ -1747,13 +2023,16 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
         for c in &mut all {
             for (r, v) in c.iter_mut().enumerate() {
                 if !v.contains(&format!("{param}=")) {
-                    let enc: String = text_of(&own[r]).chars().map(|ch| match ch {
-                        ' ' => "%20".to_string(),
-                        '&' => "%26".to_string(),
-                        '#' => "%23".to_string(),
-                        '+' => "%2B".to_string(),
-                        c => c.to_string(),
-                    }).collect();
+                    let enc: String = text_of(&own[r])
+                        .chars()
+                        .map(|ch| match ch {
+                            ' ' => "%20".to_string(),
+                            '&' => "%26".to_string(),
+                            '#' => "%23".to_string(),
+                            '+' => "%2B".to_string(),
+                            c => c.to_string(),
+                        })
+                        .collect();
                     let sep = if v.contains('?') { '&' } else { '?' };
                     v.push_str(&format!("{sep}{param}={enc}"));
                 }
@@ -1766,7 +2045,15 @@ fn slot_candidates(def: &Definition, fields: &[&Field], attr: &str, cats: &Categ
 /// `v` with its last part of `t`'s shape (digits for digits, letters for letters in any case,
 /// the rest as written) replaced by `t`.
 fn same_shape(v: &str, t: &str) -> Option<String> {
-    let shape = |c: char| if c.is_ascii_digit() { '9' } else if c.is_alphabetic() { 'a' } else { c };
+    let shape = |c: char| {
+        if c.is_ascii_digit() {
+            '9'
+        } else if c.is_alphabetic() {
+            'a'
+        } else {
+            c
+        }
+    };
     let want: Vec<char> = t.chars().map(shape).collect();
     let chars: Vec<(usize, char)> = v.char_indices().collect();
     (0..=chars.len().checked_sub(want.len())?).rev().find_map(|i| {
@@ -1789,7 +2076,9 @@ fn weave(v: &str, t: &str, removed: &[&str]) -> Option<String> {
         }
         for (i, _) in lower.rmatch_indices(core.as_str()) {
             let start = lower[..i].rfind(|c: char| !c.is_alphanumeric()).map_or(0, |j| j + 1);
-            let end = i + core.len() + lower[i + core.len()..].find(|c: char| !c.is_alphanumeric()).unwrap_or(lower.len() - i - core.len());
+            let end = i
+                + core.len()
+                + lower[i + core.len()..].find(|c: char| !c.is_alphanumeric()).unwrap_or(lower.len() - i - core.len());
             let out = format!("{}{}{t}{}{}", &v[..start], &lower[start..i], &lower[i + core.len()..end], &v[end..]);
             if out.replace(x, "").eq_ignore_ascii_case(v) {
                 return Some(out);
@@ -1814,7 +2103,10 @@ fn consumer_layout(def: &Definition, name: &str) -> Option<String> {
     let needle = format!(".Result.{name}");
     def.search.fields.iter().find_map(|f| {
         let t = f.selector.text.as_ref()?;
-        let reads = t.as_str().match_indices(&needle).any(|(i, _)| !t.as_str()[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+        let reads = t
+            .as_str()
+            .match_indices(&needle)
+            .any(|(i, _)| !t.as_str()[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
         if !reads {
             return None;
         }
@@ -1824,7 +2116,11 @@ fn consumer_layout(def: &Definition, name: &str) -> Option<String> {
 
 /// Which field of a shared value decides its candidates: lower first.
 fn priority(f: &Field) -> u8 {
-    let dated = f.selector.filters.iter().any(|fl| matches!(fl.name.as_str(), "dateparse" | "timeago" | "fuzzytime" | "timeparse"));
+    let dated = f
+        .selector
+        .filters
+        .iter()
+        .any(|fl| matches!(fl.name.as_str(), "dateparse" | "timeago" | "fuzzytime" | "timeparse"));
     if dated {
         return 0;
     }
@@ -1845,7 +2141,9 @@ fn priority(f: &Field) -> u8 {
 /// samples its pattern with the candidate in the first group, `replace` swaps back).
 /// The bool says whether the candidate went into every pattern whole.
 fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
-    let shaping = |f: &&&Field| f.selector.filters.iter().any(|fl| matches!(fl.name.as_str(), "split" | "querystring" | "regexp"));
+    let shaping = |f: &&&Field| {
+        f.selector.filters.iter().any(|fl| matches!(fl.name.as_str(), "split" | "querystring" | "regexp"))
+    };
     // The field that decided the candidates, or another that shapes: one of its kind first, then
     // a pattern of another kind (limetorrents' title is a pattern around the download link). A
     // parameter another kind reads is added after, by the caller (hdspace's title is `f` of the
@@ -1855,7 +2153,12 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
     let f = if shaping(&first) {
         first
     } else {
-        fields.iter().filter(|g| kind(g) == kind(first)).find(shaping).or_else(|| fields.iter().filter(|g| !leads_with_query(g)).find(shaping)).unwrap_or(first)
+        fields
+            .iter()
+            .filter(|g| kind(g) == kind(first))
+            .find(shaping)
+            .or_else(|| fields.iter().filter(|g| !leads_with_query(g)).find(shaping))
+            .unwrap_or(first)
     };
     let mut v = candidate.to_string();
     let mut whole = true;
@@ -1869,19 +2172,34 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
             "split" => {
                 // Every piece holds the value, so fields reading other pieces get it too (as
                 // many pieces as the furthest any of them reads).
-                let index = |a: Option<&String>| a.and_then(|k| k.parse::<i64>().ok()).map_or(0, |k| k.unsigned_abs() as usize);
-                let k = fields.iter().flat_map(|f| &f.selector.filters).filter(|x| x.name == "split" && x.args.first().map(String::as_str) == Some(arg(0))).map(|x| index(x.args.get(1))).max().unwrap_or(0);
+                let index =
+                    |a: Option<&String>| a.and_then(|k| k.parse::<i64>().ok()).map_or(0, |k| k.unsigned_abs() as usize);
+                let k = fields
+                    .iter()
+                    .flat_map(|f| &f.selector.filters)
+                    .filter(|x| x.name == "split" && x.args.first().map(String::as_str) == Some(arg(0)))
+                    .map(|x| index(x.args.get(1)))
+                    .max()
+                    .unwrap_or(0);
                 // A value that ends in white space keeps it only with a piece after it.
                 let k = if v.ends_with(char::is_whitespace) { k.max(1) } else { k };
                 vec![v; k + 1].join(arg(0))
             }
             // A literal pattern swapped back (mazepa's `(?i)Лип` for `Jul`).
-            "re_replace" if !arg(1).is_empty() && v.contains(arg(1)) && is_literal(arg(0).trim_start_matches("(?i)")) => v.replace(arg(1), arg(0).trim_start_matches("(?i)")),
+            "re_replace"
+                if !arg(1).is_empty() && v.contains(arg(1)) && is_literal(arg(0).trim_start_matches("(?i)")) =>
+            {
+                v.replace(arg(1), arg(0).trim_start_matches("(?i)"))
+            }
             "re_replace" if arg(1).is_empty() && !arg(0).is_empty() => {
                 removed.push(arg(0));
                 v
             }
-            "regexp" => match sample(arg(0), &v).filter(|(_, placed)| *placed).or_else(|| put_back(arg(0), &v, &removed)).or_else(|| sample(arg(0), &v)) {
+            "regexp" => match sample(arg(0), &v)
+                .filter(|(_, placed)| *placed)
+                .or_else(|| put_back(arg(0), &v, &removed))
+                .or_else(|| sample(arg(0), &v))
+            {
                 Some((out, placed)) => {
                     whole &= placed;
                     out
@@ -1894,7 +2212,9 @@ fn shape_value(candidate: &str, fields: &[&Field]) -> (String, bool) {
             "replace" if !arg(1).is_empty() && v.contains(arg(1)) && !arg(0).is_empty() => v.replace(arg(1), arg(0)),
             "append" => v.strip_suffix(arg(0)).map(str::to_string).unwrap_or(v),
             // An absolute candidate before a prepended scheme (`https:`) loses its own.
-            "prepend" if arg(0).ends_with(':') && v.contains("://") => v[v.find("://").map_or(0, |i| i + 1)..].to_string(),
+            "prepend" if arg(0).ends_with(':') && v.contains("://") => {
+                v[v.find("://").map_or(0, |i| i + 1)..].to_string()
+            }
             "prepend" => v.strip_prefix(arg(0)).map(str::to_string).unwrap_or(v),
             _ => v,
         };
@@ -1937,7 +2257,9 @@ fn put_back(pattern: &str, fill: &str, removed: &[&str]) -> Option<(String, bool
 /// groups) takes from the text.
 pub(crate) fn sample(pattern: &str, fill: &str) -> Option<(String, bool)> {
     let re = dredgr_engine::regex::Regex::new(pattern).ok()?;
-    let takes = |text: &str, want: &str| -> bool { re.captures(text).ok().flatten().is_some_and(|c| c.get(if re.group_count() > 0 { 1 } else { 0 }) == Some(want)) };
+    let takes = |text: &str, want: &str| -> bool {
+        re.captures(text).ok().flatten().is_some_and(|c| c.get(if re.group_count() > 0 { 1 } else { 0 }) == Some(want))
+    };
     if takes(fill, fill) {
         return Some((fill.to_string(), true));
     }
@@ -1945,8 +2267,13 @@ pub(crate) fn sample(pattern: &str, fill: &str) -> Option<(String, bool)> {
     let hir = regex_syntax::ParserBuilder::new().build().parse(pattern).ok()?;
     // A group that takes digits only gets the candidate's own (`-(\\d+).html` around a link
     // `details.php?id=1002` holds `1002`), so rows still differ.
-    let digits: String = fill.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
-    let fill = if !digits.is_empty() && !first_group_takes(&hir, fill) && first_group_takes(&hir, &digits) { digits.as_str() } else { fill };
+    let digits: String =
+        fill.chars().rev().take_while(char::is_ascii_digit).collect::<Vec<_>>().into_iter().rev().collect();
+    let fill = if !digits.is_empty() && !first_group_takes(&hir, fill) && first_group_takes(&hir, &digits) {
+        digits.as_str()
+    } else {
+        fill
+    };
     let mut out = String::new();
     emit(&hir, fill, &mut out);
     let matched = re.is_match(&out).ok()?;
@@ -1967,7 +2294,9 @@ fn emit(hir: &Hir, fill: &str, out: &mut String) {
         HirKind::Empty | HirKind::Look(_) => {}
         HirKind::Literal(l) => out.push_str(&String::from_utf8_lossy(&l.0)),
         HirKind::Class(Class::Unicode(c)) => {
-            let pick = ['1', 'a', 'A', ' ', '.', '-', '_', 'x', '0'].into_iter().find(|ch| c.ranges().iter().any(|r| r.start() <= *ch && *ch <= r.end()));
+            let pick = ['1', 'a', 'A', ' ', '.', '-', '_', 'x', '0']
+                .into_iter()
+                .find(|ch| c.ranges().iter().any(|r| r.start() <= *ch && *ch <= r.end()));
             if let Some(ch) = pick.or_else(|| c.ranges().first().map(|r| r.start())) {
                 out.push(ch);
             }
@@ -1991,12 +2320,10 @@ fn emit(hir: &Hir, fill: &str, out: &mut String) {
             }
         }
         HirKind::Concat(v) => v.iter().for_each(|h| emit(h, fill, out)),
-        HirKind::Alternation(v) => {
-            match v.iter().find(|h| full_match(h, fill)) {
-                Some(h) => emit(h, fill, out),
-                None => emit(&v[0], fill, out),
-            }
-        }
+        HirKind::Alternation(v) => match v.iter().find(|h| full_match(h, fill)) {
+            Some(h) => emit(h, fill, out),
+            None => emit(&v[0], fill, out),
+        },
     }
 }
 
@@ -2023,10 +2350,16 @@ mod tests {
     fn values_fit_attribute_operators() {
         let f = |v: &str, ops: &[(AttrOp, &str)]| fit(v, ops.iter().copied());
         assert_eq!(f("details.php?id=1001", &[(AttrOp::Prefix, "details.php?id=")]), "details.php?id=1001");
-        assert_eq!(f("http://127.10.0.1:18100/download.php?id=1002", &[(AttrOp::Prefix, "download.php")]), "download.php?id=1002");
+        assert_eq!(
+            f("http://127.10.0.1:18100/download.php?id=1002", &[(AttrOp::Prefix, "download.php")]),
+            "download.php?id=1002"
+        );
         assert_eq!(f("?id=1001", &[(AttrOp::Prefix, "details.php")]), "details.php?id=1001");
         assert_eq!(f("x", &[(AttrOp::Substring, "/torrent/")]), "/torrent/x");
-        assert_eq!(f("1001", &[(AttrOp::Substring, "?p=torrents"), (AttrOp::Substring, "&cid=")]), "?p=torrents1001&cid=1001");
+        assert_eq!(
+            f("1001", &[(AttrOp::Substring, "?p=torrents"), (AttrOp::Substring, "&cid=")]),
+            "?p=torrents1001&cid=1001"
+        );
         assert_eq!(f("a", &[(AttrOp::Equals, "b")]), "b");
         assert_eq!(f("?category[0]=5", &[(AttrOp::Substring, "/t/?category")]), "/t/?category[0]=5");
     }
@@ -2036,12 +2369,19 @@ mod tests {
         assert_eq!(sample(r"id=(\d+)", "1001"), Some(("id=1001".into(), true)));
         assert_eq!(sample(r"(\d+(?:\.\d+)?\s*[KMGT]B)", "1.2 GB"), Some(("1.2 GB".into(), true)));
         assert_eq!(sample(r"^Seeders: (\d+)$", "x"), Some(("Seeders: 1".into(), false)));
-        assert_eq!(sample(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", "2026-07-15 22:30:05"), Some(("2026-07-15 22:30:05".into(), true)));
+        assert_eq!(
+            sample(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", "2026-07-15 22:30:05"),
+            Some(("2026-07-15 22:30:05".into(), true))
+        );
     }
 
     #[test]
     fn selectors_written_back_compile_to_the_same_shape() {
-        for s in ["table.t > tbody > tr:has(a[href^=\"details.php\"]):not(:first-child)", "td:nth-child(3) a[title*=x i]", "div#a ~ span:contains(\"Size\") + b:has(> img)"] {
+        for s in [
+            "table.t > tbody > tr:has(a[href^=\"details.php\"]):not(:first-child)",
+            "td:nth-child(3) a[title*=x i]",
+            "div#a ~ span:contains(\"Size\") + b:has(> img)",
+        ] {
             let shape = Selector::new(s).unwrap().shape();
             let back = css_of(&shape[0].compounds);
             assert_eq!(Selector::new(&back).unwrap().shape().len(), 1, "{back}");

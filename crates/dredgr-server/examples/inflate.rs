@@ -144,7 +144,8 @@ macro_rules! brotli_with {
     ($name:ident, $krate:ident) => {
         fn $name(data: &[u8]) -> Vec<u8> {
             use $krate::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
-            let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
+            let mut state =
+                BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
             state.large_window = false;
             let (mut avail_in, mut in_at, mut total) = (data.len(), 0usize, 0usize);
             let mut out = Vec::new();
@@ -153,7 +154,16 @@ macro_rules! brotli_with {
                 let room = data.len().saturating_mul(4).max(have).max(1 << 16);
                 out.resize(have + room, 0);
                 let (mut avail_out, mut out_at) = (room, have);
-                let r = BrotliDecompressStream(&mut avail_in, &mut in_at, data, &mut avail_out, &mut out_at, &mut out, &mut total, &mut state);
+                let r = BrotliDecompressStream(
+                    &mut avail_in,
+                    &mut in_at,
+                    data,
+                    &mut avail_out,
+                    &mut out_at,
+                    &mut out,
+                    &mut total,
+                    &mut state,
+                );
                 out.truncate(out_at);
                 match r {
                     BrotliResult::ResultSuccess => return out,
@@ -213,24 +223,36 @@ fn main() {
         ];
         let rows: Vec<(&str, Job)> = vec![
             ("gzip, dredgr", Box::new(|| ours("gzip", &gz))),
-            ("gzip, flate2 + miniz_oxide + crc32fast", Box::new(|| {
-                let mut out = Vec::with_capacity(plain.len());
-                flate2::read::MultiGzDecoder::new(&gz[..]).read_to_end(&mut out).expect("gzip");
-                out.len()
-            })),
+            (
+                "gzip, flate2 + miniz_oxide + crc32fast",
+                Box::new(|| {
+                    let mut out = Vec::with_capacity(plain.len());
+                    flate2::read::MultiGzDecoder::new(&gz[..]).read_to_end(&mut out).expect("gzip");
+                    out.len()
+                }),
+            ),
             ("zlib, dredgr", Box::new(|| ours("deflate", &zl))),
-            ("zlib, miniz_oxide (decompress_to_vec_zlib)", Box::new(|| miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len())),
+            (
+                "zlib, miniz_oxide (decompress_to_vec_zlib)",
+                Box::new(|| miniz_oxide::inflate::decompress_to_vec_zlib(&zl).expect("zlib").len()),
+            ),
             ("br, dredgr", Box::new(|| ours("br", &br))),
             ("br, brotli-decompressor (5.0, replaced)", Box::new(|| brotli_5(&br).len())),
             ("br, brotli-decompressor 6.3 (the tests' reference)", Box::new(|| brotli_6(&br).len())),
             ("raw inflate, dredgr", Box::new(|| dredgr_server::decode::inflate_raw(&raw, limit).expect("raw").len())),
-            ("raw inflate, miniz_oxide (decompress_to_vec)", Box::new(|| miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len())),
+            (
+                "raw inflate, miniz_oxide (decompress_to_vec)",
+                Box::new(|| miniz_oxide::inflate::decompress_to_vec(&raw).expect("raw").len()),
+            ),
             ("CRC-32, dredgr", Box::new(|| dredgr_server::decode::crc32(black_box(plain)) as usize)),
-            ("CRC-32, crc32fast", Box::new(|| {
-                let mut h = flate2::Crc::new();
-                h.update(black_box(plain));
-                h.sum() as usize
-            })),
+            (
+                "CRC-32, crc32fast",
+                Box::new(|| {
+                    let mut h = flate2::Crc::new();
+                    h.update(black_box(plain));
+                    h.sum() as usize
+                }),
+            ),
             ("Adler-32, dredgr", Box::new(|| dredgr_server::decode::adler32(black_box(plain)) as usize)),
         ];
         for (what, job) in rows {
@@ -241,13 +263,23 @@ fn main() {
             let heap = heaps.iter().find(|(w, _)| *w == what).map(|(_, h)| *h);
             if json {
                 let samples: Vec<String> = us.iter().map(|u| format!("{u:.3}")).collect();
-                let heap = heap.map_or(String::new(), |(bytes, allocs)| format!(",\"peak_heap_bytes\":{bytes},\"allocations\":{allocs}"));
-                println!("{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"disturbed\":{disturbed},\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{}{heap},\"samples_us\":[{}]}}", plain.len(), gz.len(), br.len(), samples.join(","));
+                let heap = heap.map_or(String::new(), |(bytes, allocs)| {
+                    format!(",\"peak_heap_bytes\":{bytes},\"allocations\":{allocs}")
+                });
+                println!(
+                    "{{\"page\":\"{name}\",\"decoder\":\"{what}\",\"disturbed\":{disturbed},\"plain_bytes\":{},\"gzip_bytes\":{},\"br_bytes\":{}{heap},\"samples_us\":[{}]}}",
+                    plain.len(),
+                    gz.len(),
+                    br.len(),
+                    samples.join(",")
+                );
                 continue;
             }
             us.sort_by(f64::total_cmp);
             let (p50, p90) = (us[us.len() / 2], us[us.len() * 9 / 10]);
-            let heap = heap.map_or(String::new(), |(bytes, allocs)| format!("  heap {:.0} kB in {allocs} allocations", bytes as f64 / 1024.0));
+            let heap = heap.map_or(String::new(), |(bytes, allocs)| {
+                format!("  heap {:.0} kB in {allocs} allocations", bytes as f64 / 1024.0)
+            });
             println!("  {what:<46} p50 {p50:8.1} us  p90 {p90:8.1} us  {:7.0} MB/s{heap}", plain.len() as f64 / p50);
         }
     }

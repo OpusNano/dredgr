@@ -211,12 +211,39 @@ mod tests {
     #[test]
     fn url_decode_reads_bytes_in_the_encoding() {
         let dec = |name: &str, text: &str| lookup(name).unwrap().url_decode(text).into_owned();
-        let rows = ["%CF%F0%E8+%E2%E5%F2", "%D0%9F%D1%80%D0%B8", "%DE%F3%DF", "Ёж Þó Łą", "€ 日 😀 Ü", "a%2Bb+c%25d%zz%", "%E2%82%AC", "%C3x%C3%28"];
+        let rows = [
+            "%CF%F0%E8+%E2%E5%F2",
+            "%D0%9F%D1%80%D0%B8",
+            "%DE%F3%DF",
+            "Ёж Þó Łą",
+            "€ 日 😀 Ü",
+            "a%2Bb+c%25d%zz%",
+            "%E2%82%AC",
+            "%C3x%C3%28",
+        ];
         let seen: [(&str, [&str; 8]); 4] = [
             ("windows-1251", ["При вет", "РџСЂРё", "ЮуЯ", "Ёж ?o La", "€ ? ?? U", "a+b c%d%zz%", "в‚¬", "ГxГ("]),
-            ("ISO-8859-1", ["Ïðè âåò", "Ð\u{9f}Ñ\u{80}Ð¸", "Þóß", "?? Þó La", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}¬", "ÃxÃ("]),
-            ("ISO-8859-2", ["Ďđč âĺň", "Đ\u{9f}Ń\u{80}Đ¸", "Ţóß", "?? ?ó Łą", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}Ź", "ĂxĂ("]),
-            ("UTF-8", ["\u{fffd}\u{fffd}\u{fffd} \u{fffd}\u{fffd}\u{fffd}", "При", "\u{fffd}\u{fffd}\u{fffd}", "Ёж Þó Łą", "€ 日 😀 Ü", "a+b c%d%zz%", "€", "\u{fffd}x\u{fffd}("]),
+            (
+                "ISO-8859-1",
+                ["Ïðè âåò", "Ð\u{9f}Ñ\u{80}Ð¸", "Þóß", "?? Þó La", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}¬", "ÃxÃ("],
+            ),
+            (
+                "ISO-8859-2",
+                ["Ďđč âĺň", "Đ\u{9f}Ń\u{80}Đ¸", "Ţóß", "?? ?ó Łą", "? ? ?? Ü", "a+b c%d%zz%", "â\u{82}Ź", "ĂxĂ("],
+            ),
+            (
+                "UTF-8",
+                [
+                    "\u{fffd}\u{fffd}\u{fffd} \u{fffd}\u{fffd}\u{fffd}",
+                    "При",
+                    "\u{fffd}\u{fffd}\u{fffd}",
+                    "Ёж Þó Łą",
+                    "€ 日 😀 Ü",
+                    "a+b c%d%zz%",
+                    "€",
+                    "\u{fffd}x\u{fffd}(",
+                ],
+            ),
         ];
         for (name, want) in seen {
             for (row, want) in rows.iter().zip(want) {
@@ -241,7 +268,16 @@ mod tests {
 
     #[test]
     fn tables_are_consistent() {
-        for name in ["windows-1251", "iso-8859-1", "iso-8859-2", "windows-1250", "windows-1252", "windows-1255", "windows-1256", "windows-874"] {
+        for name in [
+            "windows-1251",
+            "iso-8859-1",
+            "iso-8859-2",
+            "windows-1250",
+            "windows-1252",
+            "windows-1255",
+            "windows-1256",
+            "windows-874",
+        ] {
             let e = lookup(name).unwrap();
             assert!(e.fit_chars.windows(2).all(|w| w[0] < w[1]), "{name}: best-fit characters sorted");
             assert_eq!(e.fit_chars.len(), e.fit_bytes.len());
@@ -305,7 +341,12 @@ mod tests {
         let bom = [&b"\xEF\xBB\xBF"[..], utf8].concat();
         assert_eq!(e.page(&bom, None), "Привет");
         assert_eq!(e.page(&bom, Some("text/html; charset=windows-1251")), "Привет");
-        for ct in ["text/html; charset=utf-8", "text/html;charset=UTF8", "text/html; Charset=\"utf-8\"", "text/html; q=1; charset= utf-8 "] {
+        for ct in [
+            "text/html; charset=utf-8",
+            "text/html;charset=UTF8",
+            "text/html; Charset=\"utf-8\"",
+            "text/html; q=1; charset= utf-8 ",
+        ] {
             assert_eq!(e.page(utf8, Some(ct)), "Привет", "{ct}");
         }
         // UTF-8 without the page saying so, or a header naming another charset: as Prowlarr.

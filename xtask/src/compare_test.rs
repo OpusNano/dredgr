@@ -60,7 +60,10 @@ fn with_key(path: &str, key: &str) -> String {
 /// The site's requests in the mock's log: method, URI, status.
 fn upstream(site: &str) -> Vec<Value> {
     let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter().filter(|e| e["site"] == site).map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]})).collect()
+    log.into_iter()
+        .filter(|e| e["site"] == site)
+        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
+        .collect()
 }
 
 fn short(s: &str) -> String {
@@ -99,7 +102,13 @@ pub fn run() -> bool {
         }
         if let Some(search) = out.iter().find(|v| v["label"] == "search").cloned() {
             let body = search["body"].as_str().unwrap_or("").replace("{APIKEY}", &key);
-            for link in body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).take(1) {
+            for link in body
+                .split("<enclosure url=\"")
+                .skip(1)
+                .filter_map(|s| s.split('"').next())
+                .map(|l| l.replace("&amp;", "&"))
+                .take(1)
+            {
                 // A link off this machine (Prowlarr's test release points at its own site) is not
                 // followed.
                 if !link.starts_with(&rig::prowlarr_url("")) {
@@ -159,7 +168,8 @@ pub fn run() -> bool {
                 if !q.is_empty() {
                     params.push(("q", q));
                 }
-                let r = http::get(&rig::prowlarr_url(&format!("/{id}/api?{}&apikey={key}", encode(&params))), 120).expect("feed");
+                let r = http::get(&rig::prowlarr_url(&format!("/{id}/api?{}&apikey={key}", encode(&params))), 120)
+                    .expect("feed");
                 let items = if r.status == 200 { feed_items(&r.body).len() } else { 0 };
                 let error = if r.status != 200 || r.body.contains("<error") { short(&r.body) } else { String::new() };
                 (format!("search {q:?}"), json!({"status": r.status, "items": items, "error": error}))
@@ -174,13 +184,20 @@ pub fn run() -> bool {
         let up = upstream(SITE);
         println!("--- {label}: {answer}");
         for e in &up {
-            println!("    {} {} -> {}", e["method"].as_str().unwrap_or(""), e["uri"].as_str().unwrap_or(""), e["status"]);
+            println!(
+                "    {} {} -> {}",
+                e["method"].as_str().unwrap_or(""),
+                e["uri"].as_str().unwrap_or(""),
+                e["status"]
+            );
         }
         out.push(json!({"step": label, "answer": answer, "upstream": up}));
     }
     let id0_one = id0("one indexer");
 
-    let write = |name: &str, doc: &Value| std::fs::write(dir.join(name), serde_json::to_string_pretty(doc).expect("json") + "\n").expect("write golden");
+    let write = |name: &str, doc: &Value| {
+        std::fs::write(dir.join(name), serde_json::to_string_pretty(doc).expect("json") + "\n").expect("write golden")
+    };
     write("id0.json", &json!({"prowlarr": version, "no_indexers": id0_empty, "one_indexer": id0_one}));
     write("torznab.json", &json!({"prowlarr": version, "site": SITE, "url": url, "caps_page": caps, "steps": out}));
     println!("\nProwlarr's answers are in {}", dir.display());
@@ -206,16 +223,23 @@ mod replay {
     fn golden(name: &str) -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/{name}"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare test`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare test`", path.display())),
+        )
+        .expect("json")
     }
 
     fn state(indexers: Vec<IndexerConfig>) -> Arc<State> {
-        let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+        let limits =
+            dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits)))).collect() }),
+            config: dredgr_server::store::Current::new(Snapshot {
+                indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits)))).collect(),
+            }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -233,7 +257,10 @@ mod replay {
             store: Some(store.clone()),
             saver: Some(dredgr_server::store::Saver::new(store.clone())),
             data_dir: dir.clone(),
-            limits: dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() },
+            limits: dredgr_server::transport::Limits {
+                spacing: std::time::Duration::from_millis(20),
+                ..Default::default()
+            },
             ..Default::default()
         };
         let mut state = Arc::try_unwrap(state(Vec::new())).ok().expect("unshared");
@@ -257,17 +284,22 @@ mod replay {
         if json.is_some() {
             req = req.header("content-type", "application/json");
         }
-        let req = req.body(http_body_util::Full::new(hyper::body::Bytes::from(json.map(Value::to_string).unwrap_or_default()))).expect("request");
+        let req = req
+            .body(http_body_util::Full::new(hyper::body::Bytes::from(json.map(Value::to_string).unwrap_or_default())))
+            .expect("request");
         let answer = api::handle(Arc::clone(state), req).await;
         let status = answer.status().as_u16();
         let content_type = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).map(str::to_string);
-        let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        let body =
+            String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
         Got { status, content_type, body }
     }
 
     /// A feed or caps with the server's name and the release dates made comparable.
     fn normalized(body: &str) -> String {
-        let body = body.replace("<server title=\"Prowlarr\" />", "<server title=\"dredgr\" />").replace("<title>Prowlarr</title>", "<title>dredgr</title>");
+        let body = body
+            .replace("<server title=\"Prowlarr\" />", "<server title=\"dredgr\" />")
+            .replace("<title>Prowlarr</title>", "<title>dredgr</title>");
         match (body.find("<pubDate>"), body.find("</pubDate>")) {
             (Some(a), Some(b)) => format!("{}<pubDate>DATE{}", &body[..a], &body[b..]),
             _ => body,
@@ -280,12 +312,17 @@ mod replay {
     #[tokio::test]
     async fn indexer_id_0_answers_as_prowlarr() {
         let g = golden("id0.json");
-        let (indexers, empty) = (g["one_indexer"].as_array().expect("one_indexer"), g["no_indexers"].as_array().expect("no_indexers"));
+        let (indexers, empty) =
+            (g["one_indexer"].as_array().expect("one_indexer"), g["no_indexers"].as_array().expect("no_indexers"));
         let s = state(Vec::new());
         let mut checked = 0;
         for recorded in indexers.iter().chain(empty) {
             let Some(path) = recorded["path"].as_str().filter(|p| p.starts_with('/')) else { continue };
-            let uri = if recorded["apikey"] == true { format!("{path}{}apikey=k", if path.contains('?') { '&' } else { '?' }) } else { path.to_string() };
+            let uri = if recorded["apikey"] == true {
+                format!("{path}{}apikey=k", if path.contains('?') { '&' } else { '?' })
+            } else {
+                path.to_string()
+            };
             let got = ask(&s, "GET", &uri).await;
             let status = recorded["status"].as_u64().expect("status") as u16;
             assert_eq!(got.status, status, "{uri}: {}", got.body);
@@ -293,8 +330,16 @@ mod replay {
                 assert_eq!(normalized(&got.body), normalized(recorded["body"].as_str().expect("body")), "{uri}");
                 assert_eq!(got.content_type.as_deref(), Some("application/rss+xml"), "{uri}");
                 if got.body.contains("<pubDate>") {
-                    let date = &got.body[got.body.find("<pubDate>").expect("date") + 9..got.body.find("</pubDate>").expect("date")];
-                    assert_eq!(date, dredgr_server::torznab::pub_date(dredgr_engine::date::Timestamp(dredgr_server::indexer::unix_now()), &s.zone), "{uri}: dated now");
+                    let date = &got.body
+                        [got.body.find("<pubDate>").expect("date") + 9..got.body.find("</pubDate>").expect("date")];
+                    assert_eq!(
+                        date,
+                        dredgr_server::torznab::pub_date(
+                            dredgr_engine::date::Timestamp(dredgr_server::indexer::unix_now()),
+                            &s.zone
+                        ),
+                        "{uri}: dated now"
+                    );
                 }
             }
             checked += 1;
@@ -325,7 +370,8 @@ mod replay {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            let target =
+                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
                             buf.drain(..end + 4);
                             let mode = *site.mode.lock().unwrap();
                             site.asked.lock().unwrap().push(target.clone());
@@ -371,7 +417,11 @@ mod replay {
     #[tokio::test]
     async fn generic_test_action_as_prowlarr() {
         let g = golden("torznab.json");
-        let site = Arc::new(Site { caps: crate::compare_newznab::page(g["caps_page"].as_str().expect("caps_page")), mode: Mutex::new("ok"), ..Site::default() });
+        let site = Arc::new(Site {
+            caps: crate::compare_newznab::page(g["caps_page"].as_str().expect("caps_page")),
+            mode: Mutex::new("ok"),
+            ..Site::default()
+        });
         let addr = serve(Arc::clone(&site)).await;
         let (s, store, dir) = stored_state("generic").await;
         let mut modes = ["failing", "ok", "empty", "ok"].into_iter();
@@ -380,7 +430,8 @@ mod replay {
             let what = step["step"].as_str().expect("step");
             let label = format!("step {n} ({what})");
             let answer = &step["answer"];
-            let theirs: Vec<&str> = step["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
+            let theirs: Vec<&str> =
+                step["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
             site.asked.lock().unwrap().clear();
             match what {
                 // Tested before it is saved, as Prowlarr's add.
@@ -389,7 +440,10 @@ mod replay {
                     let got = ask_with(&s, "POST", "/dredgr/v1/indexers?apikey=k", Some(&body)).await;
                     let ours: Value = serde_json::from_str(&got.body).expect("json");
                     if got.status != answer["status"] || ours["id"] != 1 {
-                        found.insert(format!("{label}: prowlarr {} | dredgr {} {}", answer["status"], got.status, got.body));
+                        found.insert(format!(
+                            "{label}: prowlarr {} | dredgr {} {}",
+                            answer["status"], got.status, got.body
+                        ));
                     }
                 }
                 "site change" => {
@@ -417,13 +471,24 @@ mod replay {
                 }
                 w if w.starts_with("search ") => {
                     let q: String = serde_json::from_str(&w["search ".len()..]).expect("query");
-                    let uri = if q.is_empty() { "/1/api?t=search&apikey=k".to_string() } else { format!("/1/api?t=search&q={}&apikey=k", q.replace(' ', "+")) };
+                    let uri = if q.is_empty() {
+                        "/1/api?t=search&apikey=k".to_string()
+                    } else {
+                        format!("/1/api?t=search&q={}&apikey=k", q.replace(' ', "+"))
+                    };
                     let got = ask(&s, "GET", &uri).await;
                     let status = answer["status"].as_u64().expect("status") as u16;
                     if got.status != status {
                         found.insert(format!("{label}: status: prowlarr {status} | dredgr {}", got.status));
-                    } else if status == 200 && crate::compare::feed_items(&got.body).len() as u64 != answer["items"].as_u64().expect("items") {
-                        found.insert(format!("{label}: items: prowlarr {} | dredgr {}", answer["items"], crate::compare::feed_items(&got.body).len()));
+                    } else if status == 200
+                        && crate::compare::feed_items(&got.body).len() as u64
+                            != answer["items"].as_u64().expect("items")
+                    {
+                        found.insert(format!(
+                            "{label}: items: prowlarr {} | dredgr {}",
+                            answer["items"],
+                            crate::compare::feed_items(&got.body).len()
+                        ));
                     }
                 }
                 other => panic!("{label}: unknown step {other}"),

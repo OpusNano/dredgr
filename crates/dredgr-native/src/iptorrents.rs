@@ -27,13 +27,42 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
-const SORTS: &[(&str, &str)] = &[("0", "Default"), ("1", "Seeders"), ("2", "Leechers"), ("3", "Snatches"), ("4", "Size"), ("5", "Name")];
+const SORTS: &[(&str, &str)] =
+    &[("0", "Default"), ("1", "Seeders"), ("2", "Leechers"), ("3", "Snatches"), ("4", "Size"), ("5", "Name")];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "cookie", label: "Cookie", kind: SettingKind::Password, help: "The site's cookie, as your browser sends it (uid=..; pass=..)", required: true, default: "" },
-    Setting { name: "userAgent", label: "Cookie User-Agent", kind: SettingKind::Text, help: "The user agent of the browser the cookie came from", required: true, default: "" },
-    Setting { name: "freeLeechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
-    Setting { name: "searchSortBy", label: "Sort By", kind: SettingKind::Select(SORTS), help: "The order the site sorts a search's releases in (not RSS)", required: false, default: "0" },
+    Setting {
+        name: "cookie",
+        label: "Cookie",
+        kind: SettingKind::Password,
+        help: "The site's cookie, as your browser sends it (uid=..; pass=..)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "userAgent",
+        label: "Cookie User-Agent",
+        kind: SettingKind::Text,
+        help: "The user agent of the browser the cookie came from",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeLeechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchSortBy",
+        label: "Sort By",
+        kind: SettingKind::Select(SORTS),
+        help: "The order the site sorts a search's releases in (not RSS)",
+        required: false,
+        default: "0",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -158,7 +187,16 @@ pub struct IpTorrents {
 
 impl IpTorrents {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> IpTorrents {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -177,7 +215,14 @@ impl IpTorrents {
             "5" => Some("name"),
             _ => None,
         };
-        IpTorrents { base, cookie: get("cookie").to_string(), agent: get("userAgent").to_string(), freeleech_only: get("freeLeechOnly") == "true", sort, caps }
+        IpTorrents {
+            base,
+            cookie: get("cookie").to_string(),
+            agent: get("userAgent").to_string(),
+            freeleech_only: get("freeLeechOnly") == "true",
+            sort,
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -251,7 +296,16 @@ impl IpTorrents {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, clock, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, result: None, categories: query.categories.clone(), words: term::Words::of(query) }
+        SearchRun {
+            t: self,
+            clock,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            result: None,
+            categories: query.categories.clone(),
+            words: term::Words::of(query),
+        }
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
@@ -282,7 +336,20 @@ pub(crate) fn cookie_header(cookie: &str) -> String {
 
 /// The names a pasted cookie may carry that are a `Set-Cookie`'s attributes, not cookies:
 /// Prowlarr's cookie reader leaves them out (read in its `CookieUtil`).
-const COOKIE_ATTRIBUTES: &[&str] = &["comment", "commenturl", "discord", "domain", "expires", "max-age", "path", "port", "secure", "version", "httponly", "samesite"];
+const COOKIE_ATTRIBUTES: &[&str] = &[
+    "comment",
+    "commenturl",
+    "discord",
+    "domain",
+    "expires",
+    "max-age",
+    "path",
+    "port",
+    "secure",
+    "version",
+    "httponly",
+    "samesite",
+];
 
 /// Redirects followed for one request, as .NET's client allows.
 pub(crate) const MAX_REDIRECTS: u32 = 5;
@@ -315,7 +382,12 @@ impl SearchRun<'_> {
                 self.state = State::Wait;
                 let mut headers = vec![("Accept".into(), "text/html".into())];
                 headers.extend(self.t.headers());
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("IPTorrents: stepped while an answer is owed"),
@@ -325,7 +397,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "IPTorrents: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -345,7 +418,13 @@ impl SearchRun<'_> {
 /// logout link, `lout.php` as written, is a refused cookie whatever its status; then 429 and 5xx
 /// fail; any other page is read (a 403 or 404 with the link, a JSON answer: no rows). The page
 /// is read as UTF-8 whatever its charset (`latin1`: `é` gone).
-fn answer(t: &IpTorrents, resp: &Response, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
+fn answer(
+    t: &IpTorrents,
+    resp: &Response,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    words: Option<&term::Words>,
+) -> Result<Outcome, SearchError> {
     let text = String::from_utf8_lossy(&resp.body);
     if !text.contains("lout.php") {
         return Err(SearchError::Response("IPTorrents authentication with cookies failed.".into()));
@@ -388,10 +467,17 @@ fn net_trim(s: &str) -> &str {
 }
 
 /// The page's releases, in the site's order.
-fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
+fn read(
+    t: &IpTorrents,
+    text: &str,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    words: Option<&term::Words>,
+) -> Result<Outcome, SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
-    let head: Vec<String> = sel.head.select_all(&doc, DOCUMENT).into_iter().map(|th| net_trim(&doc.text(th)).to_string()).collect();
+    let head: Vec<String> =
+        sel.head.select_all(&doc, DOCUMENT).into_iter().map(|th| net_trim(&doc.text(th)).to_string()).collect();
     let column = |name: &str| head.iter().position(|h| h == name);
     let size_at = column("Sort by size").unwrap_or(5);
     let files_at = column("Sort by files");
@@ -404,9 +490,13 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
         let title = clean_title(&doc.text(title_link));
         let href = |id: NodeId| doc.attr(id, "href").ok_or_else(|| SearchError::Row("a link without its href".into()));
         let details = t.link(href(title_link)?)?;
-        let file = sel.link.select_first(&doc, row).ok_or_else(|| SearchError::Row("a row without its download link".into()))?;
+        let file = sel
+            .link
+            .select_first(&doc, row)
+            .ok_or_else(|| SearchError::Row("a row without its download link".into()))?;
         let download = t.link(href(file)?)?;
-        let sub = sel.sub.select_first(&doc, row).ok_or_else(|| SearchError::Row("a row without its description".into()))?;
+        let sub =
+            sel.sub.select_first(&doc, row).ok_or_else(|| SearchError::Row("a row without its description".into()))?;
         let sub = doc.text(sub);
         let parts: Vec<&str> = sub.split('|').collect();
         let last = parts.last().copied().unwrap_or("");
@@ -417,8 +507,14 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
         let cat = doc.attr(cat, "href").unwrap_or("?");
         let categories = t.caps.map.release_categories(&cat[1..]);
         let cells: Vec<NodeId> = doc.element_children(row).collect();
-        let cell = |i: usize| cells.get(i).map(|&c| doc.text(c)).ok_or_else(|| SearchError::Row(format!("a row of {} cells has no cell {i}", cells.len())));
-        let count = |text: String| dredgr_engine::release::parse_count(&text).map_err(|e| SearchError::Row(e.to_string()));
+        let cell = |i: usize| {
+            cells
+                .get(i)
+                .map(|&c| doc.text(c))
+                .ok_or_else(|| SearchError::Row(format!("a row of {} cells has no cell {i}", cells.len())))
+        };
+        let count =
+            |text: String| dredgr_engine::release::parse_count(&text).map_err(|e| SearchError::Row(e.to_string()));
         let size = dredgr_engine::release::parse_size(&cell(size_at)?).map_err(|e| SearchError::Row(e.to_string()))?;
         let files = match files_at {
             Some(i) => Some(count(cell(i)?.replace("Go to files", ""))?),
@@ -428,7 +524,11 @@ fn read(t: &IpTorrents, text: &str, clock: &Clock<'_>, requested: &[u32], words:
         let grabs = count(cell(column("Sort by snatches").unwrap_or(at))?)?;
         let seeders = count(cell(column("Sort by seeders").unwrap_or(at + 1))?)?;
         let leechers = count(cell(column("Sort by leechers").unwrap_or(at + 2))?)?;
-        if title.is_empty() || categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
+        if title.is_empty()
+            || categories.is_empty()
+            || !dredgr_engine::categories::wanted(&categories, requested)
+            || words.is_some_and(|w| !w.kept(&title))
+        {
             return Ok(None);
         }
         let release = Release {
@@ -466,7 +566,9 @@ impl IpTorrents {
     fn link(&self, href: &str) -> Result<String, SearchError> {
         let joined = format!("{}{}", self.base, href.trim_start_matches('/'));
         let mut out = String::new();
-        let path_at = dredgr_engine::release::UrlBase::new(&self.base).resolve_link_into(&joined, &mut out).ok_or_else(|| SearchError::Row(format!("{joined} is not a link")))?;
+        let path_at = dredgr_engine::release::UrlBase::new(&self.base)
+            .resolve_link_into(&joined, &mut out)
+            .ok_or_else(|| SearchError::Row(format!("{joined} is not a link")))?;
         // Escaped as .NET's `Uri` escapes (observed `href-dots`: `?x=1 2` is `?x=1%202`).
         dredgr_engine::search::uri_normalize_tail(&mut out, path_at);
         Ok(out)
@@ -479,11 +581,17 @@ impl IpTorrents {
 pub(crate) fn clean_title(title: &str) -> String {
     static REQ: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
     static LANG: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let kept: String = title.chars().filter(|&c| !matches!(c as u32, 0..=8 | 0x0A..=0x1F) && (c as u32) < 0x100).collect();
-    let req = REQ.get_or_init(|| dredgr_engine::regex::Regex::new(r"(?i)[\(\[\{]REQ(UEST(ED)?)?[\)\]\}]").expect("the pattern compiles"));
+    let kept: String =
+        title.chars().filter(|&c| !matches!(c as u32, 0..=8 | 0x0A..=0x1F) && (c as u32) < 0x100).collect();
+    let req = REQ.get_or_init(|| {
+        dredgr_engine::regex::Regex::new(r"(?i)[\(\[\{]REQ(UEST(ED)?)?[\)\]\}]").expect("the pattern compiles")
+    });
     let none = dredgr_engine::regex::Replacement::new("", req);
     let t = req.replace_all(&kept, &none).map_or_else(|_| kept.clone(), |c| c.into_owned());
-    let lang = LANG.get_or_init(|| dredgr_engine::regex::Regex::new(r"(?i)^\[[a-z0-9 ._-]+\][-._ ](?<title>.*-[a-z0-9]+)$").expect("the pattern compiles"));
+    let lang = LANG.get_or_init(|| {
+        dredgr_engine::regex::Regex::new(r"(?i)^\[[a-z0-9 ._-]+\][-._ ](?<title>.*-[a-z0-9]+)$")
+            .expect("the pattern compiles")
+    });
     let title_only = dredgr_engine::regex::Replacement::new("${title}", lang);
     let t = lang.replace_all(&t, &title_only).map_or_else(|_| t.clone(), |c| c.into_owned());
     t.trim_matches([' ', '-', ':']).to_string()
@@ -510,7 +618,13 @@ pub struct GrabRun<'a> {
 impl<'a> GrabRun<'a> {
     /// The file at `link`, fetched with the user's `cookie` setting.
     pub(crate) fn with_cookie(cookie: &'a str, link: &str) -> GrabRun<'a> {
-        GrabRun { cookie: cookie_header(cookie).into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
+        GrabRun {
+            cookie: cookie_header(cookie).into(),
+            url: link.to_string(),
+            hops: 0,
+            state: State::Ask,
+            result: None,
+        }
     }
 
     /// The file at `link`, fetched with `header` as the `Cookie` header, owned (MyAnonamouse's
@@ -528,7 +642,12 @@ impl<'a> GrabRun<'a> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Cookie".into(), self.cookie.to_string())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Cookie".into(), self.cookie.to_string())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
@@ -544,14 +663,18 @@ impl<'a> GrabRun<'a> {
         self.state = State::Done;
         match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
                 if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                     self.result = Some(Ok(Grabbed::Magnet(location)));
                 } else if self.hops >= MAX_REDIRECTS {
-                    self.result = Some(Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times"))));
+                    self.result = Some(Err(SearchError::Redirects(format!(
+                        "the site redirected the grab more than {MAX_REDIRECTS} times"
+                    ))));
                 } else {
                     self.hops += 1;
                     self.url = dredgr_engine::release::resolve_url(&self.url, &location);
@@ -591,13 +714,21 @@ mod tests {
         let t = ipt(&[]);
         let url = |q: &Query| t.search_url(q).map(|u| u.trim_start_matches("https://ipt.example/").to_string());
         assert_eq!(url(&q(SearchType::Search, None)).as_deref(), Some("t"));
-        assert_eq!(url(&q(SearchType::Search, Some("  lead  and   trail  "))).as_deref(), Some("t?q=%2B(lead++and+++trail)"));
+        assert_eq!(
+            url(&q(SearchType::Search, Some("  lead  and   trail  "))).as_deref(),
+            Some("t?q=%2B(lead++and+++trail)")
+        );
         assert_eq!(url(&q(SearchType::Movie, Some("Café & co +1"))).as_deref(), Some("t?q=%2B(Caf%C3%A9+%26+co+%2B1)"));
         let imdb_q = Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, Some("Some Film")) };
         assert_eq!(url(&imdb_q).as_deref(), Some("t?q=%2B(tt0111161)%2C%2B(Some+Film)&qf=all"));
         let season = Query { season: Some("1".into()), ..q(SearchType::Tv, Some("Some Show")) };
         assert_eq!(url(&season).as_deref(), Some("t?q=%2B(Some+Show+S01*)"));
-        let imdb_ep = Query { imdbid: Some("tt0320037".into()), season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, None) };
+        let imdb_ep = Query {
+            imdbid: Some("tt0320037".into()),
+            season: Some("1".into()),
+            ep: Some("2".into()),
+            ..q(SearchType::Tv, None)
+        };
         assert_eq!(url(&imdb_ep).as_deref(), Some("t?q=%2B(tt0320037)%2C%2B(S01E02)&qf=all"));
         let cats = Query { categories: vec![2040], ..q(SearchType::Movie, None) };
         assert_eq!(url(&cats).as_deref(), Some("t?89="));
@@ -607,7 +738,10 @@ mod tests {
         assert_eq!(url(&tmdb), None);
         let sorted = ipt(&[("searchSortBy", "3"), ("freeLeechOnly", "true")]);
         assert_eq!(sorted.search_url(&q(SearchType::Search, None)).as_deref(), Some("https://ipt.example/t?free=on"));
-        assert_eq!(sorted.search_url(&q(SearchType::Search, Some("film"))).as_deref(), Some("https://ipt.example/t?free=on&o=completed&q=%2B(film)"));
+        assert_eq!(
+            sorted.search_url(&q(SearchType::Search, Some("film"))).as_deref(),
+            Some("https://ipt.example/t?free=on&o=completed&q=%2B(film)")
+        );
     }
 
     /// The cookie header (observed `cookie-*`).

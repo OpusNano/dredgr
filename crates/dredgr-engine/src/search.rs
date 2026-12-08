@@ -227,7 +227,9 @@ impl Config {
         let kind = self.values.iter().find(|(n, _, _)| n == name).map_or(SettingKind::Text, |(_, k, _)| *k);
         let new = match kind {
             SettingKind::Checkbox => checkbox(value),
-            SettingKind::MultiSelect => ConfigValue::List(value.split(',').map(str::to_string).filter(|s| !s.is_empty()).collect()),
+            SettingKind::MultiSelect => {
+                ConfigValue::List(value.split(',').map(str::to_string).filter(|s| !s.is_empty()).collect())
+            }
             SettingKind::Text => ConfigValue::Str(value.to_string()),
         };
         match self.values.iter_mut().find(|(n, _, _)| n == name) {
@@ -382,7 +384,16 @@ impl CompiledDefinition {
         let row_plan = RowPlan::for_fields(fields);
         let json_plan = JsonPlan::for_fields(fields);
         let encoding = encoding::lookup(&definition.encoding).unwrap_or(&encoding::UTF8);
-        CompiledDefinition { categories: CategoryMap::new(&definition.caps), definition, warnings, unsupported, field_info, row_plan, json_plan, encoding }
+        CompiledDefinition {
+            categories: CategoryMap::new(&definition.caps),
+            definition,
+            warnings,
+            unsupported,
+            field_info,
+            row_plan,
+            json_plan,
+            encoding,
+        }
     }
 
     /// What this definition needs that the search flow cannot do yet, if anything. A search of
@@ -404,7 +415,13 @@ impl CompiledDefinition {
 
     /// Start a search. Nothing is sent until the caller asks for the first [`Step`]. The session
     /// holds the indexer's cookies; a login during the search updates it.
-    pub fn search<'a>(&'a self, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
+    pub fn search<'a>(
+        &'a self,
+        config: &'a Config,
+        session: &'a mut Session,
+        query: &'a Query,
+        clock: Clock<'a>,
+    ) -> SearchRun<'a> {
         SearchRun::new(self, config, session, query, clock)
     }
 
@@ -420,7 +437,13 @@ impl CompiledDefinition {
     /// search) and asks again; Prowlarr does not, and the grab fails. The file is in
     /// [`Outcome::grabbed`]. A definition with a `download` block runs it (`before`, the
     /// link's page, its `selectors` or `infohash`: `search/download.rs`).
-    pub fn grab<'a>(&'a self, config: &'a Config, session: &'a mut Session, link: &str, clock: Clock<'a>) -> SearchRun<'a> {
+    pub fn grab<'a>(
+        &'a self,
+        config: &'a Config,
+        session: &'a mut Session,
+        link: &str,
+        clock: Clock<'a>,
+    ) -> SearchRun<'a> {
         let mut run = SearchRun::new(self, config, session, &NO_QUERY, clock);
         run.grab = Some(link.to_string());
         if self.definition.download.is_some() {
@@ -489,12 +512,16 @@ enum Shown {
     Leechers,
     Date,
     Factor,
-    Id { imdb: bool },
+    Id {
+        imdb: bool,
+    },
     Year,
     Genre,
     /// Resolved against the page; `normalized` as a request's address is (`comments` is not:
     /// `comments.php?id=1 x` read `.../comments.php?id=1 x`).
-    Link { normalized: bool },
+    Link {
+        normalized: bool,
+    },
 }
 
 impl Shown {
@@ -546,7 +573,10 @@ enum CategoryList {
 /// selectors) reads `.Result.<name>`.
 fn reads_result(fields: &[Field], name: &str) -> bool {
     let needle = format!(".Result.{name}");
-    let hit = |t: &str| t.match_indices(needle.as_str()).any(|(i, _)| !t[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+    let hit = |t: &str| {
+        t.match_indices(needle.as_str())
+            .any(|(i, _)| !t[i + needle.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+    };
     fields.iter().any(|f| {
         let s = &f.selector;
         s.text.as_ref().is_some_and(|t| hit(t.as_str()))
@@ -568,7 +598,11 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         // `form` login; others are unprobed.
         if let Some(c) = &login.captcha {
             if c.kind != "image" || login.method.as_deref() != Some("form") {
-                return Some(format!("login.captcha of type `{}` on a `{}` login", c.kind, login.method.as_deref().unwrap_or_default()));
+                return Some(format!(
+                    "login.captcha of type `{}` on a `{}` login",
+                    c.kind,
+                    login.method.as_deref().unwrap_or_default()
+                ));
             }
             if let Err(e) = crate::css::Selector::new(&c.selector) {
                 return Some(format!("login.captcha selector `{}`: {e}", c.selector));
@@ -585,7 +619,9 @@ fn find_unsupported(def: &Definition) -> Option<String> {
         if login.selectors {
             match login.method.as_deref() {
                 Some("form") => {
-                    if let Some((key, e)) = login.inputs.iter().find_map(|(k, _)| crate::css::Selector::new(k).err().map(|e| (k, e))) {
+                    if let Some((key, e)) =
+                        login.inputs.iter().find_map(|(k, _)| crate::css::Selector::new(k).err().map(|e| (k, e)))
+                    {
                         return Some(format!("login input selector `{key}`: {e}"));
                     }
                 }
@@ -609,7 +645,9 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     let json = def.search.paths.iter().any(|p| p.response == ResponseKind::Json);
     let markup = def.search.paths.iter().any(|p| matches!(p.response, ResponseKind::Html | ResponseKind::Xml));
     if json {
-        if let Some(f) = def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove().is_some()) {
+        if let Some(f) =
+            def.search.fields.iter().find(|f| f.selector.attribute.is_some() || f.selector.remove().is_some())
+        {
             return Some(format!("`attribute` or `remove` on JSON field {}", f.name));
         }
         if let Some(f) = def.search.fields.iter().find(|f| f.selector.text.is_none() && f.selector.selector.is_none()) {
@@ -622,12 +660,19 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     if markup {
         let rows = &def.search.rows;
         if rows.attribute.is_some() || rows.multiple || rows.missing_attribute_equals_no_results {
-            return Some("rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML or XML path".into());
+            return Some(
+                "rows.attribute, rows.multiple or missingAttributeEqualsNoResults on an HTML or XML path".into(),
+            );
         }
         if rows.count.is_some() {
             return Some("rows.count on an HTML or XML path".into());
         }
-        if let Some(f) = def.search.fields.iter().find(|f| !f.selector.case().is_empty() && f.selector.case_css().len() != f.selector.case().len()) {
+        if let Some(f) = def
+            .search
+            .fields
+            .iter()
+            .find(|f| !f.selector.case().is_empty() && f.selector.case_css().len() != f.selector.case().len())
+        {
             return Some(format!("`case` keys of HTML or XML field {} that are not CSS selectors", f.name));
         }
     }
@@ -821,7 +866,9 @@ impl Context for Ctx<'_> {
         if let Var::DownloadUriQuery(key) = var
             && let Some(u) = &self.vars.download_uri
         {
-            return u.query(key).map(|v| Value::Str(Cow::Borrowed(v))).ok_or_else(|| RenderError(format!("The given key '.DownloadUri.Query.{key}' was not present in the dictionary.")));
+            return u.query(key).map(|v| Value::Str(Cow::Borrowed(v))).ok_or_else(|| {
+                RenderError(format!("The given key '.DownloadUri.Query.{key}' was not present in the dictionary."))
+            });
         }
         Ok(self.plain(var))
     }
@@ -850,7 +897,9 @@ impl Ctx<'_> {
             Var::True => Value::Str(Cow::Borrowed("True")),
             Var::False => Value::Null,
             Var::TodayYear => Value::Str(Cow::Owned(self.vars.today_year.to_string())),
-            Var::DownloadUri(part) => self.vars.download_uri.as_ref().map_or(Value::Null, |u| Value::Str(Cow::Borrowed(u.part(part)))),
+            Var::DownloadUri(part) => {
+                self.vars.download_uri.as_ref().map_or(Value::Null, |u| Value::Str(Cow::Borrowed(u.part(part))))
+            }
             Var::DownloadUriQuery(_) => Value::Null,
             Var::Query(name) => match *name {
                 "Type" => Value::Str(Cow::Borrowed(q.kind.query_type())),
@@ -896,7 +945,8 @@ const MAX_SEARCH_REDIRECTS: u32 = 4;
 
 /// `scheme://host:port` of an absolute URL, lowercased; the whole string when it has none.
 fn authority(url: &str) -> String {
-    let end = url.find("://").map_or(url.len(), |s| url[s + 3..].find(['/', '?', '#']).map_or(url.len(), |e| s + 3 + e));
+    let end =
+        url.find("://").map_or(url.len(), |s| url[s + 3..].find(['/', '?', '#']).map_or(url.len(), |e| s + 3 + e));
     url[..end].to_ascii_lowercase()
 }
 
@@ -972,7 +1022,13 @@ pub struct SearchRun<'a> {
 }
 
 impl<'a> SearchRun<'a> {
-    fn new(compiled: &'a CompiledDefinition, config: &'a Config, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn new(
+        compiled: &'a CompiledDefinition,
+        config: &'a Config,
+        session: &'a mut Session,
+        query: &'a Query,
+        clock: Clock<'a>,
+    ) -> SearchRun<'a> {
         let original_keywords = query.keywords();
         let imdb_short = query.imdb_digits().map(str::to_string);
         let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
@@ -984,7 +1040,8 @@ impl<'a> SearchRun<'a> {
             imdb: imdb_short.as_ref().map(|d| format!("tt{d}")),
             imdb_short,
             tracker_categories: compiled.categories.tracker_categories(&query.categories),
-            requested_categories: (!query.categories.is_empty()).then(|| query.categories.iter().map(u32::to_string).collect()),
+            requested_categories: (!query.categories.is_empty())
+                .then(|| query.categories.iter().map(u32::to_string).collect()),
             limit: query.limit.map(|v| v.to_string()),
             offset: query.offset.map(|v| v.to_string()),
             today_year: year,
@@ -1028,7 +1085,11 @@ impl<'a> SearchRun<'a> {
                 State::Start => {
                     // What most searches skip, out of line: a login whose session is
                     // still empty, a captcha, a grab, a definition dredgr cannot run.
-                    if self.compiled.unsupported.is_some() || self.challenge.is_some() || self.grab.is_some() || (self.compiled.definition.login.is_some() && self.session.is_empty()) {
+                    if self.compiled.unsupported.is_some()
+                        || self.challenge.is_some()
+                        || self.grab.is_some()
+                        || (self.compiled.definition.login.is_some() && self.session.is_empty())
+                    {
                         match self.start_unusual() {
                             ControlFlow::Break(done) => return done,
                             ControlFlow::Continue(true) => continue,
@@ -1046,10 +1107,12 @@ impl<'a> SearchRun<'a> {
                         Err(e) => return self.finish(Err(e)),
                     }
                 }
-                State::Next(_) if self.dl.as_ref().is_some_and(|d| d.phase == download::Phase::Restart) => match self.download_restart() {
-                    Ok(next) => self.state = next,
-                    Err(e) => return self.finish(Err(e)),
-                },
+                State::Next(_) if self.dl.as_ref().is_some_and(|d| d.phase == download::Phase::Restart) => {
+                    match self.download_restart() {
+                        Ok(next) => self.state = next,
+                        Err(e) => return self.finish(Err(e)),
+                    }
+                }
                 State::Next(i) if i < self.requests.len() => {
                     self.state = State::Waiting(i);
                     self.hops = 0;
@@ -1086,7 +1149,9 @@ impl<'a> SearchRun<'a> {
                     };
                     return self.finish(result);
                 }
-                State::Waiting(_) | State::LoginWaiting(_) => panic!("SearchRun::step called before the response to the last request was fed"),
+                State::Waiting(_) | State::LoginWaiting(_) => {
+                    panic!("SearchRun::step called before the response to the last request was fed")
+                }
                 State::Finished => panic!("SearchRun::step called after the search finished"),
             }
         }
@@ -1104,7 +1169,13 @@ impl<'a> SearchRun<'a> {
         if self.challenge.is_some() {
             self.challenge = Some(self.session.cookies().to_vec());
             let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            let env = LoginEnv {
+                def: &self.compiled.definition,
+                encoding: self.compiled.encoding,
+                config: self.config,
+                ctx: &ctx,
+                clock: self.clock,
+            };
             return match LoginFlow::start_challenge(&env, self.session) {
                 Ok((flow, req)) => {
                     self.login = Some(flow);
@@ -1117,9 +1188,17 @@ impl<'a> SearchRun<'a> {
         }
         // Observed: the `cookie` method's cookie goes with the very first request
         // (a download block's `before` too: hdsky's shape).
-        if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie")) && self.session.is_empty() {
+        if self.compiled.definition.login.as_ref().is_some_and(|l| l.method.as_deref() == Some("cookie"))
+            && self.session.is_empty()
+        {
             let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            let env = LoginEnv {
+                def: &self.compiled.definition,
+                encoding: self.compiled.encoding,
+                config: self.config,
+                ctx: &ctx,
+                clock: self.clock,
+            };
             if let Err(e) = LoginFlow::start(&env, self.session) {
                 return ControlFlow::Break(self.finish(Err(SearchError::Login(e))));
             }
@@ -1144,16 +1223,16 @@ impl<'a> SearchRun<'a> {
 
     /// A search request with the session's cookies.
     fn with_cookies(&self, mut req: Request) -> Request {
-                    if let Some(c) = self.session.header() {
-                        // A `Cookie` header of the definition's own goes after the session's
-                        // cookies in one header (observed 2026-11-13, `cargo xtask corpus`,
-                        // hdgalaktik: `<session>; torrentviewblock=1`).
-                        match req.headers.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
-                            Some((_, v)) => *v = format!("{c}; {v}"),
-                            None => req.headers.push(("Cookie".into(), c)),
-                        }
-                    }
-                    req
+        if let Some(c) = self.session.header() {
+            // A `Cookie` header of the definition's own goes after the session's
+            // cookies in one header (observed 2026-11-13, `cargo xtask corpus`,
+            // hdgalaktik: `<session>; torrentviewblock=1`).
+            match req.headers.iter_mut().find(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
+                Some((_, v)) => *v = format!("{c}; {v}"),
+                None => req.headers.push(("Cookie".into(), c)),
+            }
+        }
+        req
     }
 
     fn finish(&mut self, result: Result<Outcome, SearchError>) -> Step {
@@ -1245,14 +1324,18 @@ impl<'a> SearchRun<'a> {
                             self.logged_in = true;
                             self.start_login(i)
                         }
-                        Ok(()) if self.site_says.is_some() => Err(SearchError::SiteSays(self.site_says.take().unwrap_or_default())),
+                        Ok(()) if self.site_says.is_some() => {
+                            Err(SearchError::SiteSays(self.site_says.take().unwrap_or_default()))
+                        }
                         // A page that adds no releases ends the search: the paths after it are
                         // not asked (observed 2026-11-13, `cargo xtask compare`, `dredgrprobepaths`:
                         // rows, none, rows asks two paths; none, rows, rows one). **Probe**:
                         // whether rows dropped by category or row filters count.
-                        Ok(()) => {
-                            Ok(if self.outcome.releases.len() == before { State::Next(self.requests.len()) } else { State::Next(i + 1) })
-                        }
+                        Ok(()) => Ok(if self.outcome.releases.len() == before {
+                            State::Next(self.requests.len())
+                        } else {
+                            State::Next(i + 1)
+                        }),
                         Err(e) => Err(e),
                     }
                 }
@@ -1295,7 +1378,9 @@ impl<'a> SearchRun<'a> {
             self.outcome.grabbed = Some(Grabbed::File(resp));
             return Ok(State::Next(self.requests.len()));
         }
-        let turned_away = matches!(resp.status, 300..=399 | 401 | 403) || ((200..300).contains(&resp.status) && !(page && self.hops == 0 && self.page_passes_login_test(&resp)?));
+        let turned_away = matches!(resp.status, 300..=399 | 401 | 403)
+            || ((200..300).contains(&resp.status)
+                && !(page && self.hops == 0 && self.page_passes_login_test(&resp)?));
         if turned_away && self.compiled.definition.login.is_some() {
             if self.logged_in {
                 return Err(SearchError::LoggedOut(resp.status));
@@ -1304,7 +1389,9 @@ impl<'a> SearchRun<'a> {
             return self.start_login(i);
         }
         Err(match resp.status {
-            200..=299 if page => SearchError::Response(format!("a web page where the file belongs (HTTP {})", resp.status)),
+            200..=299 if page => {
+                SearchError::Response(format!("a web page where the file belongs (HTTP {})", resp.status))
+            }
             200..=299 => SearchError::Response(format!("an empty answer (HTTP {})", resp.status)),
             300..=399 => SearchError::Redirects(format!("HTTP {} after {} redirects", resp.status, self.hops)),
             s => SearchError::Status(s),
@@ -1339,7 +1426,9 @@ impl<'a> SearchRun<'a> {
     /// (a site's "torrent not found" page with its logout link is no reason to log in). False
     /// without a test selector. The page is read in the definition's encoding.
     fn page_passes_login_test(&self, resp: &Response) -> Result<bool, SearchError> {
-        let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) else {
+        let Some(test) =
+            self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref())
+        else {
             return Ok(false);
         };
         let test = self.css_selector(test, &[])?;
@@ -1397,7 +1486,10 @@ impl<'a> SearchRun<'a> {
             return true;
         }
         let json_path = self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Json);
-        json_path && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
+        json_path
+            && resp
+                .header("content-type")
+                .is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
     }
 
     /// Whether an HTML page that was read without trouble still means "log in first": for a
@@ -1415,7 +1507,9 @@ impl<'a> SearchRun<'a> {
         !self.logged_in
             && self.html_test_failed == Some(true)
             && self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Html)
-            && resp.header("content-type").is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
+            && resp
+                .header("content-type")
+                .is_some_and(|ct| ct.trim_start().to_ascii_lowercase().starts_with("text/html"))
     }
 
     fn selected_paths(&self) -> Vec<&'a definition::SearchPath> {
@@ -1425,7 +1519,13 @@ impl<'a> SearchRun<'a> {
 
     fn start_login(&mut self, i: usize) -> Result<State, SearchError> {
         let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+        let env = LoginEnv {
+            def: &self.compiled.definition,
+            encoding: self.compiled.encoding,
+            config: self.config,
+            ctx: &ctx,
+            clock: self.clock,
+        };
         match LoginFlow::start(&env, self.session).map_err(SearchError::Login)? {
             None => Ok(State::Next(i)),
             Some((flow, req)) => {
@@ -1439,7 +1539,13 @@ impl<'a> SearchRun<'a> {
 
     fn continue_login(&mut self, i: usize, resp: &Response) -> Result<State, SearchError> {
         let ctx = Ctx { config: self.config, vars: &self.vars, result: &[], zone: self.clock.zone };
-        let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+        let env = LoginEnv {
+            def: &self.compiled.definition,
+            encoding: self.compiled.encoding,
+            config: self.config,
+            ctx: &ctx,
+            clock: self.clock,
+        };
         let flow = self.login.as_mut().expect("a login in progress");
         match flow.feed(&env, self.session, resp).map_err(SearchError::Login)? {
             Some(req) => {
@@ -1472,7 +1578,10 @@ impl<'a> SearchRun<'a> {
         if !search.keywords_filters.is_empty() {
             let mut kw = self.vars.original_keywords.clone();
             for f in &search.keywords_filters {
-                let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
+                let compiled = f
+                    .compiled
+                    .as_ref()
+                    .ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
                 let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
                 kw = compiled.apply(kw, &env).map_err(|e| SearchError::Template(e.to_string()))?;
             }
@@ -1553,7 +1662,9 @@ impl<'a> SearchRun<'a> {
         for (name, value) in inputs {
             rendered.clear();
             if name == "$raw" {
-                value.render_printing(&self.ctx(&[]), &mut rendered, filter::push_url_encoded).map_err(|e| SearchError::Template(e.0))?;
+                value
+                    .render_printing(&self.ctx(&[]), &mut rendered, filter::push_url_encoded)
+                    .map_err(|e| SearchError::Template(e.0))?;
                 for piece in rendered.split('&') {
                     let (piece_name, piece_value) = piece.split_once('=').unwrap_or((piece, ""));
                     if piece_name.is_empty() {
@@ -1593,7 +1704,9 @@ impl<'a> SearchRun<'a> {
         // `.Keywords`, `.Query.Keywords`, a setting and `re_replace` output alike; `,&'+$;:@=[]/?#%`
         // escaped, `~!*()` kept). **Probe**: `join` and login and download paths.
         let mut rendered_path = String::new();
-        path.path.render_printing(&self.ctx(&[]), &mut rendered_path, filter::push_url_encoded).map_err(|e| SearchError::Template(e.0))?;
+        path.path
+            .render_printing(&self.ctx(&[]), &mut rendered_path, filter::push_url_encoded)
+            .map_err(|e| SearchError::Template(e.0))?;
         if rendered_path.contains('+') {
             rendered_path = rendered_path.replace('+', "%20");
         }
@@ -1659,7 +1772,9 @@ impl<'a> SearchRun<'a> {
         // says UTF-8 and is (`Encoding::page`).
         let text: Cow<'_, str> = match path.response {
             _ if !encoding.is_utf8() => encoding.page(body, response.header("content-type")),
-            ResponseKind::Json => Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?),
+            ResponseKind::Json => {
+                Cow::Borrowed(std::str::from_utf8(body).map_err(|e| SearchError::Response(format!("not UTF-8: {e}")))?)
+            }
             _ => match std::str::from_utf8(body) {
                 Ok(t) => Cow::Borrowed(t),
                 Err(_) => String::from_utf8_lossy(body),
@@ -1680,7 +1795,9 @@ impl<'a> SearchRun<'a> {
         let page = filtered.as_deref().unwrap_or(&text);
         match path.response {
             ResponseKind::Json => self.parse_json(page, &release::UrlBase::new(&page_url)),
-            ResponseKind::Html => self.parse_html(page, filtered.is_some().then_some(&*text), &release::UrlBase::new(&page_url)),
+            ResponseKind::Html => {
+                self.parse_html(page, filtered.is_some().then_some(&*text), &release::UrlBase::new(&page_url))
+            }
             ResponseKind::Xml => self.parse_xml(page, &release::UrlBase::new(&page_url)),
         }
     }
@@ -1700,8 +1817,12 @@ impl<'a> SearchRun<'a> {
         let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
         let mut page = text.to_string();
         for f in filters {
-            let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
-            page = compiled.apply(page, &env).map_err(|e| SearchError::Response(format!("preprocessingfilters: {e}")))?;
+            let compiled = f
+                .compiled
+                .as_ref()
+                .ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
+            page =
+                compiled.apply(page, &env).map_err(|e| SearchError::Response(format!("preprocessingfilters: {e}")))?;
         }
         Ok(Some(page))
     }
@@ -1721,12 +1842,18 @@ impl<'a> SearchRun<'a> {
                 return Ok(());
             }
         }
-        let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
+        let rows_sel = rows_def
+            .selector
+            .as_ref()
+            .ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
         let rows_sel = self.json_selector(rows_sel, &[])?;
         // The reference: a rows selector that finds nothing is an error in Prowlarr, unless a count
         // of 0 or a `noResultsMessage` said "no results" first. An empty array is no results.
         let Some(outer_rows) = rows_sel.find_rows(root) else {
-            return Err(SearchError::Response(format!("rows selector `{}` found nothing", rows_def.selector.as_deref().unwrap_or(""))));
+            return Err(SearchError::Response(format!(
+                "rows selector `{}` found nothing",
+                rows_def.selector.as_deref().unwrap_or("")
+            )));
         };
         let attribute = match &rows_def.attribute {
             Some(a) => Some(self.json_selector(a, &[])?),
@@ -1744,10 +1871,15 @@ impl<'a> SearchRun<'a> {
                     if rows_def.missing_attribute_equals_no_results {
                         continue;
                     }
-                    return Err(SearchError::Response(format!("row has no `{}`", rows_def.attribute.as_deref().unwrap_or(""))));
+                    return Err(SearchError::Response(format!(
+                        "row has no `{}`",
+                        rows_def.attribute.as_deref().unwrap_or("")
+                    )));
                 }
                 Some(node) => match node.items() {
-                    Some(items) if rows_def.multiple => rows.extend(items.map(|node| Scope { node, parent: Some(outer) })),
+                    Some(items) if rows_def.multiple => {
+                        rows.extend(items.map(|node| Scope { node, parent: Some(outer) }))
+                    }
                     _ => rows.push(Scope { node, parent: Some(outer) }),
                 },
             }
@@ -1775,13 +1907,20 @@ impl<'a> SearchRun<'a> {
     /// **Probe**: whether the checks pick the message of a failed (non-200) answer.
     ///
     /// `raw`: the page as it came, when `preprocessingfilters` made `text` of it.
-    fn parse_html(&mut self, text: &str, raw: Option<&str>, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
+    fn parse_html(
+        &mut self,
+        text: &str,
+        raw: Option<&str>,
+        page_url: &release::UrlBase<'_>,
+    ) -> Result<(), SearchError> {
         let doc = Document::parse(text);
         // The login's test, on the page as it came (`after` and `remove` change it), before the
         // `preprocessingfilters` too (observed 2026-11-15, `cargo xtask login`:
         // `pre-cookie-test`, whose test finds the `<script>` the filters cut away, asked once per
         // search; `pre-cookie-nouser`, whose page fails the test but makes rows, twice).
-        if let Some(test) = self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref()) {
+        if let Some(test) =
+            self.compiled.definition.login.as_ref().and_then(|l| l.test.as_ref()).and_then(|t| t.selector.as_ref())
+        {
             let test = self.css_selector(test, &[])?;
             self.html_test_failed = match raw {
                 Some(_) if self.logged_in => None,
@@ -1802,7 +1941,10 @@ impl<'a> SearchRun<'a> {
     fn read_rows(&mut self, mut doc: Document, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
         let rows_def = &def.search.rows;
-        let rows_sel = rows_def.selector.as_ref().ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
+        let rows_sel = rows_def
+            .selector
+            .as_ref()
+            .ok_or_else(|| SearchError::Definition("search.rows.selector is missing".into()))?;
         // **Probe**: a rows selector that finds nothing on an HTML page is no results (observed
         // for a garbage page in the baseline: zero results, no failure).
         let mut rows = self.css_selector(rows_sel, &[])?.select_all(&doc, DOCUMENT);
@@ -1865,7 +2007,13 @@ impl<'a> SearchRun<'a> {
         let checks = &self.compiled.definition.search.error;
         if !checks.is_empty() {
             let ctx = self.ctx(&[]);
-            let env = LoginEnv { def: &self.compiled.definition, encoding: self.compiled.encoding, config: self.config, ctx: &ctx, clock: self.clock };
+            let env = LoginEnv {
+                def: &self.compiled.definition,
+                encoding: self.compiled.encoding,
+                config: self.config,
+                ctx: &ctx,
+                clock: self.clock,
+            };
             let found = crate::login::check_errors(&env, checks, doc).map_err(|e| match e {
                 LoginError::Definition(m) => SearchError::Definition(m),
                 other => SearchError::Definition(other.to_string()),
@@ -1875,7 +2023,9 @@ impl<'a> SearchRun<'a> {
             }
         }
         let xml = matches!(self.state, State::Waiting(i) if self.selected_paths().get(i).is_some_and(|p| p.response == ResponseKind::Xml));
-        let Some(root) = doc.root_element().filter(|&r| xml && doc.name(r).eq_ignore_ascii_case("error")) else { return Ok(None) };
+        let Some(root) = doc.root_element().filter(|&r| xml && doc.name(r).eq_ignore_ascii_case("error")) else {
+            return Ok(None);
+        };
         let code = doc.attr(root, "code").unwrap_or("").trim();
         let description = doc.attr(root, "description").unwrap_or("").trim();
         Ok(Some(match (code.is_empty(), description.is_empty()) {
@@ -1896,7 +2046,8 @@ impl<'a> SearchRun<'a> {
         };
         let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
         for f in &dh.filters {
-            let compiled = f.compiled.as_ref().ok_or_else(|| format!("dateheaders filter {} did not compile", f.name))?;
+            let compiled =
+                f.compiled.as_ref().ok_or_else(|| format!("dateheaders filter {} did not compile", f.name))?;
             value = compiled.apply(value, &env).map_err(|e| format!("dateheaders: {e}"))?;
         }
         Ok(value)
@@ -1912,7 +2063,11 @@ impl<'a> SearchRun<'a> {
     fn category_wanted(&self, categories: &[u32]) -> bool {
         let requested = &self.vars.query.categories;
         !categories.is_empty()
-            && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c)))))
+            && (requested.is_empty()
+                || categories.iter().any(|&c| {
+                    requested.contains(&c)
+                        || (c < crate::categories::CUSTOM_BASE && requested.contains(&crate::categories::parent(c)))
+                }))
     }
 
     /// Searches Prowlarr answers with no results without asking the site (observed 2026-11-11):
@@ -1928,7 +2083,25 @@ impl<'a> SearchRun<'a> {
     /// `tv-search: [q]`, for `season=3` as `S03`).
     fn answered_without_asking(&self) -> bool {
         /// The names of the parameters `sent` holds, in its order.
-        const SENT_PARAMS: [&str; 17] = ["q", "imdbid", "tvdbid", "tmdbid", "rid", "tvmazeid", "traktid", "doubanid", "year", "genre", "album", "artist", "label", "track", "author", "title", "publisher"];
+        const SENT_PARAMS: [&str; 17] = [
+            "q",
+            "imdbid",
+            "tvdbid",
+            "tmdbid",
+            "rid",
+            "tvmazeid",
+            "traktid",
+            "doubanid",
+            "year",
+            "genre",
+            "album",
+            "artist",
+            "label",
+            "track",
+            "author",
+            "title",
+            "publisher",
+        ];
         let q = &self.vars.query;
         if !q.categories.is_empty() && self.vars.tracker_categories.is_empty() {
             return true;
@@ -1945,8 +2118,28 @@ impl<'a> SearchRun<'a> {
             Some(params) => params.iter().any(|p| p == name),
             None => name == "q",
         };
-        let sent = [&q.q, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.year, &q.genre, &q.album, &q.artist, &q.label, &q.track, &q.author, &q.title, &q.publisher];
-        sent.iter().zip(SENT_PARAMS).any(|(v, name)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
+        let sent = [
+            &q.q,
+            &q.imdbid,
+            &q.tvdbid,
+            &q.tmdbid,
+            &q.rid,
+            &q.tvmazeid,
+            &q.traktid,
+            &q.doubanid,
+            &q.year,
+            &q.genre,
+            &q.album,
+            &q.artist,
+            &q.label,
+            &q.track,
+            &q.author,
+            &q.title,
+            &q.publisher,
+        ];
+        sent.iter()
+            .zip(SENT_PARAMS)
+            .any(|(v, name)| v.as_deref().is_some_and(|v| !v.trim().is_empty()) && !supported(name))
     }
 
     /// The compiled CSS form of a selector: compiled by the loader, or rendered and compiled now.
@@ -1954,7 +2147,11 @@ impl<'a> SearchRun<'a> {
     /// 2026-11-14, `cargo xtask compare`, `dredgrprobeselres`: `{{ if .Result._staff }}td.b{{ else
     /// }}td.a{{ end }}` picked `td.b` in the row with the link, `td.a` in the other).
     #[inline(always)]
-    fn css_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, css::Selector>, SearchError> {
+    fn css_selector<'s>(
+        &self,
+        sel: &'s Sel,
+        result: &[(&str, Option<String>)],
+    ) -> Result<Cow<'s, css::Selector>, SearchError> {
         match sel.css() {
             Some(c) => Ok(Cow::Borrowed(c)),
             None => self.css_selector_now(sel, result).map(Cow::Owned),
@@ -1965,12 +2162,17 @@ impl<'a> SearchRun<'a> {
     #[inline(never)]
     fn css_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<css::Selector, SearchError> {
         let text = self.render(&sel.text, result)?;
-        css::Selector::new(&text).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+        css::Selector::new(&text)
+            .map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
     /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
     #[inline(always)]
-    fn json_selector<'s>(&self, sel: &'s Sel, result: &[(&str, Option<String>)]) -> Result<Cow<'s, json::Selector>, SearchError> {
+    fn json_selector<'s>(
+        &self,
+        sel: &'s Sel,
+        result: &[(&str, Option<String>)],
+    ) -> Result<Cow<'s, json::Selector>, SearchError> {
         match sel.json() {
             Some(c) => Ok(Cow::Borrowed(c)),
             None => self.json_selector_now(sel, result).map(Cow::Owned),
@@ -1981,13 +2183,21 @@ impl<'a> SearchRun<'a> {
     #[inline(never)]
     fn json_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<json::Selector, SearchError> {
         let text = self.render(&sel.text, result)?;
-        json::Selector::new(&text).map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
+        json::Selector::new(&text)
+            .map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
     /// Evaluate the fields of one row and add its release to `out`, unless a row filter drops
     /// it or it is in no wanted category; `Err` is a row that could not be read, which the
     /// caller takes back out of `out` ([`PageRows`]).
-    fn row(&self, out: &mut Releases, s: &mut RowScratch<'a>, src: &mut RowSrc<'_, '_>, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
+    fn row(
+        &self,
+        out: &mut Releases,
+        s: &mut RowScratch<'a>,
+        src: &mut RowSrc<'_, '_>,
+        date_header: Option<String>,
+        page_url: &release::UrlBase<'_>,
+    ) -> Result<(), String> {
         let compiled: &'a CompiledDefinition = self.compiled;
         s.start_row();
         let plan = s.plan;
@@ -2006,7 +2216,10 @@ impl<'a> SearchRun<'a> {
         }
         for (i, (field, info)) in compiled.definition.search.fields.iter().zip(&compiled.field_info).enumerate() {
             let pre = plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.hits[k]);
-            let case = plan.and_then(|p| p.case.get(i)).filter(|keys| !keys.is_empty()).map(|keys| CaseHits { keys, hits: &s.hits });
+            let case = plan
+                .and_then(|p| p.case.get(i))
+                .filter(|keys| !keys.is_empty())
+                .map(|keys| CaseHits { keys, hits: &s.hits });
             let first = json_plan.and_then(|p| p.slot.get(i).copied().flatten()).map(|k| s.json_hits[k]);
             let mut value = self.field(field, src, &s.fields, &mut s.spare, &mut s.removed, pre, case, first)?;
             let append = info.append;
@@ -2030,7 +2243,11 @@ impl<'a> SearchRun<'a> {
                     }
                 }
             }
-            let earlier = if append { s.fields.iter().zip(&s.field_slots).rposition(|((n, _), k)| *n == field.name && k.is_some()) } else { None };
+            let earlier = if append {
+                s.fields.iter().zip(&s.field_slots).rposition(|((n, _), k)| *n == field.name && k.is_some())
+            } else {
+                None
+            };
             if let Some(j) = earlier {
                 match (value, &mut s.fields[j].1) {
                     (Some(v), Some(have)) => {
@@ -2054,7 +2271,8 @@ impl<'a> SearchRun<'a> {
                     s.genre_done = Some(s.fields.len());
                 }
                 s.shown.clear();
-                self.shown(kind, v, (&s.categories, &s.descs), page_url, &mut s.shown).map_err(|e| format!("field {}: {e}", field.name))?;
+                self.shown(kind, v, (&s.categories, &s.descs), page_url, &mut s.shown)
+                    .map_err(|e| format!("field {}: {e}", field.name))?;
                 if s.shown != *v {
                     let mut kept = s.raw_spare.pop().unwrap_or_default();
                     kept.clear();
@@ -2067,7 +2285,16 @@ impl<'a> SearchRun<'a> {
             s.fields.push((field.name.as_str(), value));
             s.field_slots.push(info.slot);
         }
-        self.release(out, &s.fields, &s.field_slots, (&s.raw, s.genre_done), &s.categories, &s.descs, date_header, page_url)
+        self.release(
+            out,
+            &s.fields,
+            &s.field_slots,
+            (&s.raw, s.genre_done),
+            &s.categories,
+            &s.descs,
+            date_header,
+            page_url,
+        )
     }
 
     /// One field: `text` or the selected value, then `case`, then filters. A missing value takes
@@ -2090,7 +2317,17 @@ impl<'a> SearchRun<'a> {
     /// find, when the row's one walk ([`RowPlan`]) already found it; `first`, on a JSON row,
     /// which member the selector's first name is, when the row's pass ([`JsonPlan`]) found it.
     #[allow(clippy::too_many_arguments, reason = "the row's scratch is lent field by field, each part borrowed apart")]
-    fn field(&self, field: &Field, src: &mut RowSrc<'_, '_>, result: &[(&str, Option<String>)], spare: &mut Vec<String>, removed: &mut Vec<NodeId>, pre: Option<Option<NodeId>>, case: Option<CaseHits<'_>>, first: Option<Option<u32>>) -> Result<Option<String>, String> {
+    fn field(
+        &self,
+        field: &Field,
+        src: &mut RowSrc<'_, '_>,
+        result: &[(&str, Option<String>)],
+        spare: &mut Vec<String>,
+        removed: &mut Vec<NodeId>,
+        pre: Option<Option<NodeId>>,
+        case: Option<CaseHits<'_>>,
+        first: Option<Option<u32>>,
+    ) -> Result<Option<String>, String> {
         let sel = &field.selector;
         let mut element: Option<NodeId> = None;
         let mut value = spare.pop().unwrap_or_default();
@@ -2105,11 +2342,15 @@ impl<'a> SearchRun<'a> {
                         let picked = match (s.json(), first) {
                             (Some(c), Some(hit)) => c.select_from_first(hit.map(|k| row.node.member_value(k))),
                             (Some(c), None) => c.select(*row),
-                            (None, _) => self.json_selector_now(s, result).map_err(|e| field_error(&field.name, e))?.select(*row),
+                            (None, _) => {
+                                self.json_selector_now(s, result).map_err(|e| field_error(&field.name, e))?.select(*row)
+                            }
                         };
                         match picked {
                             // Prowlarr fails the field. **Probe**: an optional field.
-                            Some(n) if n.is_big_integer() => return Err(field_error(&field.name, "a JSON integer outside the 64-bit range")),
+                            Some(n) if n.is_big_integer() => {
+                                return Err(field_error(&field.name, "a JSON integer outside the 64-bit range"));
+                            }
                             // Trimmed as it is read (observed: `  spaced   out  ` gave the
                             // title `spaced   out`, while a template's spaces are kept).
                             Some(n) => {
@@ -2125,8 +2366,15 @@ impl<'a> SearchRun<'a> {
                 RowSrc::Html { doc, row } => {
                     let found = match (&sel.selector, pre) {
                         (Some(_), Some(found)) => found,
-                        (Some(s), None) if on_document(s) => self.css_selector(s, result).map_err(|e| field_error(&field.name, e))?.select_first(doc, DOCUMENT),
-                        (Some(s), None) => select_first_inclusive(&*self.css_selector(s, result).map_err(|e| field_error(&field.name, e))?, doc, *row),
+                        (Some(s), None) if on_document(s) => self
+                            .css_selector(s, result)
+                            .map_err(|e| field_error(&field.name, e))?
+                            .select_first(doc, DOCUMENT),
+                        (Some(s), None) => select_first_inclusive(
+                            &*self.css_selector(s, result).map_err(|e| field_error(&field.name, e))?,
+                            doc,
+                            *row,
+                        ),
                         (None, _) => Some(*row),
                     };
                     match found {
@@ -2150,7 +2398,14 @@ impl<'a> SearchRun<'a> {
                             // element's text and a JSON value are (assumed).
                             let keyed = !sel.case().is_empty();
                             match &sel.attribute {
-                                Some(a) => doc.attr(el, a).map(|v| if !keyed { value.push_str(v.trim()) }).is_some(),
+                                Some(a) => doc
+                                    .attr(el, a)
+                                    .map(|v| {
+                                        if !keyed {
+                                            value.push_str(v.trim())
+                                        }
+                                    })
+                                    .is_some(),
                                 None => {
                                     if !keyed {
                                         push_element_text(doc, el, &mut value);
@@ -2182,7 +2437,10 @@ impl<'a> SearchRun<'a> {
             if sel.optional || element.is_some() {
                 return Ok(None);
             }
-            return Err(field_error(&field.name, format_args!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or(""))));
+            return Err(field_error(
+                &field.name,
+                format_args!("selector `{}` found nothing", sel.selector.as_deref().unwrap_or("")),
+            ));
         }
         if !sel.case().is_empty() {
             match (&*src, element) {
@@ -2199,7 +2457,8 @@ impl<'a> SearchRun<'a> {
                     // **Probe**: leading white space; the JSON `case`.
                     Some(i) => {
                         value.clear();
-                        self.render_into(&sel.case()[i].1, result, &mut value).map_err(|e| field_error(&field.name, e))?;
+                        self.render_into(&sel.case()[i].1, result, &mut value)
+                            .map_err(|e| field_error(&field.name, e))?;
                         trim_in_place(&mut value);
                     }
                     None => {
@@ -2209,7 +2468,12 @@ impl<'a> SearchRun<'a> {
                 },
                 (RowSrc::Html { .. }, None) => {}
                 (RowSrc::Json(_), _) => {
-                    if let Some((_, v)) = sel.case().iter().find(|(k, _)| *k == value).or_else(|| sel.case().iter().find(|(k, _)| k == "*")) {
+                    if let Some((_, v)) = sel
+                        .case()
+                        .iter()
+                        .find(|(k, _)| *k == value)
+                        .or_else(|| sel.case().iter().find(|(k, _)| k == "*"))
+                    {
                         value.clear();
                         self.render_into(v, result, &mut value).map_err(|e| field_error(&field.name, e))?;
                     }
@@ -2230,7 +2494,10 @@ impl<'a> SearchRun<'a> {
         if !sel.filters.is_empty() {
             let env = Env { ctx: &self.ctx(result), clock: self.clock, encoding: self.compiled.encoding };
             for f in &sel.filters {
-                let compiled = f.compiled.as_ref().ok_or_else(|| field_error(&field.name, format_args!("filter {} did not compile", f.name)))?;
+                let compiled = f
+                    .compiled
+                    .as_ref()
+                    .ok_or_else(|| field_error(&field.name, format_args!("filter {} did not compile", f.name)))?;
                 // A `querystring` whose key the link lacks leaves no value: no `default` stands
                 // in, whatever filters follow (observed 2026-11-14, `cargo xtask compare`,
                 // `dredgrprobeselres`: `_d6`, `_d13`, `_d14`; hdspace's title in the corpus
@@ -2289,7 +2556,14 @@ impl<'a> SearchRun<'a> {
     /// cannot be read fails the field, as the release would fail later. The text is appended to
     /// `out`.
     #[inline(never)]
-    fn shown(&self, kind: Shown, v: &str, (categories, descs): (&TextList, &TextList), page_url: &release::UrlBase<'_>, out: &mut String) -> Result<(), String> {
+    fn shown(
+        &self,
+        kind: Shown,
+        v: &str,
+        (categories, descs): (&TextList, &TextList),
+        page_url: &release::UrlBase<'_>,
+        out: &mut String,
+    ) -> Result<(), String> {
         use std::fmt::Write as _;
         let t = trim(v);
         match kind {
@@ -2342,16 +2616,30 @@ impl<'a> SearchRun<'a> {
     /// category. Relative links are resolved against the address of the page they came from
     /// (observed: `details.php?id=1` from `.../api/probe/main` became
     /// `.../api/probe/details.php?id=1`).
-    #[allow(clippy::too_many_arguments, reason = "the row's fields and scratch lists are lent apart from the scratch that holds them")]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the row's fields and scratch lists are lent apart from the scratch that holds them"
+    )]
     #[inline(never)]
-    fn release(&self, out: &mut Releases, result: &[(&str, Option<String>)], result_slots: &[Option<usize>], (raw, genre_done): (&[(usize, String)], Option<usize>), categories: &TextList, descs: &TextList, date_header: Option<String>, page_url: &release::UrlBase<'_>) -> Result<(), String> {
+    fn release(
+        &self,
+        out: &mut Releases,
+        result: &[(&str, Option<String>)],
+        result_slots: &[Option<usize>],
+        (raw, genre_done): (&[(usize, String)], Option<usize>),
+        categories: &TextList,
+        descs: &TextList,
+        date_header: Option<String>,
+        page_url: &release::UrlBase<'_>,
+    ) -> Result<(), String> {
         // A field that is present: its value, possibly empty. A null value (an optional field that
         // found nothing) counts as absent. The last field of a name wins. A field whose `.Result`
         // shows another text is read from the text it had (`raw`).
         let mut slots: [Option<Option<&str>>; RELEASE_FIELDS] = [None; RELEASE_FIELDS];
         for (j, ((_, v), k)) in result.iter().zip(result_slots).enumerate() {
             if let Some(k) = *k {
-                let kept = if raw.is_empty() { None } else { raw.iter().find(|(i, _)| *i == j).map(|(_, r)| r.as_str()) };
+                let kept =
+                    if raw.is_empty() { None } else { raw.iter().find(|(i, _)| *i == j).map(|(_, r)| r.as_str()) };
                 slots[k] = Some(kept.or(v.as_deref()));
             }
         }
@@ -2404,7 +2692,8 @@ impl<'a> SearchRun<'a> {
         // (assumed: the magnet field). An info hash that is present but empty is written as
         // such (observed: `infohash=""`).
         r.infohash = slots[slot!("infohash")].flatten().map(|v| out.push_text(v)).or_else(|| {
-            let magnet = get(slot!("magnet")).or_else(|| get(slot!("download")).filter(|d| d.starts_with("magnet:")))?;
+            let magnet =
+                get(slot!("magnet")).or_else(|| get(slot!("download")).filter(|d| d.starts_with("magnet:")))?;
             release::magnet_infohash_str(magnet).map(|h| out.push_text(&h))
         });
         // A release with an info hash and no link gets the magnet link Prowlarr makes of it
@@ -2441,7 +2730,9 @@ impl<'a> SearchRun<'a> {
         // Text without a digit reads as 0 for sizes, counts and factors; text Prowlarr cannot
         // read as a number fails the search (observed). **Probe**: a failing number in a
         // row of a category the search does not want.
-        let count = |name: &str, v: Option<&str>| v.map(release::parse_count).transpose().map_err(|e| format!("field {name}: {e}"));
+        let count = |name: &str, v: Option<&str>| {
+            v.map(release::parse_count).transpose().map_err(|e| format!("field {name}: {e}"))
+        };
         r.size = present(slot!("size")).map(release::parse_size).transpose().map_err(|e| format!("field size: {e}"))?;
         // A release without a size is dropped (observed 2026-11-14, `dredgrprobedefault`; the
         // definitions' schema requires the field). **Probe**: a required size field that is
@@ -2468,7 +2759,9 @@ impl<'a> SearchRun<'a> {
             },
         };
         // Missing factors stay missing (observed: no attribute in Prowlarr's feed).
-        let factor = |name: &str, v: Option<&str>| v.map(release::parse_factor).transpose().map_err(|e| format!("field {name}: {e}"));
+        let factor = |name: &str, v: Option<&str>| {
+            v.map(release::parse_factor).transpose().map_err(|e| format!("field {name}: {e}"))
+        };
         r.download_volume_factor = factor("downloadvolumefactor", present(slot!("downloadvolumefactor")))?;
         r.upload_volume_factor = factor("uploadvolumefactor", present(slot!("uploadvolumefactor")))?;
         r.minimum_ratio = factor("minimumratio", get(slot!("minimumratio")))?;
@@ -2486,9 +2779,9 @@ impl<'a> SearchRun<'a> {
             (!g.is_empty()).then(|| out.push_text(g))
         } else {
             get(slot!("genre")).and_then(|g| {
-            let start = out.text_mut().len();
-            release::push_genre(g, out.text_mut());
-            (out.text_mut().len() > start).then(|| out.span_from(start))
+                let start = out.text_mut().len();
+                release::push_genre(g, out.text_mut());
+                (out.text_mut().len() > start).then(|| out.span_from(start))
             })
         };
         r.year = get(slot!("year")).and_then(|y| y.parse().ok());
@@ -2691,7 +2984,11 @@ impl RowPlan {
             // The keys are compiled for every key, or for none (a key that does not compile);
             // then none is planned and the field finds no key, as without the plan.
             let on_row = sel.text.is_none() && sel.selector.is_none() && sel.remove().is_none();
-            let keys = if on_row && sel.case_css().len() == sel.case().len() { sel.case_css().iter().map(&mut intern).collect() } else { Vec::new() };
+            let keys = if on_row && sel.case_css().len() == sel.case().len() {
+                sel.case_css().iter().map(&mut intern).collect()
+            } else {
+                Vec::new()
+            };
             plan.case.push(keys);
             if sel.remove().is_some() {
                 break;
@@ -2869,7 +3166,8 @@ fn merge_rows(doc: &mut Document, rows: &mut Vec<NodeId>, after: usize) -> Optio
         out.push(head);
     }
     *rows = out;
-    (left > 0).then(|| (full, format!("rows.after is {after}, but the page ends with {left} of the torrent's {group} rows")))
+    (left > 0)
+        .then(|| (full, format!("rows.after is {after}, but the page ends with {left} of the torrent's {group} rows")))
 }
 
 /// For each row, the last element before it in document order that the `dateheaders` selector
@@ -2965,7 +3263,10 @@ impl Run for SearchRun<'_> {
 }
 
 /// Run a search to the end with a function that answers requests.
-pub fn run_blocking(mut run: SearchRun<'_>, mut send: impl FnMut(&Request) -> Response) -> Result<Outcome, SearchError> {
+pub fn run_blocking(
+    mut run: SearchRun<'_>,
+    mut send: impl FnMut(&Request) -> Response,
+) -> Result<Outcome, SearchError> {
     loop {
         match run.step() {
             Step::Request(req) => {

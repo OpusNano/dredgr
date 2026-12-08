@@ -57,7 +57,8 @@ pub fn run(iterations: Option<usize>) -> bool {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
         let page = v["page"].as_str().unwrap_or("");
         let stage = v["stage"].as_str().unwrap_or("");
-        let samples: Vec<f64> = v["samples_us"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+        let samples: Vec<f64> =
+            v["samples_us"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
         if samples.is_empty() {
             continue;
         }
@@ -101,7 +102,8 @@ pub fn ab(args: &[String]) -> bool {
         let turn: [usize; 2] = if r % 2 == 0 { [0, 1] } else { [1, 0] };
         for k in turn {
             let bin = if k == 0 { a } else { b };
-            let out = match std::process::Command::new(bin).args([iters.as_str(), "--json"]).current_dir(&root).output() {
+            let out = match std::process::Command::new(bin).args([iters.as_str(), "--json"]).current_dir(&root).output()
+            {
                 Ok(o) if o.status.success() => o,
                 Ok(o) => {
                     eprintln!("{bin} failed:\n{}", String::from_utf8_lossy(&o.stderr));
@@ -114,8 +116,14 @@ pub fn ab(args: &[String]) -> bool {
             };
             for line in String::from_utf8_lossy(&out.stdout).lines() {
                 let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
-                let key = (v["page"].as_str().unwrap_or("").to_string(), v["stage"].as_str().or(v["decoder"].as_str()).unwrap_or("").to_string());
-                let mut samples: Vec<f64> = v["samples_us"].as_array().map(|s| s.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+                let key = (
+                    v["page"].as_str().unwrap_or("").to_string(),
+                    v["stage"].as_str().or(v["decoder"].as_str()).unwrap_or("").to_string(),
+                );
+                let mut samples: Vec<f64> = v["samples_us"]
+                    .as_array()
+                    .map(|s| s.iter().filter_map(Value::as_f64).collect())
+                    .unwrap_or_default();
                 if samples.is_empty() {
                     continue;
                 }
@@ -168,7 +176,11 @@ pub fn ab(args: &[String]) -> bool {
 /// `L-decode-<page>-<decoder>-disturbed` (microseconds per decode) to the bench log.
 pub fn decode(iterations: Option<usize>) -> bool {
     let root = rig::root();
-    let status = std::process::Command::new("cargo").args(["build", "--release", "-p", "dredgr-server", "--example", "inflate"]).current_dir(&root).status().expect("cargo build");
+    let status = std::process::Command::new("cargo")
+        .args(["build", "--release", "-p", "dredgr-server", "--example", "inflate"])
+        .current_dir(&root)
+        .status()
+        .expect("cargo build");
     if !status.success() {
         return false;
     }
@@ -189,7 +201,13 @@ pub fn decode(iterations: Option<usize>) -> bool {
     };
     let mut lines = String::new();
     for mode in [None, Some("--disturbed")] {
-        let out = std::process::Command::new("taskset").args(["-c", "2"]).arg(&bin).args(["--json", &iters.to_string()]).args(mode).output().expect("inflate example");
+        let out = std::process::Command::new("taskset")
+            .args(["-c", "2"])
+            .arg(&bin)
+            .args(["--json", &iters.to_string()])
+            .args(mode)
+            .output()
+            .expect("inflate example");
         if !out.status.success() {
             eprintln!("inflate example failed:\n{}", String::from_utf8_lossy(&out.stderr));
             return false;
@@ -200,16 +218,28 @@ pub fn decode(iterations: Option<usize>) -> bool {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
         let page = v["page"].as_str().unwrap_or("");
         let decoder = v["decoder"].as_str().unwrap_or("");
-        let samples: Vec<f64> = v["samples_us"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
+        let samples: Vec<f64> =
+            v["samples_us"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
         if samples.is_empty() {
             continue;
         }
-        let slug: String = decoder.split(" (").next().unwrap_or(decoder).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+        let slug: String = decoder
+            .split(" (")
+            .next()
+            .unwrap_or(decoder)
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+            .collect();
         let slug = slug.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
         let disturbed = v["disturbed"].as_bool().unwrap_or(false);
-        let (id, how) = if disturbed { (format!("L-decode-{page}-{slug}-disturbed"), ", branch predictor disturbed before each decode") } else { (format!("L-decode-{page}-{slug}"), "") };
+        let (id, how) = if disturbed {
+            (format!("L-decode-{page}-{slug}-disturbed"), ", branch predictor disturbed before each decode")
+        } else {
+            (format!("L-decode-{page}-{slug}"), "")
+        };
         run.dist("L", &id, &format!("{page} page ({} bytes): {decoder}{how}", v["plain_bytes"]), "us", &samples, {
-            let mut extra = json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]});
+            let mut extra =
+                json!({"plain_bytes": v["plain_bytes"], "gzip_bytes": v["gzip_bytes"], "br_bytes": v["br_bytes"]});
             if v.get("peak_heap_bytes").is_some() {
                 extra["peak_heap_bytes"] = v["peak_heap_bytes"].clone();
                 extra["allocations"] = v["allocations"].clone();

@@ -16,7 +16,15 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "lostfilm", implementation: "LostFilm", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "lostfilm",
+    implementation: "LostFilm",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=UTF-8";
 const JSON: &str = "application/json";
@@ -41,7 +49,15 @@ struct Ep {
 const PB: &str = "Prison_Break";
 const BB: &str = "Breaking_Bad";
 
-const fn ep(c: u32, path: &'static str, series: &'static str, season: u32, episode: u32, title: &'static str, date: &'static str) -> Ep {
+const fn ep(
+    c: u32,
+    path: &'static str,
+    series: &'static str,
+    season: u32,
+    episode: u32,
+    title: &'static str,
+    date: &'static str,
+) -> Ep {
     Ep { c, path, series, season, episode, title, date, out: true }
 }
 
@@ -55,7 +71,8 @@ const EPISODES: &[Ep] = &[
 ];
 
 /// The whole seasons: (series id, path, series, season, out).
-const SEASONS: &[(u32, &str, &str, u32, bool)] = &[(119, PB, "Prison Break", 5, false), (119, PB, "Prison Break", 4, true), (7, BB, "Breaking Bad", 5, true)];
+const SEASONS: &[(u32, &str, &str, u32, bool)] =
+    &[(119, PB, "Prison Break", 5, false), (119, PB, "Prison Break", 4, true), (7, BB, "Breaking Bad", 5, true)];
 
 /// The code `PlayEpisode` takes: the series' id, then the season and episode in three digits.
 fn code(c: u32, season: u32, episode: u32) -> String {
@@ -92,7 +109,9 @@ fn block(c: u32, season: u32, out: bool) -> String {
 }
 
 fn page(body: &str) -> String {
-    format!(r#"<!DOCTYPE html><html><head><title>LostFilm.TV</title></head><body><div class="header"><a href="/my">Профиль</a></div>{body}</body></html>"#)
+    format!(
+        r#"<!DOCTYPE html><html><head><title>LostFilm.TV</title></head><body><div class="header"><a href="/my">Профиль</a></div>{body}</body></html>"#
+    )
 }
 
 fn route(method: &str, path: &str, query: Option<&str>, content_type: &str, body: &str, needs_session: bool) -> Value {
@@ -113,7 +132,9 @@ fn files(series: &str, title: &str, items: &[(&str, &str, String)]) -> String {
         .iter()
         .map(|(q, size, key)| format!(r#"<div class="inner-box--item"><div class="inner-box--label">{q}</div><div class="inner-box--link main"><a href="{{BASE}}td.php?s={key}">{q}</a></div><div class="inner-box--desc">Видео: {q}. Размер: {size}. Перевод: Многоголосый закадровый</div></div>"#))
         .collect();
-    page(&format!(r#"<div class="inner-box--subtitle">{series}, 5 сезон 9 серия</div><div class="inner-box--text">Название ({title})</div>{items}"#))
+    page(&format!(
+        r#"<div class="inner-box--subtitle">{series}, 5 сезон 9 серия</div><div class="inner-box--text">Название ({title})</div>{items}"#
+    ))
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -134,36 +155,90 @@ fn site_full(login: &str, new: &[String], cookie: &str, files_kind: Files) -> Va
         ajax("val=Break", &json!({"data": {"series": [{"id": "119", "title": "Побег", "title_orig": "Prison Break", "link": "/series/Prison_Break"}, {"id": "7", "title": "Во все тяжкие", "title_orig": "Breaking Bad", "link": "/series/Breaking_Bad"}]}, "result": "ok"}).to_string()),
         ajax("type=search", r#"{"data":false,"result":"ok"}"#),
     ];
-    let rows: String = new.iter().map(|p| format!(r#"<div class="row"><a class="new-movie" href="{p}" title="x"><div class="title">x</div></a></div>"#)).collect();
+    let rows: String = new
+        .iter()
+        .map(|p| {
+            format!(
+                r#"<div class="row"><a class="new-movie" href="{p}" title="x"><div class="title">x</div></a></div>"#
+            )
+        })
+        .collect();
     routes.push(route("GET", "new", None, HTML, &page(&rows), true));
     for &(c, path, _, season, out) in SEASONS {
-        routes.push(route("GET", &format!("series/{path}/season_{season}"), None, HTML, &page(&block(c, season, out)), true));
+        routes.push(route(
+            "GET",
+            &format!("series/{path}/season_{season}"),
+            None,
+            HTML,
+            &page(&block(c, season, out)),
+            true,
+        ));
     }
     for path in [PB, BB] {
-        let blocks: String = SEASONS.iter().filter(|s| s.1 == path).map(|&(c, _, _, season, out)| block(c, season, out)).collect();
+        let blocks: String =
+            SEASONS.iter().filter(|s| s.1 == path).map(|&(c, _, _, season, out)| block(c, season, out)).collect();
         routes.push(route("GET", &format!("series/{path}/seasons"), None, HTML, &page(&blocks), true));
     }
     for e in EPISODES {
-        let button = format!(r#"<div class="external-btn{}" onclick="PlayEpisode('{}')"></div>"#, if e.out { "" } else { " inactive" }, code(e.c, e.season, e.episode));
+        let button = format!(
+            r#"<div class="external-btn{}" onclick="PlayEpisode('{}')"></div>"#,
+            if e.out { "" } else { " inactive" },
+            code(e.c, e.season, e.episode)
+        );
         let (d, m, y) = (&e.date[..2], &e.date[3..5], &e.date[6..]);
-        let month = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"][m.parse::<usize>().expect("a month") - 1];
-        let body = page(&format!(r#"<div class="title-block"><div class="details-pane"><div class="left-box">Дата выхода ru: {d} {month} {y} г.<br>Дата выхода eng: {d} {month} {y} г.</div></div></div>{button}"#));
+        let month = [
+            "января",
+            "февраля",
+            "марта",
+            "апреля",
+            "мая",
+            "июня",
+            "июля",
+            "августа",
+            "сентября",
+            "октября",
+            "ноября",
+            "декабря",
+        ][m.parse::<usize>().expect("a month") - 1];
+        let body = page(&format!(
+            r#"<div class="title-block"><div class="details-pane"><div class="left-box">Дата выхода ru: {d} {month} {y} г.<br>Дата выхода eng: {d} {month} {y} г.</div></div></div>{button}"#
+        ));
         let path = episode_path(e);
         routes.push(route("GET", &path, None, HTML, &body, true));
         routes.push(route("GET", &format!("{path}/"), None, HTML, &body, true));
     }
-    let mut all: Vec<(u32, &str, u32, u32)> = EPISODES.iter().filter(|e| e.out).map(|e| (e.c, e.series, e.season, e.episode)).collect();
+    let mut all: Vec<(u32, &str, u32, u32)> =
+        EPISODES.iter().filter(|e| e.out).map(|e| (e.c, e.series, e.season, e.episode)).collect();
     all.extend(SEASONS.iter().filter(|s| s.4).map(|s| (s.0, s.2, s.3, 999)));
     for (c, series, season, episode) in all {
         let e = if episode == 999 { String::new() } else { episode.to_string() };
         let query = format!("c={c}&s={season}&e={}", if e.is_empty() { "999".to_string() } else { e.clone() });
-        routes.push(route("GET", "v_search.php", Some(&query), HTML, &format!(r#"<html><head><meta http-equiv="refresh" content="0; url=/V/?{}"></head><body></body></html>"#, query.replace('&', "&amp;")), true));
+        routes.push(route(
+            "GET",
+            "v_search.php",
+            Some(&query),
+            HTML,
+            &format!(
+                r#"<html><head><meta http-equiv="refresh" content="0; url=/V/?{}"></head><body></body></html>"#,
+                query.replace('&', "&amp;")
+            ),
+            true,
+        ));
         let key = format!("{c}-{season}-{episode}");
-        let title = EPISODES.iter().find(|x| x.c == c && x.season == season && x.episode == episode).map_or("", |x| x.title);
+        let title =
+            EPISODES.iter().find(|x| x.c == c && x.season == season && x.episode == episode).map_or("", |x| x.title);
         let body = match (files_kind, c, season, episode) {
             (Files::Odd, 119, 5, 9) => page("<p>Контент недоступен на территории Российской Федерации</p>"),
             (Files::Odd, 119, 5, 8) => page("<p>Ошибка: раздача не найдена</p>"),
-            _ => files(series, title, &[("SD", "541.25 МБ", format!("{key}-sd")), ("1080p WEB-DLRip", "2.10 ГБ", format!("{key}-1080")), ("720 HDTVRip", "1,05 ГБ", format!("{key}-720"))]),
+            _ => files(
+                series,
+                title,
+                &[
+                    ("SD", "541.25 МБ", format!("{key}-sd")),
+                    ("1080p WEB-DLRip", "2.10 ГБ", format!("{key}-1080")),
+                    ("720 HDTVRip", "1,05 ГБ", format!("{key}-720")),
+                ],
+            ),
         };
         routes.push(route("GET", "V/", Some(&query), HTML, &body, false));
         for q in ["sd", "1080", "720"] {
@@ -177,7 +252,11 @@ fn site_full(login: &str, new: &[String], cookie: &str, files_kind: Files) -> Va
 const OK_LOGIN: &str = r#"{"name":"dredgr","success":true,"result":"ok"}"#;
 
 fn newest() -> Vec<String> {
-    vec!["/series/Prison_Break/season_5/episode_9/".into(), "/series/Prison_Break/season_5/episode_8/".into(), "/series/Prison_Break/season_4/episode_2/".into()]
+    vec![
+        "/series/Prison_Break/season_5/episode_9/".into(),
+        "/series/Prison_Break/season_5/episode_8/".into(),
+        "/series/Prison_Break/season_4/episode_2/".into(),
+    ]
 }
 
 fn site() -> Value {
@@ -209,7 +288,18 @@ fn groups() -> Vec<Group> {
         search(case, &p)
     };
     vec![
-        variant("modes-a", site(), vec![Step::Caps, Step::Test, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "Prison Break")]), tv("tv-season", &[("season", "4")]), tv("tv-ep", &[("season", "5"), ("ep", "9")])]),
+        variant(
+            "modes-a",
+            site(),
+            vec![
+                Step::Caps,
+                Step::Test,
+                search("rss", &[("t", "search")]),
+                search("keyword", &[("t", "search"), ("q", "Prison Break")]),
+                tv("tv-season", &[("season", "4")]),
+                tv("tv-ep", &[("season", "5"), ("ep", "9")]),
+            ],
+        ),
         variant(
             "modes-b",
             site(),
@@ -224,13 +314,37 @@ fn groups() -> Vec<Group> {
                 search("cat-movies", &[("t", "search"), ("q", "Prison Break"), ("cat", "2000")]),
             ],
         ),
-        variant("rows", site(), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }]),
-        turned("files-odd", site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0001", Files::Odd), vec![search("rss", &[("t", "search")])]),
-        turned("expired", site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0002", Files::Ok), vec![tv("tv-ep", &[("season", "5"), ("ep", "9")])]),
-        turned("search-html", site_with_search("<html><body>Server in maintenance</body></html>"), vec![search("keyword", &[("t", "search"), ("q", "Prison Break")])]),
+        variant(
+            "rows",
+            site(),
+            vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }],
+        ),
+        turned(
+            "files-odd",
+            site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0001", Files::Odd),
+            vec![search("rss", &[("t", "search")])],
+        ),
+        turned(
+            "expired",
+            site_full(OK_LOGIN, &newest(), "lf_session=dredgr-lf-session-0002", Files::Ok),
+            vec![tv("tv-ep", &[("season", "5"), ("ep", "9")])],
+        ),
+        turned(
+            "search-html",
+            site_with_search("<html><body>Server in maintenance</body></html>"),
+            vec![search("keyword", &[("t", "search"), ("q", "Prison Break")])],
+        ),
         turned("new-500", new_500(), vec![search("rss", &[("t", "search")])]),
-        variant("add-refused", site_full(r#"{"error":3,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
-        variant("add-captcha", site_full(r#"{"error":1,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
+        variant(
+            "add-refused",
+            site_full(r#"{"error":3,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok),
+            Vec::new(),
+        ),
+        variant(
+            "add-captcha",
+            site_full(r#"{"error":1,"result":"ok"}"#, &newest(), "lf_session=dredgr-lf-session-0001", Files::Ok),
+            Vec::new(),
+        ),
         variant("add-empty", site_full(OK_LOGIN, &[], "lf_session=dredgr-lf-session-0001", Files::Ok), Vec::new()),
         answered("captcha-answered", CAPTCHA_ANSWER, vec![search("rss", &[("t", "search")])]),
         answered("captcha-wrong", "dredgr-wrong", Vec::new()),
@@ -267,7 +381,10 @@ fn answered(name: &'static str, answer: &'static str, steps: Vec<Step>) -> Group
 fn site_with_search(body: &str) -> Value {
     let mut s = site();
     let routes = s["routes"].as_array_mut().expect("routes");
-    routes.retain(|r| !(r["path"] == "ajaxik.php" && r["body_has"].as_str().is_some_and(|b| b.starts_with("val=") || b == "type=search")));
+    routes.retain(|r| {
+        !(r["path"] == "ajaxik.php"
+            && r["body_has"].as_str().is_some_and(|b| b.starts_with("val=") || b == "type=search"))
+    });
     routes.insert(2, json!({"method": "POST", "path": "ajaxik.php", "body_has": "type=search", "status": 200, "content_type": HTML, "body": body}));
     s
 }

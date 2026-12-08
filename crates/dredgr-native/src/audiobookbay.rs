@@ -49,7 +49,14 @@ pub const SPEC: Spec = Spec {
     implementation: "AudioBookBay",
     description: "AudioBook Bay (ABB) is a Public Torrent Tracker for AUDIOBOOKS",
     language: "en-US",
-    links: &["https://audiobookbay.lu/", "http://audiobookbay.is/", "http://audiobookbay.se/", "http://audiobookbay.fi/", "http://audiobookbay.ws/", "http://theaudiobookbay.se/"],
+    links: &[
+        "https://audiobookbay.lu/",
+        "http://audiobookbay.is/",
+        "http://audiobookbay.se/",
+        "http://audiobookbay.fi/",
+        "http://audiobookbay.ws/",
+        "http://theaudiobookbay.se/",
+    ],
     legacy: &[
         "https://audiobookbay.la/",
         "http://audiobookbay.net/",
@@ -65,7 +72,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: &[],
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "audiobookbay-term", "audiobookbay-failing-page", "audiobookbay-title-characters", "audiobookbay-peers"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "audiobookbay-term",
+        "audiobookbay-failing-page",
+        "audiobookbay-title-characters",
+        "audiobookbay-peers",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -95,7 +109,13 @@ pub struct AudioBookBay {
 
 impl AudioBookBay {
     pub(crate) fn new(base: String) -> AudioBookBay {
-        let mappings = vec![Mapping { tracker: "1".into(), standard: AUDIOBOOK, custom: None, desc: Some("Audio/Audiobook".into()), default: false }];
+        let mappings = vec![Mapping {
+            tracker: "1".into(),
+            standard: AUDIOBOOK,
+            custom: None,
+            desc: Some("Audio/Audiobook".into()),
+            default: false,
+        }];
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -134,7 +154,18 @@ impl AudioBookBay {
             Some(url) => (State::Ask, url),
             None => (State::Done, String::new()),
         };
-        SearchRun { t: self, query, state, url, page: 1, hops: 0, releases: Releases::default(), tally: Rows::default(), result: None, clock }
+        SearchRun {
+            t: self,
+            query,
+            state,
+            url,
+            page: 1,
+            hops: 0,
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            clock,
+        }
     }
 
     pub(crate) fn grab(&self, link: &str) -> GrabRun {
@@ -153,10 +184,17 @@ impl AudioBookBay {
         Some(self.read_post(doc, post, title_box, clock))
     }
 
-    fn read_post(&self, doc: &Document, post: NodeId, title_box: NodeId, clock: &Clock<'_>) -> Result<Release, SearchError> {
+    fn read_post(
+        &self,
+        doc: &Document,
+        post: NodeId,
+        title_box: NodeId,
+        clock: &Clock<'_>,
+    ) -> Result<Release, SearchError> {
         let sel = selectors();
         let row = |why: String| SearchError::Row(why);
-        let href = sel.link.select_first(doc, post).and_then(|a| doc.attr(a, "href")).map(str::trim).filter(|h| !h.is_empty());
+        let href =
+            sel.link.select_first(doc, post).and_then(|a| doc.attr(a, "href")).map(str::trim).filter(|h| !h.is_empty());
         let mut title = doc.text(title_box).trim().to_string();
         let Some(href) = href else { return Err(row(format!("the post {title:?} has no link"))) };
         let details = self.link(href);
@@ -177,11 +215,25 @@ impl AudioBookBay {
             None => None,
         };
         let published = match group(&p.posted, info) {
-            Some(d) => date_format().parse(d, &Clock { now: clock.now, zone: &UTC }).map_err(|e| row(format!("the post at {details}: date {d:?}: {e}")))?,
+            Some(d) => date_format()
+                .parse(d, &Clock { now: clock.now, zone: &UTC })
+                .map_err(|e| row(format!("the post at {details}: date {d:?}: {e}")))?,
             None => clock.now,
         };
-        let genre = sel.info.select_first(doc, post).and_then(|i| doc.first_child(i)).map(|c| doc.text(c)).and_then(|t| genres(&t));
-        let poster = sel.image.select_first(doc, post).and_then(|i| doc.attr(i, "src")).map(str::trim).filter(|s| !s.is_empty()).map(|s| resolve_url(&self.base, s)).filter(|u| u.starts_with("http://") || u.starts_with("https://"));
+        let genre = sel
+            .info
+            .select_first(doc, post)
+            .and_then(|i| doc.first_child(i))
+            .map(|c| doc.text(c))
+            .and_then(|t| genres(&t));
+        let poster = sel
+            .image
+            .select_first(doc, post)
+            .and_then(|i| doc.attr(i, "src"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| resolve_url(&self.base, s))
+            .filter(|u| u.starts_with("http://") || u.starts_with("https://"));
         Ok(Release {
             title,
             guid: Some(details.clone()),
@@ -287,26 +339,35 @@ fn date_format() -> &'static DateFormat {
 /// The genres of the post info's first line, `Category: Fantasy&nbsp; Sci-Fi&nbsp;`: split at
 /// the no-break spaces, joined by `, `.
 fn genres(line: &str) -> Option<String> {
-    let list: Vec<&str> = group(&patterns().category, line.trim())?.split('\u{a0}').map(str::trim).filter(|g| !g.is_empty()).collect();
+    let list: Vec<&str> =
+        group(&patterns().category, line.trim())?.split('\u{a0}').map(str::trim).filter(|g| !g.is_empty()).collect();
     Some(list.join(", ")).filter(|g| !g.is_empty())
 }
 
 /// A title as the user gets it: control characters out, white space runs one space, trimmed.
 fn clean_title(title: &str) -> String {
-    let kept: String = title.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).filter(|c| !c.is_control()).collect();
+    let kept: String =
+        title.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).filter(|c| !c.is_control()).collect();
     kept.split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// The post `hidden` holds in base64 (a `div.post.re-ab`'s text), parsed on its own.
 fn unhide(doc: &Document, hidden: NodeId) -> Result<Document, SearchError> {
     let text: String = doc.text(hidden).chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    let bytes = dredgr_engine::filter::base64_decode(&text).ok_or_else(|| SearchError::Row("a hidden post that is not base64".into()))?;
+    let bytes = dredgr_engine::filter::base64_decode(&text)
+        .ok_or_else(|| SearchError::Row("a hidden post that is not base64".into()))?;
     let html = String::from_utf8(bytes).map_err(|_| SearchError::Row("a hidden post that is not UTF-8".into()))?;
     Ok(Document::parse(&format!("<div class=\"post\">{html}</div>")))
 }
 
 /// A page's posts, in the site's order, into `releases`; how many posts it shows (read or not).
-fn read_page(t: &AudioBookBay, text: &str, clock: &Clock<'_>, releases: &mut Releases, tally: &mut Rows) -> Result<usize, SearchError> {
+fn read_page(
+    t: &AudioBookBay,
+    text: &str,
+    clock: &Clock<'_>,
+    releases: &mut Releases,
+    tally: &mut Rows,
+) -> Result<usize, SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
     let mut shown = 0;
@@ -361,7 +422,13 @@ fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> 
     if !(300..=399).contains(&resp.status) {
         return None;
     }
-    Some(resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| resolve_url(from, l)).ok_or(SearchError::Status(resp.status)))
+    Some(
+        resp.header("location")
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(|l| resolve_url(from, l))
+            .ok_or(SearchError::Status(resp.status)),
+    )
 }
 
 impl SearchRun<'_> {
@@ -380,7 +447,9 @@ impl SearchRun<'_> {
         assert_eq!(self.state, State::Wait, "AudioBook Bay: an answer nobody asked for");
         if let Some(to) = redirect(&self.url, &resp) {
             match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times")))),
+                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
+                    "the site redirected the search more than {MAX_REDIRECTS} times"
+                )))),
                 Ok(url) => {
                     self.hops += 1;
                     self.url = url;
@@ -450,7 +519,9 @@ impl GrabRun {
         self.waiting = false;
         if let Some(to) = redirect(&self.url, &resp) {
             self.result = match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => Some(Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))),
+                Ok(_) if self.hops >= MAX_REDIRECTS => Some(Err(SearchError::Redirects(format!(
+                    "the site redirected the grab more than {MAX_REDIRECTS} times"
+                )))),
                 Ok(url) => {
                     self.hops += 1;
                     self.url = url;
@@ -506,7 +577,11 @@ mod tests {
     }
 
     fn html(status: u16, body: &str) -> Response {
-        Response { status, headers: vec![("content-type".into(), "text/html; charset=UTF-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "text/html; charset=UTF-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn post(slug: &str, title: &str, extra: &str) -> String {
@@ -522,7 +597,11 @@ mod tests {
         format!("<html><body><div id=\"content\">{}</div></body></html>", posts.concat())
     }
 
-    fn run(t: &AudioBookBay, q: &Query, mut answer: impl FnMut(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
+    fn run(
+        t: &AudioBookBay,
+        q: &Query,
+        mut answer: impl FnMut(&Request) -> Response,
+    ) -> (Vec<String>, Result<Outcome, SearchError>) {
         let mut asked = Vec::new();
         let mut r = t.search(q, clock());
         loop {
@@ -542,29 +621,47 @@ mod tests {
         let t = abb();
         assert_eq!(t.search_url(&query(SearchType::Search, None, &[]), 1).unwrap(), "https://abb.test/");
         assert_eq!(t.search_url(&query(SearchType::Search, None, &[]), 2).unwrap(), "https://abb.test/page/2/");
-        assert_eq!(t.search_url(&query(SearchType::Book, Some("  The Way-of Kings: B. Sanderson's "), &[]), 1).unwrap(), "https://abb.test/?s=the+way+of+kings+b+sanderson+s&tt=1");
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("Café snake_case"), &[]), 2).unwrap(), "https://abb.test/page/2/?s=caf%C3%A9+snake_case&tt=1");
+        assert_eq!(
+            t.search_url(&query(SearchType::Book, Some("  The Way-of Kings: B. Sanderson's "), &[]), 1).unwrap(),
+            "https://abb.test/?s=the+way+of+kings+b+sanderson+s&tt=1"
+        );
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, Some("Café snake_case"), &[]), 2).unwrap(),
+            "https://abb.test/page/2/?s=caf%C3%A9+snake_case&tt=1"
+        );
         assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3030]), 1).is_some(), "Audio/Audiobook asked");
         assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3000]), 1).is_some(), "its parent asked");
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[2000]), 1).is_none(), "any other category answered empty");
+        assert!(
+            t.search_url(&query(SearchType::Search, Some("x"), &[2000]), 1).is_none(),
+            "any other category answered empty"
+        );
     }
 
     #[test]
     fn reads_posts_and_asks_page_two_after_a_full_page() {
         let t = abb();
         let hidden = post("hidden-one", "Hidden One - A. Writer", "");
-        let encoded = dredgr_engine::filter::base64_encode(hidden.trim_start_matches("<div class=\"post\">").trim_end_matches("</div>").as_bytes());
-        let mut full = vec![post("the-way-of-kings", "The Way of Kings \u{2013} Brandon Sanderson", ""), format!("<div class=\"post re-ab\">{encoded}</div>")];
+        let encoded = dredgr_engine::filter::base64_encode(
+            hidden.trim_start_matches("<div class=\"post\">").trim_end_matches("</div>").as_bytes(),
+        );
+        let mut full = vec![
+            post("the-way-of-kings", "The Way of Kings \u{2013} Brandon Sanderson", ""),
+            format!("<div class=\"post re-ab\">{encoded}</div>"),
+        ];
         full.extend((0..PER_PAGE - 2).map(|n| post(&format!("more-{n}"), &format!("More {n}"), "")));
         let first = page(&full);
         let second = page(&[post("dune", "Dune - Frank Herbert", "")]);
         let q = query(SearchType::Search, Some("kings"), &[]);
-        let (asked, out) = run(&t, &q, |r| if r.url.contains("page/2/") { html(200, &second) } else { html(200, &first) });
+        let (asked, out) =
+            run(&t, &q, |r| if r.url.contains("page/2/") { html(200, &second) } else { html(200, &first) });
         assert_eq!(asked, ["https://abb.test/?s=kings&tt=1", "https://abb.test/page/2/?s=kings&tt=1"]);
         let out = out.unwrap();
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles.len(), PER_PAGE + 1);
-        assert_eq!(titles[..2], ["The Way of Kings \u{2013} Brandon Sanderson [M4B] [64 Kbps]", "Hidden One - A. Writer [M4B] [64 Kbps]"]);
+        assert_eq!(
+            titles[..2],
+            ["The Way of Kings \u{2013} Brandon Sanderson [M4B] [64 Kbps]", "Hidden One - A. Writer [M4B] [64 Kbps]"]
+        );
         assert_eq!(titles[PER_PAGE], "Dune - Frank Herbert [M4B] [64 Kbps]");
         let r = out.releases.get(0).unwrap().to_owned();
         assert_eq!(r.details.as_deref(), Some("https://abb.test/abss/the-way-of-kings/"));
@@ -590,13 +687,27 @@ mod tests {
         let (_, out) = run(&t, &q, |_| html(200, &page(&[odd.to_string()])));
         let r = out.unwrap().releases.get(0).unwrap().to_owned();
         assert_eq!(r.title, "Odd Title", "`?` for format and bitrate left out");
-        assert_eq!((r.size, r.published, r.genre), (None, clock().now, None), "no size none; no date the search's time");
+        assert_eq!(
+            (r.size, r.published, r.genre),
+            (None, clock().now, None),
+            "no size none; no date the search's time"
+        );
         let broken = "<div class=\"post\"><div class=\"postTitle\"><h2>No link</h2></div></div>".to_string();
         let (_, out) = run(&t, &q, |_| html(200, &page(&[broken.clone(), post("dune", "Dune", "")])));
         assert_eq!(out.unwrap().releases.len(), 1, "a post without its link left out, the others kept");
         let (_, out) = run(&t, &q, |_| html(503, "<html>down</html>"));
         assert!(matches!(out, Err(SearchError::Status(503))), "{out:?}");
-        let (asked, out) = run(&t, &q, |r| if r.url.starts_with(BASE) { Response { status: 301, headers: vec![("location".into(), "https://abb2.test/".into())], body: Vec::new() } } else { html(200, &page(&[post("dune", "Dune", "")])) });
+        let (asked, out) = run(&t, &q, |r| {
+            if r.url.starts_with(BASE) {
+                Response {
+                    status: 301,
+                    headers: vec![("location".into(), "https://abb2.test/".into())],
+                    body: Vec::new(),
+                }
+            } else {
+                html(200, &page(&[post("dune", "Dune", "")]))
+            }
+        });
         assert_eq!(asked, ["https://abb.test/", "https://abb2.test/"], "a redirect to a mirror followed");
         assert_eq!(out.unwrap().releases.len(), 1);
     }
@@ -619,9 +730,17 @@ mod tests {
                     <table class=\"torrent_info\"><tr><td>Tracker:</td><td>udp://t.test:80</td></tr><tr><td>Info Hash:</td><td> 0123456789ABCDEF0123456789abcdef01234567 </td></tr></table></div>";
         let out = grab(&t, html(200, page)).unwrap();
         let Some(Grabbed::Magnet(m)) = out.grabbed else { panic!("no magnet: {:?}", out.grabbed) };
-        assert!(m.starts_with("magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=Dune%20-%20Frank%20Herbert&tr="), "{m}");
+        assert!(
+            m.starts_with(
+                "magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=Dune%20-%20Frank%20Herbert&tr="
+            ),
+            "{m}"
+        );
         assert!(matches!(grab(&t, html(200, "<html>no hash</html>")), Err(SearchError::NoLink(_))));
-        assert!(matches!(grab(&t, html(200, "<table><tr><td>Info Hash:</td><td>xyz</td></tr></table>")), Err(SearchError::NoLink(_))));
+        assert!(matches!(
+            grab(&t, html(200, "<table><tr><td>Info Hash:</td><td>xyz</td></tr></table>")),
+            Err(SearchError::NoLink(_))
+        ));
         assert!(matches!(grab(&t, html(404, "gone")), Err(SearchError::NoLink(_))));
         assert!(matches!(grab(&t, html(503, "down")), Err(SearchError::Status(503))));
     }

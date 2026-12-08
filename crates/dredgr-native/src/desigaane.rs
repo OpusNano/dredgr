@@ -19,9 +19,30 @@ use crate::greatposterwall::TOKENS;
 use crate::{Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechToken",
+        label: "Use Freeleech Tokens",
+        kind: SettingKind::Select(TOKENS),
+        help: "When to use freeleech tokens",
+        required: false,
+        default: "0",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -35,7 +56,17 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "dicmusic-out-of-range", "dicmusic-group-time", "dicmusic-cover", "dicmusic-token-retry"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "dicmusic-out-of-range",
+        "dicmusic-group-time",
+        "dicmusic-cover",
+        "dicmusic-token-retry",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -45,8 +76,19 @@ pub const SPEC: Spec = Spec {
 const PAGE: u32 = 100;
 
 pub(crate) fn caps() -> Caps {
-    let mappings = vec![Mapping { tracker: "1".into(), standard: 3000, custom: Some(custom_id("1")), desc: Some("Music".into()), default: false }];
-    Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, map: CategoryMap { mappings }, ..Caps::default() }
+    let mappings = vec![Mapping {
+        tracker: "1".into(),
+        standard: 3000,
+        custom: Some(custom_id("1")),
+        desc: Some("Music".into()),
+        default: false,
+    }];
+    Caps {
+        limits: Some((PAGE, PAGE)),
+        search: Mode { params: vec!["q"] },
+        map: CategoryMap { mappings },
+        ..Caps::default()
+    }
 }
 
 #[cfg(test)]
@@ -74,7 +116,13 @@ mod tests {
         let t = dg();
         let at = |rest: &str| Some(format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc{rest}"));
         let cats = |c: Vec<u32>| Query { kind: SearchType::Search, categories: c, ..Query::default() };
-        for (c, want) in [(vec![3000], at("&filter_cat[1]=1")), (vec![100001], at("&filter_cat[1]=1")), (vec![3000, 4000], at("&filter_cat[1]=1")), (vec![3010], None), (vec![2000], None)] {
+        for (c, want) in [
+            (vec![3000], at("&filter_cat[1]=1")),
+            (vec![100001], at("&filter_cat[1]=1")),
+            (vec![3000, 4000], at("&filter_cat[1]=1")),
+            (vec![3010], None),
+            (vec![2000], None),
+        ] {
             assert_eq!(t.search_url(&cats(c.clone())), want, "{c:?}");
         }
         let music = Query { kind: SearchType::Music, q: Some("Some Album".into()), ..Query::default() };
@@ -84,9 +132,14 @@ mod tests {
     /// Both credentials required (no cookie setting, `GazelleSettings`); its session is cookies.
     #[test]
     fn settings_are_gazelles() {
-        let made = |s: &[(&str, &str)]| Native::new("desigaane", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        let made = |s: &[(&str, &str)]| {
+            Native::new("desigaane", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>())
+        };
         assert!(made(&[("username", "u")]).is_err());
         assert!(made(&[("cookie", "session=c-9")]).is_err());
-        assert!(made(&[("username", "u"), ("password", "p-fake")]).is_ok_and(|n| n.spec().name == "DesiGaane") && crate::session_is_cookies("desigaane"));
+        assert!(
+            made(&[("username", "u"), ("password", "p-fake")]).is_ok_and(|n| n.spec().name == "DesiGaane")
+                && crate::session_is_cookies("desigaane")
+        );
     }
 }

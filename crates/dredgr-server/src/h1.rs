@@ -205,7 +205,12 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
 /// The TLS handshake on a new socket, as the client for `name`. It ends with the client's last
 /// flight (TLS 1.3: its Finished) still queued: `write_all` sends it with the request, in one
 /// write.
-pub async fn handshake(tcp: TcpStream, config: std::sync::Arc<rustls::ClientConfig>, name: rustls::pki_types::ServerName<'static>, unchecked: bool) -> Result<Conn, TransportError> {
+pub async fn handshake(
+    tcp: TcpStream,
+    config: std::sync::Arc<rustls::ClientConfig>,
+    name: rustls::pki_types::ServerName<'static>,
+    unchecked: bool,
+) -> Result<Conn, TransportError> {
     let tls = rustls::ClientConnection::new(config, name).map_err(tls_failed)?;
     let mut t = Box::new(Tls { tcp, tls, inbox: Vec::new(), taken: 0, plain: 0, unchecked });
     loop {
@@ -253,7 +258,12 @@ const TLS_READ: usize = 16 * 1024;
 /// needed; with `stall`, fail once no byte has come for that long. Returns 0 at the end of the
 /// stream (TLS: also when the site closed the socket without saying so first, as .NET's reader
 /// and most clients take it; a body whose length was announced still fails short).
-async fn read_some(conn: &mut Conn, buf: &mut Vec<u8>, limit: usize, mut stall: Option<&mut Stall<'_>>) -> Result<usize, TransportError> {
+async fn read_some(
+    conn: &mut Conn,
+    buf: &mut Vec<u8>,
+    limit: usize,
+    mut stall: Option<&mut Stall<'_>>,
+) -> Result<usize, TransportError> {
     match conn {
         Conn::Plain(stream) => loop {
             match stream.try_read_buf(&mut (&mut *buf).limit(limit)) {
@@ -271,33 +281,33 @@ async fn read_some(conn: &mut Conn, buf: &mut Vec<u8>, limit: usize, mut stall: 
         Conn::Tls(t) => {
             let mut ended = false;
             loop {
-            use io::Read as _;
-            let at = buf.len();
-            // Room for what rustls holds (zeroed first): one byte when it holds none, to learn
-            // whether the stream ended.
-            buf.resize(at + limit.min(TLS_READ).min(t.plain.max(1)), 0);
-            let read = t.tls.reader().read(&mut buf[at..]);
-            buf.truncate(at + *read.as_ref().unwrap_or(&0));
-            match read {
-                Ok(n) => {
-                    t.plain = t.plain.saturating_sub(n);
-                    return Ok(n);
-                }
-                Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
-                Err(e) => return Err(io_broken(e)),
-            }
-            match take_records(t)? {
-                Some(n) => {
-                    ended = n == 0;
-                    if let Some(s) = stall.as_deref_mut() {
-                        s.last = Instant::now();
+                use io::Read as _;
+                let at = buf.len();
+                // Room for what rustls holds (zeroed first): one byte when it holds none, to learn
+                // whether the stream ended.
+                buf.resize(at + limit.min(TLS_READ).min(t.plain.max(1)), 0);
+                let read = t.tls.reader().read(&mut buf[at..]);
+                buf.truncate(at + *read.as_ref().unwrap_or(&0));
+                match read {
+                    Ok(n) => {
+                        t.plain = t.plain.saturating_sub(n);
+                        return Ok(n);
                     }
-                    flush_tls(t).await?;
+                    Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock && ended => return Ok(0),
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                    Err(e) => return Err(io_broken(e)),
                 }
-                None => wait_readable(&t.tcp, stall.as_deref_mut()).await?,
-            }
+                match take_records(t)? {
+                    Some(n) => {
+                        ended = n == 0;
+                        if let Some(s) = stall.as_deref_mut() {
+                            s.last = Instant::now();
+                        }
+                        flush_tls(t).await?;
+                    }
+                    None => wait_readable(&t.tcp, stall.as_deref_mut()).await?,
+                }
             }
         }
     }
@@ -434,7 +444,10 @@ fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportErro
             if !http11 {
                 return Err(broken("unexpected transfer-encoding parsed"));
             }
-            let chunked = te_last.and_then(|v| visible(v)).and_then(|v| v.rsplit(',').next()).is_some_and(|c| c.trim().eq_ignore_ascii_case("chunked"));
+            let chunked = te_last
+                .and_then(|v| visible(v))
+                .and_then(|v| v.rsplit(',').next())
+                .is_some_and(|c| c.trim().eq_ignore_ascii_case("chunked"));
             if chunked { Framing::Chunked } else { Framing::Close }
         }
         _ if length_seen => match (length_ok, length) {
@@ -483,7 +496,12 @@ fn content_length(v: &[u8], mut before: Option<u64>) -> Option<u64> {
 /// Read the body `head` announces. `buf` holds what was read after the head. Returns the body
 /// and whether the connection ended cleanly at its end (nothing read beyond it), so that it can
 /// carry another request.
-pub async fn read_body(stream: &mut Conn, head: &Head, buf: &mut Vec<u8>, stall: Duration) -> Result<(Vec<u8>, bool), TransportError> {
+pub async fn read_body(
+    stream: &mut Conn,
+    head: &Head,
+    buf: &mut Vec<u8>,
+    stall: Duration,
+) -> Result<(Vec<u8>, bool), TransportError> {
     let last = Instant::now();
     let mut stall = Stall { limit: stall, last, sleep: pin!(tokio::time::sleep_until(last + stall)) };
     match head.framing {
@@ -504,7 +522,9 @@ pub async fn read_body(stream: &mut Conn, head: &Head, buf: &mut Vec<u8>, stall:
             while body.len() < n {
                 let room = n - body.len();
                 if read_some(stream, &mut body, room, Some(&mut stall)).await? == 0 {
-                    return Err(broken("error reading a body from connection: end of file before message length reached"));
+                    return Err(broken(
+                        "error reading a body from connection: end of file before message length reached",
+                    ));
                 }
             }
             Ok((body, true))
@@ -563,7 +583,11 @@ impl Chunked {
             b'A'..=b'F' => Some(b + 10 - b'A'),
             _ => None,
         };
-        let add_digit = |size: u64, d: u8| size.checked_mul(16).and_then(|s| s.checked_add(u64::from(d))).ok_or_else(|| broken("invalid chunk size: overflow"));
+        let add_digit = |size: u64, d: u8| {
+            size.checked_mul(16)
+                .and_then(|s| s.checked_add(u64::from(d)))
+                .ok_or_else(|| broken("invalid chunk size: overflow"))
+        };
         let put = |trailers: &mut Option<Vec<u8>>, b: u8| -> Result<(), TransportError> {
             let t = trailers.get_or_insert_with(|| Vec::with_capacity(64));
             t.push(b);
@@ -660,7 +684,11 @@ impl Chunked {
     }
 }
 
-async fn read_chunked(stream: &mut Conn, buf: &mut Vec<u8>, stall: &mut Stall<'_>) -> Result<(Vec<u8>, bool), TransportError> {
+async fn read_chunked(
+    stream: &mut Conn,
+    buf: &mut Vec<u8>,
+    stall: &mut Stall<'_>,
+) -> Result<(Vec<u8>, bool), TransportError> {
     let mut c = Chunked { state: Chunk::Start, size: 0, extensions: 0, trailers: None, trailer_lines: 0 };
     let mut body: Vec<u8> = Vec::new();
     let mut at = 0;
@@ -734,22 +762,40 @@ mod tests {
     fn framing_follows_hypers_client_rule() {
         let f = |b: &[u8]| head(b).map(|h| (h.framing, h.keep_alive));
         assert_eq!(f(b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\n").unwrap(), (Framing::Length(5), true));
-        assert_eq!(f(b"HTTP/1.1 200 OK\r\nContent-Length: 5, 5\r\ncontent-length: 5\r\n\r\n").unwrap(), (Framing::Length(5), true));
+        assert_eq!(
+            f(b"HTTP/1.1 200 OK\r\nContent-Length: 5, 5\r\ncontent-length: 5\r\n\r\n").unwrap(),
+            (Framing::Length(5), true)
+        );
         assert!(f(b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\ncontent-length: 6\r\n\r\n").is_err());
         assert!(f(b"HTTP/1.1 200 OK\r\ncontent-length: +5\r\n\r\n").is_err());
         assert!(f(b"HTTP/1.1 200 OK\r\ncontent-length: \r\n\r\n").is_err());
-        assert_eq!(f(b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, Chunked\r\ncontent-length: 5\r\n\r\n").unwrap(), (Framing::Chunked, true));
-        assert_eq!(f(b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\ntransfer-encoding: gzip\r\n\r\n").unwrap(), (Framing::Close, false));
+        assert_eq!(
+            f(b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, Chunked\r\ncontent-length: 5\r\n\r\n").unwrap(),
+            (Framing::Chunked, true)
+        );
+        assert_eq!(
+            f(b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\ntransfer-encoding: gzip\r\n\r\n").unwrap(),
+            (Framing::Close, false)
+        );
         assert!(f(b"HTTP/1.0 200 OK\r\ntransfer-encoding: chunked\r\n\r\n").is_err());
         assert_eq!(f(b"HTTP/1.1 200 OK\r\n\r\n").unwrap(), (Framing::Close, false));
         assert_eq!(f(b"HTTP/1.1 204 No Content\r\ncontent-length: 9\r\n\r\n").unwrap(), (Framing::Empty, true));
         assert_eq!(f(b"HTTP/1.1 304 Not Modified\r\n\r\n").unwrap(), (Framing::Empty, true));
         assert_eq!(f(b"HTTP/1.1 101 Switching\r\n\r\n").unwrap(), (Framing::Empty, false));
         // Keep-alive: HTTP/1.1 unless a close; HTTP/1.0 only when asked, and a close wins.
-        assert_eq!(f(b"HTTP/1.1 200 OK\r\nconnection: keep-alive, Close\r\ncontent-length: 0\r\n\r\n").unwrap(), (Framing::Length(0), false));
+        assert_eq!(
+            f(b"HTTP/1.1 200 OK\r\nconnection: keep-alive, Close\r\ncontent-length: 0\r\n\r\n").unwrap(),
+            (Framing::Length(0), false)
+        );
         assert_eq!(f(b"HTTP/1.0 200 OK\r\ncontent-length: 0\r\n\r\n").unwrap(), (Framing::Length(0), false));
-        assert_eq!(f(b"HTTP/1.0 200 OK\r\nConnection: keep-alive\r\ncontent-length: 0\r\n\r\n").unwrap(), (Framing::Length(0), true));
-        assert_eq!(f(b"HTTP/1.0 200 OK\r\nconnection: close\r\nconnection: keep-alive\r\ncontent-length: 0\r\n\r\n").unwrap(), (Framing::Length(0), false));
+        assert_eq!(
+            f(b"HTTP/1.0 200 OK\r\nConnection: keep-alive\r\ncontent-length: 0\r\n\r\n").unwrap(),
+            (Framing::Length(0), true)
+        );
+        assert_eq!(
+            f(b"HTTP/1.0 200 OK\r\nconnection: close\r\nconnection: keep-alive\r\ncontent-length: 0\r\n\r\n").unwrap(),
+            (Framing::Length(0), false)
+        );
         assert!(f(b"HTTP/1.1 099 Low\r\n\r\n").is_err());
         assert!(f(b"HTTP/2 200 OK\r\n\r\n").is_err());
     }
@@ -765,11 +811,18 @@ mod tests {
     fn headers_come_grouped_by_name_in_first_seen_order() {
         let h = head(b"HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nX-One: 1\r\nset-cookie: b=2\r\nContent-Length: 0\r\nX-ONE: 2\r\n\r\n").unwrap();
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        assert_eq!(got, [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]);
+        assert_eq!(
+            got,
+            [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]
+        );
         assert_eq!(h.status, 200);
         let h = head(b"HTTP/1.1 200 OK\r\nX-A: 1\r\nx-a: 2\r\nX-B: 3\r\nContent-Length: 0\r\n\r\n").unwrap();
         let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        assert_eq!(got, [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")], "already grouped: kept as sent");
+        assert_eq!(
+            got,
+            [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")],
+            "already grouped: kept as sent"
+        );
     }
 
     fn dechunk(input: &[u8]) -> Result<Vec<u8>, TransportError> {
@@ -832,7 +885,9 @@ mod tests {
             TransportError::Unsupported(e) => panic!("{e}"),
             TransportError::NoTurn | TransportError::Stopped => panic!("{e}: h1 never queues"),
             TransportError::Compressed(e) => panic!("{e}: h1 never decodes"),
-            TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => panic!("{e}: h1 never meets a proxy or a solver"),
+            TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => {
+                panic!("{e}: h1 never meets a proxy or a solver")
+            }
         }
     }
 
@@ -883,18 +938,33 @@ mod tests {
     async fn via_hyper((addr, site_done): Site) -> Outcome {
         use http_body_util::{BodyExt as _, Full};
         let stream = TcpStream::connect(addr).await.expect("connect");
-        let (mut sender, mut conn) = hyper::client::conn::http1::Builder::new().handshake::<_, Full<bytes::Bytes>>(hyper_util::rt::TokioIo::new(stream)).await.expect("handshake");
-        let req = hyper::Request::get("/x").header(hyper::header::HOST, addr.to_string()).body(Full::new(bytes::Bytes::new())).expect("request");
+        let (mut sender, mut conn) = hyper::client::conn::http1::Builder::new()
+            .handshake::<_, Full<bytes::Bytes>>(hyper_util::rt::TokioIo::new(stream))
+            .await
+            .expect("handshake");
+        let req = hyper::Request::get("/x")
+            .header(hyper::header::HOST, addr.to_string())
+            .body(Full::new(bytes::Bytes::new()))
+            .expect("request");
         let exchange = async {
             let resp = sender.send_request(req).await.map_err(|e| TransportError::Connection(e.to_string()))?;
             let status = resp.status().as_u16();
-            let says = |word: &str| resp.headers().get_all(hyper::header::CONNECTION).iter().any(|v| v.to_str().is_ok_and(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(word))));
+            let says = |word: &str| {
+                resp.headers()
+                    .get_all(hyper::header::CONNECTION)
+                    .iter()
+                    .any(|v| v.to_str().is_ok_and(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(word))))
+            };
             let keep = match resp.version() {
                 hyper::Version::HTTP_11 => !says("close"),
                 hyper::Version::HTTP_10 => says("keep-alive"),
                 _ => false,
             };
-            let headers: Vec<(String, String)> = resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect();
+            let headers: Vec<(String, String)> = resp
+                .headers()
+                .iter()
+                .map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()))
+                .collect();
             let mut body = resp.into_body();
             let mut out = Vec::new();
             while let Some(frame) = body.frame().await {
@@ -928,7 +998,10 @@ mod tests {
         if keep {
             let finished = match conn_done {
                 Some(r) => r.is_ok(),
-                None => matches!(tokio::time::timeout(Duration::from_secs(1), poll_fn(|cx| conn.poll_without_shutdown(cx))).await, Ok(Ok(()))),
+                None => matches!(
+                    tokio::time::timeout(Duration::from_secs(1), poll_fn(|cx| conn.poll_without_shutdown(cx))).await,
+                    Ok(Ok(()))
+                ),
             };
             if finished {
                 let parts = conn.into_parts();
@@ -997,7 +1070,11 @@ mod tests {
     /// qemu-user: on a loaded runner a site there once went unscheduled past 5 s.
     const STALL: Duration = if cfg!(target_arch = "arm") { Duration::from_secs(60) } else { Duration::from_secs(5) };
 
-    async fn via_h1_on(mut stream: Conn, addr: std::net::SocketAddr, finished: tokio::sync::oneshot::Receiver<()>) -> Outcome {
+    async fn via_h1_on(
+        mut stream: Conn,
+        addr: std::net::SocketAddr,
+        finished: tokio::sync::oneshot::Receiver<()>,
+    ) -> Outcome {
         let request = format!("GET /x HTTP/1.1\r\nhost: {addr}\r\n\r\n");
         let mut buf = Vec::new();
         let head = match async {
@@ -1087,7 +1164,11 @@ mod tests {
 
     /// The cuts every case is sent in: whole, at some points of the head, at every byte.
     fn cuts_of(bytes: &[u8]) -> [Vec<usize>; 3] {
-        [vec![], vec![1, 17, 18, 30, 31, 40, 41, 42, 43, 44, 45, 50, 60, 66, 67, 68, 69, 70, 80, 90, 100], (0..bytes.len().min(200)).collect::<Vec<_>>()]
+        [
+            vec![],
+            vec![1, 17, 18, 30, 31, 40, 41, 42, 43, 44, 45, 50, 60, 66, 67, 68, 69, 70, 80, 90, 100],
+            (0..bytes.len().min(200)).collect::<Vec<_>>(),
+        ]
     }
 
     #[tokio::test]

@@ -179,11 +179,25 @@ impl Civil {
     }
 
     fn to_secs(self) -> i64 {
-        days_from_civil(self.year, self.month, self.day) * 86_400 + i64::from(self.hour * 3600 + self.minute * 60 + self.second)
+        days_from_civil(self.year, self.month, self.day) * 86_400
+            + i64::from(self.hour * 3600 + self.minute * 60 + self.second)
     }
 }
 
-const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /// The text Prowlarr gives a date it has read wherever a template or a later filter sees it: the
@@ -270,7 +284,16 @@ fn push_wall_wide(c: Civil, wall: i64, offset: i32, out: &mut String) {
 /// every text this accepts.
 pub fn parse_local_form(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let b = text.as_bytes();
-    if !(27..=28).contains(&b.len()) || &b[3..5] != b", " || b[7] != b' ' || b[11] != b' ' || b[16] != b' ' || b[19] != b':' || b[22] != b':' || b[25] != b' ' || !matches!(b[26], b'+' | b'-') {
+    if !(27..=28).contains(&b.len())
+        || &b[3..5] != b", "
+        || b[7] != b' '
+        || b[11] != b' '
+        || b[16] != b' '
+        || b[19] != b':'
+        || b[22] != b':'
+        || b[25] != b' '
+        || !matches!(b[26], b'+' | b'-')
+    {
         return None;
     }
     #[inline(always)]
@@ -312,19 +335,44 @@ enum Item {
     /// A character that must appear as written.
     Lit(char),
     Space,
-    Day { len: u8 },
-    DayName { full: bool },
-    Month { len: u8 },
-    MonthName { full: bool },
-    Year { len: u8 },
-    Hour12 { len: u8 },
-    Hour24 { len: u8 },
-    Minute { len: u8 },
-    Second { len: u8 },
+    Day {
+        len: u8,
+    },
+    DayName {
+        full: bool,
+    },
+    Month {
+        len: u8,
+    },
+    MonthName {
+        full: bool,
+    },
+    Year {
+        len: u8,
+    },
+    Hour12 {
+        len: u8,
+    },
+    Hour24 {
+        len: u8,
+    },
+    Minute {
+        len: u8,
+    },
+    Second {
+        len: u8,
+    },
     /// `f` (exact digit count) or `F` (up to that many digits).
-    Fraction { len: u8, optional: bool },
-    AmPm { len: u8 },
-    Offset { len: u8 },
+    Fraction {
+        len: u8,
+        optional: bool,
+    },
+    AmPm {
+        len: u8,
+    },
+    Offset {
+        len: u8,
+    },
 }
 
 /// A compiled .NET custom date format, for parsing.
@@ -393,7 +441,9 @@ impl DateFormat {
                             None => return fail(format!("`{format}`: unterminated quote")),
                             Some(&q) if q == c => break,
                             Some('\\') => {
-                                let Some(&e) = chars.get(j + 1) else { return fail(format!("`{format}`: `\\` at the end")) };
+                                let Some(&e) = chars.get(j + 1) else {
+                                    return fail(format!("`{format}`: `\\` at the end"));
+                                };
                                 items.push(Item::Lit(e));
                                 j += 2;
                             }
@@ -453,12 +503,18 @@ impl DateFormat {
                 Item::Space => cur.eat(' '),
                 Item::Day { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Day, v)),
                 Item::Month { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Month, v)),
-                Item::Hour12 { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Hour, v) && f.set(Slot::Hour12, 1)),
+                Item::Hour12 { len } => {
+                    cur.digits_for(len).is_some_and(|v| f.set(Slot::Hour, v) && f.set(Slot::Hour12, 1))
+                }
                 Item::Hour24 { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Hour, v)),
                 Item::Minute { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Minute, v)),
                 Item::Second { len } => cur.digits_for(len).is_some_and(|v| f.set(Slot::Second, v)),
                 Item::Year { len } => {
-                    let read = if len <= 2 { cur.digits_for(len).map(two_digit_year) } else { cur.digits(len as usize, len as usize) };
+                    let read = if len <= 2 {
+                        cur.digits_for(len).map(two_digit_year)
+                    } else {
+                        cur.digits(len as usize, len as usize)
+                    };
                     read.is_some_and(|v| f.set(Slot::Year, v))
                 }
                 Item::DayName { full } => cur.name(&DAYS, full).is_some_and(|v| f.set(Slot::Weekday, v)),
@@ -615,7 +671,8 @@ impl Cursor<'_> {
 
     fn starts_with_ignore_case(&self, s: &str) -> bool {
         let n = s.chars().count();
-        self.chars.len() - self.pos >= n && self.chars[self.pos..self.pos + n].iter().zip(s.chars()).all(|(a, b)| a.eq_ignore_ascii_case(&b))
+        self.chars.len() - self.pos >= n
+            && self.chars[self.pos..self.pos + n].iter().zip(s.chars()).all(|(a, b)| a.eq_ignore_ascii_case(&b))
     }
 
     fn am_pm(&mut self, len: u8) -> Option<bool> {
@@ -724,7 +781,8 @@ impl Fields {
         if hour > 23 || minute > 59 || second > 59 {
             return None;
         }
-        let civil = Civil { year, month, day: day as u32, hour: hour as u32, minute: minute as u32, second: second as u32 };
+        let civil =
+            Civil { year, month, day: day as u32, hour: hour as u32, minute: minute as u32, second: second as u32 };
         let days = days_from_civil(year, month, day as u32);
         if let Some(wd) = self.get(Slot::Weekday)
             && i64::from(weekday(days)) != wd
@@ -882,7 +940,11 @@ pub(crate) fn time_and_offset(text: &str) -> Option<(i64, Option<i64>)> {
         && let Some(tod) = time_of_day(&t[..i])
     {
         let sign = if t.as_bytes()[i] == b'+' { 1 } else { -1 };
-        let digits: Vec<i64> = t[i + 1..].bytes().filter(|&b| b != b':').map(|b| if b.is_ascii_digit() { i64::from(b - b'0') } else { 99 }).collect();
+        let digits: Vec<i64> = t[i + 1..]
+            .bytes()
+            .filter(|&b| b != b':')
+            .map(|b| if b.is_ascii_digit() { i64::from(b - b'0') } else { 99 })
+            .collect();
         if t[i + 1..].matches(':').count() > 1 || digits.iter().any(|&d| d > 9) {
             return None;
         }
@@ -949,7 +1011,20 @@ pub fn parse_loose_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, Da
 }
 
 /// Lower-case month and day names for [`loose`], full and three letters.
-const MONTHS_LOWER: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MONTHS_LOWER: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
 const DAYS_LOWER: [&str; 7] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /// Whether a run of characters spells `w`.
@@ -966,7 +1041,9 @@ fn loose(input: &str, clock: &Clock<'_>, zones_ignored: bool) -> Result<Timestam
     // For ASCII text, ASCII lower-casing gives the same characters as `char::to_lowercase`.
     let text = input.trim();
     if text.is_ascii() {
-        return with_chars(text.bytes().map(|b| char::from(b.to_ascii_lowercase())), |chars| loose_chars(chars, input, clock, zones_ignored));
+        return with_chars(text.bytes().map(|b| char::from(b.to_ascii_lowercase())), |chars| {
+            loose_chars(chars, input, clock, zones_ignored)
+        });
     }
     with_chars(text.chars().flat_map(char::to_lowercase), |chars| loose_chars(chars, input, clock, zones_ignored))
 }
@@ -1029,7 +1106,11 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
             n_numbers += 1;
             continue;
         }
-        if (c == '+' || c == '-') && tod.is_some() && offset.is_none() && chars.get(i + 1).is_some_and(char::is_ascii_digit) {
+        if (c == '+' || c == '-')
+            && tod.is_some()
+            && offset.is_none()
+            && chars.get(i + 1).is_some_and(char::is_ascii_digit)
+        {
             let sign = if c == '+' { 1 } else { -1 };
             i += 1;
             let s = i;
@@ -1067,7 +1148,9 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
                 month_name = Some(m as u32 + 1);
             } else if is_word(word, "sept") {
                 month_name = Some(9);
-            } else if DAYS_LOWER.iter().any(|d| is_word(word, d) || is_word(word, &d[..3])) || ["t", "at", "of", "the"].iter().any(|w| is_word(word, w)) {
+            } else if DAYS_LOWER.iter().any(|d| is_word(word, d) || is_word(word, &d[..3]))
+                || ["t", "at", "of", "the"].iter().any(|w| is_word(word, w))
+            {
             } else if is_word(word, "am") || is_word(word, "pm") {
                 pm = Some(is_word(word, "pm"));
             } else if ["z", "gmt", "utc", "ut"].iter().any(|w| is_word(word, w)) {
@@ -1107,7 +1190,11 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
         (None, []) if tod.is_some() => (today.year, i64::from(today.month), i64::from(today.day)),
         _ => return Err(bad()),
     };
-    if !(1..=9999).contains(&year) || !(1..=12).contains(&month) || day < 1 || day > i64::from(days_in_month(year, month as u32)) {
+    if !(1..=9999).contains(&year)
+        || !(1..=12).contains(&month)
+        || day < 1
+        || day > i64::from(days_in_month(year, month as u32))
+    {
         return Err(bad());
     }
     let local = days_from_civil(year, month as u32, day as u32) * 86_400 + tod.unwrap_or(0);
@@ -1180,7 +1267,10 @@ mod tests {
         assert_eq!(parse("yyyy-MM-dd HH:mm:ss zzz", "2017-09-18 21:17:24 +02:00"), Ok(ts(2017, 9, 18, 19, 17, 24)));
         assert_eq!(parse("yyyy-MM-dd HH:mm:ss zzz", "2017-09-18 21:17:24 +0200"), Ok(ts(2017, 9, 18, 19, 17, 24)));
         assert_eq!(parse("yyyy-MM-ddHH:mm:ss zzz", "2017-09-1819:17:24 -07:00"), Ok(ts(2017, 9, 19, 2, 17, 24)));
-        assert_eq!(parse("ddd, dd MMM yyyy HH:mm:ss zzz", "Mon, 18 Sep 2017 19:17:24 +00:00"), Ok(ts(2017, 9, 18, 19, 17, 24)));
+        assert_eq!(
+            parse("ddd, dd MMM yyyy HH:mm:ss zzz", "Mon, 18 Sep 2017 19:17:24 +00:00"),
+            Ok(ts(2017, 9, 18, 19, 17, 24))
+        );
         assert_eq!(parse("MMM d yyyy hh:mm tt", "sep 8 2017 07:05 PM"), Ok(ts(2017, 9, 8, 19, 5, 0)));
         assert_eq!(parse("MMM d yyyy hh:mm tt", "Sep 8 2017 12:05 AM"), Ok(ts(2017, 9, 8, 0, 5, 0)));
         assert_eq!(parse("dd/MM/yy HH:mm zzz", "08/09/17 07:05 +01:00"), Ok(ts(2017, 9, 8, 6, 5, 0)));
@@ -1316,7 +1406,10 @@ mod tests {
     #[test]
     fn loose_reads_common_shapes_and_its_own_output() {
         for b in 0..=127u8 {
-            assert_eq!(char::from(b).to_lowercase().collect::<String>(), char::from(b.to_ascii_lowercase()).to_string());
+            assert_eq!(
+                char::from(b).to_lowercase().collect::<String>(),
+                char::from(b.to_ascii_lowercase()).to_string()
+            );
         }
         assert_eq!(parse_loose("  MON, 18 SEP 2017 19:17:24 GMT ", &clock(&UTC)), Ok(ts(2017, 9, 18, 19, 17, 24)));
         let c = clock(&UTC);
@@ -1333,7 +1426,14 @@ mod tests {
         let cet = FixedZone(3600);
         let c = clock(&cet);
         let ten_local = ts(2024, 11, 7, 9, 0, 0);
-        for text in ["2024-11-07T10:00:00+02:00", "2024-11-07T10:00:00Z", "Thu, 07 Nov 2024 10:00:00 -0500", "Thu, 07 Nov 2024 10:00:00 GMT", "2024-11-07 10:00:00 +1", "10:00 07 Nov 2024 +02:00"] {
+        for text in [
+            "2024-11-07T10:00:00+02:00",
+            "2024-11-07T10:00:00Z",
+            "Thu, 07 Nov 2024 10:00:00 -0500",
+            "Thu, 07 Nov 2024 10:00:00 GMT",
+            "2024-11-07 10:00:00 +1",
+            "10:00 07 Nov 2024 +02:00",
+        ] {
             assert_eq!(parse_loose_local(text, &c), Ok(ten_local), "{text}");
             assert_eq!(parse_local_form("Thu, 07 Nov 2024 10:00:00 +2", &c), Some(ten_local));
         }

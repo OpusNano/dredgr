@@ -133,8 +133,8 @@ fn write_in(tx: &Connection, sessions: &[(u32, [u8; 32], Cookies)], now: i64) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::{Saver, Store};
     use crate::store::indexers::sync_file;
+    use crate::store::{Saver, Store};
 
     fn dir(name: &str) -> std::path::PathBuf {
         let d = std::env::temp_dir().join(format!("dredgr-store-sess-{}-{name}", std::process::id()));
@@ -202,7 +202,11 @@ mod tests {
         }
         let mut g = a.clone();
         g.definition = None;
-        g.torznab = Some(crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("key".into()), additional_parameters: None });
+        g.torznab = Some(crate::config::TorznabConfig {
+            api_path: "/api".into(),
+            api_key: Some("key".into()),
+            additional_parameters: None,
+        });
         assert_eq!(credentials(&g), None, "a Generic site keeps no session");
     }
 
@@ -231,16 +235,25 @@ mod tests {
         next[1].base_url = "https://elsewhere.example/".into();
         next[2].name = "renamed".into();
         let loaded = start(&store, next.clone());
-        assert_eq!(loaded.sessions.keys().copied().collect::<Vec<_>>(), vec![4], "only the renamed one keeps its session");
+        assert_eq!(
+            loaded.sessions.keys().copied().collect::<Vec<_>>(),
+            vec![4],
+            "only the renamed one keeps its session"
+        );
         assert_eq!(loaded.dropped, 2, "1 and 2 dropped (3's went with its row)");
-        let rows: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM session", [], |r| r.get(0)))).expect("count");
+        let rows: i64 = rt()
+            .block_on(store.call(|c| c.query_row("SELECT count(*) FROM session", [], |r| r.get(0))))
+            .expect("count");
         assert_eq!(rows, 1, "dropped sessions are deleted, not kept");
 
         saver.save_session(3, credentials(&file[2]).expect("digest"), cookies("late"));
         saver.save_session(4, credentials(&next[2]).expect("digest"), Vec::new());
         rt().block_on(saver.flush());
         let loaded = start(&store, next);
-        assert!(loaded.sessions.is_empty() && loaded.dropped == 0, "a removed indexer's save skipped, an empty session deleted: {loaded:?}");
+        assert!(
+            loaded.sessions.is_empty() && loaded.dropped == 0,
+            "a removed indexer's save skipped, an empty session deleted: {loaded:?}"
+        );
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -281,7 +294,10 @@ mod tests {
         let ix = definition(1, "u");
         start(&store, vec![ix.clone()]);
         let digest = credentials(&ix).expect("digest");
-        rt().block_on(store.call(move |c| c.execute("INSERT INTO session VALUES (1, ?1, 'not json', 0)", [&digest[..]]))).expect("insert");
+        rt().block_on(
+            store.call(move |c| c.execute("INSERT INTO session VALUES (1, ?1, 'not json', 0)", [&digest[..]])),
+        )
+        .expect("insert");
         let loaded = start(&store, vec![ix]);
         assert!(loaded.sessions.is_empty());
         assert_eq!(loaded.dropped, 1);

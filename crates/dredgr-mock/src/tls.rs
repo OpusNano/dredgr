@@ -80,7 +80,9 @@ impl Pki {
             // a file or a `ca.pem` whose key is not there yet.
             let write = |path: &Path, text: &str| -> Result<(), String> {
                 let tmp = path.with_extension(format!("tmp{}", std::process::id()));
-                std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| format!("{}: {e}", path.display()))
+                std::fs::write(&tmp, text)
+                    .and_then(|()| std::fs::rename(&tmp, path))
+                    .map_err(|e| format!("{}: {e}", path.display()))
             };
             write(&key_path, &key.serialize_pem())?;
             write(&cert_path, &cert.pem())?;
@@ -90,7 +92,14 @@ impl Pki {
         let pem = read(&cert_path)?;
         let ca_der = pem_der(&pem).ok_or_else(|| format!("{}: no certificate", cert_path.display()))?;
         let (other_ca, other_ca_der) = new_ca("dredgr mock, a CA nobody trusts")?;
-        Ok(Pki { ca: Issuer::new(ca_params(RIG_CA), key), ca_der, other_ca, other_ca_der, configs: Mutex::default(), chains: Mutex::default() })
+        Ok(Pki {
+            ca: Issuer::new(ca_params(RIG_CA), key),
+            ca_der,
+            other_ca,
+            other_ca_der,
+            configs: Mutex::default(),
+            chains: Mutex::default(),
+        })
     }
 
     /// The server configuration for a connection to `name` (a host name or an address). With
@@ -124,7 +133,16 @@ impl Pki {
     /// lowercase hex: what the definitions' `certificates` list.
     pub fn thumbprints(&self, name: &str, cert: Cert) -> Result<Vec<String>, String> {
         let (chain, _) = self.chain(name, cert)?;
-        Ok(chain.iter().map(|c| ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, c).as_ref().iter().map(|b| format!("{b:02x}")).collect()).collect())
+        Ok(chain
+            .iter()
+            .map(|c| {
+                ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, c)
+                    .as_ref()
+                    .iter()
+                    .map(|b| format!("{b:02x}"))
+                    .collect()
+            })
+            .collect())
     }
 
     /// The certificate chain and key a connection to `name` is served, made on first use.
@@ -148,8 +166,12 @@ impl Pki {
         }
         let err = |e: rcgen::Error| e.to_string();
         let chain = match cert {
-            Cert::Good | Cert::Expired | Cert::WrongName => vec![params.signed_by(&leaf_key, &self.ca).map_err(err)?.der().clone(), self.ca_der.clone()],
-            Cert::UnknownCa => vec![params.signed_by(&leaf_key, &self.other_ca).map_err(err)?.der().clone(), self.other_ca_der.clone()],
+            Cert::Good | Cert::Expired | Cert::WrongName => {
+                vec![params.signed_by(&leaf_key, &self.ca).map_err(err)?.der().clone(), self.ca_der.clone()]
+            }
+            Cert::UnknownCa => {
+                vec![params.signed_by(&leaf_key, &self.other_ca).map_err(err)?.der().clone(), self.other_ca_der.clone()]
+            }
             Cert::SelfSigned => vec![params.self_signed(&leaf_key).map_err(err)?.der().clone()],
         };
         Ok((chain, Arc::new(PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())))))
@@ -209,23 +231,36 @@ mod tests {
         let mut roots = rustls::RootCertStore::empty();
         roots.add(first.ca_der.clone()).expect("root");
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let verifier = rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider).build().expect("verifier");
+        let verifier = rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider)
+            .build()
+            .expect("verifier");
         let now = rustls::pki_types::UnixTime::now();
         let check = |pki: &Pki, name: &str, cert: Cert| -> Result<(), String> {
             pki.config(name, cert, true).expect("a server configuration");
             let (chain, _) = pki.chain(name, cert).expect("chain");
             let server = rustls::pki_types::ServerName::try_from(name.to_string()).expect("name");
-            verifier.verify_server_cert(&chain[0], &chain[1..], &server, &[], now).map(|_| ()).map_err(|e| e.to_string())
+            verifier
+                .verify_server_cert(&chain[0], &chain[1..], &server, &[], now)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
         };
         assert_eq!(check(&second, "127.0.9.1", Cert::Good), Ok(()));
         assert_eq!(check(&second, "localhost", Cert::Good), Ok(()));
-        for (cert, why) in [(Cert::UnknownCa, "UnknownIssuer"), (Cert::SelfSigned, "UnknownIssuer"), (Cert::Expired, "expired"), (Cert::WrongName, "not valid for name")] {
+        for (cert, why) in [
+            (Cert::UnknownCa, "UnknownIssuer"),
+            (Cert::SelfSigned, "UnknownIssuer"),
+            (Cert::Expired, "expired"),
+            (Cert::WrongName, "not valid for name"),
+        ] {
             let e = check(&second, "127.0.9.1", cert).expect_err("refused");
             assert!(e.contains(why), "{cert:?}: {e}");
         }
         let prints = second.thumbprints("127.0.9.1", Cert::UnknownCa).expect("thumbprints");
         assert_eq!(prints.len(), 2);
-        assert!(prints.iter().all(|p| p.len() == 40 && p.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())), "{prints:?}");
+        assert!(
+            prints.iter().all(|p| p.len() == 40 && p.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())),
+            "{prints:?}"
+        );
         second.config("127.0.9.1", Cert::UnknownCa, false).expect("no resumption");
         assert_eq!(second.thumbprints("127.0.9.1", Cert::UnknownCa).expect("again"), prints);
         assert_eq!(second.thumbprints("127.0.9.1", Cert::SelfSigned).expect("self-signed").len(), 1);

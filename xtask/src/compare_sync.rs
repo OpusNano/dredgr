@@ -78,7 +78,8 @@ impl Proxy {
     /// [`Proxy::start_as`], the app played as `down` says (`UP`, `CLOSED`, `REFUSED`, `ERROR`).
     pub(crate) fn start_full(app: &'static str, listen: u16, upstream: u16, log: Log, version: Version, down: Down) {
         let bind = move || {
-            let l = TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
+            let l =
+                TcpListener::bind(("127.0.0.1", listen)).unwrap_or_else(|e| panic!("proxy for {app} on {listen}: {e}"));
             l.set_nonblocking(true).expect("non-blocking listener");
             l
         };
@@ -156,7 +157,14 @@ fn read_request(reader: &mut impl BufRead) -> std::io::Result<Option<Request>> {
     Ok(Some((method, target, headers, body)))
 }
 
-fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version: &Version, down: &Down) -> std::io::Result<()> {
+fn serve(
+    app: &'static str,
+    stream: TcpStream,
+    upstream: u16,
+    log: &Log,
+    version: &Version,
+    down: &Down,
+) -> std::io::Result<()> {
     let mut out = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
     while let Some((method, target, headers, body)) = read_request(&mut reader)? {
@@ -175,23 +183,40 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version
             ERROR => {
                 log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": null, "status": 503, "answer_id": null, "refusal": "down: 503", "user_agent": null}));
                 let text = "Service Unavailable";
-                write!(out, "HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{text}", text.len())?;
+                write!(
+                    out,
+                    "HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{text}",
+                    text.len()
+                )?;
                 out.flush()?;
                 continue;
             }
             _ => {}
         }
         const DROPPED: [&str; 5] = ["host", "connection", "content-length", "transfer-encoding", "accept-encoding"];
-        let forwarded: Vec<(&str, &str)> = headers.iter().filter(|(k, _)| !DROPPED.iter().any(|d| k.eq_ignore_ascii_case(d))).map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let forwarded: Vec<(&str, &str)> = headers
+            .iter()
+            .filter(|(k, _)| !DROPPED.iter().any(|d| k.eq_ignore_ascii_case(d)))
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
         let text = String::from_utf8_lossy(&body).into_owned();
         let url = format!("http://127.0.0.1:{upstream}{target}");
         // The app's answer goes back with its own headers (Prowlarr reads the app's version from
         // one) but those of the framing, which this proxy sets itself.
-        let (status, mut answer_headers, answer) = match http::request_bytes(&method, &url, &forwarded, (!body.is_empty() || method == "POST" || method == "PUT").then_some(text.as_str()), 120) {
+        let (status, mut answer_headers, answer) = match http::request_bytes(
+            &method,
+            &url,
+            &forwarded,
+            (!body.is_empty() || method == "POST" || method == "PUT").then_some(text.as_str()),
+            120,
+        ) {
             Ok((r, bytes)) => (r.status, r.headers, bytes),
             Err(e) => (502, vec![("Content-Type".to_string(), "text/plain".to_string())], e.into_bytes()),
         };
-        let request = (!text.is_empty()).then(|| serde_json::from_str::<Value>(&text).map_or_else(|_| Value::String(text.clone()), |v| if v.get("fields").is_some() { entry(&v) } else { v }));
+        let request = (!text.is_empty()).then(|| {
+            serde_json::from_str::<Value>(&text)
+                .map_or_else(|_| Value::String(text.clone()), |v| if v.get("fields").is_some() { entry(&v) } else { v })
+        });
         let parsed = serde_json::from_slice::<Value>(&answer).ok();
         let answer_id = parsed.as_ref().and_then(|v| v.get("id").cloned());
         let refusal = (status >= 400).then(|| match &parsed {
@@ -216,7 +241,8 @@ fn serve(app: &'static str, stream: TcpStream, upstream: u16, log: &Log, version
         write!(out, "Content-Length: {}\r\n\r\n", answer.len())?;
         out.write_all(&answer)?;
         out.flush()?;
-        let close = headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("connection") && v.eq_ignore_ascii_case("close"));
+        let close =
+            headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("connection") && v.eq_ignore_ascii_case("close"));
         if close {
             break;
         }
@@ -256,7 +282,12 @@ pub(crate) struct Generic {
 }
 
 pub(crate) fn generic_sites() -> Vec<Generic> {
-    let all: &[Category] = &[(2000, "Movies", &[(2040, "HD")]), (3000, "Audio", &[(3010, "MP3")]), (5000, "TV", &[(5040, "HD")]), (7000, "Books", &[(7020, "EBook")])];
+    let all: &[Category] = &[
+        (2000, "Movies", &[(2040, "HD")]),
+        (3000, "Audio", &[(3010, "MP3")]),
+        (5000, "TV", &[(5040, "HD")]),
+        (7000, "Books", &[(7020, "EBook")]),
+    ];
     let site = |name, implementation, caps| Generic { name, implementation, caps };
     vec![
         site("synctv", "Torznab", self::caps(&[(5000, "TV", &[(5040, "HD"), (5070, "Anime")])])),
@@ -287,7 +318,8 @@ pub(crate) fn mock_site(g: &Generic) -> Value {
 pub(crate) fn set_field(item: &mut Value, name: &str, value: Value) {
     let fields = item["fields"].as_array_mut().expect("fields");
     let names: Vec<String> = fields.iter().filter_map(|f| f["name"].as_str().map(str::to_string)).collect();
-    let field = fields.iter_mut().find(|f| f["name"] == name).unwrap_or_else(|| panic!("no field {name} among {names:?}"));
+    let field =
+        fields.iter_mut().find(|f| f["name"] == name).unwrap_or_else(|| panic!("no field {name} among {names:?}"));
     field["value"] = value;
 }
 
@@ -305,7 +337,10 @@ impl Run {
     fn prowlarr(&self, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
         let text = body.map(Value::to_string);
         let r = api(&rig::prowlarr_url(""), &self.key, method, path, text.as_deref());
-        (r.status, serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())))
+        (
+            r.status,
+            serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())),
+        )
     }
 
     fn app(&self, name: &str) -> &Arr {
@@ -333,16 +368,37 @@ impl Run {
         act(self, &mut actions);
         let settled = self.settle();
         let sent: Vec<Value> = self.log.lock().expect("log")[from..].to_vec();
-        let hits: Vec<String> = mock_log_since(mark).iter().map(|e| format!("{} {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"))).collect();
+        let hits: Vec<String> = mock_log_since(mark)
+            .iter()
+            .map(|e| format!("{} {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?")))
+            .collect();
         let (_, health) = self.prowlarr("GET", "/api/v1/health", None);
-        let health: Vec<Value> = health.as_array().map(|a| a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()).unwrap_or_default();
+        let health: Vec<Value> = health
+            .as_array()
+            .map(|a| {
+                a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()
+            })
+            .unwrap_or_default();
         let (sonarr, radarr) = (self.entries("sonarr"), self.entries("radarr"));
-        let summary = |v: &Value| v.as_array().map(|a| a.iter().map(|e| e["name"].as_str().unwrap_or("?").to_string()).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+        let summary = |v: &Value| {
+            v.as_array()
+                .map(|a| a.iter().map(|e| e["name"].as_str().unwrap_or("?").to_string()).collect::<Vec<_>>().join(", "))
+                .unwrap_or_default()
+        };
         eprintln!(
             "{label}: settled after {:.1} s; {} request(s) to the apps ({}); {} at the mock\n  sonarr: {}\n  radarr: {}",
             settled.as_secs_f64(),
             sent.len(),
-            sent.iter().map(|s| format!("{} {} {} -> {}", s["app"].as_str().unwrap_or(""), s["method"].as_str().unwrap_or(""), s["path"].as_str().unwrap_or(""), s["status"])).collect::<Vec<_>>().join("; "),
+            sent.iter()
+                .map(|s| format!(
+                    "{} {} {} -> {}",
+                    s["app"].as_str().unwrap_or(""),
+                    s["method"].as_str().unwrap_or(""),
+                    s["path"].as_str().unwrap_or(""),
+                    s["status"]
+                ))
+                .collect::<Vec<_>>()
+                .join("; "),
             hits.len(),
             summary(&sonarr),
             summary(&radarr),
@@ -370,7 +426,9 @@ pub(crate) fn settle(key: &str, log: &Log) -> Duration {
         std::thread::sleep(Duration::from_millis(250));
         let now = log.lock().expect("log").len();
         let commands = api(&rig::prowlarr_url(""), key, "GET", "/api/v1/command", None).json();
-        let busy = commands.as_array().is_some_and(|a| a.iter().any(|c| matches!(c["status"].as_str(), Some("queued" | "started"))));
+        let busy = commands
+            .as_array()
+            .is_some_and(|a| a.iter().any(|c| matches!(c["status"].as_str(), Some("queued" | "started"))));
         if now != seen || busy {
             seen = now;
             quiet_from = Instant::now();
@@ -415,7 +473,12 @@ pub(crate) fn entry(e: &Value) -> Value {
     for (k, v) in e.as_object().expect("entry") {
         match k.as_str() {
             "fields" => {
-                let fields = v.as_array().expect("fields").iter().map(|f| json!({"name": f["name"], "value": f.get("value").cloned().unwrap_or(Value::Null)})).collect();
+                let fields = v
+                    .as_array()
+                    .expect("fields")
+                    .iter()
+                    .map(|f| json!({"name": f["name"], "value": f.get("value").cloned().unwrap_or(Value::Null)}))
+                    .collect();
                 out.insert(k.clone(), Value::Array(fields));
             }
             "infoLink" | "implementationName" | "message" | "presets" => {}
@@ -477,7 +540,13 @@ fn app_entry_for(run: &Run, app: &str, id: u64) -> Value {
     let list = api(&a.url(""), &a.key, "GET", "/api/v3/indexer", None).json();
     let suffix = format!("{PROWLARR_URL}/{id}/");
     list.as_array()
-        .and_then(|l| l.iter().find(|e| e["fields"].as_array().is_some_and(|f| f.iter().any(|f| f["name"] == "baseUrl" && f["value"] == suffix.as_str()))))
+        .and_then(|l| {
+            l.iter().find(|e| {
+                e["fields"]
+                    .as_array()
+                    .is_some_and(|f| f.iter().any(|f| f["name"] == "baseUrl" && f["value"] == suffix.as_str()))
+            })
+        })
         .cloned()
         .unwrap_or_else(|| panic!("{app} has no entry for Prowlarr's indexer {id}"))
 }
@@ -490,7 +559,11 @@ fn full_sync(run: &Run, actions: &mut Vec<Value>) {
 /// that fails): the request as recorded and the app's status.
 pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats: &[u32]) -> (Value, u16) {
     let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
-    let mut item = schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab")).expect("Torznab in the app's schema").clone();
+    let mut item = schema
+        .as_array()
+        .and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab"))
+        .expect("Torznab in the app's schema")
+        .clone();
     item["name"] = json!(name);
     item["enableRss"] = json!(true);
     item["enableAutomaticSearch"] = json!(true);
@@ -499,7 +572,8 @@ pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats:
     set_field(&mut item, "apiPath", json!("/api"));
     set_field(&mut item, "apiKey", json!(key));
     set_field(&mut item, "categories", json!(cats));
-    let r = api(&app.url(""), &app.key, "POST", &format!("{}/indexer?forceSave=true", app.api()), Some(&item.to_string()));
+    let r =
+        api(&app.url(""), &app.key, "POST", &format!("{}/indexer?forceSave=true", app.api()), Some(&item.to_string()));
     eprintln!("  {} POST the user's entry {name} -> {}", app.name, r.status);
     if r.status >= 300 {
         eprintln!("    {:.600}", r.body);
@@ -524,7 +598,11 @@ pub fn run() -> bool {
     let prowlarr = arr::start_prowlarr(&cardigann);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
-    let schema = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/indexer/schema", None)
+        .json()
+        .as_array()
+        .cloned()
+        .expect("schema array");
     let (_, app_schema) = {
         let r = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/applications/schema", None);
         (r.status, r.json())
@@ -542,14 +620,14 @@ pub fn run() -> bool {
     eprintln!("Sonarr {} and Radarr {} are up", sonarr.version, radarr.version);
     let mut run = Run { key: key.clone(), sonarr, radarr, log, steps: Vec::new(), last: [Value::Null, Value::Null] };
 
-
     // Prowlarr numbers indexers in the order added: 1 and 2 the Cardigann bench sites, then in
     // `generic_sites` order 3 synctv, 4 syncmovies, 5 syncaudio, 6 syncnzb, 7 syncall, 8 syncoff;
     // syncnew (9) and syncnew2 (10) come in later steps.
     let add_generic = |run: &Run, actions: &mut Vec<Value>, n: usize| {
         let g = &generic[n];
         let key = (g.implementation == "Newznab").then_some(SITE_KEY);
-        let mut item = crate::compare_newznab::generic_item(&schema, g.implementation, g.name, &site_url(n, g.name), key, None);
+        let mut item =
+            crate::compare_newznab::generic_item(&schema, g.implementation, g.name, &site_url(n, g.name), key, None);
         if g.name == "synctv" {
             item["priority"] = json!(10);
             set_field(&mut item, "torrentBaseSettings.seedRatio", json!(2.5));
@@ -582,7 +660,11 @@ pub fn run() -> bool {
         }
     });
     let app_item = |implementation: &str, port: u16, app_key: &str| -> Value {
-        let mut item = app_schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == implementation)).expect("app in Prowlarr's schema").clone();
+        let mut item = app_schema
+            .as_array()
+            .and_then(|a| a.iter().find(|i| i["implementation"] == implementation))
+            .expect("app in Prowlarr's schema")
+            .clone();
         item["name"] = json!(implementation);
         item["syncLevel"] = json!("fullSync");
         set_field(&mut item, "prowlarrUrl", json!(PROWLARR_URL));
@@ -639,8 +721,12 @@ pub fn run() -> bool {
         full_sync(run, actions);
     });
     run.step("a full sync with nothing changed", |run, actions| full_sync(run, actions));
-    run.step("Radarr set to add and remove only", |run, actions| edit_app(run, actions, 2, |a| a["syncLevel"] = json!("addOnly")));
-    run.step("add and remove only: indexer 7 renamed", |run, actions| edit_indexer(run, actions, 7, |i| i["name"] = json!("syncall renamed")));
+    run.step("Radarr set to add and remove only", |run, actions| {
+        edit_app(run, actions, 2, |a| a["syncLevel"] = json!("addOnly"))
+    });
+    run.step("add and remove only: indexer 7 renamed", |run, actions| {
+        edit_indexer(run, actions, 7, |i| i["name"] = json!("syncall renamed"))
+    });
     run.step("add and remove only: indexer 9 added", |run, actions| add_generic(run, actions, 6));
     run.step("add and remove only: indexer 9 deleted", |run, actions| {
         act(run, actions, "DELETE", "/api/v1/indexer/9", None);
@@ -650,7 +736,9 @@ pub fn run() -> bool {
         edit_app(run, actions, 1, |a| a["syncLevel"] = json!("disabled"));
         add_generic(run, actions, 7);
     });
-    run.step("Sonarr set to full sync again", |run, actions| edit_app(run, actions, 1, |a| a["syncLevel"] = json!("fullSync")));
+    run.step("Sonarr set to full sync again", |run, actions| {
+        edit_app(run, actions, 1, |a| a["syncLevel"] = json!("fullSync"))
+    });
     run.step("Sonarr tagged", |run, actions| {
         let t = act(run, actions, "POST", "/api/v1/tag", Some(json!({"label": "synced"})));
         let tag = t["id"].as_u64().expect("tag id");
@@ -659,7 +747,11 @@ pub fn run() -> bool {
     run.step("Sonarr tagged: a full sync", |run, actions| full_sync(run, actions));
     run.step("indexer 3 given Sonarr's tag", |run, actions| {
         let (_, tags) = run.prowlarr("GET", "/api/v1/tag", None);
-        let tag = tags.as_array().and_then(|a| a.iter().find(|t| t["label"] == "synced")).and_then(|t| t["id"].as_u64()).expect("tag");
+        let tag = tags
+            .as_array()
+            .and_then(|a| a.iter().find(|t| t["label"] == "synced"))
+            .and_then(|t| t["id"].as_u64())
+            .expect("tag");
         edit_indexer(run, actions, 3, |i| i["tags"] = json!([tag]));
     });
     run.step("indexer 3 tagged: a full sync", |run, actions| full_sync(run, actions));
@@ -728,7 +820,11 @@ pub(crate) mod replay {
     pub(crate) fn golden(file: &str, command: &str) -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/{file}"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare {command}`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare {command}`", path.display())),
+        )
+        .expect("json")
     }
 
     /// The standard categories of a site's caps as dredgr reads them: a Cardigann bench site's
@@ -743,17 +839,36 @@ pub(crate) mod replay {
                 sync::caps_categories(&dredgr_engine::categories::CategoryMap::new(&def.caps))
             }
             k => {
-                let protocol = if k == "Newznab" { dredgr_engine::newznab::Protocol::Usenet } else { dredgr_engine::newznab::Protocol::Torrent };
-                let resp = dredgr_engine::search::Response { status: 200, headers: vec![], body: site["caps"].as_str().expect("caps").as_bytes().to_vec() };
-                let caps = dredgr_engine::newznab::Caps::parse(&resp, "http://site/api", protocol).unwrap_or_else(|e| panic!("{name}'s caps: {e:?}"));
+                let protocol = if k == "Newznab" {
+                    dredgr_engine::newznab::Protocol::Usenet
+                } else {
+                    dredgr_engine::newznab::Protocol::Torrent
+                };
+                let resp = dredgr_engine::search::Response {
+                    status: 200,
+                    headers: vec![],
+                    body: site["caps"].as_str().expect("caps").as_bytes().to_vec(),
+                };
+                let caps = dredgr_engine::newznab::Caps::parse(&resp, "http://site/api", protocol)
+                    .unwrap_or_else(|e| panic!("{name}'s caps: {e:?}"));
                 sync::caps_categories(&caps.map)
             }
         }
     }
 
     fn app_setting<'a>(golden: &'a Value, implementation: &str, name: &str) -> &'a Value {
-        let app = golden["app_schema"].as_array().expect("app_schema").iter().find(|a| a["implementation"] == implementation).expect("app in the schema");
-        let f = app["fields"].as_array().expect("fields").iter().find(|f| f["name"] == name).unwrap_or_else(|| panic!("{implementation} has no {name}"));
+        let app = golden["app_schema"]
+            .as_array()
+            .expect("app_schema")
+            .iter()
+            .find(|a| a["implementation"] == implementation)
+            .expect("app in the schema");
+        let f = app["fields"]
+            .as_array()
+            .expect("fields")
+            .iter()
+            .find(|f| f["name"] == name)
+            .unwrap_or_else(|| panic!("{implementation} has no {name}"));
         &f["value"]
     }
 
@@ -781,9 +896,18 @@ pub(crate) mod replay {
 
     /// An entry as compared: its top-level values (`fields` apart) and its fields by name.
     fn shape(e: &Value) -> (Named, Named) {
-        let mut top: Named = e.as_object().expect("entry").iter().filter(|(k, _)| *k != "fields").map(|(k, v)| (k.clone(), norm(v))).collect();
+        let mut top: Named = e
+            .as_object()
+            .expect("entry")
+            .iter()
+            .filter(|(k, _)| *k != "fields")
+            .map(|(k, v)| (k.clone(), norm(v)))
+            .collect();
         top.sort_by(|a, b| a.0.cmp(&b.0));
-        let mut fields: Named = e["fields"].as_array().map(|a| a.iter().map(|f| (f["name"].as_str().unwrap_or("").to_string(), norm(&f["value"]))).collect()).unwrap_or_default();
+        let mut fields: Named = e["fields"]
+            .as_array()
+            .map(|a| a.iter().map(|f| (f["name"].as_str().unwrap_or("").to_string(), norm(&f["value"]))).collect())
+            .unwrap_or_default();
         fields.sort_by(|a, b| a.0.cmp(&b.0));
         (top, fields)
     }
@@ -810,7 +934,11 @@ pub(crate) mod replay {
     }
 
     fn id_of(path: &str) -> u64 {
-        path.split('?').next().and_then(|p| p.rsplit('/').next()).and_then(|i| i.parse().ok()).unwrap_or_else(|| panic!("no id in {path}"))
+        path.split('?')
+            .next()
+            .and_then(|p| p.rsplit('/').next())
+            .and_then(|i| i.parse().ok())
+            .unwrap_or_else(|| panic!("no id in {path}"))
     }
 
     /// Names in dredgr's world: a name the user gave (`kept`) stays, Prowlarr's suffix is
@@ -869,7 +997,12 @@ pub(crate) mod replay {
 
     impl World<'_> {
         fn site(&self, id: u64) -> &Value {
-            self.golden["sites"].as_array().expect("sites").iter().find(|s| s["prowlarr_id"] == id).unwrap_or_else(|| panic!("site {id}"))
+            self.golden["sites"]
+                .as_array()
+                .expect("sites")
+                .iter()
+                .find(|s| s["prowlarr_id"] == id)
+                .unwrap_or_else(|| panic!("site {id}"))
         }
 
         /// The golden's site `id` added, as the run adds it.
@@ -939,7 +1072,14 @@ pub(crate) mod replay {
     /// `World::apps` order) with `schemas` the apps' indexer schemas; `change` brings the world
     /// to what each step leaves (by its label), starting from `first` indexers. The number of
     /// writes whose values were compared.
-    pub(crate) fn steps(golden: &Value, names: [&str; 2], schemas: [Vec<Value>; 2], first: &[u64], added: fn(&mut Indexer), mut change: impl FnMut(&str, &mut World<'_>)) -> usize {
+    pub(crate) fn steps(
+        golden: &Value,
+        names: [&str; 2],
+        schemas: [Vec<Value>; 2],
+        first: &[u64],
+        added: fn(&mut Indexer),
+        mut change: impl FnMut(&str, &mut World<'_>),
+    ) -> usize {
         let url = golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string();
         let mut world = World { golden, indexers: Vec::new(), apps: [None, None], added };
         for &id in first {
@@ -951,7 +1091,8 @@ pub(crate) mod replay {
         let (mut compared, mut targets) = (0, 0);
         for step in steps {
             let label = step["step"].as_str().expect("step");
-            let tags_before: [Vec<u64>; 2] = [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
+            let tags_before: [Vec<u64>; 2] =
+                [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
             change(label, &mut world);
             for (a, name) in names.into_iter().enumerate() {
                 let mut actual = lists[a].clone();
@@ -972,7 +1113,11 @@ pub(crate) mod replay {
                     lists[a] = after.clone();
                 }
                 if label.starts_with("the user's own entries in ") && a == 0 {
-                    kept.extend(lists[a].iter().map(|e| (name, e["id"].as_u64().expect("id"), e["name"].as_str().expect("name").to_string())));
+                    kept.extend(
+                        lists[a].iter().map(|e| {
+                            (name, e["id"].as_u64().expect("id"), e["name"].as_str().expect("name").to_string())
+                        }),
+                    );
                 }
                 let Some(app) = world.apps[a].as_ref() else { continue };
                 for e in &mut actual {
@@ -991,19 +1136,38 @@ pub(crate) mod replay {
                 let tags_just_set = tags_before[a].is_empty() && !app.tags.is_empty();
                 if tags_just_set {
                     for e in &actual {
-                        let Some(ix) = sync::field(e, "baseUrl").and_then(Value::as_str).and_then(|u| u.strip_prefix(&format!("{url}/"))).and_then(|r| r.trim_end_matches('/').parse::<u64>().ok()) else { continue };
-                        let untagged = world.indexers.iter().find(|i| i.id == ix).is_none_or(|i| !i.tags.iter().any(|t| app.tags.contains(t)));
+                        let Some(ix) = sync::field(e, "baseUrl")
+                            .and_then(Value::as_str)
+                            .and_then(|u| u.strip_prefix(&format!("{url}/")))
+                            .and_then(|r| r.trim_end_matches('/').parse::<u64>().ok())
+                        else {
+                            continue;
+                        };
+                        let untagged = world
+                            .indexers
+                            .iter()
+                            .find(|i| i.id == ix)
+                            .is_none_or(|i| !i.tags.iter().any(|t| app.tags.contains(t)));
                         let id = e["id"].as_u64().expect("id");
                         if untagged && !want.iter().any(|(m, i, _)| m == "DELETE" && *i == id) {
                             want.push(("DELETE".into(), id, Value::Null));
                         }
                     }
                 }
-                let changes_nothing_here = |id: &u64, body: &Value| actual.iter().find(|e| e["id"] == *id).is_some_and(|e| differences(body, e).is_empty());
+                let changes_nothing_here = |id: &u64, body: &Value| {
+                    actual.iter().find(|e| e["id"] == *id).is_some_and(|e| differences(body, e).is_empty())
+                };
                 want.retain(|(m, id, body)| m != "PUT" || !changes_nothing_here(id, body));
                 if app.level != Level::Disabled && !tags_just_set {
-                    let held = |ix: &Indexer| lists[a].iter().any(|e| sync::field(e, "baseUrl").and_then(Value::as_str).is_some_and(|u| u.trim_end_matches('/') == format!("{url}/{}", ix.id)));
-                    let want: Vec<u64> = world.indexers.iter().filter(|ix| ix.enabled && held(ix)).map(|ix| ix.id).collect();
+                    let held = |ix: &Indexer| {
+                        lists[a].iter().any(|e| {
+                            sync::field(e, "baseUrl")
+                                .and_then(Value::as_str)
+                                .is_some_and(|u| u.trim_end_matches('/') == format!("{url}/{}", ix.id))
+                        })
+                    };
+                    let want: Vec<u64> =
+                        world.indexers.iter().filter(|ix| ix.enabled && held(ix)).map(|ix| ix.id).collect();
                     let got: Vec<u64> = world.indexers.iter().filter(|ix| app.sends(ix)).map(|ix| ix.id).collect();
                     assert_eq!(got, want, "{label}, {name}: where the indexers go (dredgr, Prowlarr)");
                     targets += 1;
@@ -1019,10 +1183,14 @@ pub(crate) mod replay {
                         Op::Delete { id, .. } => ("DELETE".to_string(), *id, Value::Null),
                     })
                     .collect();
-                let key = |w: &(String, u64, Value)| (w.0.clone(), w.1, sync::field(&w.2, "baseUrl").and_then(Value::as_str).unwrap_or("").to_string());
+                let key = |w: &(String, u64, Value)| {
+                    (w.0.clone(), w.1, sync::field(&w.2, "baseUrl").and_then(Value::as_str).unwrap_or("").to_string())
+                };
                 want.sort_by_key(key);
                 got.sort_by_key(key);
-                let brief = |w: &[(String, u64, Value)]| w.iter().map(|w| format!("{} {} {}", w.0, w.1, key(w).2)).collect::<Vec<_>>();
+                let brief = |w: &[(String, u64, Value)]| {
+                    w.iter().map(|w| format!("{} {} {}", w.0, w.1, key(w).2)).collect::<Vec<_>>()
+                };
                 assert_eq!(brief(&got), brief(&want), "{label}, {name}: the writes (dredgr, Prowlarr)");
                 for (g, w) in got.iter().zip(&want) {
                     if w.0 == "DELETE" {
@@ -1045,7 +1213,8 @@ pub(crate) mod replay {
         let added = |ix: &mut Indexer| match ix.name.as_str() {
             "synctv" => {
                 ix.priority = 10;
-                (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) = (Some(2.5), Some(60), Some(120), Some(3));
+                (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) =
+                    (Some(2.5), Some(60), Some(120), Some(3));
             }
             "syncoff" => ix.enabled = false,
             _ => {}
@@ -1061,7 +1230,9 @@ pub(crate) mod replay {
             }
             "indexer 4 disabled" => w.disable(4),
             "indexer 4 enabled again" => w.enable(4),
-            "sync profile on indexer 7 (interactive only, 7 seeders)" => w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
+            "sync profile on indexer 7 (interactive only, 7 seeders)" => {
+                w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 }
+            }
             "indexer 3's seed settings changed" => {
                 let i = w.ix(3);
                 (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) = (Some(1.0), None, Some(30), None);
@@ -1091,7 +1262,10 @@ pub(crate) mod replay {
             "Radarr removed from Prowlarr" => w.apps[1] = None,
             other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
         });
-        assert!(compared >= 26, "{compared} writes compared: every POST and PUT of the golden but the one PUT dredgr does not send");
+        assert!(
+            compared >= 26,
+            "{compared} writes compared: every POST and PUT of the golden but the one PUT dredgr does not send"
+        );
     }
 }
 
@@ -1128,10 +1302,14 @@ mod tests {
     fn the_golden_is_scrubbed_and_complete() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/sync.json"));
-        let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare sync`", path.display()));
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare sync`", path.display()));
         let hex_run = text.as_bytes().split(|b| !b.is_ascii_hexdigit()).map(<[u8]>::len).max().unwrap_or(0);
         assert!(hex_run < 32, "a {hex_run}-digit hex run in the golden: an API key left in?");
-        assert!(text.contains("{PROWLARR_KEY}"), "Prowlarr's key is written into the apps' entries: its placeholder must be there");
+        assert!(
+            text.contains("{PROWLARR_KEY}"),
+            "Prowlarr's key is written into the apps' entries: its placeholder must be there"
+        );
         let doc: Value = serde_json::from_str(&text).expect("json");
         assert_eq!(doc["prowlarr"], version.as_str());
         let steps = doc["steps"].as_array().expect("steps");
@@ -1141,7 +1319,9 @@ mod tests {
             for s in steps {
                 match &s[app] {
                     Value::Array(_) => seen = true,
-                    Value::String(u) if u == "unchanged" => assert!(seen, "{app}: \"unchanged\" before any list in {}", s["step"]),
+                    Value::String(u) if u == "unchanged" => {
+                        assert!(seen, "{app}: \"unchanged\" before any list in {}", s["step"])
+                    }
                     other => panic!("{app} in {}: {other}", s["step"]),
                 }
             }

@@ -50,7 +50,19 @@ struct SelectOption {
 
 impl Field {
     fn new(name: &str, label: &str, r#type: &'static str, value: Option<Value>) -> Field {
-        Field { order: 0, name: name.into(), label: (!label.is_empty()).then(|| label.into()), unit: None, value, r#type, advanced: false, select_options: None, privacy: "normal", is_float: false, hidden: None }
+        Field {
+            order: 0,
+            name: name.into(),
+            label: (!label.is_empty()).then(|| label.into()),
+            unit: None,
+            value,
+            r#type,
+            advanced: false,
+            select_options: None,
+            privacy: "normal",
+            is_float: false,
+            hidden: None,
+        }
     }
 
     fn advanced(mut self) -> Field {
@@ -135,7 +147,12 @@ pub(super) struct IndexerResource {
 fn status_of(ix: &Indexer) -> Option<IndexerStatus> {
     let s = ix.status(UnixMs::now());
     let since = s.failing_since?;
-    Some(IndexerStatus { indexer_id: ix.id, disabled_till: s.disabled_until.map(at), most_recent_failure: s.last_failure.map(|(t, _)| at(t)), initial_failure: Some(at(since)) })
+    Some(IndexerStatus {
+        indexer_id: ix.id,
+        disabled_till: s.disabled_until.map(at),
+        most_recent_failure: s.last_failure.map(|(t, _)| at(t)),
+        initial_failure: Some(at(since)),
+    })
 }
 
 fn at(secs: i64) -> DateTime {
@@ -159,7 +176,9 @@ pub(super) async fn list(state: &Arc<State>) -> Vec<IndexerResource> {
             tokio::spawn(async move {
                 let ready = match ix.ready_now() {
                     Some(r) => Some(r),
-                    None if ix.is_generic() && ix.cfg.options.enable => ix.ready_for(&state, tokio::time::Instant::now() + state.deadline.get(), true).await.ok(),
+                    None if ix.is_generic() && ix.cfg.options.enable => {
+                        ix.ready_for(&state, tokio::time::Instant::now() + state.deadline.get(), true).await.ok()
+                    }
                     None if ix.is_generic() => None,
                     None => ix.ready().await.ok(),
                 };
@@ -192,7 +211,8 @@ pub(super) async fn test_all(state: Arc<State>) -> Result<(Vec<Value>, bool), cr
                 (None, None) => Some("The indexer was not tested.".into()),
             };
             all_ok &= why.is_none();
-            let failures: Vec<Value> = why.into_iter().map(|w| json!({"propertyName": "", "errorMessage": w, "severity": "error"})).collect();
+            let failures: Vec<Value> =
+                why.into_iter().map(|w| json!({"propertyName": "", "errorMessage": w, "severity": "error"})).collect();
             json!({"id": t.id, "isValid": failures.is_empty(), "validationFailures": failures})
         })
         .collect();
@@ -256,7 +276,11 @@ fn categories_of(map: &CategoryMap) -> Vec<Category> {
             }
         };
         if m.standard != p && !out[at].sub_categories.iter().any(|c| c.id == m.standard) {
-            out[at].sub_categories.push(Category { id: m.standard, name: name(m.standard), sub_categories: Vec::new() });
+            out[at].sub_categories.push(Category {
+                id: m.standard,
+                name: name(m.standard),
+                sub_categories: Vec::new(),
+            });
         }
         if let (Some(id), Some(desc)) = (m.custom, m.desc.as_deref()) {
             out.push(Category { id, name: desc.to_string(), sub_categories: Vec::new() });
@@ -288,7 +312,9 @@ fn capabilities(ready: Option<&Ready>) -> Capabilities {
     match ready.map(|r| &r.engine) {
         Some(Engine::Definition { def, .. }) => {
             let m = &def.definition.caps.modes;
-            let mode = |p: &Option<Vec<String>>| p.as_ref().map(|p| names(&p.iter().map(String::as_str).collect::<Vec<_>>())).unwrap_or_default();
+            let mode = |p: &Option<Vec<String>>| {
+                p.as_ref().map(|p| names(&p.iter().map(String::as_str).collect::<Vec<_>>())).unwrap_or_default()
+            };
             Capabilities {
                 limits_max: 100,
                 limits_default: 100,
@@ -328,8 +354,16 @@ fn limits_fields(ix: &Indexer) -> Vec<Field> {
         crate::config::LimitsUnit::Hour => 1,
     };
     let mut limits_unit = Field::new("baseSettings.limitsUnit", "Limits Unit", "select", Some(json!(unit))).advanced();
-    limits_unit.select_options = Some(["Day", "Hour"].iter().zip(0..).map(|(n, v)| SelectOption { value: v, name: (*n).into(), order: v, hint: Some(format!("({v})")) }).collect());
-    let mut query_timeout = Field::new("baseSettings.queryTimeout", "Query Timeout", "number", ix.cfg.request_timeout_s.map(|v| json!(v))).advanced();
+    limits_unit.select_options = Some(
+        ["Day", "Hour"]
+            .iter()
+            .zip(0..)
+            .map(|(n, v)| SelectOption { value: v, name: (*n).into(), order: v, hint: Some(format!("({v})")) })
+            .collect(),
+    );
+    let mut query_timeout =
+        Field::new("baseSettings.queryTimeout", "Query Timeout", "number", ix.cfg.request_timeout_s.map(|v| json!(v)))
+            .advanced();
     query_timeout.unit = Some("seconds");
     vec![
         Field::new("baseSettings.queryLimit", "Query Limit", "number", o.query_limit.map(|v| json!(v))).advanced(),
@@ -343,16 +377,36 @@ fn torrent_fields(ix: &Indexer) -> Vec<Field> {
     let o = &ix.cfg.options;
     let mut ratio = Field::new("torrentBaseSettings.seedRatio", "Seed Ratio", "number", o.seed_ratio.map(|v| json!(v)));
     ratio.is_float = true;
-    let mut seed = Field::new("torrentBaseSettings.seedTime", "Seed Time", "number", o.seed_time_minutes.map(|v| json!(v))).advanced();
+    let mut seed =
+        Field::new("torrentBaseSettings.seedTime", "Seed Time", "number", o.seed_time_minutes.map(|v| json!(v)))
+            .advanced();
     seed.unit = Some("minutes");
-    let mut pack = Field::new("torrentBaseSettings.packSeedTime", "Pack Seed Time", "number", o.pack_seed_time_minutes.map(|v| json!(v))).advanced();
+    let mut pack = Field::new(
+        "torrentBaseSettings.packSeedTime",
+        "Pack Seed Time",
+        "number",
+        o.pack_seed_time_minutes.map(|v| json!(v)),
+    )
+    .advanced();
     pack.unit = Some("minutes");
     vec![
-        Field::new("torrentBaseSettings.appMinimumSeeders", "Apps Minimum Seeders", "number", o.minimum_seeders.map(|v| json!(v))).advanced(),
+        Field::new(
+            "torrentBaseSettings.appMinimumSeeders",
+            "Apps Minimum Seeders",
+            "number",
+            o.minimum_seeders.map(|v| json!(v)),
+        )
+        .advanced(),
         ratio,
         seed,
         pack,
-        Field::new("torrentBaseSettings.preferMagnetUrl", "Prefer Magnet URL", "checkbox", Some(json!(o.prefer_magnet_url))).advanced(),
+        Field::new(
+            "torrentBaseSettings.preferMagnetUrl",
+            "Prefer Magnet URL",
+            "checkbox",
+            Some(json!(o.prefer_magnet_url)),
+        )
+        .advanced(),
     ]
 }
 
@@ -367,14 +421,32 @@ fn numbered(fields: Vec<Field>, from: u32) -> impl Iterator<Item = Field> {
 /// A Generic site's fields, in Prowlarr's order (recorded for Torznab; Newznab's from its schema).
 fn generic_fields(ix: &Indexer, g: &crate::config::TorznabConfig, usenet: bool) -> Vec<Field> {
     let c = &ix.cfg;
-    let mut key = Field::new("apiKey", "API Key", "textbox", g.api_key.as_deref().is_none_or(str::is_empty).then(|| json!("")));
+    let mut key =
+        Field::new("apiKey", "API Key", "textbox", g.api_key.as_deref().is_none_or(str::is_empty).then(|| json!("")));
     key.privacy = "apiKey";
-    let mut fields = vec![Field::new("baseUrl", "Url", "textbox", Some(json!(c.base_url))), Field::new("apiPath", "API Path", "textbox", Some(json!(g.api_path))).advanced(), key];
+    let mut fields = vec![
+        Field::new("baseUrl", "Url", "textbox", Some(json!(c.base_url))),
+        Field::new("apiPath", "API Path", "textbox", Some(json!(g.api_path))).advanced(),
+        key,
+    ];
     if !usenet {
         fields.extend(torrent_fields(ix));
     }
-    fields.push(Field::new("additionalParameters", "Additional Parameters", "textbox", Some(json!(g.additional_parameters.clone().unwrap_or_default()))).advanced());
-    fields.push(Field::new("vipExpiration", "VIP Expiration", "textbox", Some(json!(c.options.vip_expiration.clone().unwrap_or_default()))));
+    fields.push(
+        Field::new(
+            "additionalParameters",
+            "Additional Parameters",
+            "textbox",
+            Some(json!(g.additional_parameters.clone().unwrap_or_default())),
+        )
+        .advanced(),
+    );
+    fields.push(Field::new(
+        "vipExpiration",
+        "VIP Expiration",
+        "textbox",
+        Some(json!(c.options.vip_expiration.clone().unwrap_or_default())),
+    ));
     fields.extend(limits_fields(ix));
     numbered(fields, 0).collect()
 }
@@ -386,7 +458,9 @@ fn setting_value(kind: &str, options: &[(String, String)], value: Option<&str>, 
     match kind {
         _ if secret => None,
         "checkbox" => Some(json!(value.is_some_and(|v| v.eq_ignore_ascii_case("true")))),
-        "number" => value.and_then(|v| v.trim().parse::<i64>().map(|n| json!(n)).or_else(|_| v.trim().parse::<f64>().map(|n| json!(n))).ok()),
+        "number" => value.and_then(|v| {
+            v.trim().parse::<i64>().map(|n| json!(n)).or_else(|_| v.trim().parse::<f64>().map(|n| json!(n))).ok()
+        }),
         "select" => value.and_then(index),
         "multi-select" => value.map(|v| Value::Array(v.split(',').filter_map(index).collect())),
         _ => value.map(|v| json!(v)),
@@ -394,7 +468,13 @@ fn setting_value(kind: &str, options: &[(String, String)], value: Option<&str>, 
 }
 
 fn select_options(options: &[(String, String)]) -> Option<Vec<SelectOption>> {
-    (!options.is_empty()).then(|| options.iter().zip(0..).map(|((_, label), n)| SelectOption { value: n, name: label.clone(), order: n, hint: None }).collect())
+    (!options.is_empty()).then(|| {
+        options
+            .iter()
+            .zip(0..)
+            .map(|((_, label), n)| SelectOption { value: n, name: label.clone(), order: n, hint: None })
+            .collect()
+    })
 }
 
 fn field_type(kind: &str) -> &'static str {
@@ -426,7 +506,12 @@ fn definition_fields(ix: &Indexer, id: &str, ready: Option<&Ready>) -> Vec<Field
     let own = declared.iter().map(|d| {
         let value = c.settings.iter().find(|(n, _)| *n == d.name).map(|(_, v)| v.as_str()).or(d.default.as_deref());
         let secret = crate::catalogue::is_secret(&declared, &d.name);
-        let mut f = Field::new(&d.name, d.label.as_deref().unwrap_or(""), field_type(&d.kind), setting_value(&d.kind, &d.options, value, secret));
+        let mut f = Field::new(
+            &d.name,
+            d.label.as_deref().unwrap_or(""),
+            field_type(&d.kind),
+            setting_value(&d.kind, &d.options, value, secret),
+        );
         if d.kind == "password" {
             f.privacy = "password";
         }
@@ -455,7 +540,12 @@ fn native_fields(ix: &Indexer, spec: Option<&dredgr_native::Spec>) -> Vec<Field>
             K::Select(_) => "select",
             K::MultiSelect(_) => "multi-select",
         };
-        let value = c.settings.iter().find(|(n, _)| n == s.name).map(|(_, v)| v.as_str()).or((!s.default.is_empty()).then_some(s.default));
+        let value = c
+            .settings
+            .iter()
+            .find(|(n, _)| n == s.name)
+            .map(|(_, v)| v.as_str())
+            .or((!s.default.is_empty()).then_some(s.default));
         let mut f = Field::new(s.name, s.label, field_type(kind), setting_value(kind, &options, value, s.secret()));
         if s.secret() {
             f.privacy = "password";
@@ -479,23 +569,76 @@ fn resource(ix: &Indexer, ready: Option<&Ready>) -> IndexerResource {
         _ => None,
     };
     let spec = c.native.as_deref().and_then(dredgr_native::spec);
-    let (implementation, definition_name, description, language, encoding, privacy, links, legacy, fields, pagination) = if let Some((g, _)) = c.generic() {
-        let (implementation, description) = if usenet { ("Newznab", "Newznab is an API search specification for Usenet") } else { ("Torznab", "A Newznab-like api for torrents.") };
-        (implementation.to_string(), implementation.to_string(), description.to_string(), "en-US".to_string(), "Unicode (UTF-8)".to_string(), "private", Vec::new(), Vec::new(), generic_fields(ix, g, usenet), true)
-    } else if c.native.is_some() {
-        let implementation = spec.map_or_else(|| c.native.clone().unwrap_or_default(), |s| s.implementation.to_string());
-        let links = spec.map_or_else(Vec::new, |s| s.links.iter().map(|l| (*l).to_string()).collect());
-        let legacy = spec.map_or_else(Vec::new, |s| s.legacy.iter().map(|l| (*l).to_string()).collect());
-        let (description, language) = spec.map_or_else(Default::default, |s| (s.description.to_string(), s.language.to_string()));
-        (implementation.clone(), implementation, description, language, "Unicode (UTF-8)".to_string(), privacy_word(spec.map(|s| s.privacy)), links, legacy, native_fields(ix, spec), spec.is_some_and(|s| s.pages))
-    } else {
-        let id = c.definition.as_ref().and_then(|p| p.file_stem()).map_or_else(String::new, |s| s.to_string_lossy().into_owned());
-        let (description, language, encoding, privacy, links, legacy) = def.map_or_else(
-            || (String::new(), String::new(), "Unicode (UTF-8)".to_string(), "private", Vec::new(), Vec::new()),
-            |d| (d.description.clone(), d.language.clone(), encoding_name(&d.encoding), privacy_word(d.privacy), d.links.clone(), d.legacy_links.clone()),
-        );
-        ("Cardigann".to_string(), id.clone(), description, language, encoding, privacy, links, legacy, definition_fields(ix, &id, ready), false)
-    };
+    let (implementation, definition_name, description, language, encoding, privacy, links, legacy, fields, pagination) =
+        if let Some((g, _)) = c.generic() {
+            let (implementation, description) = if usenet {
+                ("Newznab", "Newznab is an API search specification for Usenet")
+            } else {
+                ("Torznab", "A Newznab-like api for torrents.")
+            };
+            (
+                implementation.to_string(),
+                implementation.to_string(),
+                description.to_string(),
+                "en-US".to_string(),
+                "Unicode (UTF-8)".to_string(),
+                "private",
+                Vec::new(),
+                Vec::new(),
+                generic_fields(ix, g, usenet),
+                true,
+            )
+        } else if c.native.is_some() {
+            let implementation =
+                spec.map_or_else(|| c.native.clone().unwrap_or_default(), |s| s.implementation.to_string());
+            let links = spec.map_or_else(Vec::new, |s| s.links.iter().map(|l| (*l).to_string()).collect());
+            let legacy = spec.map_or_else(Vec::new, |s| s.legacy.iter().map(|l| (*l).to_string()).collect());
+            let (description, language) =
+                spec.map_or_else(Default::default, |s| (s.description.to_string(), s.language.to_string()));
+            (
+                implementation.clone(),
+                implementation,
+                description,
+                language,
+                "Unicode (UTF-8)".to_string(),
+                privacy_word(spec.map(|s| s.privacy)),
+                links,
+                legacy,
+                native_fields(ix, spec),
+                spec.is_some_and(|s| s.pages),
+            )
+        } else {
+            let id = c
+                .definition
+                .as_ref()
+                .and_then(|p| p.file_stem())
+                .map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+            let (description, language, encoding, privacy, links, legacy) = def.map_or_else(
+                || (String::new(), String::new(), "Unicode (UTF-8)".to_string(), "private", Vec::new(), Vec::new()),
+                |d| {
+                    (
+                        d.description.clone(),
+                        d.language.clone(),
+                        encoding_name(&d.encoding),
+                        privacy_word(d.privacy),
+                        d.links.clone(),
+                        d.legacy_links.clone(),
+                    )
+                },
+            );
+            (
+                "Cardigann".to_string(),
+                id.clone(),
+                description,
+                language,
+                encoding,
+                privacy,
+                links,
+                legacy,
+                definition_fields(ix, &id, ready),
+                false,
+            )
+        };
     // The address the indexer uses first, then the site's others (Homarr links the first).
     let mut urls = vec![c.base_url.clone()];
     urls.extend(links.into_iter().filter(|l| l.trim_end_matches('/') != c.base_url.trim_end_matches('/')));
@@ -504,7 +647,11 @@ fn resource(ix: &Indexer, ready: Option<&Ready>) -> IndexerResource {
         id: c.id,
         name: c.name.clone(),
         fields,
-        implementation_name: if c.generic().is_some() || c.native.is_some() { implementation.clone() } else { "Cardigann".into() },
+        implementation_name: if c.generic().is_some() || c.native.is_some() {
+            implementation.clone()
+        } else {
+            "Cardigann".into()
+        },
         config_contract: format!("{implementation}Settings"),
         implementation,
         info_link: format!("https://wiki.servarr.com/prowlarr/supported-indexers#{info}"),
@@ -540,12 +687,43 @@ mod tests {
     /// when first met, each mapping's custom one right after it.
     #[test]
     fn categories_in_prowlarrs_order() {
-        let m = |standard: u32, custom: Option<u32>, desc: &str| dredgr_engine::categories::Mapping { tracker: String::new(), standard, custom, desc: Some(desc.into()), default: false };
-        let map = CategoryMap { mappings: vec![m(2040, Some(102040), "Movies/HD"), m(2000, Some(102000), "Movies"), m(5000, None, "TV"), m(2030, None, "SD")] };
+        let m = |standard: u32, custom: Option<u32>, desc: &str| dredgr_engine::categories::Mapping {
+            tracker: String::new(),
+            standard,
+            custom,
+            desc: Some(desc.into()),
+            default: false,
+        };
+        let map = CategoryMap {
+            mappings: vec![
+                m(2040, Some(102040), "Movies/HD"),
+                m(2000, Some(102000), "Movies"),
+                m(5000, None, "TV"),
+                m(2030, None, "SD"),
+            ],
+        };
         let got = serde_json::to_value(categories_of(&map)).expect("json");
-        let ids: Vec<(u64, Vec<u64>)> = got.as_array().expect("list").iter().map(|c| (c["id"].as_u64().expect("id"), c["subCategories"].as_array().expect("subs").iter().map(|s| s["id"].as_u64().expect("id")).collect())).collect();
+        let ids: Vec<(u64, Vec<u64>)> = got
+            .as_array()
+            .expect("list")
+            .iter()
+            .map(|c| {
+                (
+                    c["id"].as_u64().expect("id"),
+                    c["subCategories"]
+                        .as_array()
+                        .expect("subs")
+                        .iter()
+                        .map(|s| s["id"].as_u64().expect("id"))
+                        .collect(),
+                )
+            })
+            .collect();
         assert_eq!(ids, [(2000, vec![2040, 2030]), (102040, vec![]), (102000, vec![]), (5000, vec![])]);
-        assert_eq!((got[0]["name"].as_str(), got[0]["subCategories"][0]["name"].as_str(), got[1]["name"].as_str()), (Some("Movies"), Some("Movies/HD"), Some("Movies/HD")));
+        assert_eq!(
+            (got[0]["name"].as_str(), got[0]["subCategories"][0]["name"].as_str(), got[1]["name"].as_str()),
+            (Some("Movies"), Some("Movies/HD"), Some("Movies/HD"))
+        );
     }
 
     /// A definition's indexer as Cardigann's resource: the definition file hidden first, its own
@@ -555,31 +733,92 @@ mod tests {
     async fn a_definition_as_cardigann() {
         let dir = std::env::temp_dir().join(format!("dredgr-prowlarr-api-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
+            .expect("definition");
         let settings = "settings:\n  - {name: username, type: text, label: User}\n  - {name: password, type: password, label: Password}\n  - {name: sort, type: select, label: Sort, default: seeders, options: {seeders: Seeders, size: Size}}\n  - {name: freeleech, type: checkbox, label: Freeleech, default: false}\n";
         let path = dir.join("cardi.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let cfg = crate::config::IndexerConfig { id: 4, name: "Cardi B".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t"), ("sort", "size"), ("freeleech", "true")]), request_timeout_s: Some(30), tags: vec![2], sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 4,
+            name: "Cardi B".into(),
+            definition: Some(path),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: set(&[("username", "alice.b"), ("password", "s3cr3t"), ("sort", "size"), ("freeleech", "true")]),
+            request_timeout_s: Some(30),
+            tags: vec![2],
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
         let v = serde_json::to_value(resource(&ix, Some(&ready))).expect("json");
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!((v["implementation"].as_str(), v["configContract"].as_str(), v["definitionName"].as_str(), v["sortName"].as_str()), (Some("Cardigann"), Some("CardigannSettings"), Some("cardi"), Some("cardi b")));
-        assert_eq!((v["indexerUrls"][0].as_str(), v["protocol"].as_str(), v["supportsRedirect"].as_bool(), v["tags"].clone()), (Some("http://127.0.0.1:9/"), Some("torrent"), Some(false), serde_json::json!([2])));
+        assert_eq!(
+            (
+                v["implementation"].as_str(),
+                v["configContract"].as_str(),
+                v["definitionName"].as_str(),
+                v["sortName"].as_str()
+            ),
+            (Some("Cardigann"), Some("CardigannSettings"), Some("cardi"), Some("cardi b"))
+        );
+        assert_eq!(
+            (v["indexerUrls"][0].as_str(), v["protocol"].as_str(), v["supportsRedirect"].as_bool(), v["tags"].clone()),
+            (Some("http://127.0.0.1:9/"), Some("torrent"), Some(false), serde_json::json!([2]))
+        );
         let fields = v["fields"].as_array().expect("fields");
         let field = |name: &str| fields.iter().find(|f| f["name"] == name).unwrap_or_else(|| panic!("{name} in {v}"));
-        assert_eq!((field("definitionFile")["value"].as_str(), field("definitionFile")["hidden"].as_str(), fields[0]["name"].as_str()), (Some("cardi"), Some("hidden"), Some("definitionFile")));
-        assert_eq!((&field("sort")["value"], &field("freeleech")["value"], field("sort")["selectOptions"][1]["name"].as_str()), (&serde_json::json!(1), &serde_json::json!(true), Some("Size")));
-        assert_eq!((field("username").get("value"), field("password").get("value"), field("password")["privacy"].as_str()), (None, None, Some("password")));
+        assert_eq!(
+            (
+                field("definitionFile")["value"].as_str(),
+                field("definitionFile")["hidden"].as_str(),
+                fields[0]["name"].as_str()
+            ),
+            (Some("cardi"), Some("hidden"), Some("definitionFile"))
+        );
+        assert_eq!(
+            (&field("sort")["value"], &field("freeleech")["value"], field("sort")["selectOptions"][1]["name"].as_str()),
+            (&serde_json::json!(1), &serde_json::json!(true), Some("Size"))
+        );
+        assert_eq!(
+            (field("username").get("value"), field("password").get("value"), field("password")["privacy"].as_str()),
+            (None, None, Some("password"))
+        );
         let timeout = field("baseSettings.queryTimeout");
-        assert_eq!((timeout["order"].as_u64(), timeout["label"].as_str(), timeout["type"].as_str(), timeout["unit"].as_str(), timeout["advanced"].as_bool(), &timeout["value"]), (Some(5), Some("Query Timeout"), Some("number"), Some("seconds"), Some(true), &serde_json::json!(30)), "after limitsUnit, as Prowlarr 3.1's schema");
+        assert_eq!(
+            (
+                timeout["order"].as_u64(),
+                timeout["label"].as_str(),
+                timeout["type"].as_str(),
+                timeout["unit"].as_str(),
+                timeout["advanced"].as_bool(),
+                &timeout["value"]
+            ),
+            (Some(5), Some("Query Timeout"), Some("number"), Some("seconds"), Some(true), &serde_json::json!(30)),
+            "after limitsUnit, as Prowlarr 3.1's schema"
+        );
         assert!(!v.to_string().contains("alice.b") && !v.to_string().contains("s3cr3t"), "no secret shown: {v}");
-        assert!(v["capabilities"]["categories"].as_array().is_some_and(|c| !c.is_empty()), "the definition's categories: {v}");
+        assert!(
+            v["capabilities"]["categories"].as_array().is_some_and(|c| !c.is_empty()),
+            "the definition's categories: {v}"
+        );
     }
 
     #[test]
     fn encodings_as_dotnet_names_them() {
-        assert_eq!([encoding_name("UTF-8"), encoding_name("windows-1251"), encoding_name("iso-8859-2"), encoding_name("x-other")], ["Unicode (UTF-8)", "Cyrillic (Windows)", "Central European (ISO)", "x-other"]);
+        assert_eq!(
+            [
+                encoding_name("UTF-8"),
+                encoding_name("windows-1251"),
+                encoding_name("iso-8859-2"),
+                encoding_name("x-other")
+            ],
+            ["Unicode (UTF-8)", "Cyrillic (Windows)", "Central European (ISO)", "x-other"]
+        );
     }
 }

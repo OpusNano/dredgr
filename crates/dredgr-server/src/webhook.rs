@@ -216,13 +216,19 @@ pub fn source(check: HealthCheck) -> &'static str {
 /// (Prowlarr's rule), through the apps' transport (the global proxy, certificate validation).
 /// An answer of 2xx is success; the error says what went wrong.
 pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String> {
-    let auth = (!w.username.trim().is_empty() || !w.password.trim().is_empty()).then(|| format!("Basic {}", crate::proxy::base64(format!("{}:{}", w.username, w.password).as_bytes())));
+    let auth = (!w.username.trim().is_empty() || !w.password.trim().is_empty())
+        .then(|| format!("Basic {}", crate::proxy::base64(format!("{}:{}", w.username, w.password).as_bytes())));
     let mut headers = vec![("Accept", "application/json")];
     if let Some(a) = &auth {
         headers.push(("Authorization", a.as_str()));
     }
     let bytes = serde_json::to_vec(body).expect("a JSON value serializes");
-    let r = state.system.apps.call(if w.put { "PUT" } else { "POST" }, &w.url, &headers, Some(&bytes), SEND_LIMIT).await.map_err(|e| e.to_string())?;
+    let r = state
+        .system
+        .apps
+        .call(if w.put { "PUT" } else { "POST" }, &w.url, &headers, Some(&bytes), SEND_LIMIT)
+        .await
+        .map_err(|e| e.to_string())?;
     if (200..300).contains(&r.status) { Ok(()) } else { Err(format!("the webhook answered {}", r.status)) }
 }
 
@@ -333,7 +339,8 @@ pub fn grab_source(user_agent: Option<&str>) -> String {
     let name_end = ua.bytes().position(|b| !b.is_ascii_alphanumeric()).unwrap_or(ua.len());
     let rest = &ua[name_end..];
     // `.+` after the slash: one more character, not a line break.
-    let tail_ok = rest.is_empty() || rest.strip_prefix('/').is_some_and(|t| t.chars().next().is_some_and(|c| c != '\n'));
+    let tail_ok =
+        rest.is_empty() || rest.strip_prefix('/').is_some_and(|t| t.chars().next().is_some_and(|c| c != '\n'));
     if name_end > 0 && tail_ok { ua[..name_end].to_string() } else { "Other".into() }
 }
 
@@ -384,8 +391,22 @@ pub fn grabbed(state: &std::sync::Arc<State>, g: Grab) {
             let outcome = send(&state, w, &body).await;
             record(&state, w.id, &outcome);
             match outcome {
-                Ok(()) => crate::log!(Info, "webhook {} ({}): grab of {:?} from indexer {} sent", w.id, w.name, g.title, g.indexer),
-                Err(why) => crate::log!(Warn, "webhook {} ({}): grab of {:?} from indexer {} not sent: {why}", w.id, w.name, g.title, g.indexer),
+                Ok(()) => crate::log!(
+                    Info,
+                    "webhook {} ({}): grab of {:?} from indexer {} sent",
+                    w.id,
+                    w.name,
+                    g.title,
+                    g.indexer
+                ),
+                Err(why) => crate::log!(
+                    Warn,
+                    "webhook {} ({}): grab of {:?} from indexer {} not sent: {why}",
+                    w.id,
+                    w.name,
+                    g.title,
+                    g.indexer
+                ),
             }
         }
     });
@@ -399,7 +420,9 @@ pub fn host(ip: std::net::IpAddr) -> String {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
         v4 => v4,
     };
-    reverse(ip).and_then(|name| name.split('.').next().filter(|l| !l.is_empty()).map(str::to_string)).unwrap_or_else(|| ip.to_string())
+    reverse(ip)
+        .and_then(|name| name.split('.').next().filter(|l| !l.is_empty()).map(str::to_string))
+        .unwrap_or_else(|| ip.to_string())
 }
 
 /// The name `ip` resolves back to (`getnameinfo`, a name required), if any.
@@ -419,7 +442,17 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                     sa.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
                 }
                 // SAFETY: `sa` and `buf` live across the call, their sizes are given.
-                unsafe { libc::getnameinfo((&raw const sa).cast(), std::mem::size_of::<libc::sockaddr_in>() as libc::socklen_t, buf.as_mut_ptr(), buf.len() as libc::socklen_t, std::ptr::null_mut(), 0, libc::NI_NAMEREQD) }
+                unsafe {
+                    libc::getnameinfo(
+                        (&raw const sa).cast(),
+                        std::mem::size_of::<libc::sockaddr_in>() as libc::socklen_t,
+                        buf.as_mut_ptr(),
+                        buf.len() as libc::socklen_t,
+                        std::ptr::null_mut(),
+                        0,
+                        libc::NI_NAMEREQD,
+                    )
+                }
             }
             std::net::IpAddr::V6(v6) => {
                 // SAFETY: a zeroed `sockaddr_in6` is valid; the fields are set before use.
@@ -431,7 +464,17 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                     sa.sin6_len = std::mem::size_of::<libc::sockaddr_in6>() as u8;
                 }
                 // SAFETY: as above.
-                unsafe { libc::getnameinfo((&raw const sa).cast(), std::mem::size_of::<libc::sockaddr_in6>() as libc::socklen_t, buf.as_mut_ptr(), buf.len() as libc::socklen_t, std::ptr::null_mut(), 0, libc::NI_NAMEREQD) }
+                unsafe {
+                    libc::getnameinfo(
+                        (&raw const sa).cast(),
+                        std::mem::size_of::<libc::sockaddr_in6>() as libc::socklen_t,
+                        buf.as_mut_ptr(),
+                        buf.len() as libc::socklen_t,
+                        std::ptr::null_mut(),
+                        0,
+                        libc::NI_NAMEREQD,
+                    )
+                }
             }
         };
         if rc != 0 {
@@ -443,7 +486,10 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
     }
     #[cfg(windows)]
     {
-        use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, IN_ADDR, IN_ADDR_0, IN6_ADDR, IN6_ADDR_0, NI_NAMEREQD, SOCKADDR_IN, SOCKADDR_IN6, getnameinfo};
+        use windows_sys::Win32::Networking::WinSock::{
+            AF_INET, AF_INET6, IN_ADDR, IN_ADDR_0, IN6_ADDR, IN6_ADDR_0, NI_NAMEREQD, SOCKADDR_IN, SOCKADDR_IN6,
+            getnameinfo,
+        };
         // Winsock is started: the listener's socket was made before any grab.
         let mut buf = [0u8; 1025];
         let rc = match ip {
@@ -453,7 +499,17 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                 sa.sin_family = AF_INET;
                 sa.sin_addr = IN_ADDR { S_un: IN_ADDR_0 { S_addr: u32::from_ne_bytes(v4.octets()) } };
                 // SAFETY: `sa` and `buf` live across the call, their sizes are given.
-                unsafe { getnameinfo((&raw const sa).cast(), std::mem::size_of::<SOCKADDR_IN>() as i32, buf.as_mut_ptr(), buf.len() as u32, std::ptr::null_mut(), 0, NI_NAMEREQD as i32) }
+                unsafe {
+                    getnameinfo(
+                        (&raw const sa).cast(),
+                        std::mem::size_of::<SOCKADDR_IN>() as i32,
+                        buf.as_mut_ptr(),
+                        buf.len() as u32,
+                        std::ptr::null_mut(),
+                        0,
+                        NI_NAMEREQD as i32,
+                    )
+                }
             }
             std::net::IpAddr::V6(v6) => {
                 // SAFETY: a zeroed `SOCKADDR_IN6` is valid; the fields are set before use.
@@ -461,7 +517,17 @@ fn reverse(ip: std::net::IpAddr) -> Option<String> {
                 sa.sin6_family = AF_INET6;
                 sa.sin6_addr = IN6_ADDR { u: IN6_ADDR_0 { Byte: v6.octets() } };
                 // SAFETY: as above.
-                unsafe { getnameinfo((&raw const sa).cast(), std::mem::size_of::<SOCKADDR_IN6>() as i32, buf.as_mut_ptr(), buf.len() as u32, std::ptr::null_mut(), 0, NI_NAMEREQD as i32) }
+                unsafe {
+                    getnameinfo(
+                        (&raw const sa).cast(),
+                        std::mem::size_of::<SOCKADDR_IN6>() as i32,
+                        buf.as_mut_ptr(),
+                        buf.len() as u32,
+                        std::ptr::null_mut(),
+                        0,
+                        NI_NAMEREQD as i32,
+                    )
+                }
             }
         };
         if rc != 0 {

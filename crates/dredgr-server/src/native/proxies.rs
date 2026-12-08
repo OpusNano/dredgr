@@ -160,8 +160,15 @@ api_object! {
 
 pub(super) fn reach_of(seen: crate::proxy::Seen) -> ReachStatus {
     use super::indexers::at;
-    let (last_failure, last_failure_reason) = seen.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
-    ReachStatus { failing_since: seen.failing_since.map(at), last_failure, last_failure_reason, last_check: seen.last_check.map(|c| at(c.0)), last_check_ok: seen.last_check.map(|c| c.1) }
+    let (last_failure, last_failure_reason) =
+        seen.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
+    ReachStatus {
+        failing_since: seen.failing_since.map(at),
+        last_failure,
+        last_failure_reason,
+        last_check: seen.last_check.map(|c| at(c.0)),
+        last_check_ok: seen.last_check.map(|c| c.1),
+    }
 }
 
 api_input! {
@@ -231,7 +238,10 @@ api_object! {
 
 fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
     let (proxy, solver) = (p.via.proxy(), p.via.solver());
-    let mut carried: Vec<u32> = call.state.config.with(|c| c.indexers.values().filter(|ix| all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect());
+    let mut carried: Vec<u32> = call
+        .state
+        .config
+        .with(|c| c.indexers.values().filter(|ix| all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect());
     carried.sort_unstable();
     Proxy {
         id: p.id,
@@ -258,13 +268,21 @@ fn proxy_of(p: &Configured, all: &Proxies, call: &Call) -> Proxy {
 /// user name stays `username` (a password is the user's: one kept for another user, or none,
 /// would only be refused or sent to the wrong account).
 pub(super) fn kept_password(given: Option<String>, username: &str, current: Option<&crate::proxy::Proxy>) -> String {
-    given.unwrap_or_else(|| current.filter(|c| !username.is_empty() && c.username == username).map(|c| c.password.clone()).unwrap_or_default())
+    given.unwrap_or_else(|| {
+        current
+            .filter(|c| !username.is_empty() && c.username == username)
+            .map(|c| c.password.clone())
+            .unwrap_or_default()
+    })
 }
 
 /// A proxy's host as given, trimmed; an IPv6 address may come in brackets, as in a URL.
 pub(crate) fn bare_host(host: &str) -> &str {
     let host = host.trim();
-    host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).filter(|h| h.parse::<std::net::Ipv6Addr>().is_ok()).unwrap_or(host)
+    host.strip_prefix('[')
+        .and_then(|h| h.strip_suffix(']'))
+        .filter(|h| h.parse::<std::net::Ipv6Addr>().is_ok())
+        .unwrap_or(host)
 }
 
 fn bad(detail: impl Into<String>) -> Problem {
@@ -283,7 +301,9 @@ pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Resu
             if input.url.is_some() || input.timeout_seconds.is_some() {
                 return Err(bad("url, timeoutSeconds: a FlareSolverr's; a proxy takes a host and a port."));
             }
-            let (Some(host), Some(port)) = (input.host, input.port) else { return Err(bad("host, port: give the proxy's host and port.")) };
+            let (Some(host), Some(port)) = (input.host, input.port) else {
+                return Err(bad("host, port: give the proxy's host and port."));
+            };
             let username = input.username.unwrap_or_default();
             let password = kept_password(input.password, &username, current.and_then(|c| c.via.proxy()));
             Via::Proxy(crate::proxy::Proxy { kind, host: bare_host(&host).to_string(), port, username, password })
@@ -291,10 +311,16 @@ pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Resu
         None => {
             let given = |o: &Option<String>| o.as_deref().is_some_and(|v| !v.is_empty());
             if input.host.is_some() || input.port.is_some() || given(&input.username) || given(&input.password) {
-                return Err(bad("host, port, username, password: a proxy's; a FlareSolverr takes a url (and a timeoutSeconds)."));
+                return Err(bad(
+                    "host, port, username, password: a proxy's; a FlareSolverr takes a url (and a timeoutSeconds).",
+                ));
             }
-            let Some(url) = input.url else { return Err(bad("url: give the FlareSolverr's URL, as http://localhost:8191/.")) };
-            let timeout = input.timeout_seconds.map_or(crate::solver::DEFAULT_TIMEOUT, |s| std::time::Duration::from_secs(s.into()));
+            let Some(url) = input.url else {
+                return Err(bad("url: give the FlareSolverr's URL, as http://localhost:8191/."));
+            };
+            let timeout = input
+                .timeout_seconds
+                .map_or(crate::solver::DEFAULT_TIMEOUT, |s| std::time::Duration::from_secs(s.into()));
             Via::Solver(crate::solver::Solver { url: url.trim().to_string(), timeout })
         }
     };
@@ -304,7 +330,14 @@ pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Resu
     let mut tags = input.tags.unwrap_or_default();
     tags.sort_unstable();
     tags.dedup();
-    Ok(Configured { id: current.map_or(0, |c| c.id), name: name.to_string(), via, tags, indexers: Vec::new(), source: Source::Api })
+    Ok(Configured {
+        id: current.map_or(0, |c| c.id),
+        name: name.to_string(),
+        via,
+        tags,
+        indexers: Vec::new(),
+        source: Source::Api,
+    })
 }
 
 enum Op {
@@ -316,7 +349,10 @@ enum Op {
 
 fn failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "proxies in the store: {e}");
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the work; dredgr's log says why. Nothing was changed.",
+    )
 }
 
 fn missing(raw: impl std::fmt::Display) -> Problem {
@@ -353,7 +389,9 @@ async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Prob
         .map_err(failed)?;
     match done {
         Ok(all) => Ok(all),
-        Err(Error::NameTaken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("name: proxy {other} has this name."))),
+        Err(Error::NameTaken(other)) => {
+            Err(Problem::new(StatusCode::CONFLICT, format!("name: proxy {other} has this name.")))
+        }
         Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
         Err(Error::File(id)) => Err(from_file(id)),
         Err(e) => Err(failed(e)),
@@ -361,7 +399,12 @@ async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Prob
 }
 
 fn from_file(id: u32) -> Problem {
-    Problem::new(StatusCode::CONFLICT, format!("Proxy {id} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr."))
+    Problem::new(
+        StatusCode::CONFLICT,
+        format!(
+            "Proxy {id} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr."
+        ),
+    )
 }
 
 /// Put `all` in use: the indexers whose proxy it changes rebuilt and swapped in, then compiled
@@ -372,7 +415,9 @@ async fn rebind(call: &Call, all: Proxies) {
     let changed: Vec<Arc<crate::indexer::Indexer>> = {
         let new = sys.proxies.lock().expect("proxies lock");
         let route = |p: &Proxies, ix: &crate::indexer::Indexer| p.carriage(ix.id, &ix.cfg.tags);
-        call.state.config.with(|c| c.indexers.values().filter(|ix| route(&old, ix) != route(&new, ix)).cloned().collect())
+        call.state
+            .config
+            .with(|c| c.indexers.values().filter(|ix| route(&old, ix) != route(&new, ix)).cloned().collect())
     };
     let mut rebuilt = Vec::with_capacity(changed.len());
     for ix in changed {
@@ -388,7 +433,10 @@ async fn rebind(call: &Call, all: Proxies) {
             Some(p) => format!("through the {} proxy {}", p.kind.word(), p.address()),
         };
         if let Some(s) = &by.solver {
-            how.push_str(&format!(", past bot checks with the FlareSolverr at {}", crate::transport::without_query(&s.url)));
+            how.push_str(&format!(
+                ", past bot checks with the FlareSolverr at {}",
+                crate::transport::without_query(&s.url)
+            ));
         }
         crate::log!(Info, "indexer {} ({}) now reaches its site {how}", ix.id, ix.name);
         super::indexers::compile(&ix).await;
@@ -399,7 +447,8 @@ async fn rebind(call: &Call, all: Proxies) {
 pub(super) fn forget_unused(sys: &crate::api::System) {
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let global = sys.global_proxy.get();
-    let keep: Vec<&crate::proxy::Proxy> = all.all().iter().filter_map(|c| c.via.proxy()).chain(global.as_ref().map(|g| &*g.proxy)).collect();
+    let keep: Vec<&crate::proxy::Proxy> =
+        all.all().iter().filter_map(|c| c.via.proxy()).chain(global.as_ref().map(|g| &*g.proxy)).collect();
     let solvers: Vec<&crate::solver::Solver> = all.all().iter().filter_map(|c| c.via.solver()).collect();
     sys.global_proxy.keep_seen(&keep, &solvers);
 }
@@ -433,7 +482,9 @@ pub(super) async fn update_proxy(call: Call, input: ProxyInput) -> Result<Proxy,
 async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Problem> {
     let force = call.flag("forceSave")?;
     let edit = call.state.system.edit.lock().await;
-    let held = |call: &Call, id: u32| call.state.system.proxies.lock().expect("proxies lock").all().iter().find(|p| p.id == id).cloned();
+    let held = |call: &Call, id: u32| {
+        call.state.system.proxies.lock().expect("proxies lock").all().iter().find(|p| p.id == id).cloned()
+    };
     let current = if change {
         let id = id_of(&call)?;
         match held(&call, id) {
@@ -463,14 +514,28 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
         drop(edit);
         let tested = test(&call, &candidate, &all).await;
         if let Some(why) = tested.reason {
-            crate::log!(Warn, "proxy {} not {} through the API: its test failed: {why}", p.name, if change { "changed" } else { "added" });
-            return Err(Problem::typed(ProblemType::TestFailed, format!("The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
+            crate::log!(
+                Warn,
+                "proxy {} not {} through the API: its test failed: {why}",
+                p.name,
+                if change { "changed" } else { "added" }
+            );
+            return Err(Problem::typed(
+                ProblemType::TestFailed,
+                format!(
+                    "The proxy's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."
+                ),
+                why,
+            ));
         }
         let edit = call.state.system.edit.lock().await;
         if let Some(c) = &current
             && held(&call, c.id).as_ref() != Some(c)
         {
-            return Err(Problem::new(StatusCode::CONFLICT, "The proxy was changed by another request while this one tested it: nothing was saved. Send the change again."));
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "The proxy was changed by another request while this one tested it: nothing was saved. Send the change again.",
+            ));
         }
         edit
     };
@@ -478,7 +543,14 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     rebind(&call, Proxies::new(all)).await;
     drop(edit);
     let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
-    crate::log!(Info, "proxy {} ({}) {} through the API{}", saved.id, saved.name, if change { "changed" } else { "added" }, if force { ", untested (forceSave)" } else { "" });
+    crate::log!(
+        Info,
+        "proxy {} ({}) {} through the API{}",
+        saved.id,
+        saved.name,
+        if change { "changed" } else { "added" },
+        if force { ", untested (forceSave)" } else { "" }
+    );
     Ok(saved)
 }
 
@@ -502,7 +574,12 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
         Via::Solver(solver) => return test_solver(call, solver).await,
     };
     let carried: Vec<Arc<crate::indexer::Indexer>> = call.state.config.with(|c| {
-        let mut ids: Vec<u32> = c.indexers.values().filter(|ix| ix.cfg.options.enable && all.carries(p.id, ix.id, &ix.cfg.tags)).map(|ix| ix.id).collect();
+        let mut ids: Vec<u32> = c
+            .indexers
+            .values()
+            .filter(|ix| ix.cfg.options.enable && all.carries(p.id, ix.id, &ix.cfg.tags))
+            .map(|ix| ix.id)
+            .collect();
         ids.sort_unstable();
         ids.iter().filter_map(|id| c.indexers.get(id).cloned()).collect()
     });
@@ -524,13 +601,16 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
         }
         return ProxyTest {
             ok: reached.is_ok(),
-            reason: reached.err().map(|e| format!("{e} (it carries no enabled indexer, so only the proxy itself was tried)")),
+            reason: reached
+                .err()
+                .map(|e| format!("{e} (it carries no enabled indexer, so only the proxy itself was tried)")),
             sites: Vec::new(),
         };
     }
     type Reached = Result<Option<u16>, crate::transport::TransportError>;
     type Try<'a> = std::pin::Pin<Box<dyn Future<Output = Reached> + Send + 'a>>;
-    let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> = sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(proxy)) as Try<'_>), None)).collect();
+    let mut tries: Vec<(Option<Try<'_>>, Option<Reached>)> =
+        sites.iter().map(|(_, _, ix)| (Some(Box::pin(ix.reach_through(proxy)) as Try<'_>), None)).collect();
     std::future::poll_fn(|cx| {
         let mut waiting = false;
         for (fut, out) in &mut tries {
@@ -548,10 +628,16 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     let mut tested = Vec::with_capacity(sites.len());
     for ((site, ids, _), tried) in sites.into_iter().zip(outcomes) {
         let (ok, detail) = match tried {
-            Ok(None) if site.starts_with("https:") => (true, "a tunnel to the site opened through the proxy, and TLS spoken with the site through it".to_string()),
+            Ok(None) if site.starts_with("https:") => (
+                true,
+                "a tunnel to the site opened through the proxy, and TLS spoken with the site through it".to_string(),
+            ),
             Ok(None) => (true, "a tunnel to the site opened through the proxy".to_string()),
             // The answers an HTTP proxy gives when it cannot reach the site (or the site's own).
-            Ok(Some(status @ (502..=504))) => (false, format!("the proxy answered HEAD with {status}: it could not reach the site, or the site answered so")),
+            Ok(Some(status @ (502..=504))) => (
+                false,
+                format!("the proxy answered HEAD with {status}: it could not reach the site, or the site answered so"),
+            ),
             Ok(Some(status)) => (true, format!("the proxy carried HEAD to the site, answered {status}")),
             Err(e) => (false, e.to_string()),
         };
@@ -568,8 +654,10 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
 async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
     let sys = &call.state.system;
     let limit = crate::solver::TEST_LIMIT.min(solver.timeout);
-    let tested = sys.apps.ask_solver(solver, crate::solver::TEST_COMMAND, limit).await.and_then(|a| crate::solver::tested(&a));
-    let reason = tested.err().map(|why| format!("the FlareSolverr at {} {why}", crate::transport::without_query(&solver.url)));
+    let tested =
+        sys.apps.ask_solver(solver, crate::solver::TEST_COMMAND, limit).await.and_then(|a| crate::solver::tested(&a));
+    let reason =
+        tested.err().map(|why| format!("the FlareSolverr at {} {why}", crate::transport::without_query(&solver.url)));
     match &reason {
         None => sys.global_proxy.solver_worked(solver, crate::indexer::unix_now()),
         Some(why) => sys.global_proxy.solver_failed(solver, crate::indexer::unix_now(), why.clone()),
@@ -582,7 +670,12 @@ pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
     let all = call.state.system.proxies.lock().expect("proxies lock").clone();
     let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
     let tested = test(&call, &p, &all).await;
-    crate::log!(Info, "proxy {id} ({}) tested through the API: {}", p.name, tested.reason.as_deref().unwrap_or("works"));
+    crate::log!(
+        Info,
+        "proxy {id} ({}) tested through the API: {}",
+        p.name,
+        tested.reason.as_deref().unwrap_or("works")
+    );
     Ok(tested)
 }
 

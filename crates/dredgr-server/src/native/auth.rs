@@ -112,12 +112,20 @@ impl crate::openapi::Schema for LoggedIn {
 
 /// Whether the login sessions count now: under `forms` with a user.
 fn sessions_count(state: &State) -> bool {
-    state.system.settings.lock().expect("settings lock").values.authentication_method == Method::Forms && state.system.auth.user().is_some()
+    state.system.settings.lock().expect("settings lock").values.authentication_method == Method::Forms
+        && state.system.auth.user().is_some()
 }
 
 /// The values of every `DredgrAuth` cookie the request sends.
 fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
-    headers.get_all(COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).filter_map(|pair| pair.trim().split_once('=')).filter(|(name, _)| *name == NAME).map(|(_, value)| value.trim_matches('"'))
+    headers
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|pair| pair.trim().split_once('='))
+        .filter(|(name, _)| *name == NAME)
+        .map(|(_, value)| value.trim_matches('"'))
 }
 
 /// Whether a request from `peer` with `headers` is let in as local now: under `forms` with a
@@ -125,7 +133,8 @@ fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
 fn local(state: &State, peer: Option<std::net::IpAddr>, headers: &HeaderMap) -> bool {
     let rule = {
         let v = &state.system.settings.lock().expect("settings lock").values;
-        v.authentication_required == Required::DisabledForLocalAddresses && crate::auth::local::counts_as_local(peer, headers, &v.allowed_hosts, v.trust_cgnat_ip_addresses)
+        v.authentication_required == Required::DisabledForLocalAddresses
+            && crate::auth::local::counts_as_local(peer, headers, &v.allowed_hosts, v.trust_cgnat_ip_addresses)
     };
     rule && sessions_count(state)
 }
@@ -133,11 +142,17 @@ fn local(state: &State, peer: Option<std::net::IpAddr>, headers: &HeaderMap) -> 
 /// How the request is signed in: the API key first, then a login session's cookie (only when
 /// the sessions count), then as local. A session found used is written through when its last
 /// use moved far enough; one found ended is deleted.
-pub(super) fn via(state: &State, query: &std::collections::HashMap<String, String>, headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> Via {
+pub(super) fn via(
+    state: &State,
+    query: &std::collections::HashMap<String, String>,
+    headers: &HeaderMap,
+    peer: Option<std::net::IpAddr>,
+) -> Via {
     if crate::api::key_given(state, query, headers) {
         return Via::Key;
     }
-    let by_cookie = if cookies(headers).next().is_some() && sessions_count(state) { session(state, headers) } else { None };
+    let by_cookie =
+        if cookies(headers).next().is_some() && sessions_count(state) { session(state, headers) } else { None };
     match by_cookie {
         Some(s) => Via::Login(s),
         None if local(state, peer, headers) => Via::Local,
@@ -195,8 +210,17 @@ pub(super) fn origin_ok(headers: &HeaderMap) -> bool {
     }
     let want = norm(authority);
     let text = |name| headers.get_all(name).iter().filter_map(|v: &HeaderValue| v.to_str().ok()).collect::<Vec<_>>();
-    let forwarded_hosts: Vec<&str> = text("forwarded").into_iter().flat_map(|v| v.split([',', ';'])).filter_map(|p| p.trim().split_once('=')).filter(|(k, _)| k.eq_ignore_ascii_case("host")).map(|(_, v)| v).collect();
-    let mut hosts = text(HOST.as_str()).into_iter().chain(text("x-forwarded-host").into_iter().flat_map(|v| v.split(','))).chain(forwarded_hosts);
+    let forwarded_hosts: Vec<&str> = text("forwarded")
+        .into_iter()
+        .flat_map(|v| v.split([',', ';']))
+        .filter_map(|p| p.trim().split_once('='))
+        .filter(|(k, _)| k.eq_ignore_ascii_case("host"))
+        .map(|(_, v)| v)
+        .collect();
+    let mut hosts = text(HOST.as_str())
+        .into_iter()
+        .chain(text("x-forwarded-host").into_iter().flat_map(|v| v.split(',')))
+        .chain(forwarded_hosts);
     hosts.any(|h| norm(h) == want)
 }
 
@@ -217,14 +241,25 @@ pub(super) fn csrf(state: &State, via: &Via, headers: &HeaderMap) -> Result<(), 
     let want = match token(state, via) {
         Ok(None) => return Ok(()),
         Ok(Some(t)) => t,
-        Err(()) => return Err(Problem::of(ProblemType::Csrf, "dredgr has no CSRF token for local requests (its log says why): a change needs the API key or a login. Nothing was changed.")),
+        Err(()) => {
+            return Err(Problem::of(
+                ProblemType::Csrf,
+                "dredgr has no CSRF token for local requests (its log says why): a change needs the API key or a login. Nothing was changed.",
+            ));
+        }
     };
     let given = headers.get("x-dredgr-csrf").map_or(&b""[..], HeaderValue::as_bytes);
     if !crate::api::constant_time_eq(given, want.as_bytes()) {
-        return Err(Problem::of(ProblemType::Csrf, "A change signed in with the login needs the header X-Dredgr-Csrf with the session's csrf (GET /dredgr/v1/auth gives it). Nothing was changed."));
+        return Err(Problem::of(
+            ProblemType::Csrf,
+            "A change signed in with the login needs the header X-Dredgr-Csrf with the session's csrf (GET /dredgr/v1/auth gives it). Nothing was changed.",
+        ));
     }
     if !origin_ok(headers) {
-        return Err(Problem::of(ProblemType::Csrf, "The request's Origin is another site's: dredgr takes changes signed in with the login only from its own pages. Nothing was changed."));
+        return Err(Problem::of(
+            ProblemType::Csrf,
+            "The request's Origin is another site's: dredgr takes changes signed in with the login only from its own pages. Nothing was changed.",
+        ));
     }
     Ok(())
 }
@@ -232,9 +267,14 @@ pub(super) fn csrf(state: &State, via: &Via, headers: &HeaderMap) -> Result<(), 
 /// Whether the client reached dredgr over HTTPS, as a reverse proxy says
 /// (`X-Forwarded-Proto: https`, `Forwarded: proto=https`): the cookie is then `Secure`.
 fn https(headers: &HeaderMap) -> bool {
-    let first = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).and_then(|v| v.split(',').next()).map(str::trim);
+    let first =
+        |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).and_then(|v| v.split(',').next()).map(str::trim);
     let proto = first("x-forwarded-proto").map(str::to_string).or_else(|| {
-        first("forwarded")?.split(';').filter_map(|p| p.trim().split_once('=')).find(|(k, _)| k.eq_ignore_ascii_case("proto")).map(|(_, v)| v.trim_matches('"').to_string())
+        first("forwarded")?
+            .split(';')
+            .filter_map(|p| p.trim().split_once('='))
+            .find(|(k, _)| k.eq_ignore_ascii_case("proto"))
+            .map(|(_, v)| v.trim_matches('"').to_string())
     });
     proto.is_some_and(|p| p.eq_ignore_ascii_case("https"))
 }
@@ -278,7 +318,10 @@ async fn open(call: &Call, remember: bool) -> Result<(Session, String), Problem>
     if let Err(e) = kept {
         logins.end(&opened.session.key);
         crate::log!(Error, "a GUI login session in the store: {e}");
-        return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the session; dredgr's log says why."));
+        return Err(Problem::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The store refused the session; dredgr's log says why.",
+        ));
     }
     let age = remember.then(|| opened.session.cookie_age(call.state.now()));
     let cookie = set_cookie(&call.state, &call.headers, &opened.cookie, age);
@@ -300,7 +343,15 @@ fn view(call: &Call, via: &Via) -> Auth {
         Method::External => true,
     };
     let password_set = authorised && user.is_some();
-    Auth { method, required, login_set, signed_in: authorised, username: user.filter(|_| authorised).map(|u| u.username), password_set, csrf }
+    Auth {
+        method,
+        required,
+        login_set,
+        signed_in: authorised,
+        username: user.filter(|_| authorised).map(|u| u.username),
+        password_set,
+        csrf,
+    }
 }
 
 pub(super) async fn get_auth(call: Call) -> Result<Auth, Problem> {
@@ -309,13 +360,19 @@ pub(super) async fn get_auth(call: Call) -> Result<Auth, Problem> {
 
 pub(super) async fn login(call: Call, input: LoginInput) -> Result<LoggedIn, Problem> {
     if !origin_ok(&call.headers) {
-        return Err(Problem::new(StatusCode::FORBIDDEN, "The request's Origin is another site's: sign in from dredgr's own pages."));
+        return Err(Problem::new(
+            StatusCode::FORBIDDEN,
+            "The request's Origin is another site's: sign in from dredgr's own pages.",
+        ));
     }
     let sys = &call.state.system;
     let method = sys.settings.lock().expect("settings lock").values.authentication_method;
     if method != Method::Forms || sys.auth.user().is_none() {
         let why = if method == Method::Forms { "no user is set" } else { "the login method is not forms" };
-        return Err(Problem::new(StatusCode::BAD_REQUEST, format!("There is no login to sign in with: {why} (GET /dredgr/v1/auth says how dredgr signs in).")));
+        return Err(Problem::new(
+            StatusCode::BAD_REQUEST,
+            format!("There is no login to sign in with: {why} (GET /dredgr/v1/auth says how dredgr signs in)."),
+        ));
     }
     let Some(good) = checked(&call, &input.username, &input.password).await? else {
         return Err(Problem::of(ProblemType::LoginFailed, "The username or the password is wrong."));
@@ -334,7 +391,10 @@ async fn checked(call: &Call, username: &str, password: &str) -> Result<Option<c
     let sys = &call.state.system;
     let client = crate::auth::local::client(call.peer, &call.headers);
     let attempt = sys.auth.failures.begin(client, call.state.now_ms().0).map_err(|wait| {
-        let mut p = Problem::of(ProblemType::TooManyLogins, format!("Too many failed logins from here: try again in {wait} s."));
+        let mut p = Problem::of(
+            ProblemType::TooManyLogins,
+            format!("Too many failed logins from here: try again in {wait} s."),
+        );
         p.retry_after = Some(wait);
         p
     })?;
@@ -346,7 +406,11 @@ async fn checked(call: &Call, username: &str, password: &str) -> Result<Option<c
         None => {
             let (n, block) = attempt.failed(call.state.now_ms().0);
             let then = if block > 0 { format!("; logins from it wait {} s", block / 1000) } else { String::new() };
-            crate::log!(Warn, "a failed login to the GUI from {} ({n} in a row{then})", crate::auth::local::shown(client));
+            crate::log!(
+                Warn,
+                "a failed login to the GUI from {} ({n} in a row{then})",
+                crate::auth::local::shown(client)
+            );
             Ok(None)
         }
     }
@@ -363,7 +427,11 @@ async fn upgrade(call: &Call, checked: &Arc<crate::auth::Hash>, new: crate::auth
     match store.call(move |c| crate::store::settings::save(c, &rows)).await {
         Ok(()) => {
             sys.auth.set(Some(User { username: user.username, hash: Arc::new(new) }));
-            crate::log!(Info, "the GUI's password hash was made stronger ({} iterations) at its first login", crate::auth::ITERATIONS);
+            crate::log!(
+                Info,
+                "the GUI's password hash was made stronger ({} iterations) at its first login",
+                crate::auth::ITERATIONS
+            );
         }
         Err(e) => crate::log!(Warn, "the GUI's stronger password hash was not kept: {e}"),
     }
@@ -371,7 +439,8 @@ async fn upgrade(call: &Call, checked: &Arc<crate::auth::Hash>, new: crate::auth
 
 pub(super) async fn logout(call: Call) -> Result<LoggedIn, Problem> {
     let sys = &call.state.system;
-    let ended: Vec<[u8; 32]> = cookies(&call.headers).filter_map(crate::auth::logins::key_of).filter(|k| sys.auth.logins.end(k)).collect();
+    let ended: Vec<[u8; 32]> =
+        cookies(&call.headers).filter_map(crate::auth::logins::key_of).filter(|k| sys.auth.logins.end(k)).collect();
     if !ended.is_empty()
         && let Some(store) = &sys.store
         && let Err(e) = store.call(move |c| crate::store::logins::delete(c, &ended)).await
@@ -386,8 +455,15 @@ pub(super) async fn logout(call: Call) -> Result<LoggedIn, Problem> {
 pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn, Problem> {
     let sys = &call.state.system;
     if let Via::Login(_) | Via::Local = &call.via {
-        let wrong = || Problem::new(StatusCode::FORBIDDEN, "currentPassword: signed in with the login (or let in as local), a change of it needs the password as it is; it is missing or wrong. Nothing was changed.");
-        let (Some(user), Some(given)) = (sys.auth.user(), input.current_password.as_deref()) else { return Err(wrong()) };
+        let wrong = || {
+            Problem::new(
+                StatusCode::FORBIDDEN,
+                "currentPassword: signed in with the login (or let in as local), a change of it needs the password as it is; it is missing or wrong. Nothing was changed.",
+            )
+        };
+        let (Some(user), Some(given)) = (sys.auth.user(), input.current_password.as_deref()) else {
+            return Err(wrong());
+        };
         if checked(&call, &user.username, given).await?.is_none() {
             return Err(wrong());
         }
@@ -413,7 +489,12 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
         }
         check.values.authentication_method
     };
-    let username = input.username.as_deref().map(crate::auth::username).transpose().map_err(|why| bad(format!("username: {why}")))?;
+    let username = input
+        .username
+        .as_deref()
+        .map(crate::auth::username)
+        .transpose()
+        .map_err(|why| bad(format!("username: {why}")))?;
     if let Some(p) = &input.password {
         crate::auth::password(p).map_err(|why| bad(format!("password: {why}")))?;
     }
@@ -421,7 +502,10 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
     let hash = match input.password {
         Some(p) => Some(Arc::new(sys.auth.hash(p).await.map_err(|e| {
             crate::log!(Error, "hashing the GUI's new password: {e}");
-            Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The password could not be hashed; dredgr's log says why. Nothing was changed.")
+            Problem::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "The password could not be hashed; dredgr's log says why. Nothing was changed.",
+            )
         })?)),
         None => None,
     };
@@ -435,7 +519,8 @@ pub(super) async fn update_auth(call: Call, input: AuthInput) -> Result<LoggedIn
     if input.method.is_some() {
         super::settings::login_needed(method, user.as_ref().or(current.as_ref()))?;
     }
-    let ended = if !changes.is_empty() || user.is_some() { super::settings::apply(&call, changes, user).await? } else { false };
+    let ended =
+        if !changes.is_empty() || user.is_some() { super::settings::apply(&call, changes, user).await? } else { false };
     if let Via::Login(old) = &call.via
         && ended
         && sessions_count(&call.state)

@@ -64,8 +64,22 @@ const LANGUAGES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "authorisedOnly", label: "Authorised Only", kind: SettingKind::Checkbox, help: "Search authorised torrents only", required: false, default: "false" },
-    Setting { name: "languagesOnly", label: "Languages Only", kind: SettingKind::MultiSelect(LANGUAGES), help: "Search selected languages only. None ticked = ALL.", required: false, default: "" },
+    Setting {
+        name: "authorisedOnly",
+        label: "Authorised Only",
+        kind: SettingKind::Checkbox,
+        help: "Search authorised torrents only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "languagesOnly",
+        label: "Languages Only",
+        kind: SettingKind::MultiSelect(LANGUAGES),
+        help: "Search selected languages only. None ticked = ALL.",
+        required: false,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -126,7 +140,16 @@ pub struct Anidex {
 
 impl Anidex {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Anidex {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -182,7 +205,15 @@ impl Anidex {
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            url: url.unwrap_or_default(),
+            hops: 0,
+            state,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 }
 
@@ -208,7 +239,12 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "text/html".into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "text/html".into())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("Anidex: stepped while an answer is owed"),
@@ -219,7 +255,8 @@ impl SearchRun<'_> {
         assert_eq!(self.state, State::Wait, "Anidex: an answer nobody asked for");
         self.state = State::Done;
         // Redirects followed (observed `redirect-away`).
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -302,22 +339,37 @@ fn read(t: &Anidex, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
 
 /// A row's release and its peers; none for a row Prowlarr leaves out (no name, a category it does
 /// not map: observed `title-empty-no-lang`, `cat-unknown`).
-fn row_release(t: &Anidex, doc: &Document, row: NodeId, clock: &Clock<'_>) -> Result<Option<(Release, u64)>, SearchError> {
+fn row_release(
+    t: &Anidex,
+    doc: &Document,
+    row: NodeId,
+    clock: &Clock<'_>,
+) -> Result<Option<(Release, u64)>, SearchError> {
     let sel = selectors();
     let bad = |m: String| SearchError::Row(m);
-    let cell = |s: &Selector, what: &str| s.select_first(doc, row).ok_or_else(|| bad(format!("a row without its {what}")));
+    let cell =
+        |s: &Selector, what: &str| s.select_first(doc, row).ok_or_else(|| bad(format!("a row without its {what}")));
     // The category: the `id` argument of the first cell's link (a link without one cannot be
     // read: observed `cat-none`, `cat-no-query`, where Prowlarr fails the search).
     let cat_link = cell(&sel.cat, "category link")?;
-    let cat = dredgr_engine::filter::query_value(doc.attr(cat_link, "href").unwrap_or(""), "id").ok_or_else(|| bad("a category link without its id".into()))?;
+    let cat = dredgr_engine::filter::query_value(doc.attr(cat_link, "href").unwrap_or(""), "id")
+        .ok_or_else(|| bad("a category link without its id".into()))?;
     let categories = t.caps.map.release_categories(&cat);
-    let mut title = sel.title.select_first(doc, row).and_then(|n| doc.attr(n, "title")).map(|v| net_trim(v).to_string()).unwrap_or_default();
-    if let Some(lang) = sel.lang.select_first(doc, row).and_then(|n| doc.attr(n, "title")).map(net_trim).filter(|l| !l.is_empty()) {
+    let mut title = sel
+        .title
+        .select_first(doc, row)
+        .and_then(|n| doc.attr(n, "title"))
+        .map(|v| net_trim(v).to_string())
+        .unwrap_or_default();
+    if let Some(lang) =
+        sel.lang.select_first(doc, row).and_then(|n| doc.attr(n, "title")).map(net_trim).filter(|l| !l.is_empty())
+    {
         title.push_str(" [");
         title.push_str(lang);
         title.push(']');
     }
-    let details = format!("{}{}", t.base, sel.details.select_first(doc, row).and_then(|n| doc.attr(n, "href")).unwrap_or(""));
+    let details =
+        format!("{}{}", t.base, sel.details.select_first(doc, row).and_then(|n| doc.attr(n, "href")).unwrap_or(""));
     let dl = sel.dl.select_first(doc, row).and_then(|n| doc.attr(n, "href"));
     let magnet = sel.magnet.select_first(doc, row).and_then(|n| doc.attr(n, "href"));
     // The file at the `/dl/` link, asked as Prowlarr's client asks it (the base's slash and the
@@ -335,9 +387,11 @@ fn row_release(t: &Anidex, doc: &Document, row: NodeId, clock: &Clock<'_>) -> Re
     let seeders = count(&sel.seeders, "seeders")?;
     let leechers = count(&sel.leechers, "leechers")?;
     let size_text = doc.text(cell(&sel.size, "size")?);
-    let size = dredgr_engine::release::parse_size(net_trim(&size_text)).map_err(|e| bad(format!("size {size_text:?}: {e}")))?;
+    let size = dredgr_engine::release::parse_size(net_trim(&size_text))
+        .map_err(|e| bad(format!("size {size_text:?}: {e}")))?;
     let grabs = count(&sel.grabs, "completed")?;
-    let added = doc.attr(cell(&sel.added, "date")?, "title").ok_or_else(|| bad("a date cell without its title".into()))?;
+    let added =
+        doc.attr(cell(&sel.added, "date")?, "title").ok_or_else(|| bad("a date cell without its title".into()))?;
     let published = date(net_trim(added), clock)?;
     if title.is_empty() || categories.is_empty() {
         return Ok(None);
@@ -404,7 +458,10 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let a = anidex(&[]);
-        assert_eq!(a.search_url(&q(SearchType::Search, Some("  lead  and   trail  "), &[])).unwrap(), format!("{S}lead++and+++trail"));
+        assert_eq!(
+            a.search_url(&q(SearchType::Search, Some("  lead  and   trail  "), &[])).unwrap(),
+            format!("{S}lead++and+++trail")
+        );
         let mut tv = q(SearchType::Tv, Some("Some Show"), &[5070]);
         tv.season = Some("1".into());
         tv.ep = Some("2".into());
@@ -413,14 +470,23 @@ mod tests {
         assert_eq!(a.search_url(&q(SearchType::Search, None, &[100003])).unwrap(), format!("{S}&id=3"));
         let all = [5070, 7020, 7030, 3010, 3040, 3020, 4050, 4010, 6060, 6000, 8000];
         assert_eq!(a.search_url(&q(SearchType::Search, None, &all)).unwrap(), S, "every category is none");
-        assert_eq!(a.search_url(&q(SearchType::Search, None, &[2000])), None, "only a category the site lacks: not asked (observed `cats-a` `movies`)");
+        assert_eq!(
+            a.search_url(&q(SearchType::Search, None, &[2000])),
+            None,
+            "only a category the site lacks: not asked (observed `cats-a` `movies`)"
+        );
         assert_eq!(a.search_url(&q(SearchType::Movie, Some("x"), &[])), None, "no movie searches");
         let both = anidex(&[("authorisedOnly", "true"), ("languagesOnly", "30,2,1")]);
-        assert_eq!(both.search_url(&q(SearchType::Search, Some("x y"), &[5070, 7020])).unwrap(), format!("{S}x+y&a=1&id=1,2,3,4,5,6&lang_id=30,2,1"));
+        assert_eq!(
+            both.search_url(&q(SearchType::Search, Some("x y"), &[5070, 7020])).unwrap(),
+            format!("{S}x+y&a=1&id=1,2,3,4,5,6&lang_id=30,2,1")
+        );
     }
 
     fn row(cells: &str) -> String {
-        format!("<html><body><div id=\"content\"><table><thead><tr><th>C</th></tr></thead><tbody><tr>{cells}</tr></tbody></table></div></body></html>")
+        format!(
+            "<html><body><div id=\"content\"><table><thead><tr><th>C</th></tr></thead><tbody><tr>{cells}</tr></tbody></table></div></body></html>"
+        )
     }
 
     fn cells(cat: &str, lang: &str, title: &str, links: &str, added: &str, counts: (&str, &str, &str)) -> String {
@@ -438,7 +504,14 @@ mod tests {
     /// `added-*`, `cat-*`).
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
-        let html = row(&cells("/?id=7", "<img title=\" English \">", " Name ", "<a href=\"/dl/1\">d</a><a href=\"magnet:?xt=1\">m</a>", "2025-01-15 12:34:56 UTC", ("1,234", "x", "-3")));
+        let html = row(&cells(
+            "/?id=7",
+            "<img title=\" English \">",
+            " Name ",
+            "<a href=\"/dl/1\">d</a><a href=\"magnet:?xt=1\">m</a>",
+            "2025-01-15 12:34:56 UTC",
+            ("1,234", "x", "-3"),
+        ));
         let r = one(&html).unwrap().releases;
         let r = r.iter().next().unwrap();
         assert_eq!(r.title(), "Name [English]");
@@ -450,11 +523,24 @@ mod tests {
         assert_eq!(r.published, Timestamp(1_736_944_496));
         assert_eq!(r.size, Some(1_610_612_736));
         // A magnet only: the magnet.
-        let html = row(&cells("/?id=1", "", "N", "<a href=\"magnet:?xt=1\">m</a>", "2025-01-15 12:34:56 UTC", ("1", "1", "1")));
+        let html = row(&cells(
+            "/?id=1",
+            "",
+            "N",
+            "<a href=\"magnet:?xt=1\">m</a>",
+            "2025-01-15 12:34:56 UTC",
+            ("1", "1", "1"),
+        ));
         let out = one(&html).unwrap().releases;
-        assert_eq!((out.iter().next().unwrap().download(), out.iter().next().unwrap().magnet()), (None, Some("magnet:?xt=1")));
+        assert_eq!(
+            (out.iter().next().unwrap().download(), out.iter().next().unwrap().magnet()),
+            (None, Some("magnet:?xt=1"))
+        );
         // No name and no language, or a category Prowlarr does not map: left out quietly.
-        for html in [row(&cells("/?id=1", "", "", "", "2025-01-15 12:34:56 UTC", ("1", "1", "1"))), row(&cells("/?id=99", "", "N", "", "2025-01-15 12:34:56 UTC", ("1", "1", "1")))] {
+        for html in [
+            row(&cells("/?id=1", "", "", "", "2025-01-15 12:34:56 UTC", ("1", "1", "1"))),
+            row(&cells("/?id=99", "", "N", "", "2025-01-15 12:34:56 UTC", ("1", "1", "1"))),
+        ] {
             let o = one(&html).unwrap();
             assert_eq!((o.releases.len(), o.unread.is_some()), (0, false));
         }

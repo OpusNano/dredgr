@@ -30,8 +30,22 @@ use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "user", label: "Username", kind: SettingKind::Text, help: "Indexer Username", required: true, default: "" },
-    Setting { name: "passkey", label: "Passkey", kind: SettingKind::Password, help: "Indexer Passkey", required: true, default: "" },
+    Setting {
+        name: "user",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Indexer Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "passkey",
+        label: "Passkey",
+        kind: SettingKind::Password,
+        help: "Indexer Passkey",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -46,7 +60,13 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-5xx-asked-again", "rows-left-out", "dicmusic-out-of-range", "torrentpotato-relative-link", "torrentpotato-401-once"],
+    declared: &[
+        "native-5xx-asked-again",
+        "rows-left-out",
+        "dicmusic-out-of-range",
+        "torrentpotato-relative-link",
+        "torrentpotato-401-once",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -79,8 +99,15 @@ impl TorrentPotato {
         if user.trim().is_empty() || passkey.trim().is_empty() {
             return Err("TorrentPotato: give the user and the passkey".into());
         }
-        let mappings = vec![Mapping { tracker: "1".to_string(), standard: MOVIES, custom: None, desc: None, default: false }];
-        let caps = Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, movie: Mode { params: vec!["q", "imdbid"] }, map: CategoryMap { mappings }, ..Caps::default() };
+        let mappings =
+            vec![Mapping { tracker: "1".to_string(), standard: MOVIES, custom: None, desc: None, default: false }];
+        let caps = Caps {
+            limits: Some((PAGE, PAGE)),
+            search: Mode { params: vec!["q"] },
+            movie: Mode { params: vec!["q", "imdbid"] },
+            map: CategoryMap { mappings },
+            ..Caps::default()
+        };
         Ok(TorrentPotato { base, user, passkey, caps })
     }
 
@@ -140,7 +167,12 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("TorrentPotato: stepped while an answer is owed"),
@@ -168,7 +200,8 @@ fn read(body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -
     if body.iter().all(u8::is_ascii_whitespace) {
         return Ok(Outcome::default());
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("TorrentPotato's answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(body, content_type)
+        .map_err(|e| SearchError::Response(format!("TorrentPotato's answer is not JSON as expected: {e}")))?;
     let answer = match answer {
         Item::Is(a) => a,
         Item::Null => return Ok(Outcome::default()),
@@ -404,10 +437,26 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let t = tp();
-        assert_eq!(t.search_url(&q(SearchType::Search, None, None)).as_deref(), Some("https://potato.test/api/potato?passkey=pk-fake&user=me&search=%20"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, Some("Dune"), Some("tt15239678"))).as_deref(), Some("https://potato.test/api/potato?passkey=pk-fake&user=me&imdbid=tt15239678&search=Dune"));
-        let odd = TorrentPotato::new(format!("{API}?format=json"), |n| if n == "user" { "me & you+1/é" } else { "pk=fake?&#1" }).expect("valid");
-        assert_eq!(odd.search_url(&q(SearchType::Search, Some(" a'b\t(c) "), None)).as_deref(), Some("https://potato.test/api/potato?format=json&passkey=pk%3Dfake%3F%26%231&user=me%20%26%20you%2B1%2F%C3%A9&search=a%27b%09%28c%29"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, None, None)).as_deref(),
+            Some("https://potato.test/api/potato?passkey=pk-fake&user=me&search=%20")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, Some("Dune"), Some("tt15239678"))).as_deref(),
+            Some("https://potato.test/api/potato?passkey=pk-fake&user=me&imdbid=tt15239678&search=Dune")
+        );
+        let odd =
+            TorrentPotato::new(
+                format!("{API}?format=json"),
+                |n| if n == "user" { "me & you+1/é" } else { "pk=fake?&#1" },
+            )
+            .expect("valid");
+        assert_eq!(
+            odd.search_url(&q(SearchType::Search, Some(" a'b\t(c) "), None)).as_deref(),
+            Some(
+                "https://potato.test/api/potato?format=json&passkey=pk%3Dfake%3F%26%231&user=me%20%26%20you%2B1%2F%C3%A9&search=a%27b%09%28c%29"
+            )
+        );
         for kind in [SearchType::Tv, SearchType::Music, SearchType::Book] {
             assert_eq!(t.search_url(&q(kind, Some("Dune"), None)), None, "{kind:?}");
         }
@@ -416,7 +465,13 @@ mod tests {
     /// User and passkey both required; the passkey a secret.
     #[test]
     fn settings_are_required() {
-        let made = |s: &[(&str, &str)]| Native::new("torrentpotato", API, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        let made = |s: &[(&str, &str)]| {
+            Native::new(
+                "torrentpotato",
+                API,
+                &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>(),
+            )
+        };
         assert!(made(&[("user", "me")]).is_err());
         assert!(made(&[("passkey", "pk")]).is_err());
         assert!(made(&[("user", "me"), ("passkey", "pk")]).is_ok_and(|n| n.spec().name == "TorrentPotato"));
@@ -429,7 +484,14 @@ mod tests {
     fn dates_are_prowlarrs() {
         let clock = Clock { now: Timestamp(1_800_000_000), zone: &dredgr_engine::date::FixedZone(3600) };
         let want = Some(Timestamp(1_641_376_800));
-        for t in ["2022-01-05 10:00:00", "2022-01-05T10:00:00.123Z", "/Date(1641376800000)/", "01/05/2022 10:00:00", "Wed, 05 Jan 2022 10:00:00 GMT", "2022-01-05T11:00:00+01:00"] {
+        for t in [
+            "2022-01-05 10:00:00",
+            "2022-01-05T10:00:00.123Z",
+            "/Date(1641376800000)/",
+            "01/05/2022 10:00:00",
+            "Wed, 05 Jan 2022 10:00:00 GMT",
+            "2022-01-05T11:00:00+01:00",
+        ] {
             assert_eq!(date(t, &clock), want, "{t}");
         }
         assert_eq!(date("2022-01-05", &clock), Some(Timestamp(1_641_340_800)));

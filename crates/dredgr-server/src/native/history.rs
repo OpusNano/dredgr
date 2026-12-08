@@ -81,7 +81,9 @@ api_object! {
 
 fn entry(l: Listed) -> HistoryEntry {
     let answer = match (l.successful, l.status, l.content_type, l.bytes, l.excerpt) {
-        (true, Some(status), Some(content_type), Some(bytes), Some(excerpt)) => Some(HistoryAnswer { status, content_type, bytes, excerpt }),
+        (true, Some(status), Some(content_type), Some(bytes), Some(excerpt)) => {
+            Some(HistoryAnswer { status, content_type, bytes, excerpt })
+        }
         _ => None,
     };
     HistoryEntry {
@@ -129,7 +131,11 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
     let sources = sources(&call.query_text);
     let limit = match call.query.get("limit") {
         None => LIMIT_DEFAULT,
-        Some(v) => v.parse::<u32>().ok().filter(|n| (1..=LIMIT_MOST).contains(n)).ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
+        Some(v) => v
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=LIMIT_MOST).contains(n))
+            .ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
     };
     let store = super::indexers::store_of(&call)?;
     if let Some(saver) = &call.state.system.saver {
@@ -140,7 +146,12 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
         crate::log!(Error, "reading the history: {e}");
         Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store could not read the history; dredgr's log says why.")
     })?;
-    Ok(History { entries: page.entries.into_iter().map(entry).collect(), next: page.older, prev: page.newer, total: page.total })
+    Ok(History {
+        entries: page.entries.into_iter().map(entry).collect(),
+        next: page.older,
+        prev: page.newer,
+        total: page.total,
+    })
 }
 
 /// The `source` parameters: products separated by commas or one per parameter; an empty one

@@ -239,8 +239,16 @@ api_object! {
 
 impl From<sync::run::Report> for SyncReport {
     fn from(r: sync::run::Report) -> SyncReport {
-        let notes = |n: Vec<sync::run::Note>| n.into_iter().map(|n| SyncNote { indexer_id: n.indexer, text: n.text }).collect();
-        SyncReport { version: r.version, added_indexer_ids: r.added, updated_indexer_ids: r.updated, deleted_indexer_ids: r.deleted, warnings: notes(r.warnings), problems: notes(r.problems) }
+        let notes =
+            |n: Vec<sync::run::Note>| n.into_iter().map(|n| SyncNote { indexer_id: n.indexer, text: n.text }).collect();
+        SyncReport {
+            version: r.version,
+            added_indexer_ids: r.added,
+            updated_indexer_ids: r.updated,
+            deleted_indexer_ids: r.deleted,
+            warnings: notes(r.warnings),
+            problems: notes(r.problems),
+        }
     }
 }
 
@@ -256,7 +264,8 @@ fn kind_of(k: sync::AppKind) -> AppKind {
 fn status_of(s: &sync::status::Apps, id: u32, disabled: bool, now: i64) -> AppStatus {
     use super::indexers::at;
     let st = s.get(id);
-    let (last_failure, last_failure_reason) = st.last_failure.clone().map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
+    let (last_failure, last_failure_reason) =
+        st.last_failure.clone().map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
     AppStatus {
         disabled_until: st.disabled_until(now).map(at),
         failing_since: st.failing_since.map(at),
@@ -294,7 +303,15 @@ fn app_of(a: stored::App, health: &sync::status::Apps, now: i64) -> App {
 
 fn profile_of(p: stored::SyncProfile) -> SyncProfile {
     let f = p.profile;
-    SyncProfile { id: p.id, name: p.name, enable_rss: f.rss, enable_automatic_search: f.automatic, enable_interactive_search: f.interactive, minimum_seeders: f.minimum_seeders, indexer_ids: p.indexers }
+    SyncProfile {
+        id: p.id,
+        name: p.name,
+        enable_rss: f.rss,
+        enable_automatic_search: f.automatic,
+        enable_interactive_search: f.interactive,
+        minimum_seeders: f.minimum_seeders,
+        indexer_ids: p.indexers,
+    }
 }
 
 fn bad(detail: impl Into<String>) -> Problem {
@@ -328,7 +345,11 @@ fn set_of(mut v: Vec<u32>) -> Vec<u32> {
 /// `default_dredgr_url` gives dredgr's address when the input leaves it out. The importer
 /// (`crate::import::plan`) checks Prowlarr's apps with it too.
 #[inline(never)]
-pub(crate) fn configure(input: AppInput, current: Option<&stored::App>, default_dredgr_url: &dyn Fn() -> String) -> Result<stored::App, Problem> {
+pub(crate) fn configure(
+    input: AppInput,
+    current: Option<&stored::App>,
+    default_dredgr_url: &dyn Fn() -> String,
+) -> Result<stored::App, Problem> {
     let name = name_of(&input.name, "app")?;
     let kind = match input.kind {
         AppKind::Sonarr => sync::AppKind::Sonarr,
@@ -339,7 +360,10 @@ pub(crate) fn configure(input: AppInput, current: Option<&stored::App>, default_
     if let Some(c) = current
         && c.kind != kind
     {
-        return Err(bad(format!("kind: an app's kind cannot change (this one is {}); add a new app and delete this one.", c.kind.word())));
+        return Err(bad(format!(
+            "kind: an app's kind cannot change (this one is {}); add a new app and delete this one.",
+            c.kind.word()
+        )));
     }
     let (default_url, default_sync, default_anime) = kind.defaults();
     let sonarr = kind == sync::AppKind::Sonarr;
@@ -351,7 +375,9 @@ pub(crate) fn configure(input: AppInput, current: Option<&stored::App>, default_
         None => current.map(|c| c.api_key.clone()).unwrap_or_default(),
     };
     if api_key.is_empty() || api_key.chars().any(char::is_control) {
-        return Err(bad("apiKey: give the app's API key (the app's Settings, General), without spaces or control characters around it."));
+        return Err(bad(
+            "apiKey: give the app's API key (the app's Settings, General), without spaces or control characters around it.",
+        ));
     }
     let dredgr_url = match &input.dredgr_url {
         Some(u) => address("dredgrUrl", u)?,
@@ -415,7 +441,12 @@ enum Found {
 async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
-        _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.")),
+        _ => {
+            return Err(Problem::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.",
+            ));
+        }
     };
     store
         .call(move |c| {
@@ -430,7 +461,9 @@ async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
                 Op::Profiles => profiles(stored::profiles(c)),
                 Op::Profile(id) => profiles(stored::profile(c, id).map(|p| p.into_iter().collect())),
                 Op::SaveProfile(p, false) => stored::add_profile(c, &p).map(|p| Found::Profiles(vec![p])),
-                Op::SaveProfile(p, true) => stored::update_profile(c, &p).map(|p| Found::Profiles(p.into_iter().collect())),
+                Op::SaveProfile(p, true) => {
+                    stored::update_profile(c, &p).map(|p| Found::Profiles(p.into_iter().collect()))
+                }
                 Op::DeleteProfile(id) => stored::delete_profile(c, id).map(Found::Deleted),
             })
         })
@@ -440,7 +473,10 @@ async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
 
 fn failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "apps or sync profiles in the store: {e}");
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the work; dredgr's log says why. Nothing was changed.",
+    )
 }
 
 /// The id the path names; 404 when it cannot be one.
@@ -459,10 +495,18 @@ fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
     let ids = |ids: &[u32]| ids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
     match found {
         Ok(f) => Ok(f),
-        Err(Error::NameTaken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("name: {what} {other} has this name."))),
+        Err(Error::NameTaken(other)) => {
+            Err(Problem::new(StatusCode::CONFLICT, format!("name: {what} {other} has this name.")))
+        }
         Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
-        Err(Error::InUse(held)) => Err(Problem::new(StatusCode::CONFLICT, format!("Indexer(s) {} hold this profile: give them another first.", ids(&held)))),
-        Err(Error::Default) => Err(Problem::new(StatusCode::CONFLICT, "The default profile (1) is never deleted: indexers that name no profile have it. Change it instead.")),
+        Err(Error::InUse(held)) => Err(Problem::new(
+            StatusCode::CONFLICT,
+            format!("Indexer(s) {} hold this profile: give them another first.", ids(&held)),
+        )),
+        Err(Error::Default) => Err(Problem::new(
+            StatusCode::CONFLICT,
+            "The default profile (1) is never deleted: indexers that name no profile have it. Change it instead.",
+        )),
         Err(e) => Err(failed(e)),
     }
 }
@@ -516,7 +560,9 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     let force = call.flag("forceSave")?;
     let edit = call.state.system.edit.lock().await;
     let current = if change { Some(current_app(&call).await?) } else { None };
-    let app = configure(input, current.as_ref(), &|| format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base))?;
+    let app = configure(input, current.as_ref(), &|| {
+        format!("http://localhost:{}{}", call.state.system.listen.port(), call.state.url_base)
+    })?;
     let mut passed_at = None;
     let edit = if force || app.level == sync::Level::Disabled {
         edit
@@ -525,12 +571,26 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
         let tested = sync::run::test(&call.state, &app).await;
         passed_at = tested.is_ok().then(crate::indexer::unix_now);
         if let Err(why) = tested {
-            crate::log!(Warn, "app {} not {} through the API: its test failed: {why}", app.name, if change { "changed" } else { "added" });
-            return Err(Problem::typed(ProblemType::TestFailed, format!("The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
+            crate::log!(
+                Warn,
+                "app {} not {} through the API: its test failed: {why}",
+                app.name,
+                if change { "changed" } else { "added" }
+            );
+            return Err(Problem::typed(
+                ProblemType::TestFailed,
+                format!(
+                    "The app's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."
+                ),
+                why,
+            ));
         }
         let edit = call.state.system.edit.lock().await;
         if change && Some(current_app(&call).await?) != current {
-            return Err(Problem::new(StatusCode::CONFLICT, "The app was changed by another request while this one tested it: nothing was saved. Send the change again."));
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "The app was changed by another request while this one tested it: nothing was saved. Send the change again.",
+            ));
         }
         edit
     };
@@ -542,7 +602,8 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
         if let Some(t) = passed_at {
             health.worked(saved.id, t, false);
         }
-        saved.status = status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
+        saved.status =
+            status_of(&health, saved.id, saved.sync_level == SyncLevel::Disabled, crate::indexer::unix_now());
     }
     drop(edit);
     crate::log!(Info, "app {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
@@ -574,7 +635,10 @@ pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
 }
 
 fn stopped() -> Problem {
-    Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.")
+    Problem::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.",
+    )
 }
 
 pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
@@ -628,7 +692,10 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
         }
         Err(sync::run::Failed::App(why)) => {
             crate::log!(Warn, "app {id} not synced: {why}");
-            Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The app could not be synced, nothing was written: {why}")))
+            Err(Problem::new(
+                StatusCode::BAD_GATEWAY,
+                format!("The app could not be synced, nothing was written: {why}"),
+            ))
         }
     }
 }

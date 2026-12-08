@@ -30,7 +30,19 @@ fn prowlarr_events_replayed() {
     let checks = every_check();
     let check_of = |source: &str| checks.iter().copied().find(|c| super::source(*c) == source);
     // The receivers as the recorder sets them up: every event, and errors only.
-    let hook = |warnings: bool| Webhook { id: 0, name: String::new(), url: String::new(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: warnings, on_health_restored: true, on_grab: false, tags: Vec::new() };
+    let hook = |warnings: bool| Webhook {
+        id: 0,
+        name: String::new(),
+        url: String::new(),
+        put: false,
+        username: String::new(),
+        password: String::new(),
+        on_health_issue: true,
+        include_health_warnings: warnings,
+        on_health_restored: true,
+        on_grab: false,
+        tags: Vec::new(),
+    };
     let receivers = [("hookall", hook(true)), ("hookerr", hook(false))];
     let as_dredgr = |mut body: Value| {
         let o = body.as_object_mut().expect("a body");
@@ -38,7 +50,16 @@ fn prowlarr_events_replayed() {
         o.insert("instanceName".into(), json!(INSTANCE));
         body
     };
-    let issue = |check: HealthCheck, level: HealthLevel, message: &str| HealthIssue { check, level, message: message.into(), indexers: Vec::new(), definitions: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() };
+    let issue = |check: HealthCheck, level: HealthLevel, message: &str| HealthIssue {
+        check,
+        level,
+        message: message.into(),
+        indexers: Vec::new(),
+        definitions: Vec::new(),
+        apps: Vec::new(),
+        proxies: Vec::new(),
+        webhooks: Vec::new(),
+    };
 
     let mut seen = Seen::default();
     let mut grace = true;
@@ -46,12 +67,18 @@ fn prowlarr_events_replayed() {
     for step in g["steps"].as_array().expect("steps") {
         let label = step["step"].as_str().expect("label");
         let got = &step["got"];
-        let sent = |r: &str| -> Vec<Value> { got[r].as_array().expect("a receiver's log").iter().map(|e| e["body"].clone()).collect() };
+        let sent = |r: &str| -> Vec<Value> {
+            got[r].as_array().expect("a receiver's log").iter().map(|e| e["body"].clone()).collect()
+        };
         if label.starts_with("add ") || label.starts_with("test ") {
             for (r, _) in &receivers {
                 assert!(sent(r).iter().all(|b| b["eventType"] == "Test"), "{label}: {r}");
             }
-            assert_eq!(sent("hookdown").len(), usize::from(label == "add hookdown") * 2, "{label}: a receiver answering 500 is never saved, its test sent per try");
+            assert_eq!(
+                sent("hookdown").len(),
+                usize::from(label == "add hookdown") * 2,
+                "{label}: a receiver answering 500 is never saved, its test sent per try"
+            );
             continue;
         }
         let Some(health) = step["extra"]["health"].as_array() else { continue };
@@ -66,16 +93,23 @@ fn prowlarr_events_replayed() {
             .iter()
             .map(|h| {
                 let source = h["source"].as_str().expect("source");
-                let check = check_of(source).unwrap_or_else(|| panic!("{label}: Prowlarr's {source} has no counterpart in dredgr"));
+                let check = check_of(source)
+                    .unwrap_or_else(|| panic!("{label}: Prowlarr's {source} has no counterpart in dredgr"));
                 issue(check, level_of(h["type"].as_str().expect("type")), h["message"].as_str().expect("message"))
             })
             .collect();
         let mut states = Vec::new();
         for body in sent("hookall").iter().filter(|b| b["eventType"] == "Health") {
             let check = check_of(body["type"].as_str().expect("type")).expect("a check dredgr has");
-            let i = issue(check, level_of(body["level"].as_str().expect("level")), body["message"].as_str().expect("message"));
+            let i = issue(
+                check,
+                level_of(body["level"].as_str().expect("level")),
+                body["message"].as_str().expect("message"),
+            );
             if !end.contains(&i) {
-                let mut before: Vec<HealthIssue> = states.last().cloned().unwrap_or_else(|| seen.issues.clone().unwrap_or_default().into_iter().map(|(c, l, m)| issue(c, l, &m)).collect());
+                let mut before: Vec<HealthIssue> = states.last().cloned().unwrap_or_else(|| {
+                    seen.issues.clone().unwrap_or_default().into_iter().map(|(c, l, m)| issue(c, l, &m)).collect()
+                });
                 before.retain(|b| b.check != check);
                 before.push(i);
                 states.push(before);
@@ -104,8 +138,25 @@ fn prowlarr_events_replayed() {
 /// one of the two events gets only that one.
 #[test]
 fn levels_and_kinds_wanted() {
-    let w = |issue: bool, restored: bool, warnings: bool| Webhook { id: 1, name: "w".into(), url: "http://h/".into(), put: false, username: String::new(), password: String::new(), on_health_issue: issue, include_health_warnings: warnings, on_health_restored: restored, on_grab: false, tags: Vec::new() };
-    let e = |restored: bool, level: HealthLevel| Event { restored, check: HealthCheck::DefinitionsRefused, level, message: "m".into() };
+    let w = |issue: bool, restored: bool, warnings: bool| Webhook {
+        id: 1,
+        name: "w".into(),
+        url: "http://h/".into(),
+        put: false,
+        username: String::new(),
+        password: String::new(),
+        on_health_issue: issue,
+        include_health_warnings: warnings,
+        on_health_restored: restored,
+        on_grab: false,
+        tags: Vec::new(),
+    };
+    let e = |restored: bool, level: HealthLevel| Event {
+        restored,
+        check: HealthCheck::DefinitionsRefused,
+        level,
+        message: "m".into(),
+    };
     assert!(!e(false, HealthLevel::Notice).wanted_by(&w(true, true, true)));
     assert!(e(false, HealthLevel::Error).wanted_by(&w(true, false, false)));
     assert!(!e(true, HealthLevel::Error).wanted_by(&w(true, false, false)));
@@ -135,11 +186,36 @@ fn prowlarr_grabs_replayed() {
     let path = format!("{}/../../verify/golden/prowlarr-{version}/webhook/grab.json", env!("CARGO_MANIFEST_DIR"));
     let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
     let tag = g["tag"].as_u64().expect("tag") as u32;
-    let hook = |on_grab: bool, tags: Vec<u32>| Webhook { id: 0, name: String::new(), url: String::new(), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false, on_grab, tags };
-    let receivers = [("hgall", hook(true, vec![])), ("hgapi", hook(true, vec![])), ("hgtag", hook(true, vec![tag])), ("hghealth", hook(false, vec![])), ("hgdown", hook(true, vec![]))];
+    let hook = |on_grab: bool, tags: Vec<u32>| Webhook {
+        id: 0,
+        name: String::new(),
+        url: String::new(),
+        put: false,
+        username: String::new(),
+        password: String::new(),
+        on_health_issue: false,
+        include_health_warnings: false,
+        on_health_restored: false,
+        on_grab,
+        tags,
+    };
+    let receivers = [
+        ("hgall", hook(true, vec![])),
+        ("hgapi", hook(true, vec![])),
+        ("hgtag", hook(true, vec![tag])),
+        ("hghealth", hook(false, vec![])),
+        ("hgdown", hook(true, vec![])),
+    ];
     let steps = g["steps"].as_array().expect("steps");
-    let feeds = steps.iter().find(|s| s["step"] == "searched").expect("the feeds")["extra"]["feeds"].as_array().expect("feeds");
-    let titles_of = |site: &str| feeds.iter().find(|f| f["site"] == site).and_then(|f| f["titles"].as_array()).unwrap_or_else(|| panic!("{site}'s feed"));
+    let feeds =
+        steps.iter().find(|s| s["step"] == "searched").expect("the feeds")["extra"]["feeds"].as_array().expect("feeds");
+    let titles_of = |site: &str| {
+        feeds
+            .iter()
+            .find(|f| f["site"] == site)
+            .and_then(|f| f["titles"].as_array())
+            .unwrap_or_else(|| panic!("{site}'s feed"))
+    };
     // The host of 127.0.0.1 is the system's name for it: `localhost` where Prowlarr was recorded
     // (Linux), and on macOS; Windows names the computer (`ping -a 127.0.0.1`), as Prowlarr there
     // does through the same resolver. The bodies take the recorded name; `host` is checked
@@ -158,7 +234,9 @@ fn prowlarr_grabs_replayed() {
     for step in steps {
         let label = step["step"].as_str().expect("label");
         let Some(grab) = step["extra"].get("grab") else { continue };
-        let got = |r: &str| -> Vec<Value> { step["got"][r].as_array().expect("receiver").iter().map(|e| e["body"].clone()).collect() };
+        let got = |r: &str| -> Vec<Value> {
+            step["got"][r].as_array().expect("receiver").iter().map(|e| e["body"].clone()).collect()
+        };
         match label {
             "file, Prowlarr's UI" => {
                 assert_eq!(got("hgall")[0]["trigger"], "manual", "Prowlarr's own grab, as declared");
@@ -173,11 +251,24 @@ fn prowlarr_grabs_replayed() {
             _ => {}
         }
         // `/site/<site>/dl/<n>.torrent` (or `download/<n>.torrent`), asked or redirected to.
-        let target = step["site"].as_array().and_then(|s| s.first()).and_then(|s| s["uri"].as_str()).or_else(|| grab["location"].as_str()).expect("where the grab went");
+        let target = step["site"]
+            .as_array()
+            .and_then(|s| s.first())
+            .and_then(|s| s["uri"].as_str())
+            .or_else(|| grab["location"].as_str())
+            .expect("where the grab went");
         let rest = &target[target.find("/site/").expect("a site path") + 6..];
         let (site, file) = rest.split_once('/').expect("site and file");
-        let n: usize = file.rsplit('/').next().and_then(|f| f.strip_suffix(".torrent")).and_then(|f| f.parse().ok()).expect("release number");
-        let agent = step["extra"]["headers"].as_array().and_then(|h| h.iter().find(|h| h[0] == "User-Agent")).and_then(|h| h[1].as_str());
+        let n: usize = file
+            .rsplit('/')
+            .next()
+            .and_then(|f| f.strip_suffix(".torrent"))
+            .and_then(|f| f.parse().ok())
+            .expect("release number");
+        let agent = step["extra"]["headers"]
+            .as_array()
+            .and_then(|h| h.iter().find(|h| h[0] == "User-Agent"))
+            .and_then(|h| h[1].as_str());
         let event = Grab {
             indexer: 0,
             indexer_name: site.to_string(),

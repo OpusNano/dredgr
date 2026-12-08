@@ -197,7 +197,11 @@ fn sample_site() {
                 continue;
             }
             let file = at.rsplit_once("/src/").map_or(at, |(_, f)| f);
-            let func = lines[..i].iter().rev().find(|x| !x.starts_with("at ")).map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
+            let func = lines[..i]
+                .iter()
+                .rev()
+                .find(|x| !x.starts_with("at "))
+                .map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
             let func = func.rsplit("::").take(2).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("::");
             frames.push(format!("{func}@{file}"));
             if frames.len() == 3 {
@@ -217,14 +221,16 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         // at random per thread, so a regular pattern of allocations cannot alias with it.
         if !IN_SAMPLER.try_with(std::cell::Cell::get).unwrap_or(true) {
             ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            if SAMPLING.load(std::sync::atomic::Ordering::Relaxed) && RNG.with(|r| {
-                let mut x = r.get();
-                x ^= x << 13;
-                x ^= x >> 7;
-                x ^= x << 17;
-                r.set(x);
-                x.is_multiple_of(SAMPLE_EVERY)
-            }) {
+            if SAMPLING.load(std::sync::atomic::Ordering::Relaxed)
+                && RNG.with(|r| {
+                    let mut x = r.get();
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    r.set(x);
+                    x.is_multiple_of(SAMPLE_EVERY)
+                })
+            {
                 sample_site();
             }
         }
@@ -268,14 +274,26 @@ fn main() {
     let burst: usize = std::env::var("SERVE_BURST").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     let kind_of = |i: usize| -> &str {
         match kind.as_str() {
-            "mix" => if i.is_multiple_of(2) { "html" } else { "json" },
+            "mix" => {
+                if i.is_multiple_of(2) {
+                    "html"
+                } else {
+                    "json"
+                }
+            }
             k => k,
         }
     };
     let latency = if burst > 0 { 200 } else { 0 };
     let encoding = std::env::var("SERVE_ENCODING").ok().filter(|e| !e.is_empty());
-    let sites: serde_json::Map<String, serde_json::Value> =
-        (0..SITES).map(|i| (format!("{}{i}", kind_of(i)), serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency, "encoding": encoding}))).collect();
+    let sites: serde_json::Map<String, serde_json::Value> = (0..SITES)
+        .map(|i| {
+            (
+                format!("{}{i}", kind_of(i)),
+                serde_json::json!({"kind": kind_of(i), "total": 100, "latency_ms": latency, "encoding": encoding}),
+            )
+        })
+        .collect();
     let sites_file = dir.join("sites.json");
     std::fs::write(&sites_file, serde_json::Value::Object(sites).to_string()).expect("sites file");
     let mock_bin = root.join("target/prof/release/dredgr-mock");
@@ -288,7 +306,16 @@ fn main() {
     }
     let mut mock = std::process::Command::new(mock_bin)
         .args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--sites", sites_file.to_str().expect("path")])
-        .args(if tls { vec!["--tls-listen".to_string(), format!("0.0.0.0:{MOCK_TLS_PORT}"), "--tls-dir".to_string(), tls_dir.display().to_string()] } else { Vec::new() })
+        .args(if tls {
+            vec![
+                "--tls-listen".to_string(),
+                format!("0.0.0.0:{MOCK_TLS_PORT}"),
+                "--tls-dir".to_string(),
+                tls_dir.display().to_string(),
+            ]
+        } else {
+            Vec::new()
+        })
         .stdout(std::process::Stdio::null())
         .spawn()
         .expect("start dredgr-mock");
@@ -302,11 +329,17 @@ fn main() {
     let counter_mode = std::env::var_os("SERVE_COUNTERS").is_some();
     // `SERVE_COUNTER_SET=n`: another of `counters::SETS` (1: TLB walks, branches mispredicted,
     // op cache misses; 2: software events).
-    let counter_set: &'static [(&str, u64)] = counters::SETS[std::env::var("SERVE_COUNTER_SET").ok().and_then(|v| v.parse().ok()).unwrap_or(0)];
+    let counter_set: &'static [(&str, u64)] =
+        counters::SETS[std::env::var("SERVE_COUNTER_SET").ok().and_then(|v| v.parse().ok()).unwrap_or(0)];
     if stack_mode {
         builder.on_thread_unpark(stack::paint).on_thread_park(stack::count);
     } else if counter_mode {
-        builder.on_thread_start(|| WORKER_COUNTERS.lock().expect("lock").push(counters::Group::open(counter_set).expect("counters (perf_event_paranoid 2?)")));
+        builder.on_thread_start(|| {
+            WORKER_COUNTERS
+                .lock()
+                .expect("lock")
+                .push(counters::Group::open(counter_set).expect("counters (perf_event_paranoid 2?)"))
+        });
     } else {
         builder.on_thread_start(sampler::sample_this_thread);
     }
@@ -359,7 +392,11 @@ fn main() {
                     async move { Ok::<_, std::convert::Infallible>(api::handle(state, req).await) }
                 });
                 let conn = http1::Builder::new().keep_alive(true).serve_connection(TokioIo::new(stream), service);
-                let _ = if std::env::var_os("SERVE_STACK").is_some() { stack::Watched(Box::pin(conn)).await } else { conn.await };
+                let _ = if std::env::var_os("SERVE_STACK").is_some() {
+                    stack::Watched(Box::pin(conn)).await
+                } else {
+                    conn.await
+                };
             });
         }
     });
@@ -404,7 +441,9 @@ fn main() {
                         }
                         let r = round.load(std::sync::atomic::Ordering::Relaxed);
                         let id = (r % groups) * burst + k + 1;
-                        let req = format!("GET /{id}/api?t=search&q=b{r}x{k}&apikey={KEY} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n\r\n");
+                        let req = format!(
+                            "GET /{id}/api?t=search&q=b{r}x{k}&apikey={KEY} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n\r\n"
+                        );
                         conn.write_all(req.as_bytes()).expect("write");
                         read_response(&mut conn);
                         barrier.wait();
@@ -462,25 +501,27 @@ fn main() {
             println!("{:>8.1}  {site}", (*c as u64 * SAMPLE_EVERY) as f64 / n as f64);
         }
     } else {
-    let run = |f: &mut dyn FnMut()| if stack_mode || counter_mode { f() } else { sampler::profile(&format!("server, {kind} searches"), f) };
-    if stack_mode {
-        stack::reset();
-    }
-    if counter_mode {
-        WORKER_COUNTERS.lock().expect("lock").iter().for_each(counters::Group::start);
-    }
-    run(&mut || {
-        let mut i = 0;
-        while t.elapsed().as_secs() < secs {
-            i = i % SITES + 1;
-            // A search per indexer at most every 2.1 s, as the bench does.
-            search(i, &format!("q{n}"));
-            n += 1;
-            if i == SITES {
-                std::thread::sleep(Duration::from_millis(2100));
-            }
+        let run = |f: &mut dyn FnMut()| {
+            if stack_mode || counter_mode { f() } else { sampler::profile(&format!("server, {kind} searches"), f) }
+        };
+        if stack_mode {
+            stack::reset();
         }
-    });
+        if counter_mode {
+            WORKER_COUNTERS.lock().expect("lock").iter().for_each(counters::Group::start);
+        }
+        run(&mut || {
+            let mut i = 0;
+            while t.elapsed().as_secs() < secs {
+                i = i % SITES + 1;
+                // A search per indexer at most every 2.1 s, as the bench does.
+                search(i, &format!("q{n}"));
+                n += 1;
+                if i == SITES {
+                    std::thread::sleep(Duration::from_millis(2100));
+                }
+            }
+        });
     }
     if stack_mode {
         stack::report(n);
@@ -512,7 +553,10 @@ fn main() {
     let faults = minor_faults() - faults_before;
     eprintln!("{:.1} minor page faults per search", faults as f64 / n.max(1) as f64);
     let after = faults_by_thread();
-    let delta: Vec<String> = after.iter().map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64)).collect();
+    let delta: Vec<String> = after
+        .iter()
+        .map(|(k, v)| format!("{k} {:.1}", (v - threads_before.get(k).copied().unwrap_or(0)) as f64 / n.max(1) as f64))
+        .collect();
     eprintln!("minor faults per search by thread: {}", delta.join(", "));
     // Exact CPU per thread name (the scheduler's run time, ns), to check the sampler's count
     // against: the runtime's workers are the server, unnamed threads the clients.
@@ -520,12 +564,29 @@ fn main() {
     let per = if burst > 0 { burst } else { 1 };
     let cpu: Vec<String> = cpu_after
         .iter()
-        .map(|(k, v)| format!("{k} {:.2} ms", (v - cpu_before.get(k).copied().unwrap_or(0)) as f64 / 1e6 / (n.max(1) / per) as f64))
+        .map(|(k, v)| {
+            format!(
+                "{k} {:.2} ms",
+                (v - cpu_before.get(k).copied().unwrap_or(0)) as f64 / 1e6 / (n.max(1) / per) as f64
+            )
+        })
         .collect();
-    eprintln!("CPU per {} by thread (scheduler run time): {}", if burst > 0 { "burst" } else { "search" }, cpu.join(", "));
-    eprintln!("process CPU (getrusage, exited client threads included): {:.2} ms per {}", (process_cpu_us() - process_before) as f64 / 1e3 / (n.max(1) / per) as f64, if burst > 0 { "burst" } else { "search" });
+    eprintln!(
+        "CPU per {} by thread (scheduler run time): {}",
+        if burst > 0 { "burst" } else { "search" },
+        cpu.join(", ")
+    );
+    eprintln!(
+        "process CPU (getrusage, exited client threads included): {:.2} ms per {}",
+        (process_cpu_us() - process_before) as f64 / 1e3 / (n.max(1) / per) as f64,
+        if burst > 0 { "burst" } else { "search" }
+    );
     let allocs = ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - allocs_before;
-    eprintln!("{n} searches in {:.1} s, {:.0} allocations per search (the client's included)", t.elapsed().as_secs_f64(), allocs as f64 / n as f64);
+    eprintln!(
+        "{n} searches in {:.1} s, {:.0} allocations per search (the client's included)",
+        t.elapsed().as_secs_f64(),
+        allocs as f64 / n as f64
+    );
     let _ = mock.kill();
     let _ = mock.wait();
     let _ = std::fs::remove_dir_all(&dir);
@@ -542,7 +603,11 @@ fn read_response(conn: &mut std::net::TcpStream) -> usize {
         buf.extend_from_slice(&chunk[..n]);
         if let Some(end) = buf[from..].windows(4).position(|w| w == b"\r\n\r\n").map(|e| e + from) {
             let head = String::from_utf8_lossy(&buf[..end]).to_ascii_lowercase();
-            let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse().ok()).expect("content-length");
+            let len: usize = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length:"))
+                .and_then(|v| v.trim().parse().ok())
+                .expect("content-length");
             while buf.len() < end + 4 + len {
                 let n = conn.read(&mut chunk).expect("read");
                 assert!(n > 0, "connection closed");

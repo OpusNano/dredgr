@@ -54,7 +54,10 @@ pub fn item_links(body: &str) -> Vec<Option<String>> {
 /// The site's requests in the mock's log: (method, URI, status).
 fn upstream() -> Vec<Value> {
     let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter().filter(|e| e["site"] == SITE).map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]})).collect()
+    log.into_iter()
+        .filter(|e| e["site"] == SITE)
+        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
+        .collect()
 }
 
 fn short(s: &str) -> String {
@@ -72,7 +75,8 @@ struct Run {
 impl Run {
     fn get(&self, path: &str) -> http::Reply {
         let sep = if path.contains('?') { '&' } else { '?' };
-        http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={}", self.key)), 120).unwrap_or_else(|e| panic!("{path}: {e}"))
+        http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={}", self.key)), 120)
+            .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
     /// A feed request: status, headers, the body (with the key scrubbed) when it is not a feed of
@@ -93,7 +97,12 @@ impl Run {
         if grab {
             answer["grabs"] = json!(links.iter().map(|l| l.as_ref().map(|l| self.grab(l))).collect::<Vec<_>>());
         }
-        println!("--- {label}: {} {} items, {} upstream", r.status, items.len(), answer["upstream"].as_array().map_or(0, Vec::len));
+        println!(
+            "--- {label}: {} {} items, {} upstream",
+            r.status,
+            items.len(),
+            answer["upstream"].as_array().map_or(0, Vec::len)
+        );
         self.steps.push(json!({"step": label, "path": path, "answer": answer}));
         links
     }
@@ -104,7 +113,11 @@ impl Run {
         let r = http::get(link, 60).unwrap_or_else(|e| panic!("{link}: {e}"));
         std::thread::sleep(SETTLE);
         let location = r.header("location").map(|l| l.replace(&self.base, "{SITE}/"));
-        let body = if r.status == 200 && r.body == TORRENT { "the torrent file".to_string() } else { short(&scrub_key(&r.body, &self.key)) };
+        let body = if r.status == 200 && r.body == TORRENT {
+            "the torrent file".to_string()
+        } else {
+            short(&scrub_key(&r.body, &self.key))
+        };
         let out = json!({"status": r.status, "location": location, "content_type": r.header("content-type"), "body": body, "upstream": upstream()});
         println!("    grab: {} {}", r.status, location.as_deref().unwrap_or(""));
         out
@@ -114,7 +127,8 @@ impl Run {
     fn put(&mut self, label: &str, change: impl FnOnce(&mut Value)) {
         mock("DELETE", "/__mock/log", None);
         change(&mut self.item);
-        let r = api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&self.item.to_string()));
+        let r =
+            api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&self.item.to_string()));
         assert!(r.status == 202 || r.status == 200, "{label}: {} {:.600}", r.status, r.body);
         self.item = r.json();
         std::thread::sleep(SETTLE);
@@ -126,8 +140,22 @@ impl Run {
     fn health(&mut self, label: &str) {
         api(&self.key, "POST", "/api/v1/command", Some(&json!({"name": "CheckHealth"}).to_string()));
         std::thread::sleep(SETTLE);
-        let health: Vec<Value> = api(&self.key, "GET", "/api/v1/health", None).json().as_array().cloned().unwrap_or_default().into_iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect();
-        let status: Vec<Value> = api(&self.key, "GET", "/api/v1/indexerstatus", None).json().as_array().cloned().unwrap_or_default().into_iter().map(|s| json!({"indexerId": s["indexerId"], "disabledTill": s["disabledTill"].is_string()})).collect();
+        let health: Vec<Value> = api(&self.key, "GET", "/api/v1/health", None)
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]}))
+            .collect();
+        let status: Vec<Value> = api(&self.key, "GET", "/api/v1/indexerstatus", None)
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|s| json!({"indexerId": s["indexerId"], "disabledTill": s["disabledTill"].is_string()}))
+            .collect();
         println!("--- {label}: health {health:?}; status {status:?}");
         self.steps.push(json!({"step": label, "health": health, "indexer_status": status}));
     }
@@ -142,9 +170,12 @@ impl Run {
 
 /// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
 fn site_config(base: &str, failing: bool) -> Value {
-    let mut routes = vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
+    let mut routes =
+        vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
     for n in FILES {
-        routes.push(json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}));
+        routes.push(
+            json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}),
+        );
     }
     let fallback = if failing { answer(500, "text/plain", "broken") } else { answer(200, RSS, &site_page(base)) };
     json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": fallback})
@@ -211,8 +242,10 @@ pub fn run() -> bool {
     run.health("health, enabled again");
     run.feed("search, enabled again", &format!("/{id}/api?t=search&q=again"), false);
 
-    let doc = json!({"prowlarr": version, "site": SITE, "url": url, "page": PAGE, "caps_page": CAPS, "steps": run.steps});
-    std::fs::write(dir.join("feed.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    let doc =
+        json!({"prowlarr": version, "site": SITE, "url": url, "page": PAGE, "caps_page": CAPS, "steps": run.steps});
+    std::fs::write(dir.join("feed.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
@@ -240,7 +273,11 @@ pub(crate) mod replay {
     fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/options/feed.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare options`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare options`", path.display())),
+        )
+        .expect("json")
     }
 
     pub(crate) fn limits() -> dredgr_server::transport::Limits {
@@ -256,12 +293,20 @@ pub(crate) mod replay {
     }
 
     pub(crate) async fn ask(state: &Arc<State>, uri: &str) -> Got {
-        let req = hyper::Request::builder().uri(uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
+        let req = hyper::Request::builder()
+            .uri(uri)
+            .header("host", "localhost:9696")
+            .body(http_body_util::Empty::<hyper::body::Bytes>::new())
+            .expect("request");
         let answer = api::handle(Arc::clone(state), req).await;
-        let header = |name: hyper::header::HeaderName| answer.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
-        let (content_type, location, retry_after) = (header(hyper::header::CONTENT_TYPE), header(hyper::header::LOCATION), header(hyper::header::RETRY_AFTER));
+        let header = |name: hyper::header::HeaderName| {
+            answer.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_string)
+        };
+        let (content_type, location, retry_after) =
+            (header(hyper::header::CONTENT_TYPE), header(hyper::header::LOCATION), header(hyper::header::RETRY_AFTER));
         let status = answer.status().as_u16();
-        let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        let body =
+            String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
         Got { status, content_type, location, retry_after, body }
     }
 
@@ -290,7 +335,8 @@ pub(crate) mod replay {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            let target =
+                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
                             buf.drain(..end + 4);
                             site.asked.lock().unwrap().push(target.clone());
                             let failing = *site.failing.lock().unwrap();
@@ -331,7 +377,13 @@ pub(crate) mod replay {
     /// The same request as Prowlarr's, the path made the site's (Prowlarr's mock site is
     /// `/site/tzopt`, so is this one).
     pub(crate) fn theirs(v: &Value) -> Vec<String> {
-        v.as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).filter(|u| !u.ends_with("api?t=caps")).map(str::to_string).collect()
+        v.as_array()
+            .expect("upstream")
+            .iter()
+            .filter_map(|u| u["uri"].as_str())
+            .filter(|u| !u.ends_with("api?t=caps"))
+            .map(str::to_string)
+            .collect()
     }
 
     /// What dredgr does on purpose otherwise than Prowlarr here, in `verify/EXPLAINED.toml`: a
@@ -365,12 +417,28 @@ pub(crate) mod replay {
         let base = format!("http://{addr}/site/tzopt/");
         *site.base.lock().unwrap() = base.clone();
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let mut cfg = IndexerConfig { id: 1, name: "tzopt".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tzopt"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let mut cfg = IndexerConfig {
+            id: 1,
+            name: "tzopt".into(),
+            definition: None,
+            torznab: Some(generic),
+            native: None,
+            newznab: None,
+            base_url: format!("http://{addr}/site/tzopt"),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let s = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: [(1, Arc::new(Indexer::with_limits(cfg.clone(), limits())))].into_iter().collect() }),
+            config: dredgr_server::store::Current::new(Snapshot {
+                indexers: [(1, Arc::new(Indexer::with_limits(cfg.clone(), limits())))].into_iter().collect(),
+            }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -392,10 +460,16 @@ pub(crate) mod replay {
             match label {
                 "site up" | "site up again" | "site failing" => *site.failing.lock().unwrap() = label == "site failing",
                 "add" => {}
-                "prefer magnet on" | "enabled, prefer magnet off" | "disabled" | "disabled while failing" | "enabled again" => {
+                "prefer magnet on"
+                | "enabled, prefer magnet off"
+                | "disabled"
+                | "disabled while failing"
+                | "enabled again" => {
                     match label {
                         "prefer magnet on" => cfg.options.prefer_magnet_url = true,
-                        "enabled, prefer magnet off" => (cfg.options.enable, cfg.options.prefer_magnet_url) = (true, false),
+                        "enabled, prefer magnet off" => {
+                            (cfg.options.enable, cfg.options.prefer_magnet_url) = (true, false)
+                        }
                         "enabled again" => cfg.options.enable = true,
                         _ => cfg.options.enable = false,
                     }
@@ -404,17 +478,35 @@ pub(crate) mod replay {
                 l if l.starts_with("health") => {
                     let got = ask(&s, "/dredgr/v1/health/checks?apikey=k").await;
                     assert_eq!(got.status, 200, "{label}: {}", got.body);
-                    let ours: Vec<String> = serde_json::from_str::<Value>(&got.body).expect("json").as_array().expect("array").iter().map(|i| i["check"].as_str().expect("check").to_string()).collect();
-                    let their: Vec<&str> = step["health"].as_array().expect("health").iter().map(|h| h["message"].as_str().expect("message")).collect();
+                    let ours: Vec<String> = serde_json::from_str::<Value>(&got.body)
+                        .expect("json")
+                        .as_array()
+                        .expect("array")
+                        .iter()
+                        .map(|i| i["check"].as_str().expect("check").to_string())
+                        .collect();
+                    let their: Vec<&str> = step["health"]
+                        .as_array()
+                        .expect("health")
+                        .iter()
+                        .map(|h| h["message"].as_str().expect("message"))
+                        .collect();
                     let their_checks: Vec<&str> = their.iter().map(|m| check_of(m)).collect();
                     if their_checks != ours {
                         found.insert(format!("{label}: prowlarr {their:?} | dredgr {ours:?}"));
                     }
                 }
                 "grabs of earlier links, disabled" => {
-                    for (n, (theirs_grab, link)) in step["grabs"].as_array().expect("grabs").iter().zip(first_links.iter().flatten()).enumerate() {
+                    for (n, (theirs_grab, link)) in
+                        step["grabs"].as_array().expect("grabs").iter().zip(first_links.iter().flatten()).enumerate()
+                    {
                         let got = ask(&s, link.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
-                        assert_eq!(got.status as u64, theirs_grab["status"].as_u64().expect("status"), "{label} {n}: {}", got.body);
+                        assert_eq!(
+                            got.status as u64,
+                            theirs_grab["status"].as_u64().expect("status"),
+                            "{label} {n}: {}",
+                            got.body
+                        );
                         assert_eq!(got.body, theirs_grab["body"].as_str().expect("body"), "{label} {n}");
                         assert_eq!(asked(&site), Vec::<String>::new(), "{label} {n}: the site is not asked");
                     }
@@ -437,7 +529,11 @@ pub(crate) mod replay {
                             assert_eq!(got.content_type.as_deref(), Some("application/rss+xml"), "{label}");
                         }
                         // The back-off's answer (its text is checked by the ladder's replay).
-                        429 => assert!(got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "), "{label}: {}", got.body),
+                        429 => assert!(
+                            got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "),
+                            "{label}: {}",
+                            got.body
+                        ),
                         _ => {}
                     }
                     let Some(items) = answer["feed_items"].as_array() else { continue };
@@ -448,11 +544,22 @@ pub(crate) mod replay {
                         first_links = links.clone();
                     }
                     for (n, (theirs_item, ours_item)) in items.iter().zip(&ours).enumerate() {
-                        assert_eq!(ours_item["title"], theirs_item["title"].as_str().expect("title"), "{label}: item {n}");
-                        let their_guid = theirs_item["guid"].as_str().expect("guid").replace("http://127.0.7.1:18100/site/tzopt/", &base);
+                        assert_eq!(
+                            ours_item["title"],
+                            theirs_item["title"].as_str().expect("title"),
+                            "{label}: item {n}"
+                        );
+                        let their_guid = theirs_item["guid"]
+                            .as_str()
+                            .expect("guid")
+                            .replace("http://127.0.7.1:18100/site/tzopt/", &base);
                         if ours_item["guid"] != their_guid {
                             // A random guid (a UUID) against the link.
-                            assert!(their_guid.len() == 36 && their_guid.matches('-').count() == 4, "{label}: item {n}: guid {their_guid} | {}", ours_item["guid"]);
+                            assert!(
+                                their_guid.len() == 36 && their_guid.matches('-').count() == 4,
+                                "{label}: item {n}: guid {their_guid} | {}",
+                                ours_item["guid"]
+                            );
                             found.insert(format!("{label}: item {n} guid: prowlarr random | dredgr its download link"));
                         }
                     }
@@ -468,7 +575,11 @@ pub(crate) mod replay {
                         assert_eq!(fetched, theirs(&theirs_grab["upstream"]), "{label}: grab {n}: the site's requests");
                         if their_status == 200 {
                             assert_eq!(got.body, TORRENT, "{label}: grab {n}");
-                            assert_eq!(got.content_type.as_deref(), theirs_grab["content_type"].as_str(), "{label}: grab {n}");
+                            assert_eq!(
+                                got.content_type.as_deref(),
+                                theirs_grab["content_type"].as_str(),
+                                "{label}: grab {n}"
+                            );
                         }
                     }
                 }

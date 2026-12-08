@@ -3,7 +3,9 @@
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::Session;
-use dredgr_engine::search::{CompiledDefinition, Config, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, run_blocking};
+use dredgr_engine::search::{
+    CompiledDefinition, Config, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, run_blocking,
+};
 
 const NOW: Timestamp = Timestamp(1_731_000_000);
 
@@ -12,7 +14,8 @@ fn clock() -> Clock<'static> {
 }
 
 fn bench() -> CompiledDefinition {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("bench definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
+        .expect("bench definition");
     CompiledDefinition::compile(&text).expect("bench definition compiles")
 }
 
@@ -31,7 +34,12 @@ fn ok(body: &str) -> Response {
 }
 
 /// Run a search, answering every request with `body`; return the requests and the outcome.
-fn run(def: &CompiledDefinition, config: &Config, query: &Query, body: &str) -> (Vec<Request>, Result<Outcome, SearchError>) {
+fn run(
+    def: &CompiledDefinition,
+    config: &Config,
+    query: &Query,
+    body: &str,
+) -> (Vec<Request>, Result<Outcome, SearchError>) {
     let mut sent = Vec::new();
     let outcome = run_blocking(def.search(config, &mut Session::new(), query, clock()), |req| {
         sent.push(req.clone());
@@ -48,8 +56,12 @@ fn q(text: &str) -> Query {
 /// has no keywords (written out only when a template reads it).
 #[test]
 fn today_year_in_an_input() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("bench definition");
-    let text = text.replace(r#"q: "{{ .Keywords }}""#, r#"q: "{{ if .Keywords }}{{ .Keywords }}{{ else }}{{ .Today.Year }}{{ end }}""#);
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
+        .expect("bench definition");
+    let text = text.replace(
+        r#"q: "{{ .Keywords }}""#,
+        r#"q: "{{ if .Keywords }}{{ .Keywords }}{{ else }}{{ .Today.Year }}{{ end }}""#,
+    );
     let def = CompiledDefinition::compile(&text).expect("compiles");
     let config = Config::new(&def.definition, SITE);
     let (sent, _) = run(&def, &config, &Query::default(), BENCH_PAGE);
@@ -64,7 +76,12 @@ fn today_year_in_an_input() {
 fn an_undeclared_parameter_asks_nothing() {
     let def = bench();
     let config = Config::new(&def.definition, SITE);
-    let movie = |imdbid: &str| Query { kind: SearchType::Movie, q: Some("x".into()), imdbid: Some(imdbid.into()), ..Query::default() };
+    let movie = |imdbid: &str| Query {
+        kind: SearchType::Movie,
+        q: Some("x".into()),
+        imdbid: Some(imdbid.into()),
+        ..Query::default()
+    };
     let (sent, outcome) = run(&def, &config, &movie("tt0111161"), BENCH_PAGE);
     assert!(sent.is_empty());
     assert!(outcome.expect("answered").releases.is_empty());
@@ -104,7 +121,11 @@ fn bench_rows_become_releases() {
     assert_eq!((r[0].size, r[0].seeders, r[0].leechers, r[0].grabs), (Some(1_500_000_000), Some(11), Some(3), Some(7)));
     assert_eq!(r[0].peers(), Some(14));
     assert_eq!(r[0].published, Timestamp(1_730_999_000));
-    assert_eq!((r[0].download_volume_factor, r[1].download_volume_factor), (Some(1.0), Some(0.0)), "case maps freeleech 0/1 to 1/0");
+    assert_eq!(
+        (r[0].download_volume_factor, r[1].download_volume_factor),
+        (Some(1.0), Some(0.0)),
+        "case maps freeleech 0/1 to 1/0"
+    );
     assert_eq!(r[0].upload_volume_factor, Some(1.0));
 }
 
@@ -112,11 +133,16 @@ fn bench_rows_become_releases() {
 fn failures_are_typed() {
     let def = bench();
     let config = Config::new(&def.definition, SITE);
-    let fail = |resp: Response| run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| resp.clone()).unwrap_err();
+    let fail = |resp: Response| {
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| resp.clone())
+            .unwrap_err()
+    };
     assert_eq!(fail(Response { status: 500, headers: Vec::new(), body: Vec::new() }), SearchError::Status(500));
     assert!(matches!(fail(ok("<html>not json</html>")), SearchError::Response(m) if m.starts_with("not JSON")));
     assert!(matches!(fail(ok(r#"{"error":"x"}"#)), SearchError::Response(m) if m.contains("found nothing")));
-    let empty = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"data":[]}"#)).unwrap();
+    let empty =
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"data":[]}"#))
+            .unwrap();
     assert!(empty.releases.is_empty());
 }
 
@@ -245,7 +271,15 @@ fn rich_requests() {
     assert_eq!(sent[0].url, "https://rich.invalid/api/latest?cat[]=10");
     assert_eq!(sent[0].headers, [("Authorization".to_string(), "Bearer k3y".to_string())]);
 
-    let query = Query { kind: SearchType::Tv, q: Some("The.Show".into()), season: Some("1".into()), ep: Some("2".into()), imdbid: Some("tt0944947".into()), categories: vec![5000, 6000], ..Query::default() };
+    let query = Query {
+        kind: SearchType::Tv,
+        q: Some("The.Show".into()),
+        season: Some("1".into()),
+        ep: Some("2".into()),
+        imdbid: Some("tt0944947".into()),
+        categories: vec![5000, 6000],
+        ..Query::default()
+    };
     config.set("freeleech", "true");
     // RICH_PAGE holds no free release in these categories: a page that adds no releases ends the
     // search before the second path (observed in Prowlarr).
@@ -254,7 +288,11 @@ fn rich_requests() {
     let free_show = r#"{"total": 1, "results": [{"name": "Show C", "cat": 20, "free": true,
       "torrents": [{"link": "/dl/3", "size": "1 GB", "added": "11/07/2024 10:00:00"}]}]}"#;
     let (sent, outcome) = run(&def, &config, &query, free_show);
-    assert_eq!(outcome.expect("the free show is read").releases.len(), 1, "the same release from both paths is kept once");
+    assert_eq!(
+        outcome.expect("the free show is read").releases.len(),
+        1,
+        "the same release from both paths is kept once"
+    );
     assert_eq!(sent.len(), 2, "both paths: one category is adult, one is not");
     assert_eq!(sent[0].url, "https://rich.invalid/api/search?cat[]=20&cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1");
     // A path with a category list sees only its own categories in `.Categories` (observed in
@@ -265,7 +303,8 @@ fn rich_requests() {
 #[test]
 fn rich_rows() {
     let (def, config) = rich();
-    let outcome = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome =
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
     let r = &outcome.releases.to_vec();
     assert_eq!(r.len(), 3);
     assert_eq!(r[0].title, "Movie A 1080p-X");
@@ -284,10 +323,13 @@ fn rich_rows() {
 
     let mut free = config.clone();
     free.set("freeleech", "true");
-    let outcome = run_blocking(def.search(&free, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome =
+        run_blocking(def.search(&free, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
     assert_eq!(outcome.releases.len(), 2);
 
-    let zero = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"total": 0}"#)).unwrap();
+    let zero =
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"total": 0}"#))
+            .unwrap();
     assert!(zero.releases.is_empty(), "a count of 0 means no results even without rows");
 }
 
@@ -308,19 +350,25 @@ fn a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails() {
     assert!(unread.first.starts_with("row 0: ") && unread.first.contains("field date"), "{unread:?}");
 
     let bad = r#"{"total": 2, "results": [{"name": "X", "cat": 10, "torrents": [{"link": "/dl/8", "size": 1}, {"link": "/dl/9", "size": 1}]}]}"#;
-    let err = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(bad)).unwrap_err();
+    let err =
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(bad)).unwrap_err();
     assert!(matches!(&err, SearchError::Row(m) if m.starts_with("row 0: ") && m.contains("field date")), "{err:?}");
 
-    let good = run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let good =
+        run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(RICH_PAGE)).unwrap();
     assert_eq!(good.unread, None);
 }
 
 #[test]
 fn andmatch_keeps_rows_with_every_word() {
-    let text = RICH.replace("    count:\n      selector: total\n", "    count:\n      selector: total\n    filters:\n      - name: andmatch\n");
+    let text = RICH.replace(
+        "    count:\n      selector: total\n",
+        "    count:\n      selector: total\n    filters:\n      - name: andmatch\n",
+    );
     let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
     let config = Config::new(&def.definition, "https://rich.invalid/");
-    let outcome = run_blocking(def.search(&config, &mut Session::new(), &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
+    let outcome =
+        run_blocking(def.search(&config, &mut Session::new(), &q("movie 1080P"), clock()), |_| ok(RICH_PAGE)).unwrap();
     let titles: Vec<&str> = outcome.releases.iter().map(|r| r.title()).collect();
     assert_eq!(titles, ["Movie A 1080p-X"]);
 }
@@ -336,7 +384,9 @@ fn unsupported_definitions_make_no_request() {
     let query = Query::default();
     let mut run = def.search(&config, &mut session, &query, clock());
     match run.step() {
-        Step::Done(Err(SearchError::Unsupported(what))) => assert_eq!(what, "login.captcha of type `recaptcha` on a `form` login"),
+        Step::Done(Err(SearchError::Unsupported(what))) => {
+            assert_eq!(what, "login.captcha of type `recaptcha` on a `form` login")
+        }
         other => panic!("expected an unsupported error first, got {other:?}"),
     }
 }
@@ -374,7 +424,11 @@ fn followredirect_paths_follow_up_to_four_redirects() {
 }
 
 fn answer(status: u16, headers: &[(&str, &str)], body: &[u8]) -> Response {
-    Response { status, headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), body: body.to_vec() }
+    Response {
+        status,
+        headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        body: body.to_vec(),
+    }
 }
 
 /// A captcha login on the rig's probe definition: the captcha is fetched and kept with its
@@ -384,7 +438,8 @@ fn answer(status: u16, headers: &[(&str, &str)], body: &[u8]) -> Response {
 /// asking for the page again.
 #[test]
 fn captcha_logins() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincaptcha.yml")).expect("probe definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincaptcha.yml"))
+        .expect("probe definition");
     let def = CompiledDefinition::compile(&text).expect("compiles");
     assert_eq!(def.unsupported(), None);
     let site = "http://127.0.0.1:18100/site/logincaptcha/";
@@ -473,7 +528,8 @@ fn captcha_logins() {
 #[test]
 fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     use dredgr_engine::search::Grabbed;
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrloginhtml.yml")).expect("probe definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrloginhtml.yml"))
+        .expect("probe definition");
     let def = CompiledDefinition::compile(&text).expect("compiles");
     let site = "http://127.0.0.1:18100/site/loginhtml/";
     let mut config = Config::new(&def.definition, site);
@@ -481,7 +537,10 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     config.set("password", "pw");
     const TORRENT: &[u8] = b"d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
     let cookie = |r: &Request| r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cookie")).map(|(_, v)| v.clone());
-    let grab = |session: &mut Session, link: &str, site_answer: &mut dyn FnMut(&Request) -> Response| -> (Vec<Request>, Result<Outcome, SearchError>) {
+    let grab = |session: &mut Session,
+                link: &str,
+                site_answer: &mut dyn FnMut(&Request) -> Response|
+     -> (Vec<Request>, Result<Outcome, SearchError>) {
         let mut sent = Vec::new();
         let outcome = run_blocking(def.grab(&config, session, link, clock()), |req| {
             sent.push(req.clone());
@@ -501,17 +560,39 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     });
     assert!(file(&outcome), "{outcome:?}");
     let urls: Vec<&str> = sent.iter().map(|r| r.url.as_str()).collect();
-    assert_eq!(urls, [format!("{site}a/b.php?id=1").as_str(), &format!("{site}a/c/d.php"), &format!("{site}a/c/e.torrent"), "http://cdn.invalid/f.torrent"]);
-    assert_eq!(sent.iter().map(cookie).collect::<Vec<_>>(), [Some("sid=1".to_string()), Some("sid=1".into()), Some("sid=1".into()), None]);
+    assert_eq!(
+        urls,
+        [
+            format!("{site}a/b.php?id=1").as_str(),
+            &format!("{site}a/c/d.php"),
+            &format!("{site}a/c/e.torrent"),
+            "http://cdn.invalid/f.torrent"
+        ]
+    );
+    assert_eq!(
+        sent.iter().map(cookie).collect::<Vec<_>>(),
+        [Some("sid=1".to_string()), Some("sid=1".into()), Some("sid=1".into()), None]
+    );
     assert_eq!(session.header().as_deref(), Some("sid=1"), "the other host's cookie is not kept");
 
-    let (_, outcome) = grab(&mut session, &format!("{site}download.php?id=2"), &mut |_| answer(302, &[("Location", "magnet:?xt=urn:btih:abc")], b""));
-    assert!(matches!(&outcome, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:abc"), "{outcome:?}");
+    let (_, outcome) = grab(&mut session, &format!("{site}download.php?id=2"), &mut |_| {
+        answer(302, &[("Location", "magnet:?xt=urn:btih:abc")], b"")
+    });
+    assert!(
+        matches!(&outcome, Ok(Outcome { grabbed: Some(Grabbed::Magnet(m)), .. }) if m == "magnet:?xt=urn:btih:abc"),
+        "{outcome:?}"
+    );
 
-    let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=3"), &mut |_| answer(404, &[], b"no such torrent"));
+    let (sent, outcome) =
+        grab(&mut session, &format!("{site}download.php?id=3"), &mut |_| answer(404, &[], b"no such torrent"));
     assert_eq!((sent.len(), &outcome), (1, &Err(SearchError::Status(404))));
 
-    let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=4"), &mut |req| match req.url.rsplit('/').next().unwrap_or("") {
+    let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=4"), &mut |req| match req
+        .url
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+    {
         "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=2; path=/")], b""),
         "welcome.php" => answer(200, &[("Content-Type", "text/html")], b"<a href=\"logout.php\">Logout</a>"),
         "download.php?id=4" if cookie(req).as_deref() == Some("sid=2") => answer(200, &[], TORRENT),
@@ -520,9 +601,23 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
     });
     assert!(file(&outcome), "{outcome:?}");
     let paths: Vec<&str> = sent.iter().map(|r| r.url.rsplit('/').next().unwrap_or("")).collect();
-    assert_eq!(paths, ["download.php?id=4", "login.php?returnto=%2Fdownload.php", "takelogin.php", "welcome.php", "download.php?id=4"]);
+    assert_eq!(
+        paths,
+        [
+            "download.php?id=4",
+            "login.php?returnto=%2Fdownload.php",
+            "takelogin.php",
+            "welcome.php",
+            "download.php?id=4"
+        ]
+    );
 
-    let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=5"), &mut |req| match req.url.rsplit('/').next().unwrap_or("") {
+    let (sent, outcome) = grab(&mut session, &format!("{site}download.php?id=5"), &mut |req| match req
+        .url
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+    {
         "takelogin.php" => answer(302, &[("Location", "welcome.php"), ("Set-Cookie", "sid=3; path=/")], b""),
         "welcome.php" => answer(200, &[("Content-Type", "text/html")], b"<a href=\"logout.php\">Logout</a>"),
         _ => answer(403, &[], b"no"),
@@ -539,7 +634,8 @@ fn grabs_follow_redirects_and_log_in_once_when_turned_away() {
 #[test]
 fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     use dredgr_engine::search::Grabbed;
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrdllogin.yml")).expect("probe definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrdllogin.yml"))
+        .expect("probe definition");
     let def = CompiledDefinition::compile(&text).expect("compiles");
     let site = "http://127.0.0.1:18100/site/dllogin/";
     let mut config = Config::new(&def.definition, site);
@@ -558,15 +654,25 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
                 "welcome.php" => answer(200, &[html], b"<a href=\"logout.php\">Logout</a>"),
                 p if p.starts_with("login.php") => answer(200, &[html], b"<form id=\"loginform\"></form>"),
                 _ if !ok => answer(302, &[("Location", "login.php?returnto=%2Findex.php")], b""),
-                "thanks.php" => answer(200, &[html, ("Set-Cookie", "thx=1; path=/")], b"<html><body>Thanks!</body></html>"),
-                "details.php?id=1&hit=1" if logout_link => answer(200, &[html], b"<html><body><a href=\"logout.php\">Logout</a></body></html>"),
-                "details.php?id=1&hit=1" => answer(200, &[html, ("Set-Cookie", "dlc=1; path=/")], b"<html><body><a class=\"primary\" href=\"get.php?id=1\">Get</a></body></html>"),
+                "thanks.php" => {
+                    answer(200, &[html, ("Set-Cookie", "thx=1; path=/")], b"<html><body>Thanks!</body></html>")
+                }
+                "details.php?id=1&hit=1" if logout_link => {
+                    answer(200, &[html], b"<html><body><a href=\"logout.php\">Logout</a></body></html>")
+                }
+                "details.php?id=1&hit=1" => answer(
+                    200,
+                    &[html, ("Set-Cookie", "dlc=1; path=/")],
+                    b"<html><body><a class=\"primary\" href=\"get.php?id=1\">Get</a></body></html>",
+                ),
                 "get.php?id=1" => answer(200, &[("Content-Type", "application/x-bittorrent")], TORRENT),
                 _ => answer(404, &[], b""),
             }
         }
     };
-    let grab = |session: &mut Session, site_answer: &dyn Fn(&Request) -> Response| -> (Vec<Request>, Result<Outcome, SearchError>) {
+    let grab = |session: &mut Session,
+                site_answer: &dyn Fn(&Request) -> Response|
+     -> (Vec<Request>, Result<Outcome, SearchError>) {
         let mut sent = Vec::new();
         let outcome = run_blocking(def.grab(&config, session, &link, clock()), |req| {
             sent.push(req.clone());
@@ -575,7 +681,9 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
         (sent, outcome)
     };
     let file = |o: &Result<Outcome, SearchError>| matches!(o, Ok(Outcome { grabbed: Some(Grabbed::File(r)), .. }) if r.body == TORRENT);
-    let paths = |sent: &[Request]| sent.iter().map(|r| format!("{:?} {}", r.method, r.url.rsplit('/').next().unwrap_or(""))).collect::<Vec<_>>();
+    let paths = |sent: &[Request]| {
+        sent.iter().map(|r| format!("{:?} {}", r.method, r.url.rsplit('/').next().unwrap_or(""))).collect::<Vec<_>>()
+    };
 
     let mut session = Session::new();
     session.absorb(&[("Set-Cookie".into(), "sid=1; path=/".into())]);
@@ -589,7 +697,16 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
     assert!(file(&outcome), "{outcome:?}");
     assert_eq!(
         paths(&sent),
-        ["Post thanks.php", "Get details.php?id=1&hit=1", "Get login.php?returnto=%2Findex.php", "Post takelogin.php", "Get welcome.php", "Post thanks.php", "Get details.php?id=1&hit=1", "Get get.php?id=1"]
+        [
+            "Post thanks.php",
+            "Get details.php?id=1&hit=1",
+            "Get login.php?returnto=%2Findex.php",
+            "Post takelogin.php",
+            "Get welcome.php",
+            "Post thanks.php",
+            "Get details.php?id=1&hit=1",
+            "Get get.php?id=1"
+        ]
     );
     assert_eq!(cookie(&sent[5]).as_deref(), Some("sid=2"));
     assert_eq!(session.header().as_deref(), Some("sid=2"));
@@ -611,7 +728,8 @@ fn a_download_block_on_a_login_site_logs_in_once_when_turned_away() {
 /// (`relogin-429`'s add and first search); so do 5xx and 403 with a session.
 #[test]
 fn a_429_with_a_session_fails_without_logging_in() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrloginpost.yml")).expect("probe definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrloginpost.yml"))
+        .expect("probe definition");
     let def = CompiledDefinition::compile(&text).expect("compiles");
     let site = "http://127.0.0.1:18100/site/loginpost/";
     let mut config = Config::new(&def.definition, site);

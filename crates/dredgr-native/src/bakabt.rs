@@ -31,12 +31,54 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Show freeleech torrents only", required: false, default: "false" },
-    Setting { name: "addRomajiTitle", label: "Add Romaji Title", kind: SettingKind::Checkbox, help: "Add releases for Romaji Title", required: false, default: "false" },
-    Setting { name: "appendSeason", label: "Append Season", kind: SettingKind::Checkbox, help: "Append Season for Sonarr Compatibility", required: false, default: "false" },
-    Setting { name: "adultContent", label: "Adult Content", kind: SettingKind::Checkbox, help: "Allow Adult Content (Must be enabled in BakaBT settings)", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Show freeleech torrents only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "addRomajiTitle",
+        label: "Add Romaji Title",
+        kind: SettingKind::Checkbox,
+        help: "Add releases for Romaji Title",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "appendSeason",
+        label: "Append Season",
+        kind: SettingKind::Checkbox,
+        help: "Append Season for Sonarr Compatibility",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "adultContent",
+        label: "Adult Content",
+        kind: SettingKind::Checkbox,
+        help: "Allow Adult Content (Must be enabled in BakaBT settings)",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -50,7 +92,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "bakabt-out-of-range"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "bakabt-out-of-range",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -98,7 +147,16 @@ pub struct BakaBt {
 
 impl BakaBt {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BakaBt {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -201,7 +259,8 @@ impl BakaBt {
 /// line break, `.` not across one), or the term when none.
 fn cut_episode(term: &str) -> &str {
     static EP: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let ep = EP.get_or_init(|| dredgr_engine::regex::Regex::new(r".*(?=\s(?:[Ee]\d+|\d+)$)").expect("the pattern compiles"));
+    let ep =
+        EP.get_or_init(|| dredgr_engine::regex::Regex::new(r".*(?=\s(?:[Ee]\d+|\d+)$)").expect("the pattern compiles"));
     match ep.captures(term) {
         Ok(Some(c)) => c.get(0).unwrap_or(term),
         _ => term,
@@ -259,7 +318,9 @@ impl SearchRun<'_> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginPageWait | State::LoginWait | State::SearchWait => panic!("BakaBT: stepped while an answer is owed"),
+            State::LoginPageWait | State::LoginWait | State::SearchWait => {
+                panic!("BakaBT: stepped while an answer is owed")
+            }
         }
     }
 
@@ -285,7 +346,10 @@ impl SearchRun<'_> {
                 self.login.absorb(&resp.headers);
                 let page = String::from_utf8_lossy(&resp.body);
                 let doc = Document::parse(&page);
-                self.login_key = selectors().key.select_first(&doc, DOCUMENT).map(|n| doc.attr(n, "value").unwrap_or("").to_string());
+                self.login_key = selectors()
+                    .key
+                    .select_first(&doc, DOCUMENT)
+                    .map(|n| doc.attr(n, "value").unwrap_or("").to_string());
                 self.hops = 0;
                 self.state = State::LoginPost;
             }
@@ -293,7 +357,9 @@ impl SearchRun<'_> {
                 self.login.absorb(&resp.headers);
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}")))));
+                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                            "more than {MAX_REDIRECTS}"
+                        )))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -306,8 +372,11 @@ impl SearchRun<'_> {
                 let page = String::from_utf8_lossy(&resp.body);
                 if page.contains("loginForm") {
                     let doc = Document::parse(&page);
-                    let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| doc.text(n).trim().to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(message.unwrap_or_else(|| "Unknown error message, please report.".into())))));
+                    let message =
+                        selectors().error.select_first(&doc, DOCUMENT).map(|n| doc.text(n).trim().to_string());
+                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
+                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
+                    ))));
                 }
                 *self.session = std::mem::take(&mut self.login);
                 self.logged_in = true;
@@ -377,7 +446,13 @@ fn redirect(from: &str, resp: &Response) -> Option<String> {
 }
 
 /// What a search's answer gives: 429 and 5xx fail; any other page is read.
-fn answer(resp: &Response, t: &BakaBt, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+fn answer(
+    resp: &Response,
+    t: &BakaBt,
+    page: &str,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Outcome, SearchError> {
     match resp.status {
         429 | 500..=599 => Err(SearchError::Status(resp.status)),
         _ => read(t, page, clock, requested),
@@ -445,7 +520,9 @@ fn read(t: &BakaBt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
             continue;
         }
         let Some(title_link) = sel.title.select_first(&doc, row) else { continue };
-        if let Some(cat) = sel.cat.select_first(&doc, row).and_then(|c| doc.attr(c, "title")).filter(|c| !c.trim().is_empty()) {
+        if let Some(cat) =
+            sel.cat.select_first(&doc, row).and_then(|c| doc.attr(c, "title")).filter(|c| !c.trim().is_empty())
+        {
             let mut out = Vec::new();
             t.caps.map.desc_categories_repeated(cat, &mut out);
             current = if out.is_empty() { vec![DEFAULT_CATEGORY] } else { out };
@@ -465,7 +542,15 @@ fn read(t: &BakaBt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
 }
 
 /// A row's releases (one per name) and their peers.
-fn row_releases(t: &BakaBt, doc: &Document, row: NodeId, title_link: NodeId, free: bool, categories: &[u32], clock: &Clock<'_>) -> Result<Vec<(Release, u64)>, SearchError> {
+fn row_releases(
+    t: &BakaBt,
+    doc: &Document,
+    row: NodeId,
+    title_link: NodeId,
+    free: bool,
+    categories: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Vec<(Release, u64)>, SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
     let title = doc.text(title_link);
@@ -591,7 +676,11 @@ impl GrabRun<'_> {
             }
             let page = String::from_utf8_lossy(&resp.body);
             let doc = Document::parse(&page);
-            let href = selectors().download.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href")).filter(|h| !h.trim().is_empty());
+            let href = selectors()
+                .download
+                .select_first(&doc, DOCUMENT)
+                .and_then(|n| doc.attr(n, "href"))
+                .filter(|h| !h.trim().is_empty());
             match href {
                 Some(h) => {
                     self.url = request_url(&self.t.link(h));
@@ -603,7 +692,9 @@ impl GrabRun<'_> {
         }
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -661,25 +752,51 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let t = bbt(&[]);
-        let base = "https://bakabt.example/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=";
+        let base =
+            "https://bakabt.example/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=";
         let url = |q: &Query| t.search_url(q).map(|u| u.trim_start_matches(base).to_string());
         assert_eq!(url(&q(SearchType::Search, None)).as_deref(), Some(""));
         assert_eq!(url(&q(SearchType::Search, Some("  lead  and   trail  "))).as_deref(), Some("lead++and+++trail"));
-        for (term, sent) in [("Some Show 12", "Some+Show"), ("Some Show E12", "Some+Show"), ("Some Show e05", "Some+Show"), ("Show 2 12", "Show+2"), ("12", "12"), ("Some Show E12a", "Some+Show+E12a"), ("Some Show 12 ", "Some+Show"), ("Some Show ١٢", "Some+Show"), ("Some  Show  12", "Some++Show+")] {
+        for (term, sent) in [
+            ("Some Show 12", "Some+Show"),
+            ("Some Show E12", "Some+Show"),
+            ("Some Show e05", "Some+Show"),
+            ("Show 2 12", "Show+2"),
+            ("12", "12"),
+            ("Some Show E12a", "Some+Show+E12a"),
+            ("Some Show 12 ", "Some+Show"),
+            ("Some Show ١٢", "Some+Show"),
+            ("Some  Show  12", "Some++Show+"),
+        ] {
             assert_eq!(url(&q(SearchType::Search, Some(term))).as_deref(), Some(sent), "{term:?}");
         }
         let tv = Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, Some("Some Show")) };
         assert_eq!(url(&tv).as_deref(), Some("Some+Show"));
-        assert_eq!(url(&q(SearchType::Movie, Some("Your Name: The Movie (2016)"))).as_deref(), Some("Your+Name+The+Movie+(2016)"));
+        assert_eq!(
+            url(&q(SearchType::Movie, Some("Your Name: The Movie (2016)"))).as_deref(),
+            Some("Your+Name+The+Movie+(2016)")
+        );
         let imdb = Query { imdbid: Some("tt5311514".into()), ..q(SearchType::Movie, None) };
         assert_eq!(url(&imdb), None);
         let adult = bbt(&[("adultContent", "true")]);
-        assert_eq!(adult.search_url(&q(SearchType::Search, None)).as_deref(), Some("https://bakabt.example/browse.php?only=0&hentai=1&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="));
+        assert_eq!(
+            adult.search_url(&q(SearchType::Search, None)).as_deref(),
+            Some(
+                "https://bakabt.example/browse.php?only=0&hentai=1&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q="
+            )
+        );
     }
 
     fn row(title: &str, cat: &str, added: &str, peers: &str) -> String {
-        let cat = if cat.is_empty() { "<td class=\"category\"></td>".to_string() } else { format!("<td class=\"category\"><span title=\"{cat}\"></span></td>") };
-        format!("<tr class=\"torrent\">{cat}<td><a class=\"title\" href=\"torrent/{}\">{title}</a> <span class=\"tags\">BD</span></td><td class=\"added\">{added}</td><td class=\"size\">1.5 GB</td><td class=\"peers\">{peers}</td></tr>", title.bytes().map(u32::from).sum::<u32>())
+        let cat = if cat.is_empty() {
+            "<td class=\"category\"></td>".to_string()
+        } else {
+            format!("<td class=\"category\"><span title=\"{cat}\"></span></td>")
+        };
+        format!(
+            "<tr class=\"torrent\">{cat}<td><a class=\"title\" href=\"torrent/{}\">{title}</a> <span class=\"tags\">BD</span></td><td class=\"added\">{added}</td><td class=\"size\">1.5 GB</td><td class=\"peers\">{peers}</td></tr>",
+            title.bytes().map(u32::from).sum::<u32>()
+        )
     }
 
     fn page(rows: &[String]) -> String {
@@ -696,15 +813,31 @@ mod tests {
     /// release information unless `Season` is there.
     #[test]
     fn titles_are_prowlarrs() {
-        let r = |title: &str| page(&[row(title, "Anime Series", "22 Jul '15", "140 / <a href=\"torrent/1/x\">25</a> / <a href=\"torrent/1/x\">4</a>")]);
+        let r = |title: &str| {
+            page(&[row(
+                title,
+                "Anime Series",
+                "22 Jul '15",
+                "140 / <a href=\"torrent/1/x\">25</a> / <a href=\"torrent/1/x\">4</a>",
+            )])
+        };
         let plain = bbt(&[]);
-        assert_eq!(titles(&plain, &r("Shingeki no Kyojin | Attack on Titan [BD 1080p] (2013)")), ["Attack on Titan [BD 1080p] (2013)"]);
+        assert_eq!(
+            titles(&plain, &r("Shingeki no Kyojin | Attack on Titan [BD 1080p] (2013)")),
+            ["Attack on Titan [BD 1080p] (2013)"]
+        );
         assert_eq!(titles(&plain, &r("Ichi | Ni | San (2001) [DVD]")), ["Ni(2001) [DVD]"]);
         assert!(titles(&plain, &r("(Paren First) Title [x]")).is_empty());
         assert_eq!(titles(&plain, &r("Romaji | | English [x]")), ["| English [x]"]);
-        assert_eq!(titles(&bbt(&[("addRomajiTitle", "true")]), &r("Shingeki no Kyojin | Attack on Titan [BD 1080p] (2013)")), ["Shingeki no Kyojin[BD 1080p] (2013)"]);
+        assert_eq!(
+            titles(&bbt(&[("addRomajiTitle", "true")]), &r("Shingeki no Kyojin | Attack on Titan [BD 1080p] (2013)")),
+            ["Shingeki no Kyojin[BD 1080p] (2013)"]
+        );
         let season = bbt(&[("appendSeason", "true")]);
-        assert_eq!(titles(&season, &r("Attack on Titan (2013) [DVD 480p]")), ["Attack on Titan  Season 1 (2013) [DVD 480p]"]);
+        assert_eq!(
+            titles(&season, &r("Attack on Titan (2013) [DVD 480p]")),
+            ["Attack on Titan  Season 1 (2013) [DVD 480p]"]
+        );
         assert_eq!(titles(&season, &r("No Info Title")), ["No Info Title Season 1 "]);
         assert_eq!(titles(&season, &r("Cafe Season 2 (2020)")), ["Cafe Season 2 (2020)"]);
         assert_eq!(titles(&season, &r("Show season 2 [x]")), ["Show season 2  Season 1 [x]"]);
@@ -718,7 +851,12 @@ mod tests {
     fn rows_are_read_as_prowlarr_reads_them() {
         let t = bbt(&[]);
         let peers = "2k / <a href=\"torrent/1/x\">25</a> / <a href=\"torrent/1/x\">4</a>";
-        let html = page(&[row("A [x]", "ANIME MOVIE", "3 Nov '16", peers), row("B [x]", "", "Today", peers), row("C [x]", "Something Else", "yesterday", peers), row("D [x]", "OVA", "22 Jul 2015", peers)]);
+        let html = page(&[
+            row("A [x]", "ANIME MOVIE", "3 Nov '16", peers),
+            row("B [x]", "", "Today", peers),
+            row("C [x]", "Something Else", "yesterday", peers),
+            row("D [x]", "OVA", "22 Jul 2015", peers),
+        ]);
         let o = read(&t, &html, &clock(), &[]).expect("read");
         let rs: Vec<_> = o.releases.iter().collect();
         assert_eq!(rs.len(), 3);
@@ -730,11 +868,26 @@ mod tests {
         assert_eq!(rs[2].published, Timestamp(clock().now.0 - 86_400));
         assert_eq!((rs[0].grabs, rs[0].seeders), (Some(2000), Some(25)));
         assert_eq!(o.unread.map(|u| u.rows), Some(1));
-        for (added, ok) in [(" 22 Jul '15 ", false), ("22  Jul '15", false), ("22 jul 15", true), ("22 July '15", false), ("31 Feb '15", false), (" Today", false), ("TODAY", true)] {
+        for (added, ok) in [
+            (" 22 Jul '15 ", false),
+            ("22  Jul '15", false),
+            ("22 jul 15", true),
+            ("22 July '15", false),
+            ("31 Feb '15", false),
+            (" Today", false),
+            ("TODAY", true),
+        ] {
             assert_eq!(date(added, &clock()).is_ok(), ok, "{added:?}");
         }
-        for (grabs, ok) in [("1,234 / ", false), ("1.2k / ", false), ("  140  // / ", false), ("2K / ", false), ("-3 / ", true)] {
-            let html = page(&[row("A [x]", "OVA", "22 Jul '15", &format!("{grabs}<a href=\"torrent/1/x\">25</a> / <a href=\"torrent/1/x\">4</a>"))]);
+        for (grabs, ok) in
+            [("1,234 / ", false), ("1.2k / ", false), ("  140  // / ", false), ("2K / ", false), ("-3 / ", true)]
+        {
+            let html = page(&[row(
+                "A [x]",
+                "OVA",
+                "22 Jul '15",
+                &format!("{grabs}<a href=\"torrent/1/x\">25</a> / <a href=\"torrent/1/x\">4</a>"),
+            )]);
             assert_eq!(read(&t, &html, &clock(), &[]).is_ok(), ok, "{grabs:?}");
         }
     }
@@ -749,23 +902,49 @@ mod tests {
         session.set("bbt_session", "s");
         let page = |status: u16, body: &str| Response { status, headers: Vec::new(), body: body.as_bytes().to_vec() };
         let mut asked = Vec::new();
-        let run = crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example//torrent/1/x")));
+        let run =
+            crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example//torrent/1/x")));
         let out = crate::run_blocking(run, |r| {
             asked.push((r.url.clone(), r.headers.clone()));
-            if asked.len() == 1 { page(200, "<a class=\"download_link\" href=\"/download/1/k/x.torrent\">dl</a>") } else { page(200, "d8:announce") }
+            if asked.len() == 1 {
+                page(200, "<a class=\"download_link\" href=\"/download/1/k/x.torrent\">dl</a>")
+            } else {
+                page(200, "d8:announce")
+            }
         });
         assert!(matches!(out.expect("grabbed").grabbed, Some(Grabbed::File(_))));
-        assert_eq!(asked.iter().map(|(u, _)| u.as_str()).collect::<Vec<_>>(), ["https://bakabt.example/torrent/1/x", "https://bakabt.example/download/1/k/x.torrent"]);
+        assert_eq!(
+            asked.iter().map(|(u, _)| u.as_str()).collect::<Vec<_>>(),
+            ["https://bakabt.example/torrent/1/x", "https://bakabt.example/download/1/k/x.torrent"]
+        );
         assert!(asked.iter().all(|(_, h)| h.contains(&("Cookie".to_string(), "bbt_session=s".to_string()))));
-        for (status, body) in [(302, ""), (404, "<a class=\"download_link\" href=\"d\">x</a>"), (200, "<a class=\"download_link\" href=\"\">x</a>"), (200, "<form id=\"loginForm\"></form>")] {
-            let run = crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example/torrent/1/x")));
-            assert!(matches!(crate::run_blocking(run, |_| page(status, body)), Err(SearchError::NoLink(_))), "{status} {body}");
+        for (status, body) in [
+            (302, ""),
+            (404, "<a class=\"download_link\" href=\"d\">x</a>"),
+            (200, "<a class=\"download_link\" href=\"\">x</a>"),
+            (200, "<form id=\"loginForm\"></form>"),
+        ] {
+            let run =
+                crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example/torrent/1/x")));
+            assert!(
+                matches!(crate::run_blocking(run, |_| page(status, body)), Err(SearchError::NoLink(_))),
+                "{status} {body}"
+            );
         }
         let mut n = 0;
-        let run = crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example/torrent/1/x")));
+        let run =
+            crate::NativeRun(crate::Inner::BakaBtGrab(t.grab(&mut session, "https://bakabt.example/torrent/1/x")));
         let magnet = crate::run_blocking(run, |_| {
             n += 1;
-            if n == 1 { page(200, "<a class=\"download_link\" href=\"d\">x</a>") } else { Response { status: 302, headers: vec![("Location".into(), "magnet:?xt=urn:btih:00".into())], body: Vec::new() } }
+            if n == 1 {
+                page(200, "<a class=\"download_link\" href=\"d\">x</a>")
+            } else {
+                Response {
+                    status: 302,
+                    headers: vec![("Location".into(), "magnet:?xt=urn:btih:00".into())],
+                    body: Vec::new(),
+                }
+            }
         });
         assert!(matches!(magnet, Err(SearchError::Response(_))));
     }
@@ -782,10 +961,20 @@ mod tests {
         let answers = |n: usize| -> Response {
             let cookie = |c: &str| vec![("Set-Cookie".to_string(), format!("{c}; path=/"))];
             match n {
-                0 => Response { status: 200, headers: cookie("pre=1"), body: b"<form id=\"loginForm\"><input name=\"loginKey\" value=\"K\"></form>".to_vec() },
-                1 => Response { status: 302, headers: [cookie("s=2"), vec![("Location".into(), "index.php".into())]].concat(), body: Vec::new() },
+                0 => Response {
+                    status: 200,
+                    headers: cookie("pre=1"),
+                    body: b"<form id=\"loginForm\"><input name=\"loginKey\" value=\"K\"></form>".to_vec(),
+                },
+                1 => Response {
+                    status: 302,
+                    headers: [cookie("s=2"), vec![("Location".into(), "index.php".into())]].concat(),
+                    body: Vec::new(),
+                },
                 2 => Response { status: 200, headers: Vec::new(), body: b"welcome".to_vec() },
-                _ => Response { status: 200, headers: Vec::new(), body: b"<table class=\"torrents\"></table>".to_vec() },
+                _ => {
+                    Response { status: 200, headers: Vec::new(), body: b"<table class=\"torrents\"></table>".to_vec() }
+                }
             }
         };
         let run = crate::NativeRun(crate::Inner::BakaBt(t.search(&mut session, &query, clock())));
@@ -802,7 +991,17 @@ mod tests {
 
         let mut fresh = Session::new();
         let run = crate::NativeRun(crate::Inner::BakaBt(t.search(&mut fresh, &query, clock())));
-        let refused = crate::run_blocking(run, |r| if r.method == Method::Post { Response { status: 200, headers: Vec::new(), body: b"<p class=\"error\">  You are banned  </p><form id=\"loginForm\"></form>".to_vec() } } else { answers(0) });
+        let refused = crate::run_blocking(run, |r| {
+            if r.method == Method::Post {
+                Response {
+                    status: 200,
+                    headers: Vec::new(),
+                    body: b"<p class=\"error\">  You are banned  </p><form id=\"loginForm\"></form>".to_vec(),
+                }
+            } else {
+                answers(0)
+            }
+        });
         assert!(matches!(refused, Err(SearchError::Login(LoginError::Rejected(m))) if m == "You are banned"));
     }
 }

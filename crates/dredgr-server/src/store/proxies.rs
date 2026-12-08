@@ -14,7 +14,10 @@ use crate::proxy::{Configured, Kind, Proxy, Via};
 pub enum Error {
     Sqlite(rusqlite::Error),
     /// The config file lists a proxy under the id of one added through the API.
-    TakenByApi { id: u32, name: String },
+    TakenByApi {
+        id: u32,
+        name: String,
+    },
     /// Another proxy has the name (its id).
     NameTaken(u32),
     UnknownTag(u32),
@@ -32,7 +35,10 @@ impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::Sqlite(e) => write!(f, "{e}"),
-            Error::TakenByApi { id, name } => write!(f, "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"),
+            Error::TakenByApi { id, name } => write!(
+                f,
+                "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"
+            ),
             Error::NameTaken(id) => write!(f, "proxy {id} has this name"),
             Error::UnknownTag(id) => write!(f, "no tag has the id {id}"),
             Error::File(id) => write!(f, "proxy {id} is the config file's"),
@@ -46,11 +52,21 @@ fn read(r: &Row<'_>) -> rusqlite::Result<Configured> {
     let kind: String = r.get(2)?;
     let indexers: Option<String> = r.get(7)?;
     let source: String = r.get(8)?;
-    let bad = |i: usize, what: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, what.into());
+    let bad =
+        |i: usize, what: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, what.into());
     let via = if kind == crate::proxy::SOLVER_WORD {
-        Via::Solver(crate::solver::Solver { url: r.get(9)?, timeout: std::time::Duration::from_secs(r.get::<_, u32>(10)?.into()) })
+        Via::Solver(crate::solver::Solver {
+            url: r.get(9)?,
+            timeout: std::time::Duration::from_secs(r.get::<_, u32>(10)?.into()),
+        })
     } else {
-        Via::Proxy(Proxy { kind: Kind::from_word(&kind).ok_or_else(|| bad(2, "not a proxy kind"))?, host: r.get(3)?, port: r.get(4)?, username: r.get(5)?, password: r.get(6)? })
+        Via::Proxy(Proxy {
+            kind: Kind::from_word(&kind).ok_or_else(|| bad(2, "not a proxy kind"))?,
+            host: r.get(3)?,
+            port: r.get(4)?,
+            username: r.get(5)?,
+            password: r.get(6)?,
+        })
     };
     Ok(Configured {
         id: r.get(0)?,
@@ -82,7 +98,10 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<Configured>> {
 }
 
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Configured>> {
-    let Some(mut p) = conn.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [id], read).optional()? else { return Ok(None) };
+    let Some(mut p) = conn.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [id], read).optional()?
+    else {
+        return Ok(None);
+    };
     let mut q = conn.prepare("SELECT tag FROM proxy_tag WHERE proxy = ?1 ORDER BY tag")?;
     p.tags = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     Ok(Some(p))
@@ -90,7 +109,8 @@ pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Configured>> {
 
 /// The proxy of `name` (letter case aside) other than `id`, if any.
 fn named(conn: &Connection, name: &str, id: u32) -> rusqlite::Result<Option<u32>> {
-    conn.query_row("SELECT id FROM proxy WHERE name = ?1 COLLATE NOCASE AND id <> ?2", params![name, id], |r| r.get(0)).optional()
+    conn.query_row("SELECT id FROM proxy WHERE name = ?1 COLLATE NOCASE AND id <> ?2", params![name, id], |r| r.get(0))
+        .optional()
 }
 
 fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), Error> {
@@ -109,8 +129,36 @@ fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), Error> {
 fn write(conn: &Connection, sql: &str, p: &Configured) -> rusqlite::Result<usize> {
     let indexers = (p.source == Source::File).then(|| serde_json::to_string(&p.indexers).expect("ids"));
     match &p.via {
-        Via::Proxy(x) => conn.execute(sql, params![p.id, p.name, x.kind.word(), x.host, x.port, x.username, x.password, indexers, None::<String>, None::<u32>]),
-        Via::Solver(s) => conn.execute(sql, params![p.id, p.name, crate::proxy::SOLVER_WORD, None::<String>, None::<u16>, "", "", indexers, s.url, u32::try_from(s.timeout.as_secs()).unwrap_or(u32::MAX)]),
+        Via::Proxy(x) => conn.execute(
+            sql,
+            params![
+                p.id,
+                p.name,
+                x.kind.word(),
+                x.host,
+                x.port,
+                x.username,
+                x.password,
+                indexers,
+                None::<String>,
+                None::<u32>
+            ],
+        ),
+        Via::Solver(s) => conn.execute(
+            sql,
+            params![
+                p.id,
+                p.name,
+                crate::proxy::SOLVER_WORD,
+                None::<String>,
+                None::<u16>,
+                "",
+                "",
+                indexers,
+                s.url,
+                u32::try_from(s.timeout.as_secs()).unwrap_or(u32::MAX)
+            ],
+        ),
     }
 }
 
@@ -132,7 +180,9 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
     for p in file {
         let held = tx.query_row(&format!("SELECT {COLUMNS} FROM proxy WHERE id = ?1"), [p.id], read).optional()?;
         match held {
-            Some(other) if other.source != Source::File => return Err(Error::TakenByApi { id: p.id, name: other.name }),
+            Some(other) if other.source != Source::File => {
+                return Err(Error::TakenByApi { id: p.id, name: other.name });
+            }
             Some(other) if other == *p => {}
             held => {
                 if let Some(other) = named(&tx, &p.name, p.id)? {
@@ -142,7 +192,11 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
                     write(&tx, UPDATE, p)?;
                     done.changed += 1;
                 } else {
-                    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'file')", p)?;
+                    write(
+                        &tx,
+                        "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'file')",
+                        p,
+                    )?;
                     done.added += 1;
                 }
             }
@@ -150,7 +204,9 @@ pub fn sync_file(conn: &mut Connection, file: &[Configured]) -> Result<(Vec<Conf
     }
     let gone: Vec<u32> = {
         let mut q = tx.prepare("SELECT id FROM proxy WHERE source = 'file'")?;
-        q.query_map([], |r| r.get(0))?.filter(|id| !id.as_ref().is_ok_and(|id| file.iter().any(|p| p.id == *id))).collect::<rusqlite::Result<_>>()?
+        q.query_map([], |r| r.get(0))?
+            .filter(|id| !id.as_ref().is_ok_and(|id| file.iter().any(|p| p.id == *id)))
+            .collect::<rusqlite::Result<_>>()?
     };
     for id in &gone {
         tx.execute("DELETE FROM proxy WHERE id = ?1", [id])?;
@@ -181,9 +237,14 @@ pub fn add(conn: &mut Connection, p: &Configured) -> Result<Configured, Error> {
         return Err(Error::NameTaken(other));
     }
     let row = Configured { source: Source::Api, ..p.clone() };
-    write(&tx, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (NULLIF(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')", &Configured { id: 0, ..row })?;
+    write(
+        &tx,
+        "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (NULLIF(?1, 0), ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')",
+        &Configured { id: 0, ..row },
+    )?;
     // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
-    let id = u32::try_from(tx.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?;
+    let id = u32::try_from(tx.last_insert_rowid())
+        .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?;
     write_tags(&tx, id, &p.tags)?;
     let stored = get(&tx, id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
     tx.commit()?;
@@ -198,7 +259,11 @@ pub(crate) fn import(conn: &Connection, p: &Configured) -> Result<(), Error> {
         return Err(Error::NameTaken(other));
     }
     let row = Configured { source: Source::Api, ..p.clone() };
-    write(conn, "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')", &row)?;
+    write(
+        conn,
+        "INSERT INTO proxy (id, name, kind, host, port, username, password, indexers, url, timeout, source) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'api')",
+        &row,
+    )?;
     write_tags(conn, p.id, &p.tags)
 }
 
@@ -239,11 +304,25 @@ mod tests {
     use crate::store::Store;
 
     fn proxy(id: u32, name: &str, source: Source, indexers: &[u32]) -> Configured {
-        Configured { id, name: name.into(), via: Via::Proxy(Proxy { kind: Kind::Socks5, host: "127.0.21.1".into(), port: 1080, username: "u".into(), password: "p".into() }), tags: Vec::new(), indexers: indexers.to_vec(), source }
+        Configured {
+            id,
+            name: name.into(),
+            via: Via::Proxy(Proxy {
+                kind: Kind::Socks5,
+                host: "127.0.21.1".into(),
+                port: 1080,
+                username: "u".into(),
+                password: "p".into(),
+            }),
+            tags: Vec::new(),
+            indexers: indexers.to_vec(),
+            source,
+        }
     }
 
     fn solver(id: u32, name: &str, source: Source, indexers: &[u32]) -> Configured {
-        let s = crate::solver::Solver { url: "http://127.0.22.1:8191/".into(), timeout: std::time::Duration::from_secs(5) };
+        let s =
+            crate::solver::Solver { url: "http://127.0.22.1:8191/".into(), timeout: std::time::Duration::from_secs(5) };
         Configured { via: Via::Solver(s), ..proxy(id, name, source, indexers) }
     }
 
@@ -304,10 +383,20 @@ mod tests {
         rt.block_on(store.call(|c| {
             let all = load(c).expect("load");
             assert_eq!(all.iter().map(|p| (p.id, p.name.as_str(), p.tags.len())).collect::<Vec<_>>(), [(1, "a", 1)]);
-            assert!(matches!(crate::store::tags::delete(c, all[0].tags[0]), Err(crate::store::tags::TagError::InUse { .. })), "the tag still held");
+            assert!(
+                matches!(
+                    crate::store::tags::delete(c, all[0].tags[0]),
+                    Err(crate::store::tags::TagError::InUse { .. })
+                ),
+                "the tag still held"
+            );
             assert_eq!(add(c, &solver(0, "s", Source::Api, &[])).expect("add").id, 3, "id 2 not given again");
             c.execute("DELETE FROM proxy WHERE id = 1", [])?;
-            assert_eq!(c.query_row("SELECT count(*) FROM proxy_tag", [], |r| r.get::<_, i64>(0))?, 0, "tags go with their proxy");
+            assert_eq!(
+                c.query_row("SELECT count(*) FROM proxy_tag", [], |r| r.get::<_, i64>(0))?,
+                0,
+                "tags go with their proxy"
+            );
             Ok(())
         }))
         .expect("v11 work");

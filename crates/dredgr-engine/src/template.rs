@@ -32,10 +32,51 @@ use crate::regex::{Regex, Replacement};
 /// `Series`/`Movie` are documented but always null in Prowlarr; they are accepted and the caller
 /// is expected to return null for them.
 pub const QUERY_VARIABLES: &[&str] = &[
-    "Type", "Q", "Series", "Ep", "Season", "Movie", "Year", "Limit", "Offset", "Extended", "Categories", "APIKey", "TVDBID", "TVRageID", "IMDBID",
-    "IMDBIDShort", "TMDBID", "TVMazeID", "TraktID", "DoubanID", "Genre", "Album", "Artist", "Label", "Track", "Episode", "Author", "Title", "Publisher",
-    "Keywords", "IsBookSearch", "IsDoubanQuery", "IsGenreQuery", "IsIdSearch", "IsImdbQuery", "IsMovieSearch", "IsMusicSearch", "IsRssSearch",
-    "IsSearch", "IsTVRageQuery", "IsTVSearch", "IsTmdbQuery", "IsTraktQuery", "IsTvdbQuery", "IsTvmazeQuery",
+    "Type",
+    "Q",
+    "Series",
+    "Ep",
+    "Season",
+    "Movie",
+    "Year",
+    "Limit",
+    "Offset",
+    "Extended",
+    "Categories",
+    "APIKey",
+    "TVDBID",
+    "TVRageID",
+    "IMDBID",
+    "IMDBIDShort",
+    "TMDBID",
+    "TVMazeID",
+    "TraktID",
+    "DoubanID",
+    "Genre",
+    "Album",
+    "Artist",
+    "Label",
+    "Track",
+    "Episode",
+    "Author",
+    "Title",
+    "Publisher",
+    "Keywords",
+    "IsBookSearch",
+    "IsDoubanQuery",
+    "IsGenreQuery",
+    "IsIdSearch",
+    "IsImdbQuery",
+    "IsMovieSearch",
+    "IsMusicSearch",
+    "IsRssSearch",
+    "IsSearch",
+    "IsTVRageQuery",
+    "IsTVSearch",
+    "IsTmdbQuery",
+    "IsTraktQuery",
+    "IsTvdbQuery",
+    "IsTvmazeQuery",
 ];
 
 /// Parts of `.DownloadUri` a template may name (besides `.DownloadUri.Query.<key>`).
@@ -130,8 +171,15 @@ enum Node {
     Text(Box<str>),
     Print(Expr),
     /// Both branches in one block: `then` is `branches[..split]`, `otherwise` the rest.
-    If { cond: Expr, branches: Box<[Node]>, split: u32 },
-    Range { list: Var, body: Box<[Node]> },
+    If {
+        cond: Expr,
+        branches: Box<[Node]>,
+        split: u32,
+    },
+    Range {
+        list: Var,
+        body: Box<[Node]>,
+    },
 }
 
 /// `repr(u8)`: a tag byte of its own. Without it rustc stores the tag in `Var`'s spare tag
@@ -226,7 +274,13 @@ struct Frame<'a> {
     element: &'a str,
 }
 
-fn render_nodes<P: Fn(&str, &mut String) + Copy>(nodes: &[Node], ctx: &dyn Context, frame: Option<Frame<'_>>, out: &mut String, print: P) -> Result<(), RenderError> {
+fn render_nodes<P: Fn(&str, &mut String) + Copy>(
+    nodes: &[Node],
+    ctx: &dyn Context,
+    frame: Option<Frame<'_>>,
+    out: &mut String,
+    print: P,
+) -> Result<(), RenderError> {
     for node in nodes {
         match node {
             Node::Text(t) => out.push_str(t),
@@ -258,8 +312,12 @@ fn render_nodes<P: Fn(&str, &mut String) + Copy>(nodes: &[Node], ctx: &dyn Conte
 fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Result<Value<'a>, RenderError> {
     Ok(match e {
         Expr::Var(v) => ctx.var(v)?,
-        Expr::Dot | Expr::Local(Local::Element) => Value::Str(Cow::Borrowed(frame.expect("`.` and locals only compile inside range").element)),
-        Expr::Local(Local::Index) => Value::Str(Cow::Owned(frame.expect("locals only compile inside range").index.to_string())),
+        Expr::Dot | Expr::Local(Local::Element) => {
+            Value::Str(Cow::Borrowed(frame.expect("`.` and locals only compile inside range").element))
+        }
+        Expr::Local(Local::Index) => {
+            Value::Str(Cow::Owned(frame.expect("locals only compile inside range").index.to_string()))
+        }
         Expr::Str(s) => Value::Str(Cow::Borrowed(s)),
         Expr::And(args) => {
             let mut last = Value::Null;
@@ -295,7 +353,8 @@ fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Resu
             let (regex, replacement) = &**re;
             match eval(a, ctx, frame)? {
                 Value::Str(s) => {
-                    let replaced = regex.replace_all(&s, replacement).map_err(|e| RenderError(e.to_string()))?.into_owned();
+                    let replaced =
+                        regex.replace_all(&s, replacement).map_err(|e| RenderError(e.to_string()))?.into_owned();
                     Value::Str(Cow::Owned(replaced))
                 }
                 // re_replace of null is null (**Probe**).
@@ -468,7 +527,10 @@ impl Parser {
                         _ => {
                             let expr = self.pipeline(&words, at)?;
                             if matches!(expr, Expr::Var(Var::Categories)) {
-                                return err(at, "printing the `.Categories` list is outside the supported subset; use `join` or `range`");
+                                return err(
+                                    at,
+                                    "printing the `.Categories` list is outside the supported subset; use `join` or `range`",
+                                );
                             }
                             nodes.push(Node::Print(expr));
                         }
@@ -492,14 +554,18 @@ impl Parser {
         // rather than given a meaning Prowlarr does not have. An `if` inside `range` is refused
         // too: unused, and its meaning in Prowlarr is unknown.
         if self.in_if || self.range.is_some() {
-            return err(at, "`if` inside `if` or `range` is not evaluated by Prowlarr and is outside the supported subset");
+            return err(
+                at,
+                "`if` inside `if` or `range` is not evaluated by Prowlarr and is outside the supported subset",
+            );
         }
         let cond = self.pipeline(words, at)?;
         self.in_if = true;
         let result = self.if_branches(at);
         self.in_if = false;
         let (mut then, otherwise) = result?;
-        let split = u32::try_from(then.len()).map_err(|_| TemplateError { offset: at, message: "`if` too long".into() })?;
+        let split =
+            u32::try_from(then.len()).map_err(|_| TemplateError { offset: at, message: "`if` too long".into() })?;
         then.extend(otherwise);
         Ok(Node::If { cond, branches: then.into_boxed_slice(), split })
     }
@@ -511,7 +577,12 @@ impl Parser {
             // (observed 2026-12-04, the rig's `dredgrprobeif`: `{{ if .Result.a }}x{{ end }}`
             // printed as written, the actions around and inside replaced); the corpus always
             // writes `{{ else }}{{ end }}`. Refused, as an `if` inside an `if`.
-            Some((end_at, "end")) => return err(end_at, "`if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else"),
+            Some((end_at, "end")) => {
+                return err(
+                    end_at,
+                    "`if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else",
+                );
+            }
             Some((else_at, _)) => {
                 let (otherwise, end) = self.block()?;
                 match end {
@@ -530,7 +601,9 @@ impl Parser {
             return err(at, "nested `range` is outside the supported subset");
         }
         let (index, element, rest) = match words {
-            [(Word::Dollar(i), _), (Word::Comma, _), (Word::Dollar(e), _), (Word::Assign, _), rest @ ..] => (Some(i.clone()), Some(e.clone()), rest),
+            [(Word::Dollar(i), _), (Word::Comma, _), (Word::Dollar(e), _), (Word::Assign, _), rest @ ..] => {
+                (Some(i.clone()), Some(e.clone()), rest)
+            }
             [(Word::Dollar(e), _), (Word::Assign, _), rest @ ..] => (None, Some(e.clone()), rest),
             rest => (None, None, rest),
         };
@@ -627,7 +700,10 @@ impl Parser {
                 // "Condition operation ... not implemented" (observed 2026-11-11). The corpus
                 // compares with `.False` instead.
                 if args.iter().any(|a| matches!(a, Expr::Str(s) if s.is_empty())) {
-                    return err(at, format!("`{name}` with an empty string is not supported by Prowlarr; compare with .False"));
+                    return err(
+                        at,
+                        format!("`{name}` with an empty string is not supported by Prowlarr; compare with .False"),
+                    );
                 }
                 let b = Box::new(args.pop().expect("two"));
                 let a = Box::new(args.pop().expect("two"));
@@ -638,13 +714,19 @@ impl Parser {
                 Expr::Join(Box::new((args.pop().expect("two"), sep)))
             }
             "re_replace" if n == 3 => {
-                let Some(Expr::Str(replacement)) = args.pop() else { return err(at, "`re_replace` takes a variable and two strings") };
-                let Some(Expr::Str(pattern)) = args.pop() else { return err(at, "`re_replace` takes a variable and two strings") };
+                let Some(Expr::Str(replacement)) = args.pop() else {
+                    return err(at, "`re_replace` takes a variable and two strings");
+                };
+                let Some(Expr::Str(pattern)) = args.pop() else {
+                    return err(at, "`re_replace` takes a variable and two strings");
+                };
                 let regex = Regex::new(&pattern).map_err(|e| TemplateError { offset: at, message: e.to_string() })?;
                 let replacement = Replacement::new(&replacement, &regex);
                 Expr::ReReplace(Box::new(args.pop().expect("three")), Box::new((regex, replacement)))
             }
-            "and" | "or" | "eq" | "ne" | "join" | "re_replace" => return err(at, format!("wrong number of arguments for `{name}` ({n})")),
+            "and" | "or" | "eq" | "ne" | "join" | "re_replace" => {
+                return err(at, format!("wrong number of arguments for `{name}` ({n})"));
+            }
             other => return err(at, format!("function `{other}` is outside the supported subset")),
         })
     }
@@ -664,18 +746,28 @@ fn resolve(path: &str, at: usize) -> Result<Var, TemplateError> {
         "Result" => Ok(Var::Result(name("field")?)),
         "Query" => {
             let n = name("query variable")?;
-            QUERY_VARIABLES.iter().find(|q| **q == &*n).map(|q| Var::Query(q)).ok_or_else(|| TemplateError { offset: at, message: format!("`.Query.{n}` is not a query variable") })
+            QUERY_VARIABLES
+                .iter()
+                .find(|q| **q == &*n)
+                .map(|q| Var::Query(q))
+                .ok_or_else(|| TemplateError { offset: at, message: format!("`.Query.{n}` is not a query variable") })
         }
         "Keywords" if rest.is_none() => Ok(Var::Keywords),
         "Categories" if rest.is_none() => Ok(Var::Categories),
         "True" if rest.is_none() => Ok(Var::True),
         "False" if rest.is_none() => Ok(Var::False),
         "Today" if rest == Some("Year") => Ok(Var::TodayYear),
-        "DownloadUri" => match rest {
-            Some(r) if r.starts_with("Query.") && r.len() > 6 && !r[6..].contains('.') => Ok(Var::DownloadUriQuery(r[6..].into())),
-            Some(r) => DOWNLOAD_URI_PARTS.iter().find(|p| **p == r).map(|p| Var::DownloadUri(p)).ok_or_else(|| TemplateError { offset: at, message: format!("`.DownloadUri.{r}` is not supported") }),
-            None => err(at, "`.DownloadUri` needs a part name"),
-        },
+        "DownloadUri" => {
+            match rest {
+                Some(r) if r.starts_with("Query.") && r.len() > 6 && !r[6..].contains('.') => {
+                    Ok(Var::DownloadUriQuery(r[6..].into()))
+                }
+                Some(r) => DOWNLOAD_URI_PARTS.iter().find(|p| **p == r).map(|p| Var::DownloadUri(p)).ok_or_else(|| {
+                    TemplateError { offset: at, message: format!("`.DownloadUri.{r}` is not supported") }
+                }),
+                None => err(at, "`.DownloadUri` needs a part name"),
+            }
+        }
         _ => err(at, format!("unknown variable `.{path}`")),
     }
 }
@@ -740,11 +832,18 @@ mod tests {
         assert_eq!(render("{{ if .Result.f }}a{{ else }}{{ end }}", &ctx), "a");
         assert_eq!(render("{{ if .True }}a{{ else }}{{ end }}{{ if .False }}b{{ else }}{{ end }}", &ctx), "a");
         // Prowlarr leaves an `if` without `else` as text (`dredgrprobeif`): refused.
-        for t in ["{{ if .True }}a{{ end }}", "{{ if .False }}{{ .Result.f }}{{ end }}", "p{{ .Result.f }}{{ if .True }}x{{ end }}"] {
+        for t in [
+            "{{ if .True }}a{{ end }}",
+            "{{ if .False }}{{ .Result.f }}{{ end }}",
+            "p{{ .Result.f }}{{ if .True }}x{{ end }}",
+        ] {
             assert!(Template::compile(t).is_err(), "{t}");
         }
         // Prowlarr does not evaluate a nested `if`, so it is refused even with every `else`.
-        for nested in ["{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ else }}z{{ end }}", "{{ if .Keywords }}z{{ else }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}"] {
+        for nested in [
+            "{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ else }}z{{ end }}",
+            "{{ if .Keywords }}z{{ else }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}",
+        ] {
             let e = Template::compile(nested).err().unwrap_or_else(|| panic!("nested if is refused: {nested}"));
             assert!(e.message.contains("inside `if`"), "{nested}: {}", e.message);
         }
@@ -787,13 +886,24 @@ mod tests {
         let t = r#"{{ if or (eq .Result.cat "movie") (or (eq .Result.cat "movie_etc") (eq .Result.cat "movie_eng")) }}2 GB{{ else }}512 MB{{ end }}"#;
         assert_eq!(render(t, &ctx), "2 GB");
         assert_eq!(render(r#"{{ if ne .Result.cat "movie" }}y{{ else }}{{ end }}"#, &ctx), "y");
-        assert_eq!(render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ else }}{{ end }}", &ctx), "none");
-        assert_eq!(render(r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ else }}{{ end }}"#, &ctx), "y");
+        assert_eq!(
+            render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ else }}{{ end }}", &ctx),
+            "none"
+        );
+        assert_eq!(
+            render(
+                r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ else }}{{ end }}"#,
+                &ctx
+            ),
+            "y"
+        );
         // Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input): Go's rules. Prowlarr
         // 2.7.0 throws on this template (KeyNotFoundException '.False', `cargo xtask corpus`,
         // 2026-11-15), so it never searches that indexer; dredgr does (verify/EXPLAINED.toml).
         let t = r#"{{ if or (eq .Result.cat "movie") (eq .Result.cat "tvsearch") (eq .Result.cat "book") }}{{ .Result.cat }}{{ else }}search{{ end }}"#;
-        for (cat, want) in [("movie", "movie"), ("tvsearch", "tvsearch"), ("book", "book"), ("music", "search"), ("search", "search")] {
+        for (cat, want) in
+            [("movie", "movie"), ("tvsearch", "tvsearch"), ("book", "book"), ("music", "search"), ("search", "search")]
+        {
             assert_eq!(render(t, &Map::default().with(res("cat"), cat)), want, "{cat}");
         }
     }
@@ -802,12 +912,21 @@ mod tests {
     fn range_and_join() {
         let ctx = Map::default().list(Var::Categories, &["101", "201", "301"]);
         assert_eq!(render("{{ range .Categories }}&cat{{.}}=1{{end}}", &ctx), "&cat101=1&cat201=1&cat301=1");
-        assert_eq!(render("{{ range $i, $e := .Categories }}&categories[{{$i}}]={{.}}{{end}}", &ctx), "&categories[0]=101&categories[1]=201&categories[2]=301");
+        assert_eq!(
+            render("{{ range $i, $e := .Categories }}&categories[{{$i}}]={{.}}{{end}}", &ctx),
+            "&categories[0]=101&categories[1]=201&categories[2]=301"
+        );
         assert_eq!(render("{{ range $i, $e := .Categories }}{{$e}};{{end}}", &ctx), "101;201;301;");
         assert_eq!(render(r#"{{ join .Categories "," }}"#, &ctx), "101,201,301");
         assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &ctx), "y");
-        assert_eq!(render("{{ if .Categories }}y{{ else }}n{{ end }}", &Map::default().list(Var::Categories, &[])), "n");
-        assert!(Template::compile(r#"{{ if eq .Query.Ep "" }}x{{ else }}{{ end }}"#).is_err(), "Prowlarr refuses eq with an empty string");
+        assert_eq!(
+            render("{{ if .Categories }}y{{ else }}n{{ end }}", &Map::default().list(Var::Categories, &[])),
+            "n"
+        );
+        assert!(
+            Template::compile(r#"{{ if eq .Query.Ep "" }}x{{ else }}{{ end }}"#).is_err(),
+            "Prowlarr refuses eq with an empty string"
+        );
         let t = Template::compile(r#"{{ join .Categories "," }}"#).unwrap();
         assert!(t.render(&Map::default()).is_err(), "join of null fails, as in Prowlarr");
     }
@@ -817,7 +936,10 @@ mod tests {
         let ctx = Map::default().with(Var::Keywords, "The Show  2024");
         assert_eq!(render(r#"{{ re_replace .Keywords "\s+" "-" }}"#, &ctx), "The-Show-2024");
         assert_eq!(render(r#"{{ re_replace .Keywords "(.).*" "$1" }}"#, &ctx), "T");
-        assert_eq!(render(r#"{{ re_replace .Keywords "[']" "" }}"#, &Map::default().with(Var::Keywords, "it's")), "its");
+        assert_eq!(
+            render(r#"{{ re_replace .Keywords "[']" "" }}"#, &Map::default().with(Var::Keywords, "it's")),
+            "its"
+        );
     }
 
     #[test]
@@ -831,7 +953,14 @@ mod tests {
         assert!(Template::compile("{{ .Query.IsTVSearch }}").is_ok());
         assert!(Template::compile("{{ .DownloadUri.Query.id }}{{ .DownloadUri.PathAndQuery }}").is_ok());
         assert!(Template::compile("{{ .Today.Year }}").is_ok());
-        for bad in ["{{ .Query.Nope }}", "{{ .Nope }}", "{{ .Config }}", "{{ .Result.a.b }}", "{{ .DownloadUri.Nope }}", "{{ .Today.Month }}"] {
+        for bad in [
+            "{{ .Query.Nope }}",
+            "{{ .Nope }}",
+            "{{ .Config }}",
+            "{{ .Result.a.b }}",
+            "{{ .DownloadUri.Nope }}",
+            "{{ .Today.Month }}",
+        ] {
             assert!(Template::compile(bad).is_err(), "{bad}");
         }
     }

@@ -84,7 +84,16 @@ pub struct Nebulance {
 
 impl Nebulance {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Nebulance {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard)| Mapping { tracker: tracker.to_string(), standard, custom: None, desc: None, default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: None,
+                desc: None,
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -111,7 +120,10 @@ impl Nebulance {
         let term = term::sanitized(q.q.as_deref().unwrap_or("")).trim().to_string();
         // Prowlarr's `NameValueCollection`: a key set again keeps its place.
         let mut params: Vec<(&str, String)> = vec![("action", "search".into()), ("age", ">0".into())];
-        let set = |params: &mut Vec<(&str, String)>, k: &'static str, v: String| match params.iter_mut().find(|(x, _)| *x == k) {
+        let set = |params: &mut Vec<(&str, String)>, k: &'static str, v: String| match params
+            .iter_mut()
+            .find(|(x, _)| *x == k)
+        {
             Some(p) => p.1 = v,
             None => params.push((k, v)),
         };
@@ -167,7 +179,13 @@ impl Nebulance {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, state: if url.is_some() { State::Ask } else { State::Done }, url, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 }
 
@@ -194,7 +212,12 @@ impl SearchRun<'_> {
             State::Ask => {
                 self.state = State::Wait;
                 let headers = vec![("Accept".into(), "application/json".into())];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("Nebulance: stepped while an answer is owed"),
@@ -217,9 +240,13 @@ impl SearchRun<'_> {
 
 /// The answer's releases, in the site's order.
 fn read(t: &Nebulance, body: &[u8], requested: &[u32]) -> Result<Outcome, SearchError> {
-    let answer = parse(body).map_err(|e| SearchError::Response(format!("Unexpected response from indexer request: {e}")))?;
+    let answer =
+        parse(body).map_err(|e| SearchError::Response(format!("Unexpected response from indexer request: {e}")))?;
     if let Some(error) = answer.error {
-        return Err(SearchError::Response(format!("Indexer API call returned an error [{}]", error.unwrap_or_default())));
+        return Err(SearchError::Response(format!(
+            "Indexer API call returned an error [{}]",
+            error.unwrap_or_default()
+        )));
     }
     let torrents = match answer.items {
         Some(items) if answer.total != 0 => items,
@@ -246,16 +273,27 @@ fn parse(body: &[u8]) -> Result<Answer, serde_json::Error> {
 /// cannot convert ([`SearchError::Row`]: a value of the wrong kind, no release name, category or
 /// date, a date or IMDb id it cannot read, no file list, no title, a relative link) is left out
 /// and the others kept (Prowlarr fails the search).
-fn torrent(t: &Nebulance, r: Result<Torrent, String>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &Nebulance,
+    r: Result<Torrent, String>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let r = r.map_err(SearchError::Row)?;
     let rls = r.rls_name.ok_or_else(|| SearchError::Row("a torrent without its release name".into()))?;
-    let title = if rls.trim().is_empty() { r.group_name.ok_or_else(|| SearchError::Row("a torrent without a name".into()))? } else { rls.clone() };
+    let title = if rls.trim().is_empty() {
+        r.group_name.ok_or_else(|| SearchError::Row("a torrent without a name".into()))?
+    } else {
+        rls.clone()
+    };
     let cat = r.cat.ok_or_else(|| SearchError::Row("a torrent without its category".into()))?;
     let files = r.file_list.ok_or_else(|| SearchError::Row("a torrent without its file list".into()))?;
     let utc = r.rls_utc.ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
-    let published = utc_date(&utc).ok_or_else(|| SearchError::Row(format!("a torrent's date {utc:?} is not a date")))?;
+    let published =
+        utc_date(&utc).ok_or_else(|| SearchError::Row(format!("a torrent's date {utc:?} is not a date")))?;
     let imdb = match &r.imdb_id {
-        Some(text) if !text.trim().is_empty() => imdb_id(text).ok_or_else(|| SearchError::Row(format!("a torrent's IMDb id {text:?} is not a number")))?,
+        Some(text) if !text.trim().is_empty() => {
+            imdb_id(text).ok_or_else(|| SearchError::Row(format!("a torrent's IMDb id {text:?} is not a number")))?
+        }
         _ => None,
     };
     let download = match r.download.filter(|d| !d.is_empty()) {
@@ -298,7 +336,8 @@ fn torrent(t: &Nebulance, r: Result<Torrent, String>, requested: &[u32]) -> Resu
 fn is_absolute(link: &str) -> bool {
     let Some((scheme, _)) = link.split_once(':') else { return false };
     let mut chars = scheme.chars();
-    chars.next().is_some_and(|c| c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
 }
 
 /// The site's date as .NET's `DateTime.Parse` reads it with `AssumeUniversal`: in UTC unless it
@@ -352,7 +391,8 @@ pub fn tv_category(name: &str) -> u32 {
             _ => 0,
         }
     };
-    let (source, resolution, codec) = (matched_groups(&p.source), matched_groups(&p.resolution), matched_groups(&p.codec));
+    let (source, resolution, codec) =
+        (matched_groups(&p.source), matched_groups(&p.resolution), matched_groups(&p.codec));
     let has = |set: u16, i: u16| set & (1 << i) != 0;
     const BLURAY: u16 = 1;
     const WEB: u16 = 2;
@@ -371,7 +411,13 @@ pub fn tv_category(name: &str) -> u32 {
     const P2160: u16 = 5;
     const XVID: u16 = 4;
     const DIVX: u16 = 5;
-    let (uhd, fhd, hd, sd480, sd576) = (has(resolution, P2160), has(resolution, P1080), has(resolution, P720), has(resolution, P480), has(resolution, P576));
+    let (uhd, fhd, hd, sd480, sd576) = (
+        has(resolution, P2160),
+        has(resolution, P1080),
+        has(resolution, P720),
+        has(resolution, P480),
+        has(resolution, P576),
+    );
     const TV: u32 = 5000;
     const SD: u32 = 5030;
     const HD: u32 = 5040;
@@ -452,7 +498,22 @@ struct Torrent {
 
 impl Default for Torrent {
     fn default() -> Self {
-        Torrent { rls_name: None, cat: None, size: 0, seed: 0, leech: 0, snatch: 0, download: None, file_list: Some(0), group_name: None, group_id: 0, imdb_id: None, tvmaze_id: None, rls_utc: None, tags: Some(Vec::new()) }
+        Torrent {
+            rls_name: None,
+            cat: None,
+            size: 0,
+            seed: 0,
+            leech: 0,
+            snatch: 0,
+            download: None,
+            file_list: Some(0),
+            group_name: None,
+            group_id: 0,
+            imdb_id: None,
+            tvmaze_id: None,
+            rls_utc: None,
+            tags: Some(Vec::new()),
+        }
     }
 }
 
@@ -595,11 +656,18 @@ mod tests {
     fn the_search_is_prowlarrs() {
         let t = nbl();
         let s = |v: &str| Some(v.to_string());
-        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
+        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query {
+            season: season.map(Into::into),
+            ep: ep.map(Into::into),
+            ..q(SearchType::Tv, text)
+        };
         let cases: &[(Query, Option<&str>)] = &[
             (q(SearchType::Search, ""), Some("")),
             (q(SearchType::Search, "Some Show"), Some("&release=Some+Show")),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"), Some("&release=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25")),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"),
+                Some("&release=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25"),
+            ),
             (q(SearchType::Search, "  lead  and   trail  "), Some("&release=lead++and+++trail")),
             (q(SearchType::Search, "ab"), None),
             (q(SearchType::Search, "abc"), Some("&release=abc")),
@@ -622,12 +690,24 @@ mod tests {
             (tv("Some Show", Some("2024"), Some("13/45")), Some("&release=Some+Show&season=2024")),
             (tv("ab", Some("2024"), Some("11/05")), None),
             (tv("ab", Some("1"), None), None),
-            (Query { imdbid: s("tt0320037"), ..tv("", Some("2024"), Some("11/05")) }, Some("&imdb=tt0320037&release=2024.11.05")),
-            (Query { imdbid: s("tt0320037"), ..tv("Some Show", None, None) }, Some("&imdb=tt0320037&release=Some+Show")),
-            (Query { imdbid: s("tt0320037"), ..tv("", Some("1"), Some("2")) }, Some("&imdb=tt0320037&season=1&episode=2")),
+            (
+                Query { imdbid: s("tt0320037"), ..tv("", Some("2024"), Some("11/05")) },
+                Some("&imdb=tt0320037&release=2024.11.05"),
+            ),
+            (
+                Query { imdbid: s("tt0320037"), ..tv("Some Show", None, None) },
+                Some("&imdb=tt0320037&release=Some+Show"),
+            ),
+            (
+                Query { imdbid: s("tt0320037"), ..tv("", Some("1"), Some("2")) },
+                Some("&imdb=tt0320037&season=1&episode=2"),
+            ),
             (Query { imdbid: s("320037"), ..tv("", None, None) }, Some("&imdb=tt0320037")),
             (Query { tvmazeid: s("83"), ..tv("", Some("1"), None) }, Some("&tvmaze=83&season=1")),
-            (Query { tvmazeid: s("83"), imdbid: s("tt0320037"), ..tv("Some Show", None, None) }, Some("&tvmaze=83&release=Some+Show")),
+            (
+                Query { tvmazeid: s("83"), imdbid: s("tt0320037"), ..tv("Some Show", None, None) },
+                Some("&tvmaze=83&release=Some+Show"),
+            ),
             (Query { tvmazeid: s("0"), imdbid: s("tt0320037"), ..tv("", None, None) }, Some("&imdb=tt0320037")),
             (Query { tvdbid: s("71998"), ..tv("Some Show", None, None) }, None),
             (Query { categories: vec![2000], ..q(SearchType::Search, "") }, None),
@@ -636,12 +716,21 @@ mod tests {
         ];
         for (query, want) in cases {
             let got = t.search_url(query).map(|u| {
-                let rest = u.strip_prefix("https://nbl.test/api.php?action=search&age=%3E0").expect("the API's path").to_string();
+                let rest = u
+                    .strip_prefix("https://nbl.test/api.php?action=search&age=%3E0")
+                    .expect("the API's path")
+                    .to_string();
                 rest.strip_suffix(&format!("&api_key={KEY}&per_page=100")).expect("the key and page size").to_string()
             });
             assert_eq!(got.as_deref(), *want, "{query:?}");
         }
-        let page = |limit: Option<u32>, offset: Option<u32>| t.search_url(&Query { limit, offset, ..q(SearchType::Search, "") }).expect("asked").split_once("&api_key=").map(|(_, rest)| rest.to_string()).expect("the key");
+        let page = |limit: Option<u32>, offset: Option<u32>| {
+            t.search_url(&Query { limit, offset, ..q(SearchType::Search, "") })
+                .expect("asked")
+                .split_once("&api_key=")
+                .map(|(_, rest)| rest.to_string())
+                .expect("the key")
+        };
         assert_eq!(page(Some(20), Some(40)), format!("{KEY}&per_page=20&page=2"));
         assert_eq!(page(None, Some(50)), format!("{KEY}&per_page=100"));
         assert_eq!(page(Some(0), Some(50)), format!("{KEY}&per_page=0"));
@@ -700,34 +789,83 @@ mod tests {
     fn rows_are_read_as_prowlarr_reads_them() {
         let one = |extra: &str| read_page(&answer(&[torrent(1, extra)])).expect("read").remove(0);
         let r = one("");
-        assert_eq!((r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()), (Some("https://nbl.test/torrents.php?id=1"), Some("https://nbl.test/torrents.php?id=1"), Some("https://nbl.test/torrents.php?action=download&id=1")));
-        assert_eq!((r.categories.as_slice(), r.imdb, r.tvmaze, r.files, r.grabs, r.seeders, r.size), (&[5040][..], Some(320_037), Some(83), Some(2), Some(140), Some(25), Some(10)));
+        assert_eq!(
+            (r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()),
+            (
+                Some("https://nbl.test/torrents.php?id=1"),
+                Some("https://nbl.test/torrents.php?id=1"),
+                Some("https://nbl.test/torrents.php?action=download&id=1")
+            )
+        );
+        assert_eq!(
+            (r.categories.as_slice(), r.imdb, r.tvmaze, r.files, r.grabs, r.seeders, r.size),
+            (&[5040][..], Some(320_037), Some(83), Some(2), Some(140), Some(25), Some(10))
+        );
         assert_eq!(r.published.0, 1_794_314_096);
-        assert_eq!((r.minimum_ratio, r.minimum_seed_time, r.download_volume_factor, r.upload_volume_factor, r.tags), (Some(0.0), Some(SEED_TIME), Some(0.0), Some(1.0), 0));
+        assert_eq!(
+            (r.minimum_ratio, r.minimum_seed_time, r.download_volume_factor, r.upload_volume_factor, r.tags),
+            (Some(0.0), Some(SEED_TIME), Some(0.0), Some(1.0), 0)
+        );
         assert_eq!(one(r#","cat":"season""#).minimum_seed_time, Some(SEASON_SEED_TIME));
         assert_eq!(one(r#","cat":"Pack""#).minimum_seed_time, Some(SEED_TIME));
         assert_eq!(one(r#","tags":["x","SCENE"]"#).tags, tags::SCENE);
-        assert_eq!((one(r#","tags":["scenery"]"#).tags, one(r#","tags":null"#).tags, one(r#","tags":[null,"scene"]"#).tags), (0, 0, tags::SCENE));
+        assert_eq!(
+            (one(r#","tags":["scenery"]"#).tags, one(r#","tags":null"#).tags, one(r#","tags":[null,"scene"]"#).tags),
+            (0, 0, tags::SCENE)
+        );
         assert_eq!(one(r#","rls_name":"","group_name":" Group ""#).title, "Group");
         assert_eq!(one(r#","rls_name":"   ""#).categories, [5000]);
         assert_eq!(one(r#","rls_name":"  Some.Show.S01E02.720p.HDTV-GRP  ""#).title, "Some.Show.S01E02.720p.HDTV-GRP");
         assert_eq!(one(r#","group_name":null"#).title, "Some.Show.S01E01.1080p.WEB-DL-GRP");
-        for (imdb, want) in [(r#""0320037""#, Some(320_037)), (r#""tt12345678""#, Some(12_345_678)), (r#""tt123456789""#, None), (r#""TT0320037""#, None), (r#"" tt0320037""#, None), (r#""tt0320037 ""#, None), (r#""tt+320037""#, None), (r#""tt0000000""#, None), (r#""""#, None), ("null", None)] {
+        for (imdb, want) in [
+            (r#""0320037""#, Some(320_037)),
+            (r#""tt12345678""#, Some(12_345_678)),
+            (r#""tt123456789""#, None),
+            (r#""TT0320037""#, None),
+            (r#"" tt0320037""#, None),
+            (r#""tt0320037 ""#, None),
+            (r#""tt+320037""#, None),
+            (r#""tt0000000""#, None),
+            (r#""""#, None),
+            ("null", None),
+        ] {
             assert_eq!(one(&format!(r#","imdb_id":{imdb}"#)).imdb, want, "{imdb}");
         }
         for (maze, want) in [("null", None), ("0", None), ("-4", None)] {
             assert_eq!(one(&format!(r#","tvmaze_id":{maze}"#)).tvmaze, want, "{maze}");
         }
-        for (date, want) in [("2026-11-10T12:34:56", 1_794_314_096), ("2026-11-10T12:34:56Z", 1_794_314_096), ("2026-11-10 12:34:56 +01:00", 1_794_314_096 - 3600), ("2026-11-10", 1_794_268_800), ("2026-11-10 12:34:56.789", 1_794_314_096)] {
+        for (date, want) in [
+            ("2026-11-10T12:34:56", 1_794_314_096),
+            ("2026-11-10T12:34:56Z", 1_794_314_096),
+            ("2026-11-10 12:34:56 +01:00", 1_794_314_096 - 3600),
+            ("2026-11-10", 1_794_268_800),
+            ("2026-11-10 12:34:56.789", 1_794_314_096),
+        ] {
             assert_eq!(one(&format!(r#","rls_utc":"{date}""#)).published.0, want, "{date}");
         }
         let neg = one(r#","seed":-3,"snatch":-1,"size":-5,"group_id":-1"#);
-        assert_eq!((neg.seeders, neg.grabs, neg.size, neg.guid.as_deref()), (Some(0), Some(0), Some(-5), Some("https://nbl.test/torrents.php?id=-1")));
+        assert_eq!(
+            (neg.seeders, neg.grabs, neg.size, neg.guid.as_deref()),
+            (Some(0), Some(0), Some(-5), Some("https://nbl.test/torrents.php?id=-1"))
+        );
         assert_eq!((one(r#","download":null"#).download, one(r#","download":"""#).download), (None, None));
         assert_eq!((one(r#","file_list":[]"#).files, one(r#","file_list":["a",null,"c"]"#).files), (Some(0), Some(3)));
-        let missing: Release = read_page(r#"{"total_results":1,"items":[{"rls_name":"x 1080p WEB-DL","cat":"Episode","rls_utc":"2026-11-10"}]}"#).expect("read").remove(0);
-        assert_eq!((missing.files, missing.seeders, missing.size, missing.imdb, missing.tvmaze, missing.guid.as_deref()), (Some(0), Some(0), Some(0), None, None, Some("https://nbl.test/torrents.php?id=0")));
-        assert_eq!(read_page(&answer(&[torrent(1, "").to_uppercase().replace("HTTPS://NBL.TEST/", "https://nbl.test/")])).expect("read")[0].grabs, Some(140), "keys without case");
+        let missing: Release = read_page(
+            r#"{"total_results":1,"items":[{"rls_name":"x 1080p WEB-DL","cat":"Episode","rls_utc":"2026-11-10"}]}"#,
+        )
+        .expect("read")
+        .remove(0);
+        assert_eq!(
+            (missing.files, missing.seeders, missing.size, missing.imdb, missing.tvmaze, missing.guid.as_deref()),
+            (Some(0), Some(0), Some(0), None, None, Some("https://nbl.test/torrents.php?id=0"))
+        );
+        assert_eq!(
+            read_page(&answer(&[torrent(1, "").to_uppercase().replace("HTTPS://NBL.TEST/", "https://nbl.test/")]))
+                .expect("read")[0]
+                .grabs,
+            Some(140),
+            "keys without case"
+        );
         assert_eq!(one(r#","rls_name":"Last 720p HDTV""#).title, "Last 720p HDTV", "a key twice: the last");
     }
 
@@ -769,11 +907,17 @@ mod tests {
         ] {
             assert!(count(&bad).is_err(), "{bad}");
         }
-        let Err(SearchError::Response(m)) = read_page(r#"{"error":{"code":-32001,"message":"Invalid API key"}}"#) else { panic!("refused") };
+        let Err(SearchError::Response(m)) = read_page(r#"{"error":{"code":-32001,"message":"Invalid API key"}}"#)
+        else {
+            panic!("refused")
+        };
         assert_eq!(m, "Indexer API call returned an error [Invalid API key]");
         let Err(SearchError::Response(m)) = read_page(r#"{"error":{}}"#) else { panic!("refused") };
         assert_eq!(m, "Indexer API call returned an error []");
-        assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(), Some(&br#"{"a":"x,]","b":[1]}"#[..]));
+        assert_eq!(
+            crate::strict::without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(),
+            Some(&br#"{"a":"x,]","b":[1]}"#[..])
+        );
         assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"\",}"}"#), None);
     }
 
@@ -782,12 +926,18 @@ mod tests {
         let t = nbl();
         let asks = |status: u16| {
             let mut n = 0;
-            let r = crate::run_blocking(super::super::NativeRun(super::super::Inner::Nebulance(t.search(&q(SearchType::Search, "Some Show")), &mut dredgr_engine::login::Session::default())), |req| {
-                assert_eq!((req.method, req.url.as_str()), (Method::Get, format!("https://nbl.test/api.php?action=search&age=%3E0&release=Some+Show&api_key={KEY}&per_page=100").as_str()));
-                assert_eq!(req.headers, [("Accept".to_string(), "application/json".to_string())]);
-                n += 1;
-                Response { status, headers: Vec::new(), body: Vec::new() }
-            });
+            let r = crate::run_blocking(
+                super::super::NativeRun(super::super::Inner::Nebulance(
+                    t.search(&q(SearchType::Search, "Some Show")),
+                    &mut dredgr_engine::login::Session::default(),
+                )),
+                |req| {
+                    assert_eq!((req.method, req.url.as_str()), (Method::Get, format!("https://nbl.test/api.php?action=search&age=%3E0&release=Some+Show&api_key={KEY}&per_page=100").as_str()));
+                    assert_eq!(req.headers, [("Accept".to_string(), "application/json".to_string())]);
+                    n += 1;
+                    Response { status, headers: Vec::new(), body: Vec::new() }
+                },
+            );
             (n, r.err())
         };
         for status in [401, 403, 404, 429, 503] {
@@ -799,25 +949,94 @@ mod tests {
     /// requested categories counts as read.
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
-        let body = answer(&[torrent(1, ""), torrent(2, r#","rls_utc":"yesterday""#), torrent(3, r#","rls_name":null"#), torrent(4, r#","cat":null"#), torrent(5, r#","file_list":null"#), torrent(6, r#","imdb_id":"tt٣٢٠٠٣٧""#), torrent(7, r#","download":"torrents.php?id=7""#), torrent(8, r#","rls_name":"","group_name":null"#), torrent(9, "")]);
+        let body = answer(&[
+            torrent(1, ""),
+            torrent(2, r#","rls_utc":"yesterday""#),
+            torrent(3, r#","rls_name":null"#),
+            torrent(4, r#","cat":null"#),
+            torrent(5, r#","file_list":null"#),
+            torrent(6, r#","imdb_id":"tt٣٢٠٠٣٧""#),
+            torrent(7, r#","download":"torrents.php?id=7""#),
+            torrent(8, r#","rls_name":"","group_name":null"#),
+            torrent(9, ""),
+        ]);
         let got = read(&nbl(), body.as_bytes(), &[]).expect("read");
-        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["Some.Show.S01E01.1080p.WEB-DL-GRP", "Some.Show.S01E09.1080p.WEB-DL-GRP"]);
-        assert_eq!(got.unread, Some(Unread { rows: 7, first: "row 1: a torrent's date \"yesterday\" is not a date".into() }));
-        let hd = read(&nbl(), answer(&[torrent(1, ""), torrent(2, r#","rls_name":"Show S01E02 HDTV""#)]).as_bytes(), &[5040]).expect("read");
+        assert_eq!(
+            got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(),
+            ["Some.Show.S01E01.1080p.WEB-DL-GRP", "Some.Show.S01E09.1080p.WEB-DL-GRP"]
+        );
+        assert_eq!(
+            got.unread,
+            Some(Unread { rows: 7, first: "row 1: a torrent's date \"yesterday\" is not a date".into() })
+        );
+        let hd = read(
+            &nbl(),
+            answer(&[torrent(1, ""), torrent(2, r#","rls_name":"Show S01E02 HDTV""#)]).as_bytes(),
+            &[5040],
+        )
+        .expect("read");
         assert_eq!((hd.releases.len(), hd.unread), (1, None));
         assert_eq!(read(&nbl(), answer(&[torrent(1, "")]).as_bytes(), &[5000]).expect("read").releases.len(), 1);
         // A value of the wrong kind (Prowlarr, System.Text.Json: the answer fails) leaves out its
         // torrent, inside a list of texts too; the torrents after it are read.
-        for bad in [r#","rls_name":42"#, r#","group_name":7"#, r#","cat":2"#, r#","size":"1 GB""#, r#","size":5.5"#, r#","size":null"#, r#","seed":"thirty""#, r#","seed":null"#, r#","seed":3.0"#, r#","leech":3000000000"#, r#","snatch":null"#, r#","file_list":[1,2]"#, r#","file_list":{"a":"b"}"#, r#","group_id":"five""#, r#","group_id":4000000000"#, r#","group_id":null"#, r#","imdb_id":320037"#, r#","tvmaze_id":"eighty""#, r#","tvmaze_id":83.5"#, r#","tvmaze_id":3000000000"#, r#","rls_utc":1762770000"#, r#","tags":"scene""#, r#","tags":[1]"#] {
+        for bad in [
+            r#","rls_name":42"#,
+            r#","group_name":7"#,
+            r#","cat":2"#,
+            r#","size":"1 GB""#,
+            r#","size":5.5"#,
+            r#","size":null"#,
+            r#","seed":"thirty""#,
+            r#","seed":null"#,
+            r#","seed":3.0"#,
+            r#","leech":3000000000"#,
+            r#","snatch":null"#,
+            r#","file_list":[1,2]"#,
+            r#","file_list":{"a":"b"}"#,
+            r#","group_id":"five""#,
+            r#","group_id":4000000000"#,
+            r#","group_id":null"#,
+            r#","imdb_id":320037"#,
+            r#","tvmaze_id":"eighty""#,
+            r#","tvmaze_id":83.5"#,
+            r#","tvmaze_id":3000000000"#,
+            r#","rls_utc":1762770000"#,
+            r#","tags":"scene""#,
+            r#","tags":[1]"#,
+        ] {
             let got = read(&nbl(), answer(&[torrent(1, bad), torrent(2, "")]).as_bytes(), &[]).expect(bad);
             assert_eq!((got.releases.len(), got.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
-            assert_eq!(got.releases.iter().next().map(|r| r.title().to_string()).as_deref(), Some("Some.Show.S01E02.1080p.WEB-DL-GRP"), "{bad}");
-            assert!(matches!(read(&nbl(), answer(&[torrent(1, bad)]).as_bytes(), &[]), Err(SearchError::Row(_))), "{bad}");
+            assert_eq!(
+                got.releases.iter().next().map(|r| r.title().to_string()).as_deref(),
+                Some("Some.Show.S01E02.1080p.WEB-DL-GRP"),
+                "{bad}"
+            );
+            assert!(
+                matches!(read(&nbl(), answer(&[torrent(1, bad)]).as_bytes(), &[]), Err(SearchError::Row(_))),
+                "{bad}"
+            );
         }
-        let kinds = read(&nbl(), format!(r#"{{"total_results":4,"items":[null,{},42,["x"]]}}"#, torrent(2, r#","seed":"thirty""#)).as_bytes(), &[]);
+        let kinds = read(
+            &nbl(),
+            format!(r#"{{"total_results":4,"items":[null,{},42,["x"]]}}"#, torrent(2, r#","seed":"thirty""#))
+                .as_bytes(),
+            &[],
+        );
         assert!(matches!(&kinds, Err(SearchError::Row(m)) if m == "a torrent is not an object, null"), "{kinds:?}");
-        let got = read(&nbl(), answer(&[torrent(1, r#","seed":"thirty""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")]).as_bytes(), &[]).expect("read");
+        let got = read(
+            &nbl(),
+            answer(&[torrent(1, r#","seed":"thirty""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")])
+                .as_bytes(),
+            &[],
+        )
+        .expect("read");
         assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 0: `seed` is not a whole number".into() }));
-        assert!(matches!(read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]), Err(SearchError::Response(_))), "broken JSON in a torrent fails the answer");
+        assert!(
+            matches!(
+                read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]),
+                Err(SearchError::Response(_))
+            ),
+            "broken JSON in a torrent fails the answer"
+        );
     }
 }

@@ -11,6 +11,7 @@
 //! (`table.rs`, from `tools/gen_diacritics.py`), the classes of what is left that are not 0, and
 //! only the compositions whose two parts can be left; Hangul is computed.
 
+#[rustfmt::skip]
 mod table;
 
 use table::{CLASSES, COMPOSED, DECOMPOSED, DECOMPOSED_KEYS, DECOMPOSED_MULTI, REMOVED};
@@ -213,7 +214,12 @@ mod tests {
                 seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
                 text.push(pool[(seed >> 33) as usize % pool.len()]);
             }
-            assert_eq!(remove(&text), reference(&text, &mn), "{text:?} {:X?}", text.chars().map(|c| c as u32).collect::<Vec<_>>());
+            assert_eq!(
+                remove(&text),
+                reference(&text, &mn),
+                "{text:?} {:X?}",
+                text.chars().map(|c| c as u32).collect::<Vec<_>>()
+            );
         }
     }
 
@@ -221,11 +227,12 @@ mod tests {
     #[test]
     fn the_table_is_generated() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let out = match std::process::Command::new("python3").arg("-I").arg(root.join("tools/gen_diacritics.py")).output() {
-            Ok(out) if out.status.success() => out.stdout,
-            Ok(out) => return eprintln!("gen_diacritics.py: {}", String::from_utf8_lossy(&out.stderr)),
-            Err(e) => return eprintln!("python3: {e}"),
-        };
+        let out =
+            match std::process::Command::new("python3").arg("-I").arg(root.join("tools/gen_diacritics.py")).output() {
+                Ok(out) if out.status.success() => out.stdout,
+                Ok(out) => return eprintln!("gen_diacritics.py: {}", String::from_utf8_lossy(&out.stderr)),
+                Err(e) => return eprintln!("python3: {e}"),
+            };
         let committed = std::fs::read(root.join("crates/dredgr-engine/src/filter/diacritics/table.rs")).expect("table");
         assert!(out == committed, "table.rs differs from tools/gen_diacritics.py's output: regenerate it");
     }

@@ -18,7 +18,15 @@ use super::dicmusic::{Site, clock, few, groups_full, many, site, table};
 use super::greatposterwall::creds;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "alpharatio", implementation: "AlphaRatio", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "alpharatio",
+    implementation: "AlphaRatio",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const SITE: Site = Site {
     first: "TvSD",
@@ -45,7 +53,10 @@ fn cats(s: &Site) -> Vec<Group> {
     let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
         name,
         settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }].into_iter().chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)]))).collect(),
+        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
+            .into_iter()
+            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
+            .collect(),
     };
     let q = |case: &'static str| search(case, &[("t", "search"), ("q", "Some Album")]);
     let tv = |case: &'static str| search(case, &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]);
@@ -65,11 +76,32 @@ fn cats(s: &Site) -> Vec<Group> {
     };
     vec![
         g("cats-a", [("tv-sd", "5030"), ("tv-hd", "5040"), ("movies", "2000"), ("xxx", "6000"), ("pc", "4000")]),
-        g("cats-b", [("anime", "5070"), ("tv", "5000"), ("console", "1000"), ("sub-none", "2060"), ("part-mapped", "5030,5080")]),
-        g("cats-c", [("custom", "100001"), ("custom-30", "100030"), ("custom-mix", "100014,2040"), ("custom-unknown", "100031"), ("both", "3000,7000")]),
+        g(
+            "cats-b",
+            [
+                ("anime", "5070"),
+                ("tv", "5000"),
+                ("console", "1000"),
+                ("sub-none", "2060"),
+                ("part-mapped", "5030,5080"),
+            ],
+        ),
+        g(
+            "cats-c",
+            [
+                ("custom", "100001"),
+                ("custom-30", "100030"),
+                ("custom-mix", "100014,2040"),
+                ("custom-unknown", "100031"),
+                ("both", "3000,7000"),
+            ],
+        ),
         with("ar-free", &[("freeleechOnly", json!(true))]),
         with("ar-scene", &[("excludeScene", json!(true))]),
-        with("ar-both", &[("freeleechOnly", json!(true)), ("excludeScene", json!(true)), ("useFreeleechToken", json!(1))]),
+        with(
+            "ar-both",
+            &[("freeleechOnly", json!(true)), ("excludeScene", json!(true)), ("useFreeleechToken", json!(1))],
+        ),
         Group {
             name: "ar-paging",
             settings: creds(&[]),
@@ -123,7 +155,9 @@ mod tests {
     #[test]
     fn alpharatio_asks_prowlarrs_requests() {
         let doc = golden(&super::TRACKER, Phase::Cases);
-        let cat = |ns: &[u8], rest: &str| one(&format!("{}{rest}", ns.iter().map(|n| format!("&filter_cat[{n}]=1")).collect::<String>()));
+        let cat = |ns: &[u8], rest: &str| {
+            one(&format!("{}{rest}", ns.iter().map(|n| format!("&filter_cat[{n}]=1")).collect::<String>()))
+        };
         let mut want: Vec<(&str, &str, Vec<Ask>)> = vec![
             ("cats-a", "tv-sd", cat(&[1, 4, 5], "")),
             ("cats-a", "movies", cat(&[8, 9, 10, 11, 12, 13, 15], "")),
@@ -156,11 +190,17 @@ mod tests {
             ("modes-c", "tv-q", one("&searchstr=Some+Show+S01E02")),
             ("modes-c", "movie-q", one("&searchstr=Some+Film")),
         ];
-        for (g, flags) in [("ar-free", "&freetorrent=1"), ("ar-scene", "&scene=0"), ("ar-both", "&freetorrent=1&scene=0")] {
+        for (g, flags) in
+            [("ar-free", "&freetorrent=1"), ("ar-scene", "&scene=0"), ("ar-both", "&freetorrent=1&scene=0")]
+        {
             want.extend([
                 (g, "rss", one(flags)),
                 (g, "tv", one(&format!("&searchstr=Some+Show+S01E02{flags}"))),
-                (g, "cat", cat(&[], &format!("&searchstr=Some+Album&filter_cat[1]=1&filter_cat[4]=1&filter_cat[5]=1{flags}"))),
+                (
+                    g,
+                    "cat",
+                    cat(&[], &format!("&searchstr=Some+Album&filter_cat[1]=1&filter_cat[4]=1&filter_cat[5]=1{flags}")),
+                ),
                 (g, "paged", one(&format!("&searchstr=Some+Album{flags}&page=2"))),
             ]);
         }
@@ -177,10 +217,32 @@ mod tests {
         let doc = golden(&super::TRACKER, Phase::Cases);
         common_rows(&doc);
         let rss = step(&doc, "rows", "search", Some("rss"));
-        let cats: Vec<(i64, &str)> = [9101, 9204, 9301, 9302, 9501, 9502, 9505, 9507].iter().map(|&id| (id, item(rss, id)["category"].as_str().unwrap_or(""))).collect();
-        assert_eq!(cats, [(9101, "5030,100001"), (9204, "2040,100009"), (9301, "4050,100018"), (9302, "7000,100027"), (9501, "3050,100029"), (9502, "3030,100028"), (9505, "8000,100030"), (9507, "6000,100026")]);
+        let cats: Vec<(i64, &str)> = [9101, 9204, 9301, 9302, 9501, 9502, 9505, 9507]
+            .iter()
+            .map(|&id| (id, item(rss, id)["category"].as_str().unwrap_or("")))
+            .collect();
+        assert_eq!(
+            cats,
+            [
+                (9101, "5030,100001"),
+                (9204, "2040,100009"),
+                (9301, "4050,100018"),
+                (9302, "7000,100027"),
+                (9501, "3050,100029"),
+                (9502, "3030,100028"),
+                (9505, "8000,100030"),
+                (9507, "6000,100026")
+            ]
+        );
         assert_eq!(item(step(&doc, "s-cat-case", "search", Some("s-cat-case")), 9501)["category"], "2040,100009");
-        for (g, case, n) in [("cats-a", "tv-sd", 13), ("cats-a", "movies", 1), ("cats-b", "tv", 13), ("cats-c", "both", 3), ("ar-paging", "page-2", 80), ("paging", "limit-small", 80)] {
+        for (g, case, n) in [
+            ("cats-a", "tv-sd", 13),
+            ("cats-a", "movies", 1),
+            ("cats-b", "tv", 13),
+            ("cats-c", "both", 3),
+            ("ar-paging", "page-2", 80),
+            ("paging", "limit-small", 80),
+        ] {
             assert_eq!(items(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
     }
@@ -191,6 +253,11 @@ mod tests {
     fn alpharatio_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let clock = golden(&super::TRACKER, Phase::Clocked);
-        common_fails(&doc, &clock, &["add-none", "add-user-only", "add-blank", "add-none-force"], &["login-500", "login-403", "login-429", "login-json", "login-banned"]);
+        common_fails(
+            &doc,
+            &clock,
+            &["add-none", "add-user-only", "add-blank", "add-none-force"],
+            &["login-500", "login-403", "login-429", "login-json", "login-banned"],
+        );
     }
 }

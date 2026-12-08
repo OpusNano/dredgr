@@ -281,7 +281,8 @@ pub(super) async fn list_presets(_call: Call) -> Result<Vec<Preset>, Problem> {
 
 fn verification_of(v: &crate::coverage::Verification) -> Verification {
     Verification {
-        level: [VerificationLevel::L0, VerificationLevel::L1, VerificationLevel::L2, VerificationLevel::L3][v.level.min(3) as usize],
+        level: [VerificationLevel::L0, VerificationLevel::L1, VerificationLevel::L2, VerificationLevel::L3]
+            [v.level.min(3) as usize],
         compared_with: v.compared_with.map(str::to_string),
         declared_differences: v.declared.iter().map(|w| w.to_string()).collect(),
         stopped_by: v.stopped_by.map(str::to_string),
@@ -431,7 +432,14 @@ pub(super) fn at(secs: i64) -> DateTime {
 fn status_of(ix: &crate::indexer::Indexer) -> IndexerStatus {
     let s = ix.status(crate::indexer::UnixMs::now());
     let (last_failure, last_failure_reason) = s.last_failure.map_or((None, None), |(t, why)| (Some(at(t)), Some(why)));
-    IndexerStatus { disabled_until: s.disabled_until.map(at), failing_since: s.failing_since.map(at), last_failure, last_failure_reason, last_success: s.last_success.map(at), captcha_waiting: ix.captcha_waits() }
+    IndexerStatus {
+        disabled_until: s.disabled_until.map(at),
+        failing_since: s.failing_since.map(at),
+        last_failure,
+        last_failure_reason,
+        last_success: s.last_success.map(at),
+        captcha_waiting: ix.captcha_waits(),
+    }
 }
 
 fn definition_of(s: &Summary) -> Definition {
@@ -457,12 +465,23 @@ fn definition_of(s: &Summary) -> Definition {
                 label: d.label.clone(),
                 // As the engine reads an unset setting (`search::Config::new`).
                 default: match d.kind.as_str() {
-                    "checkbox" => Some(if d.default.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("true")) { "true" } else { "false" }.into()),
+                    "checkbox" => Some(
+                        if d.default.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("true")) {
+                            "true"
+                        } else {
+                            "false"
+                        }
+                        .into(),
+                    ),
                     "multi-select" => d.default_offered().then(|| d.defaults.join(",")),
                     "select" => d.default.clone().filter(|_| d.default_offered()),
                     _ => d.default.clone(),
                 },
-                options: d.options.iter().map(|(value, label)| SettingOption { value: value.clone(), label: label.clone() }).collect(),
+                options: d
+                    .options
+                    .iter()
+                    .map(|(value, label)| SettingOption { value: value.clone(), label: label.clone() })
+                    .collect(),
                 secret: s.is_secret(&d.name),
                 required: false,
                 help: None,
@@ -510,7 +529,10 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
                 label: Some(d.label.into()),
                 default: (!d.default.is_empty()).then(|| d.default.into()),
                 options: match d.kind {
-                    SettingKind::MultiSelect(options) | SettingKind::Select(options) => options.iter().map(|&(value, label)| SettingOption { value: value.into(), label: label.into() }).collect(),
+                    SettingKind::MultiSelect(options) | SettingKind::Select(options) => options
+                        .iter()
+                        .map(|&(value, label)| SettingOption { value: value.into(), label: label.into() })
+                        .collect(),
                     _ => Vec::new(),
                 },
                 secret: d.secret(),
@@ -521,7 +543,16 @@ fn native_definition(spec: &dredgr_native::Spec) -> Definition {
         query_limit: spec.query_limit,
         grab_limit: None,
         limits_unit: if spec.query_limit.is_some() { LimitsUnit::Hour } else { LimitsUnit::Day },
-        verification: Verification { level: if dredgr_native::JACKETT_ONLY.contains(&spec.id) { VerificationLevel::JackettOnly } else { VerificationLevel::ProwlarrOnly }, compared_with: Some(spec.compared_with.into()), declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(), stopped_by: None },
+        verification: Verification {
+            level: if dredgr_native::JACKETT_ONLY.contains(&spec.id) {
+                VerificationLevel::JackettOnly
+            } else {
+                VerificationLevel::ProwlarrOnly
+            },
+            compared_with: Some(spec.compared_with.into()),
+            declared_differences: spec.declared.iter().map(|d| (*d).to_string()).collect(),
+            stopped_by: None,
+        },
     }
 }
 
@@ -533,13 +564,19 @@ pub(super) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send 
         let _ = tx.send(work());
     });
     drop(tokio::task::spawn_blocking(job));
-    rx.await.map_err(|_| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "Reading the definitions failed; dredgr's log may say why."))
+    rx.await.map_err(|_| {
+        Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "Reading the definitions failed; dredgr's log may say why.")
+    })
 }
 
 pub(super) async fn list_definitions(call: Call) -> Result<Vec<Definition>, Problem> {
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let all = blocking(move || catalogue.list()).await?;
-    let mut out: Vec<Definition> = all.iter().map(|s| definition_of(s)).chain(dredgr_native::TRACKERS.iter().map(|t| native_definition(t))).collect();
+    let mut out: Vec<Definition> = all
+        .iter()
+        .map(|s| definition_of(s))
+        .chain(dredgr_native::TRACKERS.iter().map(|t| native_definition(t)))
+        .collect();
     out.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(out)
 }
@@ -549,7 +586,8 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let files = blocking(move || catalogue.files()).await?;
     let text = definitions_url(&call);
-    let by_folder: Vec<(std::path::PathBuf, &str)> = crate::upstream::sources(&text).map(|u| (crate::upstream::dir(&call.state.system.data_dir, u), u)).collect();
+    let by_folder: Vec<(std::path::PathBuf, &str)> =
+        crate::upstream::sources(&text).map(|u| (crate::upstream::dir(&call.state.system.data_dir, u), u)).collect();
     Ok(files
         .into_iter()
         .map(|f| {
@@ -557,9 +595,13 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
                 FileState::Offered(_) => (DefinitionFileState::Offered, None),
                 FileState::Refused(why) => (DefinitionFileState::Refused, Some(why)),
                 FileState::Hidden(by) => (DefinitionFileState::Hidden, Some(by.display().to_string())),
-                FileState::Dropped => (DefinitionFileState::Dropped, Some("its source holds it no more; kept while an indexer uses it".to_string())),
+                FileState::Dropped => (
+                    DefinitionFileState::Dropped,
+                    Some("its source holds it no more; kept while an indexer uses it".to_string()),
+                ),
             };
-            let source = by_folder.iter().find(|(d, _)| f.path.parent() == Some(d.as_path())).map(|(_, u)| u.to_string());
+            let source =
+                by_folder.iter().find(|(d, _)| f.path.parent() == Some(d.as_path())).map(|(_, u)| u.to_string());
             DefinitionFile { id: f.id, file: f.path.display().to_string(), state, reason, source }
         })
         .collect())
@@ -572,7 +614,12 @@ pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
         let id = id.clone();
         blocking(move || catalogue.find(&id)).await?
     };
-    found.map(|s| definition_of(&s)).or_else(|| dredgr_native::spec(&id).map(native_definition)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}.")))
+    found.map(|s| definition_of(&s)).or_else(|| dredgr_native::spec(&id).map(native_definition)).ok_or_else(|| {
+        Problem::new(
+            StatusCode::NOT_FOUND,
+            format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}."),
+        )
+    })
 }
 
 api_enum! {
@@ -691,12 +738,19 @@ async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, 
     let sys = &call.state.system;
     if now {
         if text.is_empty() {
-            return Err(Problem::new(StatusCode::CONFLICT, "No source is set (`definitionsUrl` is empty): set one in `/settings` first."));
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "No source is set (`definitionsUrl` is empty): set one in `/settings` first.",
+            ));
         }
         crate::upstream::once(&call.state, &text, false).await;
         sys.definitions.wake();
     }
-    Ok(DefinitionRefresh { sources: crate::upstream::sources(&text).map(|u| refresh_of(&call.state, u, &sys.definitions.status(u))).collect() })
+    Ok(DefinitionRefresh {
+        sources: crate::upstream::sources(&text)
+            .map(|u| refresh_of(&call.state, u, &sys.definitions.status(u)))
+            .collect(),
+    })
 }
 
 /// An indexer as the API shows it; `summary` is its definition as read (None when it cannot be
@@ -709,7 +763,11 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         id: c.id,
         name: c.name.clone(),
         kind,
-        definition: c.definition.as_ref().map(|p| p.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned())).or_else(|| c.native.clone()),
+        definition: c
+            .definition
+            .as_ref()
+            .map(|p| p.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned()))
+            .or_else(|| c.native.clone()),
         definition_file: c.definition.as_ref().map(|p| p.display().to_string()),
         base_url: c.base_url.clone(),
         settings: c
@@ -717,13 +775,24 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
             .iter()
             .map(|(name, value)| {
                 let secret = match native {
-                    Some(spec) => spec.settings.iter().find(|s| s.name == name).is_none_or(dredgr_native::Setting::secret),
+                    Some(spec) => {
+                        spec.settings.iter().find(|s| s.name == name).is_none_or(dredgr_native::Setting::secret)
+                    }
                     None => summary.is_none_or(|s| s.is_secret(name)),
                 };
-                IndexerSetting { name: name.clone(), value: (!secret).then(|| value.clone()), secret, set: !value.is_empty() }
+                IndexerSetting {
+                    name: name.clone(),
+                    value: (!secret).then(|| value.clone()),
+                    secret,
+                    set: !value.is_empty(),
+                }
             })
             .collect(),
-        generic: c.generic().map(|(g, _)| GenericSettings { api_path: g.api_path.clone(), api_key_set: g.api_key.as_ref().is_some_and(|k| !k.is_empty()), additional_parameters: g.additional_parameters.clone() }),
+        generic: c.generic().map(|(g, _)| GenericSettings {
+            api_path: g.api_path.clone(),
+            api_key_set: g.api_key.as_ref().is_some_and(|k| !k.is_empty()),
+            additional_parameters: g.additional_parameters.clone(),
+        }),
         request_timeout_seconds: c.request_timeout_s,
         tags: c.tags.clone(),
         sync_profile_id: c.sync_profile,
@@ -731,7 +800,13 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
         priority: c.options.priority,
         torrent: (!c.usenet()).then(|| {
             let o = &c.options;
-            TorrentOptions { minimum_seeders: o.minimum_seeders, seed_ratio: o.seed_ratio, seed_time_minutes: o.seed_time_minutes, pack_seed_time_minutes: o.pack_seed_time_minutes, prefer_magnet_url: o.prefer_magnet_url }
+            TorrentOptions {
+                minimum_seeders: o.minimum_seeders,
+                seed_ratio: o.seed_ratio,
+                seed_time_minutes: o.seed_time_minutes,
+                pack_seed_time_minutes: o.pack_seed_time_minutes,
+                prefer_magnet_url: o.prefer_magnet_url,
+            }
         }),
         query_limit: c.options.query_limit,
         grab_limit: c.options.grab_limit,
@@ -784,7 +859,12 @@ pub(super) async fn list_indexers(call: Call) -> Result<Vec<Indexer>, Problem> {
 pub(super) async fn get_indexer(call: Call) -> Result<Indexer, Problem> {
     let raw = call.param("id");
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
-    let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(missing)?;
+    let ix = raw
+        .parse::<u32>()
+        .ok()
+        .filter(|_| !raw.starts_with('+'))
+        .and_then(|id| call.state.indexer(id))
+        .ok_or_else(missing)?;
     shown(&call, vec![ix]).await?.pop().ok_or_else(missing)
 }
 
@@ -902,7 +982,9 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Some("holds a space or a control character");
     }
-    let Some((scheme, rest)) = url.split_once("://") else { return Some("is not an absolute http:// or https:// address") };
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return Some("is not an absolute http:// or https:// address");
+    };
     if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
         return Some("is not an http:// or https:// address");
     }
@@ -915,7 +997,14 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
     }
     let host = match authority.strip_prefix('[') {
         Some(v6) => match v6.split_once(']') {
-            Some((h, port)) if port.is_empty() || port.strip_prefix(':').is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) => h,
+            Some((h, port))
+                if port.is_empty()
+                    || port
+                        .strip_prefix(':')
+                        .is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) =>
+            {
+                h
+            }
             _ => return Some("has a bad IPv6 address or port"),
         },
         None => match authority.split_once(':') {
@@ -939,7 +1028,13 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
 #[inline(never)]
 /// The indexer `input` describes, changing `current` when given. `keep`: settings the input does
 /// not name keep their value in `current` (a patch), not only the secrets.
-pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, summary: Option<&Summary>, taken: &dyn Fn(&str) -> bool, keep: bool) -> Result<IndexerConfig, Problem> {
+pub(crate) fn configure(
+    input: &IndexerInput,
+    current: Option<&IndexerConfig>,
+    summary: Option<&Summary>,
+    taken: &dyn Fn(&str) -> bool,
+    keep: bool,
+) -> Result<IndexerConfig, Problem> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().any(char::is_control) {
         return Err(bad("name: give the indexer a name, without control characters."));
@@ -950,7 +1045,10 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
     if let Some(c) = current
         && kind_of(c) != input.kind
     {
-        return Err(bad(format!("kind: an indexer's kind cannot change (this one is {}); add a new indexer and delete this one.", kind_of(c).word())));
+        return Err(bad(format!(
+            "kind: an indexer's kind cannot change (this one is {}); add a new indexer and delete this one.",
+            kind_of(c).word()
+        )));
     }
     let timeout = input.request_timeout_seconds;
     if timeout.is_some_and(|t| !REQUEST_TIMEOUT_S.contains(&t)) {
@@ -963,7 +1061,21 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
             None => Ok(url.clone()),
         }
     };
-    let mut cfg = IndexerConfig { id: current.map_or(0, |c| c.id), name: name.to_string(), definition: None, torznab: None, native: None, newznab: None, base_url: String::new(), settings: Vec::new(), request_timeout_s: timeout, tags: Vec::new(), sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE), options: Default::default(), source: Source::Api };
+    let mut cfg = IndexerConfig {
+        id: current.map_or(0, |c| c.id),
+        name: name.to_string(),
+        definition: None,
+        torznab: None,
+        native: None,
+        newznab: None,
+        base_url: String::new(),
+        settings: Vec::new(),
+        request_timeout_s: timeout,
+        tags: Vec::new(),
+        sync_profile: input.sync_profile_id.unwrap_or(crate::store::apps::DEFAULT_PROFILE),
+        options: Default::default(),
+        source: Source::Api,
+    };
     let t = input.torrent.as_ref();
     cfg.options = crate::config::IndexerOptions {
         enable: input.enable.unwrap_or(true),
@@ -994,7 +1106,8 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         let s = summary.ok_or_else(|| bad("definition: give the id of a definition `/definitions` lists."))?;
         cfg.base_url = base_url(s.links.first())?;
         cfg.definition = Some(s.path.clone());
-        cfg.settings = settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s, keep)?;
+        cfg.settings =
+            settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), s, keep)?;
         return Ok(cfg);
     }
     if input.kind == IndexerKind::Native {
@@ -1002,13 +1115,20 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
             return Err(bad("generic: only a torznab or newznab indexer takes it."));
         }
         let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
-        let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known())))?;
+        let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| {
+            bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known()))
+        })?;
         let first = spec.links.first().map(|l| (*l).to_string());
-        cfg.base_url = if spec.links.is_empty() || spec.implementation == dredgr_native::torrentrss::SPEC.implementation {
+        cfg.base_url = if spec.links.is_empty() || spec.implementation == dredgr_native::torrentrss::SPEC.implementation
+        {
             // A tracker without a site of its own (Torrent RSS Feed, TorrentPotato), or a feed
             // (the showRSS preset, its public feed when none is given): its address is the
             // feed's or API's full URL, a query (a passkey, the categories) included.
-            let url = input.base_url.as_ref().or(first.as_ref()).ok_or_else(|| bad("baseUrl: give the feed's or API's full URL."))?;
+            let url = input
+                .base_url
+                .as_ref()
+                .or(first.as_ref())
+                .ok_or_else(|| bad("baseUrl: give the feed's or API's full URL."))?;
             match base_url_problem(url.split_once('?').map_or(url.as_str(), |(u, _)| u)) {
                 Some(why) => return Err(bad(format!("baseUrl: {url:?} {why}."))),
                 None => url.clone(),
@@ -1018,10 +1138,18 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         };
         cfg.native = Some(spec.id.to_string());
         if cfg.usenet() && cfg.options.has_torrent_options() {
-            return Err(bad("torrent: a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out."));
+            return Err(bad(
+                "torrent: a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out.",
+            ));
         }
-        cfg.settings = native_settings(input.settings.as_deref().unwrap_or_default(), current.map_or(&[][..], |c| &c.settings), spec, keep)?;
-        dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings).map_err(|e| bad(format!("settings: {e}.")))?;
+        cfg.settings = native_settings(
+            input.settings.as_deref().unwrap_or_default(),
+            current.map_or(&[][..], |c| &c.settings),
+            spec,
+            keep,
+        )?;
+        dredgr_native::Native::new(spec.id, &cfg.base_url, &cfg.settings)
+            .map_err(|e| bad(format!("settings: {e}.")))?;
         return Ok(cfg);
     }
     if input.definition.is_some() {
@@ -1031,21 +1159,29 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
         return Err(bad("settings: a torznab or newznab indexer takes its own in `generic`."));
     }
     cfg.base_url = base_url(None)?;
-    let g = input.generic.clone().unwrap_or(GenericInput { api_path: None, api_key: None, additional_parameters: None });
+    let g =
+        input.generic.clone().unwrap_or(GenericInput { api_path: None, api_key: None, additional_parameters: None });
     let api_path = g.api_path.unwrap_or_else(|| "/api".into());
     if !api_path.starts_with('/') || api_path.bytes().any(|b| b <= b' ' || b == 0x7f || b == b'?' || b == b'#') {
-        return Err(bad(format!("generic.apiPath: {api_path:?} must start with / and hold no spaces, control characters, query or fragment.")));
+        return Err(bad(format!(
+            "generic.apiPath: {api_path:?} must start with / and hold no spaces, control characters, query or fragment."
+        )));
     }
     let api_key = match g.api_key {
         Some(k) if k.is_empty() => None,
         Some(k) => Some(k),
         None => current.and_then(|c| c.generic()).and_then(|(g, _)| g.api_key.clone()),
     };
-    let kind = if input.kind == IndexerKind::Torznab { crate::presets::Kind::Torznab } else { crate::presets::Kind::Newznab };
+    let kind =
+        if input.kind == IndexerKind::Torznab { crate::presets::Kind::Torznab } else { crate::presets::Kind::Newznab };
     if api_key.is_none() && crate::presets::needs_api_key(kind, &cfg.base_url) {
-        return Err(bad(format!("generic.apiKey: the site at {:?} needs an API key: give the one its account shows.", cfg.base_url)));
+        return Err(bad(format!(
+            "generic.apiKey: the site at {:?} needs an API key: give the one its account shows.",
+            cfg.base_url
+        )));
     }
-    let generic = TorznabConfig { api_path, api_key, additional_parameters: g.additional_parameters.filter(|a| !a.is_empty()) };
+    let generic =
+        TorznabConfig { api_path, api_key, additional_parameters: g.additional_parameters.filter(|a| !a.is_empty()) };
     if input.kind == IndexerKind::Torznab {
         cfg.torznab = Some(generic);
     } else {
@@ -1059,7 +1195,12 @@ pub(crate) fn configure(input: &IndexerInput, current: Option<&IndexerConfig>, s
 /// select one of its options; a multi-select options joined by commas. A secret left out, and
 /// any setting sent as null, keeps the value in `held`, as does any setting left out when `keep`
 /// (a patch). A select whose default is not among its options must be set.
-fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary, keep: bool) -> Result<Vec<(String, String)>, Problem> {
+fn settings(
+    given: &[SettingInput],
+    held: &[(String, String)],
+    s: &Summary,
+    keep: bool,
+) -> Result<Vec<(String, String)>, Problem> {
     for (i, g) in given.iter().enumerate() {
         let Some(d) = s.settings.iter().find(|d| d.name == g.name) else {
             return Err(bad(format!("settings: {:?} is not a setting of the definition {}.", g.name, s.id)));
@@ -1083,12 +1224,28 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary, keep
         let options = || d.options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
         let offered = |v: &str| d.options.iter().any(|(o, _)| o == v);
         let value = match (d.kind.as_str(), value) {
-            ("checkbox", Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => Some(v.to_ascii_lowercase()),
-            ("checkbox", Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", d.name))),
-            ("select", Some(v)) if !offered(&v) => return Err(bad(format!("settings: {:?} takes one of {}, not {v:?}.", d.name, options()))),
-            ("multi-select", Some(v)) if !v.split(',').filter(|x| !x.is_empty()).all(offered) => return Err(bad(format!("settings: {:?} takes options among {} joined by commas, not {v:?}.", d.name, options()))),
+            ("checkbox", Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => {
+                Some(v.to_ascii_lowercase())
+            }
+            ("checkbox", Some(v)) => {
+                return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", d.name)));
+            }
+            ("select", Some(v)) if !offered(&v) => {
+                return Err(bad(format!("settings: {:?} takes one of {}, not {v:?}.", d.name, options())));
+            }
+            ("multi-select", Some(v)) if !v.split(',').filter(|x| !x.is_empty()).all(offered) => {
+                return Err(bad(format!(
+                    "settings: {:?} takes options among {} joined by commas, not {v:?}.",
+                    d.name,
+                    options()
+                )));
+            }
             ("select" | "multi-select", None) if !d.default_offered() => {
-                return Err(bad(format!("settings: {:?} must be set: the definition's default is not one of its options ({}).", d.name, options())));
+                return Err(bad(format!(
+                    "settings: {:?} must be set: the definition's default is not one of its options ({}).",
+                    d.name,
+                    options()
+                )));
             }
             (_, v) => v,
         };
@@ -1103,7 +1260,12 @@ fn settings(given: &[SettingInput], held: &[(String, String)], s: &Summary, keep
 /// a checkbox `true` or `false`; a multi-select options joined by commas. A secret left out, and any setting sent as null, keeps the
 /// value in `held` (any setting left out too when `keep`, a patch); the required ones are checked
 /// by the tracker ([`dredgr_native::Native::new`]).
-fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dredgr_native::Spec, keep: bool) -> Result<Vec<(String, String)>, Problem> {
+fn native_settings(
+    given: &[SettingInput],
+    held: &[(String, String)],
+    spec: &dredgr_native::Spec,
+    keep: bool,
+) -> Result<Vec<(String, String)>, Problem> {
     for (i, g) in given.iter().enumerate() {
         if !spec.settings.iter().any(|s| s.name == g.name) {
             let names = spec.settings.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
@@ -1123,13 +1285,28 @@ fn native_settings(given: &[SettingInput], held: &[(String, String)], spec: &dre
             None => None,
         };
         let value = match (s.kind, value) {
-            (dredgr_native::SettingKind::Checkbox, Some(v)) if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") => Some(v.to_ascii_lowercase()),
-            (dredgr_native::SettingKind::Checkbox, Some(v)) => return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", s.name))),
-            (dredgr_native::SettingKind::MultiSelect(options), Some(v)) if !dredgr_native::multi_values(&v).all(|x| options.iter().any(|(o, _)| *o == x)) => {
-                let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
-                return Err(bad(format!("settings: {:?} takes options among {offered} joined by commas, not {v:?}.", s.name)));
+            (dredgr_native::SettingKind::Checkbox, Some(v))
+                if v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("false") =>
+            {
+                Some(v.to_ascii_lowercase())
             }
-            (dredgr_native::SettingKind::Number, Some(v)) if !v.trim().is_empty() && v.trim().parse::<f64>().is_err() => return Err(bad(format!("settings: {:?} is a number, not {v:?}.", s.name))),
+            (dredgr_native::SettingKind::Checkbox, Some(v)) => {
+                return Err(bad(format!("settings: {:?} is a checkbox: give true or false, not {v:?}.", s.name)));
+            }
+            (dredgr_native::SettingKind::MultiSelect(options), Some(v))
+                if !dredgr_native::multi_values(&v).all(|x| options.iter().any(|(o, _)| *o == x)) =>
+            {
+                let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
+                return Err(bad(format!(
+                    "settings: {:?} takes options among {offered} joined by commas, not {v:?}.",
+                    s.name
+                )));
+            }
+            (dredgr_native::SettingKind::Number, Some(v))
+                if !v.trim().is_empty() && v.trim().parse::<f64>().is_err() =>
+            {
+                return Err(bad(format!("settings: {:?} is a number, not {v:?}.", s.name)));
+            }
             (dredgr_native::SettingKind::Select(options), Some(v)) if !options.iter().any(|(o, _)| *o == v) => {
                 let offered = options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
                 return Err(bad(format!("settings: {:?} takes one of {offered}, not {v:?}.", s.name)));
@@ -1156,13 +1333,19 @@ fn kind_of(c: &IndexerConfig) -> IndexerKind {
 pub(super) fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
     match &call.state.system.store {
         Some(s) if s.running() => Ok(s.clone()),
-        _ => Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
+        _ => Err(Problem::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.",
+        )),
     }
 }
 
 fn store_failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "changing an indexer in the store: {e}");
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the change; dredgr's log says why. Nothing was changed.")
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the change; dredgr's log says why. Nothing was changed.",
+    )
 }
 
 /// The definition an input names, read off the runtime's workers: one the folders offer, or, for
@@ -1171,7 +1354,11 @@ fn store_failed(e: impl std::fmt::Display) -> Problem {
 async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> Result<Option<Arc<Summary>>, Problem> {
     let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
     let catalogue = Arc::clone(&call.state.system.catalogue);
-    let current = at.and_then(|raw| raw.parse::<u32>().ok()).and_then(|n| call.state.indexer(n)).and_then(|ix| ix.cfg.definition.clone()).filter(|p| p.file_stem().is_some_and(|s| s.to_str() == Some(id.as_str())));
+    let current = at
+        .and_then(|raw| raw.parse::<u32>().ok())
+        .and_then(|n| call.state.indexer(n))
+        .and_then(|ix| ix.cfg.definition.clone())
+        .filter(|p| p.file_stem().is_some_and(|s| s.to_str() == Some(id.as_str())));
     let found = {
         let id = id.clone();
         blocking(move || catalogue.find(&id).or_else(|| current.and_then(|p| catalogue.describe(&p).ok()))).await?
@@ -1181,24 +1368,39 @@ async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> 
 
 /// Whether an indexer other than `id` is called `name` (letter case aside).
 fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
-    call.state.config.with(|c| c.indexers.values().any(|ix| Some(ix.id) != id && ix.name.trim().to_lowercase() == name.to_lowercase()))
+    call.state.config.with(|c| {
+        c.indexers.values().any(|ix| Some(ix.id) != id && ix.name.trim().to_lowercase() == name.to_lowercase())
+    })
 }
 
 /// The indexer `cfg` as the request path will run it: its connections validated as the service
 /// says and through the proxy or FlareSolverr that carries it (an indexer being
 /// added or changed is tested so, its test as its searches will run), its session saved, and
 /// taking over from `old` when it replaces one.
-pub(crate) fn build(state: &crate::api::State, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>) -> Arc<crate::indexer::Indexer> {
+pub(crate) fn build(
+    state: &crate::api::State,
+    cfg: IndexerConfig,
+    old: Option<&crate::indexer::Indexer>,
+) -> Arc<crate::indexer::Indexer> {
     Arc::new(made(state, cfg, old, true))
 }
 
 /// [`build`]'s indexer, not shared; `saving`: whether it saves its session and back-off (not an
 /// indexer only tested before it is saved, which has no id in the store yet).
-fn made(state: &crate::api::State, cfg: IndexerConfig, old: Option<&crate::indexer::Indexer>, saving: bool) -> crate::indexer::Indexer {
+fn made(
+    state: &crate::api::State,
+    cfg: IndexerConfig,
+    old: Option<&crate::indexer::Indexer>,
+    saving: bool,
+) -> crate::indexer::Indexer {
     let sys = &state.system;
     let by = sys.carriage_for(&cfg);
-    let limits = crate::transport::Limits { fixed: cfg.request_timeout_s.map(std::time::Duration::from_secs), ..sys.limits };
-    let mut ix = crate::indexer::Indexer::with_limits(cfg, limits).validating(sys.validation.clone()).globally(sys.global_proxy.clone()).by(by);
+    let limits =
+        crate::transport::Limits { fixed: cfg.request_timeout_s.map(std::time::Duration::from_secs), ..sys.limits };
+    let mut ix = crate::indexer::Indexer::with_limits(cfg, limits)
+        .validating(sys.validation.clone())
+        .globally(sys.global_proxy.clone())
+        .by(by);
     if let Some(saver) = sys.saver.as_ref().filter(|_| saving) {
         ix = ix.saving(saver, None, None, None);
     }
@@ -1237,9 +1439,20 @@ pub(crate) async fn compile(ix: &crate::indexer::Indexer) {
 /// The indexer the id `raw` names, for a change: 404 when there is none, 409 when the config file
 /// has it.
 fn changeable(call: &Call, raw: &str) -> Result<Arc<crate::indexer::Indexer>, Problem> {
-    let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
+    let ix = raw
+        .parse::<u32>()
+        .ok()
+        .filter(|_| !raw.starts_with('+'))
+        .and_then(|id| call.state.indexer(id))
+        .ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
     if ix.cfg.source == Source::File {
-        return Err(Problem::new(StatusCode::CONFLICT, format!("Indexer {} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr.", ix.id)));
+        return Err(Problem::new(
+            StatusCode::CONFLICT,
+            format!(
+                "Indexer {} is listed in the config file, which is written to dredgr's store at each start: change or remove it there, then restart dredgr.",
+                ix.id
+            ),
+        ));
     }
     Ok(ix)
 }
@@ -1380,7 +1593,10 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         let summary = definition_for(call, &input, at).await?;
         let edit = call.state.system.edit.lock().await;
         if let Some(s) = summary.as_ref().filter(|s| !s.path.is_file()) {
-            return Err(bad(format!("definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).", s.id)));
+            return Err(bad(format!(
+                "definition: {:?} was removed by a refresh of the definitions just now (its source holds it no more).",
+                s.id
+            )));
         }
         let old = if change { Some(changeable()?) } else { None };
         if base.as_ref().zip(old.as_ref()).is_some_and(|(b, o)| !Arc::ptr_eq(b, o)) {
@@ -1388,12 +1604,17 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
             if raced < 3 {
                 continue;
             }
-            return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by other requests three times while this one applied its patch: nothing was saved. Send the change again."));
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "The indexer was changed by other requests three times while this one applied its patch: nothing was saved. Send the change again.",
+            ));
         }
         break (input, summary, edit, old);
     };
     let keep = !matches!(body, Body::Whole(_));
-    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(call, old.map(|o| o.id), n), keep);
+    let configured = |old: Option<&Arc<crate::indexer::Indexer>>| {
+        configure(&input, old.map(|o| &o.cfg), summary.as_deref(), &|n| name_taken(call, old.map(|o| o.id), n), keep)
+    };
     let mut cfg = configured(old.as_ref())?;
     if let Some(old) = old.as_ref().filter(|o| o.cfg == cfg) {
         drop(edit);
@@ -1404,17 +1625,35 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         drop(edit);
         let deadline = tokio::time::Instant::now() + call.state.deadline.get();
         if let Err(f) = tested.test(&call.state, deadline).await {
-            crate::log!(Warn, "indexer {} not {} through the API: its test failed", cfg.name, if change { "changed" } else { "added" });
+            crate::log!(
+                Warn,
+                "indexer {} not {} through the API: its test failed",
+                cfg.name,
+                if change { "changed" } else { "added" }
+            );
             if tested.captcha().is_some() {
-                return Err(Problem::typed(ProblemType::Captcha, "The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer.", tested.redact(&f.message)));
+                return Err(Problem::typed(
+                    ProblemType::Captcha,
+                    "The indexer's test met a captcha at the site's login, so it was not saved. Send the request again with ?forceSave=true to save it untested, then fetch the captcha with POST /indexers/{id}/captcha and answer it with POST /indexers/{id}/captcha/answer.",
+                    tested.redact(&f.message),
+                ));
             }
             let why = tested.redact(&f.message);
-            return Err(Problem::typed(ProblemType::TestFailed, format!("The indexer's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
+            return Err(Problem::typed(
+                ProblemType::TestFailed,
+                format!(
+                    "The indexer's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."
+                ),
+                why,
+            ));
         }
         edit = call.state.system.edit.lock().await;
         let now = if change { Some(changeable()?) } else { None };
         if !now.iter().zip(&old).all(|(a, b)| Arc::ptr_eq(a, b)) {
-            return Err(Problem::new(StatusCode::CONFLICT, "The indexer was changed by another request while this one tested it: nothing was saved. Send the change again."));
+            return Err(Problem::new(
+                StatusCode::CONFLICT,
+                "The indexer was changed by another request while this one tested it: nothing was saved. Send the change again.",
+            ));
         }
         cfg = configured(old.as_ref())?;
         Some(tested)
@@ -1433,8 +1672,12 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         .await
         .map_err(store_failed)?
         .map_err(|e| match e {
-            crate::store::indexers::SyncError::UnknownTag(tag) => bad(format!("tags: no tag has the id {tag}; `/tags` lists them.")),
-            crate::store::indexers::SyncError::UnknownProfile(p) => bad(format!("syncProfileId: no sync profile has the id {p}; `/syncprofiles` lists them.")),
+            crate::store::indexers::SyncError::UnknownTag(tag) => {
+                bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))
+            }
+            crate::store::indexers::SyncError::UnknownProfile(p) => {
+                bad(format!("syncProfileId: no sync profile has the id {p}; `/syncprofiles` lists them."))
+            }
             e => store_failed(e),
         })?;
     cfg.id = written.ok_or_else(|| store_failed(format!("indexer {} is not the API's in the store", cfg.id)))?;
@@ -1444,7 +1687,14 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
     }
     swap(&call.state, ix.id, Some(Arc::clone(&ix)));
     drop(edit);
-    crate::log!(Info, "indexer {} ({}) {} through the API{}", ix.id, ix.name, if change { "changed" } else { "added" }, if force { " (forceSave)" } else { "" });
+    crate::log!(
+        Info,
+        "indexer {} ({}) {} through the API{}",
+        ix.id,
+        ix.name,
+        if change { "changed" } else { "added" },
+        if force { " (forceSave)" } else { "" }
+    );
     compile(&ix).await;
     Ok((indexer_of(&ix, summary.as_deref()), true))
 }
@@ -1554,7 +1804,8 @@ impl IndexersChange {
         if let Some(n) = self.priority {
             p.insert("priority".into(), n.into());
         }
-        let (added, removed) = (self.tags_added.as_deref().unwrap_or_default(), self.tags_removed.as_deref().unwrap_or_default());
+        let (added, removed) =
+            (self.tags_added.as_deref().unwrap_or_default(), self.tags_removed.as_deref().unwrap_or_default());
         if !added.is_empty() || !removed.is_empty() {
             let tags: Vec<u32> = c.tags.iter().chain(added).filter(|t| !removed.contains(t)).copied().collect();
             p.insert("tags".into(), tags.into());
@@ -1585,7 +1836,12 @@ where
         .collect();
     let mut out = Vec::with_capacity(tasks.len());
     for t in tasks {
-        out.push(t.await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("A part of the request failed: {e}. dredgr's log may say more.")))?);
+        out.push(t.await.map_err(|e| {
+            Problem::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("A part of the request failed: {e}. dredgr's log may say more."),
+            )
+        })?);
     }
     Ok(out)
 }
@@ -1595,14 +1851,18 @@ where
 /// [`AT_ONCE`] at a time; then one sync of the apps for all of them.
 pub(super) async fn change_indexers(call: Call, change: IndexersChange) -> Result<Vec<IndexerChanged>, Problem> {
     bulk_ids(&change.ids)?;
-    let (added, removed) = (change.tags_added.as_deref().unwrap_or_default(), change.tags_removed.as_deref().unwrap_or_default());
+    let (added, removed) =
+        (change.tags_added.as_deref().unwrap_or_default(), change.tags_removed.as_deref().unwrap_or_default());
     if change.enable.is_none() && change.priority.is_none() && added.is_empty() && removed.is_empty() {
         return Err(bad("Give a change: enable, priority, tagsAdded or tagsRemoved."));
     }
     if let Some(t) = added.iter().find(|t| removed.contains(t)) {
         return Err(bad(format!("tagsAdded, tagsRemoved: tag {t} is in both; name it in one.")));
     }
-    if let Some(p) = change.priority.and_then(|priority| crate::config::IndexerOptions { priority, ..Default::default() }.problem(false)) {
+    if let Some(p) = change
+        .priority
+        .and_then(|priority| crate::config::IndexerOptions { priority, ..Default::default() }.problem(false))
+    {
         return Err(bad(format!("{}: {}.", p.api, p.why)));
     }
     call.flag("forceSave")?;
@@ -1661,7 +1921,17 @@ pub(crate) async fn test_enabled(state: Arc<crate::api::State>) -> Result<Vec<In
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let call = Call { state, params: Vec::new(), query: Default::default(), query_text: String::new(), body: Default::default(), json: false, headers: Default::default(), via: super::Via::Key, peer: None };
+    let call = Call {
+        state,
+        params: Vec::new(),
+        query: Default::default(),
+        query_text: String::new(),
+        body: Default::default(),
+        json: false,
+        headers: Default::default(),
+        via: super::Via::Key,
+        peer: None,
+    };
     test_indexers(call, IndexerIds { ids }).await
 }
 
@@ -1671,7 +1941,8 @@ pub(super) async fn delete_indexers(call: Call, which: IndexerIds) -> Result<Vec
     bulk_ids(&which.ids)?;
     let store = store_of(&call)?;
     let _edit = call.state.system.edit.lock().await;
-    let mut out: Vec<IndexerDeleted> = which.ids.iter().map(|&id| IndexerDeleted { id, problem: changeable(&call, &id.to_string()).err() }).collect();
+    let mut out: Vec<IndexerDeleted> =
+        which.ids.iter().map(|&id| IndexerDeleted { id, problem: changeable(&call, &id.to_string()).err() }).collect();
     let ids: Vec<u32> = out.iter().filter(|d| d.problem.is_none()).map(|d| d.id).collect();
     if ids.is_empty() {
         return Ok(out);
@@ -1745,11 +2016,31 @@ async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest
     let disabled_until = ix.disabled(now).map(|(_, until)| at(until));
     let captcha = ix.captcha().map(captcha_of);
     let test = match &result {
-        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until, captcha },
-        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until, captcha },
-        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until, captcha },
+        Ok(r) if r.is_empty() => {
+            IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until, captcha }
+        }
+        Ok(r) => IndexerTest {
+            ok: true,
+            releases: u32::try_from(r.len()).unwrap_or(u32::MAX),
+            reason: None,
+            disabled_until,
+            captcha,
+        },
+        Err(f) => IndexerTest {
+            ok: false,
+            releases: 0,
+            reason: Some(ix.redact(&f.message).into_owned()),
+            disabled_until,
+            captcha,
+        },
     };
-    crate::log!(Info, "indexer {} ({}) tested through the API: {}", ix.id, ix.name, if test.ok { "works" } else { "does not work" });
+    crate::log!(
+        Info,
+        "indexer {} ({}) tested through the API: {}",
+        ix.id,
+        ix.name,
+        if test.ok { "works" } else { "does not work" }
+    );
     Ok(test)
 }
 
@@ -1769,12 +2060,37 @@ pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<Inde
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     let result = ix.test(&call.state, deadline).await;
     let test = match &result {
-        Ok(r) if r.is_empty() => IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until: None, captcha: None },
-        Ok(r) => IndexerTest { ok: true, releases: u32::try_from(r.len()).unwrap_or(u32::MAX), reason: None, disabled_until: None, captcha: None },
-        Err(_) if ix.captcha().is_some() => IndexerTest { ok: false, releases: 0, reason: Some(UNSAVED_CAPTCHA.into()), disabled_until: None, captcha: None },
-        Err(f) => IndexerTest { ok: false, releases: 0, reason: Some(ix.redact(&f.message).into_owned()), disabled_until: None, captcha: None },
+        Ok(r) if r.is_empty() => {
+            IndexerTest { ok: false, releases: 0, reason: Some(EMPTY.into()), disabled_until: None, captcha: None }
+        }
+        Ok(r) => IndexerTest {
+            ok: true,
+            releases: u32::try_from(r.len()).unwrap_or(u32::MAX),
+            reason: None,
+            disabled_until: None,
+            captcha: None,
+        },
+        Err(_) if ix.captcha().is_some() => IndexerTest {
+            ok: false,
+            releases: 0,
+            reason: Some(UNSAVED_CAPTCHA.into()),
+            disabled_until: None,
+            captcha: None,
+        },
+        Err(f) => IndexerTest {
+            ok: false,
+            releases: 0,
+            reason: Some(ix.redact(&f.message).into_owned()),
+            disabled_until: None,
+            captcha: None,
+        },
     };
-    crate::log!(Info, "indexer {} tested through the API before it was saved: {}", ix.name, if test.ok { "works" } else { "does not work" });
+    crate::log!(
+        Info,
+        "indexer {} tested through the API before it was saved: {}",
+        ix.name,
+        if test.ok { "works" } else { "does not work" }
+    );
     Ok(test)
 }
 
@@ -1782,7 +2098,8 @@ pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<Inde
 const EMPTY: &str = "The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.";
 
 /// A test's reason when an unsaved indexer's login met a captcha: only a saved one can answer it.
-const UNSAVED_CAPTCHA: &str = "The site's login asks for a captcha, which can be answered only once the indexer is saved.";
+const UNSAVED_CAPTCHA: &str =
+    "The site's login asks for a captcha, which can be answered only once the indexer is saved.";
 
 api_object! {
     /// A captcha the site's login page shows, waiting for the user's answer.
@@ -1825,7 +2142,12 @@ fn captcha_of(c: crate::indexer::Captcha) -> Captcha {
 /// 400 for one whose login shows none (compiled first: no request to the site).
 async fn captcha_indexer(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
     let raw = call.param("id");
-    let ix = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).and_then(|id| call.state.indexer(id)).ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
+    let ix = raw
+        .parse::<u32>()
+        .ok()
+        .filter(|_| !raw.starts_with('+'))
+        .and_then(|id| call.state.indexer(id))
+        .ok_or_else(|| Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}.")))?;
     if let Err(e) = ix.ready().await {
         return Err(bad(format!("Indexer {} cannot be used: {}", ix.id, ix.redact(&e))));
     }
@@ -1849,10 +2171,19 @@ pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     match ix.fetch_captcha(&call.state, deadline).await {
         Ok(c) => {
-            crate::log!(Info, "indexer {} ({}): captcha fetched through the API: {}", ix.id, ix.name, if c.is_some() { "one shown" } else { "none shown" });
+            crate::log!(
+                Info,
+                "indexer {} ({}): captcha fetched through the API: {}",
+                ix.id,
+                ix.name,
+                if c.is_some() { "one shown" } else { "none shown" }
+            );
             Ok(CaptchaCheck { captcha: c.map(captcha_of) })
         }
-        Err(f) => Err(Problem::new(StatusCode::BAD_GATEWAY, format!("The site's login page or captcha could not be fetched: {}", ix.redact(&f.message)))),
+        Err(f) => Err(Problem::new(
+            StatusCode::BAD_GATEWAY,
+            format!("The site's login page or captcha could not be fetched: {}", ix.redact(&f.message)),
+        )),
     }
 }
 
@@ -1865,8 +2196,14 @@ pub(super) async fn answer_captcha(call: Call, input: CaptchaAnswer) -> Result<I
     }
     if let Err(now) = ix.answer_captcha(&input.captcha_id, &input.answer) {
         let detail = match now {
-            Some(_) => format!("Another captcha waits for indexer {} now (a login met a new one since this one was shown): nothing was sent. `GET /indexers/{}/captcha` shows it.", ix.id, ix.id),
-            None => format!("No captcha waits for indexer {}: nothing was sent. `POST /indexers/{}/captcha` fetches one.", ix.id, ix.id),
+            Some(_) => format!(
+                "Another captcha waits for indexer {} now (a login met a new one since this one was shown): nothing was sent. `GET /indexers/{}/captcha` shows it.",
+                ix.id, ix.id
+            ),
+            None => format!(
+                "No captcha waits for indexer {}: nothing was sent. `POST /indexers/{}/captcha` fetches one.",
+                ix.id, ix.id
+            ),
         };
         return Err(Problem::new(StatusCode::CONFLICT, detail));
     }

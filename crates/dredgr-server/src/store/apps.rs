@@ -94,13 +94,19 @@ fn taken(conn: &Connection, table: &str, id: u32, name: &str) -> rusqlite::Resul
 
 /// The id the last insert gave, within `u32` (the tables' CHECKs keep it so).
 fn last_id(conn: &Connection) -> rusqlite::Result<u32> {
-    u32::try_from(conn.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, conn.last_insert_rowid()))
+    u32::try_from(conn.last_insert_rowid())
+        .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, conn.last_insert_rowid()))
 }
 
 const PROFILE_COLUMNS: &str = "id, name, rss, automatic, interactive, minimum_seeders";
 
 fn read_profile(r: &Row<'_>) -> rusqlite::Result<SyncProfile> {
-    Ok(SyncProfile { id: r.get(0)?, name: r.get(1)?, profile: Profile { rss: r.get(2)?, automatic: r.get(3)?, interactive: r.get(4)?, minimum_seeders: r.get(5)? }, indexers: Vec::new() })
+    Ok(SyncProfile {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        profile: Profile { rss: r.get(2)?, automatic: r.get(3)?, interactive: r.get(4)?, minimum_seeders: r.get(5)? },
+        indexers: Vec::new(),
+    })
 }
 
 /// Every profile, by id, with the indexers that hold it (an indexer naming none holds the
@@ -121,7 +127,12 @@ pub fn profiles(conn: &Connection) -> rusqlite::Result<Vec<SyncProfile>> {
 }
 
 pub fn profile(conn: &Connection, id: u32) -> rusqlite::Result<Option<SyncProfile>> {
-    let Some(mut p) = conn.query_row(&format!("SELECT {PROFILE_COLUMNS} FROM sync_profile WHERE id = ?1"), [id], read_profile).optional()? else { return Ok(None) };
+    let Some(mut p) = conn
+        .query_row(&format!("SELECT {PROFILE_COLUMNS} FROM sync_profile WHERE id = ?1"), [id], read_profile)
+        .optional()?
+    else {
+        return Ok(None);
+    };
     let mut q = conn.prepare("SELECT id FROM indexer WHERE coalesce(sync_profile, ?2) = ?1 ORDER BY id")?;
     p.indexers = q.query_map([id, DEFAULT_PROFILE], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     Ok(Some(p))
@@ -134,7 +145,10 @@ pub fn add_profile(conn: &mut Connection, p: &SyncProfile) -> Result<SyncProfile
         return Err(Error::NameTaken(other));
     }
     let f = &p.profile;
-    tx.execute("INSERT INTO sync_profile (name, rss, automatic, interactive, minimum_seeders) VALUES (?1, ?2, ?3, ?4, ?5)", params![p.name, f.rss, f.automatic, f.interactive, f.minimum_seeders])?;
+    tx.execute(
+        "INSERT INTO sync_profile (name, rss, automatic, interactive, minimum_seeders) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![p.name, f.rss, f.automatic, f.interactive, f.minimum_seeders],
+    )?;
     let id = last_id(&tx)?;
     let stored = profile(&tx, id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
     tx.commit()?;
@@ -182,12 +196,15 @@ pub(crate) fn profile_exists(conn: &Connection, id: u32) -> rusqlite::Result<boo
 const APP_COLUMNS: &str = "id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted";
 
 fn read_app(r: &Row<'_>) -> rusqlite::Result<App> {
-    let bad = |i: usize, why: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, why.into());
+    let bad =
+        |i: usize, why: &str| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, why.into());
     let kind: String = r.get(2)?;
     let kind = AppKind::ALL.into_iter().find(|k| k.word() == kind).ok_or_else(|| bad(2, "unknown app kind"))?;
     let level: String = r.get(3)?;
     let level = Level::ALL.into_iter().find(|l| l.word() == level).ok_or_else(|| bad(3, "unknown sync level"))?;
-    let numbers = |i: usize| -> rusqlite::Result<Vec<u32>> { serde_json::from_str(&r.get::<_, String>(i)?).map_err(|_| bad(i, "not a JSON array of category numbers")) };
+    let numbers = |i: usize| -> rusqlite::Result<Vec<u32>> {
+        serde_json::from_str(&r.get::<_, String>(i)?).map_err(|_| bad(i, "not a JSON array of category numbers"))
+    };
     Ok(App {
         id: r.get(0)?,
         name: r.get(1)?,
@@ -221,7 +238,11 @@ pub fn apps(conn: &Connection) -> rusqlite::Result<Vec<App>> {
 }
 
 pub fn app(conn: &Connection, id: u32) -> rusqlite::Result<Option<App>> {
-    let Some(mut a) = conn.query_row(&format!("SELECT {APP_COLUMNS} FROM app WHERE id = ?1"), [id], read_app).optional()? else { return Ok(None) };
+    let Some(mut a) =
+        conn.query_row(&format!("SELECT {APP_COLUMNS} FROM app WHERE id = ?1"), [id], read_app).optional()?
+    else {
+        return Ok(None);
+    };
     let mut q = conn.prepare("SELECT tag FROM app_tag WHERE app = ?1 ORDER BY tag")?;
     a.tags = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     Ok(Some(a))
@@ -249,7 +270,19 @@ fn write_app(conn: &mut Connection, a: &App, change: bool) -> Result<Option<App>
         return Err(Error::UnknownTag(tag));
     }
     let json = |v: &[u32]| serde_json::to_string(v).expect("numbers are JSON");
-    let values = params![a.id, a.name, a.kind.word(), a.level.word(), a.base_url, a.api_key, a.dredgr_url, json(&a.sync_categories), json(&a.anime_categories), a.anime_standard_format_search, a.reject_blocklisted];
+    let values = params![
+        a.id,
+        a.name,
+        a.kind.word(),
+        a.level.word(),
+        a.base_url,
+        a.api_key,
+        a.dredgr_url,
+        json(&a.sync_categories),
+        json(&a.anime_categories),
+        a.anime_standard_format_search,
+        a.reject_blocklisted
+    ];
     let id = if change {
         let sql = "UPDATE app SET name = ?2, kind = ?3, level = ?4, base_url = ?5, api_key = ?6, dredgr_url = ?7, sync_categories = ?8, anime_categories = ?9, anime_standard_format_search = ?10, reject_blocklisted = ?11 WHERE id = ?1";
         if tx.execute(sql, values)? == 0 {
@@ -260,7 +293,10 @@ fn write_app(conn: &mut Connection, a: &App, change: bool) -> Result<Option<App>
     } else {
         // The id is NULL in the statement (`?1` unused), so AUTOINCREMENT picks it: an id is never
         // given again.
-        tx.execute(&format!("INSERT INTO app ({APP_COLUMNS}) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"), values)?;
+        tx.execute(
+            &format!("INSERT INTO app ({APP_COLUMNS}) VALUES (NULL, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"),
+            values,
+        )?;
         last_id(&tx)?
     };
     let mut q = tx.prepare("INSERT OR IGNORE INTO app_tag (app, tag) VALUES (?1, ?2)")?;
@@ -302,7 +338,9 @@ pub fn entries(conn: &Connection, app: u32) -> rusqlite::Result<Vec<Entry>> {
     let mut q = conn.prepare("SELECT entry, indexer, key FROM app_entry WHERE app = ?1 ORDER BY entry")?;
     q.query_map([app], |r| {
         let key: Vec<u8> = r.get(2)?;
-        let key = key.try_into().map_err(|_| rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Blob, "not 32 bytes".into()))?;
+        let key = key.try_into().map_err(|_| {
+            rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Blob, "not 32 bytes".into())
+        })?;
         // The table's CHECK keeps the entry id positive.
         Ok(Entry { entry: r.get::<_, i64>(0)?.unsigned_abs(), indexer: r.get(1)?, key })
     })?
@@ -328,7 +366,8 @@ pub(crate) fn set_entries_in(conn: &Connection, app: u32, entries: &[Entry]) -> 
     conn.execute("DELETE FROM app_entry WHERE app = ?1", [app])?;
     let mut q = conn.prepare("INSERT OR REPLACE INTO app_entry (app, entry, indexer, key) VALUES (?1, ?2, ?3, ?4)")?;
     for e in entries {
-        let entry = i64::try_from(e.entry).map_err(|_| rusqlite::Error::ToSqlConversionFailure("an entry id above 2^63".into()))?;
+        let entry = i64::try_from(e.entry)
+            .map_err(|_| rusqlite::Error::ToSqlConversionFailure("an entry id above 2^63".into()))?;
         q.execute(params![app, entry, e.indexer, &e.key[..]])?;
     }
     Ok(true)
@@ -361,7 +400,19 @@ pub(crate) fn import_app(conn: &Connection, a: &App) -> Result<(), Error> {
     let json = |v: &[u32]| serde_json::to_string(v).expect("numbers are JSON");
     conn.execute(
         &format!("INSERT INTO app ({APP_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"),
-        params![a.id, a.name, a.kind.word(), a.level.word(), a.base_url, a.api_key, a.dredgr_url, json(&a.sync_categories), json(&a.anime_categories), a.anime_standard_format_search, a.reject_blocklisted],
+        params![
+            a.id,
+            a.name,
+            a.kind.word(),
+            a.level.word(),
+            a.base_url,
+            a.api_key,
+            a.dredgr_url,
+            json(&a.sync_categories),
+            json(&a.anime_categories),
+            a.anime_standard_format_search,
+            a.reject_blocklisted
+        ],
     )?;
     let mut q = conn.prepare("INSERT OR IGNORE INTO app_tag (app, tag) VALUES (?1, ?2)")?;
     for tag in &a.tags {
@@ -414,12 +465,18 @@ mod tests {
     #[test]
     fn profiles_are_kept_by_their_rules() {
         with_store("profiles", |c| {
-            let standard = SyncProfile { id: 1, name: "Standard".into(), profile: Profile::default(), indexers: vec![] };
+            let standard =
+                SyncProfile { id: 1, name: "Standard".into(), profile: Profile::default(), indexers: vec![] };
             assert_eq!(profiles(c)?, std::slice::from_ref(&standard));
             c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (5, 'a', 'torznab', 'http://x/', '/api', 'api')", [])?;
             assert_eq!(profile(c, 1)?.map(|p| p.indexers), Some(vec![5]));
             assert!(matches!(delete_profile(c, 1), Err(Error::Default)));
-            let mut p = SyncProfile { id: 0, name: "Interactive".into(), profile: Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 }, indexers: vec![] };
+            let mut p = SyncProfile {
+                id: 0,
+                name: "Interactive".into(),
+                profile: Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 },
+                indexers: vec![],
+            };
             let made = add_profile(c, &p).expect("add");
             assert_eq!((made.id, &made.profile, &made.indexers), (2, &p.profile, &vec![]));
             p.name = "STANDARD".into();
@@ -435,9 +492,15 @@ mod tests {
             assert!(update_profile(c, &p).expect("missing").is_none());
             c.execute("UPDATE indexer SET sync_profile = 2 WHERE id = 5", [])?;
             assert!(matches!(delete_profile(c, 2), Err(Error::InUse(ref ids)) if ids == &[5]));
-            assert_eq!(profiles(c)?.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(), [(1, vec![]), (2, vec![5]), (3, vec![])]);
+            assert_eq!(
+                profiles(c)?.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(),
+                [(1, vec![]), (2, vec![5]), (3, vec![])]
+            );
             assert!(c.execute("DELETE FROM sync_profile WHERE id = 2", []).is_err(), "the table keeps a held profile");
-            assert!(c.execute("UPDATE indexer SET sync_profile = 99 WHERE id = 5", []).is_err(), "the table refuses a missing profile");
+            assert!(
+                c.execute("UPDATE indexer SET sync_profile = 99 WHERE id = 5", []).is_err(),
+                "the table refuses a missing profile"
+            );
             assert!(profile_exists(c, 2)? && !profile_exists(c, 99)?);
             c.execute("DELETE FROM indexer WHERE id = 5", [])?;
             assert!(profile(c, 1)?.is_some_and(|p| p.indexers.is_empty()));
@@ -460,7 +523,8 @@ mod tests {
         rt.block_on(old.call(|c| c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (3, 'a', 'torznab', 'http://x/', '/api', 'api')", []))).expect("row");
         rt.block_on(old.close());
         let store = Store::open(&d).expect("v6");
-        let (indexers, profiles) = rt.block_on(store.call(|c| Ok((crate::store::indexers::load(c)?, profiles(c)?)))).expect("read");
+        let (indexers, profiles) =
+            rt.block_on(store.call(|c| Ok((crate::store::indexers::load(c)?, profiles(c)?)))).expect("read");
         assert_eq!(indexers.iter().map(|i| (i.id, i.sync_profile)).collect::<Vec<_>>(), [(3, DEFAULT_PROFILE)]);
         assert_eq!(profiles.iter().map(|p| (p.id, p.indexers.clone())).collect::<Vec<_>>(), [(1, vec![3])]);
         rt.block_on(store.close());
@@ -532,7 +596,9 @@ mod tests {
             let radarr = add_app(c, &radarr).expect("radarr");
             assert_eq!(radarr.id, 2, "the failed adds took no id");
             assert_eq!(apps(c)?, [want.clone(), radarr.clone()]);
-            assert!(matches!(crate::store::tags::delete(c, 2), Err(crate::store::tags::TagError::InUse { ref apps, .. }) if apps == &[1]));
+            assert!(
+                matches!(crate::store::tags::delete(c, 2), Err(crate::store::tags::TagError::InUse { ref apps, .. }) if apps == &[1])
+            );
             want.tags = vec![1];
             want.level = Level::Disabled;
             assert_eq!(update_app(c, &want).expect("update"), Some(want.clone()));
@@ -542,7 +608,10 @@ mod tests {
             want.id = 9;
             assert!(update_app(c, &want).expect("missing, its name taken").is_none());
             c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 12, 5, zeroblob(32))", [])?;
-            assert!(c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 13, 5, zeroblob(31))", []).is_err());
+            assert!(
+                c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 13, 5, zeroblob(31))", [])
+                    .is_err()
+            );
             assert!(c.execute("UPDATE app SET kind = 'readarr' WHERE id = 1", []).is_err());
             assert!(delete_app(c, 1)?);
             assert!(!delete_app(c, 1)?);

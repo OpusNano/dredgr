@@ -206,7 +206,9 @@ pub(crate) fn skip<'de, A: MapAccess<'de>>(a: &mut A) -> Result<(), A::Error> {
 /// stops at, an earlier syntax error included.
 pub(crate) fn from_slice<'de, T: Shape<'de>>(body: &'de [u8]) -> Result<T, serde_json::Error> {
     let Ok(text) = std::str::from_utf8(body) else {
-        return Err(serde_json::from_slice::<Value>(body).err().unwrap_or_else(|| de::Error::custom("the answer is not UTF-8")));
+        return Err(serde_json::from_slice::<Value>(body)
+            .err()
+            .unwrap_or_else(|| de::Error::custom("the answer is not UTF-8")));
     };
     let mut de = serde_json::Deserializer::from_str(text);
     let t = Seed::<T>(PhantomData).deserialize(&mut de)?;
@@ -320,7 +322,12 @@ mod tests {
         .collect();
         for text in &texts {
             let want = serde_json::from_slice::<Value>(text).map_err(|e| e.to_string());
-            assert_eq!(from_slice::<Tree>(text).map(|t| t.0).map_err(|e| e.to_string()), want, "{}", String::from_utf8_lossy(text));
+            assert_eq!(
+                from_slice::<Tree>(text).map(|t| t.0).map_err(|e| e.to_string()),
+                want,
+                "{}",
+                String::from_utf8_lossy(text)
+            );
             let picked = from_slice::<Obj<Pick>>(text).map_err(|e| e.to_string());
             match (want, picked) {
                 (Ok(v), Ok(Obj::Is(p))) => assert_eq!(p.a.map(|f| f.to_value()), v.get("a").cloned()),
@@ -330,7 +337,18 @@ mod tests {
         }
         let kinds = from_slice::<List<Field>>(b"[1,-1,9223372036854775808,1.0,\"t\",null,true]").expect("read");
         let List::Items(k) = kinds else { panic!("a list") };
-        assert!(matches!(k[..], [Field::Int(1), Field::Int(-1), Field::Other(_), Field::Other(_), Field::Text(Cow::Borrowed("t")), Field::Null, Field::Bool(true)]));
+        assert!(matches!(
+            k[..],
+            [
+                Field::Int(1),
+                Field::Int(-1),
+                Field::Other(_),
+                Field::Other(_),
+                Field::Text(Cow::Borrowed("t")),
+                Field::Null,
+                Field::Bool(true)
+            ]
+        ));
         assert!(matches!(from_slice::<Obj<Pick>>(b"[1]").expect("read"), Obj::Other(v) if v.is_array()));
         let text = br#"{"b":1,"a":[2],"b":"x"}"#;
         let e = from_slice::<Entries<Field>>(text).expect("read");

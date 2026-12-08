@@ -14,7 +14,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "mejortorrent", implementation: "MejorTorrent", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "mejortorrent",
+    implementation: "MejorTorrent",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=UTF-8";
 const TORRENT: &str = "application/x-bittorrent";
@@ -69,40 +77,98 @@ fn torrent_path(r: &Row, n: usize) -> String {
 
 fn torrent_body(name: &str) -> String {
     let announce = "http://tracker.test/announce";
-    format!("d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "a".repeat(20))
+    format!(
+        "d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee",
+        announce.len(),
+        name.len(),
+        "a".repeat(20)
+    )
 }
 
 /// Every row the site shows, newest first.
 fn rows() -> Vec<Row> {
     vec![
-        Row { year: "2024", ..row(Kind::Movie, "pelicula/2001/dune-parte-dos", "Dune: Parte Dos", "(BluRay-1080p)", "2026-11-30") },
         Row {
-            episodes: &[("1x01", "2026-11-20"), ("1x02", "2026-11-21"), ("1x03 al 1x04", "2026-11-22"), ("1x05 - 06.", "")],
-            ..row(Kind::Series, "serie/3001/the-mandalorian-1-temporada", "The Mandalorian - 1ª Temporada", "[HDTV 720p]", "2026-11-29")
+            year: "2024",
+            ..row(Kind::Movie, "pelicula/2001/dune-parte-dos", "Dune: Parte Dos", "(BluRay-1080p)", "2026-11-30")
+        },
+        Row {
+            episodes: &[
+                ("1x01", "2026-11-20"),
+                ("1x02", "2026-11-21"),
+                ("1x03 al 1x04", "2026-11-22"),
+                ("1x05 - 06.", ""),
+            ],
+            ..row(
+                Kind::Series,
+                "serie/3001/the-mandalorian-1-temporada",
+                "The Mandalorian - 1ª Temporada",
+                "[HDTV 720p]",
+                "2026-11-29",
+            )
         },
         row(Kind::Music, "musica/4001/rosalia-motomami", "Rosalía - Motomami", "(MP3)", "2026-11-28"),
-        Row { year: "2023", ..row(Kind::Movie, "pelicula/2002/oppenheimer", "Oppenheimer", "(4K UHDremux 2160p)", "2026-11-27") },
+        Row {
+            year: "2023",
+            ..row(Kind::Movie, "pelicula/2002/oppenheimer", "Oppenheimer", "(4K UHDremux 2160p)", "2026-11-27")
+        },
         Row {
             episodes: &[("2x01", "2026-11-10"), ("2x02 al 2x04", "2026-11-11"), ("Especial navidad", "2026-11-12")],
             relative: true,
-            ..row(Kind::Series, "serie/3002/la-casa-de-papel-2-temporada", "La Casa de Papel - 2ª Temporada", "[HDTV]", "2026-11-26")
+            ..row(
+                Kind::Series,
+                "serie/3002/la-casa-de-papel-2-temporada",
+                "La Casa de Papel - 2ª Temporada",
+                "[HDTV]",
+                "2026-11-26",
+            )
         },
-        Row { year: "2023", ..row(Kind::Movie, "pelicula/2003/la-sociedad-de-la-nieve", "La sociedad de la nieve", "(HDRip)", "2026-11-25") },
-        Row { year: "2021", ..row(Kind::Movie, "pelicula/2004/cafe-con-aroma-de-mujer", "Café con aroma de mujer.", "(MicroHD-1080p)", "2026-11-24") },
+        Row {
+            year: "2023",
+            ..row(
+                Kind::Movie,
+                "pelicula/2003/la-sociedad-de-la-nieve",
+                "La sociedad de la nieve",
+                "(HDRip)",
+                "2026-11-25",
+            )
+        },
+        Row {
+            year: "2021",
+            ..row(
+                Kind::Movie,
+                "pelicula/2004/cafe-con-aroma-de-mujer",
+                "Café con aroma de mujer.",
+                "(MicroHD-1080p)",
+                "2026-11-24",
+            )
+        },
         row(Kind::Documentary, "documental/5001/planeta-tierra-ii", "Planeta Tierra II", "(HDTV)", "2026-11-23"),
     ]
 }
 
 /// A row's link: its title, then its quality in an element of its own.
 fn link(r: &Row) -> String {
-    format!("<a href=\"{{BASE}}{}\"><p class=\"text-sm\">{} <span class=\"text-xs text-gray-500\">{}</span></p></a>", r.path, r.title, r.quality)
+    format!(
+        "<a href=\"{{BASE}}{}\"><p class=\"text-sm\">{} <span class=\"text-xs text-gray-500\">{}</span></p></a>",
+        r.path, r.title, r.quality
+    )
 }
 
 /// The newest torrents' page; `dup` repeats the first row at the end.
 fn newest_page(rows: &[Row], dup: bool) -> String {
-    let mut list: String = rows.iter().map(|r| format!("<div class=\"flex flex-row gap-x-2\"><span class=\"text-xs\">{}</span>{}</div>\n", r.date, link(r))).collect();
+    let mut list: String = rows
+        .iter()
+        .map(|r| {
+            format!("<div class=\"flex flex-row gap-x-2\"><span class=\"text-xs\">{}</span>{}</div>\n", r.date, link(r))
+        })
+        .collect();
     if dup && let Some(r) = rows.first() {
-        list.push_str(&format!("<div class=\"flex flex-row gap-x-2\"><span class=\"text-xs\">{}</span>{}</div>\n", r.date, link(r)));
+        list.push_str(&format!(
+            "<div class=\"flex flex-row gap-x-2\"><span class=\"text-xs\">{}</span>{}</div>\n",
+            r.date,
+            link(r)
+        ));
     }
     format!(
         "<!DOCTYPE html>\n<html><head><title>MejorTorrent - Últimos torrents</title></head><body>\n<div class=\"flex flex-col gap-y-3\">\n\
@@ -113,13 +179,25 @@ fn newest_page(rows: &[Row], dup: bool) -> String {
 
 /// A search's page: `rows`, then the link to the next page when `next`.
 fn search_page(rows: &[Row], next: Option<u32>) -> String {
-    let list: String = rows.iter().map(|r| format!("<div class=\"flex flex-row justify-between\">{}<span class=\"text-xs\">{}</span></div>\n", link(r), r.category)).collect();
+    let list: String = rows
+        .iter()
+        .map(|r| {
+            format!(
+                "<div class=\"flex flex-row justify-between\">{}<span class=\"text-xs\">{}</span></div>\n",
+                link(r),
+                r.category
+            )
+        })
+        .collect();
     let nav = next.map_or(String::new(), |n| format!("<div class=\"flex\"><span class=\"relative z-0\"><a class=\"relative inline-flex\" rel=\"next\" href=\"{{BASE}}busqueda/page/{n}?q=x\">Siguiente</a></span></div>\n"));
-    format!("<!DOCTYPE html>\n<html><head><title>MejorTorrent - Búsqueda</title></head><body>\n<div class=\"w-11/12 mx-auto\">\n{list}</div>\n{nav}</body></html>\n")
+    format!(
+        "<!DOCTYPE html>\n<html><head><title>MejorTorrent - Búsqueda</title></head><body>\n<div class=\"w-11/12 mx-auto\">\n{list}</div>\n{nav}</body></html>\n"
+    )
 }
 
 fn details_page(r: &Row) -> String {
-    let head = format!("<!DOCTYPE html>\n<html><head><title>{}</title></head><body>\n<div class=\"container\">", r.title);
+    let head =
+        format!("<!DOCTYPE html>\n<html><head><title>{}</title></head><body>\n<div class=\"container\">", r.title);
     match r.kind {
         Kind::Series | Kind::Documentary => {
             let rows: String = r
@@ -131,7 +209,10 @@ fn details_page(r: &Row) -> String {
                     format!("<tr class=\"border\">\n<td>{}</td>\n<td>{ep}</td>\n<td>{date}</td>\n<td><a href=\"{href}\" class=\"text-blue-500\">Descargar</a></td>\n</tr>\n", n + 1)
                 })
                 .collect();
-            format!("{head}<div class=\"py-4\"><h1>{}</h1></div>\n<table><thead><tr><th>#</th><th>Episodio</th><th>Fecha</th><th>Torrent</th></tr></thead><tbody>\n{rows}</tbody></table></div></body></html>\n", r.title)
+            format!(
+                "{head}<div class=\"py-4\"><h1>{}</h1></div>\n<table><thead><tr><th>#</th><th>Episodio</th><th>Fecha</th><th>Torrent</th></tr></thead><tbody>\n{rows}</tbody></table></div></body></html>\n",
+                r.title
+            )
         }
         Kind::Movie | Kind::Music => format!(
             "{head}<div class=\"py-4\"><h1>{title}</h1></div>\n<div class=\"py-4\"><p><b>Género:</b> <a href=\"{{BASE}}peliculas/genero/drama\">Drama</a></p><p><b>Año:</b> <a href=\"{{BASE}}peliculas/anio/{year}\">{year}</a></p></div>\n\
@@ -147,7 +228,8 @@ fn route(path: &str, status: u16, content_type: &str, body: String) -> Value {
     json!({"method": "GET", "path": path, "status": status, "content_type": content_type, "body": body})
 }
 
-const NOT_FOUND: &str = "<!DOCTYPE html>\n<html><head><title>404</title></head><body><h1>Página no encontrada</h1></body></html>\n";
+const NOT_FOUND: &str =
+    "<!DOCTYPE html>\n<html><head><title>404</title></head><body><h1>Página no encontrada</h1></body></html>\n";
 
 /// The rows a search's first page shows; the rest are on its second.
 const FIRST_PAGE: usize = 5;
@@ -236,20 +318,70 @@ fn groups() -> Vec<Group> {
             ],
         ),
         Group { settings: match_words(false), ..variant("words-off", site(&all), vec![keyword()]) },
-        variant("grabs", site(&all), vec![latest(), Step::Grab { item: movie }, Step::Grab { item: episode }, Step::Grab { item: rooted_episode }]),
+        variant(
+            "grabs",
+            site(&all),
+            vec![
+                latest(),
+                Step::Grab { item: movie },
+                Step::Grab { item: episode },
+                Step::Grab { item: rooted_episode },
+            ],
+        ),
         variant("music-grab", site(&all), vec![latest(), Step::Grab { item: music_linking_its_page }]),
-        turned("details-500", site_of(&all, vec![route(&all[0].path, 500, HTML, "<html><body>Error</body></html>".into())]), vec![latest()]),
+        turned(
+            "details-500",
+            site_of(&all, vec![route(&all[0].path, 500, HTML, "<html><body>Error</body></html>".into())]),
+            vec![latest()],
+        ),
         turned("details-404", site_of(&all, vec![route(&all[3].path, 404, HTML, NOT_FOUND.into())]), vec![latest()]),
-        turned("grab-404", site_of(&all, vec![route(&torrent_path(&all[0], 0), 404, HTML, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        turned("search-500", site_of(&all, vec![route("busqueda/page/1", 500, HTML, "<html><body>Internal Server Error</body></html>".into())]), vec![keyword()]),
-        turned("newest-500", site_of(&all, vec![route("torrents", 500, HTML, "<html><body>Internal Server Error</body></html>".into())]), vec![latest()]),
-        turned("newest-other", site_of(&all, vec![route("torrents", 200, HTML, "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into())]), vec![latest()]),
-        turned("search-none", site_of(&all, vec![route("busqueda/page/1", 200, HTML, search_page(&[], None))]), vec![keyword()]),
+        turned(
+            "grab-404",
+            site_of(&all, vec![route(&torrent_path(&all[0], 0), 404, HTML, NOT_FOUND.into())]),
+            vec![latest(), Step::Grab { item: 0 }],
+        ),
+        turned(
+            "search-500",
+            site_of(
+                &all,
+                vec![route("busqueda/page/1", 500, HTML, "<html><body>Internal Server Error</body></html>".into())],
+            ),
+            vec![keyword()],
+        ),
+        turned(
+            "newest-500",
+            site_of(&all, vec![route("torrents", 500, HTML, "<html><body>Internal Server Error</body></html>".into())]),
+            vec![latest()],
+        ),
+        turned(
+            "newest-other",
+            site_of(
+                &all,
+                vec![route(
+                    "torrents",
+                    200,
+                    HTML,
+                    "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into(),
+                )],
+            ),
+            vec![latest()],
+        ),
+        turned(
+            "search-none",
+            site_of(&all, vec![route("busqueda/page/1", 200, HTML, search_page(&[], None))]),
+            vec![keyword()],
+        ),
         variant(
             "episode-text",
             site(&[Row {
                 episodes: &[("3x01 -", "2026-11-18"), ("3x02 La boda", "2026-11-19")],
-                ..row(Kind::Series, "serie/3003/the-mandalorian-3-temporada", "The Mandalorian - 3ª Temporada", "[HDTV 720p]", "2026-11-19")
+                ..row(
+                    Kind::Series,
+                    "serie/3003/the-mandalorian-3-temporada",
+                    "The Mandalorian - 3ª Temporada",
+                    "[HDTV 720p]",
+                    "2026-11-19",
+                )
             }]),
             vec![latest()],
         ),

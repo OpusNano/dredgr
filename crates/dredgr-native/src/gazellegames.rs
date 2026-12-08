@@ -40,9 +40,30 @@ use crate::newton::{Fields, Item, ListOf, Newton};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "apikey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in Settings => Access Settings)", required: true, default: "" },
-    Setting { name: "searchGroupNames", label: "Search Group Names", kind: SettingKind::Checkbox, help: "Search releases by group names", required: false, default: "false" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
+    Setting {
+        name: "apikey",
+        label: "API Key",
+        kind: SettingKind::Password,
+        help: "API Key from the Site (Found in Settings => Access Settings)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "searchGroupNames",
+        label: "Search Group Names",
+        kind: SettingKind::Checkbox,
+        help: "Search releases by group names",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -56,7 +77,13 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "gazellegames-passkey", "gazellegames-out-of-range"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "gazellegames-passkey",
+        "gazellegames-out-of-range",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -205,11 +232,33 @@ impl GazelleGames {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<GazelleGames, String> {
         let key = get("apikey").trim().to_string();
         if !key.is_ascii() {
-            return Err("GazelleGames: setting apikey has characters outside ASCII, which a request header cannot carry".into());
+            return Err(
+                "GazelleGames: setting apikey has characters outside ASCII, which a request header cannot carry".into(),
+            );
         }
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
-        let caps = Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, map: CategoryMap { mappings }, ..Caps::default() };
-        Ok(GazelleGames { base, key, group_names: get("searchGroupNames") == "true", freeleech: get("freeleechOnly") == "true", caps })
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
+        let caps = Caps {
+            limits: Some((PAGE, PAGE)),
+            search: Mode { params: vec!["q"] },
+            map: CategoryMap { mappings },
+            ..Caps::default()
+        };
+        Ok(GazelleGames {
+            base,
+            key,
+            group_names: get("searchGroupNames") == "true",
+            freeleech: get("freeleechOnly") == "true",
+            caps,
+        })
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -225,7 +274,13 @@ impl GazelleGames {
             return None;
         }
         let mut url = format!("{}api.php?", self.base);
-        for (k, v) in [("request", "search"), ("search_type", "torrents"), ("empty_groups", "filled"), ("order_by", "time"), ("order_way", "desc")] {
+        for (k, v) in [
+            ("request", "search"),
+            ("search_type", "torrents"),
+            ("empty_groups", "filled"),
+            ("order_by", "time"),
+            ("order_way", "desc"),
+        ] {
             push_pair(&mut url, k, v);
         }
         // Dots are spaces (observed `q-dots`, `group-names`).
@@ -259,11 +314,24 @@ impl GazelleGames {
             (Some(_), None) => State::AskUser,
             (Some(_), Some(_)) => State::Ask,
         };
-        SearchRun { t: self, session, url, state, asked_401: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            asked_401: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        let state = if link.ends_with("&torrent_pass=") && kept_passkey(session).is_none() { State::AskUser } else { State::Ask };
+        let state = if link.ends_with("&torrent_pass=") && kept_passkey(session).is_none() {
+            State::AskUser
+        } else {
+            State::Ask
+        };
         GrabRun { t: self, session, url: link.to_string(), state, hops: 0, result: None }
     }
 
@@ -306,7 +374,11 @@ fn read_passkey(resp: &Response) -> Result<String, SearchError> {
         return Err(SearchError::Login(LoginError::Status(resp.status)));
     }
     let refused = || SearchError::Login(LoginError::Rejected(NO_PASSKEY.into()));
-    let Ok(Item::Is(answer)) = crate::strict::from_slice_newtonsoft::<Item<UserAnswer>>(&resp.body, resp.header("content-type").unwrap_or("")) else { return Err(refused()) };
+    let Ok(Item::Is(answer)) =
+        crate::strict::from_slice_newtonsoft::<Item<UserAnswer>>(&resp.body, resp.header("content-type").unwrap_or(""))
+    else {
+        return Err(refused());
+    };
     if answer.status.text("status").ok().flatten().as_deref() != Some("success") {
         return Err(refused());
     }
@@ -419,7 +491,9 @@ impl GrabRun<'_> {
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None })
             }
             State::Done => match self.result.take() {
-                Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
+                Some(Ok(g)) => {
+                    Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }))
+                }
                 Some(Err(e)) => Step::Done(Err(e)),
                 None => Step::Done(Err(SearchError::Status(0))),
             },
@@ -444,14 +518,18 @@ impl GrabRun<'_> {
                 self.state = State::Done;
                 self.result = Some(match resp.status {
                     300..=399 => {
-                        let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                        let Some(location) =
+                            resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                        else {
                             self.result = Some(Err(SearchError::Status(resp.status)));
                             return;
                         };
                         if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                             Ok(Grabbed::Magnet(location))
                         } else if self.hops >= MAX_REDIRECTS {
-                            Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
+                            Err(SearchError::Redirects(format!(
+                                "the site redirected the grab more than {MAX_REDIRECTS} times"
+                            )))
                         } else {
                             self.hops += 1;
                             self.url = dredgr_engine::release::resolve_url(&self.url, &location);
@@ -483,13 +561,24 @@ fn encoded(v: &str) -> String {
 }
 
 /// A search's answer read: Prowlarr's checks, then its torrents newest first.
-fn read(t: &GazelleGames, resp: &Response, passkey: &str, requested: &[u32], clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+fn read(
+    t: &GazelleGames,
+    resp: &Response,
+    passkey: &str,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Outcome, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("GazelleGames' answer is not JSON as expected: {e}")))?;
-    let Item::Is(answer) = answer else { return Err(SearchError::Response("GazelleGames' answer cannot be read: it is not an object".into())) };
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+        .map_err(|e| SearchError::Response(format!("GazelleGames' answer is not JSON as expected: {e}")))?;
+    let Item::Is(answer) = answer else {
+        return Err(SearchError::Response("GazelleGames' answer cannot be read: it is not an object".into()));
+    };
     // Not `success` (as written), or a `response` that is no object: no releases (observed
     // `failure`, `status-upper`, `response-list`, `response-null`).
     let Dict::Entries(groups) = answer.response else { return Ok(Outcome::default()) };
@@ -514,7 +603,18 @@ fn read(t: &GazelleGames, resp: &Response, passkey: &str, requested: &[u32], clo
             t.caps.map.add_desc_categories(name, &mut categories, 0);
         }
         for (tkey, torrent) in group.torrents {
-            if let Some(Some(x)) = rows.count(row(t, group.id, &group.platforms, group.year, &tkey, torrent, &mut categories, passkey, requested, clock))? {
+            if let Some(Some(x)) = rows.count(row(
+                t,
+                group.id,
+                &group.platforms,
+                group.year,
+                &tkey,
+                torrent,
+                &mut categories,
+                passkey,
+                requested,
+                clock,
+            ))? {
                 page.push(x);
             }
         }
@@ -573,7 +673,10 @@ fn group_of(key: &str, g: Item<Group>) -> Result<Option<GroupOf>, String> {
 /// so does a number beyond 32 bits (`leech-big`).
 fn int32(v: Newton, field: &str) -> Result<i32, String> {
     match &v {
-        Newton::Float(f) => Some(f.round_ties_even()).filter(|r| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(r)).map(|r| r as i32).ok_or_else(|| v.wrong(field, "a 32-bit whole number")),
+        Newton::Float(f) => Some(f.round_ties_even())
+            .filter(|r| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(r))
+            .map(|r| r as i32)
+            .ok_or_else(|| v.wrong(field, "a 32-bit whole number")),
         _ => v.int32(field),
     }
 }
@@ -592,7 +695,9 @@ fn int32_or_none(v: Newton, field: &str) -> Result<Option<i32>, String> {
 fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
     match time {
         Newton::Null => Ok(None),
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC }).map(Some).ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
+        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC })
+            .map(Some)
+            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
         other => Err(format!("a torrent's time {} is not a date", other.shown())),
     }
 }
@@ -621,7 +726,18 @@ fn free_kind(v: Option<&str>) -> i64 {
 /// A torrent's date key, release and peers; none when it is dropped (not a `Torrent`, not free
 /// with freeleech only, no category or not a requested one).
 #[allow(clippy::too_many_arguments, reason = "the group's fields, the search's and the torrent each read apart")]
-fn row(t: &GazelleGames, group: i32, platforms: &[Option<String>], year: Option<i32>, key: &str, torrent: Item<Torrent>, categories: &mut Vec<u32>, passkey: &str, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn row(
+    t: &GazelleGames,
+    group: i32,
+    platforms: &[Option<String>],
+    year: Option<i32>,
+    key: &str,
+    torrent: Item<Torrent>,
+    categories: &mut Vec<u32>,
+    passkey: &str,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let id = parse_int32(key).ok_or_else(|| row(format!("a torrent's id {key:?} is not a number")))?;
     let r = match torrent {
@@ -652,7 +768,10 @@ fn row(t: &GazelleGames, group: i32, platforms: &[Option<String>], year: Option<
     let low_seed = r.low_seed.boolean("LowSeedFL").map_err(row)?;
     let dox = text(r.dox, "GameDOXType")?;
     // `long.Parse` (observed `size-*`: a number's text read, null and fractions fail).
-    let size = size.as_deref().and_then(parse_int64).ok_or_else(|| row(format!("torrent {id}'s size {size:?} is not a whole number")))?;
+    let size = size
+        .as_deref()
+        .and_then(parse_int64)
+        .ok_or_else(|| row(format!("torrent {id}'s size {size:?} is not a whole number")))?;
     // A torrent without a type fails (Prowlarr's `ToUpper`, `type-null`); a link is no file.
     let kind = kind.ok_or_else(|| row(format!("torrent {id} has no `TorrentType`")))?;
     if !kind.eq_ignore_ascii_case("torrent") {
@@ -678,10 +797,15 @@ fn row(t: &GazelleGames, group: i32, platforms: &[Option<String>], year: Option<
         title.push_str(&format!(" ({y})"));
     }
     if !blank(&remaster_title) {
-        let remaster = format!("{} {}", dredgr_engine::filter::html_decode(remaster_title.as_deref().unwrap_or("")), remaster_year.as_deref().unwrap_or(""));
+        let remaster = format!(
+            "{} {}",
+            dredgr_engine::filter::html_decode(remaster_title.as_deref().unwrap_or("")),
+            remaster_year.as_deref().unwrap_or("")
+        );
         title.push_str(&format!(" [{}]", remaster.trim()));
     }
-    let mut flags: Vec<String> = vec![format!("{} {}", format.as_deref().unwrap_or(""), encoding.as_deref().unwrap_or("")).trim().to_string()];
+    let mut flags: Vec<String> =
+        vec![format!("{} {}", format.as_deref().unwrap_or(""), encoding.as_deref().unwrap_or("")).trim().to_string()];
     if !platforms.is_empty() {
         flags.push(platforms.iter().map(|p| p.as_deref().unwrap_or("")).collect::<Vec<_>>().join(", "));
     }
@@ -724,7 +848,9 @@ fn row(t: &GazelleGames, group: i32, platforms: &[Option<String>], year: Option<
 /// `title-year`).
 fn has_year(title: &str) -> bool {
     static YEAR: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let re = YEAR.get_or_init(|| dredgr_engine::regex::Regex::new(r"\b(?:19|20|21)\d{2}\b").expect("the year's pattern compiles"));
+    let re = YEAR.get_or_init(|| {
+        dredgr_engine::regex::Regex::new(r"\b(?:19|20|21)\d{2}\b").expect("the year's pattern compiles")
+    });
     re.is_match(title).unwrap_or(false)
 }
 
@@ -894,7 +1020,8 @@ mod tests {
 
     fn ggn(settings: &[(&'static str, &'static str)]) -> GazelleGames {
         let settings = settings.to_vec();
-        GazelleGames::new(BASE.into(), move |k| settings.iter().find(|(n, _)| *n == k).map_or("", |(_, v)| *v)).expect("made")
+        GazelleGames::new(BASE.into(), move |k| settings.iter().find(|(n, _)| *n == k).map_or("", |(_, v)| *v))
+            .expect("made")
     }
 
     fn native(key: &str) -> crate::Native {
@@ -906,7 +1033,11 @@ mod tests {
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("Content-Type".into(), "application/json".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn user(passkey: &str) -> Response {
@@ -922,16 +1053,31 @@ mod tests {
         let t = ggn(&[("apikey", " k-1 ")]);
         let q = |kind, text: &str| Query { kind, q: Some(text.into()), ..Query::default() };
         assert_eq!(t.search_url(&Query::default()).as_deref(), Some(SEARCH));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some.Game.2010")), Some(format!("{SEARCH}&searchstr=Some+Game+2010")));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some.Game.2010")),
+            Some(format!("{SEARCH}&searchstr=Some+Game+2010"))
+        );
         assert_eq!(t.search_url(&q(SearchType::Tv, "  Some Show ")), Some(format!("{SEARCH}&searchstr=Some+Show")));
-        assert_eq!(t.search_url(&Query { categories: vec![4050], ..Query::default() }), Some(format!("{SEARCH}&artistcheck[]=DOS&artistcheck[]=Windows")));
+        assert_eq!(
+            t.search_url(&Query { categories: vec![4050], ..Query::default() }),
+            Some(format!("{SEARCH}&artistcheck[]=DOS&artistcheck[]=Windows"))
+        );
         assert_eq!(t.search_url(&Query { categories: vec![7000], ..Query::default() }).as_deref(), Some(SEARCH));
         assert_eq!(t.search_url(&Query { categories: vec![2000], ..Query::default() }), None);
         assert_eq!(t.search_url(&Query { offset: Some(100), ..Query::default() }), None);
-        assert_eq!(t.search_url(&Query { kind: SearchType::Movie, imdbid: Some("tt0111161".into()), ..Query::default() }), None);
-        assert_eq!(t.search_url(&Query { minsize: Some(5 << 20), maxsize: Some(1000), ..Query::default() }), Some(format!("{SEARCH}&sizesmall=5")));
+        assert_eq!(
+            t.search_url(&Query { kind: SearchType::Movie, imdbid: Some("tt0111161".into()), ..Query::default() }),
+            None
+        );
+        assert_eq!(
+            t.search_url(&Query { minsize: Some(5 << 20), maxsize: Some(1000), ..Query::default() }),
+            Some(format!("{SEARCH}&sizesmall=5"))
+        );
         let t = ggn(&[("apikey", "k"), ("searchGroupNames", "true"), ("freeleechOnly", "true")]);
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some.Game")), Some(format!("{SEARCH}&groupname=Some+Game&freetorrent=1")));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some.Game")),
+            Some(format!("{SEARCH}&groupname=Some+Game&freetorrent=1"))
+        );
         assert!(GazelleGames::new(BASE.into(), |_| "kéy").is_err());
     }
 
@@ -963,10 +1109,17 @@ mod tests {
         })
         .expect("read");
         assert_eq!(asked.len(), 2);
-        assert!(asked[0].0.ends_with("api.php?request=quick_user") && asked[0].1.contains(&("X-API-Key".into(), "k-1".into())), "{asked:?}");
+        assert!(
+            asked[0].0.ends_with("api.php?request=quick_user")
+                && asked[0].1.contains(&("X-API-Key".into(), "k-1".into())),
+            "{asked:?}"
+        );
         assert_eq!(kept_passkey(&session), Some("p-1"));
         let r = out.releases.get(0).expect("a release").to_owned();
-        assert_eq!(r.download.as_deref(), Some("https://gazellegames.net/torrents.php?action=download&id=1001&authkey=prowlarr&torrent_pass=p-1"));
+        assert_eq!(
+            r.download.as_deref(),
+            Some("https://gazellegames.net/torrents.php?action=download&id=1001&authkey=prowlarr&torrent_pass=p-1")
+        );
         assert_eq!(r.title, "Some.Game (2010) [Windows]");
         // Kept: the next search asks no passkey; the test asks again.
         let mut n = 0;
@@ -979,14 +1132,21 @@ mod tests {
         forget_passkey(&mut session);
         assert_eq!(kept_passkey(&session), None);
         // A user's data without a passkey fails the search as Prowlarr words it.
-        let err = crate::run_blocking(t.search(&mut session, &q, clock()), |_| json(r#"{"status":"Success","response":{"passkey":"p"}}"#)).expect_err("refused");
+        let err = crate::run_blocking(t.search(&mut session, &q, clock()), |_| {
+            json(r#"{"status":"Success","response":{"passkey":"p"}}"#)
+        })
+        .expect_err("refused");
         assert_eq!(err, SearchError::Login(LoginError::Rejected(NO_PASSKEY.into())));
         // A link written without a passkey asks for it, then the file without the key.
         let mut asked = Vec::new();
         let link = "https://gazellegames.net/torrents.php?action=download&id=1001&authkey=prowlarr&torrent_pass=";
         crate::run_blocking(t.grab(&mut session, link).expect("a grab"), |req| {
             asked.push((req.url.clone(), req.headers.len()));
-            if req.url.ends_with("quick_user") { user("p 2") } else { Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() } }
+            if req.url.ends_with("quick_user") {
+                user("p 2")
+            } else {
+                Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() }
+            }
         })
         .expect("grabbed");
         assert_eq!(asked[1], (format!("{link}p+2"), 0));
@@ -998,10 +1158,18 @@ mod tests {
     #[test]
     fn rows_are_read_as_observed() {
         let t = native("k");
-        let tor = |id: u32, extra: &str| format!(r#""{id}":{{"ReleaseTitle":"Game {id}","Time":"2026-11-{:02} 10:00:00","TorrentType":"Torrent","Size":"100","Seeders":2,"Leechers":1,"Language":"English"{extra}}}"#, id % 28 + 1);
+        let tor = |id: u32, extra: &str| {
+            format!(
+                r#""{id}":{{"ReleaseTitle":"Game {id}","Time":"2026-11-{:02} 10:00:00","TorrentType":"Torrent","Size":"100","Seeders":2,"Leechers":1,"Language":"English"{extra}}}"#,
+                id % 28 + 1
+            )
+        };
         let body = format!(
             r#"{{"status":"success","response":{{"1":{{"Year":2010,"Artists":[{{"name":"windows"}},{{"name":"Linux"}}],"Torrents":{{{},{},{}}}}},"2":{{"Year":0,"Artists":[],"Torrents":{{{},{}}}}},"3":{{"Artists":[],"Torrents":[]}}}}}}"#,
-            tor(10, r#","RemasterTitle":"GOTY &amp; Ed","RemasterYear":"2012","Format":"Archive","Dupable":1,"GameDOXType":" Update ","FreeTorrent":"Normal, Neutral""#),
+            tor(
+                10,
+                r#","RemasterTitle":"GOTY &amp; Ed","RemasterYear":"2012","Format":"Archive","Dupable":1,"GameDOXType":" Update ","FreeTorrent":"Normal, Neutral""#
+            ),
             tor(11, r#","TorrentType":"Link""#),
             tor(12, r#","ReleaseTitle":"Game 1999","Scene":"1","LowSeedFL":1"#),
             tor(5, r#","CategoryID":2"#),
@@ -1012,12 +1180,26 @@ mod tests {
         let out = crate::run_blocking(t.search(&mut session, &q, clock()), |_| json(&body)).expect("read");
         let rows: Vec<Release> = out.releases.iter().map(|r| r.to_owned()).collect();
         let titles: Vec<&str> = rows.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(titles, ["Game 1999 [windows, Linux / English]", "Game 10 (2010) [GOTY & Ed 2012] [Archive / windows, Linux / English / Trumpable] [Update]", "Game 5 [English]", "Game 4 [English]"]);
+        assert_eq!(
+            titles,
+            [
+                "Game 1999 [windows, Linux / English]",
+                "Game 10 (2010) [GOTY & Ed 2012] [Archive / windows, Linux / English / Trumpable] [Update]",
+                "Game 5 [English]",
+                "Game 4 [English]"
+            ]
+        );
         assert_eq!(rows[0].categories, [4050, custom_id("Windows"), 1090, custom_id("Linux")]);
-        assert_eq!((rows[0].download_volume_factor, rows[0].upload_volume_factor, rows[0].tags), (Some(0.0), Some(1.0), tags::SCENE));
+        assert_eq!(
+            (rows[0].download_volume_factor, rows[0].upload_volume_factor, rows[0].tags),
+            (Some(0.0), Some(1.0), tags::SCENE)
+        );
         assert_eq!((rows[1].download_volume_factor, rows[1].upload_volume_factor), (Some(0.0), Some(0.0)));
         // The first torrent's category for the group's others too.
-        assert_eq!((rows[2].categories.as_slice(), rows[3].categories.as_slice()), ([4010, 100_002].as_slice(), [4010, 100_002].as_slice()));
+        assert_eq!(
+            (rows[2].categories.as_slice(), rows[3].categories.as_slice()),
+            ([4010, 100_002].as_slice(), [4010, 100_002].as_slice())
+        );
         assert_eq!(rows[3].download_volume_factor, Some(0.0));
         assert_eq!(rows[1].details.as_deref(), Some("https://gazellegames.net/torrents.php?id=1&torrentid=10"));
         assert_eq!((rows[1].minimum_seed_time, rows[1].size), (Some(SEED_TIME), Some(100)));
@@ -1026,7 +1208,17 @@ mod tests {
     /// `FreeTorrent` as `Enum.TryParse` (observed `free-*`).
     #[test]
     fn free_kinds_are_dotnets() {
-        for (v, want) in [(None, 0), (Some(""), 0), (Some("1"), 1), (Some(" 2 "), 2), (Some("neutral"), 2), (Some("FreeLeech"), 1), (Some("Normal, Neutral"), 2), (Some("5"), 5), (Some("Free"), 0)] {
+        for (v, want) in [
+            (None, 0),
+            (Some(""), 0),
+            (Some("1"), 1),
+            (Some(" 2 "), 2),
+            (Some("neutral"), 2),
+            (Some("FreeLeech"), 1),
+            (Some("Normal, Neutral"), 2),
+            (Some("5"), 5),
+            (Some("Free"), 0),
+        ] {
             assert_eq!(free_kind(v), want, "{v:?}");
         }
     }
@@ -1034,7 +1226,8 @@ mod tests {
     /// An import takes Prowlarr's stored passkey into the session.
     #[test]
     fn the_stored_passkey_is_the_session() {
-        let (name, session) = crate::stored_session("GazelleGames", &serde_json::json!({"passkey": " p-9 "})).expect("kept");
+        let (name, session) =
+            crate::stored_session("GazelleGames", &serde_json::json!({"passkey": " p-9 "})).expect("kept");
         assert_eq!((name, session), ("passkey", Some(vec![(PASSKEY_KEPT_AS.to_string(), "p-9".to_string())])));
         assert_eq!(crate::stored_session("GazelleGames", &serde_json::json!({"passkey": ""})).expect("kept").1, None);
     }

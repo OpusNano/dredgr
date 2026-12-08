@@ -15,15 +15,21 @@ use dredgr_engine::search::Query;
 pub fn sanitized(q: &str) -> String {
     static DROP: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
     static DASHES: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let drop = DROP.get_or_init(|| dredgr_engine::regex::Regex::new(r"[^\w\s%'()\-./@\[\]+]").expect("the term's pattern compiles"));
-    let dashes = DASHES.get_or_init(|| dredgr_engine::regex::Regex::new(r"\p{Pd}+").expect("the dashes' pattern compiles"));
+    let drop = DROP.get_or_init(|| {
+        dredgr_engine::regex::Regex::new(r"[^\w\s%'()\-./@\[\]+]").expect("the term's pattern compiles")
+    });
+    let dashes =
+        DASHES.get_or_init(|| dredgr_engine::regex::Regex::new(r"\p{Pd}+").expect("the dashes' pattern compiles"));
     let one = dredgr_engine::regex::Replacement::new("-", dashes);
     // Both patterns are character classes: they cannot give up on any input.
     let q = dashes.replace_all(q, &one).map_or_else(|_| q.to_string(), |c| c.into_owned());
-    let mapped: String = q.chars().map(|c| match c {
-        '`' | '\u{b4}' | '\u{2018}' | '’' => '\'',
-        c => c,
-    }).collect();
+    let mapped: String = q
+        .chars()
+        .map(|c| match c {
+            '`' | '\u{b4}' | '\u{2018}' | '’' => '\'',
+            c => c,
+        })
+        .collect();
     let none = dredgr_engine::regex::Replacement::new("", drop);
     drop.replace_all(&mapped, &none).map_or(mapped.clone(), |c| c.into_owned())
 }
@@ -64,7 +70,10 @@ mod tests {
     /// the trim.
     #[test]
     fn terms_are_cleaned_as_prowlarrs() {
-        assert_eq!(sanitized("a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4"), "abcd%e'f(g)hij-k.l/mnopqrs@t[uv]wx_y'z1234");
+        assert_eq!(
+            sanitized("a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4"),
+            "abcd%e'f(g)hij-k.l/mnopqrs@t[uv]wx_y'z1234"
+        );
         assert_eq!(sanitized("Café & co +1 \"quoted\""), "Café  co +1 quoted");
         assert_eq!(sanitized("Ünïcödé 日本語 ٣５ ß"), "Ünïcödé 日本語 ٣５ ß");
         assert_eq!(sanitized("a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"), "a'b-cdefghijklmno");

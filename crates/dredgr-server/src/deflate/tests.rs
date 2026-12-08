@@ -15,7 +15,18 @@ fn noise(n: usize, mut s: u64) -> Vec<u8> {
 /// Text-like data with repeats near and far: lines from a small vocabulary, numbers, a block of
 /// noise now and then, runs of one byte.
 fn mixed(n: usize) -> Vec<u8> {
-    let words = ["release", "1080p", "WEB-DL", "x264", "S01E02", "indexer", "magnet:?xt=urn:btih:", "seeders", "\"title\": ", "2026-11-19T06:00:00Z"];
+    let words = [
+        "release",
+        "1080p",
+        "WEB-DL",
+        "x264",
+        "S01E02",
+        "indexer",
+        "magnet:?xt=urn:btih:",
+        "seeders",
+        "\"title\": ",
+        "2026-11-19T06:00:00Z",
+    ];
     let mut out = Vec::with_capacity(n);
     let mut s = 0x9E37_79B9_7F4A_7C15u64;
     while out.len() < n {
@@ -108,13 +119,21 @@ fn length_and_distance_codes_cover_their_ranges() {
 
 #[test]
 fn code_lengths_are_complete_and_limited() {
-    let kraft = |len: &[u8], limit: u32| len.iter().filter(|&&l| l != 0).map(|&l| 1u64 << (limit - u32::from(l))).sum::<u64>();
+    let kraft =
+        |len: &[u8], limit: u32| len.iter().filter(|&&l| l != 0).map(|&l| 1u64 << (limit - u32::from(l))).sum::<u64>();
     // Fibonacci frequencies make a Huffman code as deep as the symbols are many.
     let mut fib = vec![1u32, 1];
     while fib.len() < 30 {
         fib.push(fib[fib.len() - 1] + fib[fib.len() - 2]);
     }
-    for (freq, limit) in [(fib.clone(), 15), (fib[..19].to_vec(), 7), (vec![5; 286], 15), (vec![0, 0, 9], 15), (vec![0; 30], 15), (vec![1, 1000, 1], 7)] {
+    for (freq, limit) in [
+        (fib.clone(), 15),
+        (fib[..19].to_vec(), 7),
+        (vec![5; 286], 15),
+        (vec![0, 0, 9], 15),
+        (vec![0; 30], 15),
+        (vec![1, 1000, 1], 7),
+    ] {
         let len = lengths(&freq, limit);
         assert!(len.iter().all(|&l| usize::from(l) <= limit), "{freq:?}: {len:?}");
         assert!(freq.iter().zip(&len).all(|(&f, &l)| f == 0 || l > 0), "every symbol used has a code");

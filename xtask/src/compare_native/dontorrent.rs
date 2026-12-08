@@ -18,7 +18,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "dontorrent", implementation: "DonTorrent", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "dontorrent",
+    implementation: "DonTorrent",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=UTF-8";
 const JSON: &str = "application/json";
@@ -26,7 +34,19 @@ const TORRENT: &str = "application/x-bittorrent";
 
 /// The first nonce whose SHA-256 of `dredgr<id><nonce>` in hex starts with `000`, per content
 /// id (worked out apart from dredgr, with Python's `hashlib`).
-const NONCES: &[(u32, u32)] = &[(6981, 10225), (6982, 7725), (6983, 251), (6984, 10308), (30011, 559), (30012, 3588), (30013, 1725), (30014, 37), (30021, 1410), (30022, 3100), (50011, 2556)];
+const NONCES: &[(u32, u32)] = &[
+    (6981, 10225),
+    (6982, 7725),
+    (6983, 251),
+    (6984, 10308),
+    (30011, 559),
+    (30012, 3588),
+    (30013, 1725),
+    (30014, 37),
+    (30021, 1410),
+    (30022, 3100),
+    (50011, 2556),
+];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
@@ -50,11 +70,24 @@ struct Row {
     episodes: &'static [(&'static str, &'static str, u32)],
 }
 
-fn movie(path: &'static str, title: &'static str, quality: &'static str, year: &'static str, size: Option<&'static str>, id: u32) -> Row {
+fn movie(
+    path: &'static str,
+    title: &'static str,
+    quality: &'static str,
+    year: &'static str,
+    size: Option<&'static str>,
+    id: u32,
+) -> Row {
     Row { kind: Kind::Movie, path, title, quality, year, size, id, episodes: &[] }
 }
 
-fn series(kind: Kind, path: &'static str, title: &'static str, quality: &'static str, episodes: &'static [(&'static str, &'static str, u32)]) -> Row {
+fn series(
+    kind: Kind,
+    path: &'static str,
+    title: &'static str,
+    quality: &'static str,
+    episodes: &'static [(&'static str, &'static str, u32)],
+) -> Row {
     Row { kind, path, title, quality, year: "", size: None, id: 0, episodes }
 }
 
@@ -67,13 +100,44 @@ fn rows() -> Vec<Row> {
             "/serie/3001/the-mandalorian-1-temporada",
             "The Mandalorian - 1ª Temporada",
             "(HDTV-720p)",
-            &[("1x01", "2026-11-20", 30011), ("1x02 - El niño", "2026-11-21", 30012), ("1x03 al 1x04", "2026-11-22", 30013), ("1x05 - 06", "", 30014)],
+            &[
+                ("1x01", "2026-11-20", 30011),
+                ("1x02 - El niño", "2026-11-21", 30012),
+                ("1x03 al 1x04", "2026-11-22", 30013),
+                ("1x05 - 06", "", 30014),
+            ],
         ),
         movie("/pelicula/6982/oppenheimer", "Oppenheimer", "(4K)", "2023", None, 6982),
-        series(Kind::Documentary, "/documental/5001/planeta-tierra-ii", "Planeta Tierra II - 1ª Temporada", "(HDTV)", &[("1x01", "2026-11-23", 50011)]),
-        series(Kind::Series, "/serie/3002/la-casa-de-papel-2-temporada", "La Casa de Papel - 2ª Temporada", "(HDTV)", &[("2x01", "2026-11-10", 30021), ("2x02 al 2x04", "2026-11-11", 30022)]),
-        movie("/pelicula/6983/cafe-con-aroma-de-mujer", "Café con aroma de mujer.", "(MicroHD-1080p)", "2021", Some("4.5 GB"), 6983),
-        movie("/pelicula/6984/la-sociedad-de-la-nieve", "La sociedad de la nieve", "(HDRip)", "2023", Some("1.8 GB"), 6984),
+        series(
+            Kind::Documentary,
+            "/documental/5001/planeta-tierra-ii",
+            "Planeta Tierra II - 1ª Temporada",
+            "(HDTV)",
+            &[("1x01", "2026-11-23", 50011)],
+        ),
+        series(
+            Kind::Series,
+            "/serie/3002/la-casa-de-papel-2-temporada",
+            "La Casa de Papel - 2ª Temporada",
+            "(HDTV)",
+            &[("2x01", "2026-11-10", 30021), ("2x02 al 2x04", "2026-11-11", 30022)],
+        ),
+        movie(
+            "/pelicula/6983/cafe-con-aroma-de-mujer",
+            "Café con aroma de mujer.",
+            "(MicroHD-1080p)",
+            "2021",
+            Some("4.5 GB"),
+            6983,
+        ),
+        movie(
+            "/pelicula/6984/la-sociedad-de-la-nieve",
+            "La sociedad de la nieve",
+            "(HDRip)",
+            "2023",
+            Some("1.8 GB"),
+            6984,
+        ),
     ]
 }
 
@@ -92,21 +156,42 @@ fn torrent_path(kind: Kind, id: u32) -> String {
 
 /// Every content id of `rows`, with its kind.
 fn contents(rows: &[Row]) -> Vec<(Kind, u32)> {
-    rows.iter().flat_map(|r| if r.kind == Kind::Movie { vec![(r.kind, r.id)] } else { r.episodes.iter().map(|e| (r.kind, e.2)).collect() }).collect()
+    rows.iter()
+        .flat_map(|r| {
+            if r.kind == Kind::Movie {
+                vec![(r.kind, r.id)]
+            } else {
+                r.episodes.iter().map(|e| (r.kind, e.2)).collect()
+            }
+        })
+        .collect()
 }
 
 fn torrent_body(name: &str) -> String {
     let announce = "http://tracker.test/announce";
-    format!("d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "a".repeat(20))
+    format!(
+        "d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee",
+        announce.len(),
+        name.len(),
+        "a".repeat(20)
+    )
 }
 
 fn button(kind: Kind, id: u32) -> String {
-    format!("<a class=\"btn btn-success protected-download\" href=\"#\" data-content-id=\"{id}\" data-tabla=\"{}\">Descargar</a>", tabla(kind))
+    format!(
+        "<a class=\"btn btn-success protected-download\" href=\"#\" data-content-id=\"{id}\" data-tabla=\"{}\">Descargar</a>",
+        tabla(kind)
+    )
 }
 
 /// The newest torrents' page; `dup` repeats the first row at the end.
 fn newest_page(rows: &[Row], dup: bool) -> String {
-    let line = |r: &Row| format!("<div><span class=\"text-muted\">2026-12-01</span> <a class=\"text-primary\" href=\"{}\">{}</a> <span class=\"text-muted\">{}</span></div>\n", r.path, r.title, r.quality);
+    let line = |r: &Row| {
+        format!(
+            "<div><span class=\"text-muted\">2026-12-01</span> <a class=\"text-primary\" href=\"{}\">{}</a> <span class=\"text-muted\">{}</span></div>\n",
+            r.path, r.title, r.quality
+        )
+    };
     let mut list: String = rows.iter().map(line).collect();
     if dup && let Some(r) = rows.first() {
         list.push_str(&line(r));
@@ -143,7 +228,13 @@ fn details_page(r: &Row) -> String {
             )
         }
         Kind::Series | Kind::Documentary => {
-            let trs: String = r.episodes.iter().map(|(ep, date, id)| format!("<tr>\n<td>{ep}</td>\n<td>{}</td>\n<td>{date}</td>\n</tr>\n", button(r.kind, *id))).collect();
+            let trs: String = r
+                .episodes
+                .iter()
+                .map(|(ep, date, id)| {
+                    format!("<tr>\n<td>{ep}</td>\n<td>{}</td>\n<td>{date}</td>\n</tr>\n", button(r.kind, *id))
+                })
+                .collect();
             format!(
                 "{head}<div class=\"descargar\"><div class=\"card\"><div class=\"card-body\">\n<div class=\"d-inline-block\">\n\
                  <table class=\"table\"><thead><tr><th>Episodio</th><th>Torrent</th><th>Fecha</th></tr></thead>\n<tbody>\n{trs}</tbody></table>\n</div>\n</div></div></div>\n</body></html>\n"
@@ -164,7 +255,8 @@ fn get(path: &str, status: u16, body: String) -> Value {
     route("GET", path, None, status, HTML, body)
 }
 
-const NOT_FOUND: &str = "<!DOCTYPE html>\n<html><head><title>404</title></head><body><h1>Página no encontrada</h1></body></html>\n";
+const NOT_FOUND: &str =
+    "<!DOCTYPE html>\n<html><head><title>404</title></head><body><h1>Página no encontrada</h1></body></html>\n";
 
 /// The download API's refusal: a challenge or nonce it does not know.
 const REFUSED: &str = r#"{"success":false,"message":"Invalid request"}"#;
@@ -186,10 +278,25 @@ fn site_of(rows: &[Row], overrides: Vec<Value>) -> Value {
         routes.push(get(r.path.trim_start_matches('/'), 200, details_page(r)));
     }
     for (kind, id) in contents(rows) {
-        let nonce = NONCES.iter().find(|n| n.0 == id).unwrap_or_else(|| panic!("no nonce worked out for content {id}")).1;
+        let nonce =
+            NONCES.iter().find(|n| n.0 == id).unwrap_or_else(|| panic!("no nonce worked out for content {id}")).1;
         let url = format!("\\/{}", torrent_path(kind, id).replace('/', "\\/"));
-        routes.push(route("POST", API, Some(&format!("\"nonce\":\"{nonce}\"")), 200, JSON, format!(r#"{{"success":true,"download_url":"{url}"}}"#)));
-        routes.push(route("POST", API, Some(&format!("\"content_id\":\"{id}\"")), 200, JSON, format!(r#"{{"success":true,"challenge":"dredgr{id}"}}"#)));
+        routes.push(route(
+            "POST",
+            API,
+            Some(&format!("\"nonce\":\"{nonce}\"")),
+            200,
+            JSON,
+            format!(r#"{{"success":true,"download_url":"{url}"}}"#),
+        ));
+        routes.push(route(
+            "POST",
+            API,
+            Some(&format!("\"content_id\":\"{id}\"")),
+            200,
+            JSON,
+            format!(r#"{{"success":true,"challenge":"dredgr{id}"}}"#),
+        ));
         let p = torrent_path(kind, id);
         routes.push(route("GET", &p, None, 200, TORRENT, torrent_body(&format!("{id}"))));
     }
@@ -263,22 +370,85 @@ fn groups() -> Vec<Group> {
         variant(
             "titles",
             site(&[
-                movie("/pelicula/6982/oppenheimer-v-extendida", "Oppenheimer [V. Extendida]", "(4K)", "2023", Some("21.3 GB"), 6982),
-                series(Kind::Documentary, "/documental/5002/cosmos", "Cosmos", "(HDTV)", &[("1x01", "2026-11-24", 50011)]),
+                movie(
+                    "/pelicula/6982/oppenheimer-v-extendida",
+                    "Oppenheimer [V. Extendida]",
+                    "(4K)",
+                    "2023",
+                    Some("21.3 GB"),
+                    6982,
+                ),
+                series(
+                    Kind::Documentary,
+                    "/documental/5002/cosmos",
+                    "Cosmos",
+                    "(HDTV)",
+                    &[("1x01", "2026-11-24", 50011)],
+                ),
             ]),
             vec![latest()],
         ),
         Group { settings: match_words(false), ..variant("words-off", site(&all), vec![keyword()]) },
-        variant("grabs", site(&all), vec![latest(), Step::Grab { item: movie_item }, Step::Grab { item: episode_item }, Step::Grab { item: documentary_episode }]),
-        turned("grab-refused", site_of(&all, vec![route("POST", API, Some("validate"), 200, JSON, REFUSED.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        turned("grab-404", site_of(&all, vec![get(&torrent_path(Kind::Movie, 6981), 404, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
-        turned("details-500", site_of(&all, vec![get(all[0].path.trim_start_matches('/'), 500, error())]), vec![latest()]),
-        turned("details-404", site_of(&all, vec![get(all[2].path.trim_start_matches('/'), 404, NOT_FOUND.into())]), vec![latest()]),
+        variant(
+            "grabs",
+            site(&all),
+            vec![
+                latest(),
+                Step::Grab { item: movie_item },
+                Step::Grab { item: episode_item },
+                Step::Grab { item: documentary_episode },
+            ],
+        ),
+        turned(
+            "grab-refused",
+            site_of(&all, vec![route("POST", API, Some("validate"), 200, JSON, REFUSED.into())]),
+            vec![latest(), Step::Grab { item: 0 }],
+        ),
+        turned(
+            "grab-404",
+            site_of(&all, vec![get(&torrent_path(Kind::Movie, 6981), 404, NOT_FOUND.into())]),
+            vec![latest(), Step::Grab { item: 0 }],
+        ),
+        turned(
+            "details-500",
+            site_of(&all, vec![get(all[0].path.trim_start_matches('/'), 500, error())]),
+            vec![latest()],
+        ),
+        turned(
+            "details-404",
+            site_of(&all, vec![get(all[2].path.trim_start_matches('/'), 404, NOT_FOUND.into())]),
+            vec![latest()],
+        ),
         turned("search-500", site_of(&all, vec![route("POST", "buscar", None, 500, HTML, error())]), vec![keyword()]),
-        turned("search-503", site_of(&all, vec![route("POST", "buscar", None, 503, HTML, "<html><body><h1>Lo sentimos, estamos saturados</h1></body></html>".into())]), vec![keyword()]),
+        turned(
+            "search-503",
+            site_of(
+                &all,
+                vec![route(
+                    "POST",
+                    "buscar",
+                    None,
+                    503,
+                    HTML,
+                    "<html><body><h1>Lo sentimos, estamos saturados</h1></body></html>".into(),
+                )],
+            ),
+            vec![keyword()],
+        ),
         turned("newest-500", site_of(&all, vec![get("ultimos", 500, error())]), vec![latest()]),
-        turned("newest-other", site_of(&all, vec![get("ultimos", 200, "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into())]), vec![latest()]),
-        turned("search-none", site_of(&all, vec![route("POST", "buscar", None, 200, HTML, search_page(&[], 0))]), vec![keyword()]),
+        turned(
+            "newest-other",
+            site_of(
+                &all,
+                vec![get("ultimos", 200, "<!DOCTYPE html>\n<html><body><p>Mantenimiento</p></body></html>\n".into())],
+            ),
+            vec![latest()],
+        ),
+        turned(
+            "search-none",
+            site_of(&all, vec![route("POST", "buscar", None, 200, HTML, search_page(&[], 0))]),
+            vec![keyword()],
+        ),
         variant("add-empty", site(&[]), Vec::new()),
     ]
 }

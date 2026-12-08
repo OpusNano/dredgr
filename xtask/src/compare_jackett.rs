@@ -56,8 +56,16 @@ pub struct Reference {
 /// it too, and its replay against Jackett's recording must agree with Prowlarr's.
 pub const REFERENCES: &[Reference] = &[
     Reference { tracker: "torrentscsv", id: "torrentscsv", settings: &[] },
-    Reference { tracker: "simurg", id: "simurg", settings: &[("apikey", "apikey"), ("useFreeleechToken", "usefreeleechtokenswhenavailable")] },
-    Reference { tracker: "torrentnetwork", id: "torrentnetwork", settings: &[("username", "username"), ("password", "password"), ("freeleech", "filterfreeleechonly")] },
+    Reference {
+        tracker: "simurg",
+        id: "simurg",
+        settings: &[("apikey", "apikey"), ("useFreeleechToken", "usefreeleechtokenswhenavailable")],
+    },
+    Reference {
+        tracker: "torrentnetwork",
+        id: "torrentnetwork",
+        settings: &[("username", "username"), ("password", "password"), ("freeleech", "filterfreeleechonly")],
+    },
     Reference {
         tracker: "anilibria",
         id: "anilibria",
@@ -65,20 +73,48 @@ pub const REFERENCES: &[Reference] = &[
         settings: &[
             ("englishTitleOnly", "improvesonarrcompatibilitybyreturningtheenglishtitleinsteadoftherussiantitle."),
             ("addSeasonToTitle", "improvesonarrcompatibilitybytryingtobetterparseseasoninformationinreleasetitles."),
-            ("addRussianToTitle", "addrustoendofalltitlestoimprovelanguagedetectionbysonarr.willcauseenglish-onlyresultstobemisidentified."),
+            (
+                "addRussianToTitle",
+                "addrustoendofalltitlestoimprovelanguagedetectionbysonarr.willcauseenglish-onlyresultstobemisidentified.",
+            ),
         ],
     },
     Reference { tracker: "audiobookbay", id: "audiobookbay", settings: &[] },
     Reference { tracker: "mejortorrent", id: "mejortorrent", settings: &[("matchWords", "matchwordsintitle")] },
     Reference { tracker: "dontorrent", id: "dontorrent", settings: &[("matchWords", "matchwordsintitle")] },
-    Reference { tracker: "lostfilm", id: "lostfilm", settings: &[("username", "username"), ("password", "password"), ("captchaText", "captchatext"), ("captchaCookie", "captchacookie")] },
-    Reference { tracker: "mteamtp", id: "mteamtp", settings: &[("apiKey", "apikey"), ("freeleechOnly", "searchfreeleechonly")] },
+    Reference {
+        tracker: "lostfilm",
+        id: "lostfilm",
+        settings: &[
+            ("username", "username"),
+            ("password", "password"),
+            ("captchaText", "captchatext"),
+            ("captchaCookie", "captchacookie"),
+        ],
+    },
+    Reference {
+        tracker: "mteamtp",
+        id: "mteamtp",
+        settings: &[("apiKey", "apikey"), ("freeleechOnly", "searchfreeleechonly")],
+    },
     Reference { tracker: "knaben", id: "knaben", settings: &[] },
-    Reference { tracker: "tamilmv", id: "tamilmv", settings: &[("stripPrefix", "stripwebsiteprefixfromtorrenttitles"), ("filterSamples", "filterouttrailers,samples,andpromoreleases")] },
+    Reference {
+        tracker: "tamilmv",
+        id: "tamilmv",
+        settings: &[
+            ("stripPrefix", "stripwebsiteprefixfromtorrenttitles"),
+            ("filterSamples", "filterouttrailers,samples,andpromoreleases"),
+        ],
+    },
 ];
 
 pub fn tracker(r: &Reference) -> &'static Tracker {
-    native::TRACKERS.iter().chain(native::RECORDED_ONLY).chain(native::JACKETT_ONLY).find(|t| t.name == r.tracker).unwrap_or_else(|| panic!("no native tracker {}", r.tracker))
+    native::TRACKERS
+        .iter()
+        .chain(native::RECORDED_ONLY)
+        .chain(native::JACKETT_ONLY)
+        .find(|t| t.name == r.tracker)
+        .unwrap_or_else(|| panic!("no native tracker {}", r.tracker))
 }
 
 pub fn golden_dir() -> std::path::PathBuf {
@@ -95,12 +131,14 @@ pub fn digest(r: &Reference) -> String {
 /// Config forms Jackett cannot build in the rig: its setup asks the site's default address
 /// (LostFilm's for a captcha), which fails here. The form's item ids, sent with the group's
 /// values instead (Jackett's ids are its items' names in lower case, without spaces).
-const FORMS: &[(&str, &[&str])] = &[("lostfilm", &["sitelink", "username", "password", "captchaimage", "captchatext", "captchacookie"])];
+const FORMS: &[(&str, &[&str])] =
+    &[("lostfilm", &["sitelink", "username", "password", "captchaimage", "captchatext", "captchacookie"])];
 
 /// Jackett's config of a group: its config items with the group's base URL as `sitelink` and
 /// the group's settings under Jackett's ids. A setting Jackett has no item for fails the run.
 fn config_for(form: &Value, r: &Reference, group: &Group, base: &str) -> Value {
-    let mut items = form.as_array().cloned().unwrap_or_else(|| panic!("{}: Jackett's config form is not a list: {form}", r.id));
+    let mut items =
+        form.as_array().cloned().unwrap_or_else(|| panic!("{}: Jackett's config form is not a list: {form}", r.id));
     for item in &mut items {
         if item["id"] == "sitelink" {
             item["value"] = json!(base);
@@ -110,9 +148,16 @@ fn config_for(form: &Value, r: &Reference, group: &Group, base: &str) -> Value {
         if *name == "baseUrl" {
             continue;
         }
-        let id = r.settings.iter().find(|(n, _)| n == name).map(|(_, id)| *id).unwrap_or_else(|| panic!("{}/{}: no Jackett item for the setting {name}", r.tracker, group.name));
+        let id = r
+            .settings
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, id)| *id)
+            .unwrap_or_else(|| panic!("{}/{}: no Jackett item for the setting {name}", r.tracker, group.name));
         let ids: Vec<String> = items.iter().map(|i| i["id"].to_string()).collect();
-        let item = items.iter_mut().find(|i| i["id"] == id).unwrap_or_else(|| panic!("{}: no item {id} in Jackett's config form (its items: {})", r.id, ids.join(", ")));
+        let item = items.iter_mut().find(|i| i["id"] == id).unwrap_or_else(|| {
+            panic!("{}: no item {id} in Jackett's config form (its items: {})", r.id, ids.join(", "))
+        });
         item["value"] = serde_json::from_str(&native::with_base(&value.to_string(), base)).expect("a setting's JSON");
     }
     json!(items)
@@ -127,7 +172,8 @@ fn named(body: &str, j: &rig::Jackett) -> String {
 /// description (the rest is Jackett's stack trace); any other answer as it is.
 fn kept_error(body: &str) -> String {
     let Some((_, rest)) = body.split_once("<error ") else { return body.to_string() };
-    let attr = |name: &str| rest.split_once(&format!("{name}=\"")).and_then(|(_, v)| v.split_once('"')).map_or("", |(v, _)| v);
+    let attr =
+        |name: &str| rest.split_once(&format!("{name}=\"")).and_then(|(_, v)| v.split_once('"')).map_or("", |(v, _)| v);
     let first = attr("description").split("&#xA;").next().unwrap_or("");
     format!("<error code=\"{}\" description=\"{first}\" />", attr("code"))
 }
@@ -137,7 +183,8 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
     let site = native::site_name(t.name, group.name);
     let base = native::site_at(t, host);
     let name = format!("{}-{}", t.name, group.name);
-    let feed = |query: &str| j.url(&format!("/api/v2.0/indexers/{}/results/torznab/api?{query}&apikey={}", r.id, j.key));
+    let feed =
+        |query: &str| j.url(&format!("/api/v2.0/indexers/{}/results/torznab/api?{query}&apikey={}", r.id, j.key));
     let mut form = j.admin("GET", &format!("/api/v2.0/indexers/{}/config", r.id), None).json();
     if let (false, Some((_, ids))) = (form.is_array(), FORMS.iter().find(|f| f.0 == r.tracker)) {
         form = json!(ids.iter().map(|id| json!({"id": id, "value": ""})).collect::<Vec<_>>());
@@ -155,7 +202,8 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
         let skipped = |kind: &str| json!({"step": kind, "skipped": true});
         let mut rec = match step {
             Step::Site { site: model } => {
-                let mut cfg: Value = serde_json::from_str(&native::with_base(&model.to_string(), &base)).expect("site JSON");
+                let mut cfg: Value =
+                    serde_json::from_str(&native::with_base(&model.to_string(), &base)).expect("site JSON");
                 cfg["host"] = json!(host);
                 cfg["record"] = json!(true);
                 let reply = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
@@ -183,14 +231,22 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
                 continue;
             }
             Step::Test | Step::Caps | Step::Grab { .. } if unsaved && !saved => {
-                steps.push(skipped(match step { Step::Test => "test", Step::Caps => "caps", _ => "grab" }));
+                steps.push(skipped(match step {
+                    Step::Test => "test",
+                    Step::Caps => "caps",
+                    _ => "grab",
+                }));
                 continue;
             }
             Step::Add { force: false } | Step::Retry => {
                 let reply = j.admin("POST", &format!("/api/v2.0/indexers/{}/config", r.id), Some(&config));
                 saved |= reply.status / 100 == 2;
                 if reply.status / 100 != 2 {
-                    eprintln!("{name}: config refused ({}): {}", reply.status, reply.body.chars().take(200).collect::<String>());
+                    eprintln!(
+                        "{name}: config refused ({}): {}",
+                        reply.status,
+                        reply.body.chars().take(200).collect::<String>()
+                    );
                 }
                 json!({"step": if matches!(step, Step::Retry) { "retry" } else { "add" }, "status": reply.status, "body": if reply.status / 100 == 2 { Value::Null } else { json!(named(&reply.body, j)) }})
             }
@@ -199,7 +255,9 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
                 json!({"step": "test", "status": reply.status, "body": if reply.status / 100 == 2 { Value::Null } else { json!(named(&reply.body, j)) }})
             }
             Step::Search { case, params } => {
-                let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+                let at = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs() as i64);
                 let reply = http::get(&feed(&encode(params)), 120).unwrap_or_else(|e| panic!("{case} on {name}: {e}"));
                 let body = named(&reply.body, j);
                 if reply.status == 200 {
@@ -250,13 +308,19 @@ pub fn run() -> bool {
     let dir = golden_dir();
     std::fs::create_dir_all(&dir).expect("golden dir");
     for a in &asked {
-        assert!(REFERENCES.iter().any(|r| r.tracker == a), "no tracker {a} recorded against Jackett (known: {})", REFERENCES.iter().map(|r| r.tracker).collect::<Vec<_>>().join(", "));
+        assert!(
+            REFERENCES.iter().any(|r| r.tracker == a),
+            "no tracker {a} recorded against Jackett (known: {})",
+            REFERENCES.iter().map(|r| r.tracker).collect::<Vec<_>>().join(", ")
+        );
     }
     let due: Vec<&Reference> = REFERENCES
         .iter()
         .filter(|r| asked.is_empty() || asked.iter().any(|a| a == r.tracker))
         .filter(|r| {
-            let kept = std::fs::read_to_string(dir.join(format!("{}.json", r.tracker))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+            let kept = std::fs::read_to_string(dir.join(format!("{}.json", r.tracker)))
+                .ok()
+                .and_then(|s| serde_json::from_str::<Value>(&s).ok());
             let same = kept.is_some_and(|k| k["digest"] == digest(r).as_str());
             if same && !fresh {
                 println!("{}: unchanged (digest), not recorded again", r.tracker);
@@ -270,13 +334,18 @@ pub fn run() -> bool {
     let _mock = rig::start_mock();
     let trackers: Vec<&Tracker> = due.iter().map(|r| tracker(r)).collect();
     let hosts = native::hosts(&trackers, Phase::Cases);
-    let work: Vec<(&Reference, Group)> = due.iter().flat_map(|r| Phase::Cases.groups(tracker(r)).into_iter().map(move |g| (*r, g))).collect();
+    let work: Vec<(&Reference, Group)> =
+        due.iter().flat_map(|r| Phase::Cases.groups(tracker(r)).into_iter().map(move |g| (*r, g))).collect();
     for r in &due {
         let _ = std::fs::remove_dir_all(dir.join(r.tracker));
         std::fs::create_dir_all(dir.join(r.tracker)).expect("bodies dir");
     }
     // Groups at one fixed API name would read each other's requests at the mock.
-    let threads = if due.iter().any(|r| native::fixed_api(r.tracker).is_some()) { 1 } else { rig::record_threads(work.len()).min(LANES) };
+    let threads = if due.iter().any(|r| native::fixed_api(r.tracker).is_some()) {
+        1
+    } else {
+        rig::record_threads(work.len()).min(LANES)
+    };
     let lanes = std::sync::Mutex::new((0..threads).collect::<Vec<usize>>());
     let started = Instant::now();
     let done: Vec<Value> = crate::corpus_search::par_map(&work, threads, |(r, g)| {
@@ -293,19 +362,32 @@ pub fn run() -> bool {
     println!("{} groups in {:.0} s ({threads} at once)", done.len(), started.elapsed().as_secs_f64());
     let version = rig::pin("JACKETT_VERSION");
     for r in &due {
-        let groups: Vec<&Value> = work.iter().zip(&done).filter(|((wr, _), _)| wr.tracker == r.tracker).map(|(_, d)| d).collect();
+        let groups: Vec<&Value> =
+            work.iter().zip(&done).filter(|((wr, _), _)| wr.tracker == r.tracker).map(|(_, d)| d).collect();
         for g in &groups {
             let line: Vec<String> = g["steps"]
                 .as_array()
                 .expect("steps")
                 .iter()
                 .filter(|s| s["step"] != "site" && s["skipped"] != true)
-                .map(|s| format!("{}{}={}/{}", s["step"].as_str().unwrap_or(""), s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(), s["status"].as_u64().map_or_else(String::new, |n| n.to_string()), s["upstream"].as_array().map_or(0, Vec::len)))
+                .map(|s| {
+                    format!(
+                        "{}{}={}/{}",
+                        s["step"].as_str().unwrap_or(""),
+                        s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default(),
+                        s["status"].as_u64().map_or_else(String::new, |n| n.to_string()),
+                        s["upstream"].as_array().map_or(0, Vec::len)
+                    )
+                })
                 .collect();
             println!("{}/{:<12} {}", r.tracker, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
         let doc = json!({"jackett": version, "tracker": r.tracker, "id": r.id, "digest": digest(r), "groups": groups});
-        std::fs::write(dir.join(format!("{}.json", r.tracker)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+        std::fs::write(
+            dir.join(format!("{}.json", r.tracker)),
+            serde_json::to_string_pretty(&doc).expect("json") + "\n",
+        )
+        .expect("write golden");
     }
     println!("\nJackett's answers are in {}", dir.display());
     true

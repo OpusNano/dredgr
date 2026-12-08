@@ -60,7 +60,14 @@ pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
     let sys = &call.state.system;
     let archive = {
         let _edit = sys.edit.lock().await;
-        backup::make(&store, sys.saver.as_ref(), &sys.data_dir, sys.launch.as_ref().and_then(|l| l.config.as_deref()), call.state.now_ms().0 / 1000).await
+        backup::make(
+            &store,
+            sys.saver.as_ref(),
+            &sys.data_dir,
+            sys.launch.as_ref().and_then(|l| l.config.as_deref()),
+            call.state.now_ms().0 / 1000,
+        )
+        .await
     };
     let archive = archive.map_err(|e| {
         crate::log!(Error, "backup: {e}");
@@ -106,14 +113,21 @@ fn scheduled(dir: &std::path::Path) -> std::io::Result<Vec<ScheduledBackup>> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(e),
         };
-        out.push(ScheduledBackup { name, made: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(made.max(0) as u64)), size });
+        out.push(ScheduledBackup {
+            name,
+            made: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(made.max(0) as u64)),
+            size,
+        });
     }
     Ok(out)
 }
 
 fn unreadable(dir: &std::path::Path, e: std::io::Error) -> Problem {
     crate::log!(Error, "the scheduled backups: {}: {e}", dir.display());
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backups' folder could not be read: {}: {e}.", dir.display()))
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        format!("The backups' folder could not be read: {}: {e}.", dir.display()),
+    )
 }
 
 pub(super) async fn list_backups(call: Call) -> Result<Vec<ScheduledBackup>, Problem> {
@@ -123,7 +137,9 @@ pub(super) async fn list_backups(call: Call) -> Result<Vec<ScheduledBackup>, Pro
 /// The backups in the folder in use, newest first (also Prowlarr's `system/backup`).
 pub(crate) async fn listed(state: &crate::api::State) -> Result<Vec<ScheduledBackup>, Problem> {
     let dir = scheduled_dir(state);
-    tokio::task::spawn_blocking(move || scheduled(&dir).map_err(|e| unreadable(&dir, e))).await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?
+    tokio::task::spawn_blocking(move || scheduled(&dir).map_err(|e| unreadable(&dir, e)))
+        .await
+        .map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?
 }
 
 fn failed(e: String) -> Problem {
@@ -139,7 +155,12 @@ pub(super) async fn make_backup(call: Call) -> Result<ScheduledBackup, Problem> 
         crate::log!(Info, "scheduled backups past their retention removed: {}", removed.join(", "));
     }
     let made = listed(&call.state).await?.into_iter().find(|b| b.name == name);
-    made.ok_or_else(|| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The backup {name} was written but is gone from the folder.")))
+    made.ok_or_else(|| {
+        Problem::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("The backup {name} was written but is gone from the folder."),
+        )
+    })
 }
 
 pub(super) async fn delete_scheduled_backup(call: Call) -> Result<super::NoContent, Problem> {
@@ -203,13 +224,16 @@ pub(super) async fn backup_schedule(call: Call) -> Result<BackupSchedule, Proble
     };
     let runs = state.system.backups.runs();
     let at = dir.clone();
-    let newest = tokio::task::spawn_blocking(move || backup::scheduled::list(&at).map(|(l, _)| l.last().map(|b| b.1))).await.map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?;
+    let newest = tokio::task::spawn_blocking(move || backup::scheduled::list(&at).map(|(l, _)| l.last().map(|b| b.1)))
+        .await
+        .map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Listing the backups panicked: {e}.")))?;
     let (newest, unread) = match newest {
         Ok(n) => (n, None),
         Err(e) => (None, Some(format!("{}: {e}", dir.display()))),
     };
     let started_s = state.system.started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-    let next_due = (interval_days > 0).then(|| at_s(newest.map_or(started_s, |n| n + i64::from(interval_days) * 86_400)));
+    let next_due =
+        (interval_days > 0).then(|| at_s(newest.map_or(started_s, |n| n + i64::from(interval_days) * 86_400)));
     Ok(BackupSchedule {
         interval_days,
         retention_days,
@@ -352,13 +376,30 @@ fn report(s: Staged) -> RestoreReport {
         ConfigFile::Absent => RestoredConfigFile::Absent,
         ConfigFile::NoneInUse => RestoredConfigFile::NoneInUse,
     };
-    RestoreReport { made: s.made, made_by: s.made_by, indexers: count(s.indexers), apps: count(s.apps), tags: count(s.tags), proxies: count(s.proxies), link_key: s.link_key, custom_definitions: count(s.custom_definitions), upstream_definitions: count(s.upstream_definitions), config_file, url_base: s.url_base, listen: s.listen.to_string() }
+    RestoreReport {
+        made: s.made,
+        made_by: s.made_by,
+        indexers: count(s.indexers),
+        apps: count(s.apps),
+        tags: count(s.tags),
+        proxies: count(s.proxies),
+        link_key: s.link_key,
+        custom_definitions: count(s.custom_definitions),
+        upstream_definitions: count(s.upstream_definitions),
+        config_file,
+        url_base: s.url_base,
+        listen: s.listen.to_string(),
+    }
 }
 
 /// The configuration the next start reads, read now: the config file as it is now, the
 /// environment and the flags as dredgr started with them (a restart keeps them).
 fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
-    let bytes = launch.config.as_deref().map(|path| std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display())))).transpose()?;
+    let bytes = launch
+        .config
+        .as_deref()
+        .map(|path| std::fs::read(path).map_err(|e| Refused::WouldNotStart(format!("{}: {e}", path.display()))))
+        .transpose()?;
     let config = crate::config::ServiceConfig::assemble(launch).map_err(Refused::WouldNotStart)?;
     Ok(backup::Next { config, bytes })
 }
@@ -411,7 +452,10 @@ pub(crate) async fn read_listed(state: &crate::api::State, name: &str) -> Result
 /// `body`, a backup, staged; dredgr starts again with it once the answer is sent, which the
 /// caller tells through the sender it gets (dropping it starts dredgr again at once). The
 /// store must be running (the caller's check).
-pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) -> Result<(RestoreReport, tokio::sync::oneshot::Sender<()>), Problem> {
+pub(crate) async fn restore_bytes(
+    state: Arc<crate::api::State>,
+    body: Bytes,
+) -> Result<(RestoreReport, tokio::sync::oneshot::Sender<()>), Problem> {
     let (told, answer) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
         let sys = &state.system;
@@ -427,7 +471,12 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
                 return;
             }
         };
-        crate::log!(Info, "restore: the backup made {} by dredgr {} is staged; starting again with it", staged.made, staged.made_by);
+        crate::log!(
+            Info,
+            "restore: the backup made {} by dredgr {} is staged; starting again with it",
+            staged.made,
+            staged.made_by
+        );
         sys.auth.logins.end_all();
         let (sent, gone) = tokio::sync::oneshot::channel();
         let _ = told.send(Ok((staged, sent)));
@@ -449,7 +498,10 @@ pub(crate) async fn restore_bytes(state: Arc<crate::api::State>, body: Bytes) ->
             };
             Err(Problem::new(status, format!("{refused}. Nothing was changed.")))
         }
-        Err(_) => Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The restore stopped; dredgr's log says why. Nothing was changed.")),
+        Err(_) => Err(Problem::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The restore stopped; dredgr's log says why. Nothing was changed.",
+        )),
     }
 }
 

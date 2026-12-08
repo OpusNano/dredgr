@@ -59,7 +59,13 @@ pub(crate) struct Generated {
 
 /// A page for a JSON definition, checked with `check` (dredgr's engine on the page; the search
 /// must find every row). `site` is the mock site's URL, for absolute links.
-pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, site: &str, check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>) -> Result<Generated, String> {
+pub(crate) fn json_page(
+    def: &Definition,
+    cats: &CategoryMap,
+    config: &Config,
+    site: &str,
+    check: &mut dyn FnMut(&Page) -> Result<Outcome, SearchError>,
+) -> Result<Generated, String> {
     let rows_sel = def.search.rows.selector.as_ref().ok_or("no rows selector")?;
     let rows_sel = rows_sel.text.render(&Settings(config)).map_err(|e| format!("rows selector: {e}"))?;
     let (_, rows_path, rows_contains) = path_of(&rows_sel)?;
@@ -79,7 +85,19 @@ pub(crate) fn json_page(def: &Definition, cats: &CategoryMap, config: &Config, s
 
     let mut last = String::new();
     for tries in 1..=MAX_TRIES {
-        let page = Page { content_type: "application/json; charset=utf-8".into(), body: build(&rows_path, attribute.as_deref(), multiple, count.as_deref(), &slots, n, last_row_omits_optional).into_bytes() };
+        let page = Page {
+            content_type: "application/json; charset=utf-8".into(),
+            body: build(
+                &rows_path,
+                attribute.as_deref(),
+                multiple,
+                count.as_deref(),
+                &slots,
+                n,
+                last_row_omits_optional,
+            )
+            .into_bytes(),
+        };
         let failed_field = match check(&page) {
             Ok(o) if o.releases.len() == n => return Ok(Generated { page, rows: n, planned: n, tries }),
             Ok(o) => {
@@ -152,7 +170,10 @@ fn advance(slots: &mut [Slot], pick: impl Fn(&Slot) -> bool) -> bool {
 
 /// [`advance`] over slots of another kind: each given as (its fields, its number of
 /// candidates, its choice).
-pub(crate) fn advance_by<'a>(slots: impl Iterator<Item = (&'a Vec<String>, usize, &'a mut usize)>, pick: impl Fn(&[String]) -> bool) -> bool {
+pub(crate) fn advance_by<'a>(
+    slots: impl Iterator<Item = (&'a Vec<String>, usize, &'a mut usize)>,
+    pick: impl Fn(&[String]) -> bool,
+) -> bool {
     let mut moved = false;
     for (fields, len, choice) in slots {
         if pick(fields) && *choice + 1 < len {
@@ -216,7 +237,10 @@ fn path_of(selector: &str) -> Result<(bool, Vec<Step>, Contains), String> {
             let end = t.find(')').unwrap_or(t.len());
             if open.iter().all(Option::is_some) {
                 let raw = &t[..end];
-                let text = ['"', '\''].iter().find_map(|q| raw.strip_prefix(*q).and_then(|r| r.strip_suffix(*q))).unwrap_or(raw);
+                let text = ['"', '\'']
+                    .iter()
+                    .find_map(|q| raw.strip_prefix(*q).and_then(|r| r.strip_suffix(*q)))
+                    .unwrap_or(raw);
                 let at: Vec<Step> = open.iter().flatten().flatten().cloned().collect();
                 contains.push((at, text.to_string()));
             }
@@ -267,10 +291,17 @@ impl Context for Settings<'_> {
 /// The slots of a definition: one per distinct path its selector fields read (a field with
 /// `text` reads no path), with their candidates. `rows_contains` is what the rows selector asks
 /// of each row; a path it names that no field reads gets a slot of its own.
-fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contains: &Contains) -> Result<Vec<Slot>, String> {
+fn slots(
+    def: &Definition,
+    cats: &CategoryMap,
+    site: &str,
+    n: usize,
+    rows_contains: &Contains,
+) -> Result<Vec<Slot>, String> {
     let mut slots: Vec<Slot> = Vec::new();
     let mut readers: Vec<Vec<&Field>> = Vec::new();
-    let mut needs: Vec<(bool, Vec<Step>, String)> = rows_contains.iter().map(|(p, t)| (false, p.clone(), t.clone())).collect();
+    let mut needs: Vec<(bool, Vec<Step>, String)> =
+        rows_contains.iter().map(|(p, t)| (false, p.clone(), t.clone())).collect();
     for f in &def.search.fields {
         let sel = &f.selector;
         let (Some(s), None) = (sel.selector.as_deref(), sel.text.as_ref()) else { continue };
@@ -286,25 +317,45 @@ fn slots(def: &Definition, cats: &CategoryMap, site: &str, n: usize, rows_contai
                 readers[i].push(f);
             }
             None => {
-                slots.push(Slot { parent, path, fields: vec![f.name.clone()], optional, candidates: Vec::new(), choice: 0 });
+                slots.push(Slot {
+                    parent,
+                    path,
+                    fields: vec![f.name.clone()],
+                    optional,
+                    candidates: Vec::new(),
+                    choice: 0,
+                });
                 readers.push(vec![f]);
             }
         }
     }
     for (k, (slot, fields)) in slots.iter_mut().zip(&readers).enumerate() {
-        let last = slot.path.iter().rev().find_map(|s| if let Step::Member(m) = s { Some(m.as_str()) } else { None }).unwrap_or("");
+        let last = slot
+            .path
+            .iter()
+            .rev()
+            .find_map(|s| if let Step::Member(m) = s { Some(m.as_str()) } else { None })
+            .unwrap_or("");
         slot.candidates = candidates(fields, last, cats, site, &def.encoding, n, k);
     }
     for (parent, path, text) in needs {
         let i = match slots.iter().position(|x| x.parent == parent && x.path == path) {
             Some(i) => i,
             None => {
-                slots.push(Slot { parent, path, fields: Vec::new(), optional: false, candidates: vec![(0..n).map(|i| json!(format!("value {}", i + 1))).collect()], choice: 0 });
+                slots.push(Slot {
+                    parent,
+                    path,
+                    fields: Vec::new(),
+                    optional: false,
+                    candidates: vec![(0..n).map(|i| json!(format!("value {}", i + 1))).collect()],
+                    choice: 0,
+                });
                 slots.len() - 1
             }
         };
         let c = std::mem::take(&mut slots[i].candidates);
-        let mut with: Vec<Vec<Value>> = c.iter().map(|vals| vals.iter().map(|v| json!(format!("{text} {}", text_of(v)))).collect()).collect();
+        let mut with: Vec<Vec<Value>> =
+            c.iter().map(|vals| vals.iter().map(|v| json!(format!("{text} {}", text_of(v)))).collect()).collect();
         with.extend(c);
         slots[i].candidates = with;
     }
@@ -353,13 +404,32 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
         let has = |w: &str| n.contains(w);
         Some(if n == "categorydesc" || n == "category_desc" || n == "cat_name" {
             Role::CategoryDesc
-        } else if n == "category" || n.starts_with("category_") || n == "categoryid" || n == "category_id" || n == "cat" || n == "catid" {
+        } else if n == "category"
+            || n.starts_with("category_")
+            || n == "categoryid"
+            || n == "category_id"
+            || n == "cat"
+            || n == "catid"
+        {
             Role::Category
         } else if n == "categorydesc" || n == "cat_name" {
             Role::CategoryDesc
         } else if has("volumefactor") || has("multiplier") || has("freeleech") || n == "minimumratio" {
             Role::Factor
-        } else if has("seed") && !has("seedtime") || has("leech") || has("grabs") || has("snatch") || has("completed") || has("downloads") || has("peers") || has("files") || has("file_count") || has("filecount") || n == "num_file" || has("seedtime") || has("comments_count") {
+        } else if has("seed") && !has("seedtime")
+            || has("leech")
+            || has("grabs")
+            || has("snatch")
+            || has("completed")
+            || has("downloads")
+            || has("peers")
+            || has("files")
+            || has("file_count")
+            || has("filecount")
+            || n == "num_file"
+            || has("seedtime")
+            || has("comments_count")
+        {
             Role::Count
         } else if has("size") {
             Role::Size
@@ -367,7 +437,14 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
             Role::Date
         } else if has("imdb") {
             Role::Imdb
-        } else if has("tmdb") || has("tvdb") || has("tvmaze") || has("rage") || has("trakt") || has("douban") || has("mal_id") {
+        } else if has("tmdb")
+            || has("tvdb")
+            || has("tvmaze")
+            || has("rage")
+            || has("trakt")
+            || has("douban")
+            || has("mal_id")
+        {
             Role::OtherId
         } else if n == "year" {
             Role::Year
@@ -377,7 +454,15 @@ pub(crate) fn role(field: &str, member: &str) -> (Role, bool) {
             Role::Hash
         } else if has("poster") || has("cover") || has("image") || has("pic") || has("thumb") || has("banner") {
             Role::Poster
-        } else if has("download") || has("details") || has("comments") || has("link") || n == "url" || has("guid") || has("permalink") || has("torrent") {
+        } else if has("download")
+            || has("details")
+            || has("comments")
+            || has("link")
+            || n == "url"
+            || has("guid")
+            || has("permalink")
+            || has("torrent")
+        {
             Role::Link
         } else if has("title") || n == "name" || has("filename") || n == "release" {
             Role::Title
@@ -415,7 +500,15 @@ fn local_title(encoding: &str) -> &'static str {
 /// The candidates of one path: each a value per row, the likeliest first. `encoding` is the
 /// definition's (one title is written in its script).
 #[allow(clippy::too_many_arguments, reason = "each argument is one fact about the path the values are for")]
-pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, site: &str, encoding: &str, n: usize, k: usize) -> Vec<Vec<Value>> {
+pub(crate) fn candidates(
+    fields: &[&Field],
+    member: &str,
+    cats: &CategoryMap,
+    site: &str,
+    encoding: &str,
+    n: usize,
+    k: usize,
+) -> Vec<Vec<Value>> {
     let per_row = |f: &dyn Fn(usize) -> Value| -> Vec<Value> { (0..n).map(f).collect() };
     let strings = |c: &Vec<Value>| -> Vec<Value> { c.iter().map(|v| json!(text_of(v))).collect() };
 
@@ -447,12 +540,24 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
 
     let roles: Vec<(Role, bool)> = fields.iter().map(|f| role(&f.name, member)).collect();
     let role = roles.iter().find(|(_, by_name)| *by_name).or(roles.first()).map_or(Role::Other, |r| r.0);
-    let layout = fields.iter().flat_map(|f| &f.selector.filters).find(|f| f.name == "dateparse").and_then(|f| f.args.first().cloned());
+    let layout = fields
+        .iter()
+        .flat_map(|f| &f.selector.filters)
+        .find(|f| f.name == "dateparse")
+        .and_then(|f| f.args.first().cloned());
     // What the date's field appends before it parses the date (` 00:00:00 +03:00`).
     let appended: String = fields
         .iter()
         .find(|f| f.selector.filters.iter().any(|x| x.name == "dateparse"))
-        .map(|f| f.selector.filters.iter().take_while(|x| x.name != "dateparse").filter(|x| x.name == "append").filter_map(|x| x.args.first().map(String::as_str)).collect())
+        .map(|f| {
+            f.selector
+                .filters
+                .iter()
+                .take_while(|x| x.name != "dateparse")
+                .filter(|x| x.name == "append")
+                .filter_map(|x| x.args.first().map(String::as_str))
+                .collect()
+        })
         .unwrap_or_default();
     let role = if layout.is_some() { Role::Date } else { role };
 
@@ -487,7 +592,16 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             c.push(per_row(&|i| json!(V[(i + k) % V.len()])));
         }
         Role::Size => {
-            const V: [i64; 8] = [1_288_490_189, 734_003_200, 52_428_800_000, 1_048_576, 4_700_000_000, 123_456, 9_876_543_210, 2_147_483_648];
+            const V: [i64; 8] = [
+                1_288_490_189,
+                734_003_200,
+                52_428_800_000,
+                1_048_576,
+                4_700_000_000,
+                123_456,
+                9_876_543_210,
+                2_147_483_648,
+            ];
             c.push(per_row(&|i| json!(V[i % V.len()])));
             const T: [&str; 4] = ["1.2 GB", "700 MB", "48.83 GiB", "1 MB"];
             c.push(per_row(&|i| json!(T[i % T.len()])));
@@ -504,9 +618,27 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             // With a `dateparse` layout its own form first: text it does not read passes through
             // and another reader may then take it without the layout being tried.
             let order = if layout.is_some() {
-                [DateShape::Layout(false), DateShape::Layout(true), first, then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time]
+                [
+                    DateShape::Layout(false),
+                    DateShape::Layout(true),
+                    first,
+                    then,
+                    DateShape::Plain,
+                    DateShape::Rfc,
+                    DateShape::Ago,
+                    DateShape::Time,
+                ]
             } else {
-                [first, DateShape::Layout(false), DateShape::Layout(true), then, DateShape::Plain, DateShape::Rfc, DateShape::Ago, DateShape::Time]
+                [
+                    first,
+                    DateShape::Layout(false),
+                    DateShape::Layout(true),
+                    then,
+                    DateShape::Plain,
+                    DateShape::Rfc,
+                    DateShape::Ago,
+                    DateShape::Time,
+                ]
             };
             for shape in order {
                 if matches!(shape, DateShape::Layout(_)) && layout.is_none() {
@@ -537,13 +669,31 @@ pub(crate) fn candidates(fields: &[&Field], member: &str, cats: &CategoryMap, si
             c.push(per_row(&|i| json!(hash(i).to_ascii_uppercase())));
         }
         Role::Magnet => {
-            c.push(per_row(&|i| json!(format!("magnet:?xt=urn:btih:{}&dn=Release+{i}&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce", hash(i)))));
+            c.push(per_row(&|i| {
+                json!(format!("magnet:?xt=urn:btih:{}&dn=Release+{i}&tr=udp%3A%2F%2F127.0.0.1%3A9%2Fannounce", hash(i)))
+            }));
         }
         Role::Link => {
-            let kind = fields.iter().map(|f| role_name(&f.name)).find(|n| n.contains("download") || n.contains("details") || n.contains("comments")).unwrap_or_default();
-            let file = if kind.contains("download") { "download.php" } else if kind.contains("comments") { "comments.php" } else { "details.php" };
+            let kind = fields
+                .iter()
+                .map(|f| role_name(&f.name))
+                .find(|n| n.contains("download") || n.contains("details") || n.contains("comments"))
+                .unwrap_or_default();
+            let file = if kind.contains("download") {
+                "download.php"
+            } else if kind.contains("comments") {
+                "comments.php"
+            } else {
+                "details.php"
+            };
             // The first row relative, as many sites write them; the others absolute.
-            c.push(per_row(&|i| if i == 0 { json!(format!("{file}?id={}", 1001 + i)) } else { json!(format!("{site}{file}?id={}", 1001 + i)) }));
+            c.push(per_row(&|i| {
+                if i == 0 {
+                    json!(format!("{file}?id={}", 1001 + i))
+                } else {
+                    json!(format!("{site}{file}?id={}", 1001 + i))
+                }
+            }));
             c.push(per_row(&|i| json!(format!("{site}{file}?id={}", 1001 + i))));
         }
         Role::Poster => {
@@ -608,7 +758,8 @@ enum DateShape {
 
 /// Instants per row (UTC): a summer evening that is the next day in Central Europe, a winter
 /// morning, a late night in November, the night daylight saving time starts.
-const INSTANTS: [(i64, u32, u32, u32, u32, u32); 4] = [(2026, 7, 15, 22, 30, 5), (2026, 1, 3, 8, 5, 9), (2026, 11, 10, 23, 59, 59), (2026, 3, 29, 1, 30, 0)];
+const INSTANTS: [(i64, u32, u32, u32, u32, u32); 4] =
+    [(2026, 7, 15, 22, 30, 5), (2026, 1, 3, 8, 5, 9), (2026, 11, 10, 23, 59, 59), (2026, 3, 29, 1, 30, 0)];
 
 fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
     let (y, mo, d, h, mi, s) = INSTANTS[i % INSTANTS.len()];
@@ -624,12 +775,25 @@ fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
             const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
             const W: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
             let days = dredgr_engine::date::days_from_civil(y, mo, d);
-            json!(format!("{}, {d:02} {} {y:04} {h:02}:{mi:02}:{s:02} +0000", W[days.rem_euclid(7) as usize], M[mo as usize - 1]))
+            json!(format!(
+                "{}, {d:02} {} {y:04} {h:02}:{mi:02}:{s:02} +0000",
+                W[days.rem_euclid(7) as usize],
+                M[mo as usize - 1]
+            ))
         }
         DateShape::Ago => json!(format!("{} hours ago", i + 2)),
         DateShape::Time => json!(format!("{h:02}:{mi:02}")),
         DateShape::Layout(zone) => {
-            let layout = if zone { layout.to_string() } else { layout.trim_end_matches(" zzz").trim_end_matches("zzz").trim_end_matches(" zz").trim_end_matches(" K").to_string() };
+            let layout = if zone {
+                layout.to_string()
+            } else {
+                layout
+                    .trim_end_matches(" zzz")
+                    .trim_end_matches("zzz")
+                    .trim_end_matches(" zz")
+                    .trim_end_matches(" K")
+                    .to_string()
+            };
             json!(dotnet_format(&layout, (y, mo, d, h, mi, s)))
         }
     }
@@ -641,7 +805,21 @@ fn date_value(shape: DateShape, i: usize, layout: &str) -> Value {
 /// `+01:00` covers `zzz` and leaves the space before it). `None` when nothing is appended or
 /// no cut fits.
 fn layout_head(layout: &str, appended: &str) -> Option<String> {
-    let shape = |s: &str| -> String { s.chars().map(|c| if c.is_ascii_digit() { '9' } else if c.is_alphabetic() { 'a' } else if c == '-' { '+' } else { c }).collect() };
+    let shape = |s: &str| -> String {
+        s.chars()
+            .map(|c| {
+                if c.is_ascii_digit() {
+                    '9'
+                } else if c.is_alphabetic() {
+                    'a'
+                } else if c == '-' {
+                    '+'
+                } else {
+                    c
+                }
+            })
+            .collect()
+    };
     let want = shape(appended);
     if appended.is_empty() {
         return None;
@@ -656,7 +834,20 @@ fn layout_head(layout: &str, appended: &str) -> Option<String> {
 /// A .NET custom date layout written out in the invariant culture (`yyyy`, `MMM`, `dddd`,
 /// `hh`, `tt`, `zzz` as `+00:00`, quoted literals; other characters are written as they are).
 pub(crate) fn dotnet_format(layout: &str, (y, mo, d, h, mi, s): (i64, u32, u32, u32, u32, u32)) -> String {
-    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
     const DAYS: [&str; 7] = ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"];
     let weekday = DAYS[dredgr_engine::date::days_from_civil(y, mo, d).rem_euclid(7) as usize];
     let month = MONTHS[mo as usize - 1];
@@ -713,7 +904,15 @@ pub(crate) fn dotnet_format(layout: &str, (y, mo, d, h, mi, s): (i64, u32, u32, 
 }
 
 /// The page: rows at their path, each row's slot values in place.
-fn build(rows: &[Step], attribute: Option<&[Step]>, multiple: bool, count: Option<&[Step]>, slots: &[Slot], n: usize, omit: bool) -> String {
+fn build(
+    rows: &[Step],
+    attribute: Option<&[Step]>,
+    multiple: bool,
+    count: Option<&[Step]>,
+    slots: &[Slot],
+    n: usize,
+    omit: bool,
+) -> String {
     let row = |i: usize, parent: bool| -> Value {
         let mut v = json!({});
         for s in slots.iter().filter(|s| s.parent == parent) {
@@ -788,10 +987,16 @@ mod tests {
         assert_eq!(path_of("$").unwrap(), (false, vec![], vec![]));
         assert_eq!(path_of("..title_long").unwrap(), (true, vec![m("title_long")], vec![]));
         assert_eq!(path_of("files[0].name").unwrap(), (false, vec![m("files"), Step::Index(0), m("name")], vec![]));
-        assert_eq!(path_of("data.data{{ if .Config.freeleech }}:not(a.b:contains(1)){{ else }}{{ end }}").unwrap(), (false, vec![m("data"), m("data")], vec![]));
+        assert_eq!(
+            path_of("data.data{{ if .Config.freeleech }}:not(a.b:contains(1)){{ else }}{{ end }}").unwrap(),
+            (false, vec![m("data"), m("data")], vec![])
+        );
         assert_eq!(path_of("free_button:contains(Only Upload)").unwrap().2, vec![(vec![], "Only Upload".to_string())]);
         assert_eq!(path_of("meta.poster:has(:contains(https))").unwrap().2, vec![(vec![], "https".to_string())]);
-        assert_eq!(path_of("$:has(username:contains(dredgr))").unwrap(), (false, vec![], vec![(vec![m("username")], "dredgr".to_string())]));
+        assert_eq!(
+            path_of("$:has(username:contains(dredgr))").unwrap(),
+            (false, vec![], vec![(vec![m("username")], "dredgr".to_string())])
+        );
         assert_eq!(path_of("release:not(:contains(\"a\")):not(:contains(\"e\"))").unwrap().2, vec![]);
     }
 
@@ -800,7 +1005,10 @@ mod tests {
         let t = (2026, 7, 5, 9, 3, 7);
         assert_eq!(dotnet_format("MM/dd/yyyy HH:mm:ss zzz", t), "07/05/2026 09:03:07 +00:00");
         assert_eq!(dotnet_format("dd.MM.yyyy HH:mm", t), "05.07.2026 09:03");
-        assert_eq!(dotnet_format("ddd, MMM d yyyy h:mm tt 'at' MMMM", (2026, 7, 15, 22, 30, 5)), "Wed, Jul 15 2026 10:30 PM at July");
+        assert_eq!(
+            dotnet_format("ddd, MMM d yyyy h:mm tt 'at' MMMM", (2026, 7, 15, 22, 30, 5)),
+            "Wed, Jul 15 2026 10:30 PM at July"
+        );
     }
 
     #[test]
@@ -820,7 +1028,19 @@ mod local_titles {
     /// `€` may be missing from it (and become character references), never the site's own script.
     #[test]
     fn local_titles_are_in_their_encodings() {
-        for name in ["windows-1251", "ISO-8859-2", "windows-1250", "iso-8859-1", "ISO-8859-1", "windows-1252", "windows-1255", "windows-1256", "windows-874", "tis-620", "UTF-8"] {
+        for name in [
+            "windows-1251",
+            "ISO-8859-2",
+            "windows-1250",
+            "iso-8859-1",
+            "ISO-8859-1",
+            "windows-1252",
+            "windows-1255",
+            "windows-1256",
+            "windows-874",
+            "tis-620",
+            "UTF-8",
+        ] {
             let title = local_title(name);
             let (_, bytes) = in_encoding(name, title);
             let text = String::from_utf8_lossy(&bytes);

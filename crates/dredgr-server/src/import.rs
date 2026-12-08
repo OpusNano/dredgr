@@ -36,13 +36,29 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("AppSyncProfiles", Use::Imported, "sync profiles, with their ids"),
     ("Tags", Use::Imported, "tags, with their ids"),
     ("IndexerProxies", Use::Imported, "indexer proxies and FlareSolverr, with their ids and tags"),
-    ("Config", Use::Imported, "the global proxy, certificate validation, the days of history kept, the scheduled backups' interval and retention and the key of Prowlarr's download links; the rest is Prowlarr's own"),
+    (
+        "Config",
+        Use::Imported,
+        "the global proxy, certificate validation, the days of history kept, the scheduled backups' interval and retention and the key of Prowlarr's download links; the rest is Prowlarr's own",
+    ),
     ("History", Use::Imported, "the last day's queries and grabs, counted against the indexers' limits"),
     ("DownloadClients", Use::Reported, "download clients: dredgr hands grabs to the apps only"),
-    ("Notifications", Use::Imported, "webhooks, with their ids and tags, for their health and grab events; other kinds and the events dredgr does not send are reported"),
-    ("Users", Use::Imported, "the web interface's user and its PBKDF2 password hash, rehashed at its first sign-in; an unsalted legacy hash is not taken"),
+    (
+        "Notifications",
+        Use::Imported,
+        "webhooks, with their ids and tags, for their health and grab events; other kinds and the events dredgr does not send are reported",
+    ),
+    (
+        "Users",
+        Use::Imported,
+        "the web interface's user and its PBKDF2 password hash, rehashed at its first sign-in; an unsalted legacy hash is not taken",
+    ),
     ("CustomFilters", Use::Reported, "filters saved in Prowlarr's web interface"),
-    ("IndexerStatus", Use::Imported, "definition indexers' login sessions while unexpired; failures not: dredgr starts without back-off"),
+    (
+        "IndexerStatus",
+        Use::Imported,
+        "definition indexers' login sessions while unexpired; failures not: dredgr starts without back-off",
+    ),
     ("ApplicationStatus", Use::Ignored, "the apps' failures: each app is tested at the first sync"),
     ("DownloadClientStatus", Use::Ignored, "download clients' failures"),
     ("NotificationStatus", Use::Ignored, "notifications' failures"),
@@ -60,15 +76,27 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("BindAddress", Use::Imported, "the address dredgr listens on (* is every one)"),
     ("UrlBase", Use::Imported, "the URL base"),
     ("LogLevel", Use::Imported, "the log level (Prowlarr's default, debug, as dredgr's default)"),
-    ("EnableSsl", Use::Reported, "dredgr serves plain HTTP only, by design: for HTTPS put a reverse proxy in front (install.md, \"HTTPS and reverse proxies\")"),
+    (
+        "EnableSsl",
+        Use::Reported,
+        "dredgr serves plain HTTP only, by design: for HTTPS put a reverse proxy in front (install.md, \"HTTPS and reverse proxies\")",
+    ),
     ("SslPort", Use::Reported, "the HTTPS port: in EnableSsl's note"),
     ("SslCertPath", Use::Reported, "the HTTPS certificate: in EnableSsl's note"),
     ("SslCertPassword", Use::Reported, "the HTTPS certificate's password: never shown, EnableSsl's note covers it"),
     ("AuthenticationMethod", Use::Imported, "the web interface's sign-in (Basic, no longer supported, becomes forms)"),
-    ("AuthenticationEnabled", Use::Imported, "an older Prowlarr's sign-in switch: true becomes forms where AuthenticationMethod is not set"),
+    (
+        "AuthenticationEnabled",
+        Use::Imported,
+        "an older Prowlarr's sign-in switch: true becomes forms where AuthenticationMethod is not set",
+    ),
     ("AuthenticationRequired", Use::Imported, "the web interface's sign-in for local addresses"),
     ("TrustedNetworks", Use::Reported, "networks let in without signing in"),
-    ("AllowedHosts", Use::Imported, "host names the rule for local addresses takes besides localhost (IP addresses are always taken)"),
+    (
+        "AllowedHosts",
+        Use::Imported,
+        "host names the rule for local addresses takes besides localhost (IP addresses are always taken)",
+    ),
     ("InstanceName", Use::Ignored, "the name Prowlarr's web interface shows"),
     ("Branch", Use::Ignored, "Prowlarr's update channel"),
     ("LaunchBrowser", Use::Ignored, "whether Prowlarr opens a browser at start"),
@@ -256,12 +284,21 @@ const LIMIT: usize = 1 << 30;
 /// removed afterwards) for SQLite to open.
 pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
     let entries = zip::entries(backup)?;
-    let file = |name: &str| -> Result<Option<Vec<u8>>, ImportError> { entries.iter().find(|e| e.name == name).map(|e| zip::read(backup, e, LIMIT)).transpose().map_err(Into::into) };
-    let Some(config_xml) = file("config.xml")? else { return Err(ImportError("no config.xml in the archive: not a Prowlarr backup".into())) };
-    let Some(db) = file("prowlarr.db")? else {
-        return Err(ImportError("no prowlarr.db in the archive: a Prowlarr on Postgres keeps its data there, which a backup does not hold".into()));
+    let file = |name: &str| -> Result<Option<Vec<u8>>, ImportError> {
+        entries.iter().find(|e| e.name == name).map(|e| zip::read(backup, e, LIMIT)).transpose().map_err(Into::into)
     };
-    let version = file("INFO")?.map(|i| String::from_utf8_lossy(&i).lines().next().unwrap_or("").trim().to_string()).unwrap_or_default();
+    let Some(config_xml) = file("config.xml")? else {
+        return Err(ImportError("no config.xml in the archive: not a Prowlarr backup".into()));
+    };
+    let Some(db) = file("prowlarr.db")? else {
+        return Err(ImportError(
+            "no prowlarr.db in the archive: a Prowlarr on Postgres keeps its data there, which a backup does not hold"
+                .into(),
+        ));
+    };
+    let version = file("INFO")?
+        .map(|i| String::from_utf8_lossy(&i).lines().next().unwrap_or("").trim().to_string())
+        .unwrap_or_default();
     let mut out = Backup { version, config_xml: read_config_xml(&config_xml)?, ..Backup::default() };
     let _ = std::fs::remove_file(scratch);
     std::fs::write(scratch, &db).map_err(|e| ImportError(format!("writing {}: {e}", scratch.display())))?;
@@ -277,14 +314,18 @@ pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
 
 fn read_config_xml(bytes: &[u8]) -> Result<Vec<(String, String)>, ImportError> {
     let text = String::from_utf8_lossy(bytes);
-    let doc = dredgr_engine::html::Document::parse_xml(text.trim_start_matches('\u{feff}')).map_err(|e| ImportError(format!("config.xml: {e}")))?;
+    let doc = dredgr_engine::html::Document::parse_xml(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| ImportError(format!("config.xml: {e}")))?;
     let root = doc.root_element().ok_or_else(|| ImportError("config.xml: no root element".into()))?;
     // The reader keeps names in lower case: Prowlarr's spelling from the table where known.
     Ok(doc
         .element_children(root)
         .map(|e| {
             let name = doc.name(e);
-            let spelt = CONFIG_XML.iter().find(|(k, _, _)| k.eq_ignore_ascii_case(name)).map_or_else(|| name.to_string(), |(k, _, _)| (*k).to_string());
+            let spelt = CONFIG_XML
+                .iter()
+                .find(|(k, _, _)| k.eq_ignore_ascii_case(name))
+                .map_or_else(|| name.to_string(), |(k, _, _)| (*k).to_string());
             (spelt, doc.text(e))
         })
         .collect())
@@ -295,7 +336,10 @@ fn json(text: Option<String>) -> Value {
 }
 
 fn ids(text: Option<String>) -> Vec<u32> {
-    json(text).as_array().map(|a| a.iter().filter_map(|v| v.as_u64().and_then(|n| u32::try_from(n).ok())).collect()).unwrap_or_default()
+    json(text)
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_u64().and_then(|n| u32::try_from(n).ok())).collect())
+        .unwrap_or_default()
 }
 
 /// Prowlarr's dates (`2026-11-17 02:05:21.6133465Z`, UTC) as unix seconds.
@@ -324,7 +368,8 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
         return Err(ImportError("prowlarr.db has no Indexers table: not Prowlarr's database".into()));
     }
     for n in &names {
-        let rows: i64 = conn.query_row(&format!("SELECT count(*) FROM \"{}\"", n.replace('"', "\"\"")), [], |r| r.get(0))?;
+        let rows: i64 =
+            conn.query_row(&format!("SELECT count(*) FROM \"{}\"", n.replace('"', "\"\"")), [], |r| r.get(0))?;
         out.tables.push((n.clone(), rows as u64));
     }
     let has = |t: &str| names.iter().any(|n| n == t);
@@ -350,7 +395,9 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
         })?
         .collect::<Result<_, _>>()?;
     if has("Applications") {
-        let mut st = conn.prepare("SELECT Id, Name, Implementation, Settings, ConfigContract, SyncLevel, Tags FROM Applications ORDER BY Id")?;
+        let mut st = conn.prepare(
+            "SELECT Id, Name, Implementation, Settings, ConfigContract, SyncLevel, Tags FROM Applications ORDER BY Id",
+        )?;
         out.apps = st
             .query_map([], |r| {
                 Ok(App {
@@ -366,16 +413,32 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
             .collect::<Result<_, _>>()?;
     }
     if has("ApplicationIndexerMapping") {
-        let mut st = conn.prepare("SELECT IndexerId, AppId, RemoteIndexerId, RemoteIndexerName FROM ApplicationIndexerMapping ORDER BY Id")?;
+        let mut st = conn.prepare(
+            "SELECT IndexerId, AppId, RemoteIndexerId, RemoteIndexerName FROM ApplicationIndexerMapping ORDER BY Id",
+        )?;
         out.mappings = st
-            .query_map([], |r| Ok(Mapping { indexer_id: id(r.get(0)?), app_id: id(r.get(1)?), remote_indexer_id: id(r.get(2)?), remote_indexer_name: r.get(3)? }))?
+            .query_map([], |r| {
+                Ok(Mapping {
+                    indexer_id: id(r.get(0)?),
+                    app_id: id(r.get(1)?),
+                    remote_indexer_id: id(r.get(2)?),
+                    remote_indexer_name: r.get(3)?,
+                })
+            })?
             .collect::<Result<_, _>>()?;
     }
     if has("AppSyncProfiles") {
         let mut st = conn.prepare("SELECT Id, Name, EnableRss, EnableInteractiveSearch, EnableAutomaticSearch, MinimumSeeders FROM AppSyncProfiles ORDER BY Id")?;
         out.sync_profiles = st
             .query_map([], |r| {
-                Ok(SyncProfile { id: id(r.get(0)?), name: r.get(1)?, enable_rss: r.get(2)?, enable_interactive_search: r.get(3)?, enable_automatic_search: r.get(4)?, minimum_seeders: r.get(5)? })
+                Ok(SyncProfile {
+                    id: id(r.get(0)?),
+                    name: r.get(1)?,
+                    enable_rss: r.get(2)?,
+                    enable_interactive_search: r.get(3)?,
+                    enable_automatic_search: r.get(4)?,
+                    minimum_seeders: r.get(5)?,
+                })
             })?
             .collect::<Result<_, _>>()?;
     }
@@ -386,16 +449,35 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
     if has("IndexerProxies") {
         let mut st = conn.prepare("SELECT Id, Name, Implementation, Settings, Tags FROM IndexerProxies ORDER BY Id")?;
         out.proxies = st
-            .query_map([], |r| Ok(Proxy { id: id(r.get(0)?), name: r.get(1)?, implementation: r.get(2)?, settings: json(r.get(3)?), tags: ids(r.get(4)?) }))?
+            .query_map([], |r| {
+                Ok(Proxy {
+                    id: id(r.get(0)?),
+                    name: r.get(1)?,
+                    implementation: r.get(2)?,
+                    settings: json(r.get(3)?),
+                    tags: ids(r.get(4)?),
+                })
+            })?
             .collect::<Result<_, _>>()?;
     }
     if has("Config") {
         let mut st = conn.prepare("SELECT Key, Value FROM Config ORDER BY Id")?;
-        out.config = st.query_map([], |r| Ok((r.get::<_, String>(0)?.to_ascii_lowercase(), r.get::<_, Option<String>>(1)?.unwrap_or_default())))?.collect::<Result<_, _>>()?;
+        out.config = st
+            .query_map([], |r| {
+                Ok((r.get::<_, String>(0)?.to_ascii_lowercase(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
+            })?
+            .collect::<Result<_, _>>()?;
     }
     if has("History") {
         let mut st = conn.prepare("SELECT IndexerId, Date, EventType, Successful FROM History ORDER BY Id")?;
-        let rows = st.query_map([], |r| Ok((id(r.get(0)?), r.get::<_, Option<String>>(1)?, r.get::<_, i64>(2)?, r.get::<_, Option<bool>>(3)?.unwrap_or(false))))?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                id(r.get(0)?),
+                r.get::<_, Option<String>>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, Option<bool>>(3)?.unwrap_or(false),
+            ))
+        })?;
         for row in rows {
             let (indexer_id, date, kind, successful) = row?;
             if let Some(at) = date.as_deref().and_then(unix_seconds) {
@@ -429,9 +511,11 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
     // Sessions are a saving, not something the user set: a version whose table lacks these
     // columns imports without them.
     if has("IndexerStatus")
-        && let Ok(mut st) = conn.prepare("SELECT ProviderId, Cookies, CookiesExpirationDate FROM IndexerStatus ORDER BY ProviderId")
+        && let Ok(mut st) =
+            conn.prepare("SELECT ProviderId, Cookies, CookiesExpirationDate FROM IndexerStatus ORDER BY ProviderId")
     {
-        let rows = st.query_map([], |r| Ok((id(r.get(0)?), r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?;
+        let rows =
+            st.query_map([], |r| Ok((id(r.get(0)?), r.get::<_, Option<String>>(1)?, r.get::<_, Option<String>>(2)?)))?;
         for row in rows {
             let (indexer_id, cookies, expires) = row?;
             let cookies = cookie_pairs(&json(cookies));
@@ -442,9 +526,18 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
     }
     // An older Prowlarr's table has no `Salt` and `Iterations`: its row is the legacy hash.
     if has("Users") {
-        let mut st = conn.prepare("SELECT Username, Password, Salt, Iterations FROM Users ORDER BY Id LIMIT 1").or_else(|_| conn.prepare("SELECT Username, Password, NULL, NULL FROM Users ORDER BY Id LIMIT 1"))?;
+        let mut st = conn
+            .prepare("SELECT Username, Password, Salt, Iterations FROM Users ORDER BY Id LIMIT 1")
+            .or_else(|_| conn.prepare("SELECT Username, Password, NULL, NULL FROM Users ORDER BY Id LIMIT 1"))?;
         out.user = st
-            .query_map([], |r| Ok(User { username: r.get::<_, Option<String>>(0)?.unwrap_or_default(), password: r.get::<_, Option<String>>(1)?.unwrap_or_default(), salt: r.get::<_, Option<String>>(2)?.filter(|s| !s.is_empty()), iterations: r.get(3)? }))?
+            .query_map([], |r| {
+                Ok(User {
+                    username: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                    password: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    salt: r.get::<_, Option<String>>(2)?.filter(|s| !s.is_empty()),
+                    iterations: r.get(3)?,
+                })
+            })?
             .next()
             .transpose()?;
     }
@@ -453,7 +546,14 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
 
 /// Prowlarr's `Cookies` object as name and value pairs; what is not text is left out.
 fn cookie_pairs(v: &Value) -> Vec<(String, String)> {
-    v.as_object().map(|o| o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).filter(|(k, _)| !k.is_empty()).collect()).unwrap_or_default()
+    v.as_object()
+        .map(|o| {
+            o.iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+                .filter(|(k, _)| !k.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -474,7 +574,10 @@ mod tests {
     fn cookies_as_prowlarr_writes_them() {
         let read = |t: &str| cookie_pairs(&json(Some(t.into())));
         assert_eq!(read("{\n  \"accsid\": \"cap1\"\n}"), [("accsid".to_string(), "cap1".to_string())]);
-        assert_eq!(read("{\"a\": \"1\", \"n\": 2, \"\": \"x\", \"b\": \"\"}"), [("a".to_string(), "1".to_string()), ("b".to_string(), String::new())]);
+        assert_eq!(
+            read("{\"a\": \"1\", \"n\": 2, \"\": \"x\", \"b\": \"\"}"),
+            [("a".to_string(), "1".to_string()), ("b".to_string(), String::new())]
+        );
         assert!(read("{}").is_empty() && read("[]").is_empty() && read("not json").is_empty());
     }
 

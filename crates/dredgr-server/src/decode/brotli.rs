@@ -15,7 +15,7 @@
 //! RFC 7932's windows only (no large-window streams), as browsers. Bytes after the stream's
 //! end are ignored (as after a gzip member).
 
-use super::{copy, Error, ROOM};
+use super::{Error, ROOM, copy};
 
 /// The static dictionary, RFC 7932 appendix A (SHA-256 20e42eb1...f53f35c70; checked in a test
 /// against `brotli-decompressor`'s).
@@ -176,13 +176,18 @@ const fn context_tables() -> [[u8; 512]; 4] {
 }
 
 /// Insert lengths (RFC 7932 section 5): base and extra bits per insert length code.
-const INSERT_BASE: [u32; 24] = [0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 18, 26, 34, 50, 66, 98, 130, 194, 322, 578, 1090, 2114, 6210, 22594];
+const INSERT_BASE: [u32; 24] =
+    [0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 18, 26, 34, 50, 66, 98, 130, 194, 322, 578, 1090, 2114, 6210, 22594];
 const INSERT_EXTRA: [u8; 24] = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 12, 14, 24];
-const COPY_BASE: [u32; 24] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 18, 22, 30, 38, 54, 70, 102, 134, 198, 326, 582, 1094, 2118];
+const COPY_BASE: [u32; 24] =
+    [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 18, 22, 30, 38, 54, 70, 102, 134, 198, 326, 582, 1094, 2118];
 const COPY_EXTRA: [u8; 24] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10, 24];
 
 /// Block counts (RFC 7932 section 6).
-const COUNT_BASE: [u32; 26] = [1, 5, 9, 13, 17, 25, 33, 41, 49, 65, 81, 97, 113, 145, 177, 209, 241, 305, 369, 497, 753, 1265, 2289, 4337, 8433, 16625];
+const COUNT_BASE: [u32; 26] = [
+    1, 5, 9, 13, 17, 25, 33, 41, 49, 65, 81, 97, 113, 145, 177, 209, 241, 305, 369, 497, 753, 1265, 2289, 4337, 8433,
+    16625,
+];
 const COUNT_EXTRA: [u8; 26] = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 24];
 
 /// An insert-and-copy command code taken apart: insert base, copy base, insert extra bits,
@@ -201,15 +206,32 @@ static COMMANDS: [Command; 1024] = command_table();
 
 const fn command_table() -> [Command; 1024] {
     // Per 64 codes: insert code offset, copy code offset, distance code 0 implied.
-    const CELLS: [(usize, usize, bool); 11] =
-        [(0, 0, true), (0, 8, true), (0, 0, false), (0, 8, false), (8, 0, false), (8, 8, false), (0, 16, false), (16, 0, false), (8, 16, false), (16, 8, false), (16, 16, false)];
+    const CELLS: [(usize, usize, bool); 11] = [
+        (0, 0, true),
+        (0, 8, true),
+        (0, 0, false),
+        (0, 8, false),
+        (8, 0, false),
+        (8, 8, false),
+        (0, 16, false),
+        (16, 0, false),
+        (8, 16, false),
+        (16, 8, false),
+        (16, 16, false),
+    ];
     let mut t = [Command { insert: 0, copy: 0, insert_extra: 0, copy_extra: 0, last_distance: false }; 1024];
     let mut c = 0;
     while c < 704 {
         let (i0, c0, last_distance) = CELLS[c >> 6];
         let ic = i0 + ((c >> 3) & 7);
         let cc = c0 + (c & 7);
-        t[c] = Command { insert: INSERT_BASE[ic], copy: COPY_BASE[cc], insert_extra: INSERT_EXTRA[ic], copy_extra: COPY_EXTRA[cc], last_distance };
+        t[c] = Command {
+            insert: INSERT_BASE[ic],
+            copy: COPY_BASE[cc],
+            insert_extra: INSERT_EXTRA[ic],
+            copy_extra: COPY_EXTRA[cc],
+            last_distance,
+        };
         c += 1;
     }
     t
@@ -293,11 +315,7 @@ impl Bits<'_> {
             return 0;
         }
         let n = self.take(3);
-        if n == 0 {
-            1
-        } else {
-            (1 << n) + self.take(n)
-        }
+        if n == 0 { 1 } else { (1 << n) + self.take(n) }
     }
 }
 
@@ -744,7 +762,14 @@ impl Default for Tables {
 
 /// Reads a context map of `size` entries for `trees` codes into `map` (RFC 7932 section 7.3).
 #[inline(never)]
-fn context_map(b: &mut Bits<'_>, size: usize, trees: u32, map: &mut Vec<u8>, code: &mut Codes, lengths: &mut [u8; 704]) -> Result<(), Error> {
+fn context_map(
+    b: &mut Bits<'_>,
+    size: usize,
+    trees: u32,
+    map: &mut Vec<u8>,
+    code: &mut Codes,
+    lengths: &mut [u8; 704],
+) -> Result<(), Error> {
     map.clear();
     map.resize(size, 0);
     if trees < 2 {
@@ -972,7 +997,24 @@ fn distance_extra(code: u32, direct: u32, postfix: u32) -> u32 {
 }
 
 /// Distance codes 0 to 15: which of the last distances, and what is added to it.
-const LAST: [(usize, i64); 16] = [(0, 0), (1, 0), (2, 0), (3, 0), (0, -1), (0, 1), (0, -2), (0, 2), (0, -3), (0, 3), (1, -1), (1, 1), (1, -2), (1, 2), (1, -3), (1, 3)];
+const LAST: [(usize, i64); 16] = [
+    (0, 0),
+    (1, 0),
+    (2, 0),
+    (3, 0),
+    (0, -1),
+    (0, 1),
+    (0, -2),
+    (0, 2),
+    (0, -3),
+    (0, 3),
+    (1, -1),
+    (1, 1),
+    (1, -2),
+    (1, 2),
+    (1, -3),
+    (1, 3),
+];
 
 /// The two bytes before `at` in this stream's output (zeros before its start).
 #[inline(always)]
@@ -1033,7 +1075,17 @@ impl<'t> Literals<'t> {
 /// in registers); a block type whose contexts all use one code skips the context.
 #[allow(clippy::too_many_arguments, reason = "the decoder's state, split so that its parts stay in registers")]
 #[inline(never)]
-fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32, s: &mut Stream, out: &mut [u8], start: usize, mut at: usize, end: usize) -> Result<usize, Error> {
+fn commands(
+    b: &mut Bits<'_>,
+    t: &Tables,
+    blocks: &mut [Blocks; 3],
+    postfix: u32,
+    s: &mut Stream,
+    out: &mut [u8],
+    start: usize,
+    mut at: usize,
+    end: usize,
+) -> Result<usize, Error> {
     let mut bits = *b;
     let [lit, cmd, dist] = blocks;
     let switch = &t.switch.table[..];
@@ -1178,8 +1230,8 @@ fn commands(b: &mut Bits<'_>, t: &Tables, blocks: &mut [Blocks; 3], postfix: u32
 #[cfg(test)]
 mod tests {
     use super::*;
-    use brotli::enc::backward_references::BrotliEncoderMode;
     use brotli::enc::BrotliEncoderParams;
+    use brotli::enc::backward_references::BrotliEncoderMode;
 
     /// Larger than anything here decodes to, so that only a stream's own size claims hit it.
     const LIMIT: usize = 64 << 20;
@@ -1206,7 +1258,16 @@ mod tests {
             }
             out.resize(have + room, 0);
             let (mut avail_out, mut out_at) = (room, have);
-            let r = BrotliDecompressStream(&mut avail_in, &mut in_at, data, &mut avail_out, &mut out_at, &mut out, &mut total, &mut state);
+            let r = BrotliDecompressStream(
+                &mut avail_in,
+                &mut in_at,
+                data,
+                &mut avail_out,
+                &mut out_at,
+                &mut out,
+                &mut total,
+                &mut state,
+            );
             out.truncate(out_at);
             match r {
                 BrotliResult::ResultSuccess => return Some(out),
@@ -1217,7 +1278,8 @@ mod tests {
     }
 
     fn encode(input: &[u8], quality: i32, lgwin: i32, mode: BrotliEncoderMode) -> Vec<u8> {
-        let params = BrotliEncoderParams { quality, lgwin, mode, size_hint: input.len(), ..BrotliEncoderParams::default() };
+        let params =
+            BrotliEncoderParams { quality, lgwin, mode, size_hint: input.len(), ..BrotliEncoderParams::default() };
         let mut out = Vec::new();
         brotli::BrotliCompress(&mut &input[..], &mut out, &params).expect("encodes");
         out
@@ -1252,7 +1314,38 @@ mod tests {
     /// knows), and English prose built from dictionary words (references to the dictionary,
     /// with transforms: capitals, spaces, punctuation).
     fn text(n: usize) -> Vec<u8> {
-        let words = ["Größe", "Ñandú", "東京都", "Привет", "ελληνικά", "the", "of", "and", "Time", "DOWN", "life", "left", "back", "code", "data", "show", "only", "site", "city", "open", "just", "like", "free", "work", "information", "international", "\u{a0}", "résumé", "ﬁ", "😀"];
+        let words = [
+            "Größe",
+            "Ñandú",
+            "東京都",
+            "Привет",
+            "ελληνικά",
+            "the",
+            "of",
+            "and",
+            "Time",
+            "DOWN",
+            "life",
+            "left",
+            "back",
+            "code",
+            "data",
+            "show",
+            "only",
+            "site",
+            "city",
+            "open",
+            "just",
+            "like",
+            "free",
+            "work",
+            "information",
+            "international",
+            "\u{a0}",
+            "résumé",
+            "ﬁ",
+            "😀",
+        ];
         let punct = [" ", ", ", ". ", "\n", "\">", "='", " (", " the ", "ing ", "ly "];
         let mut r = Rng(11);
         let mut s = String::new();
@@ -1272,7 +1365,15 @@ mod tests {
     fn inputs() -> Vec<Vec<u8>> {
         let mut r = Rng(7);
         let random: Vec<u8> = (0..40_000).map(|_| r.next() as u8).collect();
-        let skewed: Vec<u8> = (0..60_000).map(|_| (r.next().trailing_zeros() as u8).wrapping_mul(7).wrapping_add(if r.below(50) == 0 { r.next() as u8 } else { 0 })).collect();
+        let skewed: Vec<u8> = (0..60_000)
+            .map(|_| {
+                (r.next().trailing_zeros() as u8).wrapping_mul(7).wrapping_add(if r.below(50) == 0 {
+                    r.next() as u8
+                } else {
+                    0
+                })
+            })
+            .collect();
         let runs: Vec<u8> = (0..50_000).map(|i| if (i / 300) % 2 == 0 { b'a' } else { (i % 3) as u8 }).collect();
         vec![Vec::new(), b"a".to_vec(), page(250), text(30_000), random, skewed, runs, vec![0; 300_000]]
     }
@@ -1296,7 +1397,8 @@ mod tests {
                 let w = &DICTIONARY[at..at + len];
                 for id in 0..121 {
                     let n = transform(&mut ours, w, id);
-                    let m = brotli_reference::transform::TransformDictionaryWord(&mut theirs, w, len as i32, id as i32) as usize;
+                    let m = brotli_reference::transform::TransformDictionaryWord(&mut theirs, w, len as i32, id as i32)
+                        as usize;
                     assert_eq!(ours[..n], theirs[..m], "length {len}, word {word}, transform {id}");
                 }
             }
@@ -1315,16 +1417,28 @@ mod tests {
             for lgwin in 10..=24 {
                 for input in if quality >= 10 { &small } else { &all } {
                     let br = encode(input, quality, lgwin, BROTLI_MODE_GENERIC);
-                    let got = ours(&br, LIMIT).unwrap_or_else(|e| panic!("quality {quality}, window {lgwin}, {} bytes: {e:?}", input.len()));
+                    let got = ours(&br, LIMIT)
+                        .unwrap_or_else(|e| panic!("quality {quality}, window {lgwin}, {} bytes: {e:?}", input.len()));
                     assert!(got == **input, "quality {quality}, window {lgwin}, {} bytes", input.len());
                 }
             }
         }
-        for mode in [BROTLI_MODE_TEXT, BROTLI_MODE_FONT, BROTLI_FORCE_LSB_PRIOR, BROTLI_FORCE_MSB_PRIOR, BROTLI_FORCE_UTF8_PRIOR, BROTLI_FORCE_SIGNED_PRIOR] {
+        for mode in [
+            BROTLI_MODE_TEXT,
+            BROTLI_MODE_FONT,
+            BROTLI_FORCE_LSB_PRIOR,
+            BROTLI_FORCE_MSB_PRIOR,
+            BROTLI_FORCE_UTF8_PRIOR,
+            BROTLI_FORCE_SIGNED_PRIOR,
+        ] {
             for quality in [2, 5, 9, 11] {
                 for input in &small {
                     let br = encode(input, quality, 22, mode);
-                    assert!(ours(&br, LIMIT).expect("decodes") == **input, "{mode:?}, quality {quality}, {} bytes", input.len());
+                    assert!(
+                        ours(&br, LIMIT).expect("decodes") == **input,
+                        "{mode:?}, quality {quality}, {} bytes",
+                        input.len()
+                    );
                 }
             }
         }
@@ -1368,7 +1482,11 @@ mod tests {
             match (&got, &want) {
                 (Ok(a), Some(b)) => assert!(a == b, "round {round}: decoded differently"),
                 (Err(_), None) | (Err(Error::TooLarge), _) => {}
-                _ => panic!("round {round}: ours {:?}, the reference {}", got.as_ref().map(Vec::len), if want.is_some() { "decodes it" } else { "refuses it" }),
+                _ => panic!(
+                    "round {round}: ours {:?}, the reference {}",
+                    got.as_ref().map(Vec::len),
+                    if want.is_some() { "decodes it" } else { "refuses it" }
+                ),
             }
         }
     }

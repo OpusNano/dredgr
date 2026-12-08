@@ -126,8 +126,22 @@ pub fn parse<'a>(text: &'a str, clock: &Clock<'_>) -> Result<Doc<'a>, JsonError>
         return Err(JsonError { offset: 0, message: "larger than 4 GiB".into() });
     }
     let (members, items) = (Vec::with_capacity(text.len() / 32 + 4), Vec::with_capacity(text.len() / 256 + 4));
-    let doc = Doc { text, side: String::new(), top: N { kind: Kind::Null, side: false, a: 0, b: 0, c: 0 }, members, items, walls: Vec::new() };
-    let mut p = Reader { b: text.as_bytes(), pos: 0, clock, doc, open_members: Vec::with_capacity(32), open_items: Vec::with_capacity(128) };
+    let doc = Doc {
+        text,
+        side: String::new(),
+        top: N { kind: Kind::Null, side: false, a: 0, b: 0, c: 0 },
+        members,
+        items,
+        walls: Vec::new(),
+    };
+    let mut p = Reader {
+        b: text.as_bytes(),
+        pos: 0,
+        clock,
+        doc,
+        open_members: Vec::with_capacity(32),
+        open_items: Vec::with_capacity(128),
+    };
     if p.b.starts_with(b"\xEF\xBB\xBF") {
         p.pos = 3;
     }
@@ -256,7 +270,11 @@ impl<'a> Reader<'a, '_> {
                 // Newtonsoft keeps a repeated name in its first place, with the later value.
                 let name = if side { &self.doc.side.as_bytes()[a..b] } else { &self.b[a..b] };
                 let bit = 1u64 << FirstMembers::bucket(name.len(), u64::from(name.first().copied().unwrap_or(0)));
-                let repeat = if seen & bit != 0 { self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name)) } else { None };
+                let repeat = if seen & bit != 0 {
+                    self.open_members[start..].iter_mut().find(|o| self.doc.name_is(o, name))
+                } else {
+                    None
+                };
                 seen |= bit;
                 match repeat {
                     Some(first) => first.value = value,
@@ -413,7 +431,11 @@ impl<'a> Reader<'a, '_> {
     }
 
     fn hex4(&mut self) -> Result<u32, JsonError> {
-        let h = self.b.get(self.pos..self.pos + 4).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u32::from_str_radix(h, 16).ok());
+        let h = self
+            .b
+            .get(self.pos..self.pos + 4)
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| u32::from_str_radix(h, 16).ok());
         match h {
             Some(v) => {
                 self.pos += 4;
@@ -479,10 +501,18 @@ fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
         }
         _ => return None,
     };
-    if year == 0 || !(1..=12).contains(&month) || day == 0 || day > crate::date::days_in_month(i64::from(year), month) || hour > 23 || minute > 59 || second > 59 {
+    if year == 0
+        || !(1..=12).contains(&month)
+        || day == 0
+        || day > crate::date::days_in_month(i64::from(year), month)
+        || hour > 23
+        || minute > 59
+        || second > 59
+    {
         return None;
     }
-    let mut wall = days_from_civil(i64::from(year), month, day) * 86_400 + i64::from(hour * 3600 + minute * 60 + second);
+    let mut wall =
+        days_from_civil(i64::from(year), month, day) * 86_400 + i64::from(hour * 3600 + minute * 60 + second);
     // `Z` keeps UTC wall time; an offset is converted to local time; no zone stays as written.
     let has_offset = offset.is_some() && b[i] != b'Z';
     if let (true, Some(o)) = (has_offset, offset) {
@@ -559,7 +589,6 @@ fn push_newtonsoft_date(wall: i64, out: &mut String) {
     out.push(':');
     two(out, c.second);
 }
-
 
 impl<'a> Doc<'a> {
     pub fn root(&self) -> Node<'_> {
@@ -697,7 +726,8 @@ impl<'d> Node<'d> {
     /// The elements of an array; `None` for any other value.
     pub fn items(&self) -> Option<Items<'d>> {
         let n = self.n();
-        (n.kind == Kind::Array).then(|| Items { doc: self.doc, it: self.doc.items[n.a as usize..(n.a + n.b) as usize].iter() })
+        (n.kind == Kind::Array)
+            .then(|| Items { doc: self.doc, it: self.doc.items[n.a as usize..(n.a + n.b) as usize].iter() })
     }
 
     /// The member `name` of an object.
@@ -812,7 +842,12 @@ impl FirstMembers {
                 let w = &self.names[i];
                 if w.len == len
                     && w.first == first
-                    && (len <= 8 || if len <= 16 { w.last == word_at(s, at + len - 8, 8) } else { w.name[8..] == s[at + 8..at + len] })
+                    && (len <= 8
+                        || if len <= 16 {
+                            w.last == word_at(s, at + len - 8, 8)
+                        } else {
+                            w.name[8..] == s[at + 8..at + len]
+                        })
                 {
                     if hits[i].is_none() {
                         hits[i] = Some(k as u32);
@@ -1070,7 +1105,13 @@ impl Selector {
         let node = self.follow(scope)?;
         Some(match node.items() {
             Some(items) => items.filter(|&i| self.passes(i)).collect(),
-            None => if self.passes(node) { vec![node] } else { Vec::new() },
+            None => {
+                if self.passes(node) {
+                    vec![node]
+                } else {
+                    Vec::new()
+                }
+            }
         })
     }
 
@@ -1081,7 +1122,9 @@ impl Selector {
             return None;
         }
         match &self.path {
-            Path::Inline { len, steps, names } => (*len > 0 && steps[0].len > 0).then(|| &names[steps[0].start as usize..][..steps[0].len as usize]),
+            Path::Inline { len, steps, names } => {
+                (*len > 0 && steps[0].len > 0).then(|| &names[steps[0].start as usize..][..steps[0].len as usize])
+            }
             Path::Heap(steps) => match steps.first() {
                 Some(Step::Member(n)) => Some(n.as_bytes()),
                 _ => None,
@@ -1225,7 +1268,8 @@ impl SelParser<'_> {
 
     /// A member name, then any `[n]` indexes.
     fn name(&mut self, steps: &mut Vec<Step>) -> Result<(), String> {
-        let len = self.rest().find(['.', '[', ']', ':', '(', ')', '$', '*', '\'', '"', ' ']).unwrap_or(self.rest().len());
+        let len =
+            self.rest().find(['.', '[', ']', ':', '(', ')', '$', '*', '\'', '"', ' ']).unwrap_or(self.rest().len());
         if len == 0 {
             return Err(format!("`{}`: expected a member name at `{}`", self.s, self.rest()));
         }
@@ -1238,7 +1282,9 @@ impl SelParser<'_> {
         while self.rest().starts_with('[') {
             let end = self.rest().find(']').ok_or_else(|| format!("`{}`: `[` without `]`", self.s))?;
             let inside = &self.rest()[1..end];
-            let i: usize = inside.parse().map_err(|_| format!("`{}`: only `[n]` with a whole number is supported, found `[{inside}]`", self.s))?;
+            let i: usize = inside.parse().map_err(|_| {
+                format!("`{}`: only `[n]` with a whole number is supported, found `[{inside}]`", self.s)
+            })?;
             steps.push(Step::Index(i));
             self.pos += end + 1;
         }
@@ -1319,11 +1365,14 @@ mod tests {
 
     #[test]
     fn string_stop_finds_the_first_quote_backslash_or_control() {
-        let text: Vec<u8> = (0..400u32).map(|i| [b'a', 0xC3, 0xA9, b'"', b'\\', 0x1F, 0x20, 0x7F, 0x80, 0xFF, b'x'][(i * 7 % 11) as usize]).collect();
+        let text: Vec<u8> = (0..400u32)
+            .map(|i| [b'a', 0xC3, 0xA9, b'"', b'\\', 0x1F, 0x20, 0x7F, 0x80, 0xFF, b'x'][(i * 7 % 11) as usize])
+            .collect();
         for from in 0..40 {
             for end in [text.len(), from + 1, from + 8, from + 9, from + 23] {
                 let t = &text[..end.min(text.len())];
-                let want = (from..t.len()).find(|&i| matches!(t[i], b'"' | b'\\' | 0..=0x1F)).unwrap_or(t.len().max(from));
+                let want =
+                    (from..t.len()).find(|&i| matches!(t[i], b'"' | b'\\' | 0..=0x1F)).unwrap_or(t.len().max(from));
                 assert_eq!(string_stop(t, from), want, "from {from} len {}", t.len());
             }
         }
@@ -1336,7 +1385,8 @@ mod tests {
         let mut t = -62_000_000_000i64;
         while t < 254_000_000_000 {
             let c = Civil::from_secs(t);
-            let want = format!("{:02}/{:02}/{:04} {:02}:{:02}:{:02}", c.month, c.day, c.year, c.hour, c.minute, c.second);
+            let want =
+                format!("{:02}/{:02}/{:04} {:02}:{:02}:{:02}", c.month, c.day, c.year, c.hour, c.minute, c.second);
             let mut got = String::new();
             push_newtonsoft_date(t, &mut got);
             assert_eq!(got, want, "{t}");
@@ -1365,7 +1415,31 @@ mod tests {
             r#"{"created_unit": 1, "created_unix": 2, "a_very_long_name_here_2": 3, "a_very_long_name_here_1": 4, "category_i": 5, "category_id": 6}"#,
             r#"{"a_very_long_name_here_1": 4, "created_unix": 7, "seeders\u0000": 8, "category_idé": 9, "category_id": 10}"#,
         ];
-        let sels = ["id", "name", "size", "meta.poster", "meta.genres[1]", "meta[0]", "seeders", "seeder", "b", "a", "x\"y", "missing", "id:has(x)", "id:not(x)", "name:contains(du)", "..id", "[0]", "$.id", "$[0].id", "created_unix", "a_very_long_name_here_1", "category_id", "created_unit"];
+        let sels = [
+            "id",
+            "name",
+            "size",
+            "meta.poster",
+            "meta.genres[1]",
+            "meta[0]",
+            "seeders",
+            "seeder",
+            "b",
+            "a",
+            "x\"y",
+            "missing",
+            "id:has(x)",
+            "id:not(x)",
+            "name:contains(du)",
+            "..id",
+            "[0]",
+            "$.id",
+            "$[0].id",
+            "created_unix",
+            "a_very_long_name_here_1",
+            "category_id",
+            "created_unit",
+        ];
         let compiled: Vec<Selector> = sels.iter().filter_map(|s| Selector::new(s).ok()).collect();
         assert!(compiled.len() >= sels.len() - 2, "most selectors compile");
         let names: Vec<&[u8]> = compiled.iter().filter_map(Selector::first_member).fold(Vec::new(), |mut v, n| {
@@ -1417,7 +1491,9 @@ mod tests {
 
     #[test]
     fn values_have_newtonsoft_text() {
-        let j = doc(r#"{"i": 1234567890123, "z": -0, "f": 1.0, "g": 0.5, "e": 1e20, "s": 1e-7, "t": true, "n": null, "big": 123456789012345678901234567890}"#);
+        let j = doc(
+            r#"{"i": 1234567890123, "z": -0, "f": 1.0, "g": 0.5, "e": 1e20, "s": 1e-7, "t": true, "n": null, "big": 123456789012345678901234567890}"#,
+        );
         assert_eq!(pick(&j, "i").as_deref(), Some("1234567890123"));
         assert_eq!(pick(&j, "z").as_deref(), Some("0"));
         assert_eq!(pick(&j, "f").as_deref(), Some("1"));
@@ -1430,8 +1506,12 @@ mod tests {
         let more = doc(r#"{"zero": 0, "neg": -12, "ten": 10, "tens": -100, "e0": 0e0, "ne": -0E2, "x": -0.0}"#);
         let texts = ["zero", "neg", "ten", "tens", "e0", "ne", "x"].map(|k| pick(&more, k).unwrap());
         assert_eq!(texts, ["0", "-12", "10", "-100", "0", "-0", "-0"]);
-        let ints = doc(r#"{"max": 9223372036854775807, "min": -9223372036854775808, "over": 9223372036854775808, "under": -9223372036854775809, "f": 1e30, "s": "9223372036854775808"}"#);
-        let big = |sel: &str| Selector::new(sel).unwrap().select(Scope { node: ints.root(), parent: None }).unwrap().is_big_integer();
+        let ints = doc(
+            r#"{"max": 9223372036854775807, "min": -9223372036854775808, "over": 9223372036854775808, "under": -9223372036854775809, "f": 1e30, "s": "9223372036854775808"}"#,
+        );
+        let big = |sel: &str| {
+            Selector::new(sel).unwrap().select(Scope { node: ints.root(), parent: None }).unwrap().is_big_integer()
+        };
         assert_eq!(["max", "min", "over", "under", "f", "s"].map(big), [false, false, true, true, false, false]);
         assert_eq!(dotnet_double(123456789012345.0), "123456789012345");
         for (v, text) in [
@@ -1483,7 +1563,9 @@ mod tests {
 
     #[test]
     fn iso_dates_become_dotnet_text() {
-        let j = doc(r#"{"utc": "2021-10-18T00:34:50.000000Z", "plain": "2021-10-18T00:34:50", "off": "2021-10-18T02:34:50+02:00", "short": "2021-10-18", "space": "2021-10-18 00:34:50", "bad": "2021-13-18T00:34:50"}"#);
+        let j = doc(
+            r#"{"utc": "2021-10-18T00:34:50.000000Z", "plain": "2021-10-18T00:34:50", "off": "2021-10-18T02:34:50+02:00", "short": "2021-10-18", "space": "2021-10-18 00:34:50", "bad": "2021-13-18T00:34:50"}"#,
+        );
         assert_eq!(pick(&j, "utc").as_deref(), Some("10/18/2021 00:34:50"));
         assert_eq!(pick(&j, "plain").as_deref(), Some("10/18/2021 00:34:50"));
         assert_eq!(pick(&j, "off").as_deref(), Some("10/18/2021 00:34:50"));
@@ -1491,7 +1573,9 @@ mod tests {
         assert_eq!(pick(&j, "space").as_deref(), Some("2021-10-18 00:34:50"));
         assert_eq!(pick(&j, "bad").as_deref(), Some("2021-13-18T00:34:50"));
         let cet = FixedZone(3600);
-        let j = parse(r#"["2021-10-18T02:34:50+02:00", "2021-10-18T00:34:50Z"]"#, &Clock { now: Timestamp(0), zone: &cet }).unwrap();
+        let j =
+            parse(r#"["2021-10-18T02:34:50+02:00", "2021-10-18T00:34:50Z"]"#, &Clock { now: Timestamp(0), zone: &cet })
+                .unwrap();
         assert_eq!(pick(&j, "$[0]").as_deref(), Some("10/18/2021 01:34:50"));
         assert_eq!(pick(&j, "$[1]").as_deref(), Some("10/18/2021 00:34:50"));
         assert_eq!(doc(r#"["2021-10-18T00:34:50Z"]"#).root().text(), "[\n  \"2021-10-18T00:34:50Z\"\n]");
@@ -1505,7 +1589,12 @@ mod tests {
             {"id": 3, "name": "xyz", "promo": {"down": 0}}
         ], "total": 3}"#);
         let rows = |sel: &str| -> Vec<String> {
-            Selector::new(sel).unwrap().select_rows(Scope { node: j.root(), parent: None }).iter().map(|r| r.get("id").unwrap().text()).collect()
+            Selector::new(sel)
+                .unwrap()
+                .select_rows(Scope { node: j.root(), parent: None })
+                .iter()
+                .map(|r| r.get("id").unwrap().text())
+                .collect()
         };
         assert_eq!(rows("data"), ["1", "2", "3"]);
         assert_eq!(rows("$.data"), ["1", "2", "3"]);
@@ -1566,7 +1655,9 @@ mod tests {
         let long = "n".repeat(INLINE_NAMES);
         let longer = "n".repeat(INLINE_NAMES + 1);
         let items: String = (0..300).map(|i| format!("{{\"v\": {i}}}")).collect::<Vec<_>>().join(",");
-        let text = format!(r#"{{"a": {{"b": {{"c": {{"d": "four"}}, "x": "three"}}}}, "{long}": "fits", "{longer}": "spills", "é": "two bytes", "list": [{items}]}}"#);
+        let text = format!(
+            r#"{{"a": {{"b": {{"c": {{"d": "four"}}, "x": "three"}}}}, "{long}": "fits", "{longer}": "spills", "é": "two bytes", "list": [{items}]}}"#
+        );
         let j = doc(&text);
         let cases: [(&str, Option<&str>, bool); 9] = [
             ("a.b.x", Some("three"), true),

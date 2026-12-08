@@ -28,10 +28,12 @@ use crate::{http, rig};
 /// The receivers: (name, answer status).
 const RECEIVERS: &[(&str, u16)] = &[("hgall", 200), ("hgapi", 200), ("hgtag", 200), ("hghealth", 200), ("hgdown", 500)];
 /// The indexers' sites: (site, kind).
-const SITES: &[(&str, &str)] = &[("hgtz", "torznab"), ("hgtztag", "torznab"), ("hgtzredir", "torznab"), ("hgcard", "cardigann")];
+const SITES: &[(&str, &str)] =
+    &[("hgtz", "torznab"), ("hgtztag", "torznab"), ("hgtzredir", "torznab"), ("hgcard", "cardigann")];
 /// Release titles of the Torznab feeds: a file, a link the site refuses, a magnet behind a
 /// redirect.
-const TITLES: &[&str] = &["Show.S01E01.1080p.WEB-DL.x264-GRP", "Film (2024) [1080p] Ünïcode & more", "Magnet.Show.S02E03.720p"];
+const TITLES: &[&str] =
+    &["Show.S01E01.1080p.WEB-DL.x264-GRP", "Film (2024) [1080p] Ünïcode & more", "Magnet.Show.S02E03.720p"];
 /// Prowlarr's per-host spacing (2 s) and the event's sending after the answer.
 const SETTLE: Duration = Duration::from_millis(3000);
 const SONARR: &str = "Sonarr/4.0.9.2244 (ubuntu 22.04)";
@@ -52,7 +54,9 @@ fn feed(base: &str) -> String {
             1000 * n
         ));
     }
-    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab events</title>\n<link>{base}</link>\n{items}</channel>\n</rss>\n")
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab events</title>\n<link>{base}</link>\n{items}</channel>\n</rss>\n"
+    )
 }
 
 fn site_config(site: &str, kind: &str) -> Value {
@@ -113,7 +117,8 @@ impl Run {
             }
         }
         self.since = mock_seq();
-        let summary: Vec<String> = got.iter().map(|(k, v)| format!("{k} {}", v.as_array().map_or(0, Vec::len))).collect();
+        let summary: Vec<String> =
+            got.iter().map(|(k, v)| format!("{k} {}", v.as_array().map_or(0, Vec::len))).collect();
         println!("--- {label}: {}", summary.join(", "));
         for (k, v) in &got {
             for e in v.as_array().into_iter().flatten() {
@@ -132,7 +137,11 @@ impl Run {
         let t = std::time::Instant::now();
         let (r, body) = http::request_bytes("GET", link, headers, None, 150).unwrap_or_else(|e| panic!("{link}: {e}"));
         let ms = t.elapsed().as_millis() as u64;
-        let shown = if body == TORRENT.as_bytes() { "torrent".to_string() } else { String::from_utf8_lossy(&body).chars().take(300).collect::<String>().replace(&self.key, "{APIKEY}") };
+        let shown = if body == TORRENT.as_bytes() {
+            "torrent".to_string()
+        } else {
+            String::from_utf8_lossy(&body).chars().take(300).collect::<String>().replace(&self.key, "{APIKEY}")
+        };
         json!({"status": r.status, "location": r.header("location").map(|l| l.replace(&self.key, "{APIKEY}")), "body": shown, "ms": ms})
     }
 }
@@ -166,10 +175,16 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let mut run = Run { key: key.clone(), since: mock_seq(), steps: Vec::new() };
 
-    let tag = api(&key, "POST", "/api/v1/tag", Some(&json!({"label": "hooktag"}).to_string())).json()["id"].as_u64().expect("tag id");
+    let tag = api(&key, "POST", "/api/v1/tag", Some(&json!({"label": "hooktag"}).to_string())).json()["id"]
+        .as_u64()
+        .expect("tag id");
 
     let schema = api(&key, "GET", "/api/v1/notification/schema", None).json();
-    let webhook = schema.as_array().and_then(|s| s.iter().find(|i| i["implementation"] == "Webhook")).cloned().expect("Webhook in the schema");
+    let webhook = schema
+        .as_array()
+        .and_then(|s| s.iter().find(|i| i["implementation"] == "Webhook"))
+        .cloned()
+        .expect("Webhook in the schema");
     for (r, _) in RECEIVERS {
         let mut item = webhook.clone();
         item["name"] = json!(*r);
@@ -198,14 +213,19 @@ pub fn run() -> bool {
         }
     }
 
-    let ix_schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
+    let ix_schema =
+        api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
     let mut ids = Vec::new();
     for (site, kind) in SITES {
         let url = site_url(site);
         let mut item = if *kind == "torznab" {
             crate::compare_newznab::generic_item(&ix_schema, "Torznab", site, url.trim_end_matches('/'), None, None)
         } else {
-            let mut item = ix_schema.iter().find(|s| s["definitionName"] == CARDIGANN).unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema")).clone();
+            let mut item = ix_schema
+                .iter()
+                .find(|s| s["definitionName"] == CARDIGANN)
+                .unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema"))
+                .clone();
             item["enable"] = json!(true);
             item["appProfileId"] = json!(1);
             item["priority"] = json!(25);
@@ -229,9 +249,17 @@ pub fn run() -> bool {
     let mut links: Vec<Vec<String>> = Vec::new();
     let mut feeds = Vec::new();
     for (i, id) in ids.iter().enumerate() {
-        let r = http::request("GET", &rig::prowlarr_url(&format!("/{id}/api?t=search&q=x&apikey={key}")), &[("User-Agent", SONARR)], None, 120).expect("feed");
+        let r = http::request(
+            "GET",
+            &rig::prowlarr_url(&format!("/{id}/api?t=search&q=x&apikey={key}")),
+            &[("User-Agent", SONARR)],
+            None,
+            120,
+        )
+        .expect("feed");
         let l: Vec<String> = item_links(&r.body).into_iter().flatten().collect();
-        let titles: Vec<String> = feed_items(&r.body).iter().map(|it| it.get("title").cloned().unwrap_or_default()).collect();
+        let titles: Vec<String> =
+            feed_items(&r.body).iter().map(|it| it.get("title").cloned().unwrap_or_default()).collect();
         assert!(!l.is_empty(), "{}: no links in {:.600}", SITES[i].0, r.body);
         feeds.push(json!({"site": SITES[i].0, "status": r.status, "titles": titles, "links": l.iter().map(|l| l.replace(&key, "{APIKEY}")).collect::<Vec<_>>()}));
         links.push(l);
@@ -245,7 +273,12 @@ pub fn run() -> bool {
         ("file, Sonarr", 0, 0, &[("User-Agent", SONARR)]),
         ("file, Radarr", 0, 0, &[("User-Agent", "Radarr/5.14.0.9383 (ubuntu 22.04)")]),
         ("file, a browser", 0, 0, &[("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0")]),
-        ("file, Prowlarr's UI", 0, 0, &[("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0"), ("X-Prowlarr-Client", "true")]),
+        (
+            "file, Prowlarr's UI",
+            0,
+            0,
+            &[("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0"), ("X-Prowlarr-Client", "true")],
+        ),
         ("file, a bare agent", 0, 0, &[("User-Agent", "curl")]),
         ("404, Sonarr", 0, 1, &[("User-Agent", SONARR)]),
         ("magnet, Sonarr", 0, 2, &[("User-Agent", SONARR)]),

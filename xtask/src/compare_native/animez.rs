@@ -19,7 +19,15 @@ use serde_json::{Value, json};
 use super::avistaz::{AUTH, json_route, login, rows, search, site};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "animez", implementation: "AnimeZ", groups, clocked: none, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "animez",
+    implementation: "AnimeZ",
+    groups,
+    clocked: none,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 fn none() -> Vec<Group> {
     Vec::new()
@@ -30,7 +38,8 @@ fn none() -> Vec<Group> {
 /// given without a `file_name`.
 fn animez_rows() -> Vec<Value> {
     let mut r = rows();
-    let formats = ["MOVIE", "TV", "TV_SHORT", "SPECIAL", "OVA", "ONA", "MUSIC", "MANGA", "NOVEL", "ONE_SHOT", "TV", "TV"];
+    let formats =
+        ["MOVIE", "TV", "TV_SHORT", "SPECIAL", "OVA", "ONA", "MUSIC", "MANGA", "NOVEL", "ONE_SHOT", "TV", "TV"];
     for (row, f) in r.iter_mut().zip(formats) {
         row["format"] = json!(f);
     }
@@ -161,11 +170,19 @@ fn groups() -> Vec<Group> {
                 Step::Site { site: az_site("tokglf", &few()) },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
-                Step::Site { site: {
-                    let mut s = az_site("tokglf2", &few());
-                    s["routes"][0] = json_route(Some("POST"), AUTH, 401, &json!({"message": "Invalid username or password."}), false);
-                    s
-                } },
+                Step::Site {
+                    site: {
+                        let mut s = az_site("tokglf2", &few());
+                        s["routes"][0] = json_route(
+                            Some("POST"),
+                            AUTH,
+                            401,
+                            &json!({"message": "Invalid username or password."}),
+                            false,
+                        );
+                        s
+                    },
+                },
                 Step::Grab { item: 0 },
                 Step::Site { site: az_site("tokglf3", &few()) },
                 search("after", &[("t", "search"), ("q", "after")]),
@@ -173,15 +190,42 @@ fn groups() -> Vec<Group> {
         },
     ];
     let files: [(&'static str, Value); 9] = [
-        ("grab-401", json!({"status": 401, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string(), "needs_session": true})),
-        ("grab-412", json!({"status": 412, "content_type": "application/json", "body": json!({"message": "Precondition Failed."}).to_string(), "needs_session": true})),
-        ("grab-404", json!({"status": 404, "content_type": "application/json", "body": json!({"message": "Not found"}).to_string(), "needs_session": true})),
-        ("grab-429", json!({"status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string(), "needs_session": true})),
-        ("grab-500", json!({"status": 500, "content_type": "application/json", "body": json!({"message": "Server Error"}).to_string(), "needs_session": true})),
-        ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true})),
-        ("grab-json", json!({"status": 200, "content_type": "application/json", "body": json!({"message": "No torrent."}).to_string(), "needs_session": true})),
-        ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true})),
-        ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true})),
+        (
+            "grab-401",
+            json!({"status": 401, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-412",
+            json!({"status": 412, "content_type": "application/json", "body": json!({"message": "Precondition Failed."}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-404",
+            json!({"status": 404, "content_type": "application/json", "body": json!({"message": "Not found"}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-429",
+            json!({"status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-500",
+            json!({"status": 500, "content_type": "application/json", "body": json!({"message": "Server Error"}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-html",
+            json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true}),
+        ),
+        (
+            "grab-json",
+            json!({"status": 200, "content_type": "application/json", "body": json!({"message": "No torrent."}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-magnet",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true}),
+        ),
+        (
+            "grab-redirect",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true}),
+        ),
     ];
     for (name, route) in files {
         let token = format!("tok{name}");
@@ -226,7 +270,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: login(&[]),
-            steps: vec![Step::Site { site: az_site(&token, &few()) }, Step::Add { force: false }, Step::Site { site: az_site(&token, &[r, animez_rows()[0].clone()]) }, search(case, &[("t", "search"), ("q", case)])],
+            steps: vec![
+                Step::Site { site: az_site(&token, &few()) },
+                Step::Add { force: false },
+                Step::Site { site: az_site(&token, &[r, animez_rows()[0].clone()]) },
+                search(case, &[("t", "search"), ("q", case)]),
+            ],
         });
     }
     g.extend(super::family::base(animez_rows, az_site));
@@ -243,28 +292,62 @@ mod tests {
     use crate::rig;
 
     fn golden() -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/animez.json", rig::pin("PROWLARR_VERSION")));
+        let path =
+            rig::root().join(format!("verify/golden/prowlarr-{}/native/animez.json", rig::pin("PROWLARR_VERSION")));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, Phase::Cases).as_str(), "the model changed: `cargo xt compare native animez`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, Phase::Cases).as_str(),
+            "the model changed: `cargo xt compare native animez`"
+        );
         doc
     }
 
     fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"].as_array().expect("groups").iter().find(|g| g["name"] == name).unwrap_or_else(|| panic!("no group {name}"))
+        doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|g| g["name"] == name)
+            .unwrap_or_else(|| panic!("no group {name}"))
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        group(doc, g)["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        group(doc, g)["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     /// The search requests the site got for a step (the query after `torrents?`).
     fn asked(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()?.strip_prefix(&format!("/{}?", super::super::avistaz::TORRENTS)).map(str::to_string)).collect()
+        s["upstream"]
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .filter_map(|u| {
+                u["uri"].as_str()?.strip_prefix(&format!("/{}?", super::super::avistaz::TORRENTS)).map(str::to_string)
+            })
+            .collect()
     }
 
     /// The requests of a step as `METHOD path status`.
     fn requests(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().expect("upstream").iter().map(|u| format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("").split('?').next().unwrap_or(""), u["status"])).collect()
+        s["upstream"]
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .map(|u| {
+                format!(
+                    "{} {} {}",
+                    u["method"].as_str().unwrap_or(""),
+                    u["uri"].as_str().unwrap_or("").split('?').next().unwrap_or(""),
+                    u["status"]
+                )
+            })
+            .collect()
     }
 
     /// AnimeZ's query: `limit`, a `format[]` per tracker category (a parent's children, in the
@@ -314,7 +397,14 @@ mod tests {
     #[test]
     fn animez_reads_format_and_release_title() {
         let doc = golden();
-        let items = |g: &str, case: &str| -> Vec<(String, String)> { step(&doc, g, "search", Some(case))["items"].as_array().expect("items").iter().map(|i| (i["title"].as_str().unwrap().to_string(), i["category"].as_str().unwrap().to_string())).collect() };
+        let items = |g: &str, case: &str| -> Vec<(String, String)> {
+            step(&doc, g, "search", Some(case))["items"]
+                .as_array()
+                .expect("items")
+                .iter()
+                .map(|i| (i["title"].as_str().unwrap().to_string(), i["category"].as_str().unwrap().to_string()))
+                .collect()
+        };
         let rows = items("rows-all", "rss");
         assert_eq!(rows.len(), 11, "{rows:?}");
         let custom = |id: &str| dredgr_engine::categories::custom_id(id);
@@ -347,27 +437,69 @@ mod tests {
         let doc = golden();
         for (g, status, sent, backs_off) in [
             ("rows-all", 200, vec!["GET /rss/download/102/fakerow102.torrent 200"], false),
-            ("grab-expired", 200, vec!["GET /rss/download/102/fakerow102.torrent 401", "POST /api/v1/jackett/auth 200", "GET /rss/download/102/fakerow102.torrent 200"], false),
-            ("grab-401", 500, vec!["GET /rss/download/102/fakerow102.torrent 401", "POST /api/v1/jackett/auth 200", "GET /rss/download/102/fakerow102.torrent 401"], true),
-            ("grab-login-fails", 500, vec!["GET /rss/download/102/fakerow102.torrent 401", "POST /api/v1/jackett/auth 401"], false),
+            (
+                "grab-expired",
+                200,
+                vec![
+                    "GET /rss/download/102/fakerow102.torrent 401",
+                    "POST /api/v1/jackett/auth 200",
+                    "GET /rss/download/102/fakerow102.torrent 200",
+                ],
+                false,
+            ),
+            (
+                "grab-401",
+                500,
+                vec![
+                    "GET /rss/download/102/fakerow102.torrent 401",
+                    "POST /api/v1/jackett/auth 200",
+                    "GET /rss/download/102/fakerow102.torrent 401",
+                ],
+                true,
+            ),
+            (
+                "grab-login-fails",
+                500,
+                vec!["GET /rss/download/102/fakerow102.torrent 401", "POST /api/v1/jackett/auth 401"],
+                false,
+            ),
             ("grab-412", 500, vec!["GET /rss/download/102/fakerow102.torrent 412"], true),
             ("grab-404", 410, vec!["GET /rss/download/102/fakerow102.torrent 404"], false),
             ("grab-429", 429, vec!["GET /rss/download/102/fakerow102.torrent 429"], true),
             ("grab-500", 500, vec!["GET /rss/download/102/fakerow102.torrent 500"], true),
             ("grab-html", 500, vec!["GET /rss/download/102/fakerow102.torrent 200"], true),
             ("grab-magnet", 301, vec!["GET /rss/download/102/fakerow102.torrent 302"], false),
-            ("grab-redirect", 200, vec!["GET /rss/download/102/fakerow102.torrent 302", "GET /files/moved.torrent 200"], false),
+            (
+                "grab-redirect",
+                200,
+                vec!["GET /rss/download/102/fakerow102.torrent 302", "GET /files/moved.torrent 200"],
+                false,
+            ),
         ] {
             let grab = step(&doc, g, "grab", None);
-            assert_eq!((grab["status"].as_u64(), requests(grab)), (Some(status), sent.iter().map(|s| s.to_string()).collect::<Vec<_>>()), "{g}");
+            assert_eq!(
+                (grab["status"].as_u64(), requests(grab)),
+                (Some(status), sent.iter().map(|s| s.to_string()).collect::<Vec<_>>()),
+                "{g}"
+            );
             for u in grab["upstream"].as_array().expect("upstream").iter().filter(|u| u["method"] == "GET") {
                 let headers = u["headers"].as_array().expect("headers");
                 assert!(headers.iter().any(|kv| kv[0] == "accept" && kv[1] == "application/json"), "{g}");
-                assert!(headers.iter().any(|kv| kv[0] == "authorization" && kv[1].as_str().is_some_and(|v| v.starts_with("Bearer tok"))), "{g}");
+                assert!(
+                    headers
+                        .iter()
+                        .any(|kv| kv[0] == "authorization"
+                            && kv[1].as_str().is_some_and(|v| v.starts_with("Bearer tok"))),
+                    "{g}"
+                );
             }
             if g != "rows-all" {
                 let after = step(&doc, g, "search", Some("after"));
-                assert_eq!((after["status"] == 429, after["upstream"].as_array().map(Vec::len) == Some(0)), (backs_off, backs_off), "{g}");
+                assert_eq!(
+                    (after["status"] == 429, after["upstream"].as_array().map(Vec::len) == Some(0)),
+                    (backs_off, backs_off),
+                    "{g}"
+                );
             }
         }
     }

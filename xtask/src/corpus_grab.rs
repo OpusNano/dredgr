@@ -46,7 +46,12 @@ const FILE_LINK: &str = "/get/1001";
 pub(crate) fn torrent_file() -> String {
     let announce = "http://tracker.example.org/announce";
     let name = "corpus.grab";
-    format!("d8:announce{}:{announce}4:infod6:lengthi1001e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "0".repeat(20))
+    format!(
+        "d8:announce{}:{announce}4:infod6:lengthi1001e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee",
+        announce.len(),
+        name.len(),
+        "0".repeat(20)
+    )
 }
 
 fn magnet() -> String {
@@ -68,14 +73,31 @@ pub(crate) struct Plan {
 
 /// The grab of a definition's L3 page: the release, the routes, and what dredgr got. `session`
 /// is the indexer's after the L3 search.
-pub(crate) fn plan(c: &CompiledDefinition, config: &Config, site: &str, outcome: &Outcome, session: &Session, now: i64, zone: &dyn Zone) -> Result<Plan, String> {
+pub(crate) fn plan(
+    c: &CompiledDefinition,
+    config: &Config,
+    site: &str,
+    outcome: &Outcome,
+    session: &Session,
+    now: i64,
+    zone: &dyn Zone,
+) -> Result<Plan, String> {
     let def = &c.definition;
     let block = def.download.as_ref().ok_or("no download block")?;
-    let (item, link) = outcome.releases.iter().enumerate().find_map(|(i, r)| r.download().filter(|l| l.starts_with(site)).map(|l| (i, l.to_string()))).ok_or("no release on the L3 page links to the site")?;
+    let (item, link) = outcome
+        .releases
+        .iter()
+        .enumerate()
+        .find_map(|(i, r)| r.download().filter(|l| l.starts_with(site)).map(|l| (i, l.to_string())))
+        .ok_or("no release on the L3 page links to the site")?;
     let reads_page = !block.selectors.is_empty() || block.infohash.is_some();
     let page = Page::html(def, &details_page(def, config)?);
     let file = torrent_file();
-    let link_method = if block.method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("post")) { Method::Post } else { Method::Get };
+    let link_method = if block.method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("post")) {
+        Method::Post
+    } else {
+        Method::Get
+    };
     let mut asked: Vec<(Method, String, bool)> = Vec::new();
     let mut seen_link = false;
     let mut session = session.clone();
@@ -86,9 +108,17 @@ pub(crate) fn plan(c: &CompiledDefinition, config: &Config, site: &str, outcome:
         let file_answer = if is_link { !reads_page } else { seen_link };
         asked.push((req.method, req.url.clone(), file_answer));
         if file_answer {
-            Response { status: 200, headers: vec![("Content-Type".into(), "application/x-bittorrent".into())], body: file.clone().into_bytes() }
+            Response {
+                status: 200,
+                headers: vec![("Content-Type".into(), "application/x-bittorrent".into())],
+                body: file.clone().into_bytes(),
+            }
         } else {
-            Response { status: 200, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone() }
+            Response {
+                status: 200,
+                headers: vec![("Content-Type".into(), page.content_type.clone())],
+                body: page.body.clone(),
+            }
         }
     });
     let expect = match &got {
@@ -97,18 +127,24 @@ pub(crate) fn plan(c: &CompiledDefinition, config: &Config, site: &str, outcome:
         // A grab that fails before asking anything (girotorrent's link has no `id` for
         // `.DownloadUri.Query.id`): the failure is what both are compared on.
         Err(e) if asked.is_empty() => format!("failure: {e}"),
-        other => return Err(format!("dredgr's engine did not grab on the generated page: {:.200}", format!("{other:?}"))),
+        other => {
+            return Err(format!("dredgr's engine did not grab on the generated page: {:.200}", format!("{other:?}")));
+        }
     };
     let mut routes: Vec<Value> = Vec::new();
     for (method, url, file_answer) in asked {
         let rest = url.strip_prefix(site).ok_or_else(|| format!("the grab leaves the site: {url}"))?;
         let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
         let method = if method == Method::Post { "POST" } else { "GET" };
-        let mut route = if file_answer { mock_route("application/x-bittorrent", file.as_bytes()) } else { page.to_mock() };
+        let mut route =
+            if file_answer { mock_route("application/x-bittorrent", file.as_bytes()) } else { page.to_mock() };
         route["method"] = json!(method);
         route["path"] = json!(path);
         route["query"] = json!(query);
-        if !routes.iter().any(|r| r["method"] == route["method"] && r["path"] == route["path"] && r["query"] == route["query"]) {
+        if !routes
+            .iter()
+            .any(|r| r["method"] == route["method"] && r["path"] == route["path"] && r["query"] == route["query"])
+        {
             routes.push(route);
         }
     }
@@ -151,7 +187,9 @@ fn details_page(def: &Definition, config: &Config) -> Result<String, String> {
             Role::Title => TITLE.to_string(),
         };
         let attribute = ds.attribute.as_deref();
-        let on = |name: &str| ops.iter().filter(move |(n, _, _)| n == name).map(|(_, op, v)| (*op, v.as_str())).collect::<Vec<_>>();
+        let on = |name: &str| {
+            ops.iter().filter(move |(n, _, _)| n == name).map(|(_, op, v)| (*op, v.as_str())).collect::<Vec<_>>()
+        };
         let value = match attribute {
             Some(a) => {
                 let fitted = fit(&base, on(a).into_iter());
@@ -269,7 +307,9 @@ impl Tree {
             }
             let parent = match comb {
                 Combinator::Descendant | Combinator::Child => prev.unwrap_or(scope),
-                Combinator::Sibling | Combinator::Adjacent => prev.and_then(|p| self.nodes[p].parent).ok_or("a sibling of nothing")?,
+                Combinator::Sibling | Combinator::Adjacent => {
+                    prev.and_then(|p| self.nodes[p].parent).ok_or("a sibling of nothing")?
+                }
             };
             let ptag = self.nodes[parent].tag.clone();
             let tag = compound.tag.clone().unwrap_or_else(|| {

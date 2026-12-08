@@ -187,7 +187,11 @@ pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
     if let Some(sink) = file.as_mut()
         && let Err(e) = sink.write(line.as_bytes())
     {
-        stdout(&self::line(now.as_millis() as i64, Level::Error, format_args!("the log file in {}: {e}; lines go to stdout only from now on", sink.dir.display())));
+        stdout(&self::line(
+            now.as_millis() as i64,
+            Level::Error,
+            format_args!("the log file in {}: {e}; lines go to stdout only from now on", sink.dir.display()),
+        ));
         *file = None;
     }
     // Under the lock too: followers get the lines in the file's order.
@@ -327,9 +331,19 @@ mod tests {
     fn a_line_has_the_time_in_utc_the_level_and_the_message() {
         // 2026-11-18 12:34:56.789 UTC.
         let at = 1_795_005_296_789;
-        assert_eq!(line(at, Level::Info, format_args!("listening on {}", 9696)), "2026-11-18T12:34:56.789Z INFO  listening on 9696\n");
-        assert_eq!(line(at, Level::Warn, format_args!("two\nlines\n\n")), "2026-11-18T12:34:56.789Z WARN  two\n  lines\n");
-        assert_eq!(line(at, Level::Info, format_args!("site said:\n2026-11-18T12:34:56.789Z ERROR forged")), "2026-11-18T12:34:56.789Z INFO  site said:\n  2026-11-18T12:34:56.789Z ERROR forged\n", "a message cannot write a line of its own");
+        assert_eq!(
+            line(at, Level::Info, format_args!("listening on {}", 9696)),
+            "2026-11-18T12:34:56.789Z INFO  listening on 9696\n"
+        );
+        assert_eq!(
+            line(at, Level::Warn, format_args!("two\nlines\n\n")),
+            "2026-11-18T12:34:56.789Z WARN  two\n  lines\n"
+        );
+        assert_eq!(
+            line(at, Level::Info, format_args!("site said:\n2026-11-18T12:34:56.789Z ERROR forged")),
+            "2026-11-18T12:34:56.789Z INFO  site said:\n  2026-11-18T12:34:56.789Z ERROR forged\n",
+            "a message cannot write a line of its own"
+        );
         assert_eq!(line(0, Level::Debug, format_args!("")), "1970-01-01T00:00:00.000Z DEBUG \n");
         assert_eq!(line(at, Level::Error, format_args!("x")).len(), "2026-11-18T12:34:56.789Z ERROR x\n".len());
     }
@@ -358,7 +372,8 @@ mod tests {
         let mut line = vec![b'a'; 1023];
         line.push(b'\n');
         let files = |d: &Path| {
-            let mut names: Vec<String> = std::fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+            let mut names: Vec<String> =
+                std::fs::read_dir(d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
             names.sort();
             names
         };
@@ -377,7 +392,11 @@ mod tests {
             big.push(b'\n');
             sink.write(&big).expect("write");
         }
-        assert_eq!(files(&d), ["dredgr.1.txt", "dredgr.2.txt", "dredgr.3.txt", "dredgr.4.txt", "dredgr.txt"], "the oldest go, five stay");
+        assert_eq!(
+            files(&d),
+            ["dredgr.1.txt", "dredgr.2.txt", "dredgr.3.txt", "dredgr.4.txt", "dredgr.txt"],
+            "the oldest go, five stay"
+        );
         assert_eq!(std::fs::read(d.join(FILE_NAME)).unwrap()[0], b'6');
         assert_eq!(std::fs::read(d.join("dredgr.1.txt")).unwrap()[0], b'5');
         assert_eq!(std::fs::read(d.join("dredgr.4.txt")).unwrap()[0], b'2');
@@ -414,7 +433,10 @@ mod tests {
             sink.write(&big).expect("write");
         }
         // Files 4 (oldest) to 0 hold '0' to '4'; the reader holds them all.
-        let held: Vec<std::fs::File> = std::iter::once(FILE_NAME.to_string()).chain((1..FILES).map(|n| format!("dredgr.{n}.txt"))).map(|n| std::fs::File::open(d.join(n)).expect("held")).collect();
+        let held: Vec<std::fs::File> = std::iter::once(FILE_NAME.to_string())
+            .chain((1..FILES).map(|n| format!("dredgr.{n}.txt")))
+            .map(|n| std::fs::File::open(d.join(n)).expect("held"))
+            .collect();
         sink.write(b"while read\n").expect("a line while the files are held");
         drop(held);
         sink.write(b"after\n").expect("a line after the read");
@@ -422,7 +444,8 @@ mod tests {
         // way every line kept in order, five files, the oldest gone.
         let first = |n: u32| std::fs::read(d.join(format!("dredgr.{n}.txt"))).expect("older")[0];
         assert_eq!((first(1), first(2), first(3), first(4)), (b'4', b'3', b'2', b'1'));
-        let newest = [std::fs::read(d.join("dredgr.1.txt")).expect("1"), std::fs::read(d.join(FILE_NAME)).expect("0")].concat();
+        let newest =
+            [std::fs::read(d.join("dredgr.1.txt")).expect("1"), std::fs::read(d.join(FILE_NAME)).expect("0")].concat();
         assert!(newest.ends_with(b"x\nwhile read\nafter\n"), "every line kept in order");
         assert!(newest.len() <= 2 * FILE_LIMIT as usize + 20);
         let _ = std::fs::remove_dir_all(&d);

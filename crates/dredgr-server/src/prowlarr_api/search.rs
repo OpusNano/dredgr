@@ -19,10 +19,10 @@
 use std::sync::Arc;
 
 use dredgr_engine::categories::{STANDARD, parent};
+use dredgr_engine::release::ReleaseRef;
 use dredgr_engine::search::{Query, SearchType};
 use hyper::HeaderMap;
 use hyper::header::HOST;
-use dredgr_engine::release::ReleaseRef;
 use serde_json::{Value, json};
 
 use super::stats::invalid;
@@ -232,10 +232,16 @@ fn selected(state: &State, ids: &[i64]) -> (Vec<Arc<Indexer>>, Vec<String>) {
 }
 
 /// `GET /api/v1/search`: the releases, or (status, body) for a request refused.
-pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &HeaderMap) -> Result<Vec<u8>, (u16, Value)> {
+pub(super) async fn search(
+    state: &Arc<State>,
+    query: Option<&str>,
+    headers: &HeaderMap,
+) -> Result<Vec<u8>, (u16, Value)> {
     let text = query.unwrap_or("");
     let p = crate::api::params(query);
-    let list = |name: &str| -> Result<Vec<i64>, (u16, Value)> { words(text, name).iter().map(|v| v.parse::<i64>().map_err(|_| (400, invalid(name, v)))).collect() };
+    let list = |name: &str| -> Result<Vec<i64>, (u16, Value)> {
+        words(text, name).iter().map(|v| v.parse::<i64>().map_err(|_| (400, invalid(name, v)))).collect()
+    };
     let ids = list("indexerIds")?;
     let cats = list("categories")?;
     let kind = match p.get("type").map(|t| t.to_ascii_lowercase()).as_deref() {
@@ -264,7 +270,10 @@ pub(super) async fn search(state: &Arc<State>, query: Option<&str>, headers: &He
     }
     let (indexers, why) = selected(state, &ids);
     if indexers.is_empty() {
-        return Err((400, json!({ "message": UNAVAILABLE, "description": format!("No selected indexer can be asked now: {}.", why.join("; ").trim_end_matches('.')) })));
+        return Err((
+            400,
+            json!({ "message": UNAVAILABLE, "description": format!("No selected indexer can be asked now: {}.", why.join("; ").trim_end_matches('.')) }),
+        ));
     }
     let host = headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
     let link_root: Arc<str> = format!("http://{host}{}", state.url_base).into();
@@ -370,7 +379,11 @@ mod tests {
         ids.iter()
             .map(|&id| {
                 let subs = if name(id).is_some() && parent(id) == id {
-                    STANDARD.iter().filter(|(i, _)| *i != id && parent(*i) == id).map(|&(i, n)| ReleaseCategory { id: i, name: Some(n), sub_categories: Vec::new() }).collect()
+                    STANDARD
+                        .iter()
+                        .filter(|(i, _)| *i != id && parent(*i) == id)
+                        .map(|&(i, n)| ReleaseCategory { id: i, name: Some(n), sub_categories: Vec::new() })
+                        .collect()
                 } else {
                     Vec::new()
                 };
@@ -420,8 +433,15 @@ mod tests {
     #[test]
     fn prowlarrs_search_tokens() {
         assert_eq!(tokens("{ImdbId:tt0111161}"), (None, vec![("imdbid", "tt0111161".to_string())]));
-        assert_eq!(tokens("the show {tvdbid:71663} {Season:32}{Episode:1}"), (Some("the show".into()), vec![("tvdbid", "71663".into()), ("season", "32".into()), ("ep", "1".into())]));
-        assert_eq!(tokens("a {b} c {Nope:1} {Year:"), (Some("a {b} c {Nope:1} {Year:".into()), vec![]), "not a token: kept in the term, as typed");
+        assert_eq!(
+            tokens("the show {tvdbid:71663} {Season:32}{Episode:1}"),
+            (Some("the show".into()), vec![("tvdbid", "71663".into()), ("season", "32".into()), ("ep", "1".into())])
+        );
+        assert_eq!(
+            tokens("a {b} c {Nope:1} {Year:"),
+            (Some("a {b} c {Nope:1} {Year:".into()), vec![]),
+            "not a token: kept in the term, as typed"
+        );
         assert_eq!(tokens("  "), (None, vec![]));
     }
 
@@ -433,11 +453,23 @@ mod tests {
         let key = crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let now_ms = 1_764_500_000_123;
         for usenet in [false, true] {
-            let mut links = crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
+            let mut links =
+                crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
             let protocol = if usenet { SearchProtocol::Usenet } else { SearchProtocol::Torrent };
-            let part = SearchIndexer { id: 7, name: "Ix \"7\"".into(), protocol, status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, releases: Vec::new() };
+            let part = SearchIndexer {
+                id: 7,
+                name: "Ix \"7\"".into(),
+                protocol,
+                status: SearchStatus::Ok,
+                message: None,
+                retry_after_seconds: None,
+                elapsed_ms: 0,
+                next_offset: None,
+                releases: Vec::new(),
+            };
             for (i, r) in samples().iter().enumerate() {
-                let want = serde_json::to_string(&resource(&part, release(&r, &mut links, usenet), now_ms)).expect("json");
+                let want =
+                    serde_json::to_string(&resource(&part, release(&r, &mut links, usenet), now_ms)).expect("json");
                 let mut link = String::new();
                 links.write(&r, &mut link);
                 let mut got = Vec::new();
@@ -451,7 +483,10 @@ mod tests {
     fn categories_as_prowlarr_writes_them() {
         let mut written = Vec::new();
         write_categories(&mut written, &[5000, 5040, 105000]);
-        assert_eq!(String::from_utf8(written.clone()).expect("UTF-8"), serde_json::to_string(&categories(&[5000, 5040, 105000])).expect("json"));
+        assert_eq!(
+            String::from_utf8(written.clone()).expect("UTF-8"),
+            serde_json::to_string(&categories(&[5000, 5040, 105000])).expect("json")
+        );
         let got: Value = serde_json::from_slice(&written).expect("json");
         assert_eq!(got[0]["name"], "TV");
         assert_eq!(got[0]["subCategories"].as_array().map(Vec::len), Some(10));

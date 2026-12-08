@@ -120,7 +120,15 @@ pub struct Failure {
 
 impl Failure {
     pub fn new(message: impl Into<String>) -> Failure {
-        Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }
+        Failure {
+            message: message.into(),
+            upstream_429: None,
+            unsupported: false,
+            local: false,
+            status: None,
+            no_backoff: false,
+            login_rejected: false,
+        }
     }
 
     fn transport(e: TransportError) -> Failure {
@@ -169,7 +177,10 @@ pub struct Searched {
 }
 
 /// What runs an indexer's searches.
-#[allow(clippy::large_enum_variant, reason = "one per indexer, in its `Ready`'s `Arc`: a box would add a pointer on every definition search's way")]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "one per indexer, in its `Ready`'s `Arc`: a box would add a pointer on every definition search's way"
+)]
 pub enum Engine {
     /// A definition, compiled, with the indexer's settings.
     Definition { def: CompiledDefinition, config: Config },
@@ -425,7 +436,13 @@ impl Indexer {
     /// The same, starting with the session `cookies` (none for a Generic site) and the
     /// back-off and status `backoff` saved before, when there are any, and saving both
     /// through `saver` from now on.
-    pub fn saving(mut self, saver: &Arc<crate::store::Saver>, cookies: Option<crate::store::sessions::Cookies>, backoff: Option<Backoff>, uses: Option<Uses>) -> Indexer {
+    pub fn saving(
+        mut self,
+        saver: &Arc<crate::store::Saver>,
+        cookies: Option<crate::store::sessions::Cookies>,
+        backoff: Option<Backoff>,
+        uses: Option<Uses>,
+    ) -> Indexer {
         self.saver = Some(Arc::clone(saver));
         self.session_digest = crate::store::sessions::credentials(&self.cfg);
         if let Some(cookies) = cookies.filter(|_| self.session_digest.is_some()) {
@@ -528,7 +545,10 @@ impl Indexer {
     /// Reach its site (the base URL) through `proxy` as its requests would, without sending
     /// one (the proxy test; [`Transport::reach`]): with an HTTP proxy and a plain site,
     /// the status of the proxy's answer to `HEAD`.
-    pub async fn reach_through(&self, proxy: &crate::proxy::Proxy) -> Result<Option<u16>, crate::transport::TransportError> {
+    pub async fn reach_through(
+        &self,
+        proxy: &crate::proxy::Proxy,
+    ) -> Result<Option<u16>, crate::transport::TransportError> {
         let site_requests_go_to = match self.ready().await {
             Ok(r) if !self.is_generic() => r.sitelink.clone(),
             _ => self.cfg.base_url.clone(),
@@ -545,17 +565,28 @@ impl Indexer {
     /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {
         if let Some(id) = &self.cfg.native {
-            return self.ready.get_or_init(|| async { native_ready(id, &self.cfg.base_url, &self.cfg.settings, &self.transport) }).await.clone();
+            return self
+                .ready
+                .get_or_init(|| async { native_ready(id, &self.cfg.base_url, &self.cfg.settings, &self.transport) })
+                .await
+                .clone();
         }
         let Some(path) = self.cfg.definition.clone() else {
-            return self.ready.get().cloned().unwrap_or_else(|| Err("the site's caps have not been fetched yet".to_string()));
+            return self
+                .ready
+                .get()
+                .cloned()
+                .unwrap_or_else(|| Err("the site's caps have not been fetched yet".to_string()));
         };
         self.ready
             .get_or_init(|| async {
                 let base = self.cfg.base_url.clone();
                 let settings = self.cfg.settings.clone();
                 let spacing = self.transport.spacing();
-                let (stamp, ready) = tokio::task::spawn_blocking(move || (Stamp::of(&path), compile(&path, &base, &settings, spacing))).await.unwrap_or_else(|e| (None, Err(format!("compilation panicked: {e}"))));
+                let (stamp, ready) =
+                    tokio::task::spawn_blocking(move || (Stamp::of(&path), compile(&path, &base, &settings, spacing)))
+                        .await
+                        .unwrap_or_else(|e| (None, Err(format!("compilation panicked: {e}"))));
                 let _ = self.compiled_from.set(stamp);
                 if let Ok(Engine::Definition { def, .. }) = ready.as_deref().map(|r| &r.engine) {
                     self.transport.accept_certificates(crate::tls::thumbprints(&def.definition.certificates));
@@ -618,7 +649,12 @@ impl Indexer {
     /// fetched from the site the first time (one fetch at a time; nothing is sent while the
     /// indexer is in back-off, unless `heed` is false: the test action, which asks the site
     /// whatever the back-off says). A failure is not recorded here: the caller records it.
-    pub async fn ready_for(&self, ctx: &crate::api::State, deadline: Instant, heed: bool) -> Result<Arc<Ready>, Failure> {
+    pub async fn ready_for(
+        &self,
+        ctx: &crate::api::State,
+        deadline: Instant,
+        heed: bool,
+    ) -> Result<Arc<Ready>, Failure> {
         let Some((tz, protocol)) = self.cfg.generic() else {
             return self.ready().await.map_err(|e| Failure { unsupported: true, ..Failure::new(e) });
         };
@@ -628,14 +664,27 @@ impl Indexer {
                 if heed && self.disabled(ctx.now_ms()).is_some() {
                     return Err(Failure { local: true, ..Failure::new("not sent: the indexer is in back-off") });
                 }
-                let settings = newznab::Settings { protocol, base_url: self.cfg.base_url.clone(), api_path: tz.api_path.clone(), api_key: tz.api_key.clone(), additional: tz.additional_parameters.clone() };
+                let settings = newznab::Settings {
+                    protocol,
+                    base_url: self.cfg.base_url.clone(),
+                    api_path: tz.api_path.clone(),
+                    api_key: tz.api_key.clone(),
+                    additional: tz.additional_parameters.clone(),
+                };
                 let req = settings.caps_request();
-                let host = host_of(&req.url).ok_or_else(|| Failure { unsupported: true, ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url)) })?;
+                let host = host_of(&req.url).ok_or_else(|| Failure {
+                    unsupported: true,
+                    ..Failure::new(format!("base URL {} is not an absolute URL", self.cfg.base_url))
+                })?;
                 let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
                 let stop = Stop { wake: &self.failed, stopped: &stopped };
                 let gap = self.transport.spacing();
                 let mut times = SendTimes::default();
-                let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times).await.map_err(Failure::transport)?;
+                let resp = self
+                    .transport
+                    .send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times)
+                    .await
+                    .map_err(Failure::transport)?;
                 let retry = retry_of(&resp);
                 let caps = newznab::Caps::parse(&resp, &req.url, protocol).map_err(|e| Failure::feed(e, retry))?;
                 // The search that needed the caps goes right after them, as Prowlarr sends the two,
@@ -649,7 +698,15 @@ impl Indexer {
                 // Prowlarr calls every Generic Torznab and Newznab indexer private (observed in its
                 // feeds).
                 let engine = Engine::Torznab(newznab::Indexer { settings, caps });
-                Ok(Ok(Arc::new(Ready { engine, caps: doc, sitelink, privacy: Some(Privacy::Private), unsupported: None, gap, secrets: Vec::new() })))
+                Ok(Ok(Arc::new(Ready {
+                    engine,
+                    caps: doc,
+                    sitelink,
+                    privacy: Some(Privacy::Private),
+                    unsupported: None,
+                    gap,
+                    secrets: Vec::new(),
+                })))
             })
             .await?;
         ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
@@ -699,7 +756,12 @@ impl Indexer {
     pub fn status(&self, now: UnixMs) -> Status {
         let b = self.backoff.lock().expect("backoff lock");
         let ok = self.last_success.load(std::sync::atomic::Ordering::Relaxed);
-        Status { disabled_until: b.until.filter(|&u| u > now).map(UnixMs::s), failing_since: b.failing_since, last_failure: b.last.clone(), last_success: (ok > 0).then_some(ok) }
+        Status {
+            disabled_until: b.until.filter(|&u| u > now).map(UnixMs::s),
+            failing_since: b.failing_since,
+            last_failure: b.last.clone(),
+            last_success: (ok > 0).then_some(ok),
+        }
     }
 
     /// Note that the site answered at `now`. The indexer list is told on the first
@@ -774,7 +836,15 @@ impl Indexer {
             (None, None) => "handed out".into(),
         };
         let source = if e.source.is_empty() { "-" } else { e.source.as_str() };
-        format!("indexer {} ({}): {} {what:?} from {source} ({}): {outcome} in {} ms, site {}", self.id, self.name, e.event.word(), e.route.word(), e.elapsed_ms, e.upstream.word())
+        format!(
+            "indexer {} ({}): {} {what:?} from {source} ({}): {outcome} in {} ms, site {}",
+            self.id,
+            self.name,
+            e.event.word(),
+            e.route.word(),
+            e.elapsed_ms,
+            e.upstream.word()
+        )
     }
 
     /// The uses counted now (tests, and the store's tests).
@@ -877,7 +947,11 @@ impl Indexer {
     pub fn takes_captcha(&self) -> Option<bool> {
         let ready = self.ready_now()?;
         Some(match &ready.engine {
-            Engine::Definition { def, .. } => def.definition.login.as_ref().is_some_and(|l| l.captcha.is_some() && l.method.as_deref() == Some("form")),
+            Engine::Definition { def, .. } => def
+                .definition
+                .login
+                .as_ref()
+                .is_some_and(|l| l.captcha.is_some() && l.method.as_deref() == Some("form")),
             Engine::Native(native) => native.takes_captcha(),
             Engine::Torznab(_) => false,
         })
@@ -896,11 +970,33 @@ impl Indexer {
         match &ready.engine {
             Engine::Definition { def, config } => {
                 let mut run = def.captcha(config, &mut session, clock);
-                self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
+                self.drive(
+                    ctx,
+                    &mut run,
+                    ready.gap,
+                    deadline,
+                    &mut seen,
+                    &mut SearchTimes::default(),
+                    &mut Glimpse::default(),
+                    false,
+                    RETRIES_5XX,
+                )
+                .await?;
             }
             Engine::Native(native) => {
                 let mut run = native.captcha(&mut session, clock).ok_or_else(unsupported)?;
-                self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), false, RETRIES_5XX).await?;
+                self.drive(
+                    ctx,
+                    &mut run,
+                    ready.gap,
+                    deadline,
+                    &mut seen,
+                    &mut SearchTimes::default(),
+                    &mut Glimpse::default(),
+                    false,
+                    RETRIES_5XX,
+                )
+                .await?;
             }
             Engine::Torznab(_) => return Err(unsupported()),
         }
@@ -944,11 +1040,20 @@ impl Indexer {
     /// The flight is looked up when this is called, not when first polled (callers await it at
     /// once). Not an `async fn`: one keeps its arguments for its whole life, and the two queries
     /// would then sit in the future, and be copied with it, until the end.
-    pub fn search(self: &Arc<Self>, ctx: &Arc<crate::api::State>, query: Query, key: Query, deadline: Instant) -> impl Future<Output = (Arc<Searched>, bool)> + Send + use<> {
+    pub fn search(
+        self: &Arc<Self>,
+        ctx: &Arc<crate::api::State>,
+        query: Query,
+        key: Query,
+        deadline: Instant,
+    ) -> impl Future<Output = (Arc<Searched>, bool)> + Send + use<> {
         let flight = {
             let mut flights = self.flights.lock().expect("flights lock");
             forget_finished(&mut flights, self.transport.spacing());
-            flights.entry(key).or_insert_with(|| Arc::new(Flight { result: OnceCell::new(), finished: Mutex::new(None) })).clone()
+            flights
+                .entry(key)
+                .or_insert_with(|| Arc::new(Flight { result: OnceCell::new(), finished: Mutex::new(None) }))
+                .clone()
         };
         let me = Arc::clone(self);
         let ctx = Arc::clone(ctx);
@@ -970,12 +1075,18 @@ impl Indexer {
                         let result = me.run(&ctx, &query, deadline, &mut times, &mut last, true).await;
                         me.record(&result, ctx.now_ms());
                         *f.finished.lock().expect("flight lock") = Some(Instant::now());
-                        let answer = (result.as_ref().is_ok_and(Releases::is_empty) && last.status != 0).then(|| Box::new(last));
+                        let answer =
+                            (result.as_ref().is_ok_and(Releases::is_empty) && last.status != 0).then(|| Box::new(last));
                         Arc::new(Searched { result, times, done: std::time::Instant::now(), answer })
                     });
                     task.await.unwrap_or_else(|e| {
                         let result = Err(Failure::new(format!("search task failed: {e}")));
-                        Arc::new(Searched { result, times: SearchTimes::default(), done: std::time::Instant::now(), answer: None })
+                        Arc::new(Searched {
+                            result,
+                            times: SearchTimes::default(),
+                            done: std::time::Instant::now(),
+                            answer: None,
+                        })
                     })
                 })
                 .await
@@ -990,7 +1101,15 @@ impl Indexer {
     /// Releases older than `maxage` days are dropped here, for every kind of indexer, as
     /// Prowlarr does (observed for a definition, Generic Torznab and Torrent RSS); dated by the
     /// clock at the end of the search.
-    async fn run(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
+    async fn run(
+        &self,
+        ctx: &crate::api::State,
+        query: &Query,
+        deadline: Instant,
+        times: &mut SearchTimes,
+        last: &mut Glimpse,
+        heed: bool,
+    ) -> SearchResult {
         let mut result = self.run_any(ctx, query, deadline, times, last, heed).await;
         if let Ok(releases) = &mut result {
             after_search(releases, query, Timestamp(ctx.now()));
@@ -999,15 +1118,30 @@ impl Indexer {
         result
     }
 
-    async fn run_any(&self, ctx: &crate::api::State, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
+    async fn run_any(
+        &self,
+        ctx: &crate::api::State,
+        query: &Query,
+        deadline: Instant,
+        times: &mut SearchTimes,
+        last: &mut Glimpse,
+        heed: bool,
+    ) -> SearchResult {
         let ready = self.ready_for(ctx, deadline, heed).await?;
         if let Some(why) = &ready.unsupported {
-            return Err(Failure { unsupported: true, ..Failure::new(format!("dredgr cannot run this definition yet: {why}")) });
+            return Err(Failure {
+                unsupported: true,
+                ..Failure::new(format!("dredgr cannot run this definition yet: {why}"))
+            });
         }
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
-            Engine::Torznab(tz) => return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, last, heed).await,
-            Engine::Native(native) => return Box::pin(self.run_native(ctx, native, ready.gap, query, deadline, times, last, heed)).await,
+            Engine::Torznab(tz) => {
+                return self.run_torznab(ctx, tz, ready.gap, query, deadline, times, last, heed).await;
+            }
+            Engine::Native(native) => {
+                return Box::pin(self.run_native(ctx, native, ready.gap, query, deadline, times, last, heed)).await;
+            }
         };
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
@@ -1029,7 +1163,14 @@ impl Indexer {
         self.left_out.store(o.unread.is_some(), std::sync::atomic::Ordering::Relaxed);
         if let Some(u) = &o.unread {
             let (s, was) = if u.rows == 1 { ("", "was") } else { ("s", "were") };
-            crate::log!(Warn, "indexer {} ({}): {} row{s} of the site's answer could not be read and {was} left out; the first: {}", self.id, self.name, u.rows, self.redact(&u.first));
+            crate::log!(
+                Warn,
+                "indexer {} ({}): {} row{s} of the site's answer could not be read and {was} left out; the first: {}",
+                self.id,
+                self.name,
+                u.rows,
+                self.redact(&u.first)
+            );
         }
         o.releases
     }
@@ -1038,7 +1179,13 @@ impl Indexer {
     /// logging in once if the site turned the grab away, through the same one-login-at-a-time
     /// turn as searches; a 5xx is not asked again. The outcome is not
     /// recorded in the back-off here: the caller does ([`Indexer::record_grab`]).
-    pub async fn grab(&self, ctx: &crate::api::State, ready: &Ready, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+    pub async fn grab(
+        &self,
+        ctx: &crate::api::State,
+        ready: &Ready,
+        link: &str,
+        deadline: Instant,
+    ) -> Result<Grabbed, Failure> {
         let (def, config) = match &ready.engine {
             Engine::Definition { def, config } => (def, config),
             Engine::Native(native) => return Box::pin(self.grab_native(ctx, native, ready.gap, link, deadline)).await,
@@ -1049,7 +1196,18 @@ impl Indexer {
         let clock = Clock { now: Timestamp(ctx.now()), zone: &ctx.zone };
         let outcome = {
             let mut run = def.grab(config, &mut session, link, clock);
-            self.drive(ctx, &mut run, ready.gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), true, GRAB_RETRIES_5XX).await
+            self.drive(
+                ctx,
+                &mut run,
+                ready.gap,
+                deadline,
+                &mut seen,
+                &mut SearchTimes::default(),
+                &mut Glimpse::default(),
+                true,
+                GRAB_RETRIES_5XX,
+            )
+            .await
         };
         self.keep_session(session, &before, seen);
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
@@ -1059,13 +1217,32 @@ impl Indexer {
     /// definition's grab, one login at a time, a 5xx not asked again; any other tracker's file
     /// fetched as it is linked, without the session (AvistaZ: observed, `native/avistaz.json`).
     /// Both spaced as its searches.
-    async fn grab_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, link: &str, deadline: Instant) -> Result<Grabbed, Failure> {
+    async fn grab_native(
+        &self,
+        ctx: &crate::api::State,
+        native: &dredgr_native::Native,
+        gap: Duration,
+        link: &str,
+        deadline: Instant,
+    ) -> Result<Grabbed, Failure> {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
         let outcome = match native.grab(&mut session, link) {
             None => return self.grab_link(ctx, link, gap, deadline).await,
             Some(mut run) => {
-                let outcome = self.drive(ctx, &mut run, gap, deadline, &mut seen, &mut SearchTimes::default(), &mut Glimpse::default(), true, GRAB_RETRIES_5XX).await;
+                let outcome = self
+                    .drive(
+                        ctx,
+                        &mut run,
+                        gap,
+                        deadline,
+                        &mut seen,
+                        &mut SearchTimes::default(),
+                        &mut Glimpse::default(),
+                        true,
+                        GRAB_RETRIES_5XX,
+                    )
+                    .await;
                 // A login the site refused on the way spares the indexer (observed, AnimeZ
                 // `grab-login-fails`); the next search meets the site and backs off for it.
                 outcome.map_err(|f| Failure { no_backoff: f.no_backoff || f.login_rejected, ..f })
@@ -1108,7 +1285,18 @@ impl Indexer {
     /// is due waits for the turn and takes the session another run got meanwhile instead of
     /// logging in again; a login that ends stores its session at once.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
-    async fn drive(&self, ctx: &crate::api::State, run: &mut impl Run, gap: Duration, deadline: Instant, seen: &mut u64, times: &mut SearchTimes, last: &mut Glimpse, heed: bool, retries_5xx: u32) -> Result<Outcome, Failure> {
+    async fn drive(
+        &self,
+        ctx: &crate::api::State,
+        run: &mut impl Run,
+        gap: Duration,
+        deadline: Instant,
+        seen: &mut u64,
+        times: &mut SearchTimes,
+        last: &mut Glimpse,
+        heed: bool,
+        retries_5xx: u32,
+    ) -> Result<Outcome, Failure> {
         let mut login_turn: Option<tokio::sync::MutexGuard<'_, ()>> = None;
         let mut last_429: Option<Option<u64>> = None;
         let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
@@ -1135,7 +1323,10 @@ impl Indexer {
                 Step::Request(req) => match run.alongside() {
                     more if !more.is_empty() => {
                         let hold = self.transport.tracker_spacing(run.alongside_spacing() * (more.len() as u32 + 1));
-                        let answers = self.send_together(ctx, gap, hold, req, more, deadline, &stop, times, retries_5xx).await.map_err(Failure::transport)?;
+                        let answers = self
+                            .send_together(ctx, gap, hold, req, more, deadline, &stop, times, retries_5xx)
+                            .await
+                            .map_err(Failure::transport)?;
                         for resp in answers {
                             last_429 = retry_of(&resp);
                             last.take(&resp);
@@ -1144,7 +1335,11 @@ impl Indexer {
                             times.engine += t.elapsed();
                         }
                     }
-                    _ => match self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx).await {
+                    _ => match self
+                        .transport
+                        .send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send, retries_5xx)
+                        .await
+                    {
                         Ok(resp) => {
                             last_429 = retry_of(&resp);
                             last.take(&resp);
@@ -1171,7 +1366,8 @@ impl Indexer {
                 Step::Done(Ok(o)) => return Ok(o),
                 Step::Done(Err(e)) => {
                     let mut f = Failure::new(e.to_string());
-                    let login_limit = run.login_429_is_limit() && matches!(e, SearchError::Login(dredgr_engine::login::LoginError::Status(429)));
+                    let login_limit = run.login_429_is_limit()
+                        && matches!(e, SearchError::Login(dredgr_engine::login::LoginError::Status(429)));
                     if login_limit || matches!(e, SearchError::Status(429) | SearchError::LoggedOut(429)) {
                         f.upstream_429 = Some(last_429.flatten());
                     }
@@ -1199,7 +1395,18 @@ impl Indexer {
     /// wall time a user waits; the attempts every request's. Only a search's pages that do not
     /// depend on each other come here ([`Run::alongside`]), never a login's.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
-    async fn send_together(&self, ctx: &crate::api::State, gap: Duration, hold: Duration, first: dredgr_engine::search::Request, more: Vec<dredgr_engine::search::Request>, deadline: Instant, stop: &Stop<'_>, times: &mut SearchTimes, retries_5xx: u32) -> Result<Vec<dredgr_engine::search::Response>, TransportError> {
+    async fn send_together(
+        &self,
+        ctx: &crate::api::State,
+        gap: Duration,
+        hold: Duration,
+        first: dredgr_engine::search::Request,
+        more: Vec<dredgr_engine::search::Request>,
+        deadline: Instant,
+        stop: &Stop<'_>,
+        times: &mut SearchTimes,
+        retries_5xx: u32,
+    ) -> Result<Vec<dredgr_engine::search::Response>, TransportError> {
         let reqs: Vec<_> = std::iter::once(first).chain(more).collect();
         let done = self.transport.send_together(&ctx.hosts, gap, hold, &reqs, deadline, Some(stop), retries_5xx).await;
         let slowest = done.iter().map(|(_, t)| *t).max_by_key(|t| t.queue + t.head + t.body).unwrap_or_default();
@@ -1214,14 +1421,28 @@ impl Indexer {
     /// A Torznab search: one request as the engine plans it (none for a search the site cannot
     /// answer, which is answered empty), its answer read as releases.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
-    async fn run_torznab(&self, ctx: &crate::api::State, tz: &newznab::Indexer, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
+    async fn run_torznab(
+        &self,
+        ctx: &crate::api::State,
+        tz: &newznab::Indexer,
+        gap: Duration,
+        query: &Query,
+        deadline: Instant,
+        times: &mut SearchTimes,
+        last: &mut Glimpse,
+        heed: bool,
+    ) -> SearchResult {
         let t = std::time::Instant::now();
         let req = tz.request(query);
         times.engine += t.elapsed();
         let Some(req) = req else { return Ok(Releases::default()) };
         let stopped = || heed && self.disabled(ctx.now_ms()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
-        let resp = self.transport.send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send).await.map_err(Failure::transport)?;
+        let resp = self
+            .transport
+            .send(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut times.send)
+            .await
+            .map_err(Failure::transport)?;
         let retry = retry_of(&resp);
         last.take(&resp);
         let t = std::time::Instant::now();
@@ -1237,7 +1458,17 @@ impl Indexer {
     /// RSS feed without sizes) fails it with Prowlarr's message; the site answered, so
     /// that failure backs nothing off (`no_backoff`, [`Indexer::record_test`]).
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
-    async fn run_native(&self, ctx: &crate::api::State, native: &dredgr_native::Native, gap: Duration, query: &Query, deadline: Instant, times: &mut SearchTimes, last: &mut Glimpse, heed: bool) -> SearchResult {
+    async fn run_native(
+        &self,
+        ctx: &crate::api::State,
+        native: &dredgr_native::Native,
+        gap: Duration,
+        query: &Query,
+        deadline: Instant,
+        times: &mut SearchTimes,
+        last: &mut Glimpse,
+        heed: bool,
+    ) -> SearchResult {
         let (mut session, mut seen) = self.session_copy();
         let before = session.clone();
         if !heed {
@@ -1301,13 +1532,28 @@ impl Indexer {
     /// hosts, each hop spaced as any request to its host; a redirect to a magnet link is the
     /// grab's answer; the fifth redirect ends it; a 5xx is not asked again. The site's file
     /// whatever it holds (the caller checks it), or the failure with the site's status.
-    pub async fn grab_link(&self, ctx: &crate::api::State, link: &str, gap: Duration, deadline: Instant) -> Result<Grabbed, Failure> {
+    pub async fn grab_link(
+        &self,
+        ctx: &crate::api::State,
+        link: &str,
+        gap: Duration,
+        deadline: Instant,
+    ) -> Result<Grabbed, Failure> {
         let stopped = || self.disabled(ctx.now_ms()).is_some();
         let stop = Stop { wake: &self.failed, stopped: &stopped };
-        let mut req = dredgr_engine::search::Request { method: dredgr_engine::search::Method::Get, url: link.to_string(), headers: Vec::new(), body: None };
+        let mut req = dredgr_engine::search::Request {
+            method: dredgr_engine::search::Method::Get,
+            url: link.to_string(),
+            headers: Vec::new(),
+            body: None,
+        };
         let mut hops = 0;
         loop {
-            let resp = self.transport.send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default(), GRAB_RETRIES_5XX).await.map_err(Failure::transport)?;
+            let resp = self
+                .transport
+                .send_with(&ctx.hosts, gap, &req, deadline, Some(&stop), &mut SendTimes::default(), GRAB_RETRIES_5XX)
+                .await
+                .map_err(Failure::transport)?;
             let status = resp.status;
             if (300..400).contains(&status)
                 && let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty())
@@ -1320,11 +1566,18 @@ impl Indexer {
                     req.url = dredgr_engine::release::resolve_url(&req.url, location);
                     continue;
                 }
-                return Err(Failure { status: Some(status), ..Failure::new(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times")) });
+                return Err(Failure {
+                    status: Some(status),
+                    ..Failure::new(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"))
+                });
             }
             return match status {
                 200..=299 => Ok(Grabbed::File(resp)),
-                429 => Err(Failure { upstream_429: retry_of(&resp), status: Some(429), ..Failure::new("the site answered HTTP 429") }),
+                429 => Err(Failure {
+                    upstream_429: retry_of(&resp),
+                    status: Some(429),
+                    ..Failure::new("the site answered HTTP 429")
+                }),
                 s => Err(Failure { status: Some(s), ..Failure::new(format!("the site answered HTTP {s}")) }),
             };
         }
@@ -1353,8 +1606,7 @@ pub fn gone(f: &Failure) -> bool {
     matches!(f.status, Some(404 | 410))
 }
 
-impl Indexer {
-}
+impl Indexer {}
 
 /// A `Retry-After` value as seconds from `now` (Unix seconds): delay-seconds, or an HTTP date in
 /// any of RFC 9110's three formats (5.6.7), a date in the past being 0. Prowlarr reads a date as
@@ -1373,7 +1625,13 @@ pub fn retry_after_s(value: &str, now: i64) -> Option<u64> {
 fn http_date(v: &str) -> Option<i64> {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let month = |s: &str| MONTHS.iter().position(|m| *m == s).map(|i| i as u32 + 1);
-    let number = |s: &str| if !s.is_empty() && s.len() <= 4 && s.bytes().all(|b| b.is_ascii_digit()) { s.parse::<i64>().ok() } else { None };
+    let number = |s: &str| {
+        if !s.is_empty() && s.len() <= 4 && s.bytes().all(|b| b.is_ascii_digit()) {
+            s.parse::<i64>().ok()
+        } else {
+            None
+        }
+    };
     let parts: Vec<&str> = v.split_ascii_whitespace().collect();
     let (year, mon, day, time) = match parts.as_slice() {
         [wd, d, mo, y, t, "GMT"] if wd.ends_with(',') && y.len() == 4 => (number(y)?, month(mo)?, number(d)?, *t),
@@ -1427,7 +1685,12 @@ impl Stamp {
 
 /// A native tracker made ready: its caps written, its spacing the larger of the service's and
 /// the tracker's own limit, its credentials secret.
-fn native_ready(id: &str, base: &str, settings: &[(String, String)], transport: &Transport) -> Result<Arc<Ready>, String> {
+fn native_ready(
+    id: &str,
+    base: &str,
+    settings: &[(String, String)],
+    transport: &Transport,
+) -> Result<Arc<Ready>, String> {
     let native = dredgr_native::Native::new(id, base, settings)?;
     let mut caps = String::new();
     crate::torznab::write_torznab_caps(&mut caps, native.caps());
@@ -1435,27 +1698,45 @@ fn native_ready(id: &str, base: &str, settings: &[(String, String)], transport: 
     for s in native.secrets().into_iter().filter(|s| s.len() >= SECRET_MIN) {
         add_secret(&mut secrets, s);
     }
-    let (sitelink, privacy, gap) = (native.base_url().to_string(), Some(native.spec().privacy), transport.tracker_spacing(native.spacing()));
+    let (sitelink, privacy, gap) =
+        (native.base_url().to_string(), Some(native.spec().privacy), transport.tracker_spacing(native.spacing()));
     Ok(Arc::new(Ready { engine: Engine::Native(native), caps, sitelink, privacy, unsupported: None, gap, secrets }))
 }
 
-fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], spacing: Duration) -> Result<Arc<Ready>, String> {
+fn compile(
+    path: &std::path::Path,
+    base: &str,
+    settings: &[(String, String)],
+    spacing: Duration,
+) -> Result<Arc<Ready>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let def = CompiledDefinition::compile(&text).map_err(|d| {
-        let errors: Vec<String> = d.iter().filter(|d| d.severity == dredgr_engine::definition::Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
+        let errors: Vec<String> = d
+            .iter()
+            .filter(|d| d.severity == dredgr_engine::definition::Severity::Error)
+            .map(|d| format!("line {} ({}): {}", d.line, d.path, d.message))
+            .collect();
         format!("{}: {}", path.display(), errors.join("; "))
     })?;
     // An indexer at one of the site's old addresses goes to its first current one; what is
     // stored and shown stays as the user wrote it, as Prowlarr keeps it.
-    let mut base = dredgr_engine::definition::current_link(base, &def.definition.links, &def.definition.legacy_links).to_string();
+    let mut base =
+        dredgr_engine::definition::current_link(base, &def.definition.links, &def.definition.legacy_links).to_string();
     if !base.ends_with('/') {
         base.push('/');
     }
     host_of(&base).ok_or_else(|| format!("base URL {base} is not an absolute URL"))?;
     if let Some(s) = def.definition.unchosen(|name| settings.iter().any(|(k, _)| k == name)) {
         let options = s.options.iter().map(|(o, _)| format!("{o:?}")).collect::<Vec<_>>().join(", ");
-        let default = if s.kind == "multi-select" { format!("{:?}", s.defaults.join(",")) } else { format!("{:?}", s.default.as_deref().unwrap_or_default()) };
-        return Err(format!("setting {:?} must be set: the definition's default {default} is not one of its options ({options})", s.name));
+        let default = if s.kind == "multi-select" {
+            format!("{:?}", s.defaults.join(","))
+        } else {
+            format!("{:?}", s.default.as_deref().unwrap_or_default())
+        };
+        return Err(format!(
+            "setting {:?} must be set: the definition's default {default} is not one of its options ({options})",
+            s.name
+        ));
     }
     let mut config = Config::new(&def.definition, &base);
     for (k, v) in settings {
@@ -1468,7 +1749,15 @@ fn compile(path: &std::path::Path, base: &str, settings: &[(String, String)], sp
     let unsupported = def.unsupported().map(str::to_string);
     let (sitelink, privacy) = (config.sitelink.clone(), def.definition.privacy);
     let secrets = secrets_of(&crate::catalogue::settings_of(&def.definition), settings);
-    Ok(Arc::new(Ready { engine: Engine::Definition { def, config }, caps, sitelink, privacy, unsupported, gap, secrets }))
+    Ok(Arc::new(Ready {
+        engine: Engine::Definition { def, config },
+        caps,
+        sitelink,
+        privacy,
+        unsupported,
+        gap,
+        secrets,
+    }))
 }
 
 /// Values shorter than this are not redacted: they would hide every such run of characters in a
@@ -1522,7 +1811,9 @@ mod tests {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: Duration::from_secs(20).into(),
-            config: crate::store::Current::new(crate::api::Snapshot { indexers: std::collections::HashMap::from([(1, Arc::new(ix))]) }),
+            config: crate::store::Current::new(crate::api::Snapshot {
+                indexers: std::collections::HashMap::from([(1, Arc::new(ix))]),
+            }),
             hosts: Default::default(),
             zone: crate::tz::LocalZone::utc(),
             links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -1535,7 +1826,21 @@ mod tests {
     /// smaller than.
     #[test]
     fn a_native_search_stays_out_of_a_definition_searchs_future() {
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: None, torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: None,
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let state = state_of(Indexer::new(cfg));
         let ix = state.config.with(|c| c.indexers[&1].clone());
         let ready = native_ready("knaben", "https://knaben.example/", &[], &ix.transport).expect("ready");
@@ -1544,7 +1849,9 @@ mod tests {
         let (mut times, mut last) = (SearchTimes::default(), Glimpse::default());
         let any = std::mem::size_of_val(&ix.run_any(&state, &query, deadline, &mut times, &mut last, true));
         let (mut times, mut last) = (SearchTimes::default(), Glimpse::default());
-        let run = std::mem::size_of_val(&ix.run_native(&state, native, ready.gap, &query, deadline, &mut times, &mut last, true));
+        let run = std::mem::size_of_val(
+            &ix.run_native(&state, native, ready.gap, &query, deadline, &mut times, &mut last, true),
+        );
         assert!(any < run, "a search's future ({any} bytes) holds a native search's ({run} bytes)");
     }
 
@@ -1553,13 +1860,19 @@ mod tests {
     /// another way is kept, with the slash added.
     #[test]
     fn a_legacy_link_compiles_to_the_first_link() {
-        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml")).expect("definition");
-        let text = text.replacen("links:\n", "legacylinks:\n  - https://old.example/\n  - https://bare.example\nlinks:\n  - https://new.example/\n", 1);
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
+            .expect("definition");
+        let text = text.replacen(
+            "links:\n",
+            "legacylinks:\n  - https://old.example/\n  - https://bare.example\nlinks:\n  - https://new.example/\n",
+            1,
+        );
         let dir = std::env::temp_dir().join(format!("dredgr-legacy-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("legacy.yml");
         std::fs::write(&path, text).expect("write");
-        let link = |base: &str| compile(&path, base, &[], Duration::ZERO).map(|r| r.sitelink.clone()).expect("compiles");
+        let link =
+            |base: &str| compile(&path, base, &[], Duration::ZERO).map(|r| r.sitelink.clone()).expect("compiles");
         assert_eq!(link("https://old.example/"), "https://new.example/");
         assert_eq!(link("https://bare.example"), "https://new.example/");
         assert_eq!(link("https://OLD.example/"), "https://OLD.example/");
@@ -1592,7 +1905,11 @@ mod tests {
         let mut b = Backoff::default();
         b.fail(&Failure { upstream_429: Some(None), ..Failure::new("429") }, UnixMs(0), true);
         b.fail(&fail, UnixMs::from_s(4_000), true);
-        assert_eq!(b.until, Some(UnixMs::from_s(4_000 + 3_600)), "inside the grace a higher step (from a 429) is kept, not taken back");
+        assert_eq!(
+            b.until,
+            Some(UnixMs::from_s(4_000 + 3_600)),
+            "inside the grace a higher step (from a 429) is kept, not taken back"
+        );
     }
 
     /// A query's or grab's `debug` line: who asked what, what came of it, how long it
@@ -1600,19 +1917,70 @@ mod tests {
     #[test]
     fn a_query_and_a_grab_as_debug_lines() {
         use crate::history::{Entry, Event, Route, Upstream, What};
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = IndexerConfig {
+            id: 4,
+            name: "s".into(),
+            definition: None,
+            torznab: Some(Default::default()),
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg);
-        let query = Query { kind: dredgr_engine::search::SearchType::Tv, q: Some("show".into()), season: Some("1".into()), ..Query::default() };
-        let mut e = Entry { at_ms: 0, indexer: 4, event: Event::Query, route: Route::Feed, source: "Sonarr".into(), what: What::Query(Box::new(query)), successful: true, results: Some(12), elapsed_ms: 340, upstream: Upstream::Asked, error: None, status: None, answer: None };
-        assert_eq!(ix.entry_line(&e), "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from Sonarr (feed): 12 release(s) in 340 ms, site asked");
+        let query = Query {
+            kind: dredgr_engine::search::SearchType::Tv,
+            q: Some("show".into()),
+            season: Some("1".into()),
+            ..Query::default()
+        };
+        let mut e = Entry {
+            at_ms: 0,
+            indexer: 4,
+            event: Event::Query,
+            route: Route::Feed,
+            source: "Sonarr".into(),
+            what: What::Query(Box::new(query)),
+            successful: true,
+            results: Some(12),
+            elapsed_ms: 340,
+            upstream: Upstream::Asked,
+            error: None,
+            status: None,
+            answer: None,
+        };
+        assert_eq!(
+            ix.entry_line(&e),
+            "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from Sonarr (feed): 12 release(s) in 340 ms, site asked"
+        );
         e.successful = false;
         e.results = None;
         e.error = Some("HTTP 500 from the site".into());
         e.source.clear();
         e.upstream = Upstream::Shared;
-        assert_eq!(ix.entry_line(&e), "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from - (feed): failed: HTTP 500 from the site in 340 ms, site shared");
-        let grab = Entry { event: Event::Grab, route: Route::Search, what: What::Title("Show.S01E01".into()), successful: true, error: None, upstream: Upstream::NotAsked, elapsed_ms: 2, ..e };
-        assert_eq!(ix.entry_line(&grab), "indexer 4 (s): grab \"Show.S01E01\" from - (search): handed out in 2 ms, site none");
+        assert_eq!(
+            ix.entry_line(&e),
+            "indexer 4 (s): query \"t=tvsearch&q=show&season=1\" from - (feed): failed: HTTP 500 from the site in 340 ms, site shared"
+        );
+        let grab = Entry {
+            event: Event::Grab,
+            route: Route::Search,
+            what: What::Title("Show.S01E01".into()),
+            successful: true,
+            error: None,
+            upstream: Upstream::NotAsked,
+            elapsed_ms: 2,
+            ..e
+        };
+        assert_eq!(
+            ix.entry_line(&grab),
+            "indexer 4 (s): grab \"Show.S01E01\" from - (search): handed out in 2 ms, site none"
+        );
     }
 
     /// The status the API shows: when the site started failing (cleared once it answers),
@@ -1620,33 +1988,90 @@ mod tests {
     /// is no failure of the site; a definition dredgr cannot run is one, without back-off.
     #[test]
     fn the_status_follows_failures_and_successes() {
-        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("KEY-SECRET".into()), additional_parameters: None };
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let tz = crate::config::TorznabConfig {
+            api_path: "/api".into(),
+            api_key: Some("KEY-SECRET".into()),
+            additional_parameters: None,
+        };
+        let cfg = IndexerConfig {
+            id: 4,
+            name: "s".into(),
+            definition: None,
+            torznab: Some(tz),
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(UnixMs::from_s(1_000)), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), UnixMs::from_s(1_000));
-        let first = Status { disabled_until: Some(1_000 + LADDER[1] as i64), failing_since: Some(1_000), last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())), last_success: None };
+        let first = Status {
+            disabled_until: Some(1_000 + LADDER[1] as i64),
+            failing_since: Some(1_000),
+            last_failure: Some((1_000, "refused for /api?apikey=<redacted>".into())),
+            last_success: None,
+        };
         assert_eq!(ix.status(UnixMs::from_s(1_001)), first);
         ix.record(&Err(Failure::new("timed out")), UnixMs::from_s(1_100));
         let second = ix.status(UnixMs::from_s(1_101));
-        assert_eq!((second.failing_since, second.last_failure.clone()), (Some(1_000), Some((1_100, "timed out".to_string()))), "failing since the first");
+        assert_eq!(
+            (second.failing_since, second.last_failure.clone()),
+            (Some(1_000), Some((1_100, "timed out".to_string()))),
+            "failing since the first"
+        );
         assert_eq!(ix.status(UnixMs::from_s(1_100 + 3_600)).disabled_until, None, "the back-off ran out");
         ix.record(&Err(Failure { local: true, ..Failure::new("not sent") }), UnixMs::from_s(1_200));
         assert_eq!(ix.status(UnixMs::from_s(1_201)), second, "dredgr's own queue: nothing recorded");
-        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_201)), second, "an indexer rebuilt by an API change goes on with it");
+        assert_eq!(
+            Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_201)),
+            second,
+            "an indexer rebuilt by an API change goes on with it"
+        );
         ix.record(&Ok(Releases::default()), UnixMs::from_s(1_300));
-        let answered = Status { disabled_until: second.disabled_until.filter(|&u| u > 1_301), failing_since: None, last_failure: Some((1_100, "timed out".into())), last_success: Some(1_300) };
-        assert_eq!(ix.status(UnixMs::from_s(1_301)), answered, "the site answers: no longer failing, the last failure kept");
-        assert_eq!(Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_301)).last_success, Some(1_300), "kept by an indexer rebuilt by an API change: the site answered all the same");
+        let answered = Status {
+            disabled_until: second.disabled_until.filter(|&u| u > 1_301),
+            failing_since: None,
+            last_failure: Some((1_100, "timed out".into())),
+            last_success: Some(1_300),
+        };
+        assert_eq!(
+            ix.status(UnixMs::from_s(1_301)),
+            answered,
+            "the site answers: no longer failing, the last failure kept"
+        );
+        assert_eq!(
+            Indexer::new(cfg.clone()).continuing(&ix).status(UnixMs::from_s(1_301)).last_success,
+            Some(1_300),
+            "kept by an indexer rebuilt by an API change: the site answered all the same"
+        );
         ix.record(&Err(Failure::new("timed out")), UnixMs::from_s(1_400));
-        assert_eq!(ix.status(UnixMs::from_s(1_401)).last_success, Some(1_300), "a failure later leaves the last success as it was; a test that passes is a success, a feed the site served that dredgr will not add is none");
+        assert_eq!(
+            ix.status(UnixMs::from_s(1_401)).last_success,
+            Some(1_300),
+            "a failure later leaves the last success as it was; a test that passes is a success, a feed the site served that dredgr will not add is none"
+        );
         ix.record_test(&Err(Failure { no_backoff: true, ..Failure::new("not a feed") }), UnixMs::from_s(1_500));
         assert_eq!(ix.status(UnixMs::from_s(1_501)).last_success, Some(1_300));
         ix.record_test(&Ok(Releases::default()), UnixMs::from_s(1_600));
         assert_eq!(ix.status(UnixMs::from_s(1_601)).last_success, Some(1_600));
         let other = Indexer::new(cfg);
         other.record(&Err(Failure { unsupported: true, ..Failure::new("cannot run") }), UnixMs::from_s(2_000));
-        assert_eq!(other.status(UnixMs::from_s(2_000)), Status { disabled_until: None, failing_since: Some(2_000), last_failure: Some((2_000, "cannot run".into())), last_success: None }, "a definition dredgr cannot run: a failure, no back-off");
+        assert_eq!(
+            other.status(UnixMs::from_s(2_000)),
+            Status {
+                disabled_until: None,
+                failing_since: Some(2_000),
+                last_failure: Some((2_000, "cannot run".into())),
+                last_success: None
+            },
+            "a definition dredgr cannot run: a failure, no back-off"
+        );
     }
 
     /// The time left in back-off is never short of the back-off: a failure late
@@ -1655,7 +2080,21 @@ mod tests {
     #[test]
     fn the_time_left_is_never_short_across_a_second_boundary() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig { id: 4, name: "s".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = IndexerConfig {
+            id: 4,
+            name: "s".into(),
+            definition: None,
+            torznab: Some(tz),
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg);
         ix.record(&Err(Failure::new("refused")), UnixMs(10_900));
         assert_eq!(ix.disabled(UnixMs(10_901)), Some((60, 70)), "at once");
@@ -1679,7 +2118,16 @@ mod tests {
         assert_eq!(retry_after_s("Sun Nov  6 08:49:37 1994", now), Some(120));
         assert_eq!(retry_after_s("Sun, 06 Nov 1994 08:47:37 GMT", now), Some(0), "now");
         assert_eq!(retry_after_s("Sun, 06 Nov 1994 08:00:00 GMT", now), Some(0), "a date in the past");
-        for bad in ["", "-5", "1.5", "soon", "Sun, 06 Nov 1994 08:49:37 CET", "Sun, 32 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Foo 1994 08:49:37 GMT"] {
+        for bad in [
+            "",
+            "-5",
+            "1.5",
+            "soon",
+            "Sun, 06 Nov 1994 08:49:37 CET",
+            "Sun, 32 Nov 1994 08:49:37 GMT",
+            "Sun, 06 Nov 1994 24:00:00 GMT",
+            "Sun, 06 Foo 1994 08:49:37 GMT",
+        ] {
             assert_eq!(retry_after_s(bad, now), None, "{bad:?}");
         }
     }
@@ -1705,16 +2153,25 @@ mod tests {
             source: crate::config::Source::Api,
         };
         let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));
-        old.session.lock().expect("session").session = Session::from_cookies(vec![("uid".into(), "1".into()), ("pass".into(), "x".into())]);
+        old.session.lock().expect("session").session =
+            Session::from_cookies(vec![("uid".into(), "1".into()), ("pass".into(), "x".into())]);
         old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_000));
         old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_100));
         let cookies = |ix: &Indexer| ix.session.lock().expect("session").session.cookies().to_vec();
         let mut renamed = cfg("b", "pw1", "https://site.example/");
         renamed.request_timeout_s = Some(9);
-        for (next, kept) in [(renamed, true), (cfg("a", "pw2", "https://site.example/"), false), (cfg("a", "pw1", "https://other.example/"), false)] {
+        for (next, kept) in [
+            (renamed, true),
+            (cfg("a", "pw2", "https://site.example/"), false),
+            (cfg("a", "pw1", "https://other.example/"), false),
+        ] {
             let new = Indexer::new(next).continuing(&old);
             assert_eq!(cookies(&new).len(), if kept { 2 } else { 0 }, "{}", new.cfg.base_url);
-            assert_eq!(new.disabled(UnixMs::from_s(1_101)), old.disabled(UnixMs::from_s(1_101)), "the back-off goes on");
+            assert_eq!(
+                new.disabled(UnixMs::from_s(1_101)),
+                old.disabled(UnixMs::from_s(1_101)),
+                "the back-off goes on"
+            );
             assert!(new.disabled(UnixMs::from_s(1_101)).is_some());
         }
         let mut g = cfg("g", "", "https://site.example/");

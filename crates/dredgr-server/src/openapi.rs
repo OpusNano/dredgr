@@ -144,11 +144,30 @@ pub fn parse_rfc3339(text: &str) -> Option<i64> {
         let part = b.get(from..from + len)?;
         part.iter().all(u8::is_ascii_digit).then(|| part.iter().fold(0, |n, d| n * 10 + i64::from(d - b'0')))
     };
-    if b.len() < 20 || b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b'T' | b't' | b' ') || b[13] != b':' || b[16] != b':' {
+    if b.len() < 20
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !matches!(b[10], b'T' | b't' | b' ')
+        || b[13] != b':'
+        || b[16] != b':'
+    {
         return None;
     }
     let (y, mo, d, h, mi, sec) = (num(0, 4)?, num(5, 2)?, num(8, 2)?, num(11, 2)?, num(14, 2)?, num(17, 2)?);
-    let days_in = [31, if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let days_in = [
+        31,
+        if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
     if !(1..=12).contains(&mo) || d < 1 || d > days_in[(mo - 1) as usize] || h > 23 || mi > 59 || sec > 60 {
         return None;
     }
@@ -457,7 +476,9 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         let mut responses = Map::new();
         let mut success = match op.status {
             204 => json!({ "description": "Done; nothing to send." }),
-            201 => json!({ "description": "Created.", "content": { op.answer_type: { "schema": (op.answer)(&mut c) } } }),
+            201 => {
+                json!({ "description": "Created.", "content": { op.answer_type: { "schema": (op.answer)(&mut c) } } })
+            }
             _ => json!({ "description": "Success.", "content": { op.answer_type: { "schema": (op.answer)(&mut c) } } }),
         };
         if let Some(events) = op.events {
@@ -482,7 +503,8 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
             "responses": responses,
         });
         if let Some(body) = op.body {
-            o["requestBody"] = json!({ "required": true, "content": { "application/json": { "schema": body(&mut c) } } });
+            o["requestBody"] =
+                json!({ "required": true, "content": { "application/json": { "schema": body(&mut c) } } });
         }
         if let Some((content_type, limit)) = op.raw {
             o["requestBody"] = json!({ "required": true, "description": format!("The file's bytes, at most {limit} bytes."), "content": { content_type: {} } });
@@ -563,9 +585,20 @@ mod tests {
                 "required": ["longName", "type", "parts", "maybePart"],
             })
         );
-        assert_eq!(c.schemas["Part"], json!({ "type": "object", "properties": { "at": { "type": "string", "format": "date-time" } }, "required": ["at"] }));
-        let t = Thing { long_name: "n".into(), r#type: None, parts: vec![Part { at: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_763_305_445)) }], maybe_part: None };
-        assert_eq!(serde_json::to_value(&t).unwrap(), json!({ "longName": "n", "type": null, "parts": [{ "at": "2025-11-16T15:04:05Z" }], "maybePart": null }));
+        assert_eq!(
+            c.schemas["Part"],
+            json!({ "type": "object", "properties": { "at": { "type": "string", "format": "date-time" } }, "required": ["at"] })
+        );
+        let t = Thing {
+            long_name: "n".into(),
+            r#type: None,
+            parts: vec![Part { at: DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_763_305_445)) }],
+            maybe_part: None,
+        };
+        assert_eq!(
+            serde_json::to_value(&t).unwrap(),
+            json!({ "longName": "n", "type": null, "parts": [{ "at": "2025-11-16T15:04:05Z" }], "maybePart": null })
+        );
     }
 
     api_enum! {
@@ -581,8 +614,14 @@ mod tests {
     #[test]
     fn enums_are_their_words() {
         let mut c = Components::default();
-        assert_eq!(Option::<Colour>::schema(&mut c), json!({ "anyOf": [{ "$ref": "#/components/schemas/Colour" }, { "type": "null" }] }));
-        assert_eq!(c.schemas["Colour"], json!({ "type": "string", "enum": ["blue", "deepRed"], "description": "A colour.\n\n- `blue`: Like the sky, on a good day.\n- `deepRed`" }));
+        assert_eq!(
+            Option::<Colour>::schema(&mut c),
+            json!({ "anyOf": [{ "$ref": "#/components/schemas/Colour" }, { "type": "null" }] })
+        );
+        assert_eq!(
+            c.schemas["Colour"],
+            json!({ "type": "string", "enum": ["blue", "deepRed"], "description": "A colour.\n\n- `blue`: Like the sky, on a good day.\n- `deepRed`" })
+        );
         assert_eq!(serde_json::to_value([Colour::Blue, Colour::DeepRed]).unwrap(), json!(["blue", "deepRed"]));
     }
 
@@ -601,7 +640,19 @@ mod tests {
         assert_eq!(parse_rfc3339("2000-03-01T00:00:00Z"), Some(951_868_800_000));
         assert_eq!(parse_rfc3339("2000-03-01t01:30:00.25+01:30"), Some(951_868_800_250));
         assert_eq!(parse_rfc3339("2000-02-29 23:00:00.123456-01:00"), Some(951_868_800_123));
-        for bad in ["", "2000-03-01", "2000-03-01T00:00:00", "2001-02-29T00:00:00Z", "2000-13-01T00:00:00Z", "2000-03-01T24:00:00Z", "2000-03-01T00:00:00.Z", "2000-03-01T00:00:00+0100", "2000-03-01T00:00:00Zx", "+000-03-01T00:00:00Z", "2000-03-01T00:00:00+24:00"] {
+        for bad in [
+            "",
+            "2000-03-01",
+            "2000-03-01T00:00:00",
+            "2001-02-29T00:00:00Z",
+            "2000-13-01T00:00:00Z",
+            "2000-03-01T24:00:00Z",
+            "2000-03-01T00:00:00.Z",
+            "2000-03-01T00:00:00+0100",
+            "2000-03-01T00:00:00Zx",
+            "+000-03-01T00:00:00Z",
+            "2000-03-01T00:00:00+24:00",
+        ] {
             assert_eq!(parse_rfc3339(bad), None, "{bad:?}");
         }
         let now = std::time::SystemTime::now();

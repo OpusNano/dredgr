@@ -59,14 +59,19 @@ pub fn run() -> bool {
         if auth == "header" {
             headers.push(("X-Api-Key", key.as_str()));
         }
-        let (r, bytes) = http::request_bytes(method, &url, &headers, body.as_ref().map(|(_, b)| b.as_str()), 120).unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
+        let (r, bytes) = http::request_bytes(method, &url, &headers, body.as_ref().map(|(_, b)| b.as_str()), 120)
+            .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
         let text = String::from_utf8_lossy(&bytes);
         let kept = if bytes.starts_with(b"PK\x03\x04") {
             json!({ "zip": true })
         } else {
             serde_json::from_str::<Value>(&text).unwrap_or_else(|_| json!(text.chars().take(600).collect::<String>()))
         };
-        println!("{label}: {method} {path} ({auth}) -> {} {}", r.status, kept.to_string().chars().take(160).collect::<String>());
+        println!(
+            "{label}: {method} {path} ({auth}) -> {} {}",
+            r.status,
+            kept.to_string().chars().take(160).collect::<String>()
+        );
         let answer = json!({
             "status": r.status,
             "contentType": header(&r, "content-type"),
@@ -81,15 +86,33 @@ pub fn run() -> bool {
     call("list, no key", "GET", "/api/v1/system/backup", "none", None);
     call("list, none yet", "GET", "/api/v1/system/backup", "header", None);
     let host = api(&key, "GET", "/api/v1/config/host", None).json();
-    let settings: serde_json::Map<String, Value> = host.as_object().expect("host config").iter().filter(|(k, _)| k.starts_with("backup")).map(|(k, v)| (k.clone(), v.clone())).collect();
-    let task = |key: &str| api(key, "GET", "/api/v1/system/task", None).json().as_array().cloned().unwrap_or_default().into_iter().find(|t| t["taskName"] == "Backup");
+    let settings: serde_json::Map<String, Value> = host
+        .as_object()
+        .expect("host config")
+        .iter()
+        .filter(|(k, _)| k.starts_with("backup"))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    let task = |key: &str| {
+        api(key, "GET", "/api/v1/system/task", None)
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|t| t["taskName"] == "Backup")
+    };
     let task_before = task(&key);
 
     let first = command(&key, "Backup");
     println!("backup command: {}", first["status"]);
     let listed = call("list, after a backup", "GET", "/api/v1/system/backup", "header", None);
     let one = listed["body"].as_array().and_then(|a| a.first()).cloned().expect("a backup listed");
-    let (id, path, name) = (one["id"].as_i64().expect("id"), one["path"].as_str().expect("path").to_string(), one["name"].as_str().expect("name").to_string());
+    let (id, path, name) = (
+        one["id"].as_i64().expect("id"),
+        one["path"].as_str().expect("path").to_string(),
+        one["name"].as_str().expect("name").to_string(),
+    );
     call("list, key in the query", "GET", "/api/v1/system/backup", "query", None);
     call("its file", "GET", &path, "header", None);
     call("its file, key in the query", "GET", &path, "query", None);
@@ -118,15 +141,29 @@ pub fn run() -> bool {
 
     call("restore, an unknown id", "POST", "/api/v1/system/backup/restore/12345", "header", None);
     let boundary = "dredgrrigboundary";
-    let form = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"restore\"; filename=\"notabackup.zip\"\r\nContent-Type: application/zip\r\n\r\nthis is not a zip\r\n--{boundary}--\r\n");
-    call("restore, an upload that is not a backup", "POST", "/api/v1/system/backup/restore/upload", "header", Some((&format!("multipart/form-data; boundary={boundary}"), form)));
+    let form = format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"restore\"; filename=\"notabackup.zip\"\r\nContent-Type: application/zip\r\n\r\nthis is not a zip\r\n--{boundary}--\r\n"
+    );
+    call(
+        "restore, an upload that is not a backup",
+        "POST",
+        "/api/v1/system/backup/restore/upload",
+        "header",
+        Some((&format!("multipart/form-data; boundary={boundary}"), form)),
+    );
     call("restore, no key", "POST", "/api/v1/system/backup/restore/12345", "none", None);
-    let left = two["body"].as_array().and_then(|a| a.iter().find(|b| b["id"].as_i64() != Some(id)).cloned()).expect("the second backup");
+    let left = two["body"]
+        .as_array()
+        .and_then(|a| a.iter().find(|b| b["id"].as_i64() != Some(id)).cloned())
+        .expect("the second backup");
     call("restore, the listed one", "POST", &format!("/api/v1/system/backup/restore/{}", left["id"]), "header", None);
     call("list, after the restore", "GET", "/api/v1/system/backup", "header", None);
 
     let doc = json!({ "prowlarr": version, "settings": settings, "backupTask": { "before": task_before, "afterTwoBackups": task_after }, "steps": steps });
-    let text = serde_json::to_string_pretty(&doc).expect("json").replace(&key, "{APIKEY}").replace(data.to_str().expect("utf-8 path"), "{DATA}");
+    let text = serde_json::to_string_pretty(&doc)
+        .expect("json")
+        .replace(&key, "{APIKEY}")
+        .replace(data.to_str().expect("utf-8 path"), "{DATA}");
     std::fs::write(dir.join("backups.json"), text + "\n").expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.join("backups.json").display());
     true
@@ -159,7 +196,11 @@ mod replay {
         }
         let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
         let status = answer.status().as_u16();
-        let ct = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).map(|v| v.split(';').next().unwrap_or("").trim().to_string());
+        let ct = answer
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .map(|v| v.split(';').next().unwrap_or("").trim().to_string());
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
         if bytes.starts_with(b"PK\x03\x04") {
             return (status, ct, json!({ "zip": true }));
@@ -176,10 +217,28 @@ mod replay {
         assert!(times.windows(2).all(|w| w[0] >= w[1]), "newest first: {times:?}");
         all.iter()
             .map(|b| {
-                assert_eq!(b["path"].as_str(), Some(format!("/backup/{}/{}", b["type"].as_str().expect("type"), b["name"].as_str().expect("name")).as_str()), "{b}");
+                assert_eq!(
+                    b["path"].as_str(),
+                    Some(
+                        format!("/backup/{}/{}", b["type"].as_str().expect("type"), b["name"].as_str().expect("name"))
+                            .as_str()
+                    ),
+                    "{b}"
+                );
                 assert!(b["id"].as_i64().is_some_and(|i| i > 0 && i <= i64::from(i32::MAX)), "{b}");
                 let o = b.as_object().expect("a BackupResource");
-                json!(o.iter().map(|(k, v)| (k.clone(), json!(match v { Value::Number(_) => "number", Value::String(_) => "string", _ => "other" }))).collect::<serde_json::Map<_, _>>())
+                json!(
+                    o.iter()
+                        .map(|(k, v)| (
+                            k.clone(),
+                            json!(match v {
+                                Value::Number(_) => "number",
+                                Value::String(_) => "string",
+                                _ => "other",
+                            })
+                        ))
+                        .collect::<serde_json::Map<_, _>>()
+                )
             })
             .collect()
     }
@@ -188,11 +247,20 @@ mod replay {
     async fn prowlarrs_backup_routes_as_recorded() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/api/backups.json"));
-        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare backuproutes`", path.display()))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare backuproutes`", path.display())),
+        )
+        .expect("json");
         let dir = std::env::temp_dir().join(format!("dredgr-backuproutes-replay-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), ..System::default() };
+        let system = System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            data_dir: dir.clone(),
+            ..System::default()
+        };
         let t0 = 1_796_000_000;
         system.clock.set(t0);
         let state = Arc::new(State {
@@ -212,18 +280,26 @@ mod replay {
         let mut compared = 0;
         let steps = golden["steps"].as_array().expect("steps");
         for step in steps {
-            let (name, method, auth) = (step["step"].as_str().expect("step"), step["method"].as_str().expect("method"), step["auth"].as_str().expect("auth"));
+            let (name, method, auth) = (
+                step["step"].as_str().expect("step"),
+                step["method"].as_str().expect("method"),
+                step["auth"].as_str().expect("auth"),
+            );
             let want = &step["answer"];
             // Prowlarr's Backup Now before the list that first shows each backup.
             let listed = want["body"].as_array().map_or(0, Vec::len);
-            if method == "GET" && step["path"] == "/api/v1/system/backup" && listed > made && !name.contains("restore") {
+            if method == "GET" && step["path"] == "/api/v1/system/backup" && listed > made && !name.contains("restore")
+            {
                 while made < listed {
                     state.system.clock.set(t0 + made as i64);
                     let (s, _, b) = ask(&state, "POST", "/dredgr/v1/backups", "header").await;
                     assert_eq!(s, 201, "{name}: {b}");
                     // The order Prowlarr's list gives them in: the newest first.
                     let theirs = want["body"].as_array().expect("list")[listed - 1 - made].clone();
-                    names.push((theirs["name"].as_str().expect("name").into(), b["name"].as_str().expect("name").into()));
+                    names.push((
+                        theirs["name"].as_str().expect("name").into(),
+                        b["name"].as_str().expect("name").into(),
+                    ));
                     made += 1;
                 }
             }
@@ -246,11 +322,16 @@ mod replay {
                 // Prowlarr refuses HEAD on a file; dredgr answers it as GET without the body.
                 "its file, HEAD" => assert_eq!((want_status, status), (405, 200), "{name}"),
                 // A folder, or a path out of it: Prowlarr's GUI or its 404; never a file.
-                "its name under the other type" | "out of the folder, dots" | "the folder" => assert_ne!(body, json!({ "zip": true }), "{name}"),
+                "its name under the other type" | "out of the folder, dots" | "the folder" => {
+                    assert_ne!(body, json!({ "zip": true }), "{name}")
+                }
                 // The upload is not served (a form); its 404 points to `POST /dredgr/v1/restore`.
                 "restore, an upload that is not a backup" => {
                     assert_eq!((want_status, status), (500, 404), "{name}");
-                    assert!(body["message"].as_str().is_some_and(|m| m.contains("/dredgr/v1/restore")), "{name}: {body}");
+                    assert!(
+                        body["message"].as_str().is_some_and(|m| m.contains("/dredgr/v1/restore")),
+                        "{name}: {body}"
+                    );
                 }
                 _ => {
                     assert_eq!(status, want_status, "{name}: {body}");
@@ -262,7 +343,8 @@ mod replay {
                         let theirs: Vec<Value> = shape(&want["body"]);
                         assert_eq!(shape(&body), theirs, "{name}");
                         assert!(body.as_array().expect("list").iter().all(|b| b["type"] == "scheduled"), "{name}");
-                        for (b, w) in body.as_array().expect("list").iter().zip(want["body"].as_array().expect("list")) {
+                        for (b, w) in body.as_array().expect("list").iter().zip(want["body"].as_array().expect("list"))
+                        {
                             let (theirs, ours) = (w["id"].to_string(), b["id"].to_string());
                             if !ids.iter().any(|(t, _)| *t == theirs) {
                                 ids.push((theirs, ours));
@@ -270,7 +352,9 @@ mod replay {
                         }
                     } else if want_status == 401 || want_status == 404 && want["contentType"].is_null() {
                         assert_eq!((ct, body), (None, json!("")), "{name}");
-                    } else if want_status == 404 && name.starts_with("delete") || name.starts_with("restore") && want_status == 404 {
+                    } else if want_status == 404 && name.starts_with("delete")
+                        || name.starts_with("restore") && want_status == 404
+                    {
                         assert_eq!(body, want["body"], "{name}");
                     } else if want_status == 404 {
                         // Prowlarr's file route's 404 is ASP.NET's problem; dredgr's a message.
@@ -282,7 +366,9 @@ mod replay {
             }
             if name == "restore, the listed one" {
                 // dredgr starts again once the answer is sent (Prowlarr waits for its user).
-                tokio::time::timeout(std::time::Duration::from_secs(10), state.system.restart.notified()).await.unwrap_or_else(|_| panic!("{name}: no restart"));
+                tokio::time::timeout(std::time::Duration::from_secs(10), state.system.restart.notified())
+                    .await
+                    .unwrap_or_else(|_| panic!("{name}: no restart"));
             }
             compared += 1;
         }

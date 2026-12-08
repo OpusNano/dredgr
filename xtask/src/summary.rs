@@ -6,13 +6,22 @@ use serde_json::Value;
 use crate::stats::Run;
 
 pub fn load_log(path: &std::path::Path) -> Vec<Value> {
-    std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|r| r.get("id").is_some()).collect()
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .filter(|r| r.get("id").is_some())
+        .collect()
 }
 
 /// The last row of a system with this id; the X rows share an id and are told apart by scenario.
 fn last<'a>(log: &'a [Value], system: &str, id: &str, scenario: &str) -> Option<&'a Value> {
     let key = scenario_key(scenario);
-    log.iter().rev().find(|r| r["system"] == system && r["id"] == id && (id != "X" || scenario_key(r["scenario"].as_str().unwrap_or("")) == key))
+    log.iter().rev().find(|r| {
+        r["system"] == system
+            && r["id"] == id
+            && (id != "X" || scenario_key(r["scenario"].as_str().unwrap_or("")) == key)
+    })
 }
 
 /// A scenario without its bracketed notes (the bench deadline of the "never answers" case).
@@ -38,7 +47,10 @@ fn work(r: &crate::stats::Row) -> (String, String, String) {
 }
 
 pub fn print(run: &Run, previous: &[Value]) {
-    eprintln!("\n{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {:>7} {:>5} {:>9}  unit", "id", "scenario", "Prowlarr", "dredgr before", "dredgr now", "p99 now", "ok", "err", "kB");
+    eprintln!(
+        "\n{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {:>7} {:>5} {:>9}  unit",
+        "id", "scenario", "Prowlarr", "dredgr before", "dredgr now", "p99 now", "ok", "err", "kB"
+    );
     for r in &run.rows {
         let prowlarr = last(previous, "prowlarr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
         let before = last(previous, "dredgr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
@@ -47,9 +59,20 @@ pub fn print(run: &Run, previous: &[Value]) {
         let busy = r.extra.get("others_cores").and_then(Value::as_f64).filter(|&c| c > crate::stats::OTHERS_WARN_CORES);
         let mark = busy.map(|c| format!("  !! others used {c:.2} cores")).unwrap_or_default();
         let (ok, err, kb) = work(r);
-        eprintln!("{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {ok:>7} {err:>5} {kb:>9}  {}{mark}", r.id, scenario, fmt(prowlarr), fmt(before), fmt(Some(r.p50)), p99, r.unit);
+        eprintln!(
+            "{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {ok:>7} {err:>5} {kb:>9}  {}{mark}",
+            r.id,
+            scenario,
+            fmt(prowlarr),
+            fmt(before),
+            fmt(Some(r.p50)),
+            p99,
+            r.unit
+        );
     }
-    eprintln!("ok, err, kB: the measuring client's requests answered (2xx), failed (other status or none) and the answers' kB since the row before");
+    eprintln!(
+        "ok, err, kB: the measuring client's requests answered (2xx), failed (other status or none) and the answers' kB since the row before"
+    );
     for r in &run.rows {
         if let Some(stages) = r.extra.get("server_us_p50").and_then(|v| v.as_object()) {
             let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
@@ -60,7 +83,8 @@ pub fn print(run: &Run, previous: &[Value]) {
             eprintln!("{} server stages, p90 us: {}", r.id, list.join(", "));
         }
         if let Some(kinds) = r.extra.get("overhead_by_kind").and_then(|v| v.as_object()) {
-            let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
+            let list: Vec<String> =
+                kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
             eprintln!("{} overhead by kind, ms: {}", r.id, list.join(", "));
         }
         if let Some(line) = rounds_line(r) {
@@ -69,7 +93,9 @@ pub fn print(run: &Run, previous: &[Value]) {
         if let Some(p) = r.extra.get("probe") {
             eprintln!("{} probe per search, first of round {} / the others {}", r.id, p["first"], p["rest"]);
         }
-        if let Some(stages) = r.extra.get("first_of_round").and_then(|f| f.get("server_us_p50")).and_then(|v| v.as_object()) {
+        if let Some(stages) =
+            r.extra.get("first_of_round").and_then(|f| f.get("server_us_p50")).and_then(|v| v.as_object())
+        {
             let list: Vec<String> = stages.iter().map(|(k, v)| format!("{k} {v}")).collect();
             eprintln!("{} first of each round, server stages, p50 us: {}", r.id, list.join(", "));
         }
@@ -79,24 +105,38 @@ pub fn print(run: &Run, previous: &[Value]) {
 /// The first search of each B round (after about 2 s idle) against the others, when recorded.
 fn rounds_line(r: &crate::stats::Row) -> Option<String> {
     let f = r.extra.get("first_of_round")?;
-    Some(format!("first of each round (after 2 s idle), ms: p50 {} max {} (n {}); the others p50 {}", f["p50"], f["max"], f["n"], r.extra["rest_p50"]))
+    Some(format!(
+        "first of each round (after 2 s idle), ms: p50 {} max {} (n {}); the others p50 {}",
+        f["p50"], f["max"], f["n"], r.extra["rest_p50"]
+    ))
 }
 
 /// The table printed after `cargo xtask ab`: both builds' rows side by side, with B's change
 /// against A and the CPU each used (per search for the B rows, per burst for the D rows).
 pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Path) {
     eprintln!("\nA: {}\nB: {}", bin_a.display(), bin_b.display());
-    eprintln!("\n{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9} {:>11} {:>11}  unit", "id", "scenario", "A p50", "B p50", "B/A", "A p99", "B p99", "A cpu", "B cpu", "A ok/err", "B ok/err");
+    eprintln!(
+        "\n{:<5} {:<56} {:>9} {:>9} {:>8} {:>9} {:>9} {:>9} {:>9} {:>11} {:>11}  unit",
+        "id", "scenario", "A p50", "B p50", "B/A", "A p99", "B p99", "A cpu", "B cpu", "A ok/err", "B ok/err"
+    );
     let cpu = |r: &crate::stats::Row| {
-        r.extra.get("cpu_ms_per_search").and_then(Value::as_f64).or_else(|| r.extra.get("cpu_ms_per_burst").and_then(|c| c["system"].as_f64()))
+        r.extra
+            .get("cpu_ms_per_search")
+            .and_then(Value::as_f64)
+            .or_else(|| r.extra.get("cpu_ms_per_burst").and_then(|c| c["system"].as_f64()))
     };
     for ra in &a.rows {
         let Some(rb) = b.rows.iter().find(|rb| rb.id == ra.id && rb.scenario == ra.scenario) else { continue };
         let scenario: String = ra.scenario.chars().take(56).collect();
         let ratio = if ra.p50 != 0.0 { format!("{:+.1}%", (rb.p50 / ra.p50 - 1.0) * 100.0) } else { String::new() };
         let p99 = |r: &crate::stats::Row| if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
-        let busy = [ra, rb].iter().filter_map(|r| r.extra.get("others_cores").and_then(Value::as_f64)).fold(0.0, f64::max);
-        let mark = if busy > crate::stats::OTHERS_WARN_CORES { format!("  !! others used {busy:.2} cores") } else { String::new() };
+        let busy =
+            [ra, rb].iter().filter_map(|r| r.extra.get("others_cores").and_then(Value::as_f64)).fold(0.0, f64::max);
+        let mark = if busy > crate::stats::OTHERS_WARN_CORES {
+            format!("  !! others used {busy:.2} cores")
+        } else {
+            String::new()
+        };
         let ok_err = |r: &crate::stats::Row| {
             let (ok, err, _) = work(r);
             if ok.is_empty() { String::new() } else { format!("{ok}/{err}") }
@@ -120,7 +160,8 @@ pub fn print_ab(a: &Run, b: &Run, bin_a: &std::path::Path, bin_b: &std::path::Pa
     for (name, run) in [("A", a), ("B", b)] {
         for r in &run.rows {
             if let Some(kinds) = r.extra.get("overhead_by_kind").and_then(|v| v.as_object()) {
-                let list: Vec<String> = kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
+                let list: Vec<String> =
+                    kinds.iter().map(|(k, v)| format!("{k} p50 {} p90 {}", v["p50"], v["p90"])).collect();
                 eprintln!("{name} {} overhead by kind, ms: {}", r.id, list.join(", "));
             }
             if let Some(line) = rounds_line(r) {

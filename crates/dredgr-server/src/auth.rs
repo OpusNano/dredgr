@@ -110,12 +110,18 @@ impl Hash {
     /// The hash as the store keeps it: `pbkdf2-sha512$<iterations>$<salt>$<hash>`, standard
     /// base64.
     pub fn text(&self) -> String {
-        format!("{SCHEME}${}${}${}", self.iterations, dredgr_engine::filter::base64_encode(&self.salt), dredgr_engine::filter::base64_encode(&self.derived))
+        format!(
+            "{SCHEME}${}${}${}",
+            self.iterations,
+            dredgr_engine::filter::base64_encode(&self.salt),
+            dredgr_engine::filter::base64_encode(&self.derived)
+        )
     }
 
     /// Whether `password` is the one hashed, in constant time (`ring::pbkdf2::verify`).
     pub fn verify(&self, password: &str) -> bool {
-        pbkdf2::verify(pbkdf2::PBKDF2_HMAC_SHA512, self.iterations, &self.salt, password.as_bytes(), &self.derived).is_ok()
+        pbkdf2::verify(pbkdf2::PBKDF2_HMAC_SHA512, self.iterations, &self.salt, password.as_bytes(), &self.derived)
+            .is_ok()
     }
 
     /// Weaker than a new hash (an imported one): rehashed at its first good login.
@@ -126,7 +132,10 @@ impl Hash {
     /// A hash nobody's password matches, of the same cost as `like`'s, for a username that is
     /// not the user's: checking against it takes as long.
     fn dummy(like: Option<&Hash>) -> Hash {
-        let (iterations, salt, len) = like.map_or((NonZeroU32::new(ITERATIONS).expect("not zero"), SALT_LEN, HASH_LEN), |h| (h.iterations, h.salt.len(), h.derived.len()));
+        let (iterations, salt, len) = like
+            .map_or((NonZeroU32::new(ITERATIONS).expect("not zero"), SALT_LEN, HASH_LEN), |h| {
+                (h.iterations, h.salt.len(), h.derived.len())
+            });
         Hash { iterations, salt: vec![0; salt], derived: vec![0; len] }
     }
 }
@@ -201,14 +210,27 @@ impl Default for Auth {
 
 impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Auth").field("user", &self.user()).field("logins", &self.logins).field("failures", &self.failures).finish_non_exhaustive()
+        f.debug_struct("Auth")
+            .field("user", &self.user())
+            .field("logins", &self.logins)
+            .field("failures", &self.failures)
+            .finish_non_exhaustive()
     }
 }
 
 impl Auth {
     pub fn new(user: Option<User>) -> Auth {
-        let local_csrf = logins::random_text().map_err(|e| crate::log!(Error, "no CSRF token for local requests (their changes are refused): {e}")).ok().map(Arc::from);
-        Auth { user: RwLock::new(user), turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE), logins: Default::default(), failures: Default::default(), local_csrf }
+        let local_csrf = logins::random_text()
+            .map_err(|e| crate::log!(Error, "no CSRF token for local requests (their changes are refused): {e}"))
+            .ok()
+            .map(Arc::from);
+        Auth {
+            user: RwLock::new(user),
+            turns: tokio::sync::Semaphore::new(CHECKS_AT_ONCE),
+            logins: Default::default(),
+            failures: Default::default(),
+            local_csrf,
+        }
     }
 
     /// With the login sessions the store kept.
@@ -251,7 +273,10 @@ impl Auth {
         let good = self
             .in_turn(move || {
                 let good = hash.verify(&password) && known;
-                good.then(|| Good { upgraded: if hash.outdated() { Hash::new(&password).ok() } else { None }, checked: hash })
+                good.then(|| Good {
+                    upgraded: if hash.outdated() { Hash::new(&password).ok() } else { None },
+                    checked: hash,
+                })
             })
             .await;
         good.ok().flatten()
@@ -275,10 +300,30 @@ mod tests {
     #[test]
     fn the_hash_is_pbkdf2_hmac_sha512() {
         for (password, salt, n, want) in [
-            ("password", "salt", 1, "867f70cf1ade02cff3752599a3a53dc4af34c7a669815ae5d513554e1c8cf252c02d470a285a0501bad999bfe943c08f050235d7d68b1da55e63f73b60a57fce"),
-            ("password", "salt", 2, "e1d9c16aa681708a45f5c7c4e215ceb66e011a2e9f0040713f18aefdb866d53cf76cab2868a39b9f7840edce4fef5a82be67335c77a6068e04112754f27ccf4e"),
-            ("password", "salt", 4096, "d197b1b33db0143e018b12f3d1d1479e6cdebdcc97c5c0f87f6902e072f457b5143f30602641b3d55cd335988cb36b84376060ecd532e039b742a239434af2d5"),
-            ("passwordPASSWORDpassword", "saltSALTsaltSALTsaltSALTsaltSALTsalt", 4096, "8c0511f4c6e597c6ac6315d8f0362e225f3c501495ba23b868c005174dc4ee71115b59f9e60cd9532fa33e0f75aefe30225c583a186cd82bd4daea9724a3d3b8"),
+            (
+                "password",
+                "salt",
+                1,
+                "867f70cf1ade02cff3752599a3a53dc4af34c7a669815ae5d513554e1c8cf252c02d470a285a0501bad999bfe943c08f050235d7d68b1da55e63f73b60a57fce",
+            ),
+            (
+                "password",
+                "salt",
+                2,
+                "e1d9c16aa681708a45f5c7c4e215ceb66e011a2e9f0040713f18aefdb866d53cf76cab2868a39b9f7840edce4fef5a82be67335c77a6068e04112754f27ccf4e",
+            ),
+            (
+                "password",
+                "salt",
+                4096,
+                "d197b1b33db0143e018b12f3d1d1479e6cdebdcc97c5c0f87f6902e072f457b5143f30602641b3d55cd335988cb36b84376060ecd532e039b742a239434af2d5",
+            ),
+            (
+                "passwordPASSWORDpassword",
+                "saltSALTsaltSALTsaltSALTsaltSALTsalt",
+                4096,
+                "8c0511f4c6e597c6ac6315d8f0362e225f3c501495ba23b868c005174dc4ee71115b59f9e60cd9532fa33e0f75aefe30225c583a186cd82bd4daea9724a3d3b8",
+            ),
         ] {
             let h = Hash::with(password, iterations(n), salt.as_bytes().to_vec(), 64);
             assert_eq!(h.derived, hex(want), "{password} at {n}");
@@ -301,7 +346,10 @@ mod tests {
             assert!(!back.verify(wrong), "{wrong:?}");
         }
         assert_ne!(Hash::new("hunter2 ünïcode").expect("hash").salt, h.salt, "a fresh salt");
-        assert!(!format!("{h:?}{:?}", User { username: "me".into(), hash: Arc::new(h.clone()) }).contains(&text[21..30]), "Debug shows nothing of it");
+        assert!(
+            !format!("{h:?}{:?}", User { username: "me".into(), hash: Arc::new(h.clone()) }).contains(&text[21..30]),
+            "Debug shows nothing of it"
+        );
     }
 
     /// Prowlarr's hash (10,000 iterations, a 16-byte salt, 32 bytes out) verifies as it is and
@@ -309,10 +357,23 @@ mod tests {
     #[test]
     fn prowlarrs_hash_reads_and_other_text_does_not() {
         let p = Hash::with("pw", iterations(10_000), vec![7; 16], 32);
-        let text = format!("pbkdf2-sha512$10000${}${}", dredgr_engine::filter::base64_encode(&p.salt), dredgr_engine::filter::base64_encode(&p.derived));
+        let text = format!(
+            "pbkdf2-sha512$10000${}${}",
+            dredgr_engine::filter::base64_encode(&p.salt),
+            dredgr_engine::filter::base64_encode(&p.derived)
+        );
         let read = Hash::parse(&text).expect("Prowlarr's");
         assert!(read.verify("pw") && !read.verify("pW") && read.outdated());
-        for bad in ["", "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==", "pbkdf2-sha256$10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==", "pbkdf2-sha512$+10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==", "pbkdf2-sha512$0$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==", "pbkdf2-sha512$10000$AA==$AAAAAAAAAAAAAAAAAAAAAA==", "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==$!!", "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==$x"] {
+        for bad in [
+            "",
+            "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==",
+            "pbkdf2-sha256$10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==",
+            "pbkdf2-sha512$+10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==",
+            "pbkdf2-sha512$0$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==",
+            "pbkdf2-sha512$10000$AA==$AAAAAAAAAAAAAAAAAAAAAA==",
+            "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==$!!",
+            "pbkdf2-sha512$10000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAA==$x",
+        ] {
             assert_eq!(Hash::parse(bad), None, "{bad:?}");
         }
     }
@@ -332,7 +393,11 @@ mod tests {
         assert!(auth.check("me", "PW").await.is_none());
         assert!(auth.check("you", "pw").await.is_none(), "another username, even with the password");
         let dummy = Hash::dummy(Some(&old));
-        assert_eq!((dummy.iterations, dummy.salt.len(), dummy.derived.len()), (old.iterations, 16, 32), "the dummy costs what the user's hash does");
+        assert_eq!(
+            (dummy.iterations, dummy.salt.len(), dummy.derived.len()),
+            (old.iterations, 16, 32),
+            "the dummy costs what the user's hash does"
+        );
         let dummy = Hash::dummy(None);
         assert_eq!((dummy.iterations.get(), dummy.salt.len(), dummy.derived.len()), (ITERATIONS, SALT_LEN, HASH_LEN));
         auth.set(Some(User { username: "me".into(), hash: Arc::new(new) }));

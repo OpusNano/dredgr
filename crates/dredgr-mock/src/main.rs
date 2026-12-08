@@ -47,7 +47,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use bytes::Bytes;
 use http_body_util::BodyExt;
 use hyper::body::{Body, Frame, Incoming, SizeHint};
-use hyper::header::{HeaderValue, CONTENT_TYPE, HOST, RETRY_AFTER, SERVER};
+use hyper::header::{CONTENT_TYPE, HOST, HeaderValue, RETRY_AFTER, SERVER};
 use hyper::{Method, Request, Response, StatusCode};
 use serde::{Deserialize, Serialize};
 
@@ -201,8 +201,14 @@ struct Clearance {
 
 impl Clearance {
     fn holds(&self, headers: &hyper::HeaderMap) -> bool {
-        let cookie_ok = headers.get_all(hyper::header::COOKIE).iter().filter_map(|v| v.to_str().ok()).any(|v| v.split(';').any(|c| c.trim() == self.cookie));
-        let agent_ok = self.user_agent.as_ref().is_none_or(|want| headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()) == Some(want.as_str()));
+        let cookie_ok = headers
+            .get_all(hyper::header::COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .any(|v| v.split(';').any(|c| c.trim() == self.cookie));
+        let agent_ok = self.user_agent.as_ref().is_none_or(|want| {
+            headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()) == Some(want.as_str())
+        });
         cookie_ok && agent_ok
     }
 }
@@ -267,8 +273,14 @@ struct Session {
 
 impl Session {
     fn holds(&self, headers: &hyper::HeaderMap) -> bool {
-        let cookie_ok = headers.get_all(hyper::header::COOKIE).iter().filter_map(|v| v.to_str().ok()).any(|v| v.split(';').any(|c| c.trim() == self.cookie));
-        let header_ok = self.header.as_ref().is_some_and(|(n, want)| headers.get_all(n.as_str()).iter().any(|v| v.to_str().ok() == Some(want.as_str())));
+        let cookie_ok = headers
+            .get_all(hyper::header::COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .any(|v| v.split(';').any(|c| c.trim() == self.cookie));
+        let header_ok = self.header.as_ref().is_some_and(|(n, want)| {
+            headers.get_all(n.as_str()).iter().any(|v| v.to_str().ok() == Some(want.as_str()))
+        });
         cookie_ok || header_ok
     }
 }
@@ -276,7 +288,12 @@ impl Session {
 impl Route {
     fn bytes(&self) -> Bytes {
         if self.body_latin1 {
-            Bytes::from(self.body.chars().map(|c| u8::try_from(u32::from(c)).expect("body_latin1: a character above U+00FF")).collect::<Vec<u8>>())
+            Bytes::from(
+                self.body
+                    .chars()
+                    .map(|c| u8::try_from(u32::from(c)).expect("body_latin1: a character above U+00FF"))
+                    .collect::<Vec<u8>>(),
+            )
         } else {
             Bytes::from(self.body.clone())
         }
@@ -473,7 +490,9 @@ impl State {
             .unwrap()
             .values()
             .find(|c| c.host.as_deref() == Some(name))
-            .map_or((tls::Cert::Good, true, name.to_string()), |c| (c.tls, c.tls_resume, c.tls_as.clone().unwrap_or_else(|| name.to_string())))
+            .map_or((tls::Cert::Good, true, name.to_string()), |c| {
+                (c.tls, c.tls_resume, c.tls_as.clone().unwrap_or_else(|| name.to_string()))
+            })
     }
 
     fn push_handshake(&self, h: Handshake) {
@@ -512,7 +531,14 @@ struct MockBody {
 impl MockBody {
     fn full(data: impl Into<Bytes>) -> Self {
         let data: Bytes = data.into();
-        Self { remaining: data.len() as u64, chunks: VecDeque::from([data]), delay: Duration::ZERO, sleep: None, fail_after: false, chunked: false }
+        Self {
+            remaining: data.len() as u64,
+            chunks: VecDeque::from([data]),
+            delay: Duration::ZERO,
+            sleep: None,
+            fail_after: false,
+            chunked: false,
+        }
     }
 
     fn paced(data: Bytes, parts: usize, delay: Duration) -> Self {
@@ -529,7 +555,14 @@ impl MockBody {
 
     fn truncated(data: Bytes) -> Self {
         let half = data.slice(..data.len() / 2);
-        Self { remaining: data.len() as u64, chunks: VecDeque::from([half]), delay: Duration::ZERO, sleep: None, fail_after: true, chunked: false }
+        Self {
+            remaining: data.len() as u64,
+            chunks: VecDeque::from([half]),
+            delay: Duration::ZERO,
+            sleep: None,
+            fail_after: true,
+            chunked: false,
+        }
     }
 }
 
@@ -614,7 +647,9 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
         // HTTP exchange through this stack costs the client.
         (&Method::GET, r) if r.starts_with("blob/") => {
             static BLOB: std::sync::OnceLock<Bytes> = std::sync::OnceLock::new();
-            let blob = BLOB.get_or_init(|| Bytes::from((0..1usize << 20).map(|i| b"<item>abc</item>\n"[i % 17]).collect::<Vec<u8>>()));
+            let blob = BLOB.get_or_init(|| {
+                Bytes::from((0..1usize << 20).map(|i| b"<item>abc</item>\n"[i % 17]).collect::<Vec<u8>>())
+            });
             match r["blob/".len()..].parse::<usize>() {
                 Ok(n) if n <= blob.len() => respond(StatusCode::OK, "application/rss+xml", blob.slice(..n)),
                 _ => respond(StatusCode::BAD_REQUEST, "text/plain", "blob size: a number up to 1 MiB"),
@@ -635,7 +670,8 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             let since = query_param(query, "since").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
             let site = query_param(query, "site");
             let log = state.log.lock().unwrap();
-            let entries: Vec<&LogEntry> = log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
+            let entries: Vec<&LogEntry> =
+                log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
             json_response(StatusCode::OK, &entries)
         }
         // The SHA-1 thumbprints of the certificates HTTPS connections to `name` get with `tls`
@@ -648,10 +684,16 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
             let kind = query_param(query, "tls").unwrap_or("good");
             match serde_json::from_value::<tls::Cert>(serde_json::Value::String(kind.to_string())) {
                 Ok(cert) if !name.is_empty() => match pki.thumbprints(name, cert) {
-                    Ok(sha1) => json_response(StatusCode::OK, &serde_json::json!({ "name": name, "tls": cert, "sha1": sha1 })),
+                    Ok(sha1) => {
+                        json_response(StatusCode::OK, &serde_json::json!({ "name": name, "tls": cert, "sha1": sha1 }))
+                    }
                     Err(e) => respond(StatusCode::INTERNAL_SERVER_ERROR, "text/plain", e),
                 },
-                _ => respond(StatusCode::BAD_REQUEST, "text/plain", "cert: name=<host or address>&tls=<good|unknown_ca|self_signed|expired|wrong_name>"),
+                _ => respond(
+                    StatusCode::BAD_REQUEST,
+                    "text/plain",
+                    "cert: name=<host or address>&tls=<good|unknown_ca|self_signed|expired|wrong_name>",
+                ),
             }
         }
         (&Method::GET, "handshakes") => {
@@ -689,16 +731,22 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
         (m, r) if r.starts_with("solvers/") => {
             let addr = &r["solvers/".len()..];
             if addr.parse::<std::net::IpAddr>().is_err() {
-                return respond(StatusCode::BAD_REQUEST, "text/plain", "solvers/<the address the solver is reached at>");
+                return respond(
+                    StatusCode::BAD_REQUEST,
+                    "text/plain",
+                    "solvers/<the address the solver is reached at>",
+                );
             }
             match *m {
-                Method::PUT => match serde_json::from_slice::<solver::SolverConfig>(if body.is_empty() { b"{}" } else { body }) {
-                    Ok(cfg) => {
-                        state.solvers.lock().unwrap().insert(addr.to_string(), cfg.clone());
-                        json_response(StatusCode::OK, &cfg)
+                Method::PUT => {
+                    match serde_json::from_slice::<solver::SolverConfig>(if body.is_empty() { b"{}" } else { body }) {
+                        Ok(cfg) => {
+                            state.solvers.lock().unwrap().insert(addr.to_string(), cfg.clone());
+                            json_response(StatusCode::OK, &cfg)
+                        }
+                        Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad solver config: {e}")),
                     }
-                    Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad solver config: {e}")),
-                },
+                }
                 Method::DELETE => {
                     let existed = state.solvers.lock().unwrap().remove(addr).is_some();
                     json_response(StatusCode::OK, &serde_json::json!({ "removed": existed }))
@@ -713,13 +761,15 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 return respond(StatusCode::BAD_REQUEST, "text/plain", "proxies/<the address the proxy is reached at>");
             }
             match *m {
-                Method::PUT => match serde_json::from_slice::<proxy::ProxyConfig>(if body.is_empty() { b"{}" } else { body }) {
-                    Ok(cfg) => {
-                        state.proxies.lock().unwrap().insert(addr.to_string(), cfg.clone());
-                        json_response(StatusCode::OK, &cfg)
+                Method::PUT => {
+                    match serde_json::from_slice::<proxy::ProxyConfig>(if body.is_empty() { b"{}" } else { body }) {
+                        Ok(cfg) => {
+                            state.proxies.lock().unwrap().insert(addr.to_string(), cfg.clone());
+                            json_response(StatusCode::OK, &cfg)
+                        }
+                        Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad proxy config: {e}")),
                     }
-                    Err(e) => respond(StatusCode::BAD_REQUEST, "text/plain", format!("bad proxy config: {e}")),
-                },
+                }
                 Method::DELETE => {
                     let existed = state.proxies.lock().unwrap().remove(addr).is_some();
                     json_response(StatusCode::OK, &serde_json::json!({ "removed": existed }))
@@ -766,7 +816,16 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
         Kind::Html => !rest.starts_with("download.php"),
         Kind::Xml => false,
     };
-    listing.then(|| format!("{name}\u{0}{:?}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}\u{0}{origin}", cfg.kind, cfg.style, cfg.total, cfg.page_size, query_usize(query, "page").unwrap_or(0)))
+    listing.then(|| {
+        format!(
+            "{name}\u{0}{:?}\u{0}{:?}\u{0}{}\u{0}{}\u{0}{}\u{0}{origin}",
+            cfg.kind,
+            cfg.style,
+            cfg.total,
+            cfg.page_size,
+            query_usize(query, "page").unwrap_or(0)
+        )
+    })
 }
 
 /// The page a healthy site serves for this request: status, content type and body. `origin` is
@@ -796,11 +855,17 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
         }
         Kind::Json if cfg.style == Style::Tamilmv => {
             let page = match rest {
-                "search/api/search.php" => Some(("application/json", sites::tamilmv_search(query_param(query, "q").unwrap_or(""), cfg.total))),
+                "search/api/search.php" => {
+                    Some(("application/json", sites::tamilmv_search(query_param(query, "q").unwrap_or(""), cfg.total)))
+                }
                 "index.php" => sites::tamilmv_topic(query).map(|p| ("text/html; charset=UTF-8", p)),
                 "applications/core/interface/file/attachment.php" => {
                     return match query_param(query, "id").and_then(|v| v.parse::<u64>().ok()) {
-                        Some(id) => (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes))),
+                        Some(id) => (
+                            StatusCode::OK,
+                            "application/x-bittorrent",
+                            Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes)),
+                        ),
                         None => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
                     };
                 }
@@ -808,7 +873,13 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             };
             match page {
                 Some((content_type, body)) => (StatusCode::OK, content_type, Bytes::from(body)),
-                None => (StatusCode::NOT_FOUND, "text/html; charset=UTF-8", Bytes::from_static(b"<!DOCTYPE html>\n<html><body><h1>Sorry, we could not find that!</h1></body></html>\n")),
+                None => (
+                    StatusCode::NOT_FOUND,
+                    "text/html; charset=UTF-8",
+                    Bytes::from_static(
+                        b"<!DOCTYPE html>\n<html><body><h1>Sorry, we could not find that!</h1></body></html>\n",
+                    ),
+                ),
             }
         }
         Kind::Json => {
@@ -817,13 +888,17 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             if rest == "details.php" {
                 return match query_param(query, "id").and_then(|v| v.parse::<u64>().ok()) {
-                    Some(id) if id >= 1 && id as usize <= cfg.total => (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::details_page(name, id))),
+                    Some(id) if id >= 1 && id as usize <= cfg.total => {
+                        (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(sites::details_page(name, id)))
+                    }
                     _ => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such torrent")),
                 };
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp | Style::Torrentday | Style::Tamilmv => sites::json_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Torrentday | Style::Tamilmv => {
+                    sites::json_page(name, cfg.total, range)
+                }
                 Style::Avistaz => sites::json_page_avistaz(name, &format!("{origin}/"), range),
                 Style::Unit3d => sites::json_page_unit3d(name, &format!("{origin}/site/{name}/"), cfg.total, range),
             };
@@ -835,7 +910,9 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             }
             let range = sites::page_range(cfg.total, cfg.page_size, page);
             let body = match cfg.style {
-                Style::Classic | Style::Ptp | Style::Avistaz | Style::Torrentday | Style::Tamilmv => sites::html_page(name, cfg.total, range),
+                Style::Classic | Style::Ptp | Style::Avistaz | Style::Torrentday | Style::Tamilmv => {
+                    sites::html_page(name, cfg.total, range)
+                }
                 Style::Unit3d => sites::html_page_unit3d(name, cfg.total, range),
             };
             (StatusCode::OK, "text/html; charset=utf-8", Bytes::from(body))
@@ -851,7 +928,11 @@ fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str
             let limit = query_usize(query, "limit").unwrap_or(100).min(100);
             let range = offset..(offset + limit).min(cfg.total);
             let base = format!("{origin}/site/{name}/");
-            (StatusCode::OK, "application/rss+xml", Bytes::from(sites::torznab_feed(name, &base, cfg.total, offset, range)))
+            (
+                StatusCode::OK,
+                "application/rss+xml",
+                Bytes::from(sites::torznab_feed(name, &base, cfg.total, offset, range)),
+            )
         }
     }
 }
@@ -862,7 +943,14 @@ const CHALLENGE_PAGE: &str = "<!DOCTYPE html><html lang=\"en-US\"><head><title>J
 </div></div><script>(function(){window._cf_chl_opt={cvId:'3',cZone:'mock.invalid',cType:'managed'};})();</script>\
 <script src=\"/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1\"></script></body></html>";
 
-async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Option<Arc<str>>, req: Request<Incoming>) -> Result<MockResponse, std::io::Error> {
+async fn handle(
+    state: Arc<State>,
+    conn: u64,
+    conn_req: u64,
+    tls: bool,
+    via: Option<Arc<str>>,
+    req: Request<Incoming>,
+) -> Result<MockResponse, std::io::Error> {
     let recv_us = now_us();
     let (parts, incoming) = req.into_parts();
     let body = match http_body_util::Limited::new(incoming, MAX_REQUEST_BODY).collect().await {
@@ -883,13 +971,20 @@ async fn handle(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Opt
 
 /// The site a request is for, by `/site/<name>/` or by its host, and the path under it.
 fn site_name<'p>(state: &State, path: &'p str, headers: &hyper::HeaderMap) -> Option<(String, &'p str)> {
-    let by_path = path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))).filter(|(name, _)| !name.is_empty());
+    let by_path =
+        path.strip_prefix("/site/").map(|p| p.split_once('/').unwrap_or((p, ""))).filter(|(name, _)| !name.is_empty());
     match by_path {
         Some((name, rest)) => Some((name.to_string(), rest)),
         None => {
             let host = headers.get(HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
             let host = host.rsplit_once(':').map_or(host, |(h, _)| h);
-            let found = state.sites.lock().unwrap().iter().find(|(_, c)| c.host.as_deref() == Some(host)).map(|(n, _)| n.clone());
+            let found = state
+                .sites
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|(_, c)| c.host.as_deref() == Some(host))
+                .map(|(n, _)| n.clone());
             found.map(|name| (name, path.trim_start_matches('/')))
         }
     }
@@ -903,8 +998,20 @@ fn site_of(state: &State, path: &str, headers: &hyper::HeaderMap) -> Option<(Str
 }
 
 /// The answer of the site a request is for (by `/site/<name>/` or by host), logged.
-#[allow(clippy::too_many_arguments, reason = "one request's connection facts, each logged; a struct would only repack them")]
-async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via: Option<Arc<str>>, recv_us: u64, parts: hyper::http::request::Parts, body: Bytes) -> Result<MockResponse, std::io::Error> {
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one request's connection facts, each logged; a struct would only repack them"
+)]
+async fn serve_site(
+    state: Arc<State>,
+    conn: u64,
+    conn_req: u64,
+    tls: bool,
+    via: Option<Arc<str>>,
+    recv_us: u64,
+    parts: hyper::http::request::Parts,
+    body: Bytes,
+) -> Result<MockResponse, std::io::Error> {
     let path = parts.uri.path();
     let query = parts.uri.query().unwrap_or("");
     let Some((name, rest)) = site_name(&state, path, &parts.headers) else {
@@ -987,7 +1094,10 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
         }
         if let Some(secs) = cfg.retry_after_date_s {
             let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) + secs;
-            resp.headers_mut().insert(RETRY_AFTER, HeaderValue::from_str(&sites::fmt_http_date(at)).expect("an HTTP date is a header value"));
+            resp.headers_mut().insert(
+                RETRY_AFTER,
+                HeaderValue::from_str(&sites::fmt_http_date(at)).expect("an HTTP date is a header value"),
+            );
         }
         resp
     } else {
@@ -998,7 +1108,9 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
                 resp.headers_mut().insert("cf-mitigated", HeaderValue::from_static("challenge"));
                 resp
             }
-            Fault::Garbage => respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..]),
+            Fault::Garbage => {
+                respond(StatusCode::OK, "application/octet-stream", &b"\x00\xff\xfe<<<not a document>>>\x00"[..])
+            }
             fault => {
                 let page_site = cfg.pages_of.clone().unwrap_or_else(|| name.clone());
                 let build = || {
@@ -1051,7 +1163,10 @@ async fn serve_site(state: Arc<State>, conn: u64, conn_req: u64, tls: bool, via:
     };
     if cfg.record {
         entry.resp_headers = Some(
-            resp.headers().iter().map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned())).collect(),
+            resp.headers()
+                .iter()
+                .map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()))
+                .collect(),
         );
         let (text, latin1) = log_text(recorded_body.as_deref().unwrap_or_default());
         entry.resp_body = Some(text);
@@ -1109,8 +1224,14 @@ fn listener(listen: SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
 
 /// Serve HTTP/1.1 on one accepted connection (plain or TLS) until it ends; with `close`, close
 /// it once idle when that future resolves.
-async fn serve_conn<IO>(state: Arc<State>, conn: u64, tls: bool, via: Option<Arc<str>>, io: IO, close: Option<Pin<Box<dyn std::future::Future<Output = ()> + Send>>>)
-where
+async fn serve_conn<IO>(
+    state: Arc<State>,
+    conn: u64,
+    tls: bool,
+    via: Option<Arc<str>>,
+    io: IO,
+    close: Option<Pin<Box<dyn std::future::Future<Output = ()> + Send>>>,
+) where
     IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
     let requests = Arc::new(AtomicU64::new(0));
@@ -1125,7 +1246,9 @@ where
             handle(state, conn, conn_req, tls, via, req).await
         }
     });
-    let connection = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(io), service).with_upgrades();
+    let connection = hyper::server::conn::http1::Builder::new()
+        .serve_connection(hyper_util::rt::TokioIo::new(io), service)
+        .with_upgrades();
     let mut connection = std::pin::pin!(connection);
     // Errors are the injected resets and truncations, or the peer going away.
     match close {
@@ -1174,7 +1297,8 @@ fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
     let Some(pki) = state.pki.get().cloned() else {
         return respond(StatusCode::BAD_GATEWAY, "text/plain", "no HTTPS listener");
     };
-    let Some(host) = req.uri().authority().map(|a| a.host().trim_start_matches('[').trim_end_matches(']').to_string()) else {
+    let Some(host) = req.uri().authority().map(|a| a.host().trim_start_matches('[').trim_end_matches(']').to_string())
+    else {
         return respond(StatusCode::BAD_REQUEST, "text/plain", "CONNECT needs host:port");
     };
     tokio::spawn(async move {
@@ -1190,12 +1314,32 @@ fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
 /// One HTTPS connection: the handshake with the certificate `name`'s site asks for (`name`: the
 /// address connected to, or the proxied host; the client's server name wins), logged, then the
 /// sites over it.
-async fn serve_tls_conn<IO>(state: Arc<State>, pki: Arc<tls::Pki>, conn: u64, stream: IO, name: String, proxied: bool, via: Option<Arc<str>>)
-where
+async fn serve_tls_conn<IO>(
+    state: Arc<State>,
+    pki: Arc<tls::Pki>,
+    conn: u64,
+    stream: IO,
+    name: String,
+    proxied: bool,
+    via: Option<Arc<str>>,
+) where
     IO: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
     let start_us = now_us();
-    let mut record = Handshake { seq: 0, conn, name, sni: false, cert: tls::Cert::Good, start_us, end_us: 0, error: None, version: None, resumed: None, proxied, via: via.as_ref().map(|v| v.to_string()) };
+    let mut record = Handshake {
+        seq: 0,
+        conn,
+        name,
+        sni: false,
+        cert: tls::Cert::Good,
+        start_us,
+        end_us: 0,
+        error: None,
+        version: None,
+        resumed: None,
+        proxied,
+        via: via.as_ref().map(|v| v.to_string()),
+    };
     let done = |state: &State, mut record: Handshake| {
         record.end_us = now_us();
         record.seq = state.handshake_seq.fetch_add(1, Ordering::Relaxed);
@@ -1307,7 +1451,8 @@ fn main() -> std::process::ExitCode {
         }
     }
 
-    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
+    let runtime =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio runtime");
     if let (Some(addr), Some(pki)) = (tls_listen, pki) {
         let _ = state.pki.set(pki.clone());
         let (s, p) = (state.clone(), pki.clone());
@@ -1351,7 +1496,9 @@ fn usage(problem: &str) -> std::process::ExitCode {
     if !problem.is_empty() {
         eprintln!("dredgr-mock: {problem}");
     }
-    eprintln!("usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR] [--proxy-listen 127.0.0.1:18200]");
+    eprintln!(
+        "usage: dredgr-mock [--listen 127.0.0.1:18100] [--sites sites.json] [--tls-listen 127.0.0.1:18443 --tls-dir DIR] [--proxy-listen 127.0.0.1:18200]"
+    );
     if problem.is_empty() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(2) }
 }
 
@@ -1372,7 +1519,10 @@ mod tests {
         let ca = std::fs::read_to_string(dir.join("ca.pem")).expect("ca.pem");
         let state = Arc::new(State::default());
         let _ = state.pki.set(pki);
-        state.sites.lock().unwrap().insert("html1".into(), serde_json::from_value(serde_json::json!({"kind": "html", "total": 3})).expect("site"));
+        state.sites.lock().unwrap().insert(
+            "html1".into(),
+            serde_json::from_value(serde_json::json!({"kind": "html", "total": 3})).expect("site"),
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
         let server = state.clone();
@@ -1386,7 +1536,12 @@ mod tests {
         let mut head = Vec::new();
         while !head.ends_with(b"\r\n\r\n") {
             let mut b = [0u8; 1];
-            assert_eq!(tcp.read(&mut b).await.expect("read"), 1, "closed before the answer: {:?}", String::from_utf8_lossy(&head));
+            assert_eq!(
+                tcp.read(&mut b).await.expect("read"),
+                1,
+                "closed before the answer: {:?}",
+                String::from_utf8_lossy(&head)
+            );
             head.push(b[0]);
         }
         assert!(head.starts_with(b"HTTP/1.1 200"), "{:?}", String::from_utf8_lossy(&head));
@@ -1394,17 +1549,33 @@ mod tests {
         let mut roots = rustls::RootCertStore::empty();
         roots.add(tls::pem_der(&ca).expect("the CA")).expect("a root");
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let config = rustls::ClientConfig::builder_with_provider(provider).with_safe_default_protocol_versions().expect("versions").with_root_certificates(roots).with_no_client_auth();
+        let config = rustls::ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("versions")
+            .with_root_certificates(roots)
+            .with_no_client_auth();
         let name = rustls::pki_types::ServerName::try_from("10.77.0.1").expect("name");
-        let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config)).connect(name, tcp).await.expect("the site's certificate is trusted for 10.77.0.1");
-        tls.write_all(b"GET /site/html1/ HTTP/1.1\r\nHost: 10.77.0.1:18443\r\nConnection: close\r\n\r\n").await.expect("request");
+        let mut tls = tokio_rustls::TlsConnector::from(Arc::new(config))
+            .connect(name, tcp)
+            .await
+            .expect("the site's certificate is trusted for 10.77.0.1");
+        tls.write_all(b"GET /site/html1/ HTTP/1.1\r\nHost: 10.77.0.1:18443\r\nConnection: close\r\n\r\n")
+            .await
+            .expect("request");
         let mut answer = Vec::new();
         let _ = tls.read_to_end(&mut answer).await;
         assert!(answer.starts_with(b"HTTP/1.1 200"), "{:?}", String::from_utf8_lossy(&answer[..answer.len().min(200)]));
 
         let log = state.handshakes.lock().unwrap();
         let h = log.back().expect("a handshake");
-        assert!(h.proxied && h.name == "10.77.0.1" && !h.sni && h.error.is_none(), "{:?} {} {} {:?}", h.name, h.proxied, h.sni, h.error);
+        assert!(
+            h.proxied && h.name == "10.77.0.1" && !h.sni && h.error.is_none(),
+            "{:?} {} {} {:?}",
+            h.name,
+            h.proxied,
+            h.sni,
+            h.error
+        );
         drop(log);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1442,9 +1613,19 @@ mod ptp_tests {
     /// `torrents.php?action=download&id=<id>`, which are not listings (not cached as pages).
     #[test]
     fn ptp_site_serves_pages_and_files() {
-        let cfg: SiteConfig = serde_json::from_str(r#"{"kind": "json", "style": "ptp", "total": 120, "page_size": 50}"#).unwrap();
-        let first = |query: &str| -> Value { serde_json::from_slice(&site_page("p", &cfg, "", "torrents.php", query).2).unwrap() };
-        let ids = |v: &Value| -> Vec<u64> { v["Movies"].as_array().unwrap().iter().flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap())).collect() };
+        let cfg: SiteConfig =
+            serde_json::from_str(r#"{"kind": "json", "style": "ptp", "total": 120, "page_size": 50}"#).unwrap();
+        let first = |query: &str| -> Value {
+            serde_json::from_slice(&site_page("p", &cfg, "", "torrents.php", query).2).unwrap()
+        };
+        let ids = |v: &Value| -> Vec<u64> {
+            v["Movies"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|f| f["Torrents"].as_array().unwrap().iter().map(|t| t["Id"].as_u64().unwrap()))
+                .collect()
+        };
         assert_eq!(ids(&first("action=advanced&json=noredirect&searchstr=x")), (1..=50).collect::<Vec<_>>());
         assert_eq!(ids(&first("action=advanced&searchstr=x&page=1")), (1..=50).collect::<Vec<_>>());
         assert_eq!(ids(&first("action=advanced&searchstr=x&page=3")), (101..=120).collect::<Vec<_>>());

@@ -108,16 +108,25 @@ pub(crate) fn ends_session(resp: &Response) -> bool {
 }
 
 /// A search's answer read by the base's parser: Prowlarr's checks, then every row newest first.
-pub(crate) fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+pub(crate) fn read(
+    t: &GreatPosterWall,
+    url: &str,
+    resp: &Response,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Outcome, SearchError> {
     if resp.status != 200 {
         return Err(refused(url, resp));
     }
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
     let name = t.spec().name;
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+        .map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("{name}'s answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;
@@ -237,7 +246,20 @@ fn download(t: &GreatPosterWall, id: i32, flags: Flags) -> String {
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `dicmusic-out-of-range`: Prowlarr writes them as given).
 #[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
-fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: Flags, categories: Vec<u32>, size: i64, seeders: i32, files: i32, snatches: Option<i32>, published: Timestamp, poster: Option<&str>) -> Release {
+fn release(
+    t: &GreatPosterWall,
+    title: String,
+    details: String,
+    id: i32,
+    flags: Flags,
+    categories: Vec<u32>,
+    size: i64,
+    seeders: i32,
+    files: i32,
+    snatches: Option<i32>,
+    published: Timestamp,
+    poster: Option<&str>,
+) -> Release {
     Release {
         title,
         guid: Some(details.clone()),
@@ -259,7 +281,14 @@ fn release(t: &GreatPosterWall, title: String, details: String, id: i32, flags: 
 /// A group's torrent: its date key, release and peers; none when dropped (tokens required and
 /// none usable, no known category, the requested categories). One Prowlarr cannot convert
 /// ([`SearchError::Row`]) is left out, the others kept (Prowlarr fails the search on it).
-fn torrent(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, r: Item<Torrent>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn torrent(
+    t: &GreatPosterWall,
+    g: &GroupInfo,
+    poster: Option<&str>,
+    r: Item<Torrent>,
+    requested: &[u32],
+    now: Timestamp,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let r = match r {
         Item::Is(r) => r,
@@ -297,7 +326,8 @@ fn torrent(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, r: Item<Tor
     let c = counts(Newton::from(seeders), Newton::from(leechers))?;
     let o = |s: &Option<String>| s.as_deref().unwrap_or_default().to_string();
     // Decoded once, as a whole, `[ ] []` when empty (observed `rows`, `format-entities`).
-    let mut title = format!("{} - {} ({}) [{} {}] [{}]", o(&g.artist), o(&g.name), o(&g.year), o(&format), o(&encoding), o(&media));
+    let mut title =
+        format!("{} - {} ({}) [{} {}] [{}]", o(&g.artist), o(&g.name), o(&g.year), o(&format), o(&encoding), o(&media));
     if has_cue {
         title.push_str(" [Cue]");
     }
@@ -308,14 +338,33 @@ fn torrent(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, r: Item<Tor
     }
     // Without a time it reads: shown as of the search, sorted last (observed `time-null`,
     // `time-empty`, `time-missing`).
-    let mut release = release(t, title, details, id, flags, categories, size, c.seeders, files, snatches, time.unwrap_or(now), poster);
+    let mut release = release(
+        t,
+        title,
+        details,
+        id,
+        flags,
+        categories,
+        size,
+        c.seeders,
+        files,
+        snatches,
+        time.unwrap_or(now),
+        poster,
+    );
     release.tags = if scene { tags::SCENE } else { 0 };
     Ok(Some((time.map_or(i64::MIN, |d| d.0), release, c.peers)))
 }
 
 /// The one row of a group without torrents (its torrent's fields on the group), titled by the
 /// group's name; a blank one is dropped (observed `s-name-null`).
-fn single(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn single(
+    t: &GreatPosterWall,
+    g: &GroupInfo,
+    poster: Option<&str>,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     if skipped(t, g.flags) {
         return Ok(None);
@@ -329,7 +378,20 @@ fn single(t: &GreatPosterWall, g: &GroupInfo, poster: Option<&str>, requested: &
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    let release = release(t, title, details, g.torrent_id, g.flags, categories, size, c.seeders, g.files, g.snatches, published, poster);
+    let release = release(
+        t,
+        title,
+        details,
+        g.torrent_id,
+        g.flags,
+        categories,
+        size,
+        c.seeders,
+        g.files,
+        g.snatches,
+        published,
+        poster,
+    );
     Ok(Some((published.0, release, c.peers)))
 }
 
@@ -341,7 +403,9 @@ fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
     match time {
         Newton::Null => Ok(None),
         Newton::Text(text) if text.is_empty() => Ok(None),
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC }).map(Some).ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
+        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC })
+            .map(Some)
+            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
         other => Err(format!("a torrent's time {} is not a date", other.shown())),
     }
 }
@@ -359,8 +423,12 @@ mod tests {
     const BASE: &str = "https://dicmusic.com/";
 
     fn dic(extra: &[(&'static str, &'static str)]) -> GreatPosterWall {
-        let settings: Vec<(&str, &str)> = [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
-        GreatPosterWall::new(Kind::DicMusic, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        let settings: Vec<(&str, &str)> =
+            [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
+        GreatPosterWall::new(Kind::DicMusic, BASE.into(), |n| {
+            settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
+        .expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -372,28 +440,47 @@ mod tests {
     fn the_requests_are_prowlarrs() {
         let t = dic(&[]);
         let at = |rest: &str| Some(format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc{rest}"));
-        let music = |artist: Option<&str>, album: Option<&str>, label: Option<&str>, year: Option<&str>, text: &str| Query { artist: artist.map(Into::into), album: album.map(Into::into), label: label.map(Into::into), year: year.map(Into::into), ..q(SearchType::Music, text) };
+        let music =
+            |artist: Option<&str>, album: Option<&str>, label: Option<&str>, year: Option<&str>, text: &str| Query {
+                artist: artist.map(Into::into),
+                album: album.map(Into::into),
+                label: label.map(Into::into),
+                year: year.map(Into::into),
+                ..q(SearchType::Music, text)
+            };
         let cases: Vec<(Query, Option<String>)> = vec![
             (q(SearchType::Search, ""), at("")),
             (q(SearchType::Search, "Some.Album.2024"), at("&searchstr=Some+Album+2024")),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"), at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"),
+                at("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC"),
+            ),
             (q(SearchType::Search, "  lead  and   trail  "), at("&searchstr=lead++and+++trail")),
             (music(Some("Some Artist"), None, None, None, ""), at("&artistname=Some+Artist")),
             (music(None, None, Some("Some Label"), None, ""), at("&recordlabel=Some+Label")),
-            (music(Some("Some & Artist"), Some("Some.Album"), Some("Lab el"), Some("2024"), "Live"), at("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el")),
+            (
+                music(Some("Some & Artist"), Some("Some.Album"), Some("Lab el"), Some("2024"), "Live"),
+                at("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el"),
+            ),
             (music(Some("VA"), Some("Some Album"), None, None, ""), at("&groupname=Some+Album")),
             (music(None, None, None, Some("2024"), ""), at("")),
             // Modes the caps lack ask as a basic search; an id asks nothing.
             (q(SearchType::Movie, "Some Film"), at("&searchstr=Some+Film")),
             (Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Movie, "") }, None),
-            (Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Some Show") }, at("&searchstr=Some+Show+S01E02")),
+            (
+                Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Some Show") },
+                at("&searchstr=Some+Show+S01E02"),
+            ),
             (Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Tv, "") }, None),
             (q(SearchType::Book, "Some Book"), at("&searchstr=Some+Book")),
             (Query { categories: vec![3000], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1")),
             (Query { categories: vec![3010], ..q(SearchType::Music, "Some Album") }, None),
             (Query { categories: vec![4000], ..q(SearchType::Search, "") }, at("&filter_cat[2]=1")),
             (Query { categories: vec![4050], ..q(SearchType::Search, "") }, None),
-            (Query { categories: vec![3000, 4000], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1&filter_cat[2]=1")),
+            (
+                Query { categories: vec![3000, 4000], ..q(SearchType::Search, "") },
+                at("&filter_cat[1]=1&filter_cat[2]=1"),
+            ),
             (Query { categories: vec![100_002], ..q(SearchType::Search, "") }, at("&filter_cat[2]=1")),
             (Query { categories: vec![2000], ..q(SearchType::Search, "") }, None),
             (Query { categories: vec![3000, 5040], ..q(SearchType::Search, "") }, at("&filter_cat[1]=1")),
@@ -407,16 +494,28 @@ mod tests {
     /// what is kept out of logs.
     #[test]
     fn settings_are_checked() {
-        let made = |s: &[(&str, &str)]| Native::new("dicmusic", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
-        for bad in [&[][..], &[("username", "u")], &[("username", "  "), ("password", "  ")], &[("cookie", "  ")], &[("username", "u"), ("password", "p"), ("freeleechOnly", "true")]] {
+        let made = |s: &[(&str, &str)]| {
+            Native::new("dicmusic", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>())
+        };
+        for bad in [
+            &[][..],
+            &[("username", "u")],
+            &[("username", "  "), ("password", "  ")],
+            &[("cookie", "  ")],
+            &[("username", "u"), ("password", "p"), ("freeleechOnly", "true")],
+        ] {
             assert!(made(bad).is_err(), "{bad:?}");
         }
         assert!(made(&[]).err().is_some_and(|e| e.starts_with("DICMusic: ")));
-        let n = made(&[("cookie", " session=c-9 ;  other=x ; "), ("useFreeleechToken", "2")]).expect("a cookie is enough");
+        let n =
+            made(&[("cookie", " session=c-9 ;  other=x ; "), ("useFreeleechToken", "2")]).expect("a cookie is enough");
         assert_eq!((n.spec().name, n.secrets()), ("DICMusic", vec!["session=c-9; other=x", "c-9", "x"]));
         assert!(made(&[("username", "u"), ("password", "p-fake")]).is_ok() && crate::session_is_cookies("dicmusic"));
         let caps = n.caps();
-        assert_eq!((caps.music.params.clone(), caps.movie.params.is_empty(), caps.tv.params.is_empty()), (vec!["q", "album", "artist", "label", "year"], true, true));
+        assert_eq!(
+            (caps.music.params.clone(), caps.movie.params.is_empty(), caps.tv.params.is_empty()),
+            (vec!["q", "album", "artist", "label", "year"], true, true)
+        );
     }
 
     fn torrent(id: u32, media: &str, format: &str, encoding: &str, time: &str, extra: &str) -> String {
@@ -426,11 +525,17 @@ mod tests {
     }
 
     fn group(id: u32, torrents: &[String], extra: &str) -> String {
-        format!(r#"{{"groupId":{id},"groupName":"Some Album","artist":"Some Artist","cover":"https://img.test/cover/{id}.jpg","tags":["rock"],"groupYear":2024,"releaseType":"Album","groupTime":"1731240000","maxSize":1073741824,"torrents":[{}]{extra}}}"#, torrents.join(","))
+        format!(
+            r#"{{"groupId":{id},"groupName":"Some Album","artist":"Some Artist","cover":"https://img.test/cover/{id}.jpg","tags":["rock"],"groupYear":2024,"releaseType":"Album","groupTime":"1731240000","maxSize":1073741824,"torrents":[{}]{extra}}}"#,
+            torrents.join(",")
+        )
     }
 
     fn single(gid: u32, name: &str, extra: &str) -> String {
-        format!(r#"{{"groupId":{gid},"groupName":"{name}","torrentId":{},"tags":["software"],"category":"Applications","fileCount":2,"cover":"","groupTime":"1762900000","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#, gid + 8600)
+        format!(
+            r#"{{"groupId":{gid},"groupName":"{name}","torrentId":{},"tags":["software"],"category":"Applications","fileCount":2,"cover":"","groupTime":"1762900000","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#,
+            gid + 8600
+        )
     }
 
     fn answer(groups: &[String]) -> String {
@@ -438,7 +543,11 @@ mod tests {
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json; charset=utf-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     /// The search's clock: now, the local zone +01:00 (Prowlarr's in the recordings).
@@ -446,7 +555,13 @@ mod tests {
     const LOCAL: FixedZone = FixedZone(3600);
 
     fn read_with(t: &GreatPosterWall, body: &str, requested: &[u32]) -> Result<Outcome, SearchError> {
-        read(t, "https://dicmusic.com/ajax.php?action=browse", &json(body), requested, &Clock { now: NOW, zone: &LOCAL })
+        read(
+            t,
+            "https://dicmusic.com/ajax.php?action=browse",
+            &json(body),
+            requested,
+            &Clock { now: NOW, zone: &LOCAL },
+        )
     }
 
     fn page_of(t: &GreatPosterWall, body: &str) -> Vec<Release> {
@@ -461,32 +576,87 @@ mod tests {
     /// order, categories, posters, factors, links and tokens; what is left out.
     #[test]
     fn rows_are_read_as_observed() {
-        let one = |t: &str, g: &str| page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", t)], g)])).remove(0);
+        let one = |t: &str, g: &str| {
+            page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", t)], g)]))
+                .remove(0)
+        };
         let r = one(r#","hasCue":true,"scene":1"#, "");
         assert_eq!(r.title, "Some Artist - Some Album (2024) [FLAC Lossless] [CD] [Cue]");
-        assert_eq!((r.guid.as_deref(), r.download.as_deref(), r.poster.as_deref()), (Some("https://dicmusic.com/torrents.php?id=901&torrentid=9101"), Some("https://dicmusic.com/torrents.php?action=download&id=9101"), Some("https://img.test/cover/901.jpg")));
-        assert_eq!((r.files, r.grabs, r.seeders, r.size, r.published, r.tags, r.artist.as_deref(), r.album.as_deref(), r.year), (Some(12), Some(140), Some(25), Some(412_345_678), Timestamp(1_794_314_096), tags::SCENE, None, None, None));
+        assert_eq!(
+            (r.guid.as_deref(), r.download.as_deref(), r.poster.as_deref()),
+            (
+                Some("https://dicmusic.com/torrents.php?id=901&torrentid=9101"),
+                Some("https://dicmusic.com/torrents.php?action=download&id=9101"),
+                Some("https://img.test/cover/901.jpg")
+            )
+        );
+        assert_eq!(
+            (r.files, r.grabs, r.seeders, r.size, r.published, r.tags, r.artist.as_deref(), r.album.as_deref(), r.year),
+            (Some(12), Some(140), Some(25), Some(412_345_678), Timestamp(1_794_314_096), tags::SCENE, None, None, None)
+        );
         for (t, g, want) in [
-            (r#","format":"A&#39;s &amp;amp; B&nbsp;C &#x41; &unknown;""#, "", "Some Artist - Some Album (2024) [A's &amp; B\u{a0}C A &unknown; Lossless] [CD]"),
-            (r#","format":null,"encoding":"  24bit  ","media":"CD &lt;Promo&gt;""#, "", "Some Artist - Some Album (2024) [   24bit  ] [CD <Promo>]"),
-            (r#","format":"","encoding":"","media":"""#, r#","artist":null,"groupName":"  ","groupYear":2024.0"#, " -    (2024.0) [ ] []"),
-            ("", r#","artist":"Simon &amp; Garfunkel","groupYear":null"#, "Simon & Garfunkel - Some Album () [FLAC Lossless] [CD]"),
+            (
+                r#","format":"A&#39;s &amp;amp; B&nbsp;C &#x41; &unknown;""#,
+                "",
+                "Some Artist - Some Album (2024) [A's &amp; B\u{a0}C A &unknown; Lossless] [CD]",
+            ),
+            (
+                r#","format":null,"encoding":"  24bit  ","media":"CD &lt;Promo&gt;""#,
+                "",
+                "Some Artist - Some Album (2024) [   24bit  ] [CD <Promo>]",
+            ),
+            (
+                r#","format":"","encoding":"","media":"""#,
+                r#","artist":null,"groupName":"  ","groupYear":2024.0"#,
+                " -    (2024.0) [ ] []",
+            ),
+            (
+                "",
+                r#","artist":"Simon &amp; Garfunkel","groupYear":null"#,
+                "Simon & Garfunkel - Some Album () [FLAC Lossless] [CD]",
+            ),
         ] {
             assert_eq!(one(t, g).title, want, "{t} {g}");
         }
         // Times in UTC, a zone named honoured; none, null or empty: now, sorted last.
-        for (time, at) in [("2026-11-10T12:34:56", 1_794_314_096), ("2026-11-10T12:34:56Z", 1_794_314_096), ("2026-11-10 12:34:56 +01:00", 1_794_310_496), ("2026-11-10", 1_794_268_800), ("2026-11-10 12:34:56.789", 1_794_314_096)] {
+        for (time, at) in [
+            ("2026-11-10T12:34:56", 1_794_314_096),
+            ("2026-11-10T12:34:56Z", 1_794_314_096),
+            ("2026-11-10 12:34:56 +01:00", 1_794_310_496),
+            ("2026-11-10", 1_794_268_800),
+            ("2026-11-10 12:34:56.789", 1_794_314_096),
+        ] {
             assert_eq!(one(&format!(r#","time":"{time}""#), "").published, Timestamp(at), "{time}");
         }
         for none in [r#","time":null"#, r#","time":"""#] {
-            let body = answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", none), torrent(9102, "WEB", "MP3", "320", "2026-11-01 00:00:00", "")], "")]);
+            let body = answer(&[group(
+                901,
+                &[
+                    torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", none),
+                    torrent(9102, "WEB", "MP3", "320", "2026-11-01 00:00:00", ""),
+                ],
+                "",
+            )]);
             let rows = page(&body);
-            assert_eq!((rows[0].guid.as_deref().map(|g| &g[g.len() - 4..]), rows[1].published), (Some("9102"), NOW), "{none}");
+            assert_eq!(
+                (rows[0].guid.as_deref().map(|g| &g[g.len() - 4..]), rows[1].published),
+                (Some("9102"), NOW),
+                "{none}"
+            );
         }
         // Posters: absolute as given, paths joined to the address; `http` in any case and spaces
         // around dropped (EXPLAINED `dicmusic-cover`).
         let cover = |c: &str| one("", &format!(r#","cover":{c}"#)).poster;
-        for (c, want) in [("null", None), (r#""""#, None), (r#""static/covers/901.jpg""#, Some("https://dicmusic.com/static/covers/901.jpg")), (r#""/static/covers/901.jpg""#, Some("https://dicmusic.com/static/covers/901.jpg")), ("7", Some("https://dicmusic.com/7")), (r#""HTTPS://img.test/c.jpg""#, Some("HTTPS://img.test/c.jpg")), (r#"" https://img.test/a b.jpg""#, Some("https://img.test/a b.jpg")), (r#""https://img.test/c.php?id=1&s=2""#, Some("https://img.test/c.php?id=1&s=2"))] {
+        for (c, want) in [
+            ("null", None),
+            (r#""""#, None),
+            (r#""static/covers/901.jpg""#, Some("https://dicmusic.com/static/covers/901.jpg")),
+            (r#""/static/covers/901.jpg""#, Some("https://dicmusic.com/static/covers/901.jpg")),
+            ("7", Some("https://dicmusic.com/7")),
+            (r#""HTTPS://img.test/c.jpg""#, Some("HTTPS://img.test/c.jpg")),
+            (r#"" https://img.test/a b.jpg""#, Some("https://img.test/a b.jpg")),
+            (r#""https://img.test/c.php?id=1&s=2""#, Some("https://img.test/c.php?id=1&s=2")),
+        ] {
             assert_eq!(cover(c).as_deref(), want, "{c}");
         }
         // Factors: free, neutral and personal free; freeload means nothing here.
@@ -494,21 +664,56 @@ mod tests {
             let r = one(t, "");
             (r.download_volume_factor, r.upload_volume_factor)
         };
-        for (t, want) in [("", (1.0, 1.0)), (r#","isFreeleech":true"#, (0.0, 1.0)), (r#","isNeutralLeech":"true""#, (0.0, 0.0)), (r#","isPersonalFreeleech":1"#, (0.0, 1.0)), (r#","isFreeload":true"#, (1.0, 1.0)), (r#","isFreeleech":null"#, (1.0, 1.0))] {
+        for (t, want) in [
+            ("", (1.0, 1.0)),
+            (r#","isFreeleech":true"#, (0.0, 1.0)),
+            (r#","isNeutralLeech":"true""#, (0.0, 0.0)),
+            (r#","isPersonalFreeleech":1"#, (0.0, 1.0)),
+            (r#","isFreeload":true"#, (1.0, 1.0)),
+            (r#","isFreeleech":null"#, (1.0, 1.0)),
+        ] {
             assert_eq!(factors(t), (Some(want.0), Some(want.1)), "{t}");
         }
         // Counts below 0 as 0, the peer sum unwrapped (EXPLAINED `dicmusic-out-of-range`).
-        assert_eq!((one(r#","seeders":-3"#, "").seeders, one(r#","seeders":" 30""#, "").seeders, one(r#","size":"-5""#, "").size, one(r#","snatches":null"#, "").grabs), (Some(0), Some(30), Some(-5), None));
+        assert_eq!(
+            (
+                one(r#","seeders":-3"#, "").seeders,
+                one(r#","seeders":" 30""#, "").seeders,
+                one(r#","size":"-5""#, "").size,
+                one(r#","snatches":null"#, "").grabs
+            ),
+            (Some(0), Some(30), Some(-5), None)
+        );
         // Categories by name; none or "Select Category" Music; unknown names left out.
-        let cats = |c: &str| page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", c)], "")])).first().map(|r| r.categories.clone());
-        for (c, want) in [(r#","category":"music""#, Some(vec![3000, 100_001])), (r#","category":"Select Category Please""#, Some(vec![3000, 100_001])), (r#","category":null"#, Some(vec![3000, 100_001])), (r#","category":"Applications""#, Some(vec![4000, 100_002])), (r#","category":"Audio""#, None), (r#","category":"""#, None), (r#","category":1"#, None)] {
+        let cats = |c: &str| {
+            page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", c)], "")]))
+                .first()
+                .map(|r| r.categories.clone())
+        };
+        for (c, want) in [
+            (r#","category":"music""#, Some(vec![3000, 100_001])),
+            (r#","category":"Select Category Please""#, Some(vec![3000, 100_001])),
+            (r#","category":null"#, Some(vec![3000, 100_001])),
+            (r#","category":"Applications""#, Some(vec![4000, 100_002])),
+            (r#","category":"Audio""#, None),
+            (r#","category":"""#, None),
+            (r#","category":1"#, None),
+        ] {
             assert_eq!(cats(c), want, "{c}");
         }
         // One-row groups: the name decoded, `groupTime` seconds or a date in the local zone, a
         // relative time from the clock (EXPLAINED `dicmusic-group-time`); a blank name dropped.
-        let s = |extra: &str| read_with(&dic(&[]), &answer(&[single(951, "Single &amp; Co", extra)]), &[]).map(|o| o.releases.iter().next().map(|r| (r.title().to_string(), r.to_owned().published.0)));
+        let s = |extra: &str| {
+            read_with(&dic(&[]), &answer(&[single(951, "Single &amp; Co", extra)]), &[])
+                .map(|o| o.releases.iter().next().map(|r| (r.title().to_string(), r.to_owned().published.0)))
+        };
         assert_eq!(s(""), Ok(Some(("Single & Co".to_string(), 1_762_900_000))));
-        for (gt, at) in [(" 1762900000 ", 1_762_900_000), ("-5", -5), ("2026-11-10 12:00:00", 1_794_308_400), ("2 hours ago", NOW.0 - 7200)] {
+        for (gt, at) in [
+            (" 1762900000 ", 1_762_900_000),
+            ("-5", -5),
+            ("2026-11-10 12:00:00", 1_794_308_400),
+            ("2 hours ago", NOW.0 - 7200),
+        ] {
             assert_eq!(s(&format!(r#","groupTime":"{gt}""#)).map(|r| r.map(|r| r.1)), Ok(Some(at)), "{gt}");
         }
         for gt in [r#""1762900000.5""#, r#""""#, r#""99999999999999""#, "null"] {
@@ -516,17 +721,71 @@ mod tests {
         }
         assert_eq!(s(r#","groupName":null"#), Ok(None));
         // Order newest first, ties in the site's order; every row, no RSS cut.
-        let many: Vec<String> = (0..40).map(|i| group(i, &[torrent(i * 2, "WEB", "FLAC", "Lossless", "2026-11-01 00:00:00", ""), torrent(i * 2 + 1, "WEB", "FLAC", "Lossless", "2026-11-02 00:00:00", "")], "")).collect();
+        let many: Vec<String> = (0..40)
+            .map(|i| {
+                group(
+                    i,
+                    &[
+                        torrent(i * 2, "WEB", "FLAC", "Lossless", "2026-11-01 00:00:00", ""),
+                        torrent(i * 2 + 1, "WEB", "FLAC", "Lossless", "2026-11-02 00:00:00", ""),
+                    ],
+                    "",
+                )
+            })
+            .collect();
         let rows = page(&answer(&many));
-        assert_eq!((rows.len(), rows[0].guid.as_deref(), rows[40].guid.as_deref()), (80, Some("https://dicmusic.com/torrents.php?id=0&torrentid=1"), Some("https://dicmusic.com/torrents.php?id=0&torrentid=0")));
+        assert_eq!(
+            (rows.len(), rows[0].guid.as_deref(), rows[40].guid.as_deref()),
+            (
+                80,
+                Some("https://dicmusic.com/torrents.php?id=0&torrentid=1"),
+                Some("https://dicmusic.com/torrents.php?id=0&torrentid=0")
+            )
+        );
         // Rows that cannot be read are left out; all of them fails the search.
-        let body = answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "yesterday", ""), torrent(9102, "WEB", "MP3", "320", "2026-11-01 00:00:00", "")], "")]);
-        assert_eq!(read_with(&dic(&[]), &body, &[]).expect("read").unread, Some(Unread { rows: 1, first: "row 0: a torrent's time \"yesterday\" is not a date".into() }));
-        for bad in [r#","torrentId":4000000000"#, r#","time":1762770000"#, r#","isFreeleech":"1""#, r#","size":5.5"#, r#","seeders":null"#] {
-            assert!(matches!(read_with(&dic(&[]), &answer(&[group(1, &[torrent(1, "CD", "FLAC", "Lossless", "2026-11-01 00:00:00", bad)], "")]), &[]), Err(SearchError::Row(_))), "{bad}");
+        let body = answer(&[group(
+            901,
+            &[
+                torrent(9101, "CD", "FLAC", "Lossless", "yesterday", ""),
+                torrent(9102, "WEB", "MP3", "320", "2026-11-01 00:00:00", ""),
+            ],
+            "",
+        )]);
+        assert_eq!(
+            read_with(&dic(&[]), &body, &[]).expect("read").unread,
+            Some(Unread { rows: 1, first: "row 0: a torrent's time \"yesterday\" is not a date".into() })
+        );
+        for bad in [
+            r#","torrentId":4000000000"#,
+            r#","time":1762770000"#,
+            r#","isFreeleech":"1""#,
+            r#","size":5.5"#,
+            r#","seeders":null"#,
+        ] {
+            assert!(
+                matches!(
+                    read_with(
+                        &dic(&[]),
+                        &answer(&[group(1, &[torrent(1, "CD", "FLAC", "Lossless", "2026-11-01 00:00:00", bad)], "")]),
+                        &[]
+                    ),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
         for bad in [r#","groupId":null"#, r#","maxSize":"big""#, r#","tags":"rock""#, r#","torrents":null"#] {
-            assert!(matches!(read_with(&dic(&[]), &answer(&[group(1, &[torrent(1, "CD", "FLAC", "Lossless", "2026-11-01 00:00:00", "")], bad)]), &[]), Err(SearchError::Row(_))), "{bad}");
+            assert!(
+                matches!(
+                    read_with(
+                        &dic(&[]),
+                        &answer(&[group(1, &[torrent(1, "CD", "FLAC", "Lossless", "2026-11-01 00:00:00", "")], bad)]),
+                        &[]
+                    ),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
     }
 
@@ -535,17 +794,56 @@ mod tests {
     #[test]
     fn tokens_go_where_they_can_be_spent() {
         let body = answer(&[
-            group(901, &[torrent(1, "CD", "FLAC", "Lossless", "2026-11-10 00:00:06", ""), torrent(2, "CD", "FLAC", "Lossless", "2026-11-10 00:00:05", r#","isFreeleech":true"#), torrent(3, "CD", "FLAC", "Lossless", "2026-11-10 00:00:04", r#","canUseToken":false"#), torrent(4, "CD", "FLAC", "Lossless", "2026-11-10 00:00:03", r#","canUseToken":false,"isNeutralLeech":true"#), torrent(5, "CD", "FLAC", "Lossless", "2026-11-10 00:00:02", r#","canUseToken":false,"isFreeload":true"#)], ""),
+            group(
+                901,
+                &[
+                    torrent(1, "CD", "FLAC", "Lossless", "2026-11-10 00:00:06", ""),
+                    torrent(2, "CD", "FLAC", "Lossless", "2026-11-10 00:00:05", r#","isFreeleech":true"#),
+                    torrent(3, "CD", "FLAC", "Lossless", "2026-11-10 00:00:04", r#","canUseToken":false"#),
+                    torrent(
+                        4,
+                        "CD",
+                        "FLAC",
+                        "Lossless",
+                        "2026-11-10 00:00:03",
+                        r#","canUseToken":false,"isNeutralLeech":true"#,
+                    ),
+                    torrent(
+                        5,
+                        "CD",
+                        "FLAC",
+                        "Lossless",
+                        "2026-11-10 00:00:02",
+                        r#","canUseToken":false,"isFreeload":true"#,
+                    ),
+                ],
+                "",
+            ),
             single(951, "Single", r#","canUseToken":false"#),
         ]);
-        let links = |tokens: &'static str| page_of(&dic(&[("useFreeleechToken", tokens)]), &body).iter().map(|r| r.download.clone().unwrap_or_default().trim_start_matches("https://dicmusic.com/torrents.php?action=download&").to_string()).collect::<Vec<_>>();
+        let links = |tokens: &'static str| {
+            page_of(&dic(&[("useFreeleechToken", tokens)]), &body)
+                .iter()
+                .map(|r| {
+                    r.download
+                        .clone()
+                        .unwrap_or_default()
+                        .trim_start_matches("https://dicmusic.com/torrents.php?action=download&")
+                        .to_string()
+                })
+                .collect::<Vec<_>>()
+        };
         assert_eq!(links("0"), ["id=1", "id=2", "id=3", "id=4", "id=5", "id=9551"]);
         assert_eq!(links("1"), ["id=1&usetoken=1", "id=2", "id=3", "id=4", "id=5", "id=9551"]);
         assert_eq!(links("2"), ["id=1&usetoken=1", "id=2", "id=4"]);
     }
 
     fn logged_in(cookie: &str) -> Response {
-        Response { status: 302, headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))], body: Vec::new() }
+        Response {
+            status: 302,
+            headers: vec![("location".into(), "index.php".into()), ("set-cookie".into(), format!("{cookie}; path=/"))],
+            body: Vec::new(),
+        }
     }
 
     /// GreatPosterWall's runs with the base's rules (observed `login`, `cookie*`, `c-403`): a
@@ -560,21 +858,39 @@ mod tests {
             let mut sent = Vec::new();
             let mut left = answers.into_iter();
             let query = q(SearchType::Search, "x");
-            let out = run_blocking(NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-                sent.push((req.method, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default()));
-                left.next().expect("an answer for every request")
-            });
+            let out = run_blocking(
+                NativeRun(Inner::GreatPosterWall(t.search(&mut session, &query, Clock { now: NOW, zone: &LOCAL }))),
+                |req| {
+                    sent.push((
+                        req.method,
+                        req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                    ));
+                    left.next().expect("an answer for every request")
+                },
+            );
             (sent, out.map(|o| o.releases.len()), session.is_empty())
         };
         let t = dic(&[]);
         let held = || Session::from_cookies(vec![("session".into(), "s-1".into())]);
-        assert_eq!(search(&t, Session::new(), vec![logged_in("session=s-1"), ok.clone()]), (vec![(Method::Post, String::new()), (Method::Get, "session=s-1".into())], Ok(1), false));
+        assert_eq!(
+            search(&t, Session::new(), vec![logged_in("session=s-1"), ok.clone()]),
+            (vec![(Method::Post, String::new()), (Method::Get, "session=s-1".into())], Ok(1), false)
+        );
         assert_eq!(search(&t, held(), vec![bad.clone(), logged_in("session=s-2"), ok.clone()]).1, Ok(1));
         let status = |s: u16| Response { status: s, headers: Vec::new(), body: b"<html>x</html>".to_vec() };
-        assert_eq!(search(&t, held(), vec![status(403)]), (vec![(Method::Get, "session=s-1".into())], Err(SearchError::Status(403)), true));
+        assert_eq!(
+            search(&t, held(), vec![status(403)]),
+            (vec![(Method::Get, "session=s-1".into())], Err(SearchError::Status(403)), true)
+        );
         let c = dic(&[("username", ""), ("password", ""), ("cookie", "session=c-9; other=x")]);
-        assert_eq!(search(&c, Session::new(), vec![bad.clone()]), (vec![(Method::Get, "session=c-9; other=x".into())], Ok(0), true));
-        assert_eq!(search(&dic(&[("cookie", "session=c-9")]), Session::new(), vec![ok.clone()]).0, [(Method::Get, "session=c-9".to_string())]);
+        assert_eq!(
+            search(&c, Session::new(), vec![bad.clone()]),
+            (vec![(Method::Get, "session=c-9; other=x".into())], Ok(0), true)
+        );
+        assert_eq!(
+            search(&dic(&[("cookie", "session=c-9")]), Session::new(), vec![ok.clone()]).0,
+            [(Method::Get, "session=c-9".to_string())]
+        );
     }
 
     /// Grabs (observed `token-*`): tokens "preferred" asked again without `usetoken` on a page
@@ -583,8 +899,16 @@ mod tests {
     #[test]
     fn grabs_retry_without_a_token() {
         let link = "https://dicmusic.com/torrents.php?action=download&id=9101&usetoken=1";
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
-        let page = |text: &str| Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: format!("<html><body>{text}</body></html>").into_bytes() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
+        let page = |text: &str| Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: format!("<html><body>{text}</body></html>").into_bytes(),
+        };
         let grab = |t: &GreatPosterWall, answers: Vec<Response>| {
             let mut session = Session::from_cookies(vec![("session".into(), "s-1".into())]);
             let mut sent = Vec::new();
@@ -595,8 +919,20 @@ mod tests {
             });
             (sent, out.map(|o| matches!(o.grabbed, Some(Grabbed::File(_)))))
         };
-        for refusal in ["You do not have any freeleech tokens left.", "You do not have enough freeleech tokens to download this torrent.", "This torrent is too large. Please use the regular DL link.", "You cannot use tokens here (leeching disabled)."] {
-            assert_eq!(grab(&dic(&[("useFreeleechToken", "1")]), vec![page(refusal), file.clone()]), (vec![link.to_string(), "https://dicmusic.com/torrents.php?action=download&id=9101".to_string()], Ok(true)), "{refusal}");
+        for refusal in [
+            "You do not have any freeleech tokens left.",
+            "You do not have enough freeleech tokens to download this torrent.",
+            "This torrent is too large. Please use the regular DL link.",
+            "You cannot use tokens here (leeching disabled).",
+        ] {
+            assert_eq!(
+                grab(&dic(&[("useFreeleechToken", "1")]), vec![page(refusal), file.clone()]),
+                (
+                    vec![link.to_string(), "https://dicmusic.com/torrents.php?action=download&id=9101".to_string()],
+                    Ok(true)
+                ),
+                "{refusal}"
+            );
             assert_eq!(grab(&dic(&[("useFreeleechToken", "2")]), vec![page(refusal)]).0.len(), 1, "{refusal}");
         }
         assert_eq!(grab(&dic(&[("useFreeleechToken", "1")]), vec![page("Your request is broken.")]).0.len(), 1);

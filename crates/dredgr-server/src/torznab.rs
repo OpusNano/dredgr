@@ -294,7 +294,13 @@ fn privacy_text(p: Option<Privacy>) -> &'static str {
 /// 2026-11-16, `nz*` of `cargo xtask compare newznab`): the Newznab namespace and
 /// `newznab:attr`, enclosures of type `application/x-nzb`, and none of the torrent attributes
 /// (seeders, peers, info hash, ratio and seed time, volume factors, tags).
-pub fn write_feed(out: &mut String, indexer: &FeedIndexer<'_>, releases: &Releases, link: &mut dyn FnMut(&ReleaseRef<'_>, &mut String), zone: &dyn Zone) {
+pub fn write_feed(
+    out: &mut String,
+    indexer: &FeedIndexer<'_>,
+    releases: &Releases,
+    link: &mut dyn FnMut(&ReleaseRef<'_>, &mut String),
+    zone: &dyn Zone,
+) {
     let usenet = indexer.protocol == Protocol::Usenet;
     out.reserve(256 + releases.len() * 2200);
     out.push_str(DECLARATION);
@@ -342,7 +348,11 @@ macro_rules! close {
 }
 macro_rules! attr {
     ($name:literal) => {
-        if USENET { concat!("      <newznab:attr name=\"", $name, "\" value=\"") } else { concat!("      <torznab:attr name=\"", $name, "\" value=\"") }
+        if USENET {
+            concat!("      <newznab:attr name=\"", $name, "\" value=\"")
+        } else {
+            concat!("      <torznab:attr name=\"", $name, "\" value=\"")
+        }
     };
 }
 const ATTR_END: &str = "\" />\n";
@@ -500,7 +510,11 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         Some(digits) => out.extend_from_within(digits),
         None => out.push('0'),
     }
-    out.push_str(if USENET { "\" type=\"application/x-nzb\" />\n" } else { "\" type=\"application/x-bittorrent\" />\n" });
+    out.push_str(if USENET {
+        "\" type=\"application/x-nzb\" />\n"
+    } else {
+        "\" type=\"application/x-bittorrent\" />\n"
+    });
     for &c in r.categories() {
         out.push_str(attr!("category"));
         push_u64(out, u64::from(c));
@@ -574,7 +588,8 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
 /// The search parameters of each mode in the order Prowlarr writes them, whatever order the
 /// definition uses (observed with every parameter the corpus uses). Parameters outside these
 /// lists follow in the definition's order (not observed: the corpus has none).
-const TV_ORDER: &[&str] = &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
+const TV_ORDER: &[&str] =
+    &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
 const MOVIE_ORDER: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
 const MUSIC_ORDER: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
 const BOOK_ORDER: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
@@ -594,7 +609,11 @@ fn search_element(out: &mut String, element: &str, params: Option<&Vec<String>>,
     let engine = if raw { " searchEngine=\"raw\"" } else { "" };
     match params {
         Some(p) => {
-            let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{}\"{engine} />", mode_params(p, order));
+            let _ = writeln!(
+                out,
+                "    <{element} available=\"yes\" supportedParams=\"{}\"{engine} />",
+                mode_params(p, order)
+            );
         }
         None => {
             let _ = writeln!(out, "    <{element} available=\"no\" supportedParams=\"q\"{engine} />");
@@ -621,14 +640,32 @@ pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
 /// categories as for a definition, every site category also as the custom `100000 + id`.
 pub fn write_torznab_caps(out: &mut String, caps: &dredgr_engine::newznab::Caps) {
     let mode = |m: &dredgr_engine::newznab::Mode| {
-        m.available().then(|| std::iter::once("q").chain(m.params.iter().copied().filter(|&p| p != "q")).map(str::to_string).collect::<Vec<String>>())
+        m.available().then(|| {
+            std::iter::once("q")
+                .chain(m.params.iter().copied().filter(|&p| p != "q"))
+                .map(str::to_string)
+                .collect::<Vec<String>>()
+        })
     };
-    let modes = Modes { search: mode(&caps.search), tv_search: mode(&caps.tv), movie_search: mode(&caps.movie), music_search: mode(&caps.music), book_search: mode(&caps.book) };
+    let modes = Modes {
+        search: mode(&caps.search),
+        tv_search: mode(&caps.tv),
+        movie_search: mode(&caps.movie),
+        music_search: mode(&caps.music),
+        book_search: mode(&caps.book),
+    };
     write_caps_of(out, caps.limits.unwrap_or((100, 100)), &modes, caps.raw_search, &caps.map, &caps.tags);
 }
 
 /// A caps document: `limits` as (default, max).
-fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool, map: &CategoryMap, tags: &[(&str, &str)]) {
+fn write_caps_of(
+    out: &mut String,
+    limits: (u32, u32),
+    modes: &Modes,
+    raw: bool,
+    map: &CategoryMap,
+    tags: &[(&str, &str)],
+) {
     out.push_str(DECLARATION);
     out.push_str("<caps>\n");
     let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
@@ -678,7 +715,8 @@ fn write_caps_of(out: &mut String, limits: (u32, u32), modes: &Modes, raw: bool,
     // Custom categories, sorted by name, equal names in the definition's order; every mapping
     // is listed, also two that land on one id (observed: `7` and `007`, and one tracker id
     // mapped twice with one description in the corpus run).
-    let mut custom: Vec<(u32, &str)> = map.mappings.iter().filter_map(|m| Some((m.custom?, m.desc.as_deref()?))).collect();
+    let mut custom: Vec<(u32, &str)> =
+        map.mappings.iter().filter_map(|m| Some((m.custom?, m.desc.as_deref()?))).collect();
     custom.sort_by_cached_key(|(_, n)| culture_key(n));
     for (id, n) in custom {
         let _ = write!(out, "    <category id=\"{id}\" name=\"");
@@ -716,7 +754,14 @@ pub fn write_test_caps(out: &mut String) {
     out.push_str("<caps>\n");
     let _ = writeln!(out, "  <server title=\"{SERVER_TITLE}\" />");
     out.push_str("  <limits default=\"100\" max=\"100\" />\n  <searching>\n");
-    for (element, params) in [("search", "q"), ("tv-search", "q,season,ep"), ("movie-search", "q"), ("music-search", "q"), ("audio-search", "q"), ("book-search", "q")] {
+    for (element, params) in [
+        ("search", "q"),
+        ("tv-search", "q,season,ep"),
+        ("movie-search", "q"),
+        ("music-search", "q"),
+        ("audio-search", "q"),
+        ("book-search", "q"),
+    ] {
         let _ = writeln!(out, "    <{element} available=\"yes\" supportedParams=\"{params}\" />");
     }
     out.push_str("  </searching>\n  <categories>\n");
@@ -785,7 +830,34 @@ mod tests {
 
     #[test]
     fn escaping_equals_the_reference() {
-        let alphabet = ['a', '&', '<', '>', '"', '\'', '\n', '\r', '\t', '\0', '\u{1}', '\u{1F}', ' ', '\u{7F}', '\u{80}', '\u{9F}', '\u{A0}', '\u{BF}', 'é', '\u{D7FF}', '\u{E000}', '\u{FFFD}', '\u{FFFE}', '\u{FFFF}', '\u{10000}', '😀'];
+        let alphabet = [
+            'a',
+            '&',
+            '<',
+            '>',
+            '"',
+            '\'',
+            '\n',
+            '\r',
+            '\t',
+            '\0',
+            '\u{1}',
+            '\u{1F}',
+            ' ',
+            '\u{7F}',
+            '\u{80}',
+            '\u{9F}',
+            '\u{A0}',
+            '\u{BF}',
+            'é',
+            '\u{D7FF}',
+            '\u{E000}',
+            '\u{FFFD}',
+            '\u{FFFE}',
+            '\u{FFFF}',
+            '\u{10000}',
+            '😀',
+        ];
         let mut cases: Vec<String> = vec![String::new()];
         let mut last: Vec<String> = vec![String::new()];
         for _ in 0..3 {
@@ -802,7 +874,11 @@ mod tests {
         for case in &cases {
             for attr in [false, true] {
                 let mut got = String::new();
-                if attr { push_attr(&mut got, case) } else { push_text(&mut got, case) }
+                if attr {
+                    push_attr(&mut got, case)
+                } else {
+                    push_text(&mut got, case)
+                }
                 assert_eq!(got, reference(case, attr), "{case:?} attr={attr}");
             }
         }
@@ -836,7 +912,11 @@ mod tests {
         assert_eq!(pub_date(Timestamp(253_402_300_800), &FixedZone(0)), "Sat, 01 Jan 10000 00:00:00 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_201), &FixedZone(0)), "Fri, 31 Dec -001 23:59:59 +0000");
         assert_eq!(pub_date(Timestamp(-62_167_219_200), &cet), "Sat, 01 Jan 0000 01:00:00 +0100");
-        assert_eq!(pub_date(Timestamp(253_402_300_799), &cet), "Fri, 31 Dec 9999 23:59:59 +0000", "local time past 9999: in UTC");
+        assert_eq!(
+            pub_date(Timestamp(253_402_300_799), &cet),
+            "Fri, 31 Dec 9999 23:59:59 +0000",
+            "local time past 9999: in UTC"
+        );
         assert_eq!(pub_date(Timestamp(253_402_293_600), &cet), "Fri, 31 Dec 9999 23:00:00 +0100");
         assert_eq!(pub_date(Timestamp(253_402_297_200), &cet), "Fri, 31 Dec 9999 23:00:00 +0000");
         assert_eq!(pub_date(Timestamp(-62_135_596_800), &FixedZone(-3600)), "Mon, 01 Jan 0001 00:00:00 +0000");
@@ -846,18 +926,28 @@ mod tests {
             let local = t + i64::from(off);
             let (y, m, d) = date::civil_from_days(local.div_euclid(86_400));
             let s = local.rem_euclid(86_400);
-            let day = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][local.div_euclid(86_400).rem_euclid(7) as usize];
-            let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m as usize - 1];
+            let day =
+                ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][local.div_euclid(86_400).rem_euclid(7) as usize];
+            let month =
+                ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m as usize - 1];
             let o = off.unsigned_abs();
             let sign = if off < 0 { '-' } else { '+' };
-            let want = format!("{day}, {d:02} {month} {y:04} {:02}:{:02}:{:02} {sign}{:02}{:02}", s / 3600, s % 3600 / 60, s % 60, o / 3600, o % 3600 / 60);
+            let want = format!(
+                "{day}, {d:02} {month} {y:04} {:02}:{:02}:{:02} {sign}{:02}{:02}",
+                s / 3600,
+                s % 3600 / 60,
+                s % 60,
+                o / 3600,
+                o % 3600 / 60
+            );
             assert_eq!(pub_date(Timestamp(t), &zone), want, "{t}");
         }
     }
 
     #[test]
     fn numbers() {
-        let mut cases: Vec<u64> = vec![0, 1, 9, 10, 99, 100, 101, 999, 1000, 5000, 100_002, 1_503_238_553, u64::MAX, u64::MAX - 1];
+        let mut cases: Vec<u64> =
+            vec![0, 1, 9, 10, 99, 100, 101, 999, 1000, 5000, 100_002, 1_503_238_553, u64::MAX, u64::MAX - 1];
         cases.extend((0..20).flat_map(|k| [10u64.pow(k), 10u64.pow(k) - 1, 10u64.pow(k) + 1]));
         cases.extend((0..2000).map(|i| i * 7919));
         for n in cases {
@@ -882,14 +972,22 @@ mod tests {
 
     #[test]
     fn mode_parameters_in_prowlarrs_order() {
-        let p: Vec<String> = ["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "tmdbid", "traktid", "doubanid"].iter().map(|s| s.to_string()).collect();
+        let p: Vec<String> =
+            ["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "tmdbid", "traktid", "doubanid"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect();
         assert_eq!(mode_params(&p, TV_ORDER), "q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid,tmdbid,doubanid");
     }
 
     #[test]
     fn custom_names_in_culture_order() {
-        let mut names = vec!["D-Other", "D-b", "D-A", "D-a", "Anime", "D-other", "D-ab", "TV & Shows", "D-007", "Movies", "D-1a"];
+        let mut names =
+            vec!["D-Other", "D-b", "D-A", "D-a", "Anime", "D-other", "D-ab", "TV & Shows", "D-007", "Movies", "D-1a"];
         names.sort_by_cached_key(|n| culture_key(n));
-        assert_eq!(names, ["Anime", "D-007", "D-1a", "D-a", "D-A", "D-ab", "D-b", "D-other", "D-Other", "Movies", "TV & Shows"]);
+        assert_eq!(
+            names,
+            ["Anime", "D-007", "D-1a", "D-a", "D-A", "D-ab", "D-b", "D-other", "D-Other", "Movies", "TV & Shows"]
+        );
     }
 }

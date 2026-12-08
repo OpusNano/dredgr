@@ -41,7 +41,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: &[],
     compared_with: "3.1.0.5799",
-    declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "knaben-dates", "knaben-relative-link", "knaben-peers"],
+    declared: &[
+        "native-5xx-asked-again",
+        "native-add-empty",
+        "rows-left-out",
+        "knaben-dates",
+        "knaben-relative-link",
+        "knaben-peers",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -148,7 +155,16 @@ pub struct Knaben {
 
 impl Knaben {
     pub(crate) fn new<'s>(base: String, _get: impl Fn(&str) -> &'s str) -> Knaben {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -182,7 +198,9 @@ impl Knaben {
             return None;
         }
         let term = Self::term(q);
-        let mut out = String::from("{\n  \"order_by\": \"date\",\n  \"order_direction\": \"desc\",\n  \"from\": 0,\n  \"size\": 100,\n  \"hide_unsafe\": true");
+        let mut out = String::from(
+            "{\n  \"order_by\": \"date\",\n  \"order_direction\": \"desc\",\n  \"from\": 0,\n  \"size\": 100,\n  \"hide_unsafe\": true",
+        );
         if !term.is_empty() {
             out.push_str(",\n  \"search_type\": \"100%\",\n  \"search_field\": \"title\",\n  \"query\": ");
             push_json_string(&mut out, &term);
@@ -203,7 +221,18 @@ impl Knaben {
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let body = self.search_body(query);
         let state = if body.is_some() { State::Ask } else { State::Done };
-        SearchRun { t: self, body: body.unwrap_or_default(), url: API.to_string(), method: Method::Post, hops: 0, asked: 0, state, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            body: body.unwrap_or_default(),
+            url: API.to_string(),
+            method: Method::Post,
+            hops: 0,
+            asked: 0,
+            state,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 }
 
@@ -253,7 +282,8 @@ impl SearchRun<'_> {
         self.state = State::Done;
         // Redirects followed as .NET's client follows them: 301, 302 and 303 with a GET and no
         // body (observed `redirect-away`), 307 and 308 as asked.
-        if let (301..=303 | 307 | 308, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (301..=303 | 307 | 308, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -274,7 +304,9 @@ impl SearchRun<'_> {
         self.result = Some(match resp.status {
             200 => match resp.header("content-type") {
                 Some(ct) if crate::names_json(ct) => read(self.t, &resp.body, &self.clock, &self.categories),
-                ct => Err(SearchError::Response(format!("Knaben answered {}, not JSON", ct.unwrap_or("no content type")))),
+                ct => {
+                    Err(SearchError::Response(format!("Knaben answered {}, not JSON", ct.unwrap_or("no content type"))))
+                }
             },
             s => Err(SearchError::Status(s)),
         });
@@ -287,7 +319,8 @@ impl SearchRun<'_> {
 
 /// The answer's hits, in the API's order.
 fn read(t: &Knaben, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let answer: Answer = crate::strict::from_slice_trailing(body).map_err(|e| SearchError::Response(format!("Knaben's answer is not JSON as expected: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_trailing(body)
+        .map_err(|e| SearchError::Response(format!("Knaben's answer is not JSON as expected: {e}")))?;
     let hits = answer.0.unwrap_or_default();
     let mut releases = Releases::default();
     releases.reserve(hits.len(), 160);
@@ -307,14 +340,19 @@ fn read(t: &Knaben, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result
 
 /// A hit as a release with its peers; none for a hit without seeders (Prowlarr's filter), an
 /// error for one Prowlarr cannot read.
-fn release(t: &Knaben, h: Result<Option<Hit>, String>, clock: &Clock<'_>) -> Result<Option<(Release, u64)>, SearchError> {
+fn release(
+    t: &Knaben,
+    h: Result<Option<Hit>, String>,
+    clock: &Clock<'_>,
+) -> Result<Option<(Release, u64)>, SearchError> {
     let h = h.map_err(SearchError::Row)?.ok_or_else(|| SearchError::Row("a hit that is null".into()))?;
     // Without seeders (Prowlarr's filter) or a title (dropped by Prowlarr's search, observed
     // `title-null`, `title-missing`): no release.
     if h.seeders <= 0 || h.title.as_deref().is_none_or(str::is_empty) {
         return Ok(None);
     }
-    let published = date(h.date.as_deref().unwrap_or(""), clock).ok_or_else(|| SearchError::Row(format!("a date that is not one: {:?}", h.date.as_deref().unwrap_or(""))))?;
+    let published = date(h.date.as_deref().unwrap_or(""), clock)
+        .ok_or_else(|| SearchError::Row(format!("a date that is not one: {:?}", h.date.as_deref().unwrap_or(""))))?;
     let mut categories = Vec::new();
     for c in h.categories.unwrap_or_default() {
         t.caps.map.add_release_categories(&c.to_string(), &mut categories, 0);
@@ -326,7 +364,9 @@ fn release(t: &Knaben, h: Result<Option<Hit>, String>, clock: &Clock<'_>) -> Res
     let blank = |s: Option<String>| s.filter(|s| !s.trim().is_empty());
     // A link as written, or read against the API's address when not absolute (Prowlarr's API
     // fails the whole search on it: EXPLAINED knaben-relative-link).
-    let link = |s: Option<String>| blank(s).map(|l| if l.contains(':') { l } else { dredgr_engine::release::resolve_url(API, l.trim()) });
+    let link = |s: Option<String>| {
+        blank(s).map(|l| if l.contains(':') { l } else { dredgr_engine::release::resolve_url(API, l.trim()) })
+    };
     // A blank details page is no GUID: the file link is then (observed `details-empty`, whose
     // empty page Prowlarr still writes).
     let guid = h.details.clone().filter(|d| !d.is_empty());
@@ -358,7 +398,12 @@ fn release(t: &Knaben, h: Result<Option<Hit>, String>, clock: &Clock<'_>) -> Res
 fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let b = text.as_bytes();
     let offset_at = |len: usize, colon: Option<usize>| {
-        b.len() > len && matches!(b[b.len() - len - 1], b'+' | b'-') && b[b.len() - len..].iter().enumerate().all(|(i, c)| if Some(i) == colon { *c == b':' } else { c.is_ascii_digit() })
+        b.len() > len
+            && matches!(b[b.len() - len - 1], b'+' | b'-')
+            && b[b.len() - len..]
+                .iter()
+                .enumerate()
+                .all(|(i, c)| if Some(i) == colon { *c == b':' } else { c.is_ascii_digit() })
     };
     if offset_at(5, Some(2)) || (b.len() > 8 && b.ends_with(b"Z") && b[b.len() - 2].is_ascii_digit()) {
         term::date(text, clock)
@@ -472,7 +517,13 @@ impl<'de> serde::Deserialize<'de> for MaybeHit {
                         "seeders" => h.seeders = i64::from(a.next_value::<Strict>()?.int32(&k)?),
                         "peers" => h.peers = a.next_value::<Strict>()?.int32(&k)?,
                         // Null is no list Prowlarr can read (observed `cats-null`); missing is none.
-                        "categoryid" => h.categories = Some(a.next_value::<Ints>()?.0.ok_or_else(|| serde::de::Error::custom("`categoryId` is null"))?),
+                        "categoryid" => {
+                            h.categories = Some(
+                                a.next_value::<Ints>()?
+                                    .0
+                                    .ok_or_else(|| serde::de::Error::custom("`categoryId` is null"))?,
+                            )
+                        }
                         _ => {
                             a.next_value::<IgnoredAny>()?;
                         }
@@ -537,29 +588,56 @@ mod tests {
     fn searches_are_prowlarrs() {
         let t = knaben();
         let rss = t.search_body(&Query { kind: SearchType::Search, ..Query::default() }).expect("asked");
-        assert_eq!(rss, "{\n  \"order_by\": \"date\",\n  \"order_direction\": \"desc\",\n  \"from\": 0,\n  \"size\": 100,\n  \"hide_unsafe\": true\n}");
+        assert_eq!(
+            rss,
+            "{\n  \"order_by\": \"date\",\n  \"order_direction\": \"desc\",\n  \"from\": 0,\n  \"size\": 100,\n  \"hide_unsafe\": true\n}"
+        );
         let tv = |q: Option<&str>, season: Option<&str>, ep: Option<&str>| {
-            let body = t.search_body(&Query { kind: SearchType::Tv, q: q.map(str::to_string), season: season.map(str::to_string), ep: ep.map(str::to_string), ..Query::default() }).expect("asked");
+            let body = t
+                .search_body(&Query {
+                    kind: SearchType::Tv,
+                    q: q.map(str::to_string),
+                    season: season.map(str::to_string),
+                    ep: ep.map(str::to_string),
+                    ..Query::default()
+                })
+                .expect("asked");
             query(&body)
         };
         assert_eq!(tv(Some("Some Show"), Some("2"), Some("5")).as_deref(), Some("Some Show S02E05"));
         assert_eq!(tv(Some("Some Show"), Some("2024"), Some("11/05")).as_deref(), Some("Some Show 2024.11.05"));
         assert_eq!(tv(None, Some("3"), None).as_deref(), Some("S03"));
         assert_eq!(tv(None, None, Some("3")), None, "an episode without a season is no term");
-        let basic = |q: &str| query(&t.search_body(&Query { kind: SearchType::Search, q: Some(q.into()), ..Query::default() }).expect("asked"));
-        assert_eq!(basic("Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ /").as_deref(), Some("Café  co +1 quoted a'b-c 100% (x) [y] z  /"));
+        let basic = |q: &str| {
+            query(
+                &t.search_body(&Query { kind: SearchType::Search, q: Some(q.into()), ..Query::default() })
+                    .expect("asked"),
+            )
+        };
+        assert_eq!(
+            basic("Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ /").as_deref(),
+            Some("Café  co +1 quoted a'b-c 100% (x) [y] z  /")
+        );
         assert_eq!(basic("  lead  and   trail  ").as_deref(), Some("lead  and   trail"));
         assert_eq!(basic("   "), None);
         let cats = |c: &[u32]| {
-            let body = t.search_body(&Query { kind: SearchType::Search, categories: c.to_vec(), ..Query::default() }).expect("asked");
+            let body = t
+                .search_body(&Query { kind: SearchType::Search, categories: c.to_vec(), ..Query::default() })
+                .expect("asked");
             let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
-            v.get("categories").map(|c| c.as_array().expect("list").iter().map(|n| n.as_u64().expect("number")).collect::<Vec<_>>())
+            v.get("categories")
+                .map(|c| c.as_array().expect("list").iter().map(|n| n.as_u64().expect("number")).collect::<Vec<_>>())
         };
         assert_eq!(cats(&[2040]), Some(vec![3_001_000]));
         assert_eq!(cats(&[1080]), Some(vec![7_002_000, 7_003_000, 7_004_000]));
         assert_eq!(cats(&[2_102_000]), Some(vec![2_002_000]), "a custom category");
-        assert_eq!(t.search_body(&Query { kind: SearchType::Search, categories: vec![9999], ..Query::default() }), None, "no category known: not asked");
-        let year = Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
+        assert_eq!(
+            t.search_body(&Query { kind: SearchType::Search, categories: vec![9999], ..Query::default() }),
+            None,
+            "no category known: not asked"
+        );
+        let year =
+            Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
         assert_eq!(t.search_body(&year), None, "no year in movie searches");
     }
 
@@ -570,11 +648,20 @@ mod tests {
         let t = knaben();
         let c = clock();
         let hit = r#"{"title":"A","categoryId":[3001000,99],"hash":"AB","details":"https://x.example/1","link":"https://x.example/1.torrent","magnetUrl":" ","bytes":5,"seeders":3,"peers":2,"date":"2024-03-22T17:01:23"}"#;
-        let out = read(&t, format!(r#"{{"hits":[{hit},{{"title":"dead","seeders":0}},{{"title":"bad","seeders":null}}]}}"#).as_bytes(), &c, &[]).expect("read");
+        let out = read(
+            &t,
+            format!(r#"{{"hits":[{hit},{{"title":"dead","seeders":0}},{{"title":"bad","seeders":null}}]}}"#).as_bytes(),
+            &c,
+            &[],
+        )
+        .expect("read");
         assert_eq!(out.releases.len(), 1);
         let peers = out.releases.get(0).expect("one").peers();
         let r = out.releases.get(0).expect("one").to_owned();
-        assert_eq!((r.title.as_str(), r.guid.as_deref(), r.download.as_deref(), r.magnet.as_deref()), ("A", Some("https://x.example/1"), Some("https://x.example/1.torrent"), None));
+        assert_eq!(
+            (r.title.as_str(), r.guid.as_deref(), r.download.as_deref(), r.magnet.as_deref()),
+            ("A", Some("https://x.example/1"), Some("https://x.example/1.torrent"), None)
+        );
         assert_eq!((r.seeders, peers, r.size), (Some(3), Some(5), Some(5)));
         assert_eq!(r.categories, [2040, 1_101_000 + 2_000_000], "the custom category after the standard one; 99 none");
         assert_eq!(r.published, Timestamp(1_711_126_883 - 3600), "no offset: +01:00");
@@ -614,7 +701,11 @@ mod tests {
             assert!(matches!(run.step(), Step::Request(r) if r.method == Method::Post && r.url == API));
             run.feed(Response { status, headers: vec![("Location".into(), "/moved".into())], ..Response::default() });
             match run.step() {
-                Step::Request(r) => assert_eq!((r.method, r.url.as_str(), r.body.is_some()), (method, "https://api.knaben.org/moved", body), "{status}"),
+                Step::Request(r) => assert_eq!(
+                    (r.method, r.url.as_str(), r.body.is_some()),
+                    (method, "https://api.knaben.org/moved", body),
+                    "{status}"
+                ),
                 Step::Done(_) => panic!("{status}: not followed"),
             }
         }

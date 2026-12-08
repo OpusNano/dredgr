@@ -55,7 +55,13 @@ impl PendingLogin {
     /// `Content-Type`, the cookies it and its captcha came with, and the captcha, not yet
     /// answered. Kept with [`Session::keep_pending`]; the tracker's next login sends what it
     /// needs of it ([`PendingLogin::answer`], [`PendingLogin::cookies`]).
-    pub fn new(url: String, body: Vec<u8>, content_type: Option<String>, cookies: Vec<(String, String)>, captcha: Option<CaptchaImage>) -> PendingLogin {
+    pub fn new(
+        url: String,
+        body: Vec<u8>,
+        content_type: Option<String>,
+        cookies: Vec<(String, String)>,
+        captcha: Option<CaptchaImage>,
+    ) -> PendingLogin {
         PendingLogin { url, body, content_type, cookies, captcha, answer: None }
     }
 
@@ -237,7 +243,10 @@ impl fmt::Display for LoginError {
             LoginError::NoInput(sel) => write!(f, "login page has no input matching `{sel}`"),
             LoginError::UnnamedInput(sel) => write!(f, "the login page's input matching `{sel}` has no name"),
             LoginError::Redirects(m) => write!(f, "login redirects: {m}"),
-            LoginError::Captcha => write!(f, "the site asks for a captcha: answer it in the indexer's settings, then the next login sends it"),
+            LoginError::Captcha => write!(
+                f,
+                "the site asks for a captcha: answer it in the indexer's settings, then the next login sends it"
+            ),
             LoginError::Definition(m) => write!(f, "definition: {m}"),
         }
     }
@@ -301,7 +310,14 @@ pub(crate) struct LoginFlow {
     page_url: Option<String>,
 }
 
-fn request(method: Method, url: String, body: Option<String>, headers: &[(String, String)], referer: &str, session: &Session) -> Request {
+fn request(
+    method: Method,
+    url: String,
+    body: Option<String>,
+    headers: &[(String, String)],
+    referer: &str,
+    session: &Session,
+) -> Request {
     let mut h = headers.to_vec();
     h.push(("Referer".into(), referer.to_string()));
     if let Some(c) = session.header() {
@@ -363,7 +379,12 @@ impl LoginFlow {
             && (p.captcha.is_none() || p.answer.is_some())
         {
             session.cookies = p.cookies.clone();
-            let mut flow = LoginFlow::new(Phase::Submit, Request { method: Method::Get, url: p.url.clone(), headers: Vec::new(), body: None }, p.url.clone(), env.headers()?);
+            let mut flow = LoginFlow::new(
+                Phase::Submit,
+                Request { method: Method::Get, url: p.url.clone(), headers: Vec::new(), body: None },
+                p.url.clone(),
+                env.headers()?,
+            );
             let doc = Document::parse(&page_text(env.encoding, &p.body, p.content_type.as_deref()));
             let req = flow.form_submit(env, session, &doc, &p.url, p.answer.as_deref())?;
             flow.current = req.clone();
@@ -376,7 +397,10 @@ impl LoginFlow {
     /// them in `session` and stops (what Prowlarr's `checkCaptcha` does, observed: the page, then
     /// the image with the page's cookies and the page as `Referer`; a page without a captcha is
     /// kept as well and the next login submits it, `cap-noimg`).
-    pub(crate) fn start_challenge(env: &LoginEnv<'_>, session: &mut Session) -> Result<(LoginFlow, Request), LoginError> {
+    pub(crate) fn start_challenge(
+        env: &LoginEnv<'_>,
+        session: &mut Session,
+    ) -> Result<(LoginFlow, Request), LoginError> {
         let login = env.def.login.as_ref().expect("a definition with a login block");
         if login.method.as_deref() != Some("form") || login.captcha.is_none() {
             return Err(LoginError::Definition("only a `form` login with a captcha has one to fetch".into()));
@@ -386,10 +410,24 @@ impl LoginFlow {
     }
 
     fn new(phase: Phase, current: Request, referer: String, headers: Vec<(String, String)>) -> LoginFlow {
-        LoginFlow { phase, current, referer, headers, redirects: 0, keep_redirect: false, challenge_only: false, landing: None, page_url: None }
+        LoginFlow {
+            phase,
+            current,
+            referer,
+            headers,
+            redirects: 0,
+            keep_redirect: false,
+            challenge_only: false,
+            landing: None,
+            page_url: None,
+        }
     }
 
-    fn start_fresh(env: &LoginEnv<'_>, session: &mut Session, challenge_only: bool) -> Result<Option<(LoginFlow, Request)>, LoginError> {
+    fn start_fresh(
+        env: &LoginEnv<'_>,
+        session: &mut Session,
+        challenge_only: bool,
+    ) -> Result<Option<(LoginFlow, Request)>, LoginError> {
         let login = env.def.login.as_ref().expect("a definition with a login block");
         let sitelink = &env.config.sitelink;
         let method = login.method.as_deref().unwrap_or_default();
@@ -457,7 +495,12 @@ impl LoginFlow {
 
     /// Take the answer to the last request (its cookies already in `session`). `Ok(None)` means
     /// the login is done and the search can be sent again.
-    pub(crate) fn feed(&mut self, env: &LoginEnv<'_>, session: &mut Session, resp: &Response) -> Result<Option<Request>, LoginError> {
+    pub(crate) fn feed(
+        &mut self,
+        env: &LoginEnv<'_>,
+        session: &mut Session,
+        resp: &Response,
+    ) -> Result<Option<Request>, LoginError> {
         // A `get` login's redirect is not followed: its cookies are kept and its own body is what
         // the `error` checks see (observed 2026-11-13, `cargo xtask corpus`: 13city-api and every
         // other `get` login sent no request to the `Location` of a 302, searched again with the
@@ -479,7 +522,11 @@ impl LoginFlow {
             let url = resolve_url(&self.current.url, location);
             // **Probe**: 307 and 308 keep the method and body, as HTTP says; the others become a
             // GET (observed for 302 and 303).
-            let (method, body) = if matches!(resp.status, 307 | 308) { (self.current.method, self.current.body.clone()) } else { (Method::Get, None) };
+            let (method, body) = if matches!(resp.status, 307 | 308) {
+                (self.current.method, self.current.body.clone())
+            } else {
+                (Method::Get, None)
+            };
             let req = request(method, url, body, &self.headers, &self.referer, session);
             self.current = req.clone();
             return Ok(Some(req));
@@ -497,7 +544,14 @@ impl LoginFlow {
             let (url, body, page_type) = self.landing.take().expect("the login page");
             let content_type = resp.header("content-type").unwrap_or("").to_string();
             let captcha = Some(CaptchaImage { content_type, data: resp.body.clone() });
-            session.pending = Some(Box::new(PendingLogin { url, body, content_type: page_type, cookies: session.cookies.clone(), captcha, answer: None }));
+            session.pending = Some(Box::new(PendingLogin {
+                url,
+                body,
+                content_type: page_type,
+                cookies: session.cookies.clone(),
+                captcha,
+                answer: None,
+            }));
             // Observed, `cap-none`, `cap-blind`, `cap-ok`'s search, `cap-test`: a login that meets
             // a captcha stops after the image ("Found captcha during automatic login, aborting").
             return if self.challenge_only { Ok(None) } else { Err(LoginError::Captcha) };
@@ -519,7 +573,14 @@ impl LoginFlow {
             return Ok(Some(req));
         }
         if self.challenge_only {
-            session.pending = Some(Box::new(PendingLogin { url: landing, body: resp.body.clone(), content_type: resp.header("content-type").map(str::to_string), cookies: session.cookies.clone(), captcha: None, answer: None }));
+            session.pending = Some(Box::new(PendingLogin {
+                url: landing,
+                body: resp.body.clone(),
+                content_type: resp.header("content-type").map(str::to_string),
+                cookies: session.cookies.clone(),
+                captcha: None,
+                answer: None,
+            }));
             return Ok(None);
         }
         // Observed, `cap-noimg-noinput`: without a captcha on the page no field is added for it.
@@ -553,7 +614,14 @@ impl LoginFlow {
     /// form's place; `cap-noinput`: after `keeplogged=1`); with `login.selectors` its `input` is
     /// a selector as the other keys are (`cap-sel`: `cap_code_9f3=XK7P2`). **Probe**: its place
     /// against selector inputs the form lacks.
-    fn form_submit(&self, env: &LoginEnv<'_>, session: &Session, doc: &Document, landing: &str, answer: Option<&str>) -> Result<Request, LoginError> {
+    fn form_submit(
+        &self,
+        env: &LoginEnv<'_>,
+        session: &Session,
+        doc: &Document,
+        landing: &str,
+        answer: Option<&str>,
+    ) -> Result<Request, LoginError> {
         let login = env.def.login.as_ref().expect("login block");
         let default_form;
         let form_sel = match login.form.as_ref().and_then(|s| s.css()) {
@@ -570,7 +638,10 @@ impl LoginFlow {
         let form = form_sel.select_first(doc, DOCUMENT).ok_or(LoginError::NoForm(form_text))?;
         let inputs = css::Selector::new("input").expect("valid");
         let mut fields: Vec<(String, String)> = Vec::new();
-        let put = |fields: &mut Vec<(String, String)>, name: &str, value: String| match fields.iter_mut().find(|(n, _)| n == name) {
+        let put = |fields: &mut Vec<(String, String)>, name: &str, value: String| match fields
+            .iter_mut()
+            .find(|(n, _)| n == name)
+        {
             Some(slot) => slot.1 = value,
             None => fields.push((name.to_string(), value)),
         };
@@ -627,7 +698,8 @@ impl LoginFlow {
 }
 
 fn selected_name<'d>(doc: &'d Document, key: &str) -> Result<&'d str, LoginError> {
-    let sel = css::Selector::new(key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
+    let sel =
+        css::Selector::new(key).map_err(|e| LoginError::Definition(format!("login input selector `{key}`: {e}")))?;
     let el = sel.select_first(doc, DOCUMENT).ok_or_else(|| LoginError::NoInput(key.to_string()))?;
     doc.attr(el, "name").ok_or_else(|| LoginError::UnnamedInput(key.to_string()))
 }
@@ -637,7 +709,8 @@ fn selected_name<'d>(doc: &'d Document, key: &str) -> Result<&'d str, LoginError
 /// image without `src` (the page's own address is asked then).
 fn captcha_source(env: &LoginEnv<'_>, doc: &Document) -> Result<Option<String>, LoginError> {
     let Some(c) = env.def.login.as_ref().and_then(|l| l.captcha.as_ref()) else { return Ok(None) };
-    let sel = css::Selector::new(&c.selector).map_err(|e| LoginError::Definition(format!("login.captcha selector `{}`: {e}", c.selector)))?;
+    let sel = css::Selector::new(&c.selector)
+        .map_err(|e| LoginError::Definition(format!("login.captcha selector `{}`: {e}", c.selector)))?;
     Ok(sel.select_first(doc, DOCUMENT).map(|el| doc.attr(el, "src").unwrap_or("").to_string()))
 }
 
@@ -706,7 +779,9 @@ fn render_inputs(env: &LoginEnv<'_>, inputs: &[(String, Tpl)]) -> Result<Vec<(St
 fn compiled<'s>(sel: &'s crate::definition::Sel) -> Result<std::borrow::Cow<'s, css::Selector>, LoginError> {
     match sel.css() {
         Some(c) => Ok(std::borrow::Cow::Borrowed(c)),
-        None => Err(LoginError::Definition(format!("templated selector `{}` is not supported here", sel.text.as_str()))),
+        None => {
+            Err(LoginError::Definition(format!("templated selector `{}` is not supported here", sel.text.as_str())))
+        }
     }
 }
 
@@ -729,7 +804,8 @@ fn select_value(env: &LoginEnv<'_>, doc: &Document, sel: &Selector) -> Result<St
     let env2 = Env { ctx: env.ctx, clock: env.clock, encoding: env.encoding };
     let mut value = value;
     for f in &sel.filters {
-        let c = f.compiled.as_ref().ok_or_else(|| LoginError::Definition(format!("filter {} did not compile", f.name)))?;
+        let c =
+            f.compiled.as_ref().ok_or_else(|| LoginError::Definition(format!("filter {} did not compile", f.name)))?;
         value = c.apply(value, &env2).map_err(|e| LoginError::Definition(e.to_string()))?;
     }
     Ok(value)
@@ -741,7 +817,11 @@ fn element_text(doc: &Document, el: NodeId) -> String {
     doc.text(el).trim().to_string()
 }
 
-pub(crate) fn check_errors(env: &LoginEnv<'_>, checks: &[ErrorCheck], doc: &Document) -> Result<Option<String>, LoginError> {
+pub(crate) fn check_errors(
+    env: &LoginEnv<'_>,
+    checks: &[ErrorCheck],
+    doc: &Document,
+) -> Result<Option<String>, LoginError> {
     for check in checks {
         let Some(el) = compiled(&check.selector)?.select_first(doc, DOCUMENT) else { continue };
         let message = match &check.message {
@@ -775,8 +855,36 @@ mod tests {
     #[test]
     fn fixed_cookies_as_observed() {
         let entries: Vec<String> = [
-            "JAVA=OK", "a=1 b=2", "c=3;d=4", "noequals", "e = 5", "f=6,g=7", "h=x=y", " i=9", "j=\"q\"", "=k", "l=", "m=1\tn=2", "u={{ .Config.username }}",
-            "o=a\"b", "p=\"x", "r=x\"", "\"s\"=1", "t=a\\b", "x=$y", "y=a(b)", "aa=<>", "ab=1/2", "ac=a?b", "ad=a@b", "ae=[x]", "af=a:b", "ag=%41", "aj=x+y", "ak='q'", "al=a{b}",
+            "JAVA=OK",
+            "a=1 b=2",
+            "c=3;d=4",
+            "noequals",
+            "e = 5",
+            "f=6,g=7",
+            "h=x=y",
+            " i=9",
+            "j=\"q\"",
+            "=k",
+            "l=",
+            "m=1\tn=2",
+            "u={{ .Config.username }}",
+            "o=a\"b",
+            "p=\"x",
+            "r=x\"",
+            "\"s\"=1",
+            "t=a\\b",
+            "x=$y",
+            "y=a(b)",
+            "aa=<>",
+            "ab=1/2",
+            "ac=a?b",
+            "ad=a@b",
+            "ae=[x]",
+            "af=a:b",
+            "ag=%41",
+            "aj=x+y",
+            "ak='q'",
+            "al=a{b}",
         ]
         .map(String::from)
         .to_vec();
@@ -793,6 +901,12 @@ mod tests {
 
     #[test]
     fn form_encoding() {
-        assert_eq!(encode_pairs(&[("username".into(), "alice".into()), ("password".into(), "pa ss&word".into())], &crate::encoding::UTF8), "username=alice&password=pa+ss%26word");
+        assert_eq!(
+            encode_pairs(
+                &[("username".into(), "alice".into()), ("password".into(), "pa ss&word".into())],
+                &crate::encoding::UTF8
+            ),
+            "username=alice&password=pa+ss%26word"
+        );
     }
 }

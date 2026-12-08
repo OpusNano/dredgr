@@ -16,7 +16,9 @@ use dredgr_engine::categories::{CategoryMap, parent};
 use dredgr_engine::date::{Clock, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, ResponseKind};
 use dredgr_engine::login::Session;
-use dredgr_engine::search::{CompiledDefinition, Config, Method, Outcome, Request, Response, SearchError, run_blocking};
+use dredgr_engine::search::{
+    CompiledDefinition, Config, Method, Outcome, Request, Response, SearchError, run_blocking,
+};
 use serde_json::{Value, json};
 
 use crate::compare::{feed_items, query_from};
@@ -50,7 +52,10 @@ impl Page {
 
     /// The page of a golden document (`to_json`'s form).
     pub(crate) fn from_json(v: &Value) -> Page {
-        Page { content_type: v["content_type"].as_str().expect("content type").into(), body: crate::compare::golden_body_bytes(&v["body"]) }
+        Page {
+            content_type: v["content_type"].as_str().expect("content type").into(),
+            body: crate::compare::golden_body_bytes(&v["body"]),
+        }
     }
 
     /// As the mock takes a route or fallback answer: a body that is not UTF-8 one character per
@@ -64,7 +69,9 @@ impl Page {
 pub(crate) fn mock_route(content_type: &str, body: &[u8]) -> Value {
     match std::str::from_utf8(body) {
         Ok(text) => json!({"content_type": content_type, "body": text}),
-        Err(_) => json!({"content_type": content_type, "body": body.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true}),
+        Err(_) => {
+            json!({"content_type": content_type, "body": body.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true})
+        }
     }
 }
 
@@ -99,7 +106,10 @@ pub(crate) fn in_encoding(encoding: &str, text: &str) -> (String, Vec<u8>) {
 pub(crate) fn empty_page(def: &Definition) -> Page {
     let json = !def.search.paths.is_empty() && def.search.paths.iter().all(|p| p.response == ResponseKind::Json);
     if !json {
-        return Page::html(def, "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n");
+        return Page::html(
+            def,
+            "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
+        );
     }
     let selector = def.search.rows.selector.as_deref().unwrap_or("");
     Page { content_type: "application/json; charset=utf-8".into(), body: empty_json(selector).into_bytes() }
@@ -158,33 +168,61 @@ pub(crate) fn cases(def: &Definition, cats: &CategoryMap) -> Vec<(String, Vec<(S
         let (a, b) = (distinct[0], distinct[distinct.len() - 1]);
         cat_cases.push(cat("cat-two-reversed", format!("{b},{a}")));
     }
-    if let Some(un) = [7000u32, 3000, 8000, 6000, 1000, 4000, 5000, 2000].into_iter().find(|p| m.iter().all(|x| parent(x.standard) != *p)) {
+    if let Some(un) = [7000u32, 3000, 8000, 6000, 1000, 4000, 5000, 2000]
+        .into_iter()
+        .find(|p| m.iter().all(|x| parent(x.standard) != *p))
+    {
         cat_cases.push(cat("cat-unmapped", un.to_string()));
     }
     out.extend(cat_cases);
 
     let modes = &def.caps.modes;
     if modes.tv_search.is_some() {
-        out.push(("tv-episode".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2"), ("imdbid", "tt0944947"), ("tvdbid", "121361")])));
+        out.push((
+            "tv-episode".into(),
+            s(&[
+                ("t", "tvsearch"),
+                ("q", "The Show"),
+                ("season", "1"),
+                ("ep", "2"),
+                ("imdbid", "tt0944947"),
+                ("tvdbid", "121361"),
+            ]),
+        ));
         out.push(("tv-episode-q".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2")])));
         out.push(("tv-season".into(), s(&[("t", "tvsearch"), ("q", "The Show"), ("season", "3")])));
-        out.push(("tv-daily".into(), s(&[("t", "tvsearch"), ("q", "Daily Show"), ("season", "2024"), ("ep", "01/15")])));
+        out.push((
+            "tv-daily".into(),
+            s(&[("t", "tvsearch"), ("q", "Daily Show"), ("season", "2024"), ("ep", "01/15")]),
+        ));
         out.push(("tv-ids-only".into(), s(&[("t", "tvsearch"), ("tvdbid", "121361"), ("season", "1"), ("ep", "2")])));
         out.push(("tv-rss".into(), s(&[("t", "tvsearch")])));
-        out.push(("tv-partial-ids".into(), s(&[("t", "tvsearch"), ("q", "x"), ("imdbid", "tt0944947"), ("tvmazeid", "82")])));
+        out.push((
+            "tv-partial-ids".into(),
+            s(&[("t", "tvsearch"), ("q", "x"), ("imdbid", "tt0944947"), ("tvmazeid", "82")]),
+        ));
     }
     if modes.movie_search.is_some() {
-        out.push(("movie-ids".into(), s(&[("t", "movie"), ("imdbid", "0133093"), ("tmdbid", "603"), ("year", "1999")])));
+        out.push((
+            "movie-ids".into(),
+            s(&[("t", "movie"), ("imdbid", "0133093"), ("tmdbid", "603"), ("year", "1999")]),
+        ));
         out.push(("movie-keyword".into(), s(&[("t", "movie"), ("q", "The Matrix")])));
         out.push(("movie-year".into(), s(&[("t", "movie"), ("q", "x"), ("year", "1999")])));
         out.push(("movie-genre".into(), s(&[("t", "movie"), ("q", "x"), ("genre", "Action")])));
     }
     if modes.music_search.is_some() {
-        out.push(("music-keyword".into(), s(&[("t", "music"), ("q", "x"), ("artist", "An Artist"), ("album", "An Album")])));
+        out.push((
+            "music-keyword".into(),
+            s(&[("t", "music"), ("q", "x"), ("artist", "An Artist"), ("album", "An Album")]),
+        ));
         out.push(("music-q".into(), s(&[("t", "music"), ("q", "x")])));
     }
     if modes.book_search.is_some() {
-        out.push(("book-keyword".into(), s(&[("t", "book"), ("q", "x"), ("author", "An Author"), ("title", "A Title")])));
+        out.push((
+            "book-keyword".into(),
+            s(&[("t", "book"), ("q", "x"), ("author", "An Author"), ("title", "A Title")]),
+        ));
         out.push(("book-q".into(), s(&[("t", "book"), ("q", "x")])));
     }
     out
@@ -228,10 +266,19 @@ fn answer_of(recorded: Option<&Value>, page: &Page) -> Response {
     match recorded.filter(|r| r.get("resp_body").is_some()) {
         Some(r) => Response {
             status,
-            headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
+            headers: r["resp_headers"]
+                .as_array()
+                .map(|h| {
+                    h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()
+                })
+                .unwrap_or_default(),
             body: crate::compare::golden_body_bytes(&r["resp_body"]),
         },
-        None => Response { status, headers: vec![("Content-Type".into(), page.content_type.clone())], body: page.body.clone() },
+        None => Response {
+            status,
+            headers: vec![("Content-Type".into(), page.content_type.clone())],
+            body: page.body.clone(),
+        },
     }
 }
 
@@ -264,10 +311,13 @@ pub(crate) fn diff_requests(prowlarr: &[Value], dredgr: &[Request]) -> Vec<Strin
         if p["body"].as_str().unwrap_or("") != d.body.as_deref().unwrap_or("") {
             out.push(format!("request {n}: body prowlarr {} | dredgr {:?}", p["body"], d.body));
         }
-        let p_headers: Vec<(String, &str)> =
-            p["headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?))).collect()).unwrap_or_default();
+        let p_headers: Vec<(String, &str)> = p["headers"]
+            .as_array()
+            .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?))).collect())
+            .unwrap_or_default();
         for (name, value) in &d.headers {
-            let found: Vec<&str> = p_headers.iter().filter(|(n, _)| *n == name.to_ascii_lowercase()).map(|(_, v)| *v).collect();
+            let found: Vec<&str> =
+                p_headers.iter().filter(|(n, _)| *n == name.to_ascii_lowercase()).map(|(_, v)| *v).collect();
             if !found.contains(&value.as_str()) {
                 out.push(format!("request {n}: header {name}: prowlarr {found:?} | dredgr {value:?}"));
             }
@@ -288,19 +338,34 @@ fn uri_of(r: &Request) -> String {
 }
 
 /// Prowlarr's answer against dredgr's outcome: both found nothing, or both failed.
-pub(crate) fn diff_outcome(status: u64, items: Option<usize>, error: &str, d: &Result<Outcome, SearchError>) -> Option<String> {
+pub(crate) fn diff_outcome(
+    status: u64,
+    items: Option<usize>,
+    error: &str,
+    d: &Result<Outcome, SearchError>,
+) -> Option<String> {
     match (status, d) {
         (200, Ok(o)) if items == Some(o.releases.len()) => None,
         (200, Ok(o)) => Some(format!("Prowlarr {items:?} items, dredgr {}", o.releases.len())),
         (200, Err(e)) => Some(format!("Prowlarr succeeded with {items:?} items, dredgr failed: {e}")),
-        (_, Ok(o)) => Some(format!("Prowlarr failed ({status} {error:.200}), dredgr succeeded with {} releases", o.releases.len())),
+        (_, Ok(o)) => Some(format!(
+            "Prowlarr failed ({status} {error:.200}), dredgr succeeded with {} releases",
+            o.releases.len()
+        )),
         (_, Err(_)) => None,
     }
 }
 
 /// Prowlarr's feed items against the ones dredgr's feed writer makes of the same releases, in
 /// order (`compare`'s item diff: every element and attribute but the download links).
-fn diff_feed(feed: &str, o: &Outcome, g: &Value, compiled: &CompiledDefinition, clock: &Clock<'_>, slack: i64) -> Vec<String> {
+fn diff_feed(
+    feed: &str,
+    o: &Outcome,
+    g: &Value,
+    compiled: &CompiledDefinition,
+    clock: &Clock<'_>,
+    slack: i64,
+) -> Vec<String> {
     let theirs = feed_items(feed);
     let name = g["indexer"]["name"].as_str().expect("indexer name");
     let id = g["indexer"]["id"].as_u64().expect("indexer id");
@@ -365,16 +430,22 @@ pub(crate) fn run_prowlarr(jobs: &[Job<'_>], key: &str, threads: usize) -> Vec<V
                         r.len()
                     };
                     if done % 20 == 0 {
-                        eprintln!("corpus L2: {done} of {} definitions through Prowlarr ({:.0} s)", jobs.len(), started.elapsed().as_secs_f64());
+                        eprintln!(
+                            "corpus L2: {done} of {} definitions through Prowlarr ({:.0} s)",
+                            jobs.len(),
+                            started.elapsed().as_secs_f64()
+                        );
                     }
                 }
             });
         }
     });
     let mut results = results.into_inner().unwrap();
-    let mut slowest: Vec<(f64, usize, &str)> = results.iter().map(|(&i, (a, took))| (*took, a.len(), jobs[i].site.as_str())).collect();
+    let mut slowest: Vec<(f64, usize, &str)> =
+        results.iter().map(|(&i, (a, took))| (*took, a.len(), jobs[i].site.as_str())).collect();
     slowest.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let shown: Vec<String> = slowest.iter().take(3).map(|(took, n, site)| format!("{site} {took:.0} s for {n} cases")).collect();
+    let shown: Vec<String> =
+        slowest.iter().take(3).map(|(took, n, site)| format!("{site} {took:.0} s for {n} cases")).collect();
     eprintln!("corpus L2: slowest {}", shown.join(", "));
     (0..jobs.len()).map(|i| results.remove(&i).map(|(a, _)| a).unwrap_or_default()).collect()
 }
@@ -403,14 +474,31 @@ fn run_job(job: &Job<'_>, key: &str) -> Vec<Answer> {
 /// One case through Prowlarr's feed, with the requests its site logged meanwhile (`seen`: the
 /// log entries already taken). Answers other than `page` are kept with the headers a client acts
 /// on.
-pub(crate) fn ask(site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
+pub(crate) fn ask(
+    site: &str,
+    prowlarr_id: u64,
+    key: &str,
+    case: String,
+    params: Vec<(String, String)>,
+    page: &[u8],
+    seen: &mut usize,
+) -> Answer {
     ask_at(&rig::prowlarr_url(""), site, prowlarr_id, key, case, params, page, seen)
 }
 
 /// [`ask`] through the feed at `base` (`http://host:port` and the URL base): Prowlarr's or
 /// dredgr's.
 #[allow(clippy::too_many_arguments, reason = "the case and where it is asked are separate inputs")]
-pub(crate) fn ask_at(base: &str, site: &str, prowlarr_id: u64, key: &str, case: String, params: Vec<(String, String)>, page: &[u8], seen: &mut usize) -> Answer {
+pub(crate) fn ask_at(
+    base: &str,
+    site: &str,
+    prowlarr_id: u64,
+    key: &str,
+    case: String,
+    params: Vec<(String, String)>,
+    page: &[u8],
+    seen: &mut usize,
+) -> Answer {
     let page = crate::compare::golden_body(page);
     let p: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let url = format!("{base}/{prowlarr_id}/api?{}&extended=1&apikey={key}", crate::compare::encode(&p));
@@ -443,7 +531,19 @@ pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>)
             if e["status"] != 200 || page.is_none_or(|p| crate::compare::logged_body(e, "resp_body") != *p) {
                 let kept: Vec<Value> = e["resp_headers"]
                     .as_array()
-                    .map(|h| h.iter().filter(|kv| kv[0].as_str().is_some_and(|k| matches!(k.to_ascii_lowercase().as_str(), "content-type" | "location" | "set-cookie"))).cloned().collect())
+                    .map(|h| {
+                        h.iter()
+                            .filter(|kv| {
+                                kv[0].as_str().is_some_and(|k| {
+                                    matches!(
+                                        k.to_ascii_lowercase().as_str(),
+                                        "content-type" | "location" | "set-cookie"
+                                    )
+                                })
+                            })
+                            .cloned()
+                            .collect()
+                    })
                     .unwrap_or_default();
                 entry["resp_headers"] = json!(kept);
                 entry["resp_body"] = crate::compare::logged_body(e, "resp_body");
@@ -459,7 +559,10 @@ pub(crate) fn upstream_since(site: &str, seen: &mut usize, page: Option<&Value>)
 /// A logged request as a golden keeps it: method, URI, body and headers, without the two that
 /// change on every run of the same request (`host` follows the site, `traceparent` is random).
 pub(crate) fn request_of(e: &Value) -> Value {
-    let headers: Vec<Value> = e["headers"].as_array().map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect()).unwrap_or_default();
+    let headers: Vec<Value> = e["headers"]
+        .as_array()
+        .map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "host"))).cloned().collect())
+        .unwrap_or_default();
     json!({"method": e["method"], "uri": e["uri"], "body": crate::compare::logged_body(e, "body"), "headers": headers})
 }
 
@@ -471,12 +574,20 @@ pub(crate) fn answer_digest(e: &Value) -> String {
 }
 
 pub(crate) fn site_log(site: &str) -> Vec<Value> {
-    crate::compare::mock("GET", &format!("/__mock/log?site={site}"), None).json().as_array().cloned().unwrap_or_default()
+    crate::compare::mock("GET", &format!("/__mock/log?site={site}"), None)
+        .json()
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// A setting or parameter list as a golden document writes it (`[["k", "v"], ...]`).
 pub(crate) fn pairs(v: &Value) -> Vec<(String, String)> {
-    v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect()
+    v.as_array()
+        .expect("pairs")
+        .iter()
+        .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+        .collect()
 }
 
 /// One case of a golden document.
@@ -492,7 +603,15 @@ pub(crate) fn case_json(a: &Answer) -> Value {
 }
 
 /// The golden document of one definition's L2 run, without `cases_planned` (the caller's).
-pub(crate) fn golden(version: &str, src: &crate::corpus::Source, url: &str, settings: &[(String, String)], page: &Page, now: i64, answers: &[Answer]) -> Value {
+pub(crate) fn golden(
+    version: &str,
+    src: &crate::corpus::Source,
+    url: &str,
+    settings: &[(String, String)],
+    page: &Page,
+    now: i64,
+    answers: &[Answer],
+) -> Value {
     json!({
         "prowlarr": version,
         "definition": src.id,
@@ -510,12 +629,34 @@ pub(crate) fn golden(version: &str, src: &crate::corpus::Source, url: &str, sett
 /// dredgr's engine on a golden document's first case (`rss`, which logs in where the definition
 /// does) with `page` answering every request the record holds no other answer for: how the
 /// generated pages of L3 are checked before Prowlarr sees them.
-pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Page, zone: &dyn Zone) -> Result<Outcome, SearchError> {
-    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+pub(crate) fn first_case_on(
+    g: &Value,
+    compiled: &CompiledDefinition,
+    page: &Page,
+    zone: &dyn Zone,
+) -> Result<Outcome, SearchError> {
+    let pairs = |v: &Value| -> Vec<(String, String)> {
+        v.as_array()
+            .expect("pairs")
+            .iter()
+            .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+            .collect()
+    };
     let first = &g["cases"][0];
     let upstream = first["upstream"].as_array().expect("upstream");
     let now = g["now"].as_i64().expect("now");
-    let outcome = dredgr_case(compiled, g["url"].as_str().expect("url"), &pairs(&g["settings"]), &pairs(&first["params"]), page, now, zone, &mut Session::new(), upstream).1;
+    let outcome = dredgr_case(
+        compiled,
+        g["url"].as_str().expect("url"),
+        &pairs(&g["settings"]),
+        &pairs(&first["params"]),
+        page,
+        now,
+        zone,
+        &mut Session::new(),
+        upstream,
+    )
+    .1;
     // A row dredgr leaves out fails the whole search in Prowlarr: a generated page
     // must have none, so the generator moves on from it as from a failed search.
     match outcome {
@@ -527,7 +668,13 @@ pub(crate) fn first_case_on(g: &Value, compiled: &CompiledDefinition, page: &Pag
 /// dredgr's engine through a golden document's cases in order, one session (as `replay` keeps
 /// it), then the first case's parameters on `page` (an L3 page): the session it leaves and how
 /// that search ends. How a grab on the L3 page starts (`corpus_grab::plan`).
-pub(crate) fn l3_search(g: &Value, compiled: &CompiledDefinition, page: &Page, now: i64, zone: &dyn Zone) -> (Session, Result<Outcome, SearchError>) {
+pub(crate) fn l3_search(
+    g: &Value,
+    compiled: &CompiledDefinition,
+    page: &Page,
+    now: i64,
+    zone: &dyn Zone,
+) -> (Session, Result<Outcome, SearchError>) {
     let url = g["url"].as_str().expect("url");
     let settings = pairs(&g["settings"]);
     let empty = Page::from_json(&g["page"]);
@@ -535,9 +682,20 @@ pub(crate) fn l3_search(g: &Value, compiled: &CompiledDefinition, page: &Page, n
     for c in g["cases"].as_array().expect("cases") {
         let case_now = c["now"].as_i64().unwrap_or_else(|| g["now"].as_i64().expect("now"));
         let case_page = c.get("page").map(Page::from_json);
-        let _ = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&empty), case_now, zone, &mut session, c["upstream"].as_array().expect("upstream"));
+        let _ = dredgr_case(
+            compiled,
+            url,
+            &settings,
+            &pairs(&c["params"]),
+            case_page.as_ref().unwrap_or(&empty),
+            case_now,
+            zone,
+            &mut session,
+            c["upstream"].as_array().expect("upstream"),
+        );
     }
-    let outcome = dredgr_case(compiled, url, &settings, &pairs(&g["cases"][0]["params"]), page, now, zone, &mut session, &[]).1;
+    let outcome =
+        dredgr_case(compiled, url, &settings, &pairs(&g["cases"][0]["params"]), page, now, zone, &mut session, &[]).1;
     (session, outcome)
 }
 
@@ -583,11 +741,24 @@ const PROWLARR_CANNOT_SEARCH: &[&str] = &[];
 pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) -> Result<bool, Vec<String>> {
     if PROWLARR_CANNOT_SEARCH.contains(&g["definition"].as_str().unwrap_or("")) {
         let cases = g["cases"].as_array().expect("cases");
-        let as_declared = !cases.is_empty() && cases.iter().all(|c| c["upstream"].as_array().is_some_and(Vec::is_empty) && c["status"].as_u64() != Some(200));
-        return if as_declared { Ok(false) } else { Err(vec!["declared as one Prowlarr cannot search, but Prowlarr searched it: take it out of PROWLARR_CANNOT_SEARCH".into()]) };
+        let as_declared = !cases.is_empty()
+            && cases
+                .iter()
+                .all(|c| c["upstream"].as_array().is_some_and(Vec::is_empty) && c["status"].as_u64() != Some(200));
+        return if as_declared {
+            Ok(false)
+        } else {
+            Err(vec!["declared as one Prowlarr cannot search, but Prowlarr searched it: take it out of PROWLARR_CANNOT_SEARCH".into()])
+        };
     }
     let url = g["url"].as_str().expect("url");
-    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    let pairs = |v: &Value| -> Vec<(String, String)> {
+        v.as_array()
+            .expect("pairs")
+            .iter()
+            .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+            .collect()
+    };
     let settings = pairs(&g["settings"]);
     let page = Page::from_json(&g["page"]);
     let now = g["now"].as_i64().expect("now");
@@ -600,20 +771,43 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
         let upstream = c["upstream"].as_array().expect("upstream");
         if case == "grab" {
             let item = c["item"].as_u64().expect("item") as usize;
-            let link = last_search.as_ref().and_then(|o| o.releases.get(item)).and_then(|r| r.download()).map(str::to_string);
+            let link =
+                last_search.as_ref().and_then(|o| o.releases.get(item)).and_then(|r| r.download()).map(str::to_string);
             let clock = Clock { now: Timestamp(c["now"].as_i64().unwrap_or(now)), zone };
-            crate::login::replay_grab("grab", compiled, &config_of(g, compiled), clock, &mut session, link.as_deref(), upstream, &c["answer"], &mut failures);
+            crate::login::replay_grab(
+                "grab",
+                compiled,
+                &config_of(g, compiled),
+                clock,
+                &mut session,
+                link.as_deref(),
+                upstream,
+                &c["answer"],
+                &mut failures,
+            );
             continue;
         }
         let case_page = c.get("page").map(Page::from_json);
         let case_now = c["now"].as_i64().unwrap_or(now);
-        let (sent, outcome) = dredgr_case(compiled, url, &settings, &pairs(&c["params"]), case_page.as_ref().unwrap_or(&page), case_now, zone, &mut session, upstream);
+        let (sent, outcome) = dredgr_case(
+            compiled,
+            url,
+            &settings,
+            &pairs(&c["params"]),
+            case_page.as_ref().unwrap_or(&page),
+            case_now,
+            zone,
+            &mut session,
+            upstream,
+        );
         last_search = outcome.as_ref().ok().cloned();
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));
         }
         let items = c["items"].as_u64().map(|n| n as usize);
-        if let Some(d) = diff_outcome(c["status"].as_u64().unwrap_or(0), items, c["error"].as_str().unwrap_or(""), &outcome) {
+        if let Some(d) =
+            diff_outcome(c["status"].as_u64().unwrap_or(0), items, c["error"].as_str().unwrap_or(""), &outcome)
+        {
             failures.push(format!("{case}: {d}"));
         }
         if let (Some(feed), Ok(o)) = (c["feed"].as_str(), &outcome) {
@@ -626,7 +820,11 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
             }
         }
     }
-    if failures.is_empty() { Ok(cases.len() == g["cases_planned"].as_u64().unwrap_or(0) as usize) } else { Err(failures) }
+    if failures.is_empty() {
+        Ok(cases.len() == g["cases_planned"].as_u64().unwrap_or(0) as usize)
+    } else {
+        Err(failures)
+    }
 }
 
 #[cfg(test)]
@@ -638,7 +836,13 @@ mod tests {
         assert_eq!(empty_json("data"), r#"{"data":[]}"#);
         assert_eq!(empty_json("$"), "[]");
         assert_eq!(empty_json("response.results"), r#"{"response":{"results":[]}}"#);
-        assert_eq!(empty_json("data.data{{ if .Config.freeleech }}:not(a.b:contains(1)){{ else }}{{ end }}"), r#"{"data":{"data":[]}}"#);
-        assert_eq!(empty_json("${{ if .Config.uploader }}:has(username:contains({{ .Config.uploader }})){{ else }}{{ end }}"), "[]");
+        assert_eq!(
+            empty_json("data.data{{ if .Config.freeleech }}:not(a.b:contains(1)){{ else }}{{ end }}"),
+            r#"{"data":{"data":[]}}"#
+        );
+        assert_eq!(
+            empty_json("${{ if .Config.uploader }}:has(username:contains({{ .Config.uploader }})){{ else }}{{ end }}"),
+            "[]"
+        );
     }
 }

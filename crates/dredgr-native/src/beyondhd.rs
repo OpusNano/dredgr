@@ -54,13 +54,62 @@ const TYPES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "The API key of your BeyondHD account (My Security, API Key)", required: true, default: "" },
-    Setting { name: "rssKey", label: "RSS Key", kind: SettingKind::Password, help: "The RSS key of your BeyondHD account (My Security, RSS Key)", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
-    Setting { name: "limitedOnly", label: "Limited Only", kind: SettingKind::Checkbox, help: "Search freeleech releases of limited time only", required: false, default: "false" },
-    Setting { name: "refundOnly", label: "Refund Only", kind: SettingKind::Checkbox, help: "Search refund releases only", required: false, default: "false" },
-    Setting { name: "rewindOnly", label: "Rewind Only", kind: SettingKind::Checkbox, help: "Search rewind releases only", required: false, default: "false" },
-    Setting { name: "searchTypes", label: "Search Types", kind: SettingKind::MultiSelect(TYPES), help: "Only releases of these types; none chosen: all", required: false, default: "" },
+    Setting {
+        name: "apiKey",
+        label: "API Key",
+        kind: SettingKind::Password,
+        help: "The API key of your BeyondHD account (My Security, API Key)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "rssKey",
+        label: "RSS Key",
+        kind: SettingKind::Password,
+        help: "The RSS key of your BeyondHD account (My Security, RSS Key)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "limitedOnly",
+        label: "Limited Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases of limited time only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "refundOnly",
+        label: "Refund Only",
+        kind: SettingKind::Checkbox,
+        help: "Search refund releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "rewindOnly",
+        label: "Rewind Only",
+        kind: SettingKind::Checkbox,
+        help: "Search rewind releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchTypes",
+        label: "Search Types",
+        kind: SettingKind::MultiSelect(TYPES),
+        help: "Only releases of these types; none chosen: all",
+        required: false,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -113,14 +162,26 @@ pub struct BeyondHd {
 
 impl BeyondHd {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BeyondHd {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
             movie: Mode { params: vec!["q", "imdbid", "tmdbid"] },
             map: CategoryMap { mappings },
-            tags: vec![("internal", "Uploader is an internal release group"), ("exclusive", "An exclusive release that must not be uploaded anywhere else")],
+            tags: vec![
+                ("internal", "Uploader is an internal release group"),
+                ("exclusive", "An exclusive release that must not be uploaded anywhere else"),
+            ],
             ..Caps::default()
         };
         let mut types: Vec<&'static str> = Vec::new();
@@ -201,7 +262,12 @@ impl BeyondHd {
         out.push_str("\"search\"");
         field(&mut out, "rsskey");
         push_json_string(&mut out, &self.rss_key);
-        for (on, name) in [(self.freeleech_only, "freeleech"), (self.limited_only, "limited"), (self.refund_only, "refund"), (self.rewind_only, "rewind")] {
+        for (on, name) in [
+            (self.freeleech_only, "freeleech"),
+            (self.limited_only, "limited"),
+            (self.refund_only, "refund"),
+            (self.rewind_only, "rewind"),
+        ] {
             if on {
                 field(&mut out, name);
                 out.push('1');
@@ -234,11 +300,14 @@ impl BeyondHd {
         }
         if !self.types.is_empty() {
             field(&mut out, "types");
-            list(&mut out, &mut self.types.iter().map(|t| {
-                let mut s = String::new();
-                push_json_string(&mut s, t);
-                s
-            }));
+            list(
+                &mut out,
+                &mut self.types.iter().map(|t| {
+                    let mut s = String::new();
+                    push_json_string(&mut s, t);
+                    s
+                }),
+            );
         }
         // The page the offset falls in, counted from 1 (`paging`: 40 of 20 is page 3).
         if let (Some(limit), Some(offset)) = (q.limit.filter(|&l| l > 0), q.offset.filter(|&o| o > 0)) {
@@ -251,7 +320,16 @@ impl BeyondHd {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let body = self.body(query);
-        SearchRun { t: self, state: if body.is_some() { State::Ask } else { State::Done }, body, result: None, categories: query.categories.clone(), words: term::Words::of(query), asked: 0, retried_401: false }
+        SearchRun {
+            t: self,
+            state: if body.is_some() { State::Ask } else { State::Done },
+            body,
+            result: None,
+            categories: query.categories.clone(),
+            words: term::Words::of(query),
+            asked: 0,
+            retried_401: false,
+        }
     }
 }
 
@@ -281,7 +359,10 @@ impl SearchRun<'_> {
             State::Ask => {
                 self.state = State::Wait;
                 self.asked += 1;
-                let headers = vec![("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/json".into())];
+                let headers = vec![
+                    ("Accept".into(), "application/json".into()),
+                    ("Content-Type".into(), "application/json".into()),
+                ];
                 Step::Request(Request { method: Method::Post, url: self.t.url(), headers, body: self.body.clone() })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
@@ -319,22 +400,31 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
     // (observed `html`, `text-plain`; `charset`, `json-suffix` read).
     let content_type = resp.header("content-type").unwrap_or("");
     if crate::names_type(content_type, "text/html") {
-        let why = if contains_ignore_case(&resp.body, b"site maintenance") { "Site is under maintenance." } else { "Site is likely blocked or unavailable." };
+        let why = if contains_ignore_case(&resp.body, b"site maintenance") {
+            "Site is under maintenance."
+        } else {
+            "Site is likely blocked or unavailable."
+        };
         return Err(SearchError::Response(format!("Indexer responded with HTML content. {why}")));
     }
     if !crate::names_json(content_type) {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
     // Anywhere in the answer, any case (observed `invalid-key`, `invalid-key-case`).
     if contains_ignore_case(&resp.body, b"invalid api key") {
         return Err(SearchError::Response("API Key invalid or not authorized".into()));
     }
-    let answer: Answer = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
+    let answer: Answer =
+        serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
     // No status is 0 (observed `status-missing`, `keys-camel`).
     if answer.status == 0 {
         return Err(SearchError::Response(format!("Indexer Error: {}", answer.message.unwrap_or_default())));
     }
-    let Some(torrents) = answer.results else { return Err(SearchError::Response("the API's answer has no list of results".into())) };
+    let Some(torrents) = answer.results else {
+        return Err(SearchError::Response("the API's answer has no list of results".into()));
+    };
     let utc = FixedZone(0);
     // `DateTime.Parse` with `AssumeUniversal`: a date without an offset is UTC (observed
     // `rows`, `created-t`, `created-date`); the clock's day is never used (a date has its year).
@@ -358,14 +448,22 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
 
 /// A torrent's release and peers; none when a filter drops it. A torrent with a value of the wrong
 /// kind fails ([`SearchError::Row`]) before the filters, so it counts as left out.
-fn torrent(t: &BeyondHd, r: Result<Torrent, String>, requested: &[u32], words: Option<&term::Words>, clock: &Clock<'_>, categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &BeyondHd,
+    r: Result<Torrent, String>,
+    requested: &[u32],
+    words: Option<&term::Words>,
+    clock: &Clock<'_>,
+    categories: &mut Vec<u32>,
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let r = r.map_err(SearchError::Row)?;
     // Only freeleech or limited, when asked (`freeleech`, `limited`).
     if (t.freeleech_only && !r.freeleech) || (t.limited_only && !r.limited) {
         return Ok(None);
     }
     let created = r.created.as_deref().ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
-    let published = term::date(created, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {created:?} is not a date")))?;
+    let published = term::date(created, clock)
+        .ok_or_else(|| SearchError::Row(format!("a torrent's date {created:?} is not a date")))?;
     categories.clear();
     if let Some(c) = &r.category {
         t.caps.map.add_desc_categories(c, categories, 0);
@@ -374,7 +472,10 @@ fn torrent(t: &BeyondHd, r: Result<Torrent, String>, requested: &[u32], words: O
     // category the site's map lacks, none of the categories asked for, a title without the
     // term's words (`filter-*`).
     let Some(title) = r.name.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
-    if categories.is_empty() || !dredgr_engine::categories::wanted(categories, requested) || words.is_some_and(|w| !w.kept(&title)) {
+    if categories.is_empty()
+        || !dredgr_engine::categories::wanted(categories, requested)
+        || words.is_some_and(|w| !w.kept(&title))
+    {
         return Ok(None);
     }
     let mut flags = 0;
@@ -580,19 +681,40 @@ mod tests {
         let cases: &[(Query, Option<&str>)] = &[
             (q(SearchType::Search, ""), Some("{}")),
             (q(SearchType::Search, "  lead  and   trail  "), Some(r#"{"search":"lead  and   trail"}"#)),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"), Some(r#"{"search":"Café  co +1 quoted a'b-c 100%"}"#)),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"),
+                Some(r#"{"search":"Café  co +1 quoted a'b-c 100%"}"#),
+            ),
             (q(SearchType::Movie, "Some Film: The Return (2019)"), Some(r#"{"search":"Some Film The Return (2019)"}"#)),
-            (Query { imdbid: s("111161"), ..q(SearchType::Movie, "Some Film") }, Some(r#"{"imdb_id":"tt0111161","search":"Some Film"}"#)),
+            (
+                Query { imdbid: s("111161"), ..q(SearchType::Movie, "Some Film") },
+                Some(r#"{"imdb_id":"tt0111161","search":"Some Film"}"#),
+            ),
             (Query { tmdbid: s("278"), ..q(SearchType::Movie, "") }, Some(r#"{"tmdb_id":"movie/278"}"#)),
-            (Query { tmdbid: s("278"), imdbid: s("tt0111161"), ..q(SearchType::Movie, "") }, Some(r#"{"imdb_id":"tt0111161"}"#)),
+            (
+                Query { tmdbid: s("278"), imdbid: s("tt0111161"), ..q(SearchType::Movie, "") },
+                Some(r#"{"imdb_id":"tt0111161"}"#),
+            ),
             (q(SearchType::Music, "Some Album"), Some(r#"{"search":"Some Album"}"#)),
-            (Query { season: s("1"), ep: s("2"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"search":"Some Show S01E02"}"#)),
-            (Query { season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"search":"Some Show 2024-11-05"}"#)),
+            (
+                Query { season: s("1"), ep: s("2"), ..q(SearchType::Tv, "Some Show") },
+                Some(r#"{"search":"Some Show S01E02"}"#),
+            ),
+            (
+                Query { season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "Some Show") },
+                Some(r#"{"search":"Some Show 2024-11-05"}"#),
+            ),
             (Query { season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "") }, Some(r#"{"search":"2024-11-05"}"#)),
-            (Query { season: s("2024"), ep: s("13/45"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"search":"Some Show S2024E1345"}"#)),
+            (
+                Query { season: s("2024"), ep: s("13/45"), ..q(SearchType::Tv, "Some Show") },
+                Some(r#"{"search":"Some Show S2024E1345"}"#),
+            ),
             (Query { season: s("0"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"search":"Some Show"}"#)),
             (Query { ep: s("2"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"search":"Some Show"}"#)),
-            (Query { imdbid: s("tt0320037"), season: s("1"), ep: s("2"), ..q(SearchType::Tv, "") }, Some(r#"{"imdb_id":"tt0320037","search":"S01E02"}"#)),
+            (
+                Query { imdbid: s("tt0320037"), season: s("1"), ep: s("2"), ..q(SearchType::Tv, "") },
+                Some(r#"{"imdb_id":"tt0320037","search":"S01E02"}"#),
+            ),
             (Query { tvdbid: s("71998"), ..q(SearchType::Tv, "x") }, None),
             (Query { categories: vec![5000, 2000], ..q(SearchType::Search, "") }, Some(r#"{"categories":[1,2]}"#)),
             (Query { categories: vec![3000, 5000], ..q(SearchType::Search, "") }, Some(r#"{"categories":[2]}"#)),
@@ -610,9 +732,17 @@ mod tests {
     /// The writer's indentation and order (observed `filters` `keyword`).
     #[test]
     fn the_body_is_indented_as_prowlarrs() {
-        let t = bhd(&[("freeleechOnly", "true"), ("refundOnly", "true"), ("rewindOnly", "true"), ("searchTypes", "8,0,17,8")]);
+        let t = bhd(&[
+            ("freeleechOnly", "true"),
+            ("refundOnly", "true"),
+            ("rewindOnly", "true"),
+            ("searchTypes", "8,0,17,8"),
+        ]);
         let body = t.body(&Query { categories: vec![2000], ..q(SearchType::Search, "film") }).expect("asked");
-        assert_eq!(body, "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"freeleech\": 1,\n  \"refund\": 1,\n  \"rewind\": 1,\n  \"search\": \"film\",\n  \"categories\": [\n    1\n  ],\n  \"types\": [\n    \"1080p\",\n    \"UHD 100\",\n    \"Other\"\n  ]\n}");
+        assert_eq!(
+            body,
+            "{\n  \"action\": \"search\",\n  \"rsskey\": \"dredgr-rss-key-fake-0000-0000-01\",\n  \"freeleech\": 1,\n  \"refund\": 1,\n  \"rewind\": 1,\n  \"search\": \"film\",\n  \"categories\": [\n    1\n  ],\n  \"types\": [\n    \"1080p\",\n    \"UHD 100\",\n    \"Other\"\n  ]\n}"
+        );
     }
 
     #[test]
@@ -637,43 +767,117 @@ mod tests {
         format!(r#"{{"status_code":1,"status_message":"Success","results":[{}]}}"#, torrents.join(","))
     }
 
-    fn read_page(t: &BeyondHd, body: &str, requested: &[u32], words: Option<&term::Words>) -> Result<Vec<Release>, SearchError> {
-        read(t, &json("application/json", body), requested, words).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
+    fn read_page(
+        t: &BeyondHd,
+        body: &str,
+        requested: &[u32],
+        words: Option<&term::Words>,
+    ) -> Result<Vec<Release>, SearchError> {
+        read(t, &json("application/json", body), requested, words)
+            .map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     /// Rows and their conversions (observed, `rows` and the variant groups).
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
         let t = bhd(&[]);
-        let titles = |body: &str| read_page(&t, body, &[], None).expect("read").into_iter().map(|r| r.title).collect::<Vec<_>>();
-        assert_eq!(titles(&page(&[torrent(3, ""), torrent(5, ""), torrent(31, ""), torrent(4, r#","category":"Music""#), torrent(6, r#","name":"  ""#)])), ["Some Film 5", "Some Film 3", "Some Film 31"], "newest first, ties in the site's order; no title or category dropped");
+        let titles =
+            |body: &str| read_page(&t, body, &[], None).expect("read").into_iter().map(|r| r.title).collect::<Vec<_>>();
+        assert_eq!(
+            titles(&page(&[
+                torrent(3, ""),
+                torrent(5, ""),
+                torrent(31, ""),
+                torrent(4, r#","category":"Music""#),
+                torrent(6, r#","name":"  ""#)
+            ])),
+            ["Some Film 5", "Some Film 3", "Some Film 31"],
+            "newest first, ties in the site's order; no title or category dropped"
+        );
         let one = |extra: &str| read_page(&t, &page(&[torrent(1, extra)]), &[], None).expect("read").remove(0);
         let r = one("");
-        assert_eq!((r.categories.as_slice(), r.imdb, r.tmdb, r.languages.as_deref(), r.subs.as_deref()), (&[2000, 100_001][..], Some(111_161), Some(278), Some("English\nFrench"), Some("English")));
-        assert_eq!((r.published.0, r.minimum_seed_time, r.download_volume_factor), (1_793_622_896, Some(SEED_TIME), Some(1.0)));
-        for (extra, factor) in [(r#","freeleech":true,"promo50":true"#, 0.0), (r#","limited":1"#, 0.0), (r#","promo75":true,"promo25":true"#, 0.25), (r#","promo50":true"#, 0.5), (r#","promo25":true"#, 0.75)] {
+        assert_eq!(
+            (r.categories.as_slice(), r.imdb, r.tmdb, r.languages.as_deref(), r.subs.as_deref()),
+            (&[2000, 100_001][..], Some(111_161), Some(278), Some("English\nFrench"), Some("English"))
+        );
+        assert_eq!(
+            (r.published.0, r.minimum_seed_time, r.download_volume_factor),
+            (1_793_622_896, Some(SEED_TIME), Some(1.0))
+        );
+        for (extra, factor) in [
+            (r#","freeleech":true,"promo50":true"#, 0.0),
+            (r#","limited":1"#, 0.0),
+            (r#","promo75":true,"promo25":true"#, 0.25),
+            (r#","promo50":true"#, 0.5),
+            (r#","promo25":true"#, 0.75),
+        ] {
             assert_eq!(one(extra).download_volume_factor, Some(factor), "{extra}");
         }
         assert_eq!(one(r#","internal":true,"exclusive":1"#).tags, tags::INTERNAL | tags::EXCLUSIVE);
         assert_eq!(one(r#","category":"tv""#).categories, [5000, 100_002]);
-        assert_eq!((one(r#","audios":" a ,, b ,","subtitles":"  ""#).languages.as_deref(), one(r#","subtitles":null"#).subs), (Some("a\nb"), None));
-        for (tmdb, want) in [("\"movie/12x\"", Some(12)), ("\"movie/278/x\"", Some(278)), ("\"278\"", None), ("\"movie/\"", None), ("\"tv/abc\"", None), ("null", None)] {
+        assert_eq!(
+            (one(r#","audios":" a ,, b ,","subtitles":"  ""#).languages.as_deref(), one(r#","subtitles":null"#).subs),
+            (Some("a\nb"), None)
+        );
+        for (tmdb, want) in [
+            ("\"movie/12x\"", Some(12)),
+            ("\"movie/278/x\"", Some(278)),
+            ("\"278\"", None),
+            ("\"movie/\"", None),
+            ("\"tv/abc\"", None),
+            ("null", None),
+        ] {
             assert_eq!(one(&format!(r#","tmdb_id":{tmdb}"#)).tmdb, want, "{tmdb}");
         }
-        for (imdb, want) in [("\"0111161\"", Some(111_161)), ("\"tt0111161x\"", None), ("\"x\"", None), ("\"\"", None), ("null", None)] {
+        for (imdb, want) in
+            [("\"0111161\"", Some(111_161)), ("\"tt0111161x\"", None), ("\"x\"", None), ("\"\"", None), ("null", None)]
+        {
             assert_eq!(one(&format!(r#","imdb_id":{imdb}"#)).imdb, want, "{imdb}");
         }
         let neg = one(r#","seeders":-3,"times_completed":-1,"size":-5"#);
         assert_eq!((neg.seeders, neg.grabs, neg.size), (Some(0), Some(0), Some(-5)));
         let no_url = one(r#","url":null"#);
         assert_eq!((no_url.guid, no_url.details), (None, None));
-        for ok in [r#","size":0"#, r#","info_hash":null"#, r#","download_url":null"#, r#","promo25":0"#, r#","extra":{"a":[1]}"#, r#","created_at":"2026-11-10T12:34:56.000000Z""#, r#","created_at":"2026-11-10""#] {
+        for ok in [
+            r#","size":0"#,
+            r#","info_hash":null"#,
+            r#","download_url":null"#,
+            r#","promo25":0"#,
+            r#","extra":{"a":[1]}"#,
+            r#","created_at":"2026-11-10T12:34:56.000000Z""#,
+            r#","created_at":"2026-11-10""#,
+        ] {
             assert!(read_page(&t, &page(&[torrent(1, ok)]), &[], None).is_ok(), "{ok}");
         }
-        for bad in [r#","name":42"#, r#","info_hash":12"#, r#","category":1"#, r#","type":3"#, r#","size":"1 GB""#, r#","size":5.5"#, r#","size":null"#, r#","times_completed":null"#, r#","seeders":"thirty""#, r#","seeders":2.5"#, r#","leechers":3000000000"#, r#","audios":1"#, r#","subtitles":["English"]"#, r#","created_at":null"#, r#","created_at":"yesterday""#, r#","created_at":1762770000"#, r#","download_url":7"#, r#","imdb_id":111161"#, r#","tmdb_id":278"#, r#","freeleech":"true""#, r#","freeleech":null"#, r#","limited":"1""#, r#","exclusive":null"#] {
+        for bad in [
+            r#","name":42"#,
+            r#","info_hash":12"#,
+            r#","category":1"#,
+            r#","type":3"#,
+            r#","size":"1 GB""#,
+            r#","size":5.5"#,
+            r#","size":null"#,
+            r#","times_completed":null"#,
+            r#","seeders":"thirty""#,
+            r#","seeders":2.5"#,
+            r#","leechers":3000000000"#,
+            r#","audios":1"#,
+            r#","subtitles":["English"]"#,
+            r#","created_at":null"#,
+            r#","created_at":"yesterday""#,
+            r#","created_at":1762770000"#,
+            r#","download_url":7"#,
+            r#","imdb_id":111161"#,
+            r#","tmdb_id":278"#,
+            r#","freeleech":"true""#,
+            r#","freeleech":null"#,
+            r#","limited":"1""#,
+            r#","exclusive":null"#,
+        ] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[], None).is_err(), "{bad}");
             // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
-            let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
+            let kept =
+                read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &[], None).expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
         let no_date = page(&[torrent(1, "")]).replace(r#""created_at":"2026-11-02 12:34:56","#, "");
@@ -684,7 +888,11 @@ mod tests {
     #[test]
     fn dates_are_utc_unless_given() {
         let t = bhd(&[]);
-        let at = |created: &str| read_page(&t, &page(&[torrent(1, &format!(r#","created_at":"{created}""#))]), &[], None).expect("read")[0].published.0;
+        let at = |created: &str| {
+            read_page(&t, &page(&[torrent(1, &format!(r#","created_at":"{created}""#))]), &[], None).expect("read")[0]
+                .published
+                .0
+        };
         assert_eq!(at("2026-11-10 12:34:56"), 1_794_314_096);
         assert_eq!(at("2026-11-10T12:34:56Z"), 1_794_314_096);
         assert_eq!(at("2026-11-10T12:34:56+05:30"), 1_794_314_096 - 19_800);
@@ -697,7 +905,12 @@ mod tests {
         let rows = page(&[torrent(1, ""), torrent(2, r#","freeleech":true"#), torrent(3, r#","limited":true"#)]);
         assert_eq!(read_page(&bhd(&[("freeleechOnly", "true")]), &rows, &[], None).expect("read").len(), 1);
         assert_eq!(read_page(&bhd(&[("limitedOnly", "true")]), &rows, &[], None).expect("read").len(), 1);
-        assert_eq!(read_page(&bhd(&[("limitedOnly", "true"), ("freeleechOnly", "true")]), &rows, &[], None).expect("read").len(), 0);
+        assert_eq!(
+            read_page(&bhd(&[("limitedOnly", "true"), ("freeleechOnly", "true")]), &rows, &[], None)
+                .expect("read")
+                .len(),
+            0
+        );
     }
 
     /// Answers (observed, the failing groups).
@@ -706,17 +919,51 @@ mod tests {
         let t = bhd(&[]);
         let few = page(&[torrent(1, "")]);
         let results = &few[few.find("\"results\"").expect("results")..few.len() - 1];
-        for ok in [few.clone(), format!(r#"{{"status_code":2,{results}}}"#), format!(r#"{{"STATUS_CODE":1,"Results":{}}}"#, &results[10..]), r#"{"status_code":1,"results":[]}"#.into()] {
+        for ok in [
+            few.clone(),
+            format!(r#"{{"status_code":2,{results}}}"#),
+            format!(r#"{{"STATUS_CODE":1,"Results":{}}}"#, &results[10..]),
+            r#"{"status_code":1,"results":[]}"#.into(),
+        ] {
             assert!(read_page(&t, &ok, &[], None).is_ok(), "{ok}");
         }
-        for bad in [r#"{"status_code":0,"status_message":"x"}"#.to_string(), format!(r#"{{"status_code":"one",{results}}}"#), format!(r#"{{"status_code":null,{results}}}"#), format!(r#"{{"status_code":true,{results}}}"#), format!("{{{results}}}"), format!(r#"{{"statusCode":1,{results}}}"#), r#"{"status_code":1,"results":null}"#.into(), r#"{"status_code":1}"#.into(), r#"{"status_code":1,"results":{"id":1}}"#.into(), r#"{"status_code":1,"results":[1,2]}"#.into(), r#"{"status_code": 1, "results": ["#.into(), "[]".into(), format!(r#"{{"status_code":1,"status_message":"invalid API key",{results}}}"#)] {
+        for bad in [
+            r#"{"status_code":0,"status_message":"x"}"#.to_string(),
+            format!(r#"{{"status_code":"one",{results}}}"#),
+            format!(r#"{{"status_code":null,{results}}}"#),
+            format!(r#"{{"status_code":true,{results}}}"#),
+            format!("{{{results}}}"),
+            format!(r#"{{"statusCode":1,{results}}}"#),
+            r#"{"status_code":1,"results":null}"#.into(),
+            r#"{"status_code":1}"#.into(),
+            r#"{"status_code":1,"results":{"id":1}}"#.into(),
+            r#"{"status_code":1,"results":[1,2]}"#.into(),
+            r#"{"status_code": 1, "results": ["#.into(),
+            "[]".into(),
+            format!(r#"{{"status_code":1,"status_message":"invalid API key",{results}}}"#),
+        ] {
             assert!(read_page(&t, &bad, &[], None).is_err(), "{bad}");
         }
-        let Err(SearchError::Response(m)) = read_page(&t, r#"{"status_code":0,"status_message":"Invalid API Key"}"#, &[], None) else { panic!("refused") };
+        let Err(SearchError::Response(m)) =
+            read_page(&t, r#"{"status_code":0,"status_message":"Invalid API Key"}"#, &[], None)
+        else {
+            panic!("refused")
+        };
         assert_eq!(m, "API Key invalid or not authorized");
-        let Err(SearchError::Response(m)) = read_page(&t, r#"{"status_code":0,"status_message":"Something went wrong"}"#, &[], None) else { panic!("refused") };
+        let Err(SearchError::Response(m)) =
+            read_page(&t, r#"{"status_code":0,"status_message":"Something went wrong"}"#, &[], None)
+        else {
+            panic!("refused")
+        };
         assert_eq!(m, "Indexer Error: Something went wrong");
-        for (ct, ok) in [("text/html; charset=utf-8", false), ("text/plain", false), ("application/json; charset=utf-8", true), ("application/json-patch+json", true), ("Application/JSON", true), ("Text/HTML", false)] {
+        for (ct, ok) in [
+            ("text/html; charset=utf-8", false),
+            ("text/plain", false),
+            ("application/json; charset=utf-8", true),
+            ("application/json-patch+json", true),
+            ("Application/JSON", true),
+            ("Text/HTML", false),
+        ] {
             assert_eq!(read(&t, &json(ct, &few), &[], None).is_ok(), ok, "{ct}");
         }
     }
@@ -726,11 +973,20 @@ mod tests {
         let t = bhd(&[]);
         let asks = |status: u16| {
             let mut n = 0;
-            let r = crate::run_blocking(super::super::NativeRun(super::super::Inner::BeyondHd(t.search(&q(SearchType::Search, "x")), &mut dredgr_engine::login::Session::default())), |req| {
-                assert_eq!((req.method, req.url.as_str()), (Method::Post, format!("https://bhd.test/api/torrents/{KEY}").as_str()));
-                n += 1;
-                Response { status, headers: Vec::new(), body: Vec::new() }
-            });
+            let r = crate::run_blocking(
+                super::super::NativeRun(super::super::Inner::BeyondHd(
+                    t.search(&q(SearchType::Search, "x")),
+                    &mut dredgr_engine::login::Session::default(),
+                )),
+                |req| {
+                    assert_eq!(
+                        (req.method, req.url.as_str()),
+                        (Method::Post, format!("https://bhd.test/api/torrents/{KEY}").as_str())
+                    );
+                    n += 1;
+                    Response { status, headers: Vec::new(), body: Vec::new() }
+                },
+            );
             (n, r.err())
         };
         assert_eq!(asks(401), (2, Some(SearchError::Status(401))));

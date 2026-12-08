@@ -57,7 +57,9 @@ pub fn run(args: &[String]) -> bool {
     let sets: Vec<&String> = args.iter().filter(|a| *a != "musl" && *a != "--rebuild").collect();
     let set = sets.first().map_or("all", |s| s.as_str());
     if sets.len() > 1 || crate::train::parts(set).is_none() {
-        eprintln!("usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus, avistaz, torrentday>] [musl] [--rebuild]");
+        eprintln!(
+            "usage: cargo xtask pgo [all|<sets joined by +: bench, shapes, corpus, avistaz, torrentday>] [musl] [--rebuild]"
+        );
         return false;
     }
     let target = musl.then_some(MUSL);
@@ -67,7 +69,10 @@ pub fn run(args: &[String]) -> bool {
     // is removed first: Cargo hard-links it to its own copy in `deps/`, which must not change.
     let last = use_dir(&root.join("target/pgo"), target).join("dredgr");
     let _ = std::fs::create_dir_all(last.parent().expect("use dir"));
-    if bin != last && (std::fs::remove_file(&last).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound) || std::fs::copy(&bin, &last).is_err()) {
+    if bin != last
+        && (std::fs::remove_file(&last).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound)
+            || std::fs::copy(&bin, &last).is_err())
+    {
         eprintln!("[pgo] could not copy {} to {}", bin.display(), last.display());
         return false;
     }
@@ -203,14 +208,19 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
         eprintln!("training failed");
         return None;
     }
-    let profiles: Vec<PathBuf> = std::fs::read_dir(&raw).expect("raw dir").filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "profraw")).collect();
+    let profiles: Vec<PathBuf> = std::fs::read_dir(&raw)
+        .expect("raw dir")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "profraw"))
+        .collect();
     if profiles.is_empty() {
         eprintln!("training wrote no profile (did the server exit through `exit`?)");
         return None;
     }
 
     let merged = pgo.join("dredgr.profdata");
-    let ok = Command::new(&profdata).arg("merge").arg("-o").arg(&merged).args(&profiles).status().is_ok_and(|s| s.success());
+    let ok =
+        Command::new(&profdata).arg("merge").arg("-o").arg(&merged).args(&profiles).status().is_ok_and(|s| s.success());
     if !ok {
         eprintln!("llvm-profdata merge failed");
         return None;
@@ -229,7 +239,10 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     let mut flags = format!("{BASE_FLAGS} -Cprofile-use={} -Cllvm-args=-no-pgo-warn-mismatch", merged.display());
     if let Some(order) = &order {
         // A name the build does not have (a function inlined everywhere) is no error.
-        flags += &format!(" -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering", order.display());
+        flags += &format!(
+            " -Clink-arg=-Wl,--symbol-ordering-file={} -Clink-arg=-Wl,--no-warn-symbol-ordering",
+            order.display()
+        );
     }
     // The same arguments as the instrumented build: the same features, so the same symbol names.
     if !cargo(src, &use_target, &flags, &gen_args) {
@@ -245,14 +258,18 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
             }
             // Cargo does not see the order file change: the server's crate is built again so
             // that it is linked again.
-            let _ = std::fs::File::open(src.join("crates/dredgr-server/src/main.rs")).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+            let _ = std::fs::File::open(src.join("crates/dredgr-server/src/main.rs"))
+                .and_then(|f| f.set_modified(std::time::SystemTime::now()));
             if !cargo(src, &use_target, &flags, &gen_args) {
                 return None;
             }
         }
     }
     let trained = out(&gen_target).join("dredgr");
-    if let Err(why) = same_crates(&std::fs::read(&trained).expect("instrumented build"), &std::fs::read(&bin).expect("profile-guided build")) {
+    if let Err(why) = same_crates(
+        &std::fs::read(&trained).expect("instrumented build"),
+        &std::fs::read(&bin).expect("profile-guided build"),
+    ) {
         eprintln!("[pgo] the profile does not fit the build: {why}");
         return None;
     }
@@ -276,7 +293,11 @@ fn startup_order(root: &Path, pgo: &Path, exe: &Path, instrumented: &Path, profd
         .env("LLVM_PROFILE_FILE", raw.join("dredgr-%p-%m.profraw"))
         .status()
         .is_ok_and(|s| s.success());
-    let profiles: Vec<PathBuf> = std::fs::read_dir(&raw).expect("raw-startup dir").filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "profraw")).collect();
+    let profiles: Vec<PathBuf> = std::fs::read_dir(&raw)
+        .expect("raw-startup dir")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "profraw"))
+        .collect();
     if !traced || profiles.is_empty() {
         eprintln!("the start-up trace failed or wrote no profile");
         return None;
@@ -286,7 +307,8 @@ fn startup_order(root: &Path, pgo: &Path, exe: &Path, instrumented: &Path, profd
         eprintln!("llvm-profdata merge of the start-up trace failed");
         return None;
     }
-    let shown = Command::new(profdata).args(["show", "--covered"]).arg(&merged).output().ok().filter(|o| o.status.success())?;
+    let shown =
+        Command::new(profdata).args(["show", "--covered"]).arg(&merged).output().ok().filter(|o| o.status.success())?;
     let names = order_names(&String::from_utf8_lossy(&shown.stdout));
     let order = pgo.join("startup.order");
     std::fs::write(&order, names.join("\n") + "\n").expect("target/pgo/startup.order");
@@ -308,18 +330,50 @@ fn fault_order(root: &Path, pgo: &Path, exe: &Path, bin: &Path, order: &Path) ->
     let data = pgo.join("faults.data");
     let wrapper = pgo.join("faults.sh");
     let _ = std::fs::remove_file(&data);
-    std::fs::write(&wrapper, format!("#!/bin/sh\nexec perf record -q -e page-faults -c 1 -d -o '{}' -- '{}' \"$@\"\n", data.display(), bin.display())).expect("target/pgo/faults.sh");
+    std::fs::write(
+        &wrapper,
+        format!(
+            "#!/bin/sh\nexec perf record -q -e page-faults -c 1 -d -o '{}' -- '{}' \"$@\"\n",
+            data.display(),
+            bin.display()
+        ),
+    )
+    .expect("target/pgo/faults.sh");
     std::fs::set_permissions(&wrapper, std::os::unix::fs::PermissionsExt::from_mode(0o755)).expect("faults.sh mode");
-    let traced = Command::new(root.join("rig/in.sh")).arg(exe).args(["pgo", "train", "startup"]).env("DREDGR_BIN", &wrapper).status().is_ok_and(|s| s.success());
-    let script = Command::new("perf").arg("script").arg("-i").arg(&data).args(["-F", "ip,addr", "--show-mmap-events"]).output().ok().filter(|o| o.status.success());
+    let traced = Command::new(root.join("rig/in.sh"))
+        .arg(exe)
+        .args(["pgo", "train", "startup"])
+        .env("DREDGR_BIN", &wrapper)
+        .status()
+        .is_ok_and(|s| s.success());
+    let script = Command::new("perf")
+        .arg("script")
+        .arg("-i")
+        .arg(&data)
+        .args(["-F", "ip,addr", "--show-mmap-events"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success());
     let Some(script) = script.filter(|_| traced) else {
         eprintln!("the page fault trace failed: it needs perf (linux-tools) and kernel.perf_event_paranoid at most 2");
         return None;
     };
-    let nm = Command::new(llvm_tool("llvm-nm")?).args(["--defined-only", "-S"]).arg(bin).output().ok().filter(|o| o.status.success())?;
+    let nm = Command::new(llvm_tool("llvm-nm")?)
+        .args(["--defined-only", "-S"])
+        .arg(bin)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
     let text = std::fs::read_to_string(order).expect("startup.order");
     let known: std::collections::HashSet<&str> = text.lines().collect();
-    let added: Vec<String> = faulted_functions(&String::from_utf8_lossy(&script.stdout), &bin.to_string_lossy(), &String::from_utf8_lossy(&nm.stdout)).into_iter().filter(|n| !known.contains(n.as_str())).collect();
+    let added: Vec<String> = faulted_functions(
+        &String::from_utf8_lossy(&script.stdout),
+        &bin.to_string_lossy(),
+        &String::from_utf8_lossy(&nm.stdout),
+    )
+    .into_iter()
+    .filter(|n| !known.contains(n.as_str()))
+    .collect();
     std::fs::write(order, text + &added.iter().map(|n| format!("{n}\n")).collect::<String>()).expect("startup.order");
     Some(added.len())
 }
@@ -336,7 +390,8 @@ fn faulted_functions(script: &str, path: &str, nm: &str) -> Vec<String> {
             let w: Vec<&str> = l.split_whitespace().collect();
             let [addr, size, kind, name] = w[..] else { return None };
             let size = u64::from_str_radix(size, 16).ok().filter(|&s| s > 0)?;
-            matches!(kind, "t" | "T" | "W" | "w").then(|| u64::from_str_radix(addr, 16).ok().map(|a| (a, size, name)))?
+            matches!(kind, "t" | "T" | "W" | "w")
+                .then(|| u64::from_str_radix(addr, 16).ok().map(|a| (a, size, name)))?
         })
         .collect();
     funcs.sort_unstable();
@@ -346,7 +401,10 @@ fn faulted_functions(script: &str, path: &str, nm: &str) -> Vec<String> {
         if line.contains("PERF_RECORD_MMAP2") {
             // `... [0x<start>(0x<len>) @ <offset> ...]: r--p <path>`
             if base.is_none() && line.trim_end().ends_with(path) {
-                let (start, offset) = (line.split_once("[0x").and_then(|(_, r)| r.split_once('(')), line.split_once(") @ ").and_then(|(_, r)| r.split_whitespace().next()));
+                let (start, offset) = (
+                    line.split_once("[0x").and_then(|(_, r)| r.split_once('(')),
+                    line.split_once(") @ ").and_then(|(_, r)| r.split_whitespace().next()),
+                );
                 if let (Some((start, _)), Some("0")) = (start, offset) {
                     base = u64::from_str_radix(start, 16).ok();
                 }
@@ -372,7 +430,12 @@ fn faulted_functions(script: &str, path: &str, nm: &str) -> Vec<String> {
 /// The linker's names of the functions `llvm-profdata show --covered` lists: a function local to
 /// its crate is listed as `<codegen unit>;<symbol>`.
 fn order_names(covered: &str) -> Vec<String> {
-    covered.lines().map(|l| l.rsplit(';').next().unwrap_or(l).trim()).filter(|n| !n.is_empty()).map(String::from).collect()
+    covered
+        .lines()
+        .map(|l| l.rsplit(';').next().unwrap_or(l).trim())
+        .filter(|n| !n.is_empty())
+        .map(String::from)
+        .collect()
 }
 
 /// dredgr's own crates whose code the training counted.
@@ -387,7 +450,13 @@ fn same_crates(trained: &[u8], built: &[u8]) -> Result<(), String> {
         let (a, b) = (crate_hash(trained, name), crate_hash(built, name));
         match (a, b) {
             (Some(a), Some(b)) if a == b => {}
-            (a, b) => return Err(format!("{name} is {} in the trained build, {} in this one", a.as_deref().unwrap_or("absent"), b.as_deref().unwrap_or("absent"))),
+            (a, b) => {
+                return Err(format!(
+                    "{name} is {} in the trained build, {} in this one",
+                    a.as_deref().unwrap_or("absent"),
+                    b.as_deref().unwrap_or("absent")
+                ));
+            }
         }
     }
     Ok(())
@@ -414,7 +483,10 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
     // target/release would make the next `cargo xtask` rebuild itself.
     for (key, _) in std::env::vars_os() {
         let key = key.to_string_lossy();
-        if key.starts_with("CARGO_PKG_") || key.starts_with("CARGO_MANIFEST_") || matches!(&*key, "CARGO_CRATE_NAME" | "CARGO_BIN_NAME" | "CARGO_PRIMARY_PACKAGE") {
+        if key.starts_with("CARGO_PKG_")
+            || key.starts_with("CARGO_MANIFEST_")
+            || matches!(&*key, "CARGO_CRATE_NAME" | "CARGO_BIN_NAME" | "CARGO_PRIMARY_PACKAGE")
+        {
             cmd.env_remove(&*key);
         }
     }
@@ -423,7 +495,10 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
         .args(args)
         .env("CARGO_TARGET_DIR", target_dir)
         .env("RUSTFLAGS", rustflags)
-        .env("CARGO_BUILD_JOBS", std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| FAT_LTO_JOBS_WITHIN_MEMORY.into()))
+        .env(
+            "CARGO_BUILD_JOBS",
+            std::env::var("CARGO_BUILD_JOBS").unwrap_or_else(|_| FAT_LTO_JOBS_WITHIN_MEMORY.into()),
+        )
         .status()
         .is_ok_and(|s| s.success())
 }
@@ -453,8 +528,15 @@ mod tests {
         let vv = "rustc 1.91.0 (f8297e351 2025-10-28)\nbinary: rustc\ncommit-hash: f8297e351a40c1439a467bbbb6879088047f50b3\nhost: x86_64-unknown-linux-gnu\nrelease: 1.91.0\n";
         let commit = "518d64b2e1a3c0ffee00518d64b2e1a3c0ffee00";
         assert_eq!(key_of(commit, "all", None, vv).as_deref(), Some("518d64b2e1a3-all-glibc-1.91.0-f8297e351"));
-        assert_eq!(key_of(commit, "bench+shapes", Some(MUSL), vv).as_deref(), Some("518d64b2e1a3-bench+shapes-x86_64-unknown-linux-musl-1.91.0-f8297e351"));
-        assert_ne!(key_of(commit, "all", None, vv), key_of(commit, "all", None, &vv.replace("f8297e351a", "0123456789")), "another toolchain of the same release is another entry");
+        assert_eq!(
+            key_of(commit, "bench+shapes", Some(MUSL), vv).as_deref(),
+            Some("518d64b2e1a3-bench+shapes-x86_64-unknown-linux-musl-1.91.0-f8297e351")
+        );
+        assert_ne!(
+            key_of(commit, "all", None, vv),
+            key_of(commit, "all", None, &vv.replace("f8297e351a", "0123456789")),
+            "another toolchain of the same release is another entry"
+        );
         assert_eq!(key_of(commit, "all", None, "binary: rustc\n"), None, "no release: no key");
         assert_eq!(key_of("518d64b", "all", None, vv), None, "a short commit is no name");
     }
@@ -489,7 +571,10 @@ mod tests {
     #[test]
     fn order_names_drop_the_codegen_unit() {
         let covered = "dredgr_engine.5ad12a243f247874-cgu.0;_RNvCs7NpR25vY9AC_13dredgr_engine3foo\n_RNvCsbK5cWsxQtPf_13dredgr_server4main\n\n";
-        assert_eq!(order_names(covered), ["_RNvCs7NpR25vY9AC_13dredgr_engine3foo", "_RNvCsbK5cWsxQtPf_13dredgr_server4main"]);
+        assert_eq!(
+            order_names(covered),
+            ["_RNvCs7NpR25vY9AC_13dredgr_engine3foo", "_RNvCsbK5cWsxQtPf_13dredgr_server4main"]
+        );
     }
 
     /// The hash is read from a v0 name; builds that differ in one crate's hash are refused.

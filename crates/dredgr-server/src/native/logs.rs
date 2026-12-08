@@ -53,7 +53,9 @@ pub(super) async fn list_logs(call: Call) -> Result<Logs, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
     let least = match call.query.get("level") {
         None => Level::Debug,
-        Some(v) => Level::from_word(v).ok_or_else(|| bad(format!("level: {v:?} is not error, warn, info or debug.")))?,
+        Some(v) => {
+            Level::from_word(v).ok_or_else(|| bad(format!("level: {v:?} is not error, warn, info or debug.")))?
+        }
     };
     let before = match call.query.get("before") {
         None => None,
@@ -61,7 +63,11 @@ pub(super) async fn list_logs(call: Call) -> Result<Logs, Problem> {
     };
     let limit = match call.query.get("limit") {
         None => LIMIT_DEFAULT,
-        Some(v) => v.parse::<u32>().ok().filter(|n| (1..=LIMIT_MOST).contains(n)).ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
+        Some(v) => v
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=LIMIT_MOST).contains(n))
+            .ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
     };
     let dir = crate::log::read::folder(&call.state.system.data_dir);
     let read = tokio::task::spawn_blocking(move || {
@@ -72,10 +78,14 @@ pub(super) async fn list_logs(call: Call) -> Result<Logs, Problem> {
         Ok((_, Ok(page))) => page,
         Ok((dir, Err(e))) => {
             crate::log!(Error, "reading the log in {}: {e}", dir.display());
-            return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("The log files in {} could not be read: {e}.", dir.display())));
+            return Err(Problem::new(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("The log files in {} could not be read: {e}.", dir.display()),
+            ));
         }
         Err(e) => return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Reading the log failed: {e}."))),
     };
-    let entries = page.entries.into_iter().map(|e| LogEntry { at: Written::at(e.at_ms), level: e.level, message: e.message });
+    let entries =
+        page.entries.into_iter().map(|e| LogEntry { at: Written::at(e.at_ms), level: e.level, message: e.message });
     Ok(Logs { entries: entries.collect(), next: page.next.map(Cursor::text) })
 }

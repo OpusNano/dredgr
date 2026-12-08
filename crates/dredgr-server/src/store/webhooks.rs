@@ -72,7 +72,8 @@ impl std::fmt::Display for Error {
     }
 }
 
-const COLUMNS: &str = "id, name, url, method, username, password, on_health_issue, include_health_warnings, on_health_restored, on_grab";
+const COLUMNS: &str =
+    "id, name, url, method, username, password, on_health_issue, include_health_warnings, on_health_restored, on_grab";
 
 fn read(r: &Row<'_>) -> rusqlite::Result<Webhook> {
     Ok(Webhook {
@@ -105,7 +106,10 @@ pub fn all(conn: &Connection) -> rusqlite::Result<Vec<Webhook>> {
 }
 
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Webhook>> {
-    let Some(mut w) = conn.query_row(&format!("SELECT {COLUMNS} FROM webhook WHERE id = ?1"), [id], read).optional()? else { return Ok(None) };
+    let Some(mut w) = conn.query_row(&format!("SELECT {COLUMNS} FROM webhook WHERE id = ?1"), [id], read).optional()?
+    else {
+        return Ok(None);
+    };
     let mut q = conn.prepare("SELECT tag FROM webhook_tag WHERE webhook = ?1 ORDER BY tag")?;
     w.tags = q.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
     Ok(Some(w))
@@ -128,7 +132,8 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
     let want = w.name.to_lowercase();
     {
         let mut q = tx.prepare("SELECT id, name FROM webhook WHERE id <> ?1")?;
-        let rows = q.query_map([if change { w.id } else { 0 }], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, String>(1)?)))?;
+        let rows =
+            q.query_map([if change { w.id } else { 0 }], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, String>(1)?)))?;
         for row in rows {
             let (other, name) = row?;
             if name.to_lowercase() == want {
@@ -140,7 +145,18 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
         return Err(Error::UnknownTag(tag));
     }
     let method = if w.put { "PUT" } else { "POST" };
-    let values = params![if change { Some(w.id) } else { None }, w.name, w.url, method, w.username, w.password, w.on_health_issue, w.include_health_warnings, w.on_health_restored, w.on_grab];
+    let values = params![
+        if change { Some(w.id) } else { None },
+        w.name,
+        w.url,
+        method,
+        w.username,
+        w.password,
+        w.on_health_issue,
+        w.include_health_warnings,
+        w.on_health_restored,
+        w.on_grab
+    ];
     let id = if change {
         let sql = "UPDATE webhook SET name = ?2, url = ?3, method = ?4, username = ?5, password = ?6, on_health_issue = ?7, include_health_warnings = ?8, on_health_restored = ?9, on_grab = ?10 WHERE id = ?1";
         if tx.execute(sql, values)? == 0 {
@@ -148,8 +164,12 @@ pub fn save(conn: &mut Connection, w: &Webhook, change: bool) -> Result<Option<W
         }
         w.id
     } else {
-        tx.execute(&format!("INSERT INTO webhook ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"), values)?;
-        u32::try_from(tx.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?
+        tx.execute(
+            &format!("INSERT INTO webhook ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
+            values,
+        )?;
+        u32::try_from(tx.last_insert_rowid())
+            .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?
     };
     write_tags(&tx, id, &w.tags)?;
     let saved = get(&tx, id)?;
@@ -167,7 +187,18 @@ pub(crate) fn import(conn: &Connection, w: &Webhook) -> rusqlite::Result<()> {
     let method = if w.put { "PUT" } else { "POST" };
     conn.execute(
         &format!("INSERT INTO webhook ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
-        params![w.id, w.name, w.url, method, w.username, w.password, w.on_health_issue, w.include_health_warnings, w.on_health_restored, w.on_grab],
+        params![
+            w.id,
+            w.name,
+            w.url,
+            method,
+            w.username,
+            w.password,
+            w.on_health_issue,
+            w.include_health_warnings,
+            w.on_health_restored,
+            w.on_grab
+        ],
     )?;
     write_tags(conn, w.id, &w.tags)
 }
@@ -192,7 +223,19 @@ mod tests {
     }
 
     fn hook(name: &str) -> Webhook {
-        Webhook { id: 0, name: name.into(), url: "http://127.0.0.1:9/h".into(), put: false, username: String::new(), password: String::new(), on_health_issue: true, include_health_warnings: false, on_health_restored: true, on_grab: false, tags: Vec::new() }
+        Webhook {
+            id: 0,
+            name: name.into(),
+            url: "http://127.0.0.1:9/h".into(),
+            put: false,
+            username: String::new(),
+            password: String::new(),
+            on_health_issue: true,
+            include_health_warnings: false,
+            on_health_restored: true,
+            on_grab: false,
+            tags: Vec::new(),
+        }
     }
 
     #[test]
@@ -200,11 +243,35 @@ mod tests {
         let mut c = conn();
         let a = save(&mut c, &hook("Ntfy"), false).expect("save").expect("saved");
         assert_eq!(a.id, 1);
-        assert!(matches!(save(&mut c, &hook("NTFY"), false), Err(Error::NameTaken(1))), "names are unique, letter case aside");
-        let b = save(&mut c, &Webhook { put: true, username: "u".into(), password: "p".into(), include_health_warnings: true, ..hook("Other") }, false).expect("save").expect("saved");
-        assert_eq!((b.id, b.put, b.username.as_str(), b.password.as_str(), b.include_health_warnings), (2, true, "u", "p", true));
-        let changed = save(&mut c, &Webhook { id: 1, on_health_restored: false, ..hook("ntfy") }, true).expect("save").expect("there");
-        assert_eq!((changed.name.as_str(), changed.on_health_restored), ("ntfy", false), "its own name in another case is no clash");
+        assert!(
+            matches!(save(&mut c, &hook("NTFY"), false), Err(Error::NameTaken(1))),
+            "names are unique, letter case aside"
+        );
+        let b = save(
+            &mut c,
+            &Webhook {
+                put: true,
+                username: "u".into(),
+                password: "p".into(),
+                include_health_warnings: true,
+                ..hook("Other")
+            },
+            false,
+        )
+        .expect("save")
+        .expect("saved");
+        assert_eq!(
+            (b.id, b.put, b.username.as_str(), b.password.as_str(), b.include_health_warnings),
+            (2, true, "u", "p", true)
+        );
+        let changed = save(&mut c, &Webhook { id: 1, on_health_restored: false, ..hook("ntfy") }, true)
+            .expect("save")
+            .expect("there");
+        assert_eq!(
+            (changed.name.as_str(), changed.on_health_restored),
+            ("ntfy", false),
+            "its own name in another case is no clash"
+        );
         assert_eq!(save(&mut c, &Webhook { id: 9, ..hook("x") }, true).expect("save"), None);
         assert!(delete(&mut c, 2).expect("delete"));
         assert!(!delete(&mut c, 2).expect("delete"));
@@ -220,13 +287,22 @@ mod tests {
         let mut c = conn();
         let tv = crate::store::tags::add(&mut c, "tv").expect("tag").id;
         let films = crate::store::tags::add(&mut c, "films").expect("tag").id;
-        let w = save(&mut c, &Webhook { on_grab: true, tags: vec![films, tv], ..hook("Grabs") }, false).expect("save").expect("saved");
+        let w = save(&mut c, &Webhook { on_grab: true, tags: vec![films, tv], ..hook("Grabs") }, false)
+            .expect("save")
+            .expect("saved");
         assert_eq!((w.on_grab, w.tags.clone()), (true, vec![tv, films]), "ascending");
-        assert!(matches!(save(&mut c, &Webhook { tags: vec![tv, 9], ..hook("Other") }, false), Err(Error::UnknownTag(9))));
+        assert!(matches!(
+            save(&mut c, &Webhook { tags: vec![tv, 9], ..hook("Other") }, false),
+            Err(Error::UnknownTag(9))
+        ));
         assert_eq!(all(&c).expect("all").len(), 1, "nothing written");
-        assert!(matches!(crate::store::tags::delete(&mut c, tv), Err(crate::store::tags::TagError::InUse { ref webhooks, .. }) if webhooks == &[w.id]));
+        assert!(
+            matches!(crate::store::tags::delete(&mut c, tv), Err(crate::store::tags::TagError::InUse { ref webhooks, .. }) if webhooks == &[w.id])
+        );
         assert_eq!(crate::store::tags::get(&c, films).expect("get").map(|t| t.webhooks), Some(vec![w.id]));
-        let changed = save(&mut c, &Webhook { id: w.id, tags: vec![films], ..hook("Grabs") }, true).expect("save").expect("there");
+        let changed = save(&mut c, &Webhook { id: w.id, tags: vec![films], ..hook("Grabs") }, true)
+            .expect("save")
+            .expect("there");
         assert_eq!((changed.on_grab, changed.tags), (false, vec![films]));
         assert!(crate::store::tags::delete(&mut c, tv).expect("delete"));
         assert!(delete(&mut c, w.id).expect("delete"));
@@ -246,7 +322,9 @@ mod tests {
             assert!(changes() > before);
         };
         moved(&mut c, &|c| assert!(save(c, &hook("A"), false).expect("save").is_some()));
-        moved(&mut c, &|c| assert!(save(c, &Webhook { id: 1, on_grab: true, ..hook("A") }, true).expect("save").is_some()));
+        moved(&mut c, &|c| {
+            assert!(save(c, &Webhook { id: 1, on_grab: true, ..hook("A") }, true).expect("save").is_some())
+        });
         moved(&mut c, &|c| import(c, &Webhook { id: 5, ..hook("B") }).expect("import"));
         moved(&mut c, &|c| assert!(delete(c, 1).expect("delete")));
     }

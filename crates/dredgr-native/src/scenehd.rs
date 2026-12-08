@@ -37,7 +37,14 @@ use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting { name: "passkey", label: "Passkey", kind: SettingKind::Password, help: "Site Passkey", required: true, default: "" }];
+const SETTINGS: &[Setting] = &[Setting {
+    name: "passkey",
+    label: "Passkey",
+    kind: SettingKind::Password,
+    help: "Site Passkey",
+    required: true,
+    default: "",
+}];
 
 pub const SPEC: Spec = Spec {
     id: "scenehd",
@@ -50,7 +57,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "scenehd-refused", "scenehd-out-of-range", "scenehd-texts-as-sent", "scenehd-passkey-secret"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "scenehd-refused",
+        "scenehd-out-of-range",
+        "scenehd-texts-as-sent",
+        "scenehd-passkey-secret",
+    ],
     pages: false,
     lengths: &[("passkey", &[32])],
     query_limit: None,
@@ -88,7 +103,16 @@ pub struct SceneHd {
 impl SceneHd {
     /// The passkey required, of 32 characters (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> SceneHd {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
@@ -118,7 +142,8 @@ impl SceneHd {
             _ => words,
         };
         let imdb = if q.kind == SearchType::Movie { term::imdb(q) } else { None };
-        let search: Vec<&str> = [imdb.as_deref(), Some(term.as_str())].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect();
+        let search: Vec<&str> =
+            [imdb.as_deref(), Some(term.as_str())].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect();
         let mut query = String::new();
         push_pair(&mut query, "api", "");
         push_pair(&mut query, "passkey", &self.passkey);
@@ -145,7 +170,15 @@ impl SceneHd {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, clock, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            clock,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 }
 
@@ -175,7 +208,12 @@ impl SearchRun<'_> {
             State::Ask => {
                 self.state = State::Wait;
                 let headers = vec![("Accept".into(), "application/json".into())];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("SceneHD: stepped while an answer is owed"),
@@ -185,7 +223,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "SceneHD: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -279,7 +318,12 @@ fn date_format() -> &'static DateFormat {
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &SceneHd, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &SceneHd,
+    row: &Obj<Row>,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let row = match row {
         Obj::Is(row) => row,
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
@@ -288,8 +332,10 @@ fn torrent(t: &SceneHd, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32]) ->
     // torrent).
     let title = text(row.name.as_ref(), "name")?;
     let id = whole(row.id.as_ref(), "id", |_| true)?;
-    let added = text(row.added.as_ref(), "added")?.ok_or_else(|| SearchError::Row("a torrent without `added`".into()))?;
-    let published = date_format().parse(&added, clock).map_err(|_| SearchError::Row(format!("`added` {added:?} is not a date")))?;
+    let added =
+        text(row.added.as_ref(), "added")?.ok_or_else(|| SearchError::Row("a torrent without `added`".into()))?;
+    let published =
+        date_format().parse(&added, clock).map_err(|_| SearchError::Row(format!("`added` {added:?} is not a date")))?;
     let free = int(row.free.as_ref(), "is_freeleech")? == 1;
     let categories = t.caps.map.release_categories(text(row.category.as_ref(), "category")?.as_deref().unwrap_or(""));
     let size = whole(row.size.as_ref(), "size", |_| true)?;
@@ -298,7 +344,9 @@ fn torrent(t: &SceneHd, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32]) ->
     let seeders = int(row.seeders.as_ref(), "seeders")?;
     let leechers = int(row.leechers.as_ref(), "leechers")?;
     let imdb = match text(row.imdb.as_ref(), "imdbid")? {
-        Some(i) => crate::nebulance::imdb_id(&i).ok_or_else(|| SearchError::Row(format!("`imdbid` {i:?} is not a number")))?,
+        Some(i) => {
+            crate::nebulance::imdb_id(&i).ok_or_else(|| SearchError::Row(format!("`imdbid` {i:?} is not a number")))?
+        }
         None => None,
     };
     let Some(title) = title.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
@@ -390,7 +438,12 @@ pub(crate) fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> R
         Some(Field::Int(n)) => Some(*n),
         Some(Field::Text(s)) => parse_int64(s),
         Some(Field::Other(v)) => match &**v {
-            Value::Number(n) => n.as_f64().filter(|_| n.is_f64()).map(f64::round_ties_even).filter(|r| r.abs() < 9.2e18).map(|r| r as i64),
+            Value::Number(n) => n
+                .as_f64()
+                .filter(|_| n.is_f64())
+                .map(f64::round_ties_even)
+                .filter(|r| r.abs() < 9.2e18)
+                .map(|r| r as i64),
             other => return Err(bad(&format!("is {}", kind(other)))),
         },
     };
@@ -433,7 +486,10 @@ mod tests {
         let at = |rest: &str| Some(format!("{BASE}browse.php?api=&passkey={KEY}&search={rest}"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", vec![])), at(""));
         assert_eq!(t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", vec![])), at("lead++and+++trail"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% (x) [y] ;=", "", vec![])), at("Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+(x)+%5By%5D+"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% (x) [y] ;=", "", vec![])),
+            at("Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+(x)+%5By%5D+")
+        );
         assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "tt0111161", vec![])), at("tt0111161+Some+Film"));
         assert_eq!(t.search_url(&q(SearchType::Movie, "", "111161", vec![])), at("tt0111161"));
         assert_eq!(t.search_url(&q(SearchType::Book, "Some Book: Part 2", "", vec![])), at("Some+Book+Part+2"));
@@ -450,13 +506,26 @@ mod tests {
             assert_eq!(t.search_url(&query), None, "{query:?}");
         }
         let odd = shd("dredgr-fake-scenehd key+000/0=1&");
-        assert_eq!(odd.search_url(&q(SearchType::Search, "", "", vec![])), Some(format!("{BASE}browse.php?api=&passkey=dredgr-fake-scenehd+key%2B000%2F0%3D1%26&search=")));
-        assert_eq!(odd.download(4203), format!("{BASE}download.php?id=4203&passkey=dredgr-fake-scenehd%20key+000/0=1&"));
-        assert_eq!(shd(" dredgr-fake-scenehd-key-000001 ").download(4203), format!("{BASE}download.php?id=4203&passkey=%20dredgr-fake-scenehd-key-000001"));
+        assert_eq!(
+            odd.search_url(&q(SearchType::Search, "", "", vec![])),
+            Some(format!("{BASE}browse.php?api=&passkey=dredgr-fake-scenehd+key%2B000%2F0%3D1%26&search="))
+        );
+        assert_eq!(
+            odd.download(4203),
+            format!("{BASE}download.php?id=4203&passkey=dredgr-fake-scenehd%20key+000/0=1&")
+        );
+        assert_eq!(
+            shd(" dredgr-fake-scenehd-key-000001 ").download(4203),
+            format!("{BASE}download.php?id=4203&passkey=%20dredgr-fake-scenehd-key-000001")
+        );
     }
 
     fn answer(status: u16, body: &str) -> Response {
-        Response { status, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     fn rows(body: &str) -> Result<Vec<Release>, SearchError> {
@@ -485,28 +554,94 @@ mod tests {
     fn rows_are_read_as_observed() {
         let r = rows(&format!("[{ROW}]")).expect("read");
         let x = &r[0];
-        assert_eq!((x.title.as_str(), x.guid.as_deref(), x.download.as_deref()), ("Some Film 2019", Some("https://scenehd.org/details.php?id=4203"), Some("https://scenehd.org/download.php?id=4203&passkey=dredgr-fake-scenehd-key-00000001")));
-        assert_eq!((x.categories.as_slice(), x.size, x.files, x.grabs, x.seeders, x.imdb), (&[2040, 100_001][..], Some(1024), Some(12), Some(140), Some(25), Some(111_161)));
+        assert_eq!(
+            (x.title.as_str(), x.guid.as_deref(), x.download.as_deref()),
+            (
+                "Some Film 2019",
+                Some("https://scenehd.org/details.php?id=4203"),
+                Some("https://scenehd.org/download.php?id=4203&passkey=dredgr-fake-scenehd-key-00000001")
+            )
+        );
+        assert_eq!(
+            (x.categories.as_slice(), x.size, x.files, x.grabs, x.seeders, x.imdb),
+            (&[2040, 100_001][..], Some(1024), Some(12), Some(140), Some(25), Some(111_161))
+        );
         // 12:34:56 at UTC+1.
-        assert_eq!((x.download_volume_factor, x.minimum_ratio, x.minimum_seed_time, x.published), (Some(1.0), Some(1.0), Some(0), Timestamp(1_794_310_496)));
+        assert_eq!(
+            (x.download_volume_factor, x.minimum_ratio, x.minimum_seed_time, x.published),
+            (Some(1.0), Some(1.0), Some(0), Timestamp(1_794_310_496))
+        );
         let one = |change: &str| rows(&with(change)).map(|r| r.into_iter().next());
         assert_eq!(one(r#"{"name": 1.50}"#).expect("read").map(|r| r.title), Some("1.5".into()));
         assert_eq!(one(r#"{"name": true}"#).expect("read").map(|r| r.title), Some("True".into()));
-        assert_eq!(one(r#"{"name": "2026-11-10T12:34:56"}"#).expect("read").map(|r| r.title), Some("2026-11-10T12:34:56".into()));
-        for gone in [r#"{"name": null}"#, r#"{"name": "<gone>"}"#, r#"{"name": " "}"#, r#"{"category": null}"#, r#"{"category": "999"}"#, r#"{"category": " 1 "}"#] {
+        assert_eq!(
+            one(r#"{"name": "2026-11-10T12:34:56"}"#).expect("read").map(|r| r.title),
+            Some("2026-11-10T12:34:56".into())
+        );
+        for gone in [
+            r#"{"name": null}"#,
+            r#"{"name": "<gone>"}"#,
+            r#"{"name": " "}"#,
+            r#"{"category": null}"#,
+            r#"{"category": "999"}"#,
+            r#"{"category": " 1 "}"#,
+        ] {
             assert_eq!(one(gone).expect("read").map(|r| r.title), None, "{gone}");
         }
-        assert_eq!(one(r#"{"id": "<gone>", "size": "<gone>", "numfiles": true}"#).expect("read").map(|r| (r.guid, r.size, r.files)), Some((Some("https://scenehd.org/details.php?id=0".into()), Some(0), Some(1))));
-        assert_eq!(one(r#"{"id": 4203.5, "category": 1.0, "size": 1024.5}"#).expect("read").map(|r| (r.guid, r.size, r.categories)), Some((Some("https://scenehd.org/details.php?id=4204".into()), Some(1024), vec![2040, 100_001])));
-        for (change, factor) in [(r#"{"is_freeleech": "1"}"#, 0.0), (r#"{"is_freeleech": true}"#, 0.0), (r#"{"is_freeleech": 0.5}"#, 1.0), (r#"{"is_freeleech": "2"}"#, 1.0), (r#"{"is_freeleech": "<gone>"}"#, 1.0)] {
+        assert_eq!(
+            one(r#"{"id": "<gone>", "size": "<gone>", "numfiles": true}"#)
+                .expect("read")
+                .map(|r| (r.guid, r.size, r.files)),
+            Some((Some("https://scenehd.org/details.php?id=0".into()), Some(0), Some(1)))
+        );
+        assert_eq!(
+            one(r#"{"id": 4203.5, "category": 1.0, "size": 1024.5}"#).expect("read").map(|r| (
+                r.guid,
+                r.size,
+                r.categories
+            )),
+            Some((Some("https://scenehd.org/details.php?id=4204".into()), Some(1024), vec![2040, 100_001]))
+        );
+        for (change, factor) in [
+            (r#"{"is_freeleech": "1"}"#, 0.0),
+            (r#"{"is_freeleech": true}"#, 0.0),
+            (r#"{"is_freeleech": 0.5}"#, 1.0),
+            (r#"{"is_freeleech": "2"}"#, 1.0),
+            (r#"{"is_freeleech": "<gone>"}"#, 1.0),
+        ] {
             assert_eq!(one(change).expect("read").and_then(|r| r.download_volume_factor), Some(factor), "{change}");
         }
-        for (change, imdb) in [(r#"{"imdbid": 111161}"#, Some(111_161)), (r#"{"imdbid": "tt0"}"#, None), (r#"{"imdbid": "TT0111161"}"#, None), (r#"{"imdbid": "tt123456789"}"#, None), (r#"{"imdbid": null}"#, None)] {
+        for (change, imdb) in [
+            (r#"{"imdbid": 111161}"#, Some(111_161)),
+            (r#"{"imdbid": "tt0"}"#, None),
+            (r#"{"imdbid": "TT0111161"}"#, None),
+            (r#"{"imdbid": "tt123456789"}"#, None),
+            (r#"{"imdbid": null}"#, None),
+        ] {
             assert_eq!(one(change).expect("read").and_then(|r| r.imdb), imdb, "{change}");
         }
         // Below 0 is 0 (EXPLAINED `scenehd-out-of-range`).
-        assert_eq!(one(r#"{"seeders": "-3", "times_completed": -3}"#).expect("read").map(|r| (r.seeders, r.grabs)), Some((Some(0), Some(0))));
-        for fails in [r#"{"id": "abc"}"#, r#"{"id": null}"#, r#"{"id": ""}"#, r#"{"added": "<gone>"}"#, r#"{"added": "2026-11-10T12:34:56"}"#, r#"{"added": " 2026-11-10 12:34:56 "}"#, r#"{"added": "2026-11-10 2:34:56"}"#, r#"{"added": "2026-02-30 12:34:56"}"#, r#"{"added": 1794313296}"#, r#"{"is_freeleech": "yes"}"#, r#"{"category": [1]}"#, r#"{"size": "8 GB"}"#, r#"{"times_completed": "3000000000"}"#, r#"{"seeders": ""}"#, r#"{"imdbid": {"id": 1}}"#] {
+        assert_eq!(
+            one(r#"{"seeders": "-3", "times_completed": -3}"#).expect("read").map(|r| (r.seeders, r.grabs)),
+            Some((Some(0), Some(0)))
+        );
+        for fails in [
+            r#"{"id": "abc"}"#,
+            r#"{"id": null}"#,
+            r#"{"id": ""}"#,
+            r#"{"added": "<gone>"}"#,
+            r#"{"added": "2026-11-10T12:34:56"}"#,
+            r#"{"added": " 2026-11-10 12:34:56 "}"#,
+            r#"{"added": "2026-11-10 2:34:56"}"#,
+            r#"{"added": "2026-02-30 12:34:56"}"#,
+            r#"{"added": 1794313296}"#,
+            r#"{"is_freeleech": "yes"}"#,
+            r#"{"category": [1]}"#,
+            r#"{"size": "8 GB"}"#,
+            r#"{"times_completed": "3000000000"}"#,
+            r#"{"seeders": ""}"#,
+            r#"{"imdbid": {"id": 1}}"#,
+        ] {
             assert!(one(fails).is_err(), "{fails}");
         }
     }
@@ -517,7 +652,9 @@ mod tests {
     fn answers_and_the_refusal() {
         assert_eq!(rows("[]").map(|r| r.len()), Ok(0));
         assert_eq!(rows(&format!("/* x */[{ROW}]")).map(|r| r.len()), Ok(1));
-        for fails in ["", "null", "\"x\"", "{}", "{\"error\": \"x\"}", "[1]", "[null]", "[[1]]", "\u{feff}[]", "[] x", "[][]"] {
+        for fails in
+            ["", "null", "\"x\"", "{}", "{\"error\": \"x\"}", "[1]", "[null]", "[[1]]", "\u{feff}[]", "[] x", "[][]"]
+        {
             assert!(rows(fails).is_err(), "{fails:?}");
         }
         let refused = Err(SearchError::Response("The passkey is invalid. Check the indexer configuration.".into()));

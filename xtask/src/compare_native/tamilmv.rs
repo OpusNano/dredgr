@@ -13,7 +13,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "tamilmv", implementation: "TamilMV", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "tamilmv",
+    implementation: "TamilMV",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=UTF-8";
 const JSON: &str = "application/json";
@@ -57,8 +65,13 @@ struct Topic {
 /// A topic's slug as Invision writes it from the title (worked out by hand for the model's
 /// titles: punctuation out, words joined by `-`, lower case).
 fn slug(title: &str) -> String {
-    let kept: String = title.chars().filter(|c| c.is_alphanumeric() || c.is_whitespace() || *c == '-' || *c == '_').collect();
-    kept.split(|c: char| c.is_whitespace() || c == '-' || c == '_').filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase()
+    let kept: String =
+        title.chars().filter(|c| c.is_alphanumeric() || c.is_whitespace() || *c == '-' || *c == '_').collect();
+    kept.split(|c: char| c.is_whitespace() || c == '-' || c == '_')
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+        .to_lowercase()
 }
 
 /// A topic's query after `index.php?`.
@@ -75,10 +88,24 @@ fn topics() -> Vec<Topic> {
             forum: MOVIES,
             date: "2026-11-30T10:00:00Z",
             attachments: vec![
-                att(90011, "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 1080p - AVC - (DD+5.1 - 640Kbps & AAC) - 2.6GB - ESub.mkv.torrent"),
-                att(90012, "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 720p - x264 - AAC - 1.4GB - ESub.mkv.torrent"),
-                att(90013, "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 480p - x264 - AAC - 450MB - ESub.mkv.torrent"),
-                Attachment { id: 90014, name: "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil Official Trailer 1080p.mkv.torrent".into(), heading: None, magnet: false },
+                att(
+                    90011,
+                    "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 1080p - AVC - (DD+5.1 - 640Kbps & AAC) - 2.6GB - ESub.mkv.torrent",
+                ),
+                att(
+                    90012,
+                    "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 720p - x264 - AAC - 1.4GB - ESub.mkv.torrent",
+                ),
+                att(
+                    90013,
+                    "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil TRUE WEB-DL - 480p - x264 - AAC - 450MB - ESub.mkv.torrent",
+                ),
+                Attachment {
+                    id: 90014,
+                    name: "www.1TamilMV.fr - Kaathal Kottai (2025) Tamil Official Trailer 1080p.mkv.torrent".into(),
+                    heading: None,
+                    magnet: false,
+                },
             ],
             top: true,
         },
@@ -87,7 +114,12 @@ fn topics() -> Vec<Topic> {
             title: "Vettaiyan Returns (2025) Telugu HQ HDRip - 1080p - 4.1GB",
             forum: MOVIES,
             date: "2026-11-29T18:30:00Z",
-            attachments: vec![Attachment { id: 90021, name: "Vettaiyan.Returns.mkv.torrent".into(), heading: Some("Vettaiyan Returns (2025) Telugu HQ HDRip - 1080p - HEVC - x265 - 4.1GB - ESub :"), magnet: true }],
+            attachments: vec![Attachment {
+                id: 90021,
+                name: "Vettaiyan.Returns.mkv.torrent".into(),
+                heading: Some("Vettaiyan Returns (2025) Telugu HQ HDRip - 1080p - HEVC - x265 - 4.1GB - ESub :"),
+                magnet: true,
+            }],
             top: false,
         },
         Topic {
@@ -96,8 +128,14 @@ fn topics() -> Vec<Topic> {
             forum: SERIES,
             date: "2026-11-28T08:00:00Z",
             attachments: vec![
-                att(90031, "www.1TamilMV.fr - Suzhal The Vortex (2025) S02 EP (01-08) Tamil TRUE WEB-DL - 1080p - AVC - 9.8GB - ESub.torrent"),
-                att(90032, "www.1TamilMV.fr - Suzhal The Vortex (2025) S02 EP (01-08) Tamil TRUE WEB-DL - 480p - 2.2GB - ESub.torrent"),
+                att(
+                    90031,
+                    "www.1TamilMV.fr - Suzhal The Vortex (2025) S02 EP (01-08) Tamil TRUE WEB-DL - 1080p - AVC - 9.8GB - ESub.torrent",
+                ),
+                att(
+                    90032,
+                    "www.1TamilMV.fr - Suzhal The Vortex (2025) S02 EP (01-08) Tamil TRUE WEB-DL - 480p - 2.2GB - ESub.torrent",
+                ),
             ],
             top: true,
         },
@@ -106,7 +144,10 @@ fn topics() -> Vec<Topic> {
             title: "Isaignani Melodies (2025) Tamil OST FLAC",
             forum: MUSIC,
             date: "2026-11-27T12:00:00Z",
-            attachments: vec![att(90041, "Isaignani Melodies (2025) Tamil OST - FLAC - 850MB.torrent"), att(90042, "Isaignani Melodies (2025) Tamil OST - 320Kbps MP3 - 120MB.torrent")],
+            attachments: vec![
+                att(90041, "Isaignani Melodies (2025) Tamil OST - FLAC - 850MB.torrent"),
+                att(90042, "Isaignani Melodies (2025) Tamil OST - 320Kbps MP3 - 120MB.torrent"),
+            ],
             top: false,
         },
         Topic {
@@ -122,7 +163,10 @@ fn topics() -> Vec<Topic> {
             title: "Mazhavil Kaalam (2024) Malayalam 4K UHD - HDR - 2160p - 18GB",
             forum: MOVIES,
             date: "2026-11-25T06:15:00+05:30",
-            attachments: vec![att(90061, "www.1TamilMV.fr - Mazhavil Kaalam (2024) Malayalam 4K UHD - HEVC - HDR - 2160p - 18GB.mkv.torrent")],
+            attachments: vec![att(
+                90061,
+                "www.1TamilMV.fr - Mazhavil Kaalam (2024) Malayalam 4K UHD - HEVC - HDR - 2160p - 18GB.mkv.torrent",
+            )],
             top: false,
         },
     ]
@@ -135,7 +179,10 @@ fn episodes_topic() -> Topic {
         title: "Inspector Rishi (2025) S01 Tamil WEB-DL",
         forum: SERIES,
         date: "2026-11-30T09:00:00Z",
-        attachments: vec![att(92011, "Inspector Rishi (2025) S01E03 Tamil WEB-DL 1080p 1.1GB.mkv.torrent"), att(92012, "Inspector Rishi (2025) S01E04 Tamil WEB-DL 720p 600MB.mkv.torrent")],
+        attachments: vec![
+            att(92011, "Inspector Rishi (2025) S01E03 Tamil WEB-DL 1080p 1.1GB.mkv.torrent"),
+            att(92012, "Inspector Rishi (2025) S01E04 Tamil WEB-DL 720p 600MB.mkv.torrent"),
+        ],
         top: true,
     }
 }
@@ -147,7 +194,15 @@ fn magnets_topic() -> Topic {
         title: "Nila Kaigal (2025) Tamil HDRip",
         forum: MOVIES,
         date: "2026-11-30T07:00:00Z",
-        attachments: vec![att(93011, "Nila Kaigal (2025) Tamil HDRip 1080p 2GB.mkv.torrent"), Attachment { id: 93012, name: "Nila Kaigal (2025) Tamil HDRip 720p 1GB.mkv.torrent".into(), heading: None, magnet: false }],
+        attachments: vec![
+            att(93011, "Nila Kaigal (2025) Tamil HDRip 1080p 2GB.mkv.torrent"),
+            Attachment {
+                id: 93012,
+                name: "Nila Kaigal (2025) Tamil HDRip 720p 1GB.mkv.torrent".into(),
+                heading: None,
+                magnet: false,
+            },
+        ],
         top: true,
     }
 }
@@ -155,16 +210,50 @@ fn magnets_topic() -> Topic {
 /// `n` topics of one movie each, for the cap on the topics read.
 fn many_topics(n: u32) -> Vec<Topic> {
     const NAMES: [&str; 25] = [
-        "Aadhi", "Bhoomi", "Chandra", "Deepam", "Ezhil", "Gaganam", "Hridayam", "Ilavarasi", "Jothi", "Kalai", "Laya", "Megham", "Nadhi", "Oviyam", "Pournami", "Raagam", "Sangamam",
-        "Thendral", "Uyire", "Vaanam", "Yaazh", "Azhagi", "Bhairavi", "Chithirai", "Dhwani",
+        "Aadhi",
+        "Bhoomi",
+        "Chandra",
+        "Deepam",
+        "Ezhil",
+        "Gaganam",
+        "Hridayam",
+        "Ilavarasi",
+        "Jothi",
+        "Kalai",
+        "Laya",
+        "Megham",
+        "Nadhi",
+        "Oviyam",
+        "Pournami",
+        "Raagam",
+        "Sangamam",
+        "Thendral",
+        "Uyire",
+        "Vaanam",
+        "Yaazh",
+        "Azhagi",
+        "Bhairavi",
+        "Chithirai",
+        "Dhwani",
     ];
     (0..n)
         .map(|i| Topic {
             tid: 6001 + i,
             title: NAMES[i as usize],
             forum: MOVIES,
-            date: ["2026-11-30T23:00:00Z", "2026-11-30T22:00:00Z", "2026-11-30T21:00:00Z", "2026-11-30T20:00:00Z", "2026-11-30T19:00:00Z"][(i % 5) as usize],
-            attachments: vec![Attachment { id: 96001 + i, name: format!("{} (2025) Tamil HDRip 1080p 1.5GB.mkv.torrent", NAMES[i as usize]), heading: None, magnet: true }],
+            date: [
+                "2026-11-30T23:00:00Z",
+                "2026-11-30T22:00:00Z",
+                "2026-11-30T21:00:00Z",
+                "2026-11-30T20:00:00Z",
+                "2026-11-30T19:00:00Z",
+            ][(i % 5) as usize],
+            attachments: vec![Attachment {
+                id: 96001 + i,
+                name: format!("{} (2025) Tamil HDRip 1080p 1.5GB.mkv.torrent", NAMES[i as usize]),
+                heading: None,
+                magnet: true,
+            }],
             top: false,
         })
         .collect()
@@ -180,7 +269,10 @@ fn topic_page(t: &Topic) -> String {
     for a in &t.attachments {
         post.push_str("<p>");
         if let Some(h) = a.heading {
-            post.push_str(&format!("<strong><span style=\"font-size:18px;\">{}</span></strong><br>\n", h.replace('&', "&amp;")));
+            post.push_str(&format!(
+                "<strong><span style=\"font-size:18px;\">{}</span></strong><br>\n",
+                h.replace('&', "&amp;")
+            ));
         }
         post.push_str(&format!(
             "<a class=\"ipsAttachLink\" data-fileext=\"torrent\" href=\"/{ATTACHMENT}?id={}\" rel=\"\">{}</a><br>\n",
@@ -208,7 +300,14 @@ fn topic_page(t: &Topic) -> String {
 /// The home page: the top releases' box, then the recently added; a forum's own page (id under
 /// 1000) and a watch-online topic too, which hold no releases.
 fn home_page(topics: &[Topic]) -> String {
-    let link = |t: &Topic| format!("<li><a href=\"/index.php?/forums/topic/{}-{}/\">{}</a></li>\n", t.tid, slug(t.title), t.title.replace('&', "&amp;"));
+    let link = |t: &Topic| {
+        format!(
+            "<li><a href=\"/index.php?/forums/topic/{}-{}/\">{}</a></li>\n",
+            t.tid,
+            slug(t.title),
+            t.title.replace('&', "&amp;")
+        )
+    };
     let top: String = topics.iter().filter(|t| t.top).map(link).collect();
     let recent: String = topics.iter().filter(|t| !t.top).map(link).collect();
     format!(
@@ -223,16 +322,26 @@ fn home_page(topics: &[Topic]) -> String {
 /// The search API's answer: every topic (for any term), with an answer without a starter and
 /// one of a trailer, which are left out.
 fn api_answer(topics: &[Topic]) -> String {
-    let mut results: Vec<Value> = topics.iter().map(|t| json!({"tid": t.tid, "title": t.title, "starter_role": "Uploader", "forum": t.forum.1})).collect();
+    let mut results: Vec<Value> = topics
+        .iter()
+        .map(|t| json!({"tid": t.tid, "title": t.title, "starter_role": "Uploader", "forum": t.forum.1}))
+        .collect();
     results.push(json!({"tid": 5199, "title": "Kaathal Kottai Discussion", "starter_role": null}));
-    results.push(json!({"tid": 5198, "title": "Kaathal Kottai (2025) Tamil Official Trailer", "starter_role": "Uploader"}));
+    results.push(
+        json!({"tid": 5198, "title": "Kaathal Kottai (2025) Tamil Official Trailer", "starter_role": "Uploader"}),
+    );
     json!({"results": results, "total": results.len(), "page": 1}).to_string()
 }
 
 /// A fake torrent file (bencoded) of `name`.
 fn torrent_body(name: &str) -> String {
     let announce = "http://tracker.test/announce";
-    format!("d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee", announce.len(), name.len(), "a".repeat(20))
+    format!(
+        "d8:announce{}:{announce}4:infod6:lengthi1024e4:name{}:{name}12:piece lengthi16384e6:pieces20:{}ee",
+        announce.len(),
+        name.len(),
+        "a".repeat(20)
+    )
 }
 
 fn route(path: &str, query: Option<&str>, status: u16, content_type: &str, body: String) -> Value {
@@ -257,7 +366,13 @@ fn site_of(topics: &[Topic], home: &[Topic], overrides: Vec<Value>) -> Value {
     for t in topics.iter().chain(home) {
         routes.push(route("index.php", Some(&topic_query(t)), 200, HTML, topic_page(t)));
         for a in &t.attachments {
-            routes.push(route(ATTACHMENT, Some(&format!("id={}", a.id)), 200, TORRENT, torrent_body(&format!("{}", a.id))));
+            routes.push(route(
+                ATTACHMENT,
+                Some(&format!("id={}", a.id)),
+                200,
+                TORRENT,
+                torrent_body(&format!("{}", a.id)),
+            ));
         }
     }
     json!({"kind": "json", "total": 0, "routes": routes, "fallback": {"status": 404, "content_type": HTML, "body": NOT_FOUND}})
@@ -316,7 +431,11 @@ fn groups() -> Vec<Group> {
                 search("limit", &[("t", "search"), ("q", "Kaathal Kottai"), ("limit", "2")]),
             ],
         ),
-        variant("newest", site(&all), vec![latest(), search("tv-rss", &[("t", "tvsearch")]), search("movie-rss", &[("t", "movie")])]),
+        variant(
+            "newest",
+            site(&all),
+            vec![latest(), search("tv-rss", &[("t", "tvsearch")]), search("movie-rss", &[("t", "movie")])],
+        ),
         variant(
             "cats",
             site(&all),
@@ -330,20 +449,63 @@ fn groups() -> Vec<Group> {
             ],
         ),
         Group { settings: settings(false, false), ..variant("settings-off", site(&all), vec![latest(), keyword()]) },
-        variant("episodes", site(&[episodes_topic()]), vec![latest(), search("tv", &[("t", "tvsearch"), ("cat", "5000")]), search("tv-ep", &[("t", "tvsearch"), ("q", "Inspector Rishi"), ("season", "1"), ("ep", "3")])]),
+        variant(
+            "episodes",
+            site(&[episodes_topic()]),
+            vec![
+                latest(),
+                search("tv", &[("t", "tvsearch"), ("cat", "5000")]),
+                search("tv-ep", &[("t", "tvsearch"), ("q", "Inspector Rishi"), ("season", "1"), ("ep", "3")]),
+            ],
+        ),
         variant("magnets", site(&[magnets_topic()]), vec![latest()]),
-        variant("many", site(&many_topics(24)), vec![latest(), search("keyword", &[("t", "search"), ("q", "Tamil 1080p")])]),
+        variant(
+            "many",
+            site(&many_topics(24)),
+            vec![latest(), search("keyword", &[("t", "search"), ("q", "Tamil 1080p")])],
+        ),
         variant("grabs", site(&all), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 4 }]),
-        turned("grab-404", site_of(&all, &all, vec![route(ATTACHMENT, Some("id=90011"), 404, HTML, NOT_FOUND.into())]), vec![latest(), Step::Grab { item: 0 }]),
+        turned(
+            "grab-404",
+            site_of(&all, &all, vec![route(ATTACHMENT, Some("id=90011"), 404, HTML, NOT_FOUND.into())]),
+            vec![latest(), Step::Grab { item: 0 }],
+        ),
         variant("topic-500", failing(500), vec![search("keyword", &[("t", "search"), ("q", "Tamil")])]),
         variant("topic-404", failing(404), vec![search("keyword", &[("t", "search"), ("q", "Tamil")])]),
         variant(
             "topic-moved",
-            site_of(&all, &home, vec![json!({"method": "GET", "path": "index.php", "query": topic_query(&search_only), "status": 301, "content_type": HTML, "headers": [["Location", "/index.php?/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"]], "body": ""}), route("index.php", Some("/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"), 200, HTML, topic_page(&search_only))]),
+            site_of(
+                &all,
+                &home,
+                vec![
+                    json!({"method": "GET", "path": "index.php", "query": topic_query(&search_only), "status": 301, "content_type": HTML, "headers": [["Location", "/index.php?/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"]], "body": ""}),
+                    route(
+                        "index.php",
+                        Some("/forums/topic/5106-mazhavil-kaalam-2024-malayalam/"),
+                        200,
+                        HTML,
+                        topic_page(&search_only),
+                    ),
+                ],
+            ),
             vec![search("keyword", &[("t", "search"), ("q", "Mazhavil")])],
         ),
         turned("search-500", site_of(&all, &all, vec![route(API, None, 500, HTML, error())]), vec![keyword()]),
-        turned("search-other", site_of(&all, &all, vec![route(API, None, 200, HTML, "<!DOCTYPE html>\n<html><body><p>Maintenance</p></body></html>\n".into())]), vec![keyword()]),
+        turned(
+            "search-other",
+            site_of(
+                &all,
+                &all,
+                vec![route(
+                    API,
+                    None,
+                    200,
+                    HTML,
+                    "<!DOCTYPE html>\n<html><body><p>Maintenance</p></body></html>\n".into(),
+                )],
+            ),
+            vec![keyword()],
+        ),
         turned("home-500", site_of(&all, &all, vec![route("", None, 500, HTML, error())]), vec![latest()]),
         turned("search-none", site_of(&[], &all, Vec::new()), vec![keyword()]),
         variant("add-empty", site(&[]), Vec::new()),

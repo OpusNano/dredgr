@@ -246,7 +246,24 @@ fn view(call: &Call) -> Settings {
         certificate_validation: v.certificate_validation,
         listen: v.listen.to_string(),
         url_base: v.url_base.clone(),
-        sources: SettingSources { deadline_seconds: s.source(Name::DeadlineSeconds), certificate_validation: s.source(Name::CertificateValidation), listen: s.source(Name::Listen), url_base: s.source(Name::UrlBase), global_proxy: s.source(Name::GlobalProxy), definitions_url: s.source(Name::DefinitionsUrl), history_days: s.source(Name::HistoryDays), log_level: s.source(Name::LogLevel), backup_folder: s.source(Name::BackupFolder), backup_interval_days: s.source(Name::BackupIntervalDays), backup_retention_days: s.source(Name::BackupRetentionDays), authentication_method: s.source(Name::AuthenticationMethod), authentication_required: s.source(Name::AuthenticationRequired), allowed_hosts: s.source(Name::AllowedHosts), trust_cgnat_ip_addresses: s.source(Name::TrustCgnatIpAddresses), offer_blocklisted_definitions: s.source(Name::OfferBlocklistedDefinitions) },
+        sources: SettingSources {
+            deadline_seconds: s.source(Name::DeadlineSeconds),
+            certificate_validation: s.source(Name::CertificateValidation),
+            listen: s.source(Name::Listen),
+            url_base: s.source(Name::UrlBase),
+            global_proxy: s.source(Name::GlobalProxy),
+            definitions_url: s.source(Name::DefinitionsUrl),
+            history_days: s.source(Name::HistoryDays),
+            log_level: s.source(Name::LogLevel),
+            backup_folder: s.source(Name::BackupFolder),
+            backup_interval_days: s.source(Name::BackupIntervalDays),
+            backup_retention_days: s.source(Name::BackupRetentionDays),
+            authentication_method: s.source(Name::AuthenticationMethod),
+            authentication_required: s.source(Name::AuthenticationRequired),
+            allowed_hosts: s.source(Name::AllowedHosts),
+            trust_cgnat_ip_addresses: s.source(Name::TrustCgnatIpAddresses),
+            offer_blocklisted_definitions: s.source(Name::OfferBlocklistedDefinitions),
+        },
         defaults: defaults(),
         listen_in_use: sys.listen.to_string(),
         url_base_in_use: call.state.url_base.clone(),
@@ -270,7 +287,16 @@ fn view(call: &Call) -> Settings {
 fn shown(g: &crate::proxy::Global, seen: &crate::proxy::Shared) -> GlobalProxy {
     let p = &*g.proxy;
     let status = super::proxies::reach_of(seen.seen(p));
-    GlobalProxy { kind: super::proxies::ProxyKind::of(p.kind), host: p.host.clone(), port: p.port, username: p.username.clone(), password_set: !p.password.is_empty(), bypass: g.bypass.clone(), bypass_local: g.bypass_local, status }
+    GlobalProxy {
+        kind: super::proxies::ProxyKind::of(p.kind),
+        host: p.host.clone(),
+        port: p.port,
+        username: p.username.clone(),
+        password_set: !p.password.is_empty(),
+        bypass: g.bypass.clone(),
+        bypass_local: g.bypass_local,
+        status,
+    }
 }
 
 /// The global proxy `input` describes, as a setting's text; `current` the one set now, whose
@@ -286,7 +312,8 @@ fn global_text(input: GlobalProxyInput, current: Option<&crate::proxy::Global>) 
     let password = super::proxies::kept_password(input.password, &proxy.username, current.map(|c| &*c.proxy));
     let proxy = crate::proxy::Proxy { password, ..proxy };
     let bypass = input.bypass.unwrap_or_default().into_iter().map(|b| b.trim().to_string()).collect();
-    crate::proxy::Global { proxy: std::sync::Arc::new(proxy), bypass, bypass_local: input.bypass_local.unwrap_or(true) }.text()
+    crate::proxy::Global { proxy: std::sync::Arc::new(proxy), bypass, bypass_local: input.bypass_local.unwrap_or(true) }
+        .text()
 }
 
 pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
@@ -297,10 +324,19 @@ pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
 /// store in one transaction, then put them in effect. Under the edit lock, the settings already
 /// checked against the ones in effect. A new user (or password) or another method ends every
 /// login session, in the same transaction; the answer says whether they were ended.
-pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, user: Option<crate::auth::User>) -> Result<bool, Problem> {
+pub(super) async fn apply(
+    call: &Call,
+    changes: Vec<(Name, Option<String>)>,
+    user: Option<crate::auth::User>,
+) -> Result<bool, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
-        _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.")),
+        _ => {
+            return Err(Problem::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.",
+            ));
+        }
     };
     let mut rows: Vec<(&'static str, Option<String>)> = changes.iter().map(|(n, v)| (n.key(), v.clone())).collect();
     if let Some(u) = &user {
@@ -330,7 +366,10 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
         .await;
     if let Err(e) = saved {
         crate::log!(Error, "settings in the store: {e}");
-        return Err(Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed."));
+        return Err(Problem::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "The store refused the work; dredgr's log says why. Nothing was changed.",
+        ));
     }
     // Names only: the global proxy's text holds its password.
     let names: Vec<&str> = changes.iter().filter(|(_, v)| v.is_some()).map(|(n, _)| n.key()).collect();
@@ -371,7 +410,10 @@ pub(super) async fn apply(call: &Call, changes: Vec<(Name, Option<String>)>, use
 /// 400 when the method would be `forms` with no user to sign in as.
 pub(super) fn login_needed(method: crate::auth::Method, user: Option<&crate::auth::User>) -> Result<(), Problem> {
     if method == crate::auth::Method::Forms && user.is_none() {
-        return Err(Problem::new(StatusCode::BAD_REQUEST, "authenticationMethod: forms needs a login to sign in with: set a username and a password (PUT /dredgr/v1/auth takes them with the method). Nothing was changed."));
+        return Err(Problem::new(
+            StatusCode::BAD_REQUEST,
+            "authenticationMethod: forms needs a login to sign in with: set a username and a password (PUT /dredgr/v1/auth takes them with the method). Nothing was changed.",
+        ));
     }
     Ok(())
 }
@@ -379,16 +421,22 @@ pub(super) fn login_needed(method: crate::auth::Method, user: Option<&crate::aut
 /// 409 for settings given at start (the config file, the environment, a flag), each named as
 /// it was given.
 pub(super) fn fixed_at_start(set: &crate::settings::Settings, names: &[Name]) -> Result<(), Problem> {
-    let fixed: Vec<String> = names.iter().filter(|&&n| set.source(n).fixed()).map(|&n| n.given_as(set.source(n))).collect();
+    let fixed: Vec<String> =
+        names.iter().filter(|&&n| set.source(n).fixed()).map(|&n| n.given_as(set.source(n))).collect();
     if fixed.is_empty() {
         return Ok(());
     }
-    Err(Problem::new(StatusCode::CONFLICT, format!("Set at start by {}: change it there, then restart dredgr. Nothing was changed.", fixed.join(", "))))
+    Err(Problem::new(
+        StatusCode::CONFLICT,
+        format!("Set at start by {}: change it there, then restart dredgr. Nothing was changed.", fixed.join(", ")),
+    ))
 }
 
 pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<Settings, Problem> {
     let _edit = call.state.system.edit.lock().await;
-    let global = input.global_proxy.map(|g| global_text(g, call.state.system.settings.lock().expect("settings lock").values.global_proxy.as_ref()));
+    let global = input.global_proxy.map(|g| {
+        global_text(g, call.state.system.settings.lock().expect("settings lock").values.global_proxy.as_ref())
+    });
     let given = [
         (Name::DeadlineSeconds, input.deadline_seconds.map(|s| s.to_string())),
         (Name::CertificateValidation, input.certificate_validation.map(|v| v.word().to_string())),
@@ -413,7 +461,9 @@ pub(super) async fn update_settings(call: Call, input: SettingsInput) -> Result<
         let mut check = call.state.system.settings.lock().expect("settings lock").clone();
         fixed_at_start(&check, &given.iter().map(|g| g.0).collect::<Vec<_>>())?;
         for (name, text) in given {
-            check.set(name, &text, Source::Api).map_err(|why| Problem::new(StatusCode::BAD_REQUEST, format!("{}: {why}. Nothing was changed.", name.key())))?;
+            check.set(name, &text, Source::Api).map_err(|why| {
+                Problem::new(StatusCode::BAD_REQUEST, format!("{}: {why}. Nothing was changed.", name.key()))
+            })?;
             let normalized = check.values.text(name);
             changes.push((name, Some(normalized)));
         }
@@ -431,7 +481,10 @@ pub(super) async fn reset_setting(call: Call) -> Result<Settings, Problem> {
     let raw = call.param("name");
     let Some(name) = Name::from_key(raw) else {
         let names: Vec<&str> = Name::ALL.iter().map(|n| n.key()).collect();
-        return Err(Problem::new(StatusCode::NOT_FOUND, format!("No setting is called {raw:?}; the settings are {}.", names.join(", "))));
+        return Err(Problem::new(
+            StatusCode::NOT_FOUND,
+            format!("No setting is called {raw:?}; the settings are {}.", names.join(", ")),
+        ));
     };
     let _edit = call.state.system.edit.lock().await;
     fixed_at_start(&call.state.system.settings.lock().expect("settings lock"), &[name])?;

@@ -37,7 +37,9 @@ pub fn made_s(name: &str) -> Option<i64> {
     if [4, 7].iter().any(|&i| b[i] != b'.') || b[10] != b'_' || [13, 16].iter().any(|&i| b[i] != b'.') {
         return None;
     }
-    let n = |r: std::ops::Range<usize>| -> Option<u32> { if b[r.clone()].iter().all(u8::is_ascii_digit) { stamp[r].parse().ok() } else { None } };
+    let n = |r: std::ops::Range<usize>| -> Option<u32> {
+        if b[r.clone()].iter().all(u8::is_ascii_digit) { stamp[r].parse().ok() } else { None }
+    };
     let (y, mo, d, h, mi, s) = (n(0..4)?, n(5..7)?, n(8..10)?, n(11..13)?, n(14..16)?, n(17..19)?);
     if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 59 {
         return None;
@@ -56,13 +58,18 @@ pub type Listed = Vec<(String, i64)>;
 /// Whether a backup is due at `now_s`: making them is on and none was made within the last
 /// `interval_days` (one dated after `now_s` does not count).
 pub fn due(backups: &Listed, now_s: i64, interval_days: u32) -> bool {
-    interval_days > 0 && !backups.iter().any(|&(_, made)| made <= now_s && now_s - made < i64::from(interval_days) * DAY_S)
+    interval_days > 0
+        && !backups.iter().any(|&(_, made)| made <= now_s && now_s - made < i64::from(interval_days) * DAY_S)
 }
 
 /// The backups to remove at `now_s`: made more than `retention_days` ago, except the newest.
 pub fn expired(backups: &Listed, now_s: i64, retention_days: u32) -> Vec<String> {
     let newest = backups.iter().map(|&(_, made)| made).max();
-    backups.iter().filter(|&&(_, made)| Some(made) != newest && now_s - made > i64::from(retention_days) * DAY_S).map(|(n, _)| n.clone()).collect()
+    backups
+        .iter()
+        .filter(|&&(_, made)| Some(made) != newest && now_s - made > i64::from(retention_days) * DAY_S)
+        .map(|(n, _)| n.clone())
+        .collect()
 }
 
 /// The folder's backups, and the `.partial` files a crash left; an absent folder holds none.
@@ -239,11 +246,20 @@ async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<
     create_private_dir(dir).map_err(io(dir))?;
     let archive = {
         let _edit = sys.edit.lock().await;
-        super::make(store, sys.saver.as_ref(), &sys.data_dir, sys.launch.as_ref().and_then(|l| l.config.as_deref()), now_s).await?
+        super::make(
+            store,
+            sys.saver.as_ref(),
+            &sys.data_dir,
+            sys.launch.as_ref().and_then(|l| l.config.as_deref()),
+            now_s,
+        )
+        .await?
     };
     let path = dir.join(&archive.name);
     let at = path.clone();
-    tokio::task::spawn_blocking(move || write_file(archive, &at)).await.map_err(|e| format!("the backup panicked: {e}"))??;
+    tokio::task::spawn_blocking(move || write_file(archive, &at))
+        .await
+        .map_err(|e| format!("the backup panicked: {e}"))??;
     // The backup's buffers were freed on the store's and a blocking thread's heaps, which
     // searches do not reuse: given back now, not at the next quiet spell.
     crate::alloc::trim();

@@ -38,9 +38,30 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: FETCH_LIMIT, label: "Show Pages Fetch Limit", kind: SettingKind::Number, help: "The number of show pages should Prowlarr fetch when searching. Default: 2.", required: false, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: FETCH_LIMIT,
+        label: "Show Pages Fetch Limit",
+        kind: SettingKind::Number,
+        help: "The number of show pages should Prowlarr fetch when searching. Default: 2.",
+        required: false,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -54,7 +75,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "shazbat-row-links", "shazbat-timestamp"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "shazbat-row-links",
+        "shazbat-timestamp",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -113,7 +142,16 @@ pub(crate) fn fetch_limit(value: &str) -> Result<usize, String> {
 
 impl Shazbat {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Shazbat {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard)| Mapping { tracker: tracker.to_string(), standard, custom: None, desc: None, default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: None,
+                desc: None,
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -142,7 +180,12 @@ impl Shazbat {
         let words = fixed(&term::sanitized(q.q.as_deref().unwrap_or("")));
         let referer = ("Referer".to_string(), self.base.clone());
         if words.is_empty() {
-            return Some(Request { method: Method::Get, url: format!("{}torrents", self.base), headers: vec![referer, accept()], body: None });
+            return Some(Request {
+                method: Method::Get,
+                url: format!("{}torrents", self.base),
+                headers: vec![referer, accept()],
+                body: None,
+            });
         }
         let url = format!("{}search?search={}&portlet=true", self.base, escaped(&words));
         Some(Request { method: Method::Get, url, headers: vec![xhr(), referer, accept()], body: None })
@@ -182,10 +225,19 @@ impl Shazbat {
     fn login_request(&self) -> Request {
         let url = format!("{}login", self.base);
         let mut body = String::new();
-        for (k, v) in [("referer", ""), ("query", ""), ("tv_timezone", "0"), ("username", self.username.as_str()), ("password", self.password.as_str())] {
+        for (k, v) in [
+            ("referer", ""),
+            ("query", ""),
+            ("tv_timezone", "0"),
+            ("username", self.username.as_str()),
+            ("password", self.password.as_str()),
+        ] {
             push_pair(&mut body, k, v);
         }
-        let headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()), ("Referer".to_string(), url.clone())];
+        let headers = vec![
+            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
+            ("Referer".to_string(), url.clone()),
+        ];
         Request { method: Method::Post, url, headers, body: Some(body) }
     }
 
@@ -271,7 +323,9 @@ pub(crate) fn escaped(text: &str) -> String {
 /// own check, which also takes a script's `fullRedirect` to the login).
 fn asks_login(from: &str, resp: &Response, page: &str, script: bool) -> bool {
     let lower = page.to_lowercase();
-    redirect(from, resp).is_some_and(|to| to.to_lowercase().contains("login")) || lower.contains("sign in now") || (script && lower.contains("fullredirect") && lower.contains("login"))
+    redirect(from, resp).is_some_and(|to| to.to_lowercase().contains("login"))
+        || lower.contains("sign in now")
+        || (script && lower.contains("fullredirect") && lower.contains("login"))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -330,7 +384,12 @@ impl SearchRun<'_> {
             }
             State::List => {
                 self.state = State::ListWait;
-                let mut r = self.search.clone().unwrap_or_else(|| Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None });
+                let mut r = self.search.clone().unwrap_or_else(|| Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: Vec::new(),
+                    body: None,
+                });
                 if self.hops > 0 {
                     r.url = self.url.clone();
                 }
@@ -358,7 +417,9 @@ impl SearchRun<'_> {
                 let page = String::from_utf8_lossy(&resp.body).into_owned();
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}")))));
+                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                            "more than {MAX_REDIRECTS}"
+                        )))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -370,8 +431,11 @@ impl SearchRun<'_> {
                 }
                 if asks_login(&self.url, &resp, &page, true) {
                     let doc = Document::parse(&page);
-                    let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(message.unwrap_or_else(|| "Unknown error message, please report.".into())))));
+                    let message =
+                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
+                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
+                    ))));
                 }
                 *self.session = std::mem::take(&mut self.login);
                 self.logged_in = true;
@@ -379,7 +443,10 @@ impl SearchRun<'_> {
             }
             State::ListWait => {
                 let page = String::from_utf8_lossy(&resp.body).into_owned();
-                if asks_login(&self.url, &resp, &page, true) && !self.logged_in && !matches!(resp.status, 429 | 500..=599) {
+                if asks_login(&self.url, &resp, &page, true)
+                    && !self.logged_in
+                    && !matches!(resp.status, 429 | 500..=599)
+                {
                     self.session.clear();
                     self.state = State::LoginDue;
                     return;
@@ -516,7 +583,8 @@ fn selectors() -> &'static Selectors {
             date: s(".datetime[data-timestamp]"),
             genres: s("label.label-tag"),
             error: s("div#fail .modal-body"),
-            peers: Regex::new(r"\((?<size>\d+)\)\s*:(?<seeders>\d+) \/ :(?<leechers>\d+)$").expect("the pattern compiles"),
+            peers: Regex::new(r"\((?<size>\d+)\)\s*:(?<seeders>\d+) \/ :(?<leechers>\d+)$")
+                .expect("the pattern compiles"),
         }
     })
 }
@@ -547,12 +615,22 @@ fn own_text(doc: &Document, el: NodeId) -> Option<String> {
 }
 
 /// A row's release and its peers.
-fn row_release(t: &Shazbat, doc: &Document, row: NodeId, free: bool, published: &mut Timestamp) -> Result<(Release, u64), SearchError> {
+fn row_release(
+    t: &Shazbat,
+    doc: &Document,
+    row: NodeId,
+    free: bool,
+    published: &mut Timestamp,
+) -> Result<(Release, u64), SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
     let href = |s: &Selector| s.select_first(doc, row).and_then(|n| doc.attr(n, "href")).map(str::to_string);
     let download = href(&sel.download).ok_or_else(|| bad("a torrent without its download link (load_torrent?)"))?;
-    let title = sel.title.select_first(doc, row).and_then(|n| own_text(doc, n)).ok_or_else(|| bad("a torrent without its title"))?;
+    let title = sel
+        .title
+        .select_first(doc, row)
+        .and_then(|n| own_text(doc, n))
+        .ok_or_else(|| bad("a torrent without its title"))?;
     let info = sel.info.select_first(doc, row).map(|n| net_trim(&doc.text(n)).to_string()).unwrap_or_default();
     let (size, seeders, leechers) = match sel.peers.captures(&info) {
         Ok(Some(c)) => {
@@ -571,7 +649,8 @@ fn row_release(t: &Shazbat, doc: &Document, row: NodeId, free: bool, published: 
     } else {
         5030
     };
-    let genres: Vec<String> = sel.genres.select_all(doc, row).into_iter().map(|n| net_trim(&doc.text(n)).to_string()).collect();
+    let genres: Vec<String> =
+        sel.genres.select_all(doc, row).into_iter().map(|n| net_trim(&doc.text(n)).to_string()).collect();
     // Links read against the base (EXPLAINED `shazbat-row-links`: Prowlarr writes the base for
     // one that is absolute or missing); the file's link the GUID of a torrent without its info.
     let download = dredgr_engine::release::resolve_url(&t.base, &download);
@@ -602,7 +681,9 @@ fn row_release(t: &Shazbat, doc: &Document, row: NodeId, free: bool, published: 
 fn seconds(text: &str) -> Option<Timestamp> {
     const LAST: i64 = 253_402_300_799;
     let t = net_trim(text);
-    let whole = t.split_once('.').map_or(t, |(w, f)| if !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()) { w } else { "" });
+    let whole = t
+        .split_once('.')
+        .map_or(t, |(w, f)| if !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()) { w } else { "" });
     let digits = whole.strip_prefix('-').unwrap_or(whole);
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -638,7 +719,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -715,8 +798,14 @@ mod tests {
             assert_eq!(url_of(&q(kind, Some("x"))), None);
         }
         assert_eq!(url_of(&q(SearchType::Search, None)).as_deref(), Some("https://www.shazbat.example/torrents"));
-        assert_eq!(url_of(&q(SearchType::Search, Some("S01"))).as_deref(), Some("https://www.shazbat.example/torrents"));
-        assert_eq!(url_of(&q(SearchType::Tv, Some("Some Show"))).as_deref(), Some("https://www.shazbat.example/search?search=some%20show&portlet=true"));
+        assert_eq!(
+            url_of(&q(SearchType::Search, Some("S01"))).as_deref(),
+            Some("https://www.shazbat.example/torrents")
+        );
+        assert_eq!(
+            url_of(&q(SearchType::Tv, Some("Some Show"))).as_deref(),
+            Some("https://www.shazbat.example/search?search=some%20show&portlet=true")
+        );
         let r = shazbat("").search_request(&q(SearchType::Search, Some("x"))).expect("asked");
         assert!(r.headers.contains(&("X-Requested-With".to_string(), "XMLHttpRequest".to_string())));
     }
@@ -754,7 +843,11 @@ mod tests {
     /// without the info link keyed by the file's (EXPLAINED `shazbat-row-links`).
     #[test]
     fn row_links() {
-        let row = |links: &str| format!("<table><tr class=\"eprow\"><td></td><td></td><td>T 720p</td><td>x</td><td>{links}</td></tr></table>");
+        let row = |links: &str| {
+            format!(
+                "<table><tr class=\"eprow\"><td></td><td></td><td>T 720p</td><td>x</td><td>{links}</td></tr></table>"
+            )
+        };
         let read_one = |page: String| {
             let mut rows = Vec::new();
             let mut tally = Rows::default();
@@ -763,8 +856,18 @@ mod tests {
         };
         assert_eq!(read_one(row("<a href=\"torrent_info?id=1\">i</a>")), None);
         let b = "https://www.shazbat.example/";
-        assert_eq!(read_one(row("<a href=\"load_torrent?id=1\">d</a>")), Some((Some(format!("{b}load_torrent?id=1")), Some(format!("{b}load_torrent?id=1")), None)));
-        assert_eq!(read_one(row(&format!("<a href=\"{b}load_torrent?id=1\">d</a><a href=\"/torrent_info?id=1\">i</a>"))), Some((Some(format!("{b}load_torrent?id=1")), Some(format!("{b}torrent_info?id=1")), Some(format!("{b}torrent_info?id=1")))));
+        assert_eq!(
+            read_one(row("<a href=\"load_torrent?id=1\">d</a>")),
+            Some((Some(format!("{b}load_torrent?id=1")), Some(format!("{b}load_torrent?id=1")), None))
+        );
+        assert_eq!(
+            read_one(row(&format!("<a href=\"{b}load_torrent?id=1\">d</a><a href=\"/torrent_info?id=1\">i</a>"))),
+            Some((
+                Some(format!("{b}load_torrent?id=1")),
+                Some(format!("{b}torrent_info?id=1")),
+                Some(format!("{b}torrent_info?id=1"))
+            ))
+        );
     }
 
     /// A row: its fields, the peers, the date, the category by the title, the banner.
@@ -777,9 +880,23 @@ mod tests {
         read(&shazbat(""), &doc, true, &clock(), &mut Rows::default(), &mut rows);
         assert_eq!(rows.len(), 2);
         let (a, peers) = &rows[0];
-        assert_eq!((a.title.as_str(), a.size, a.seeders, *peers, a.published, a.categories.as_slice()), ("Some Show S01E02 1080p", Some(1_288_490_188), Some(25), 28, Timestamp(1_715_536_200), &[5000, 5040][..]));
-        assert_eq!((a.download.as_deref(), a.guid.as_deref(), a.genre.as_deref(), a.download_volume_factor), (Some("https://www.shazbat.example/load_torrent?id=1"), Some("https://www.shazbat.example/torrent_info?id=1"), Some("Drama, Comedy"), Some(0.0)));
+        assert_eq!(
+            (a.title.as_str(), a.size, a.seeders, *peers, a.published, a.categories.as_slice()),
+            ("Some Show S01E02 1080p", Some(1_288_490_188), Some(25), 28, Timestamp(1_715_536_200), &[5000, 5040][..])
+        );
+        assert_eq!(
+            (a.download.as_deref(), a.guid.as_deref(), a.genre.as_deref(), a.download_volume_factor),
+            (
+                Some("https://www.shazbat.example/load_torrent?id=1"),
+                Some("https://www.shazbat.example/torrent_info?id=1"),
+                Some("Drama, Comedy"),
+                Some(0.0)
+            )
+        );
         let (b, peers) = &rows[1];
-        assert_eq!((b.size, *peers, b.published, b.categories.as_slice()), (Some(0), 0, Timestamp(1_715_536_140), &[5000, 5045][..]));
+        assert_eq!(
+            (b.size, *peers, b.published, b.categories.as_slice()),
+            (Some(0), 0, Timestamp(1_715_536_140), &[5000, 5045][..])
+        );
     }
 }

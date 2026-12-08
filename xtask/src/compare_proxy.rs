@@ -46,7 +46,8 @@ pub const DOWN_PORT: u16 = 18201;
 /// The proxies: (name, implementation, address, credentials Prowlarr is given, the mock's
 /// settings for the address, and those it gets once every proxy is added: Prowlarr adds a proxy
 /// only when its test passes, `forceSave` or not).
-pub type ProxyCase = (&'static str, &'static str, &'static str, (&'static str, &'static str), &'static str, Option<&'static str>);
+pub type ProxyCase =
+    (&'static str, &'static str, &'static str, (&'static str, &'static str), &'static str, Option<&'static str>);
 pub const PROXIES: &[ProxyCase] = &[
     ("phttp", "Http", "127.0.21.1", ("", ""), "{}", None),
     ("phttpauth", "Http", "127.0.21.2", ("pu", "pp"), r#"{"username":"pu","password":"pp"}"#, None),
@@ -92,7 +93,11 @@ pub fn torznab_sites() -> Vec<(String, String, Vec<&'static str>)> {
     out.push(("tnamedirect".to_string(), format!("http://localhost:{}/site/tnamedirect/", rig::MOCK_PORT), vec![]));
     for (n, tag) in [(4, "phttp"), (5, "ps5")] {
         let site = format!("ttls{tag}");
-        out.push((site.clone(), format!("https://{}:{}/site/{site}/", rig::Range::ProxySites.host(n), rig::MOCK_TLS_PORT), vec![tag]));
+        out.push((
+            site.clone(),
+            format!("https://{}:{}/site/{site}/", rig::Range::ProxySites.host(n), rig::MOCK_TLS_PORT),
+            vec![tag],
+        ));
     }
     for tag in ["phttp", "ps4", "ps5"] {
         let site = format!("tname{tag}");
@@ -156,7 +161,12 @@ struct Mark {
 
 fn mark() -> Mark {
     let s = mock("GET", "/__mock/stats", None).json();
-    Mark { log: s["requests"].as_u64().expect("the mock's request count"), proxy: s["proxy_entries"].as_u64().expect("the mock's proxy entries: rebuild it (`cargo build --release -p dredgr-mock`)") }
+    Mark {
+        log: s["requests"].as_u64().expect("the mock's request count"),
+        proxy: s["proxy_entries"]
+            .as_u64()
+            .expect("the mock's proxy entries: rebuild it (`cargo build --release -p dredgr-mock`)"),
+    }
 }
 
 /// Whose traffic a step records from its window.
@@ -244,18 +254,25 @@ fn claim<'a>(scope: &Scope, sites: &[&'a Value], proxies: &[&'a Value]) -> (Vec<
             proxies
                 .iter()
                 .copied()
-                .filter(|p| p["proxy"].as_str().map(ip_of) == Some(ip.as_str()) && p["target"].as_str().is_some_and(|t| t.trim_start_matches("name ").strip_prefix(PING.0).is_some_and(|r| r.starts_with(':'))))
+                .filter(|p| {
+                    p["proxy"].as_str().map(ip_of) == Some(ip.as_str())
+                        && p["target"].as_str().is_some_and(|t| {
+                            t.trim_start_matches("name ").strip_prefix(PING.0).is_some_and(|r| r.starts_with(':'))
+                        })
+                })
                 .collect(),
         ),
         Scope::Site { name, authority } => {
-            let own: Vec<&Value> = sites.iter().copied().filter(|e| e["site"].as_str() == Some(name.as_str())).collect();
+            let own: Vec<&Value> =
+                sites.iter().copied().filter(|e| e["site"].as_str() == Some(name.as_str())).collect();
             let conns: std::collections::HashSet<u64> = own.iter().filter_map(|e| e["conn"].as_u64()).collect();
             let path = format!("/site/{name}/");
             let carried = proxies
                 .iter()
                 .copied()
                 .filter(|p| {
-                    let (kind, target, ok) = (p["kind"].as_str().unwrap_or(""), p["target"].as_str().unwrap_or(""), p["outcome"] == "ok");
+                    let (kind, target, ok) =
+                        (p["kind"].as_str().unwrap_or(""), p["target"].as_str().unwrap_or(""), p["outcome"] == "ok");
                     if kind == "http" {
                         target.contains(&path)
                     } else if ok {
@@ -274,15 +291,28 @@ fn claim<'a>(scope: &Scope, sites: &[&'a Value], proxies: &[&'a Value]) -> (Vec<
 /// that ran side by side, what none of them claimed (Prowlarr's own health checks, mostly) as
 /// a step of its own, `<phase>: background`.
 fn resolve(key: &str, first: Mark, steps: Vec<Pending>, phases: &[Phase]) -> Vec<Value> {
-    let log = mock("GET", &format!("/__mock/log?since={}", first.log), None).json().as_array().cloned().unwrap_or_default();
-    let plog = mock("GET", &format!("/__mock/proxylog?since={}", first.proxy), None).json().as_array().cloned().unwrap_or_default();
+    let log =
+        mock("GET", &format!("/__mock/log?since={}", first.log), None).json().as_array().cloned().unwrap_or_default();
+    let plog = mock("GET", &format!("/__mock/proxylog?since={}", first.proxy), None)
+        .json()
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     let seq = |e: &Value| e["seq"].as_u64().expect("seq");
     let mut taken_log = std::collections::HashSet::new();
     let mut taken_proxy = std::collections::HashSet::new();
     let mut out = Vec::new();
-    let take = |from: Mark, to: Mark, scope: &Scope, taken_log: &mut std::collections::HashSet<u64>, taken_proxy: &mut std::collections::HashSet<u64>| {
-        let sites: Vec<&Value> = log.iter().filter(|e| (from.log..to.log).contains(&seq(e)) && !taken_log.contains(&seq(e))).collect();
-        let proxies: Vec<&Value> = plog.iter().filter(|e| (from.proxy..to.proxy).contains(&seq(e)) && !taken_proxy.contains(&seq(e))).collect();
+    let take = |from: Mark,
+                to: Mark,
+                scope: &Scope,
+                taken_log: &mut std::collections::HashSet<u64>,
+                taken_proxy: &mut std::collections::HashSet<u64>| {
+        let sites: Vec<&Value> =
+            log.iter().filter(|e| (from.log..to.log).contains(&seq(e)) && !taken_log.contains(&seq(e))).collect();
+        let proxies: Vec<&Value> = plog
+            .iter()
+            .filter(|e| (from.proxy..to.proxy).contains(&seq(e)) && !taken_proxy.contains(&seq(e)))
+            .collect();
         let (sites, proxies) = claim(scope, &sites, &proxies);
         taken_log.extend(sites.iter().map(|e| seq(e)));
         taken_proxy.extend(proxies.iter().map(|e| seq(e)));
@@ -298,7 +328,9 @@ fn resolve(key: &str, first: Mark, steps: Vec<Pending>, phases: &[Phase]) -> Vec
         out.push(v);
         for p in phases.iter().filter(|p| p.after == i + 1) {
             let t = take(p.from, p.to, &Scope::All, &mut taken_log, &mut taken_proxy);
-            if t["sites"].as_array().is_some_and(|a| !a.is_empty()) || t["proxies"].as_array().is_some_and(|a| !a.is_empty()) {
+            if t["sites"].as_array().is_some_and(|a| !a.is_empty())
+                || t["proxies"].as_array().is_some_and(|a| !a.is_empty())
+            {
                 let label = format!("{}: background", p.name);
                 print_step(&label, &t);
                 out.push(json!({"traffic": t, "step": label}));
@@ -312,8 +344,22 @@ fn print_step(label: &str, t: &Value) {
     println!(
         "--- {label}: {} site requests via {:?}; proxies {:?}",
         t["sites"].as_array().map_or(0, Vec::len),
-        t["sites"].as_array().map(|s| s.iter().map(|e| e["via"].as_str().unwrap_or("-").to_string()).collect::<Vec<_>>()).unwrap_or_default(),
-        t["proxies"].as_array().map(|s| s.iter().map(|e| format!("{} {} {}", e["proxy"].as_str().unwrap_or(""), e["kind"].as_str().unwrap_or(""), e["outcome"].as_str().unwrap_or(""))).collect::<Vec<_>>()).unwrap_or_default()
+        t["sites"]
+            .as_array()
+            .map(|s| s.iter().map(|e| e["via"].as_str().unwrap_or("-").to_string()).collect::<Vec<_>>())
+            .unwrap_or_default(),
+        t["proxies"]
+            .as_array()
+            .map(|s| s
+                .iter()
+                .map(|e| format!(
+                    "{} {} {}",
+                    e["proxy"].as_str().unwrap_or(""),
+                    e["kind"].as_str().unwrap_or(""),
+                    e["outcome"].as_str().unwrap_or("")
+                ))
+                .collect::<Vec<_>>())
+            .unwrap_or_default()
     );
 }
 
@@ -345,7 +391,10 @@ impl Run {
     }
 
     fn site(&self, site: &str) -> Scope {
-        Scope::Site { name: site.into(), authority: self.authority.get(site).cloned().unwrap_or_else(|| panic!("no site {site}")) }
+        Scope::Site {
+            name: site.into(),
+            authority: self.authority.get(site).cloned().unwrap_or_else(|| panic!("no site {site}")),
+        }
     }
 
     fn search_alone(&mut self, label: &str, id: u64, grab: bool) {
@@ -356,7 +405,13 @@ impl Run {
     /// Searches side by side, one site's one after another: each site's steps read only
     /// that site's requests and the proxy entries that carried them. `leading`: a step per site
     /// recorded before the phase (its add), which ends where the site's first search begins.
-    fn side_by_side(&mut self, phase: &str, from: Mark, actions: &[Action], mut leading: std::collections::BTreeMap<String, Pending>) {
+    fn side_by_side(
+        &mut self,
+        phase: &str,
+        from: Mark,
+        actions: &[Action],
+        mut leading: std::collections::BTreeMap<String, Pending>,
+    ) {
         let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
         for (i, a) in actions.iter().enumerate() {
             match groups.iter_mut().find(|g| g.0 == a.1) {
@@ -404,14 +459,21 @@ impl Run {
         let health = api(&self.key, "GET", "/api/v1/health", None).json();
         let statuses = api(&self.key, "GET", "/api/v1/indexerstatus", None).json();
         let statuses: Vec<Value> = statuses.as_array().cloned().unwrap_or_default().iter().map(|s| json!({"indexerId": s["indexerId"], "disabled": s["disabledTill"].is_string(), "mostRecentFailure": s["mostRecentFailure"].is_string()})).collect();
-        let health: Vec<Value> = health.as_array().cloned().unwrap_or_default().iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect();
+        let health: Vec<Value> = health
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]}))
+            .collect();
         self.alone(&format!("{label}: status"), json!({"health": health, "indexerstatus": statuses}), from);
     }
 }
 
 fn get(key: &str, path: &str) -> crate::http::Reply {
     let sep = if path.contains('?') { '&' } else { '?' };
-    crate::http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120).unwrap_or_else(|e| panic!("{path}: {e}"))
+    crate::http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120)
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
 /// A search and a grab of the first release from `from` on: answers, each step's window, and
@@ -426,10 +488,12 @@ fn search(key: &str, label: &str, scope: &Scope, id: u64, grab: bool, from: Mark
     }
     std::thread::sleep(SETTLE);
     let mut at = mark();
-    let mut out = vec![Pending { label: format!("{label}: search"), value: v, window: Some((scope.clone(), from, at)) }];
+    let mut out =
+        vec![Pending { label: format!("{label}: search"), value: v, window: Some((scope.clone(), from, at)) }];
     if grab && let Some(Some(link)) = links.first() {
         let from = at;
-        let (r, body) = crate::http::request_bytes("GET", link, &[], None, 120).unwrap_or_else(|e| panic!("{link}: {e}"));
+        let (r, body) =
+            crate::http::request_bytes("GET", link, &[], None, 120).unwrap_or_else(|e| panic!("{link}: {e}"));
         let file = body == crate::compare_options::TORRENT.as_bytes();
         let mut v = json!({"id": id, "status": r.status, "torrent": file});
         if !file {
@@ -448,8 +512,20 @@ fn add_tag(key: &str, label: &str) -> u64 {
     r.json()["id"].as_u64().expect("tag id")
 }
 
-pub fn proxy_item(schema: &[Value], name: &str, implementation: &str, host: &str, port: u16, cred: (&str, &str), tags: &[u64]) -> Value {
-    let mut item = schema.iter().find(|s| s["implementation"] == implementation).unwrap_or_else(|| panic!("{implementation} not in the proxy schema")).clone();
+pub fn proxy_item(
+    schema: &[Value],
+    name: &str,
+    implementation: &str,
+    host: &str,
+    port: u16,
+    cred: (&str, &str),
+    tags: &[u64],
+) -> Value {
+    let mut item = schema
+        .iter()
+        .find(|s| s["implementation"] == implementation)
+        .unwrap_or_else(|| panic!("{implementation} not in the proxy schema"))
+        .clone();
     item["name"] = json!(name);
     item["tags"] = json!(tags);
     for f in item["fields"].as_array_mut().expect("fields") {
@@ -481,14 +557,25 @@ fn host_config(key: &str, proxy: Option<(&str, &str, u16, (&str, &str))>, bypass
 }
 
 pub fn run() -> bool {
-    assert!(PROXIES.iter().map(|p| p.2).chain([UNTAGGED.1, LATE.1, GLOBAL, GLOBAL_AUTH]).all(|h| rig::Range::Proxies.contains(h)), "a proxy outside the proxies' range");
+    assert!(
+        PROXIES
+            .iter()
+            .map(|p| p.2)
+            .chain([UNTAGGED.1, LATE.1, GLOBAL, GLOBAL_AUTH])
+            .all(|h| rig::Range::Proxies.contains(h)),
+        "a proxy outside the proxies' range"
+    );
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/proxy"));
     std::fs::create_dir_all(&dir).expect("golden dir");
     for (site, base, _) in torznab_sites() {
-        let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&crate::compare_limits::site_config(&base, false).to_string()));
+        let r = mock(
+            "PUT",
+            &format!("/__mock/sites/{site}"),
+            Some(&crate::compare_limits::site_config(&base, false).to_string()),
+        );
         assert_eq!(r.status, 200, "mock rejected {site}: {}", r.body);
     }
     let login = crate::login::cookie_site(LOGIN_COOKIE, crate::login::takelogin_ok());
@@ -498,7 +585,12 @@ pub fn run() -> bool {
     for (name, host) in [("appip", None), ("appname", Some(APP_HOST))] {
         assert_eq!(mock("PUT", &format!("/__mock/sites/{name}"), Some(&app_site(host).to_string())).status, 200);
     }
-    for p in PROXIES.iter().map(|p| (p.2, p.4)).chain([(UNTAGGED.1, "{}"), (LATE.1, "{}"), (GLOBAL, "{}"), (GLOBAL_AUTH, r#"{"username":"gu","password":"gp"}"#)]) {
+    for p in PROXIES.iter().map(|p| (p.2, p.4)).chain([
+        (UNTAGGED.1, "{}"),
+        (LATE.1, "{}"),
+        (GLOBAL, "{}"),
+        (GLOBAL_AUTH, r#"{"username":"gu","password":"gp"}"#),
+    ]) {
         assert_eq!(mock("PUT", &format!("/__mock/proxies/{}", p.0), Some(p.1)).status, 200);
     }
 
@@ -510,10 +602,12 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let started = std::time::Instant::now();
     let key = prowlarr.key.clone();
-    let mut authority: std::collections::BTreeMap<String, String> = torznab_sites().into_iter().map(|(site, base, _)| (site, authority_of(&base))).collect();
+    let mut authority: std::collections::BTreeMap<String, String> =
+        torznab_sites().into_iter().map(|(site, base, _)| (site, authority_of(&base))).collect();
     authority.insert(LOGIN_SITE.into(), authority_of(&login_url));
     let mut run = Run { key: key.clone(), first: mark(), steps: Vec::new(), phases: Vec::new(), authority };
-    let pschema = api(&key, "GET", "/api/v1/indexerproxy/schema", None).json().as_array().cloned().expect("proxy schema");
+    let pschema =
+        api(&key, "GET", "/api/v1/indexerproxy/schema", None).json().as_array().cloned().expect("proxy schema");
     let ischema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
     run.steps.push(Pending::plain("proxy schema", json!({"kinds": pschema.iter().map(|s| json!({"implementation": s["implementation"], "fields": s["fields"].as_array().map(|f| f.iter().map(|f| json!([f["name"], f["value"]])).collect::<Vec<_>>())})).collect::<Vec<_>>()})));
 
@@ -548,7 +642,11 @@ pub fn run() -> bool {
     let r = api(&key, "POST", "/api/v1/indexerproxy", Some(&item.to_string()));
     assert_eq!(r.status, 201, "adding {}: {}", LATE.0, r.body);
     proxy_ids.push((LATE.0, r.json()["id"].as_u64().expect("id")));
-    run.alone(&format!("add proxy {}", LATE.0), json!({"proxy": LATE.0, "status": r.status, "tag": tags[LATE.0]}), from);
+    run.alone(
+        &format!("add proxy {}", LATE.0),
+        json!({"proxy": LATE.0, "status": r.status, "tag": tags[LATE.0]}),
+        from,
+    );
     // SOCKS4 proxies fail their test in the rig: Prowlarr resolves the target's name itself for
     // SOCKS4 (the proxy is never contacted) and the namespace has no DNS for the test's host.
     // They are written into Prowlarr's database, copied from the SOCKS5 rows, while it is
@@ -561,8 +659,12 @@ pub fn run() -> bool {
             "INSERT INTO IndexerProxies (Name, Implementation, ConfigContract, Settings, Tags) SELECT '{name}', 'Socks4', 'Socks4Settings', replace(Settings, '{}', '{addr}'), '[{}]' FROM IndexerProxies WHERE Name = '{}'; SELECT last_insert_rowid();",
             from.1, tags[name], from.0
         );
-        let out = std::process::Command::new("sqlite3").arg(data.join("prowlarr.db")).arg(&sql).output().expect("sqlite3");
-        let id: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().unwrap_or_else(|_| panic!("inserting {name}: {}", String::from_utf8_lossy(&out.stderr)));
+        let out =
+            std::process::Command::new("sqlite3").arg(data.join("prowlarr.db")).arg(&sql).output().expect("sqlite3");
+        let id: u64 = String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .parse()
+            .unwrap_or_else(|_| panic!("inserting {name}: {}", String::from_utf8_lossy(&out.stderr)));
         proxy_ids.push((name, id));
     }
     // Prowlarr's download-link key written while it is stopped: searches at once would race to
@@ -570,7 +672,10 @@ pub fn run() -> bool {
     rig::write_download_key(&data);
     let _prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr restarted with the SOCKS4 proxies");
-    run.steps.push(Pending::plain("ids", json!({"proxies": proxy_ids.iter().map(|(n, id)| json!([n, id])).collect::<Vec<_>>(), "tags": tags})));
+    run.steps.push(Pending::plain(
+        "ids",
+        json!({"proxies": proxy_ids.iter().map(|(n, id)| json!([n, id])).collect::<Vec<_>>(), "tags": tags}),
+    ));
 
     let mut ids = std::collections::BTreeMap::new();
     let phase_from = mark();
@@ -578,7 +683,8 @@ pub fn run() -> bool {
     let mut actions = Vec::new();
     for (site, base, holds) in torznab_sites() {
         let tag_ids: Vec<u64> = holds.iter().map(|t| tags[t]).collect();
-        let mut item = crate::compare_newznab::generic_item(&ischema, "Torznab", &site, base.trim_end_matches('/'), None, None);
+        let mut item =
+            crate::compare_newznab::generic_item(&ischema, "Torznab", &site, base.trim_end_matches('/'), None, None);
         item["tags"] = json!(tag_ids);
         let from = mark();
         let r = api(&key, "POST", "/api/v1/indexer", Some(&item.to_string()));
@@ -593,7 +699,10 @@ pub fn run() -> bool {
         let id = id.unwrap_or_else(|| panic!("indexer {site} not added: {v}"));
         v["id"] = json!(id);
         ids.insert(site.clone(), id);
-        adds.insert(site.clone(), Pending { label: format!("add {site}"), value: v, window: Some((run.site(&site), from, from)) });
+        adds.insert(
+            site.clone(),
+            Pending { label: format!("add {site}"), value: v, window: Some((run.site(&site), from, from)) },
+        );
         actions.push((site.clone(), site, id, true));
     }
     std::thread::sleep(SETTLE);
@@ -612,13 +721,19 @@ pub fn run() -> bool {
     let r = api(&key, "PUT", &format!("/api/v1/indexerproxy/{down}?forceSave=true"), Some(&item.to_string()));
     run.alone("pdown moved to a port nothing listens on", json!({"status": r.status, "body": short(&r.body)}), from);
     let from = mark();
-    let addr_of = |name: &str| PROXIES.iter().find(|p| p.0 == name).map(|p| p.2).or((name == LATE.0).then_some(LATE.1)).expect("proxy address");
+    let addr_of = |name: &str| {
+        PROXIES.iter().find(|p| p.0 == name).map(|p| p.2).or((name == LATE.0).then_some(LATE.1)).expect("proxy address")
+    };
     let tests = crate::corpus_search::par_map(&proxy_ids, rig::record_threads(proxy_ids.len()), |&(name, id)| {
         let item = api(&key, "GET", &format!("/api/v1/indexerproxy/{id}"), None).json();
         let start = mark();
         let r = api(&key, "POST", "/api/v1/indexerproxy/test", Some(&item.to_string()));
         std::thread::sleep(SETTLE);
-        Pending { label: format!("test proxy {name}"), value: json!({"proxy": name, "status": r.status, "body": short(&r.body)}), window: Some((Scope::Ping(addr_of(name).into()), start, mark())) }
+        Pending {
+            label: format!("test proxy {name}"),
+            value: json!({"proxy": name, "status": r.status, "body": short(&r.body)}),
+            window: Some((Scope::Ping(addr_of(name).into()), start, mark())),
+        }
     });
     run.steps.extend(tests);
     run.phases.push(Phase { name: "proxy tests".into(), from, to: mark(), after: run.steps.len() });
@@ -627,13 +742,20 @@ pub fn run() -> bool {
         .iter()
         .flat_map(|p| {
             let site = format!("t{p}");
-            [(format!("{site} broken"), site.clone(), ids[&site], false), (format!("{site} broken, again"), site.clone(), ids[&site], false)]
+            [
+                (format!("{site} broken"), site.clone(), ids[&site], false),
+                (format!("{site} broken, again"), site.clone(), ids[&site], false),
+            ]
         })
         .collect();
     run.side_by_side("failing proxies", mark(), &actions, Default::default());
     run.status("failing proxies");
 
-    let mut item = ischema.iter().find(|s| s["definitionName"] == "dredgrloginpost").expect("dredgrloginpost in the schema").clone();
+    let mut item = ischema
+        .iter()
+        .find(|s| s["definitionName"] == "dredgrloginpost")
+        .expect("dredgrloginpost in the schema")
+        .clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
     item["priority"] = json!(25);
@@ -654,7 +776,10 @@ pub fn run() -> bool {
     let r = api(&key, "POST", "/api/v1/indexerproxy?forceSave=true", Some(&item.to_string()));
     let untagged_id = r.json()["id"].as_u64().expect("untagged proxy id");
     run.alone("add proxy without tags", json!({"status": r.status}), from);
-    let actions = [("tdirect, a proxy without tags".to_string(), "tdirect".to_string(), ids["tdirect"], false), ("tps5, a proxy without tags".to_string(), "tps5".to_string(), ids["tps5"], false)];
+    let actions = [
+        ("tdirect, a proxy without tags".to_string(), "tdirect".to_string(), ids["tdirect"], false),
+        ("tps5, a proxy without tags".to_string(), "tps5".to_string(), ids["tps5"], false),
+    ];
     run.side_by_side("a proxy without tags", mark(), &actions, Default::default());
     let r = api(&key, "DELETE", &format!("/api/v1/indexerproxy/{untagged_id}"), None);
     assert!(r.status / 100 == 2, "delete: {}", r.status);
@@ -669,24 +794,52 @@ pub fn run() -> bool {
         run.alone(&format!("global: {label}"), v, from);
     };
     let both = |run: &mut Run, label: &str, sites: &[&str], more: &[Action]| {
-        let mut actions: Vec<Action> = sites.iter().map(|s| (format!("{s}, {label}"), s.to_string(), ids[*s], false)).collect();
+        let mut actions: Vec<Action> =
+            sites.iter().map(|s| (format!("{s}, {label}"), s.to_string(), ids[*s], false)).collect();
         actions.extend_from_slice(more);
         run.side_by_side(&format!("{label} searches"), mark(), &actions, Default::default());
     };
     let all = ["tdirect", "tdirect2", "tnamedirect", "tphttp", "tps5", "tnameps4", "ttlsphttp"];
     set(&mut run, "http, local not bypassed", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", false);
-    let more = [("tdirect grab, global http".to_string(), "tdirect".to_string(), ids["tdirect"], true), ("login site, global http".to_string(), LOGIN_SITE.to_string(), login_id, false)];
+    let more = [
+        ("tdirect grab, global http".to_string(), "tdirect".to_string(), ids["tdirect"], true),
+        ("login site, global http".to_string(), LOGIN_SITE.to_string(), login_id, false),
+    ];
     both(&mut run, "global http", &all, &more);
     run.status("global http");
-    set(&mut run, "http, bypass 127.0.20.1", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "127.0.20.1", false);
+    set(
+        &mut run,
+        "http, bypass 127.0.20.1",
+        Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))),
+        "127.0.20.1",
+        false,
+    );
     both(&mut run, "bypass 127.0.20.1", &["tdirect", "tdirect2"], &[]);
-    set(&mut run, "http, bypass 127.0.20.*", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "127.0.20.*", false);
+    set(
+        &mut run,
+        "http, bypass 127.0.20.*",
+        Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))),
+        "127.0.20.*",
+        false,
+    );
     both(&mut run, "bypass 127.0.20.*", &["tdirect", "tdirect2", "tnamedirect"], &[]);
-    set(&mut run, "http, bypass *.0.20.2,localhost", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "*.0.20.2,localhost", false);
+    set(
+        &mut run,
+        "http, bypass *.0.20.2,localhost",
+        Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))),
+        "*.0.20.2,localhost",
+        false,
+    );
     both(&mut run, "bypass *.0.20.2,localhost", &["tdirect", "tdirect2", "tnamedirect"], &[]);
     set(&mut run, "http, local bypassed", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", true);
     both(&mut run, "local bypassed", &["tdirect", "tnamedirect"], &[]);
-    set(&mut run, "socks5 with credentials", Some(("socks5", GLOBAL_AUTH, rig::MOCK_PROXY_PORT, ("gu", "gp"))), "", false);
+    set(
+        &mut run,
+        "socks5 with credentials",
+        Some(("socks5", GLOBAL_AUTH, rig::MOCK_PROXY_PORT, ("gu", "gp"))),
+        "",
+        false,
+    );
     both(&mut run, "global socks5", &["tdirect", "tnamedirect", "tphttp", "ttlsphttp"], &[]);
     set(&mut run, "socks4", Some(("socks4", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", false);
     both(&mut run, "global socks4", &["tdirect", "tnamedirect"], &[]);
@@ -700,9 +853,11 @@ pub fn run() -> bool {
 
     // Prowlarr's app test uses the same client as its syncs. The dotted name can be reached only
     // through a proxy: the namespace has no DNS.
-    let aschema = api(&key, "GET", "/api/v1/applications/schema", None).json().as_array().cloned().expect("application schema");
+    let aschema =
+        api(&key, "GET", "/api/v1/applications/schema", None).json().as_array().cloned().expect("application schema");
     let app_test = |run: &mut Run, label: &str, base: &str| {
-        let mut item = aschema.iter().find(|i| i["implementation"] == "Sonarr").expect("Sonarr in Prowlarr's schema").clone();
+        let mut item =
+            aschema.iter().find(|i| i["implementation"] == "Sonarr").expect("Sonarr in Prowlarr's schema").clone();
         item["name"] = json!("Sonarr");
         item["syncLevel"] = json!("disabled");
         set_field(&mut item, "prowlarrUrl", json!("http://localhost:9696"));
@@ -710,7 +865,11 @@ pub fn run() -> bool {
         set_field(&mut item, "apiKey", json!(APP_KEY));
         let from = mark();
         let r = api(&key, "POST", "/api/v1/applications/test", Some(&item.to_string()));
-        run.alone(&format!("app test: {label}"), json!({"status": r.status, "body": short(&r.body), "base": base}), from);
+        run.alone(
+            &format!("app test: {label}"),
+            json!({"status": r.status, "body": short(&r.body), "base": base}),
+            from,
+        );
     };
     let (by_ip, by_name) = (app_ip_url(), app_name_url());
     set(&mut run, "http, local not bypassed, apps", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", false);
@@ -719,7 +878,13 @@ pub fn run() -> bool {
     set(&mut run, "http, local bypassed, apps", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), "", true);
     app_test(&mut run, "loopback, local bypassed", &by_ip);
     app_test(&mut run, "name, local bypassed", &by_name);
-    set(&mut run, "http, bypass the app's name", Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))), APP_HOST, false);
+    set(
+        &mut run,
+        "http, bypass the app's name",
+        Some(("http", GLOBAL, rig::MOCK_PROXY_PORT, ("", ""))),
+        APP_HOST,
+        false,
+    );
     app_test(&mut run, "name, bypassed by the list", &by_name);
     set(&mut run, "off, apps", None, "", true);
     app_test(&mut run, "loopback, global off", &by_ip);
@@ -728,7 +893,8 @@ pub fn run() -> bool {
     let steps = resolve(&key, first, steps, &phases);
     println!("\n{} steps in {:.0} s", steps.len(), started.elapsed().as_secs_f64());
     let doc = json!({"prowlarr": version, "steps": steps});
-    std::fs::write(dir.join("proxy.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("proxy.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
@@ -745,7 +911,11 @@ mod tests {
     pub(super) fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/proxy/proxy.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare proxy`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare proxy`", path.display())),
+        )
+        .expect("json")
     }
 
     /// The global proxy as the host settings hold it.
@@ -819,7 +989,9 @@ mod tests {
         if let Some(g) = global {
             let creds = if g.addr == GLOBAL_AUTH { ("gu", "gp") } else { ("", "") };
             let text = serde_json::json!({"kind": g.kind, "host": g.addr, "port": 18200, "username": creds.0, "password": creds.1, "bypass": g.bypass, "bypass_local": g.bypass_local});
-            values.set(dredgr_server::settings::Name::GlobalProxy, &text.to_string()).expect("the recorded global proxy is a setting dredgr takes");
+            values
+                .set(dredgr_server::settings::Name::GlobalProxy, &text.to_string())
+                .expect("the recorded global proxy is a setting dredgr takes");
         }
         values.global_proxy
     }
@@ -830,7 +1002,13 @@ mod tests {
         (k["proxyEnabled"] == true).then(|| Global {
             kind: k["proxyType"].as_str().expect("type").to_string(),
             addr: k["proxyHostname"].as_str().expect("host").to_string(),
-            bypass: k["proxyBypassFilter"].as_str().unwrap_or("").split([',', ';']).map(|b| b.trim().to_string()).filter(|b| !b.is_empty()).collect(),
+            bypass: k["proxyBypassFilter"]
+                .as_str()
+                .unwrap_or("")
+                .split([',', ';'])
+                .map(|b| b.trim().to_string())
+                .filter(|b| !b.is_empty())
+                .collect(),
             bypass_local: k["proxyBypassLocalAddresses"] == true,
         })
     }
@@ -843,11 +1021,25 @@ mod tests {
         let all = Proxies::new(
             proxies
                 .iter()
-                .map(|p| Configured { id: id(p.id), name: p.addr.clone(), via: dredgr_server::proxy::Via::Proxy(Wire { kind: Kind::Http, host: p.addr.clone(), port: 1, username: String::new(), password: String::new() }), tags: p.tags.iter().map(|&t| id(t)).collect(), indexers: Vec::new(), source: dredgr_server::config::Source::Api })
+                .map(|p| Configured {
+                    id: id(p.id),
+                    name: p.addr.clone(),
+                    via: dredgr_server::proxy::Via::Proxy(Wire {
+                        kind: Kind::Http,
+                        host: p.addr.clone(),
+                        port: 1,
+                        username: String::new(),
+                        password: String::new(),
+                    }),
+                    tags: p.tags.iter().map(|&t| id(t)).collect(),
+                    indexers: Vec::new(),
+                    source: dredgr_server::config::Source::Api,
+                })
                 .collect(),
         );
         let own = all.carriage(0, &tags.iter().map(|&t| id(t)).collect::<Vec<_>>()).proxy;
-        let transport = dredgr_server::transport::Transport::default().globally(dredgr_global(global).into()).through(own);
+        let transport =
+            dredgr_server::transport::Transport::default().globally(dredgr_global(global).into()).through(own);
         let url = format!("{}://{host}/", if tls { "https" } else { "http" });
         transport.route_of(&url).expect("a URL").map(|p| p.host.clone())
     }
@@ -855,7 +1047,13 @@ mod tests {
     /// Which proxy (its address, without port) carries a request of an indexer holding `tags`
     /// (in the indexer's order) to `host`; `None` is direct.
     fn route(rule: Rule, tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str) -> Option<String> {
-        let shares = |p: &Proxy| if rule == Rule::UntaggedForAll && p.tags.is_empty() { true } else { p.tags.iter().any(|t| tags.contains(t)) };
+        let shares = |p: &Proxy| {
+            if rule == Rule::UntaggedForAll && p.tags.is_empty() {
+                true
+            } else {
+                p.tags.iter().any(|t| tags.contains(t))
+            }
+        };
         let mut candidates: Vec<&Proxy> = proxies.iter().filter(|p| shares(p)).collect();
         match rule {
             Rule::HighestId => candidates.sort_by_key(|p| std::cmp::Reverse(p.id)),
@@ -880,13 +1078,33 @@ mod tests {
     fn mismatches(rule: Rule, doc: &Value) -> (Vec<String>, usize) {
         let steps = doc["steps"].as_array().expect("steps");
         let ids = steps.iter().find(|s| s["step"] == "ids").expect("the ids step");
-        let tag_of: BTreeMap<String, u64> = ids["tags"].as_object().expect("tags").iter().map(|(k, v)| (k.clone(), v.as_u64().expect("tag id"))).collect();
-        let addr_of = |name: &str| PROXIES.iter().find(|p| p.0 == name).map(|p| p.2).or((name == LATE.0).then_some(LATE.1)).unwrap_or_else(|| panic!("no proxy {name}"));
-        let mut proxies: Vec<Proxy> = ids["proxies"].as_array().expect("proxies").iter().map(|p| {
-            let name = p[0].as_str().expect("name");
-            Proxy { id: p[1].as_u64().expect("id"), addr: addr_of(name).to_string(), tags: vec![tag_of[name]] }
-        }).collect();
-        let indexer_tags: BTreeMap<String, Vec<u64>> = torznab_sites().into_iter().map(|(site, _, holds)| (site, holds.iter().map(|t| tag_of[*t]).collect())).collect();
+        let tag_of: BTreeMap<String, u64> = ids["tags"]
+            .as_object()
+            .expect("tags")
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_u64().expect("tag id")))
+            .collect();
+        let addr_of = |name: &str| {
+            PROXIES
+                .iter()
+                .find(|p| p.0 == name)
+                .map(|p| p.2)
+                .or((name == LATE.0).then_some(LATE.1))
+                .unwrap_or_else(|| panic!("no proxy {name}"))
+        };
+        let mut proxies: Vec<Proxy> = ids["proxies"]
+            .as_array()
+            .expect("proxies")
+            .iter()
+            .map(|p| {
+                let name = p[0].as_str().expect("name");
+                Proxy { id: p[1].as_u64().expect("id"), addr: addr_of(name).to_string(), tags: vec![tag_of[name]] }
+            })
+            .collect();
+        let indexer_tags: BTreeMap<String, Vec<u64>> = torznab_sites()
+            .into_iter()
+            .map(|(site, _, holds)| (site, holds.iter().map(|t| tag_of[*t]).collect()))
+            .collect();
         let mut global: Option<Global> = None;
         let (mut out, mut compared) = (Vec::new(), 0);
         for s in steps {
@@ -907,11 +1125,18 @@ mod tests {
                 };
                 let logged = r["host"].as_str().unwrap_or("");
                 let host = logged.rsplit_once(':').map_or(logged, |(h, _)| h);
-                let want = if rule == Rule::Dredgr { dredgr_route(tags, &proxies, global.as_ref(), logged, r["tls"] == true) } else { route(rule, tags, &proxies, global.as_ref(), host) };
+                let want = if rule == Rule::Dredgr {
+                    dredgr_route(tags, &proxies, global.as_ref(), logged, r["tls"] == true)
+                } else {
+                    route(rule, tags, &proxies, global.as_ref(), host)
+                };
                 let got = r["via"].as_str().map(str::to_string);
                 compared += 1;
                 if want != got {
-                    out.push(format!("{label}: {site} {}: recorded {got:?}, rule {want:?}", r["path"].as_str().unwrap_or("")));
+                    out.push(format!(
+                        "{label}: {site} {}: recorded {got:?}, rule {want:?}",
+                        r["path"].as_str().unwrap_or("")
+                    ));
                 }
             }
         }
@@ -934,9 +1159,24 @@ mod tests {
     #[test]
     fn the_proxies_failing_differ_only_as_explained() {
         let doc = golden();
-        let status = doc["steps"].as_array().expect("steps").iter().find(|s| s["step"] == "failing proxies: status").expect("the status after the failures");
-        let message = status["health"].as_array().expect("health").iter().find(|h| h["source"] == "IndexerProxyStatusCheck").and_then(|h| h["message"].as_str()).expect("the proxies' check");
-        let mut recorded: Vec<&str> = message.strip_prefix("Indexer proxies unavailable due to failures: ").expect("the message").split(", ").collect();
+        let status = doc["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == "failing proxies: status")
+            .expect("the status after the failures");
+        let message = status["health"]
+            .as_array()
+            .expect("health")
+            .iter()
+            .find(|h| h["source"] == "IndexerProxyStatusCheck")
+            .and_then(|h| h["message"].as_str())
+            .expect("the proxies' check");
+        let mut recorded: Vec<&str> = message
+            .strip_prefix("Indexer proxies unavailable due to failures: ")
+            .expect("the message")
+            .split(", ")
+            .collect();
         recorded.sort_unstable();
         let own = |p: &&super::ProxyCase| p.5.is_some_and(|f| !f.contains("refuse"));
         let explained = |p: &&super::ProxyCase| p.5.is_some_and(|f| f.contains("refuse")) || p.1 == "Socks4";
@@ -966,10 +1206,18 @@ mod tests {
                 continue;
             }
             let base = s["base"].as_str().expect("the app's base URL");
-            let asked: Vec<&Value> = s["traffic"]["sites"].as_array().expect("sites").iter().filter(|r| r["site"] == "appip" || r["site"] == "appname").collect();
+            let asked: Vec<&Value> = s["traffic"]["sites"]
+                .as_array()
+                .expect("sites")
+                .iter()
+                .filter(|r| r["site"] == "appip" || r["site"] == "appname")
+                .collect();
             let recorded = match asked.as_slice() {
                 [] => {
-                    assert!(s["body"].as_str().is_some_and(|b| b.contains("cannot connect to Sonarr")), "{label}: nothing asked, not a failed connection: {s}");
+                    assert!(
+                        s["body"].as_str().is_some_and(|b| b.contains("cannot connect to Sonarr")),
+                        "{label}: nothing asked, not a failed connection: {s}"
+                    );
                     None
                 }
                 [one] => one["via"].as_str().map(str::to_string),
@@ -990,7 +1238,15 @@ mod tests {
     #[test]
     fn the_recording_tells_the_alternatives_apart() {
         let doc = golden();
-        for rule in [Rule::GlobalFirst, Rule::UntaggedForAll, Rule::HighestId, Rule::LowestTagId, Rule::IndexerTagOrder, Rule::NoBypassList, Rule::NoLocalBypass] {
+        for rule in [
+            Rule::GlobalFirst,
+            Rule::UntaggedForAll,
+            Rule::HighestId,
+            Rule::LowestTagId,
+            Rule::IndexerTagOrder,
+            Rule::NoBypassList,
+            Rule::NoLocalBypass,
+        ] {
             assert!(!mismatches(rule, &doc).0.is_empty(), "{rule:?} agrees with every recorded request");
         }
     }
@@ -1049,7 +1305,11 @@ mod tests {
             }
             for p in s["traffic"]["proxies"].as_array().expect("proxies") {
                 let target = p["target"].as_str().unwrap_or("").trim_start_matches("name ");
-                assert!(target.starts_with(super::PING.0) || target.starts_with("indexers.prowlarr.com"), "{}: {p}", s["step"]);
+                assert!(
+                    target.starts_with(super::PING.0) || target.starts_with("indexers.prowlarr.com"),
+                    "{}: {p}",
+                    s["step"]
+                );
             }
         }
         assert!(seen > 0, "no background step: not a parallel recording");
@@ -1057,7 +1317,11 @@ mod tests {
 
     #[test]
     fn wildcards_match_as_recorded() {
-        assert!(wildcard("127.0.20.*", "127.0.20.2") && wildcard("*.0.20.2", "127.0.20.2") && wildcard("LOCALHOST", "localhost"));
+        assert!(
+            wildcard("127.0.20.*", "127.0.20.2")
+                && wildcard("*.0.20.2", "127.0.20.2")
+                && wildcard("LOCALHOST", "localhost")
+        );
         assert!(!wildcard("127.0.20.1", "127.0.20.10") && !wildcard("*.0.20.2", "127.0.20.1"));
     }
 
@@ -1085,17 +1349,30 @@ mod tests {
             let entries = s["traffic"]["proxies"].as_array().cloned().unwrap_or_default();
             for (i, e) in entries.iter().enumerate() {
                 let (imp, creds) = kind_of(e["proxy"].as_str().expect("proxy"));
-                let (kind, target, outcome) = (e["kind"].as_str().unwrap_or(""), e["target"].as_str().unwrap_or(""), e["outcome"].as_str().unwrap_or(""));
+                let (kind, target, outcome) = (
+                    e["kind"].as_str().unwrap_or(""),
+                    e["target"].as_str().unwrap_or(""),
+                    e["outcome"].as_str().unwrap_or(""),
+                );
                 *seen.entry(kind.to_string()).or_insert(0) += 1;
                 match kind {
                     "http" => assert!(target.starts_with("GET http://"), "{e}"),
-                    "connect" => assert!(e["tls"] != false && (target.ends_with(":443") || target.ends_with(":18443")), "{e}"),
-                    "socks4" => assert!(target.split(':').next().is_some_and(|h| h.parse::<std::net::Ipv4Addr>().is_ok()), "SOCKS4 with a name: {e}"),
+                    "connect" => {
+                        assert!(e["tls"] != false && (target.ends_with(":443") || target.ends_with(":18443")), "{e}")
+                    }
+                    "socks4" => assert!(
+                        target.split(':').next().is_some_and(|h| h.parse::<std::net::Ipv4Addr>().is_ok()),
+                        "SOCKS4 with a name: {e}"
+                    ),
                     "socks5" => {
                         let host = target.trim_start_matches("name ").rsplit_once(':').map_or("", |(h, _)| h);
                         assert_eq!(target.starts_with("name "), host.parse::<std::net::IpAddr>().is_err(), "{e}");
                         if imp != "Global" {
-                            assert_eq!(e["methods"], if creds { serde_json::json!([0, 2]) } else { serde_json::json!([0]) }, "{e}");
+                            assert_eq!(
+                                e["methods"],
+                                if creds { serde_json::json!([0, 2]) } else { serde_json::json!([0]) },
+                                "{e}"
+                            );
                         }
                     }
                     other => panic!("kind {other}: {e}"),
@@ -1113,7 +1390,12 @@ mod tests {
                 }
                 if (kind == "http" || kind == "connect") && e["username"].is_string() {
                     let before = i.checked_sub(1).map(|j| &entries[j]);
-                    assert!(before.is_some_and(|b| b["outcome"] == "auth required" && b["target"] == e["target"] && b["proxy"] == e["proxy"]), "credentials without a 407 first: {e}");
+                    assert!(
+                        before.is_some_and(|b| b["outcome"] == "auth required"
+                            && b["target"] == e["target"]
+                            && b["proxy"] == e["proxy"]),
+                        "credentials without a 407 first: {e}"
+                    );
                 }
                 if (kind == "http" || kind == "connect") && outcome == "ok" && i == 0 {
                     assert!(!e["username"].is_string(), "credentials sent unasked: {e}");
@@ -1126,7 +1408,12 @@ mod tests {
     }
 
     fn step<'a>(doc: &'a Value, label: &str) -> &'a Value {
-        doc["steps"].as_array().expect("steps").iter().find(|s| s["step"] == label).unwrap_or_else(|| panic!("no step {label}"))
+        doc["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == label)
+            .unwrap_or_else(|| panic!("no step {label}"))
     }
 
     /// Prowlarr tests a proxy before adding it (`forceSave` changes nothing) by fetching its
@@ -1150,8 +1437,17 @@ mod tests {
             if fails {
                 assert!(test["body"].as_str().is_some_and(|b| b.contains("Unable to connect to proxy")), "{test}");
             } else {
-                let ping = test["traffic"]["sites"].as_array().expect("sites").iter().find(|r| r["site"] == "ping").unwrap_or_else(|| panic!("{}: no ping", p.0));
-                assert_eq!((ping["path"].as_str(), ping["tls"].as_bool(), ping["host"].as_str()), (Some("/v1/ping"), Some(true), Some(super::PING.0)), "{ping}");
+                let ping = test["traffic"]["sites"]
+                    .as_array()
+                    .expect("sites")
+                    .iter()
+                    .find(|r| r["site"] == "ping")
+                    .unwrap_or_else(|| panic!("{}: no ping", p.0));
+                assert_eq!(
+                    (ping["path"].as_str(), ping["tls"].as_bool(), ping["host"].as_str()),
+                    (Some("/v1/ping"), Some(true), Some(super::PING.0)),
+                    "{ping}"
+                );
             }
         }
         for p in ["pdown", "prefuse", "pbadauth"] {
@@ -1160,12 +1456,24 @@ mod tests {
             assert!(first["body"].as_str().is_some_and(|b| b.contains("Indexer is disabled till")), "{first}");
             let again = step(&doc, &format!("t{p} broken, again: search"));
             assert_eq!(again["status"], 429, "{again}");
-            assert!(again["traffic"]["proxies"].as_array().is_some_and(Vec::is_empty), "backed off, the proxy asked again: {again}");
+            assert!(
+                again["traffic"]["proxies"].as_array().is_some_and(Vec::is_empty),
+                "backed off, the proxy asked again: {again}"
+            );
         }
         let status = step(&doc, "failing proxies: status");
-        let proxies = status["health"].as_array().expect("health").iter().find(|h| h["source"] == "IndexerProxyStatusCheck").expect("the proxies' health check");
+        let proxies = status["health"]
+            .as_array()
+            .expect("health")
+            .iter()
+            .find(|h| h["source"] == "IndexerProxyStatusCheck")
+            .expect("the proxies' health check");
         assert_eq!(proxies["type"], "warning");
-        assert!(proxies["message"].as_str().is_some_and(|m| m.starts_with("Indexer proxies unavailable due to failures: ") && ["pdown", "prefuse", "pbadauth"].iter().all(|p| m.contains(p))), "{proxies}");
+        assert!(
+            proxies["message"].as_str().is_some_and(|m| m.starts_with("Indexer proxies unavailable due to failures: ")
+                && ["pdown", "prefuse", "pbadauth"].iter().all(|p| m.contains(p))),
+            "{proxies}"
+        );
         let down = step(&doc, "tdirect, global down: search");
         assert_eq!((down["status"].as_u64(), down["retry_after"].as_str()), (Some(429), Some("60")), "{down}");
     }

@@ -81,14 +81,28 @@ impl Replay {
 
 fn golden(mode: &str) -> Value {
     let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
-    let prowlarr = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("pinned").trim().trim_matches('"').to_string();
-    let path = format!("{}/../../verify/golden/prowlarr-{prowlarr}/sync/appdown-{mode}.json", env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(&std::fs::read_to_string(&path).expect("appdown golden: run `cargo xt compare appdown`")).expect("json")
+    let prowlarr = pins
+        .lines()
+        .find_map(|l| l.strip_prefix("PROWLARR_VERSION="))
+        .expect("pinned")
+        .trim()
+        .trim_matches('"')
+        .to_string();
+    let path =
+        format!("{}/../../verify/golden/prowlarr-{prowlarr}/sync/appdown-{mode}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("appdown golden: run `cargo xt compare appdown`"))
+        .expect("json")
 }
 
 /// Prowlarr's health for Sonarr at a step, in the replay's words.
 fn prowlarr_health(step: &Value) -> &'static str {
-    let messages: Vec<&str> = step["health"].as_array().expect("health").iter().filter_map(|h| h["message"].as_str()).filter(|m| m.contains("Sonarr")).collect();
+    let messages: Vec<&str> = step["health"]
+        .as_array()
+        .expect("health")
+        .iter()
+        .filter_map(|h| h["message"].as_str())
+        .filter(|m| m.contains("Sonarr"))
+        .collect();
     if messages.iter().any(|m| m.contains("more than 6 hours")) {
         "long"
     } else if messages.is_empty() {
@@ -137,7 +151,11 @@ fn sonarr_down_as_prowlarr_saw_it() {
                 if name.contains("test all") || name.contains("own test") {
                     r.test(t);
                 }
-                if name.contains("indexer 1 renamed") || name.contains("indexer 2 renamed") || name.contains("indexer 3 renamed") || name.contains("indexer 3 added") {
+                if name.contains("indexer 1 renamed")
+                    || name.contains("indexer 2 renamed")
+                    || name.contains("indexer 3 renamed")
+                    || name.contains("indexer 3 added")
+                {
                     r.auto_sync(t);
                 }
             }
@@ -151,7 +169,10 @@ fn sonarr_down_as_prowlarr_saw_it() {
             if dh != ph {
                 // dredgr reports a failure at once (Prowlarr waits for the back-off and lags an
                 // event) and clears it at once (Prowlarr lags an event): never the reverse kind.
-                assert!(matches!((dh, ph), ("failing" | "long", "-") | ("-", "failing" | "long")), "{mode} step {i} ({name}): dredgr {dh}, Prowlarr {ph}");
+                assert!(
+                    matches!((dh, ph), ("failing" | "long", "-") | ("-", "failing" | "long")),
+                    "{mode} step {i} ({name}): dredgr {dh}, Prowlarr {ph}"
+                );
                 health_diffs.push(i);
             }
             prev = t;
@@ -191,12 +212,20 @@ fn the_ladder_and_no_backoff_after_start() {
     assert_eq!(a.get(SONARR).last_check, Some((START + 2000, false)), "a failure is a check");
     assert!(!a.worked(SONARR, START + 2100, false), "nothing missed");
     let s = a.get(SONARR);
-    assert_eq!((s.level, s.until, s.failing_since), (LADDER.len() - 2, None, None), "a success: one step down, the back-off ended");
+    assert_eq!(
+        (s.level, s.until, s.failing_since),
+        (LADDER.len() - 2, None, None),
+        "a success: one step down, the back-off ended"
+    );
     assert_eq!(s.last_failure, Some((START + 2000, "again".into())), "the last failure is kept");
     assert_eq!(s.last_check, Some((START + 2100, true)), "the passing check is kept");
     let mut fresh = Apps::new(START);
     assert!(!fresh.worked(SONARR, START + 5, false), "nothing missed by an app never failing");
-    assert_eq!(fresh.get(SONARR), AppStatus { last_check: Some((START + 5, true)), ..AppStatus::default() }, "an app that never failed keeps its passing check");
+    assert_eq!(
+        fresh.get(SONARR),
+        AppStatus { last_check: Some((START + 5, true)), ..AppStatus::default() },
+        "an app that never failed keeps its passing check"
+    );
 }
 
 #[test]

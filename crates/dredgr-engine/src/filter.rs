@@ -59,14 +59,23 @@ pub enum Filter {
     ToLower,
     ToUpper,
     /// `replace`: every occurrence of fixed text.
-    Replace { from: String, to: Template },
+    Replace {
+        from: String,
+        to: Template,
+    },
     /// `split`: one piece; a negative index counts from the end.
-    Split { separator: char, index: i64 },
+    Split {
+        separator: char,
+        index: i64,
+    },
     /// `trim`: whitespace, or the given characters.
     Trim(Option<Vec<char>>),
     /// `regexp`: the first match's group 1, or the whole match if the pattern has no group.
     Regexp(Regex),
-    ReReplace { regex: Regex, replacement: Substitution },
+    ReReplace {
+        regex: Regex,
+        replacement: Substitution,
+    },
     /// `validate`: the allowed words, lowercased.
     Validate(Vec<String>),
     /// `dateparse` and `timeparse`: white space around the text is allowed, and text the layout
@@ -86,7 +95,10 @@ pub enum Filter {
     Base64Decode,
     Base64Encode,
     /// `jsonjoinarray`: read the value as JSON, select a node, join an array's elements' text.
-    JsonJoinArray { path: crate::json::Selector, separator: Template },
+    JsonJoinArray {
+        path: crate::json::Selector,
+        separator: Template,
+    },
     /// `strdump` and `hexdump`: debugging output in Prowlarr's log; the value passes unchanged.
     Dump,
     /// `andmatch`: a row filter; a definition with it gets Prowlarr's term filter at the end of
@@ -144,9 +156,11 @@ impl Filter {
             Ok(a)
         };
         let template = |i: usize| -> Result<Template, FilterError> {
-            Template::compile(&args[i]).or_else(|e| err(name, format!("argument {} is not a valid template: {}", i + 1, e.message)))
+            Template::compile(&args[i])
+                .or_else(|e| err(name, format!("argument {} is not a valid template: {}", i + 1, e.message)))
         };
-        let regex = |i: usize| -> Result<Regex, FilterError> { Regex::new(fixed(i)?).or_else(|e| err(name, e.message)) };
+        let regex =
+            |i: usize| -> Result<Regex, FilterError> { Regex::new(fixed(i)?).or_else(|e| err(name, e.message)) };
         Ok(match name {
             "querystring" => {
                 arity(1, 1)?;
@@ -395,7 +409,9 @@ impl Filter {
                 let mut out = spare();
                 let replaced = match replacement {
                     Substitution::Fixed(r) => regex.replace_all_into(&input, r, &mut out),
-                    Substitution::Templated(t) => regex.replace_all_into(&input, &Replacement::new(&render(t)?, regex), &mut out),
+                    Substitution::Templated(t) => {
+                        regex.replace_all_into(&input, &Replacement::new(&render(t)?, regex), &mut out)
+                    }
                 };
                 if replaced.or_else(|e| err(name, e.to_string()))? {
                     give_back(input);
@@ -439,7 +455,9 @@ impl Filter {
                 env.encoding.push_url_encoded(&input, &mut out);
                 out
             }
-            Filter::ValidFilename => input.chars().map(|c| if INVALID_FILENAME.contains(&c) { '_' } else { c }).collect(),
+            Filter::ValidFilename => {
+                input.chars().map(|c| if INVALID_FILENAME.contains(&c) { '_' } else { c }).collect()
+            }
             Filter::Diacritics => diacritics::remove(&input),
             Filter::Base64Decode => match base64_decode(&input) {
                 Some(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
@@ -490,7 +508,8 @@ fn simple_case(input: &str, upper: bool) -> String {
     input
         .chars()
         .map(|c| {
-            let mut m: Box<dyn Iterator<Item = char>> = if upper { Box::new(c.to_uppercase()) } else { Box::new(c.to_lowercase()) };
+            let mut m: Box<dyn Iterator<Item = char>> =
+                if upper { Box::new(c.to_uppercase()) } else { Box::new(c.to_lowercase()) };
             match (m.next(), m.next()) {
                 (Some(one), None) => one,
                 _ => c,
@@ -746,7 +765,8 @@ static URL_KEEP: [bool; 256] = {
     let mut t = [false; 256];
     let mut c = 0;
     while c < 256 {
-        t[c] = matches!(c as u8, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')');
+        t[c] =
+            matches!(c as u8, b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')');
         c += 1;
     }
     t
@@ -774,7 +794,9 @@ pub fn html_decode(text: &str) -> String {
             let body = &rest[1..1 + semi];
             let c = if let Some(num) = body.strip_prefix('#') {
                 let n = match num.strip_prefix(['x', 'X']) {
-                    Some(h) if !h.is_empty() && h.bytes().all(|b| b.is_ascii_hexdigit()) => u32::from_str_radix(h, 16).ok(),
+                    Some(h) if !h.is_empty() && h.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                        u32::from_str_radix(h, 16).ok()
+                    }
                     None if !num.is_empty() && num.bytes().all(|b| b.is_ascii_digit()) => num.parse().ok(),
                     _ => None,
                 };
@@ -862,39 +884,259 @@ pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
 
 /// The 253 named entities .NET's `WebUtility.HtmlDecode` knows (HTML 4 plus `apos`).
 const HTML4_ENTITIES: &[(&str, u32)] = &[
-    ("quot", 34), ("amp", 38), ("apos", 39), ("lt", 60), ("gt", 62),
-    ("nbsp", 160), ("iexcl", 161), ("cent", 162), ("pound", 163), ("curren", 164), ("yen", 165), ("brvbar", 166), ("sect", 167),
-    ("uml", 168), ("copy", 169), ("ordf", 170), ("laquo", 171), ("not", 172), ("shy", 173), ("reg", 174), ("macr", 175),
-    ("deg", 176), ("plusmn", 177), ("sup2", 178), ("sup3", 179), ("acute", 180), ("micro", 181), ("para", 182), ("middot", 183),
-    ("cedil", 184), ("sup1", 185), ("ordm", 186), ("raquo", 187), ("frac14", 188), ("frac12", 189), ("frac34", 190), ("iquest", 191),
-    ("Agrave", 192), ("Aacute", 193), ("Acirc", 194), ("Atilde", 195), ("Auml", 196), ("Aring", 197), ("AElig", 198), ("Ccedil", 199),
-    ("Egrave", 200), ("Eacute", 201), ("Ecirc", 202), ("Euml", 203), ("Igrave", 204), ("Iacute", 205), ("Icirc", 206), ("Iuml", 207),
-    ("ETH", 208), ("Ntilde", 209), ("Ograve", 210), ("Oacute", 211), ("Ocirc", 212), ("Otilde", 213), ("Ouml", 214), ("times", 215),
-    ("Oslash", 216), ("Ugrave", 217), ("Uacute", 218), ("Ucirc", 219), ("Uuml", 220), ("Yacute", 221), ("THORN", 222), ("szlig", 223),
-    ("agrave", 224), ("aacute", 225), ("acirc", 226), ("atilde", 227), ("auml", 228), ("aring", 229), ("aelig", 230), ("ccedil", 231),
-    ("egrave", 232), ("eacute", 233), ("ecirc", 234), ("euml", 235), ("igrave", 236), ("iacute", 237), ("icirc", 238), ("iuml", 239),
-    ("eth", 240), ("ntilde", 241), ("ograve", 242), ("oacute", 243), ("ocirc", 244), ("otilde", 245), ("ouml", 246), ("divide", 247),
-    ("oslash", 248), ("ugrave", 249), ("uacute", 250), ("ucirc", 251), ("uuml", 252), ("yacute", 253), ("thorn", 254), ("yuml", 255),
-    ("OElig", 338), ("oelig", 339), ("Scaron", 352), ("scaron", 353), ("Yuml", 376), ("fnof", 402), ("circ", 710), ("tilde", 732),
-    ("Alpha", 913), ("Beta", 914), ("Gamma", 915), ("Delta", 916), ("Epsilon", 917), ("Zeta", 918), ("Eta", 919), ("Theta", 920),
-    ("Iota", 921), ("Kappa", 922), ("Lambda", 923), ("Mu", 924), ("Nu", 925), ("Xi", 926), ("Omicron", 927), ("Pi", 928),
-    ("Rho", 929), ("Sigma", 931), ("Tau", 932), ("Upsilon", 933), ("Phi", 934), ("Chi", 935), ("Psi", 936), ("Omega", 937),
-    ("alpha", 945), ("beta", 946), ("gamma", 947), ("delta", 948), ("epsilon", 949), ("zeta", 950), ("eta", 951), ("theta", 952),
-    ("iota", 953), ("kappa", 954), ("lambda", 955), ("mu", 956), ("nu", 957), ("xi", 958), ("omicron", 959), ("pi", 960),
-    ("rho", 961), ("sigmaf", 962), ("sigma", 963), ("tau", 964), ("upsilon", 965), ("phi", 966), ("chi", 967), ("psi", 968),
-    ("omega", 969), ("thetasym", 977), ("upsih", 978), ("piv", 982),
-    ("ensp", 8194), ("emsp", 8195), ("thinsp", 8201), ("zwnj", 8204), ("zwj", 8205), ("lrm", 8206), ("rlm", 8207), ("ndash", 8211),
-    ("mdash", 8212), ("lsquo", 8216), ("rsquo", 8217), ("sbquo", 8218), ("ldquo", 8220), ("rdquo", 8221), ("bdquo", 8222), ("dagger", 8224),
-    ("Dagger", 8225), ("bull", 8226), ("hellip", 8230), ("permil", 8240), ("prime", 8242), ("Prime", 8243), ("lsaquo", 8249), ("rsaquo", 8250),
-    ("oline", 8254), ("frasl", 8260), ("euro", 8364), ("image", 8465), ("weierp", 8472), ("real", 8476), ("trade", 8482), ("alefsym", 8501),
-    ("larr", 8592), ("uarr", 8593), ("rarr", 8594), ("darr", 8595), ("harr", 8596), ("crarr", 8629), ("lArr", 8656), ("uArr", 8657),
-    ("rArr", 8658), ("dArr", 8659), ("hArr", 8660), ("forall", 8704), ("part", 8706), ("exist", 8707), ("empty", 8709), ("nabla", 8711),
-    ("isin", 8712), ("notin", 8713), ("ni", 8715), ("prod", 8719), ("sum", 8721), ("minus", 8722), ("lowast", 8727), ("radic", 8730),
-    ("prop", 8733), ("infin", 8734), ("ang", 8736), ("and", 8743), ("or", 8744), ("cap", 8745), ("cup", 8746), ("int", 8747),
-    ("there4", 8756), ("sim", 8764), ("cong", 8773), ("asymp", 8776), ("ne", 8800), ("equiv", 8801), ("le", 8804), ("ge", 8805),
-    ("sub", 8834), ("sup", 8835), ("nsub", 8836), ("sube", 8838), ("supe", 8839), ("oplus", 8853), ("otimes", 8855), ("perp", 8869),
-    ("sdot", 8901), ("lceil", 8968), ("rceil", 8969), ("lfloor", 8970), ("rfloor", 8971), ("lang", 9001), ("rang", 9002), ("loz", 9674),
-    ("spades", 9824), ("clubs", 9827), ("hearts", 9829), ("diams", 9830),
+    ("quot", 34),
+    ("amp", 38),
+    ("apos", 39),
+    ("lt", 60),
+    ("gt", 62),
+    ("nbsp", 160),
+    ("iexcl", 161),
+    ("cent", 162),
+    ("pound", 163),
+    ("curren", 164),
+    ("yen", 165),
+    ("brvbar", 166),
+    ("sect", 167),
+    ("uml", 168),
+    ("copy", 169),
+    ("ordf", 170),
+    ("laquo", 171),
+    ("not", 172),
+    ("shy", 173),
+    ("reg", 174),
+    ("macr", 175),
+    ("deg", 176),
+    ("plusmn", 177),
+    ("sup2", 178),
+    ("sup3", 179),
+    ("acute", 180),
+    ("micro", 181),
+    ("para", 182),
+    ("middot", 183),
+    ("cedil", 184),
+    ("sup1", 185),
+    ("ordm", 186),
+    ("raquo", 187),
+    ("frac14", 188),
+    ("frac12", 189),
+    ("frac34", 190),
+    ("iquest", 191),
+    ("Agrave", 192),
+    ("Aacute", 193),
+    ("Acirc", 194),
+    ("Atilde", 195),
+    ("Auml", 196),
+    ("Aring", 197),
+    ("AElig", 198),
+    ("Ccedil", 199),
+    ("Egrave", 200),
+    ("Eacute", 201),
+    ("Ecirc", 202),
+    ("Euml", 203),
+    ("Igrave", 204),
+    ("Iacute", 205),
+    ("Icirc", 206),
+    ("Iuml", 207),
+    ("ETH", 208),
+    ("Ntilde", 209),
+    ("Ograve", 210),
+    ("Oacute", 211),
+    ("Ocirc", 212),
+    ("Otilde", 213),
+    ("Ouml", 214),
+    ("times", 215),
+    ("Oslash", 216),
+    ("Ugrave", 217),
+    ("Uacute", 218),
+    ("Ucirc", 219),
+    ("Uuml", 220),
+    ("Yacute", 221),
+    ("THORN", 222),
+    ("szlig", 223),
+    ("agrave", 224),
+    ("aacute", 225),
+    ("acirc", 226),
+    ("atilde", 227),
+    ("auml", 228),
+    ("aring", 229),
+    ("aelig", 230),
+    ("ccedil", 231),
+    ("egrave", 232),
+    ("eacute", 233),
+    ("ecirc", 234),
+    ("euml", 235),
+    ("igrave", 236),
+    ("iacute", 237),
+    ("icirc", 238),
+    ("iuml", 239),
+    ("eth", 240),
+    ("ntilde", 241),
+    ("ograve", 242),
+    ("oacute", 243),
+    ("ocirc", 244),
+    ("otilde", 245),
+    ("ouml", 246),
+    ("divide", 247),
+    ("oslash", 248),
+    ("ugrave", 249),
+    ("uacute", 250),
+    ("ucirc", 251),
+    ("uuml", 252),
+    ("yacute", 253),
+    ("thorn", 254),
+    ("yuml", 255),
+    ("OElig", 338),
+    ("oelig", 339),
+    ("Scaron", 352),
+    ("scaron", 353),
+    ("Yuml", 376),
+    ("fnof", 402),
+    ("circ", 710),
+    ("tilde", 732),
+    ("Alpha", 913),
+    ("Beta", 914),
+    ("Gamma", 915),
+    ("Delta", 916),
+    ("Epsilon", 917),
+    ("Zeta", 918),
+    ("Eta", 919),
+    ("Theta", 920),
+    ("Iota", 921),
+    ("Kappa", 922),
+    ("Lambda", 923),
+    ("Mu", 924),
+    ("Nu", 925),
+    ("Xi", 926),
+    ("Omicron", 927),
+    ("Pi", 928),
+    ("Rho", 929),
+    ("Sigma", 931),
+    ("Tau", 932),
+    ("Upsilon", 933),
+    ("Phi", 934),
+    ("Chi", 935),
+    ("Psi", 936),
+    ("Omega", 937),
+    ("alpha", 945),
+    ("beta", 946),
+    ("gamma", 947),
+    ("delta", 948),
+    ("epsilon", 949),
+    ("zeta", 950),
+    ("eta", 951),
+    ("theta", 952),
+    ("iota", 953),
+    ("kappa", 954),
+    ("lambda", 955),
+    ("mu", 956),
+    ("nu", 957),
+    ("xi", 958),
+    ("omicron", 959),
+    ("pi", 960),
+    ("rho", 961),
+    ("sigmaf", 962),
+    ("sigma", 963),
+    ("tau", 964),
+    ("upsilon", 965),
+    ("phi", 966),
+    ("chi", 967),
+    ("psi", 968),
+    ("omega", 969),
+    ("thetasym", 977),
+    ("upsih", 978),
+    ("piv", 982),
+    ("ensp", 8194),
+    ("emsp", 8195),
+    ("thinsp", 8201),
+    ("zwnj", 8204),
+    ("zwj", 8205),
+    ("lrm", 8206),
+    ("rlm", 8207),
+    ("ndash", 8211),
+    ("mdash", 8212),
+    ("lsquo", 8216),
+    ("rsquo", 8217),
+    ("sbquo", 8218),
+    ("ldquo", 8220),
+    ("rdquo", 8221),
+    ("bdquo", 8222),
+    ("dagger", 8224),
+    ("Dagger", 8225),
+    ("bull", 8226),
+    ("hellip", 8230),
+    ("permil", 8240),
+    ("prime", 8242),
+    ("Prime", 8243),
+    ("lsaquo", 8249),
+    ("rsaquo", 8250),
+    ("oline", 8254),
+    ("frasl", 8260),
+    ("euro", 8364),
+    ("image", 8465),
+    ("weierp", 8472),
+    ("real", 8476),
+    ("trade", 8482),
+    ("alefsym", 8501),
+    ("larr", 8592),
+    ("uarr", 8593),
+    ("rarr", 8594),
+    ("darr", 8595),
+    ("harr", 8596),
+    ("crarr", 8629),
+    ("lArr", 8656),
+    ("uArr", 8657),
+    ("rArr", 8658),
+    ("dArr", 8659),
+    ("hArr", 8660),
+    ("forall", 8704),
+    ("part", 8706),
+    ("exist", 8707),
+    ("empty", 8709),
+    ("nabla", 8711),
+    ("isin", 8712),
+    ("notin", 8713),
+    ("ni", 8715),
+    ("prod", 8719),
+    ("sum", 8721),
+    ("minus", 8722),
+    ("lowast", 8727),
+    ("radic", 8730),
+    ("prop", 8733),
+    ("infin", 8734),
+    ("ang", 8736),
+    ("and", 8743),
+    ("or", 8744),
+    ("cap", 8745),
+    ("cup", 8746),
+    ("int", 8747),
+    ("there4", 8756),
+    ("sim", 8764),
+    ("cong", 8773),
+    ("asymp", 8776),
+    ("ne", 8800),
+    ("equiv", 8801),
+    ("le", 8804),
+    ("ge", 8805),
+    ("sub", 8834),
+    ("sup", 8835),
+    ("nsub", 8836),
+    ("sube", 8838),
+    ("supe", 8839),
+    ("oplus", 8853),
+    ("otimes", 8855),
+    ("perp", 8869),
+    ("sdot", 8901),
+    ("lceil", 8968),
+    ("rceil", 8969),
+    ("lfloor", 8970),
+    ("rfloor", 8971),
+    ("lang", 9001),
+    ("rang", 9002),
+    ("loz", 9674),
+    ("spades", 9824),
+    ("clubs", 9827),
+    ("hearts", 9829),
+    ("diams", 9830),
 ];
 
 /// A date filter's output in the buffer its input came in, in Prowlarr's text form for a date
@@ -926,7 +1168,9 @@ mod tests {
             let mut out = String::new();
             for &b in text.as_bytes() {
                 match b {
-                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' => out.push(b as char),
+                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'*' | b'(' | b')' => {
+                        out.push(b as char)
+                    }
                     b' ' => out.push('+'),
                     _ => out.push_str(&format!("%{b:02X}")),
                 }
@@ -953,7 +1197,13 @@ mod tests {
         run_in(&crate::encoding::UTF8, name, args, input, vars)
     }
 
-    fn run_in(encoding: &'static crate::encoding::Encoding, name: &str, args: &[&str], input: &str, vars: &Vars) -> Result<String, FilterError> {
+    fn run_in(
+        encoding: &'static crate::encoding::Encoding,
+        name: &str,
+        args: &[&str],
+        input: &str,
+        vars: &Vars,
+    ) -> Result<String, FilterError> {
         let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         let f = Filter::compile(name, &args)?;
         let env = Env { ctx: vars, clock: Clock { now: Timestamp(1_505_762_244), zone: &UTC }, encoding };
@@ -975,27 +1225,49 @@ mod tests {
         assert_eq!(run("split", &["/", "1"], "sub/45/0"), "45");
         assert_eq!(run("trim", &[], "\u{a0}This Is My Title\u{a0}"), "This Is My Title");
         assert_eq!(run("trim", &["x"], "xxxThis Is My Titlexxx"), "This Is My Title");
-        assert_eq!(run("regexp", &["Uploaded (.+?),"], "Uploaded 09-14 02:31, Size 282.88 MiB, ULed by"), "09-14 02:31");
+        assert_eq!(
+            run("regexp", &["Uploaded (.+?),"], "Uploaded 09-14 02:31, Size 282.88 MiB, ULed by"),
+            "09-14 02:31"
+        );
         assert_eq!(run("re_replace", &["(\\d{2})x(\\d{2})", "S$1E$2"], "12x45"), "S12E45");
         assert_eq!(
-            run("validate", &["Action, Adventure, Crime, Comedy, Science_Fiction, War"], "crime, x264, 1080p, (music), pack, comedy, Science_Fiction, dd5.1, Hip/Hop"),
+            run(
+                "validate",
+                &["Action, Adventure, Crime, Comedy, Science_Fiction, War"],
+                "crime, x264, 1080p, (music), pack, comedy, Science_Fiction, dd5.1, Hip/Hop"
+            ),
             "crime, comedy, science_fiction"
         );
-        assert_eq!(run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"), "Mon, 18 Sep 2017 19:17:24 +0");
+        assert_eq!(
+            run("dateparse", &["yyyy-MM-dd HH:mm:ss zzz"], "2017-09-18 19:17:24 +00:00"),
+            "Mon, 18 Sep 2017 19:17:24 +0"
+        );
         assert_eq!(run("timeago", &[], "2 hours and 1 day"), "Sun, 17 Sep 2017 17:17:24 +0");
         assert_eq!(run("fuzzytime", &[], "Yesterday"), "Sun, 17 Sep 2017 00:00:00 +0");
-        assert_eq!(run("htmldecode", &[], "Anne Rice&#039;s &amp; &eacute;&#x41;&bogus; &amp"), "Anne Rice's & éA&bogus; &amp");
+        assert_eq!(
+            run("htmldecode", &[], "Anne Rice&#039;s &amp; &eacute;&#x41;&bogus; &amp"),
+            "Anne Rice's & éA&bogus; &amp"
+        );
         assert_eq!(run("htmlencode", &[], "Anne Rice's <é>"), "Anne Rice&#39;s &lt;&#233;&gt;");
-        assert_eq!(run("urldecode", &[], "https://z.com/search?q=preacher+s01e10%21%zz"), "https://z.com/search?q=preacher s01e10!%zz");
+        assert_eq!(
+            run("urldecode", &[], "https://z.com/search?q=preacher+s01e10%21%zz"),
+            "https://z.com/search?q=preacher s01e10!%zz"
+        );
         assert_eq!(run("urlencode", &[], "preacher s01e10/é"), "preacher+s01e10%2F%C3%A9");
         // The reference shows `aFileNameWithInvalidSymbols`, which also drops a space and changes
         // case; no file-name rule does that, so the example is taken as a typo (Probe).
-        assert_eq!(run("validfilename", &[], "a file?Name>With<Invalid*Symbols/x\0y"), "a file?Name>With<Invalid*Symbols_x_y");
+        assert_eq!(
+            run("validfilename", &[], "a file?Name>With<Invalid*Symbols/x\0y"),
+            "a file?Name>With<Invalid*Symbols_x_y"
+        );
         assert_eq!(run("diacritics", &["replace"], "ŠĐČŽšđčćž"), "SĐCZsđccz");
         assert_eq!(run("base64decode", &[], "aMOpbGxv"), "héllo");
         assert_eq!(run("base64encode", &[], "héllo"), "aMOpbGxv");
         assert_eq!(run("strdump", &["title"], "x"), "x");
-        assert_eq!(run("jsonjoinarray", &["$.result", ""], r#"{"result": ["<tr>a</tr>", "<tr>b</tr>"]}"#), "<tr>a</tr><tr>b</tr>");
+        assert_eq!(
+            run("jsonjoinarray", &["$.result", ""], r#"{"result": ["<tr>a</tr>", "<tr>b</tr>"]}"#),
+            "<tr>a</tr><tr>b</tr>"
+        );
         assert_eq!(run("jsonjoinarray", &["$.genres", ", "], r#"{"genres": ["Action", "Drama"]}"#), "Action, Drama");
     }
 
@@ -1092,12 +1364,26 @@ mod tests {
 
     #[test]
     fn templated_arguments_render_per_value() {
-        let vars = Vars(vec![(Var::Result("year".into()), "2017".into()), (Var::Config("lang".into()), "MULTi".into())]);
-        assert_eq!(run_with("append", &["{{ if .Result.year }} ({{ .Result.year }}){{ else }}{{ end }}"], "Title", &vars).unwrap(), "Title (2017)");
+        let vars =
+            Vars(vec![(Var::Result("year".into()), "2017".into()), (Var::Config("lang".into()), "MULTi".into())]);
+        assert_eq!(
+            run_with("append", &["{{ if .Result.year }} ({{ .Result.year }}){{ else }}{{ end }}"], "Title", &vars)
+                .unwrap(),
+            "Title (2017)"
+        );
         assert_eq!(run_with("prepend", &["{{ .Result.year }}."], "x", &vars).unwrap(), "2017.x");
-        assert_eq!(run_with("replace", &["марта", "March {{ .Result.year }}"], "1 марта", &vars).unwrap(), "1 March 2017");
-        assert_eq!(run_with("re_replace", &["(?i)\\bMULTI\\b", "{{ .Config.lang }}"], "Show MULTI 1080p", &vars).unwrap(), "Show MULTi 1080p");
-        assert_eq!(run_with("re_replace", &["(\\w+) (\\w+)", "{{ .Config.lang }}-$2"], "a b", &vars).unwrap(), "MULTi-b");
+        assert_eq!(
+            run_with("replace", &["марта", "March {{ .Result.year }}"], "1 марта", &vars).unwrap(),
+            "1 March 2017"
+        );
+        assert_eq!(
+            run_with("re_replace", &["(?i)\\bMULTI\\b", "{{ .Config.lang }}"], "Show MULTI 1080p", &vars).unwrap(),
+            "Show MULTi 1080p"
+        );
+        assert_eq!(
+            run_with("re_replace", &["(\\w+) (\\w+)", "{{ .Config.lang }}-$2"], "a b", &vars).unwrap(),
+            "MULTi-b"
+        );
     }
 
     #[test]
@@ -1108,7 +1394,9 @@ mod tests {
 
     #[test]
     fn compile_errors() {
-        let bad = |name: &str, args: &[&str]| Filter::compile(name, &args.iter().map(|s| s.to_string()).collect::<Vec<_>>()).is_err();
+        let bad = |name: &str, args: &[&str]| {
+            Filter::compile(name, &args.iter().map(|s| s.to_string()).collect::<Vec<_>>()).is_err()
+        };
         assert!(bad("nosuchfilter", &[]));
         assert!(bad("replace", &["x"]));
         assert!(bad("replace", &["", "y"]));
@@ -1130,7 +1418,10 @@ mod tests {
         let none = Vars(Vec::new());
         assert_eq!(run_with("dateparse", &["yyyy-MM-dd"], "yesterday", &none).unwrap(), "yesterday");
         assert_eq!(run_with("timeparse", &["HH:mm zzz"], " 8:05 +08:00", &none).unwrap(), " 8:05 +08:00");
-        assert_eq!(run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "), "Mon, 18 Sep 2017 19:17:24 +0");
+        assert_eq!(
+            run("timeparse", &["yyyy-MM-dd HH:mm:ss zzz"], " 2017-09-18 19:17:24 +00:00 "),
+            "Mon, 18 Sep 2017 19:17:24 +0"
+        );
         assert!(run_with("timeago", &[], "2 fortnights ago", &none).is_err());
         assert_eq!(run_with("fuzzytime", &[], "soon", &none).unwrap(), "");
     }

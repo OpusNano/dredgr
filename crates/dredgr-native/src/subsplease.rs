@@ -38,7 +38,13 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: &[],
     compared_with: "3.1.0.5799",
-    declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "subsplease-no-date", "magnet-in-backoff"],
+    declared: &[
+        "native-5xx-asked-again",
+        "native-add-empty",
+        "rows-left-out",
+        "subsplease-no-date",
+        "magnet-in-backoff",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -74,7 +80,16 @@ pub struct SubsPlease {
 
 impl SubsPlease {
     pub(crate) fn new<'s>(base: String, _get: impl Fn(&str) -> &'s str) -> SubsPlease {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard)| Mapping { tracker: tracker.to_string(), standard, custom: None, desc: None, default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: None,
+                desc: None,
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -150,7 +165,15 @@ impl SubsPlease {
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            url: url.unwrap_or_default(),
+            hops: 0,
+            state,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 }
 
@@ -176,7 +199,12 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("SubsPlease: stepped while an answer is owed"),
@@ -186,7 +214,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "SubsPlease: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -233,13 +262,20 @@ impl<'de> serde::Deserialize<'de> for Answer {
 }
 
 /// The answer's releases, in the API's order.
-fn read(t: &SubsPlease, body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+fn read(
+    t: &SubsPlease,
+    body: &[u8],
+    content_type: &str,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Outcome, SearchError> {
     let text = String::from_utf8_lossy(body);
     // No releases: an empty answer or `[]` (Prowlarr's check, exact).
     if text.trim().is_empty() || text == "[]" {
         return Ok(Outcome::default());
     }
-    let answer: Answer = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("SubsPlease's answer is not JSON as expected: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_newtonsoft(body, content_type)
+        .map_err(|e| SearchError::Response(format!("SubsPlease's answer is not JSON as expected: {e}")))?;
     let mut releases = Releases::default();
     releases.reserve(answer.0.len() * 3, 256);
     let mut tally = Rows::default();
@@ -346,7 +382,9 @@ const YEAR_ONE: Timestamp = Timestamp(-62_135_596_800);
 fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     let at = dredgr_engine::date::parse_loose(text, clock).ok()?;
     let lower = text.to_ascii_lowercase();
-    let named = DAYS.iter().position(|d| lower.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w == *d || (w.len() == 3 && d.starts_with(w))));
+    let named = DAYS.iter().position(|d| {
+        lower.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w == *d || (w.len() == 3 && d.starts_with(w)))
+    });
     if let Some(day) = named {
         // The weekday of the date as written (its zone ignored).
         let wall = dredgr_engine::date::parse_loose_local(text, clock).ok()?;
@@ -467,10 +505,21 @@ mod tests {
         let out = read(&t, format!("{{{one}}}").as_bytes(), "application/json", &c, &[]).expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["[SubsPlease] A - 01 (1080p)", "[SubsPlease] A - 01 (720p)"]);
-        let bad = read(&t, format!(r#"{{"B":{{"show":"B","episode":null,"downloads":[]}},{one}}}"#).as_bytes(), "application/json", &c, &[]).expect("the others kept");
+        let bad = read(
+            &t,
+            format!(r#"{{"B":{{"show":"B","episode":null,"downloads":[]}},{one}}}"#).as_bytes(),
+            "application/json",
+            &c,
+            &[],
+        )
+        .expect("the others kept");
         assert_eq!(bad.releases.len(), 2);
         for empty in ["", " \n", "[]", "{}"] {
-            assert_eq!(read(&t, empty.as_bytes(), "application/json", &c, &[]).expect(empty).releases.len(), 0, "{empty:?}");
+            assert_eq!(
+                read(&t, empty.as_bytes(), "application/json", &c, &[]).expect(empty).releases.len(),
+                0,
+                "{empty:?}"
+            );
         }
         for failing in ["[ ]", "[]\n", "null", "42"] {
             assert!(read(&t, failing.as_bytes(), "application/json", &c, &[]).is_err(), "{failing:?}");

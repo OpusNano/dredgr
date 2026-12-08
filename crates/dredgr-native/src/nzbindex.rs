@@ -42,7 +42,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "nzbindex-limit-zero", "nzbindex-401-once", "nzbindex-negative-files", "nzbindex-combining-term"],
+    declared: &[
+        "native-5xx-asked-again",
+        "native-add-empty",
+        "rows-left-out",
+        "nzbindex-limit-zero",
+        "nzbindex-401-once",
+        "nzbindex-negative-files",
+        "nzbindex-combining-term",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
@@ -167,7 +175,12 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("NZBIndex: stepped while an answer is owed"),
@@ -177,7 +190,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "NZBIndex: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -189,7 +203,12 @@ impl SearchRun<'_> {
             // Prowlarr's check of the content type: `application/json` in it, as written
             // (observed `json-charset` read; `json-upper`, `json-problem`, `text-plain`,
             // `no-type` fail).
-            200 if !resp.header("content-type").is_some_and(|t| t.contains("application/json")) => Err(SearchError::Response(format!("NZBIndex answered {}, not JSON", resp.header("content-type").unwrap_or("no content type")))),
+            200 if !resp.header("content-type").is_some_and(|t| t.contains("application/json")) => {
+                Err(SearchError::Response(format!(
+                    "NZBIndex answered {}, not JSON",
+                    resp.header("content-type").unwrap_or("no content type")
+                )))
+            }
             200 => read(self.t, &resp.body, resp.header("content-type").unwrap_or(""), &self.clock),
             s => Err(SearchError::Status(s)),
         });
@@ -204,11 +223,17 @@ impl SearchRun<'_> {
 /// `bom` on Prowlarr 3.1, where the other trackers read with Newtonsoft skip it).
 fn read(t: &NzbIndex, body: &[u8], content_type: &str, _clock: &Clock<'_>) -> Result<Outcome, SearchError> {
     if body.starts_with(b"\xEF\xBB\xBF") {
-        return Err(SearchError::Response("NZBIndex's answer is not JSON as expected: it starts with a byte order mark".into()));
+        return Err(SearchError::Response(
+            "NZBIndex's answer is not JSON as expected: it starts with a byte order mark".into(),
+        ));
     }
-    let answer: Value = crate::strict::from_slice_newtonsoft(body, content_type).map_err(|e| SearchError::Response(format!("NZBIndex's answer is not JSON as expected: {e}")))?;
-    let Value::Object(answer) = answer else { return Err(SearchError::Response("NZBIndex's answer is not a JSON object".into())) };
-    let error = boolean(answer.get("error")).map_err(|e| SearchError::Response(format!("NZBIndex's answer: error {e}")))?;
+    let answer: Value = crate::strict::from_slice_newtonsoft(body, content_type)
+        .map_err(|e| SearchError::Response(format!("NZBIndex's answer is not JSON as expected: {e}")))?;
+    let Value::Object(answer) = answer else {
+        return Err(SearchError::Response("NZBIndex's answer is not a JSON object".into()));
+    };
+    let error =
+        boolean(answer.get("error")).map_err(|e| SearchError::Response(format!("NZBIndex's answer: error {e}")))?;
     if error {
         let message = text(answer.get("errorMessage")).ok().flatten().unwrap_or_default();
         return Err(SearchError::Response(format!("NZBIndex API error: {message}")));
@@ -239,23 +264,34 @@ fn read(t: &NzbIndex, body: &[u8], content_type: &str, _clock: &Clock<'_>) -> Re
 /// extension (Prowlarr's `"(?<title>[^:\/]*?)(?:\.(rar|nfo|mkv|par2|001|nzb|url|zip|r[0-9]{2}))?"`).
 fn title(name: &str) -> Option<String> {
     static TITLE: std::sync::OnceLock<dredgr_engine::regex::Regex> = std::sync::OnceLock::new();
-    let re = TITLE.get_or_init(|| dredgr_engine::regex::Regex::new(r#""([^:/]*?)(?:\.(?:rar|nfo|mkv|par2|001|nzb|url|zip|r[0-9]{2}))?""#).expect("the pattern compiles"));
+    let re = TITLE.get_or_init(|| {
+        dredgr_engine::regex::Regex::new(r#""([^:/]*?)(?:\.(?:rar|nfo|mkv|par2|001|nzb|url|zip|r[0-9]{2}))?""#)
+            .expect("the pattern compiles")
+    });
     re.captures(name).ok().flatten().and_then(|c| c.get(1).map(str::to_string))
 }
 
 /// A collection as a release; none for one without an id or a title, an error for one Prowlarr
 /// cannot read (it fails the search on it; dredgr leaves it out, EXPLAINED rows-left-out).
 fn release(t: &NzbIndex, row: &Value) -> Result<Option<Release>, SearchError> {
-    let Value::Object(row) = row else { return Err(SearchError::Row(format!("a collection that is not an object: {row}"))) };
+    let Value::Object(row) = row else {
+        return Err(SearchError::Row(format!("a collection that is not an object: {row}")));
+    };
     let id = text(row.get("id")).map_err(|e| SearchError::Row(format!("id {e}")))?;
-    let name = text(row.get("name")).map_err(|e| SearchError::Row(format!("name {e}")))?.ok_or_else(|| SearchError::Row("a collection without a name".into()))?;
-    let (Some(id), Some(title)) = (id.filter(|i| !i.trim().is_empty()), title(&name).filter(|t| !t.trim().is_empty())) else { return Ok(None) };
+    let name = text(row.get("name"))
+        .map_err(|e| SearchError::Row(format!("name {e}")))?
+        .ok_or_else(|| SearchError::Row("a collection without a name".into()))?;
+    let (Some(id), Some(title)) = (id.filter(|i| !i.trim().is_empty()), title(&name).filter(|t| !t.trim().is_empty()))
+    else {
+        return Ok(None);
+    };
     let posted = whole(row.get("posted"), i64::MIN, i64::MAX).map_err(|e| SearchError::Row(format!("posted {e}")))?;
     if !(EARLIEST..=LATEST).contains(&posted) {
         return Err(SearchError::Row(format!("a posting time out of .NET's range: {posted}")));
     }
     let size = whole(row.get("size"), i64::MIN, i64::MAX).map_err(|e| SearchError::Row(format!("size {e}")))?;
-    let files = whole(row.get("fileCount"), i64::from(i32::MIN), i64::from(i32::MAX)).map_err(|e| SearchError::Row(format!("fileCount {e}")))?;
+    let files = whole(row.get("fileCount"), i64::from(i32::MIN), i64::from(i32::MAX))
+        .map_err(|e| SearchError::Row(format!("fileCount {e}")))?;
     let base = t.base.trim_end_matches('/');
     let details = format!("{base}/collection/{id}");
     Ok(Some(Release {
@@ -286,7 +322,9 @@ fn text(v: Option<&Value>) -> Result<Option<String>, String> {
         Some(Value::String(s)) => Ok(Some(s.clone())),
         Some(Value::Bool(b)) => Ok(Some(if *b { "True" } else { "False" }.into())),
         Some(Value::Number(n)) if big(n) => Err(format!("{n} is beyond 64 bits")),
-        Some(Value::Number(n)) => Ok(Some(n.as_i64().map_or_else(|| n.as_f64().unwrap_or(0.0).to_string(), |i| i.to_string()))),
+        Some(Value::Number(n)) => {
+            Ok(Some(n.as_i64().map_or_else(|| n.as_f64().unwrap_or(0.0).to_string(), |i| i.to_string())))
+        }
         Some(other) => Err(format!("{other} is not a value")),
     }
 }
@@ -309,7 +347,9 @@ fn whole(v: Option<&Value>, min: i64, max: i64) -> Result<i64, String> {
                 f as i64
             }
         },
-        Some(Value::String(s)) => crate::lenient::parse_int64(s).ok_or_else(|| format!("{s:?} is not a whole number"))?,
+        Some(Value::String(s)) => {
+            crate::lenient::parse_int64(s).ok_or_else(|| format!("{s:?} is not a whole number"))?
+        }
         Some(Value::Bool(b)) => i64::from(*b),
         Some(other) => return Err(format!("{other} is not a number")),
     };
@@ -356,13 +396,31 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let t = nzb("");
-        let url = |kind, term: Option<&str>, season: Option<&str>, ep: Option<&str>| t.search_url(&Query { kind, q: term.map(str::to_string), season: season.map(str::to_string), ep: ep.map(str::to_string), ..Query::default() });
-        assert_eq!(url(SearchType::Search, None, None, None).as_deref(), Some("https://nzbindex.com/api/search?max=100"), "the latest");
+        let url = |kind, term: Option<&str>, season: Option<&str>, ep: Option<&str>| {
+            t.search_url(&Query {
+                kind,
+                q: term.map(str::to_string),
+                season: season.map(str::to_string),
+                ep: ep.map(str::to_string),
+                ..Query::default()
+            })
+        };
+        assert_eq!(
+            url(SearchType::Search, None, None, None).as_deref(),
+            Some("https://nzbindex.com/api/search?max=100"),
+            "the latest"
+        );
         for (kind, term, season, ep, q) in [
             (SearchType::Search, "  lead  and   trail  ", None, None, "100&q=lead++and+++trail"),
             (SearchType::Search, "   ", None, None, "100"),
             (SearchType::Search, "Re—Zero ´s ‘q’", None, None, "100&q=Re-Zero+%27s+%27q%27"),
-            (SearchType::Search, "Some\tShow-Name: S.H.I.E.L.D's", None, None, "100&q=Some%09Show-Name+S.H.I.E.L.D%27s"),
+            (
+                SearchType::Search,
+                "Some\tShow-Name: S.H.I.E.L.D's",
+                None,
+                None,
+                "100&q=Some%09Show-Name+S.H.I.E.L.D%27s",
+            ),
             (SearchType::Tv, "Some Show", Some("2"), Some("5"), "100&q=Some+Show+S02E05"),
             (SearchType::Tv, "Some Show", Some("2024"), Some("11/05"), "100&q=Some+Show+2024.11.05"),
             (SearchType::Tv, "Some Show", None, Some("7"), "100&q=Some+Show"),
@@ -372,16 +430,34 @@ mod tests {
         ] {
             assert_eq!(url(kind, Some(term), season, ep), Some(format!("{S}{q}")), "{term}");
         }
-        let year = Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
+        let year =
+            Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
         assert_eq!(t.search_url(&year), None, "no year in movie searches");
         let cat = Query { q: Some("thing".into()), categories: vec![8000], ..Query::default() };
         assert_eq!(t.search_url(&cat), None, "no categories in the caps");
-        let paged = |limit: Option<u32>, offset: Option<u32>| t.search_url(&Query { q: Some("thing".into()), limit, offset, ..Query::default() }).expect("asked");
-        for (limit, offset, q) in [(Some(2), None, "2&q=thing"), (None, Some(3), "100&q=thing"), (None, Some(150), "100&q=thing&p=1"), (Some(50), Some(100), "50&q=thing&p=2"), (Some(1000), Some(2000), "1000&q=thing&p=2"), (Some(0), Some(200), "100&q=thing&p=2")] {
+        let paged = |limit: Option<u32>, offset: Option<u32>| {
+            t.search_url(&Query { q: Some("thing".into()), limit, offset, ..Query::default() }).expect("asked")
+        };
+        for (limit, offset, q) in [
+            (Some(2), None, "2&q=thing"),
+            (None, Some(3), "100&q=thing"),
+            (None, Some(150), "100&q=thing&p=1"),
+            (Some(50), Some(100), "50&q=thing&p=2"),
+            (Some(1000), Some(2000), "1000&q=thing&p=2"),
+            (Some(0), Some(200), "100&q=thing&p=2"),
+        ] {
             assert_eq!(paged(limit, offset), format!("{S}{q}"), "{limit:?} {offset:?}");
         }
-        assert_eq!(nzb("  k3y ").search_url(&Query::default()).as_deref(), Some("https://nzbindex.com/api/search?max=100&key=k3y"), "the key trimmed");
-        assert_eq!(nzb("   ").search_url(&Query::default()).as_deref(), Some("https://nzbindex.com/api/search?max=100"), "a blank key none");
+        assert_eq!(
+            nzb("  k3y ").search_url(&Query::default()).as_deref(),
+            Some("https://nzbindex.com/api/search?max=100&key=k3y"),
+            "the key trimmed"
+        );
+        assert_eq!(
+            nzb("   ").search_url(&Query::default()).as_deref(),
+            Some("https://nzbindex.com/api/search?max=100"),
+            "a blank key none"
+        );
     }
 
     /// Titles as Prowlarr's pattern cuts them from a subject (observed `shapes`).
@@ -416,19 +492,52 @@ mod tests {
         let a = r#"{"id":1,"name":"\"New.mkv\"","posted":200,"size":5,"fileCount":2}"#;
         let b = r#"{"id":"2","name":"\"Old.rar\"","posted":"100","size":6.0,"fileCount":-3}"#;
         let bad = r#"{"id":3,"name":"\"Bad\"","posted":null}"#;
-        let out = read(&t, format!(r#"{{"data":{{"content":[{a},{b},{bad},{{"id":4,"name":"no quotes"}}]}}}}"#).as_bytes(), "application/json", &c).expect("read");
+        let out = read(
+            &t,
+            format!(r#"{{"data":{{"content":[{a},{b},{bad},{{"id":4,"name":"no quotes"}}]}}}}"#).as_bytes(),
+            "application/json",
+            &c,
+        )
+        .expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["New", "Old"], "the site's order");
         let new = out.releases.get(0).expect("two");
-        assert_eq!((new.guid(), new.details()), (Some("https://nzbindex.com/collection/1"), Some("https://nzbindex.com/collection/1")));
+        assert_eq!(
+            (new.guid(), new.details()),
+            (Some("https://nzbindex.com/collection/1"), Some("https://nzbindex.com/collection/1"))
+        );
         assert!(out.unread.is_some(), "the null date left out");
-        for empty in ["{}", r#"{"data":{"content":null}}"#, r#"{"data":{"content":{}}}"#, r#"{"data":{"CONTENT":[]}}"#, r#"{"error":false,"data":{"content":[]}}"#, r#"{"data":{"content":[],},}"#, r#"/* c */{"data":{}}"#] {
+        for empty in [
+            "{}",
+            r#"{"data":{"content":null}}"#,
+            r#"{"data":{"content":{}}}"#,
+            r#"{"data":{"CONTENT":[]}}"#,
+            r#"{"error":false,"data":{"content":[]}}"#,
+            r#"{"data":{"content":[],},}"#,
+            r#"/* c */{"data":{}}"#,
+        ] {
             assert_eq!(read(&t, empty.as_bytes(), "application/json", &c).expect(empty).releases.len(), 0, "{empty}");
         }
-        for failing in ["", "null", "[]", "<html>", "\u{feff}{}", r#"{"data":null}"#, r#"{"data":[]}"#, r#"{"error":true,"errorMessage":"Invalid API key"}"#, r#"{"error":"true"}"#, r#"{"error":null}"#, r#"{"error":1}"#] {
+        for failing in [
+            "",
+            "null",
+            "[]",
+            "<html>",
+            "\u{feff}{}",
+            r#"{"data":null}"#,
+            r#"{"data":[]}"#,
+            r#"{"error":true,"errorMessage":"Invalid API key"}"#,
+            r#"{"error":"true"}"#,
+            r#"{"error":null}"#,
+            r#"{"error":1}"#,
+        ] {
             assert!(read(&t, failing.as_bytes(), "application/json", &c).is_err(), "{failing:?}");
         }
-        let Err(SearchError::Response(m)) = read(&t, br#"{"error":true,"errorMessage":"Daily limit reached"}"#, "application/json", &c) else { panic!("an API error") };
+        let Err(SearchError::Response(m)) =
+            read(&t, br#"{"error":true,"errorMessage":"Daily limit reached"}"#, "application/json", &c)
+        else {
+            panic!("an API error")
+        };
         assert_eq!(m, "NZBIndex API error: Daily limit reached");
     }
 

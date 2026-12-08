@@ -109,9 +109,13 @@ impl AppKind {
     pub fn defaults(self) -> (&'static str, &'static [u32], &'static [u32]) {
         match self {
             AppKind::Sonarr => ("http://localhost:8989", &[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], &[5070]),
-            AppKind::Radarr => ("http://localhost:7878", &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090], &[]),
+            AppKind::Radarr => {
+                ("http://localhost:7878", &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090], &[])
+            }
             AppKind::Lidarr => ("http://localhost:8686", &[3000, 3010, 3030, 3040, 3050, 3060], &[]),
-            AppKind::Whisparr => ("http://localhost:6969", &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090], &[]),
+            AppKind::Whisparr => {
+                ("http://localhost:6969", &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090], &[])
+            }
         }
     }
 
@@ -211,7 +215,8 @@ pub struct Plan {
 /// The standard categories of a caps category map, as its caps document lists them: each mapped
 /// standard category and its parent, sorted, once.
 pub fn caps_categories(map: &dredgr_engine::categories::CategoryMap) -> Vec<u32> {
-    let mut out: Vec<u32> = map.mappings.iter().flat_map(|m| [m.standard, dredgr_engine::categories::parent(m.standard)]).collect();
+    let mut out: Vec<u32> =
+        map.mappings.iter().flat_map(|m| [m.standard, dredgr_engine::categories::parent(m.standard)]).collect();
     out.sort_unstable();
     out.dedup();
     out
@@ -340,7 +345,14 @@ pub fn plan(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value],
 /// never shows the key, so these are written again: in a full sync with the rest of the
 /// entry's values; at `addOnly`, where entries are otherwise left as the app has them, the key
 /// alone, since an entry with a wrong key cannot search at all.
-pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[Value], known: &[(u64, u64)], stale: &[u64]) -> Plan {
+pub fn plan_keyed(
+    app: &App,
+    indexers: &[Indexer],
+    actual: &[Value],
+    schema: &[Value],
+    known: &[(u64, u64)],
+    stale: &[u64],
+) -> Plan {
     let mut plan = Plan::default();
     if app.level == Level::Disabled {
         return plan;
@@ -364,7 +376,10 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
             if stale {
                 let mut keyed = entry.clone();
                 if let Some(Value::Array(fields)) = keyed.get_mut("fields")
-                    && let Some(f) = fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some("apiKey")).and_then(Value::as_object_mut)
+                    && let Some(f) = fields
+                        .iter_mut()
+                        .find(|f| f.get("name").and_then(Value::as_str) == Some("apiKey"))
+                        .and_then(Value::as_object_mut)
                 {
                     f.insert("value".into(), json!(app.api_key));
                     plan.ops.push(Op::Update { indexer: ix, id, entry: keyed });
@@ -387,8 +402,13 @@ pub fn plan_keyed(app: &App, indexers: &[Indexer], actual: &[Value], schema: &[V
         if held.contains(&w.indexer.id) || !w.indexer.enabled || w.indexer.categories.is_none() {
             continue;
         }
-        let Some(template) = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation)) else {
-            plan.problems.push((w.indexer.id, format!("Not written: the app's indexer schema has no {} entry.", w.implementation)));
+        let Some(template) =
+            schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation))
+        else {
+            plan.problems.push((
+                w.indexer.id,
+                format!("Not written: the app's indexer schema has no {} entry.", w.implementation),
+            ));
             continue;
         };
         let mut entry = template.clone();
@@ -432,7 +452,8 @@ pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
     };
     let at_any_level = App { level: Level::Full, ..app.clone() };
     let w = at_any_level.wanted(&probe)?;
-    let mut entry = schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation))?.clone();
+    let mut entry =
+        schema.iter().find(|s| s.get("implementation").and_then(Value::as_str) == Some(w.implementation))?.clone();
     if let Some(o) = entry.as_object_mut() {
         o.insert("id".into(), json!(0));
         o.insert("tags".into(), json!([]));
@@ -451,7 +472,12 @@ fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>, stale_key: boo
     let Some(o) = entry.as_object_mut() else { return false };
     let mut changed = false;
     let new = name.is_some();
-    let name = name.or_else(|| o.get("name").and_then(Value::as_str).filter(|n| n.ends_with(SUFFIX)).map(|_| format!("{}{SUFFIX}", w.indexer.name)));
+    let name = name.or_else(|| {
+        o.get("name")
+            .and_then(Value::as_str)
+            .filter(|n| n.ends_with(SUFFIX))
+            .map(|_| format!("{}{SUFFIX}", w.indexer.name))
+    });
     if let Some(name) = name {
         changed |= set(o, "name", json!(name));
     }

@@ -33,7 +33,12 @@ pub enum TagError {
     /// Another tag has the label (its id).
     Taken(u32),
     /// Indexers, apps, proxies or webhooks hold the tag (their ids).
-    InUse { indexers: Vec<u32>, apps: Vec<u32>, proxies: Vec<u32>, webhooks: Vec<u32> },
+    InUse {
+        indexers: Vec<u32>,
+        apps: Vec<u32>,
+        proxies: Vec<u32>,
+        webhooks: Vec<u32>,
+    },
 }
 
 impl From<rusqlite::Error> for TagError {
@@ -65,7 +70,17 @@ pub(crate) fn import(conn: &Connection, id: u32, label: &str) -> rusqlite::Resul
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
     let mut tags: Vec<Tag> = {
         let mut q = conn.prepare("SELECT id, label FROM tag ORDER BY id")?;
-        q.query_map([], |r| Ok(Tag { id: r.get(0)?, label: r.get(1)?, indexers: Vec::new(), apps: Vec::new(), proxies: Vec::new(), webhooks: Vec::new() }))?.collect::<rusqlite::Result<_>>()?
+        q.query_map([], |r| {
+            Ok(Tag {
+                id: r.get(0)?,
+                label: r.get(1)?,
+                indexers: Vec::new(),
+                apps: Vec::new(),
+                proxies: Vec::new(),
+                webhooks: Vec::new(),
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?
     };
     let mut q = conn.prepare("SELECT tag, indexer FROM indexer_tag ORDER BY tag, indexer")?;
     let held = q.query_map([], |r| Ok((r.get::<_, u32>(0)?, r.get::<_, u32>(1)?)))?;
@@ -100,7 +115,11 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<Tag>> {
 }
 
 pub fn get(conn: &Connection, id: u32) -> rusqlite::Result<Option<Tag>> {
-    let Some(label) = conn.query_row("SELECT label FROM tag WHERE id = ?1", [id], |r| r.get::<_, String>(0)).optional()? else { return Ok(None) };
+    let Some(label) =
+        conn.query_row("SELECT label FROM tag WHERE id = ?1", [id], |r| r.get::<_, String>(0)).optional()?
+    else {
+        return Ok(None);
+    };
     let (indexers, apps, proxies, webhooks) = holders(conn, id)?;
     Ok(Some(Tag { id, label, indexers, apps, proxies, webhooks }))
 }
@@ -128,7 +147,8 @@ pub fn add(conn: &mut Connection, label: &str) -> rusqlite::Result<Tag> {
         None => {
             tx.execute("INSERT INTO tag (label) VALUES (?1)", [label])?;
             // The table's CHECK keeps ids within u32; past the last one the insert fails instead.
-            u32::try_from(tx.last_insert_rowid()).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?
+            u32::try_from(tx.last_insert_rowid())
+                .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, tx.last_insert_rowid()))?
         }
     };
     let tag = get(&tx, id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
@@ -139,7 +159,10 @@ pub fn add(conn: &mut Connection, label: &str) -> rusqlite::Result<Tag> {
 /// Give the tag `id` the label `label` (as [`label`] stores it). None when there is no tag `id`.
 pub fn rename(conn: &mut Connection, id: u32, label: &str) -> Result<Option<Tag>, TagError> {
     let tx = conn.transaction()?;
-    if let Some(other) = tx.query_row("SELECT id FROM tag WHERE label = ?1 AND id <> ?2", params![label, id], |r| r.get::<_, u32>(0)).optional()? {
+    if let Some(other) = tx
+        .query_row("SELECT id FROM tag WHERE label = ?1 AND id <> ?2", params![label, id], |r| r.get::<_, u32>(0))
+        .optional()?
+    {
         return Err(TagError::Taken(other));
     }
     if tx.execute("UPDATE tag SET label = ?2 WHERE id = ?1", params![id, label])? == 0 {

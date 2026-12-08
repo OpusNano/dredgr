@@ -95,7 +95,15 @@ pub const SPEC: Spec = Spec {
         },
     ],
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "tamilmv-topics", "tamilmv-magnets", "tamilmv-peers", "tamilmv-search-failing", "tamilmv-tv"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "tamilmv-topics",
+        "tamilmv-magnets",
+        "tamilmv-peers",
+        "tamilmv-search-failing",
+        "tamilmv-tv",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -155,7 +163,16 @@ pub struct TamilMv {
 
 impl TamilMv {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TamilMv {
-        let mappings = CATEGORIES.iter().map(|&(id, desc)| Mapping { tracker: id.to_string(), standard: id, custom: None, desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(id, desc)| Mapping {
+                tracker: id.to_string(),
+                standard: id,
+                custom: None,
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -165,7 +182,13 @@ impl TamilMv {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        TamilMv { base, caps, strip_prefix: get("stripPrefix") != "false", filter_samples: get("filterSamples") != "false", kept: Kept::default() }
+        TamilMv {
+            base,
+            caps,
+            strip_prefix: get("stripPrefix") != "false",
+            filter_samples: get("filterSamples") != "false",
+            kept: Kept::default(),
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -264,26 +287,49 @@ impl TamilMv {
                 return Vec::new();
             }
         }
-        let magnets: Vec<String> = sel.magnet.select_all(&doc, DOCUMENT).into_iter().filter_map(|a| doc.attr(a, "href").map(str::trim).filter(|m| !m.is_empty()).map(str::to_string)).collect();
+        let magnets: Vec<String> = sel
+            .magnet
+            .select_all(&doc, DOCUMENT)
+            .into_iter()
+            .filter_map(|a| doc.attr(a, "href").map(str::trim).filter(|m| !m.is_empty()).map(str::to_string))
+            .collect();
         let mut links = sel.attachment.select_all(&doc, DOCUMENT);
         if links.is_empty() {
-            links = sel.any_link.select_all(&doc, DOCUMENT).into_iter().filter(|&a| {
-                let h = doc.attr(a, "href").unwrap_or("").to_lowercase();
-                h.contains("attachment.php?id=") || h.ends_with(".torrent") || doc.text(a).trim().to_lowercase().ends_with(".torrent")
-            }).collect();
+            links = sel
+                .any_link
+                .select_all(&doc, DOCUMENT)
+                .into_iter()
+                .filter(|&a| {
+                    let h = doc.attr(a, "href").unwrap_or("").to_lowercase();
+                    h.contains("attachment.php?id=")
+                        || h.ends_with(".torrent")
+                        || doc.text(a).trim().to_lowercase().ends_with(".torrent")
+                })
+                .collect();
         }
         // Invision's `<time datetime="2026-11-30T14:05:00Z">` of the topic's first post.
-        let published = sel.time.select_first(&doc, DOCUMENT).and_then(|t| doc.attr(t, "datetime")).and_then(|d| parse_loose(d.trim(), clock).ok()).unwrap_or(clock.now);
+        let published = sel
+            .time
+            .select_first(&doc, DOCUMENT)
+            .and_then(|t| doc.attr(t, "datetime"))
+            .and_then(|d| parse_loose(d.trim(), clock).ok())
+            .unwrap_or(clock.now);
         let mut out = Vec::new();
         for (i, &a) in links.iter().enumerate() {
             let href = doc.attr(a, "href").map(str::trim).unwrap_or("");
             let text = doc.text(a);
-            let raw = Some(text.trim()).filter(|t| !t.is_empty()).or_else(|| doc.attr(a, "title").map(str::trim)).unwrap_or("");
+            let raw = Some(text.trim())
+                .filter(|t| !t.is_empty())
+                .or_else(|| doc.attr(a, "title").map(str::trim))
+                .unwrap_or("");
             if href.is_empty() || raw.is_empty() {
                 continue;
             }
             let lower = href.to_lowercase();
-            if !raw.to_lowercase().ends_with(".torrent") && !lower.contains("attachment.php?id=") && !lower.ends_with(".torrent") {
+            if !raw.to_lowercase().ends_with(".torrent")
+                && !lower.contains("attachment.php?id=")
+                && !lower.ends_with(".torrent")
+            {
                 continue;
             }
             if self.filter_samples && is(&p.excluded_titles, raw) {
@@ -296,7 +342,8 @@ impl TamilMv {
                 && let Some(header) = preceding_header(&doc, a)
             {
                 size = size_of(&header).max(0);
-                let header = clean_title(header.trim_end_matches(|c: char| c.is_whitespace() || c == ':'), self.strip_prefix);
+                let header =
+                    clean_title(header.trim_end_matches(|c: char| c.is_whitespace() || c == ':'), self.strip_prefix);
                 if !header.is_empty() && (is(&p.year, &header) || is(&p.quality, &header)) {
                     let ext = p.extension.captures(&title).ok().flatten().and_then(|c| c.get(0)).map(str::to_string);
                     title = match ext {
@@ -306,7 +353,12 @@ impl TamilMv {
                 }
             }
             let magnet = magnets.get(i).cloned();
-            let infohash = magnet.as_deref().and_then(|m| p.btih.captures(m).ok().flatten()).and_then(|c| c.get(1)).map(str::to_lowercase).filter(|h| is_info_hash(h));
+            let infohash = magnet
+                .as_deref()
+                .and_then(|m| p.btih.captures(m).ok().flatten())
+                .and_then(|c| c.get(1))
+                .map(str::to_lowercase)
+                .filter(|h| is_info_hash(h));
             out.push(Release {
                 categories: categories(&title),
                 title,
@@ -331,7 +383,8 @@ impl TamilMv {
         let sel = selectors();
         let (mut top, mut recent) = (Vec::new(), Vec::new());
         for c in sel.banger.select_all(&doc, DOCUMENT) {
-            let header = sel.banger_header.select_first(&doc, c).map(|h| doc.text(h).to_uppercase()).unwrap_or_default();
+            let header =
+                sel.banger_header.select_first(&doc, c).map(|h| doc.text(h).to_uppercase()).unwrap_or_default();
             if header.contains("TOP RELEASES") {
                 top.extend(self.topics_in(&doc, c));
             } else if header.contains("RECENTLY ADDED") {
@@ -355,13 +408,21 @@ impl TamilMv {
     /// The topics linked below `el`, in order, each once.
     fn topics_in(&self, doc: &Document, el: NodeId) -> Vec<String> {
         let mut out = Vec::new();
-        push_new(&mut out, selectors().any_link.select_all(doc, el).into_iter().filter_map(|a| doc.attr(a, "href").and_then(|h| self.topic(h))));
+        push_new(
+            &mut out,
+            selectors()
+                .any_link
+                .select_all(doc, el)
+                .into_iter()
+                .filter_map(|a| doc.attr(a, "href").and_then(|h| self.topic(h))),
+        );
         out
     }
 
     /// The topics of the search API's answer, at most [`MAX_TOPICS`].
     fn api_topics(&self, body: &[u8]) -> Result<Vec<String>, SearchError> {
-        let json: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("the search API answered no JSON: {e}")))?;
+        let json: Value = serde_json::from_slice(body)
+            .map_err(|e| SearchError::Response(format!("the search API answered no JSON: {e}")))?;
         let mut topics = Vec::new();
         for item in json.get("results").and_then(Value::as_array).into_iter().flatten() {
             let role = match item.get("starter_role") {
@@ -403,13 +464,28 @@ fn push_new(list: &mut Vec<String>, items: impl IntoIterator<Item = String>) {
 /// The season and episode of `q` as Jackett adds them to the term: `S01`, `S01E02`, `S01E02A`
 /// (an episode that is no number), or `2024.03.05` for a daily show (`season=2024&ep=03/05`).
 fn episode_string(q: &Query) -> String {
-    let Some(season) = q.season.as_deref().map(str::trim).and_then(|s| s.parse::<u32>().ok()).filter(|&s| s > 0) else { return String::new() };
+    let Some(season) = q.season.as_deref().map(str::trim).and_then(|s| s.parse::<u32>().ok()).filter(|&s| s > 0) else {
+        return String::new();
+    };
     let ep = q.ep.as_deref().map(str::trim).unwrap_or("");
     if (1000..=9999).contains(&season) {
         let b = ep.as_bytes();
         if b.len() == 5 && b[2] == b'/' && b[..2].iter().chain(&b[3..]).all(u8::is_ascii_digit) {
             let (m, d) = (ep[..2].parse::<u32>().unwrap_or(0), ep[3..].parse::<u32>().unwrap_or(0));
-            let days = [31, if season % 4 == 0 && (season % 100 != 0 || season % 400 == 0) { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+            let days = [
+                31,
+                if season % 4 == 0 && (season % 100 != 0 || season % 400 == 0) { 29 } else { 28 },
+                31,
+                30,
+                31,
+                30,
+                31,
+                31,
+                30,
+                31,
+                30,
+                31,
+            ];
             if (1..=12).contains(&m) && d >= 1 && d <= days[m as usize - 1] {
                 return format!("{season}.{m:02}.{d:02}");
             }
@@ -456,8 +532,13 @@ fn escape_data(text: &str, out: &mut String) {
 /// and `-` one `-`, lower case; `t` when nothing is left.
 fn slug(title: &str) -> String {
     let decoded = dredgr_engine::filter::html_decode(title);
-    let kept: String = decoded.chars().filter(|&c| c.is_alphanumeric() || c == '_' || c.is_whitespace() || c == '-').collect();
-    let joined = kept.split(|c: char| c.is_whitespace() || c == '_' || c == '-').filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-");
+    let kept: String =
+        decoded.chars().filter(|&c| c.is_alphanumeric() || c == '_' || c.is_whitespace() || c == '-').collect();
+    let joined = kept
+        .split(|c: char| c.is_whitespace() || c == '_' || c == '-')
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
     let slug = joined.to_lowercase();
     if slug.is_empty() { "t".into() } else { slug }
 }
@@ -469,7 +550,10 @@ fn clean_title(raw: &str, strip: bool) -> String {
     if strip && let Some(m) = patterns().prefix.captures(&title).ok().flatten().and_then(|c| c.range(0)) {
         title.replace_range(m, "");
     }
-    if title.len() >= 8 && title.is_char_boundary(title.len() - 8) && title[title.len() - 8..].eq_ignore_ascii_case(".torrent") {
+    if title.len() >= 8
+        && title.is_char_boundary(title.len() - 8)
+        && title[title.len() - 8..].eq_ignore_ascii_case(".torrent")
+    {
         title.truncate(title.len() - 8);
     }
     title.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -499,7 +583,12 @@ fn preceding_header(doc: &Document, link: NodeId) -> Option<String> {
         while let Some(n) = prev {
             let text = doc.text(n);
             let text = text.trim();
-            if text.chars().count() > 15 && !text.to_lowercase().ends_with(".torrent") && !text.contains("MAGNET") && !text.contains("DIRECT LINK") && (is(&p.size, text) || is(&p.quality, text)) {
+            if text.chars().count() > 15
+                && !text.to_lowercase().ends_with(".torrent")
+                && !text.contains("MAGNET")
+                && !text.contains("DIRECT LINK")
+                && (is(&p.size, text) || is(&p.quality, text))
+            {
                 return Some(text.to_string());
             }
             prev = doc.prev_sibling(n);
@@ -510,7 +599,11 @@ fn preceding_header(doc: &Document, link: NodeId) -> Option<String> {
         }
         let name = doc.name(parent);
         let classes = doc.attr(parent, "class").unwrap_or("");
-        if name.eq_ignore_ascii_case("body") || name.eq_ignore_ascii_case("html") || classes.split_ascii_whitespace().any(|c| c == "cPost_contentWrap") || doc.attr(parent, "data-role") == Some("commentContent") {
+        if name.eq_ignore_ascii_case("body")
+            || name.eq_ignore_ascii_case("html")
+            || classes.split_ascii_whitespace().any(|c| c == "cPost_contentWrap")
+            || doc.attr(parent, "data-role") == Some("commentContent")
+        {
             return None;
         }
         current = parent;
@@ -526,7 +619,8 @@ fn categories(title: &str) -> Vec<u32> {
     if is(&p.audio, title) {
         return vec![3000, if title.to_lowercase().contains("flac") { 3040 } else { 3010 }];
     }
-    let (base, quality) = if is(&p.tv, title) { (vec![5000, 5020], [5045, 5040, 5030]) } else { (vec![2000, 2010], [2045, 2040, 2030]) };
+    let (base, quality) =
+        if is(&p.tv, title) { (vec![5000, 5020], [5045, 5040, 5030]) } else { (vec![2000, 2010], [2045, 2040, 2030]) };
     let mut cats = base;
     if is(&p.uhd, title) {
         cats.push(quality[0]);
@@ -685,7 +779,13 @@ fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> 
     if !(300..=399).contains(&resp.status) {
         return None;
     }
-    Some(resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| resolve_url(from, l)).ok_or(SearchError::Status(resp.status)))
+    Some(
+        resp.header("location")
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(|l| resolve_url(from, l))
+            .ok_or(SearchError::Status(resp.status)),
+    )
 }
 
 impl SearchRun<'_> {
@@ -735,7 +835,9 @@ impl SearchRun<'_> {
     fn feed_list(&mut self, resp: Response) {
         if let Some(to) = redirect(&self.url, &resp) {
             match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times")))),
+                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
+                    "the site redirected the search more than {MAX_REDIRECTS} times"
+                )))),
                 Ok(url) => {
                     self.hops += 1;
                     self.url = url;
@@ -757,7 +859,13 @@ impl SearchRun<'_> {
             Ok(topics) if topics.is_empty() => self.finish(Ok(Outcome::default())),
             Ok(topics) => {
                 self.pages = topics.iter().map(|u| self.t.kept.get(u, "", self.clock.now).map(Ok)).collect();
-                self.queue = topics.iter().cloned().enumerate().filter(|(i, _)| self.pages[*i].is_none()).map(|(i, u)| (i, u, 0)).collect();
+                self.queue = topics
+                    .iter()
+                    .cloned()
+                    .enumerate()
+                    .filter(|(i, _)| self.pages[*i].is_none())
+                    .map(|(i, u)| (i, u, 0))
+                    .collect();
                 self.topics = topics;
                 self.state = State::Topics;
                 if self.queue.is_empty() {
@@ -771,11 +879,20 @@ impl SearchRun<'_> {
     fn feed_topic(&mut self, resp: Response) {
         let (i, url, hops) = self.sent.pop_front().expect("1TamilMV: a topic's answer nobody asked for");
         match redirect(&url, &resp) {
-            Some(Ok(_)) if hops >= MAX_REDIRECTS => self.pages[i] = Some(Err(SearchError::Row(format!("the topic {} redirected more than {MAX_REDIRECTS} times", self.topics[i])))),
+            Some(Ok(_)) if hops >= MAX_REDIRECTS => {
+                self.pages[i] = Some(Err(SearchError::Row(format!(
+                    "the topic {} redirected more than {MAX_REDIRECTS} times",
+                    self.topics[i]
+                ))))
+            }
             Some(Ok(to)) => self.queue.push((i, to, hops + 1)),
-            Some(Err(_)) | None if !(200..=299).contains(&resp.status) => self.pages[i] = Some(Err(SearchError::Row(format!("the topic {} answered {}", self.topics[i], resp.status)))),
+            Some(Err(_)) | None if !(200..=299).contains(&resp.status) => {
+                self.pages[i] =
+                    Some(Err(SearchError::Row(format!("the topic {} answered {}", self.topics[i], resp.status))))
+            }
             _ => {
-                let read = Arc::new(self.t.read_topic(&String::from_utf8_lossy(&resp.body), &self.topics[i], &self.clock));
+                let read =
+                    Arc::new(self.t.read_topic(&String::from_utf8_lossy(&resp.body), &self.topics[i], &self.clock));
                 self.t.kept.put(self.topics[i].clone(), String::new(), self.clock.now, TOPIC_LIFE, Arc::clone(&read));
                 self.pages[i] = Some(Ok(read));
             }
@@ -791,13 +908,17 @@ impl SearchRun<'_> {
         let mut tally = Rows::default();
         let mut kept: Vec<Release> = Vec::new();
         for page in std::mem::take(&mut self.pages) {
-            let read = match tally.count(page.unwrap_or_else(|| Err(SearchError::Row("a topic left unanswered".into())))) {
-                Ok(r) => r,
-                Err(e) => return self.finish(Err(e)),
-            };
+            let read =
+                match tally.count(page.unwrap_or_else(|| Err(SearchError::Row("a topic left unanswered".into())))) {
+                    Ok(r) => r,
+                    Err(e) => return self.finish(Err(e)),
+                };
             for r in read.iter().flat_map(|list| list.iter()) {
                 let title = folded(&r.title);
-                if self.words.iter().all(|w| title.contains(w.as_str())) && wanted(&r.categories, &self.query.categories) && !kept.iter().any(|k| k.guid == r.guid) {
+                if self.words.iter().all(|w| title.contains(w.as_str()))
+                    && wanted(&r.categories, &self.query.categories)
+                    && !kept.iter().any(|k| k.guid == r.guid)
+                {
                     kept.push(r.clone());
                 }
             }
@@ -845,7 +966,13 @@ mod tests {
     }
 
     fn query(kind: SearchType, q: Option<&str>, season: Option<&str>, ep: Option<&str>) -> Query {
-        Query { kind, q: q.map(str::to_string), season: season.map(str::to_string), ep: ep.map(str::to_string), ..Query::default() }
+        Query {
+            kind,
+            q: q.map(str::to_string),
+            season: season.map(str::to_string),
+            ep: ep.map(str::to_string),
+            ..Query::default()
+        }
     }
 
     fn answer(status: u16, body: &str) -> Response {
@@ -854,16 +981,24 @@ mod tests {
 
     /// A topic page: its date, then `post` as the first post's content.
     fn topic_page(date: &str, post: &str) -> String {
-        format!("<html><body><nav class=\"ipsBreadcrumb\"><a href=\"{BASE}index.php?/forums/forum/11-tamil-new-movies/\">Tamil New Movies</a></nav><article><time datetime=\"{date}\">x</time><div class=\"cPost_contentWrap\"><div data-role=\"commentContent\">{post}</div></div></article></body></html>")
+        format!(
+            "<html><body><nav class=\"ipsBreadcrumb\"><a href=\"{BASE}index.php?/forums/forum/11-tamil-new-movies/\">Tamil New Movies</a></nav><article><time datetime=\"{date}\">x</time><div class=\"cPost_contentWrap\"><div data-role=\"commentContent\">{post}</div></div></article></body></html>"
+        )
     }
 
     fn attachment(id: u32, name: &str) -> String {
-        format!("<a class=\"ipsAttachLink\" data-fileext=\"torrent\" href=\"{BASE}applications/core/interface/file/attachment.php?id={id}\">{name}</a>")
+        format!(
+            "<a class=\"ipsAttachLink\" data-fileext=\"torrent\" href=\"{BASE}applications/core/interface/file/attachment.php?id={id}\">{name}</a>"
+        )
     }
 
     /// Run a search, answering each request with `answer`; the requests in the order they were
     /// handed out, each batch (a step and what goes along with it) as one list.
-    fn run(t: &TamilMv, q: &Query, mut respond: impl FnMut(&str) -> Response) -> (Vec<Vec<String>>, Result<Outcome, SearchError>) {
+    fn run(
+        t: &TamilMv,
+        q: &Query,
+        mut respond: impl FnMut(&str) -> Response,
+    ) -> (Vec<Vec<String>>, Result<Outcome, SearchError>) {
         let mut batches = Vec::new();
         let mut r = t.search(q, clock());
         loop {
@@ -894,7 +1029,11 @@ mod tests {
         assert_eq!(term(Some("Suzhal"), Some("2"), Some("3")), "Suzhal S02E03");
         assert_eq!(term(Some("Suzhal"), Some("2"), Some("3A")), "Suzhal S02E3A");
         assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("03/05")), "Bigg Boss 2024.03.05");
-        assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("02/30")), "Bigg Boss S2024E02/30", "February has no 30th");
+        assert_eq!(
+            term(Some("Bigg Boss"), Some("2024"), Some("02/30")),
+            "Bigg Boss S2024E02/30",
+            "February has no 30th"
+        );
         assert_eq!(term(None, Some("1"), Some("2")), "S01E02");
         assert_eq!(query_words("Ponniyin Selvan and the S01E02 - a 2"), ["ponniyin", "selvan", "s01e02"]);
     }
@@ -902,7 +1041,11 @@ mod tests {
     #[test]
     fn asks_the_search_api_and_its_topics_five_at_a_time() {
         let t = tmv(true, true);
-        let results: Vec<String> = (0..7).map(|n| format!(r#"{{"tid": {}, "title": "Movie {n} (2025) Tamil", "starter_role": "Uploader"}}"#, 5000 + n)).collect();
+        let results: Vec<String> = (0..7)
+            .map(|n| {
+                format!(r#"{{"tid": {}, "title": "Movie {n} (2025) Tamil", "starter_role": "Uploader"}}"#, 5000 + n)
+            })
+            .collect();
         let api = format!(
             r#"{{"results": [{}, {{"tid": 4999, "title": "No starter", "starter_role": null}}, {{"tid": 0, "title": "No id", "starter_role": "x"}},
                {{"tid": 4998, "title": "Movie (2025) Official Trailer", "starter_role": "x"}}, {{"tid": 999, "title": "Rules", "starter_role": "x"}},
@@ -915,7 +1058,16 @@ mod tests {
                 return answer(200, &api);
             }
             let n = url.split("topic/50").nth(1).and_then(|r| r.get(..2)).unwrap_or("x").to_string();
-            answer(200, &topic_page("2025-01-10T10:00:00Z", &attachment(100 + n.parse::<u32>().unwrap_or(0), &format!("www.1TamilMV.test - Movie {n} (2025) Tamil 1080p - 2.5GB.mkv.torrent"))))
+            answer(
+                200,
+                &topic_page(
+                    "2025-01-10T10:00:00Z",
+                    &attachment(
+                        100 + n.parse::<u32>().unwrap_or(0),
+                        &format!("www.1TamilMV.test - Movie {n} (2025) Tamil 1080p - 2.5GB.mkv.torrent"),
+                    ),
+                ),
+            )
         });
         assert_eq!(batches[0], [format!("{BASE}search/api/search.php?q=Movie%202025&page=1&per_page=100&sort=newest")]);
         assert_eq!(batches[1].len(), IN_FLIGHT);
@@ -950,7 +1102,15 @@ mod tests {
         let t = tmv(true, true);
         let rs = t.read_topic(&page, "d", &clock());
         let names: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(names, ["Kanguva (2024) Tamil TRUE WEB-DL - 4K SDR - HEVC - (DD+5.1 - 640Kbps & AAC) - 14GB - ESub.mkv", "Kanguva (2024) Tamil HQ HDRip - 720p - x264 - 1.4GB - ESub.mkv", "Kanguva (2024) Tamil OST - FLAC - 450MB", "Kanguva S01 EP (01-08) Tamil 480p 700MB"]);
+        assert_eq!(
+            names,
+            [
+                "Kanguva (2024) Tamil TRUE WEB-DL - 4K SDR - HEVC - (DD+5.1 - 640Kbps & AAC) - 14GB - ESub.mkv",
+                "Kanguva (2024) Tamil HQ HDRip - 720p - x264 - 1.4GB - ESub.mkv",
+                "Kanguva (2024) Tamil OST - FLAC - 450MB",
+                "Kanguva S01 EP (01-08) Tamil 480p 700MB"
+            ]
+        );
         assert_eq!(rs[0].size, Some(14 * (1 << 30)), "the heading's size, as the name states none; binary units");
         assert_eq!(rs[0].categories, [2000, 2010, 2045]);
         assert_eq!(rs[0].infohash.as_deref(), Some("abcdef0123456789abcdef0123456789abcdef01"));
@@ -960,7 +1120,10 @@ mod tests {
         assert_eq!(rs[2].categories, [3000, 3040]);
         assert_eq!(rs[3].categories, [5000, 5020, 5030]);
         assert_eq!(rs[3].size, Some(700 << 20));
-        assert_eq!(rs[1].download.as_deref(), Some(&*format!("{BASE}applications/core/interface/file/attachment.php?id=2")));
+        assert_eq!(
+            rs[1].download.as_deref(),
+            Some(&*format!("{BASE}applications/core/interface/file/attachment.php?id=2"))
+        );
         let off = tmv(false, false).read_topic(&page, "d", &clock());
         assert_eq!(off.len(), 5, "settings off: the trailer is kept");
         assert!(off[1].title.starts_with("www.1TamilMV.test - Kanguva"), "settings off: the prefix stays");
@@ -971,7 +1134,11 @@ mod tests {
     #[test]
     fn the_home_pages_topics_top_releases_first() {
         let t = tmv(true, true);
-        let link = |id: u32| format!("<a href=\"/index.php?/forums/topic/{id}-x/#comments\">x</a><a href=\"/index.php?/forums/topic/{id}-x/&amp;do=findComment&amp;comment=9\">y</a>");
+        let link = |id: u32| {
+            format!(
+                "<a href=\"/index.php?/forums/topic/{id}-x/#comments\">x</a><a href=\"/index.php?/forums/topic/{id}-x/&amp;do=findComment&amp;comment=9\">y</a>"
+            )
+        };
         let page = format!(
             "<div class=\"banger-container\"><div class=\"banger-header\">Recently Added</div>{}{}</div>\
              <div class=\"banger-container\"><div class=\"banger-header\">Top Releases This Week</div>{}{}<a href=\"/index.php?/forums/topic/900-rules/\">r</a>\
@@ -981,7 +1148,14 @@ mod tests {
             link(3001),
             link(2001)
         );
-        assert_eq!(t.home_topics(&page), [format!("{BASE}index.php?/forums/topic/3001-x/"), format!("{BASE}index.php?/forums/topic/2001-x/"), format!("{BASE}index.php?/forums/topic/2002-x/")]);
+        assert_eq!(
+            t.home_topics(&page),
+            [
+                format!("{BASE}index.php?/forums/topic/3001-x/"),
+                format!("{BASE}index.php?/forums/topic/2001-x/"),
+                format!("{BASE}index.php?/forums/topic/2002-x/")
+            ]
+        );
         let many: String = (0..30).map(|n| link(4000 + n)).collect();
         assert_eq!(t.home_topics(&format!("<div class=\"ipsDataList\">{many}</div>")).len(), MAX_TOPICS);
     }
@@ -993,9 +1167,15 @@ mod tests {
                     <a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-b/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>";
         let respond = |url: &str| match url {
             u if u == BASE => answer(200, home),
-            u if u.contains("2001") => answer(200, &topic_page("2025-01-01T00:00:00Z", &attachment(1, "Older 1080p 1GB.torrent"))),
+            u if u.contains("2001") => {
+                answer(200, &topic_page("2025-01-01T00:00:00Z", &attachment(1, "Older 1080p 1GB.torrent")))
+            }
             u if u.contains("2002") => answer(302, ""),
-            u if u.ends_with("2003-c/") => Response { status: 301, headers: vec![("location".into(), "/index.php?/forums/topic/2003-c-moved/".into())], body: Vec::new() },
+            u if u.ends_with("2003-c/") => Response {
+                status: 301,
+                headers: vec![("location".into(), "/index.php?/forums/topic/2003-c-moved/".into())],
+                body: Vec::new(),
+            },
             _ => answer(200, &topic_page("2025-02-01T00:00:00Z", &attachment(3, "Newer 1080p 1GB.torrent"))),
         };
         let (batches, out) = run(&t, &query(SearchType::Search, None, None, None), respond);
@@ -1003,7 +1183,9 @@ mod tests {
         let out = out.unwrap();
         assert_eq!(titles(&out), ["Newer 1080p 1GB", "Older 1080p 1GB"]);
         assert!(out.unread.is_some());
-        let (_, out) = run(&tmv(true, true), &query(SearchType::Search, None, None, None), |url| if url == BASE { answer(200, home) } else { answer(500, "") });
+        let (_, out) = run(&tmv(true, true), &query(SearchType::Search, None, None, None), |url| {
+            if url == BASE { answer(200, home) } else { answer(500, "") }
+        });
         assert!(matches!(out, Err(SearchError::Row(_))), "every topic failing (an indexer that kept no topic yet)");
         let (_, out) = run(&t, &query(SearchType::Search, None, None, None), |_| answer(503, ""));
         assert_eq!(out.unwrap_err(), SearchError::Status(503), "the home page failing");
@@ -1014,7 +1196,11 @@ mod tests {
     #[test]
     fn keeps_topics_between_searches() {
         let t = tmv(true, true);
-        let home = |slug: &str| format!("<div class=\"banger-container\"><div class=\"banger-header\">RECENTLY ADDED</div><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-{slug}/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>");
+        let home = |slug: &str| {
+            format!(
+                "<div class=\"banger-container\"><div class=\"banger-header\">RECENTLY ADDED</div><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-{slug}/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>"
+            )
+        };
         let at = |now: i64, home: &str| {
             let mut asked = Vec::new();
             let q = query(SearchType::Search, None, None, None);
@@ -1027,7 +1213,16 @@ mod tests {
                             r.feed(match path.as_str() {
                                 "" => answer(200, home),
                                 p if p.contains("2003") => answer(500, ""),
-                                p => answer(200, &topic_page("2025-01-01T00:00:00Z", &attachment(if p.contains("2001") { 1 } else { 2 }, &format!("{p} 1080p 1GB.torrent")))),
+                                p => answer(
+                                    200,
+                                    &topic_page(
+                                        "2025-01-01T00:00:00Z",
+                                        &attachment(
+                                            if p.contains("2001") { 1 } else { 2 },
+                                            &format!("{p} 1080p 1GB.torrent"),
+                                        ),
+                                    ),
+                                ),
                             });
                             asked.push(path);
                         }
@@ -1041,30 +1236,60 @@ mod tests {
         let (asked, found) = at(start, &home("b"));
         assert_eq!((asked, found), (vec![String::new(), topic("2001-a"), topic("2002-b"), topic("2003-c")], 2));
         let (asked, found) = at(start + 900, &home("b"));
-        assert_eq!((asked, found), (vec![String::new(), topic("2003-c")], 2), "fifteen minutes on, only the topic that failed is asked again");
+        assert_eq!(
+            (asked, found),
+            (vec![String::new(), topic("2003-c")], 2),
+            "fifteen minutes on, only the topic that failed is asked again"
+        );
         let (asked, _) = at(start + 1000, &home("b-4k"));
-        assert_eq!(asked, [String::new(), topic("2002-b-4k"), topic("2003-c")], "a topic whose title (and so its address) changed is read at once");
+        assert_eq!(
+            asked,
+            [String::new(), topic("2002-b-4k"), topic("2003-c")],
+            "a topic whose title (and so its address) changed is read at once"
+        );
         let (asked, _) = at(start + 3600, &home("b-4k"));
-        assert_eq!(asked, [String::new(), topic("2001-a"), topic("2003-c")], "an hour on, every topic read at the start; the one read since is still kept");
+        assert_eq!(
+            asked,
+            [String::new(), topic("2001-a"), topic("2003-c")],
+            "an hour on, every topic read at the start; the one read since is still kept"
+        );
     }
 
     #[test]
     fn a_term_keeps_titles_holding_its_words() {
         let t = tmv(true, true);
         let api = r#"{"results": [{"tid": 3001, "title": "Suzhal", "starter_role": "x"}]}"#;
-        let post = format!("{}{}{}", attachment(1, "Suzhal The Vortex S02E03 Tamil 1080p 1GB.torrent"), attachment(2, "Suzhal The Vortex S02E04 Tamil 1080p 1GB.torrent"), attachment(3, "Suzhal Movie 1080p 1GB.torrent"));
-        let respond = |url: &str| if url.contains("search.php") { answer(200, api) } else { answer(200, &topic_page("2025-01-01T00:00:00Z", &post)) };
+        let post = format!(
+            "{}{}{}",
+            attachment(1, "Suzhal The Vortex S02E03 Tamil 1080p 1GB.torrent"),
+            attachment(2, "Suzhal The Vortex S02E04 Tamil 1080p 1GB.torrent"),
+            attachment(3, "Suzhal Movie 1080p 1GB.torrent")
+        );
+        let respond = |url: &str| {
+            if url.contains("search.php") {
+                answer(200, api)
+            } else {
+                answer(200, &topic_page("2025-01-01T00:00:00Z", &post))
+            }
+        };
         let (_, out) = run(&t, &query(SearchType::Tv, Some("Suzhal"), Some("2"), Some("3")), respond);
         assert_eq!(titles(&out.unwrap()), ["Suzhal The Vortex S02E03 Tamil 1080p 1GB"]);
         assert_eq!(categories("Suzhal The Vortex S02E03 Tamil 1080p"), [5000, 5020, 5040]);
         assert_eq!(categories("Suzhal S02 E03 4K"), [5000, 5020, 5045]);
-        let (_, out) = run(&t, &Query { categories: vec![2000], ..query(SearchType::Search, Some("Suzhal"), None, None) }, respond);
+        let (_, out) = run(
+            &t,
+            &Query { categories: vec![2000], ..query(SearchType::Search, Some("Suzhal"), None, None) },
+            respond,
+        );
         assert_eq!(titles(&out.unwrap()), ["Suzhal Movie 1080p 1GB"]);
     }
 
     #[test]
     fn slugs_as_invision_writes_them() {
-        assert_eq!(slug("Kanguva (2024) Tamil - [1080p &amp; 720p] - DD+5.1 - 1.4GB"), "kanguva-2024-tamil-1080p-720p-dd51-14gb");
+        assert_eq!(
+            slug("Kanguva (2024) Tamil - [1080p &amp; 720p] - DD+5.1 - 1.4GB"),
+            "kanguva-2024-tamil-1080p-720p-dd51-14gb"
+        );
         assert_eq!(slug("!!!"), "t");
         assert_eq!(clean_title("  www.1TamilMV.boo -  Name   1080p.mkv.TORRENT ", true), "Name 1080p.mkv");
         assert_eq!(size_of("a 1.5 GB"), 1_610_612_736);

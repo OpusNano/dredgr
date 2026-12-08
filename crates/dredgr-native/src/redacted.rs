@@ -41,8 +41,22 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 /// When a freeleech token is spent (Prowlarr's `RedactedFreeleechTokenAction`).
 const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
-const KEY: Setting = Setting { name: "apikey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in Settings => Access Settings)", required: true, default: "" };
-const USE_TOKENS: Setting = Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" };
+const KEY: Setting = Setting {
+    name: "apikey",
+    label: "API Key",
+    kind: SettingKind::Password,
+    help: "API Key from the Site (Found in Settings => Access Settings)",
+    required: true,
+    default: "",
+};
+const USE_TOKENS: Setting = Setting {
+    name: "useFreeleechToken",
+    label: "Use Freeleech Tokens",
+    kind: SettingKind::Select(TOKENS),
+    help: "When to use freeleech tokens",
+    required: false,
+    default: "0",
+};
 
 /// What sets one of these sites apart (the rest is the one protocol).
 #[derive(Debug)]
@@ -71,9 +85,26 @@ pub const REDACTED: Site = Site {
         links: &["https://redacted.sh/"],
         legacy: &["https://redacted.ch/"],
         privacy: Privacy::Private,
-        settings: &[KEY, USE_TOKENS, Setting { name: "freeloadOnly", label: "Freeload Only", kind: SettingKind::Checkbox, help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.", required: false, default: "false" }],
+        settings: &[
+            KEY,
+            USE_TOKENS,
+            Setting {
+                name: "freeloadOnly",
+                label: "Freeload Only",
+                kind: SettingKind::Checkbox,
+                help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.",
+                required: false,
+                default: "false",
+            },
+        ],
         compared_with: "3.1.0.5799",
-        declared: &["native-force-save", "native-add-empty", "rows-left-out", "redacted-out-of-range", "redacted-token-retry"],
+        declared: &[
+            "native-force-save",
+            "native-add-empty",
+            "rows-left-out",
+            "redacted-out-of-range",
+            "redacted-token-retry",
+        ],
         pages: false,
         lengths: &[],
         query_limit: None,
@@ -96,7 +127,14 @@ pub const ORPHEUS: Site = Site {
         privacy: Privacy::Private,
         settings: &[KEY, USE_TOKENS],
         compared_with: "3.1.0.5799",
-        declared: &["native-force-save", "native-add-empty", "rows-left-out", "orpheus-out-of-range", "orpheus-token-retry", "orpheus-group-time"],
+        declared: &[
+            "native-force-save",
+            "native-add-empty",
+            "rows-left-out",
+            "orpheus-out-of-range",
+            "orpheus-token-retry",
+            "orpheus-group-time",
+        ],
         pages: false,
         lengths: &[],
         query_limit: None,
@@ -125,11 +163,24 @@ const RSS_KEEP: usize = 50;
 const MAX_REDIRECTS: u32 = 4;
 
 /// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
-const NO_TOKEN: [&str; 4] = ["You do not have any freeleech tokens left.", "You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"];
+const NO_TOKEN: [&str; 4] = [
+    "You do not have any freeleech tokens left.",
+    "You do not have enough freeleech tokens",
+    "This torrent is too large.",
+    "You cannot use tokens here",
+];
 
 /// The site's categories: its id, the standard category, its name (Prowlarr's caps); each also
 /// offered as its custom category.
-const CATEGORIES: &[(&str, u32, &str)] = &[("1", 3000, "Music"), ("2", 4000, "Applications"), ("3", 7020, "E-Books"), ("4", 3030, "Audiobooks"), ("5", 8000, "E-Learning Videos"), ("6", 8000, "Comedy"), ("7", 7030, "Comics")];
+const CATEGORIES: &[(&str, u32, &str)] = &[
+    ("1", 3000, "Music"),
+    ("2", 4000, "Applications"),
+    ("3", 7020, "E-Books"),
+    ("4", 3030, "Audiobooks"),
+    ("5", 8000, "E-Learning Videos"),
+    ("6", 8000, "Comedy"),
+    ("7", 7030, "Comics"),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TokenUse {
@@ -154,12 +205,28 @@ pub struct Redacted {
 impl Redacted {
     /// Refused: a key with characters outside ASCII, which a request header cannot carry (a
     /// blank key is refused as required, observed `add-none`, `add-blank`).
-    pub(crate) fn new<'s>(site: &'static Site, base: String, get: impl Fn(&str) -> &'s str) -> Result<Redacted, String> {
+    pub(crate) fn new<'s>(
+        site: &'static Site,
+        base: String,
+        get: impl Fn(&str) -> &'s str,
+    ) -> Result<Redacted, String> {
         let key = get("apikey").trim().to_string();
         if !key.is_ascii() {
-            return Err(format!("{}: setting apikey has characters outside ASCII, which a request header cannot carry", site.spec.name));
+            return Err(format!(
+                "{}: setting apikey has characters outside ASCII, which a request header cannot carry",
+                site.spec.name
+            ));
         }
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -223,7 +290,17 @@ impl Redacted {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, url, hops: 0, asked_401: false, waiting: false, result: None, categories: query.categories.clone(), rss: is_rss(query), clock }
+        SearchRun {
+            t: self,
+            url,
+            hops: 0,
+            asked_401: false,
+            waiting: false,
+            result: None,
+            categories: query.categories.clone(),
+            rss: is_rss(query),
+            clock,
+        }
     }
 
     pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
@@ -244,7 +321,11 @@ impl Redacted {
 
     /// Whether `url` is on the site (the key goes there only).
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 }
@@ -252,7 +333,27 @@ impl Redacted {
 /// Whether a search is an RSS fetch (cut to 50): no term, no music or book parameters, no id.
 fn is_rss(q: &Query) -> bool {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|v| v.trim().is_empty());
-    let given = [&q.q, &q.season, &q.ep, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.artist, &q.album, &q.year, &q.author, &q.title, &q.label, &q.track, &q.genre, &q.publisher];
+    let given = [
+        &q.q,
+        &q.season,
+        &q.ep,
+        &q.imdbid,
+        &q.tvdbid,
+        &q.tmdbid,
+        &q.rid,
+        &q.tvmazeid,
+        &q.traktid,
+        &q.doubanid,
+        &q.artist,
+        &q.album,
+        &q.year,
+        &q.author,
+        &q.title,
+        &q.label,
+        &q.track,
+        &q.genre,
+        &q.publisher,
+    ];
     given.iter().all(|v| blank(v))
 }
 
@@ -262,7 +363,10 @@ fn is_redirect(status: u16) -> bool {
 
 /// A redirect's target against `from`; none without a `Location`.
 fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| dredgr_engine::release::resolve_url(from, l))
+    resp.header("location")
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 /// A search in progress: one request, Redacted's redirects followed.
@@ -301,7 +405,9 @@ impl SearchRun<'_> {
         let url = self.url.clone().unwrap_or_default();
         self.result = Some(match resp.status {
             s if is_redirect(s) && self.t.site.follows => match location(&url, &resp) {
-                Some(_) if self.hops >= MAX_REDIRECTS => Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times"))),
+                Some(_) if self.hops >= MAX_REDIRECTS => Err(SearchError::Redirects(format!(
+                    "the site redirected the search more than {MAX_REDIRECTS} times"
+                ))),
                 Some(to) => {
                     self.hops += 1;
                     self.url = Some(to);
@@ -329,13 +435,22 @@ impl SearchRun<'_> {
 }
 
 /// A search's answer read: Prowlarr's checks, then its rows newest first.
-fn read(t: &Redacted, resp: &Response, requested: &[u32], rss: bool, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+fn read(
+    t: &Redacted,
+    resp: &Response,
+    requested: &[u32],
+    rss: bool,
+    clock: &Clock<'_>,
+) -> Result<Outcome, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
     let name = t.site.spec.name;
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type).map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
+    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+        .map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("{name}'s answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
     let status = answer.status.text("status").map_err(|e| not_read(&e))?;
@@ -447,9 +562,22 @@ pub(crate) struct Flags {
 impl Flags {
     /// The flags as read; `isFreeload` read (a value it cannot be fails) but kept only where the
     /// site has freeload torrents (`freeload`).
-    pub(crate) fn read(freeload_site: bool, free: Newton, neutral: Newton, freeload: Newton, personal: Newton, token: Newton) -> Result<Flags, String> {
+    pub(crate) fn read(
+        freeload_site: bool,
+        free: Newton,
+        neutral: Newton,
+        freeload: Newton,
+        personal: Newton,
+        token: Newton,
+    ) -> Result<Flags, String> {
         let freeload = freeload.boolean("isFreeload")?;
-        Ok(Flags { free: free.boolean("isFreeleech")?, neutral: neutral.boolean("isNeutralLeech")?, freeload: freeload && freeload_site, personal: personal.boolean("isPersonalFreeleech")?, token: token.boolean("canUseToken")? })
+        Ok(Flags {
+            free: free.boolean("isFreeleech")?,
+            neutral: neutral.boolean("isNeutralLeech")?,
+            freeload: freeload && freeload_site,
+            personal: personal.boolean("isPersonalFreeleech")?,
+            token: token.boolean("canUseToken")?,
+        })
     }
 
     pub(crate) fn is_free(self) -> bool {
@@ -492,7 +620,14 @@ pub(crate) fn group_info(freeload: bool, g: &Group, torrents: &ListOf<Torrent>) 
         release_type: text(&g.release_type, "releaseType")?,
         time: text(&g.time, "groupTime")?,
         cover: text(&g.cover, "cover")?,
-        flags: Flags::read(freeload, g.free.clone(), g.neutral.clone(), g.freeload.clone(), g.personal.clone(), g.token.clone())?,
+        flags: Flags::read(
+            freeload,
+            g.free.clone(),
+            g.neutral.clone(),
+            g.freeload.clone(),
+            g.personal.clone(),
+            g.token.clone(),
+        )?,
     })
 }
 
@@ -550,7 +685,19 @@ pub(crate) fn counts(seeders: Newton, leechers: Newton) -> Result<Counts, Search
 /// A row's release with what both kinds share; counts below 0 as 0 (EXPLAINED
 /// `redacted-out-of-range`, `orpheus-out-of-range`: Prowlarr writes them as given).
 #[allow(clippy::too_many_arguments, reason = "the fields both kinds of row share, each read apart")]
-fn release(t: &Redacted, title: String, details: String, id: i32, flags: Flags, categories: Vec<u32>, size: i64, c: &Counts, files: i32, snatches: Option<i32>, published: Timestamp) -> Release {
+fn release(
+    t: &Redacted,
+    title: String,
+    details: String,
+    id: i32,
+    flags: Flags,
+    categories: Vec<u32>,
+    size: i64,
+    c: &Counts,
+    files: i32,
+    snatches: Option<i32>,
+    published: Timestamp,
+) -> Release {
     Release {
         title,
         guid: Some(details.clone()),
@@ -572,7 +719,13 @@ fn release(t: &Redacted, title: String, details: String, id: i32, flags: Flags, 
 /// none can be spent, freeload only, a blank title, no known category, the requested
 /// categories). One Prowlarr cannot convert ([`SearchError::Row`]) is left out, the others
 /// kept (Prowlarr fails the search on it).
-fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn music(
+    t: &Redacted,
+    g: &GroupInfo,
+    r: Item<Torrent>,
+    requested: &[u32],
+    now: Timestamp,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     let r = match r {
         Item::Is(r) => r,
@@ -643,7 +796,12 @@ fn music(t: &Redacted, g: &GroupInfo, r: Item<Torrent>, requested: &[u32], now: 
 }
 
 /// The one row of a group of another category (its torrent's fields on the group).
-fn single(t: &Redacted, g: &GroupInfo, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn single(
+    t: &Redacted,
+    g: &GroupInfo,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let row = SearchError::Row;
     if g.flags.skipped(t) {
         return Ok(None);
@@ -651,13 +809,16 @@ fn single(t: &Redacted, g: &GroupInfo, requested: &[u32], clock: &Clock<'_>) -> 
     let details = details(t, g.id.as_deref(), g.torrent_id)?;
     let size = Newton::from(g.size.clone()).parsed_int64("size").map_err(row)?;
     let c = counts(Newton::from(g.seeders.clone()), Newton::from(g.leechers.clone()))?;
-    let published = if t.site.dated_groups { dated_group_time(g.time.as_deref(), clock) } else { group_time(g.time.as_deref()) }.map_err(row)?;
+    let published =
+        if t.site.dated_groups { dated_group_time(g.time.as_deref(), clock) } else { group_time(g.time.as_deref()) }
+            .map_err(row)?;
     let title = g.name.as_deref().map(dredgr_engine::filter::html_decode).unwrap_or_default();
     let categories = categories(t, g.category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    let release = release(t, title, details, g.torrent_id, g.flags, categories, size, &c, g.files, g.snatches, published);
+    let release =
+        release(t, title, details, g.torrent_id, g.flags, categories, size, &c, g.files, g.snatches, published);
     Ok(Some((published.0, release, c.peers)))
 }
 
@@ -668,7 +829,9 @@ fn single(t: &Redacted, g: &GroupInfo, requested: &[u32], clock: &Clock<'_>) -> 
 fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
     match time {
         Newton::Null => Ok(None),
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC }).map(Some).ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
+        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC })
+            .map(Some)
+            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
         other => Err(format!("a torrent's time {} is not a date", other.shown())),
     }
 }
@@ -710,7 +873,9 @@ pub(crate) fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<
             return in_years(seconds).ok_or_else(bad);
         }
     }
-    dredgr_engine::date::parse_loose(text, clock).or_else(|_| dredgr_engine::date::fuzzytime(text, clock)).map_err(|_| bad())
+    dredgr_engine::date::parse_loose(text, clock)
+        .or_else(|_| dredgr_engine::date::fuzzytime(text, clock))
+        .map_err(|_| bad())
 }
 
 /// A grab in progress: the file with the key, redirects followed (observed
@@ -743,7 +908,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -772,7 +939,11 @@ impl GrabRun<'_> {
     /// The site's page saying a token cannot be spent, for a link asking to spend one with tokens
     /// "preferred" (Prowlarr's test: not starting as a torrent does, one of its four messages).
     fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again || self.t.tokens != TokenUse::Preferred || resp.body.first().is_none_or(|&b| b == b'd') || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1")) {
+        if self.asked_again
+            || self.t.tokens != TokenUse::Preferred
+            || resp.body.first().is_none_or(|&b| b == b'd')
+            || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1"))
+        {
             return false;
         }
         let page = String::from_utf8_lossy(&resp.body);
@@ -1010,7 +1181,8 @@ mod tests {
 
     fn red(extra: &[(&'static str, &'static str)]) -> Redacted {
         let settings: Vec<(&str, &str)> = [("apikey", KEY)].into_iter().chain(extra.iter().copied()).collect();
-        Redacted::new(&REDACTED, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        Redacted::new(&REDACTED, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v))
+            .expect("valid")
     }
 
     fn q(kind: SearchType, text: &str) -> Query {
@@ -1018,7 +1190,12 @@ mod tests {
     }
 
     fn music(artist: Option<&str>, album: Option<&str>, year: Option<&str>, text: &str) -> Query {
-        Query { artist: artist.map(Into::into), album: album.map(Into::into), year: year.map(Into::into), ..q(SearchType::Music, text) }
+        Query {
+            artist: artist.map(Into::into),
+            album: album.map(Into::into),
+            year: year.map(Into::into),
+            ..q(SearchType::Music, text)
+        }
     }
 
     /// The addresses Prowlarr asked (golden `native/redacted.json`, `modes-*`, `cats-*`,
@@ -1032,49 +1209,96 @@ mod tests {
         let cases: Vec<(Query, Option<String>)> = vec![
             (q(SearchType::Search, ""), at(base)),
             (q(SearchType::Search, "Some.Album.2024"), at(&format!("{base}&searchstr=Some.Album.2024"))),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"), at(&format!("{base}&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC"))),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本"),
+                at(&format!("{base}&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
+            ),
             (q(SearchType::Search, "  lead  and   trail  "), at(&format!("{base}&searchstr=lead++and+++trail"))),
-            (music(Some("Some Artist"), Some("Some Album"), Some("2024"), ""), at(&format!("artistname=Some+Artist&groupname=Some+Album&year=2024&{base}"))),
+            (
+                music(Some("Some Artist"), Some("Some Album"), Some("2024"), ""),
+                at(&format!("artistname=Some+Artist&groupname=Some+Album&year=2024&{base}")),
+            ),
             (music(Some("VA"), Some("Some Album"), None, ""), at(&format!("groupname=Some+Album&{base}"))),
             (music(Some("va"), None, None, ""), at(&format!("artistname=va&{base}"))),
-            (music(Some("Some & Artist"), None, None, "Live"), at(&format!("artistname=Some+%26+Artist&{base}&searchstr=Live"))),
-            (music(Some("A.B."), None, None, "Some.Album: 2024!"), at(&format!("artistname=A.B.&{base}&searchstr=Some.Album+2024"))),
+            (
+                music(Some("Some & Artist"), None, None, "Live"),
+                at(&format!("artistname=Some+%26+Artist&{base}&searchstr=Live")),
+            ),
+            (
+                music(Some("A.B."), None, None, "Some.Album: 2024!"),
+                at(&format!("artistname=A.B.&{base}&searchstr=Some.Album+2024")),
+            ),
             (music(Some("  "), None, Some("x"), ""), at(base)),
             (q(SearchType::Book, "Some Book"), at(&format!("{base}&searchstr=Some+Book"))),
             (Query { author: Some("Some Author".into()), ..q(SearchType::Book, "") }, None),
             (q(SearchType::Movie, "Some Film"), None),
             (q(SearchType::Tv, "Some Show"), None),
             (Query { year: Some("2024".into()), ..q(SearchType::Search, "") }, None),
-            (Query { categories: vec![3000], ..q(SearchType::Search, "") }, at(&format!("{base}&filter_cat[1]=1&filter_cat[4]=1"))),
-            (Query { categories: vec![7000], ..q(SearchType::Search, "") }, at(&format!("{base}&filter_cat[3]=1&filter_cat[7]=1"))),
-            (Query { categories: vec![8000], ..q(SearchType::Search, "") }, at(&format!("{base}&filter_cat[5]=1&filter_cat[6]=1"))),
-            (Query { categories: vec![100_001, 100_006], ..q(SearchType::Search, "") }, at(&format!("{base}&filter_cat[1]=1&filter_cat[6]=1"))),
+            (
+                Query { categories: vec![3000], ..q(SearchType::Search, "") },
+                at(&format!("{base}&filter_cat[1]=1&filter_cat[4]=1")),
+            ),
+            (
+                Query { categories: vec![7000], ..q(SearchType::Search, "") },
+                at(&format!("{base}&filter_cat[3]=1&filter_cat[7]=1")),
+            ),
+            (
+                Query { categories: vec![8000], ..q(SearchType::Search, "") },
+                at(&format!("{base}&filter_cat[5]=1&filter_cat[6]=1")),
+            ),
+            (
+                Query { categories: vec![100_001, 100_006], ..q(SearchType::Search, "") },
+                at(&format!("{base}&filter_cat[1]=1&filter_cat[6]=1")),
+            ),
             (Query { categories: vec![2000], ..q(SearchType::Search, "") }, None),
             (Query { categories: vec![3010], ..music(None, None, None, "Some Album") }, None),
         ];
         for (query, want) in cases {
             assert_eq!(t.search_url(&query), want, "{query:?}");
         }
-        assert_eq!(red(&[("freeloadOnly", "true")]).search_url(&q(SearchType::Search, "x")), at(&format!("{base}&searchstr=x&freetorrent=4")));
+        assert_eq!(
+            red(&[("freeloadOnly", "true")]).search_url(&q(SearchType::Search, "x")),
+            at(&format!("{base}&searchstr=x&freetorrent=4"))
+        );
         // The key trimmed, to the site only; JSON asked of a search.
-        let spaced = Redacted::new(&REDACTED, BASE.into(), |n| if n == "apikey" { "  red-key-fake " } else { "" }).expect("valid");
+        let spaced = Redacted::new(&REDACTED, BASE.into(), |n| if n == "apikey" { "  red-key-fake " } else { "" })
+            .expect("valid");
         let search = spaced.request(&format!("{BASE}ajax.php?{base}"), true);
-        assert_eq!(search.headers, [("Accept".to_string(), "application/json".to_string()), ("Authorization".into(), KEY.into())]);
-        assert_eq!(spaced.request(&format!("{BASE}files/moved.torrent"), false).headers, [("Authorization".to_string(), KEY.to_string())]);
+        assert_eq!(
+            search.headers,
+            [("Accept".to_string(), "application/json".to_string()), ("Authorization".into(), KEY.into())]
+        );
+        assert_eq!(
+            spaced.request(&format!("{BASE}files/moved.torrent"), false).headers,
+            [("Authorization".to_string(), KEY.to_string())]
+        );
         assert!(spaced.request("https://files.test/x.torrent", false).headers.is_empty());
         assert!(spaced.request("https://redacted.sh.evil.test/x", false).headers.is_empty());
-        assert!(is_rss(&q(SearchType::Music, " ")) && !is_rss(&music(Some("A"), None, None, "")) && !is_rss(&q(SearchType::Search, "x")));
+        assert!(
+            is_rss(&q(SearchType::Music, " "))
+                && !is_rss(&music(Some("A"), None, None, ""))
+                && !is_rss(&q(SearchType::Search, "x"))
+        );
     }
 
     /// Prowlarr's validator (observed `add-none`, `add-blank`), the old address, what is kept
     /// out of logs.
     #[test]
     fn settings_are_checked() {
-        let made = |s: &[(&str, &str)]| crate::Native::new("redacted", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        let made = |s: &[(&str, &str)]| {
+            crate::Native::new(
+                "redacted",
+                BASE,
+                &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>(),
+            )
+        };
         assert!(made(&[]).is_err() && made(&[("apikey", "  ")]).is_err());
         assert!(made(&[("apikey", "kéy")]).err().is_some_and(|e| e.contains("outside ASCII")));
-        assert!(made(&[("apikey", "k"), ("useFreeleechToken", "3")]).err().is_some_and(|e| e.contains("one of 0, 1, 2")));
-        let old = crate::Native::new("redacted", "https://redacted.ch/", &[("apikey".into(), "k".into())]).expect("valid");
+        assert!(
+            made(&[("apikey", "k"), ("useFreeleechToken", "3")]).err().is_some_and(|e| e.contains("one of 0, 1, 2"))
+        );
+        let old =
+            crate::Native::new("redacted", "https://redacted.ch/", &[("apikey".into(), "k".into())]).expect("valid");
         assert!(matches!(&old, crate::Native::Redacted(t) if t.base == BASE));
         assert_eq!(red(&[]).secrets(), [KEY]);
     }
@@ -1086,11 +1310,16 @@ mod tests {
     }
 
     fn group(id: u32, torrents: &[String], extra: &str) -> String {
-        format!(r#"{{"groupId":{id},"groupName":"Album {id}","artist":"Some Artist","cover":"https://img.test/{id}.jpg","tags":["rock"],"bookmarked":false,"vanityHouse":false,"groupYear":2024,"releaseType":"Album","groupTime":"1731240000","maxSize":345678999,"totalSnatched":300,"totalSeeders":50,"totalLeechers":8,"torrents":[{}]{extra}}}"#, torrents.join(","))
+        format!(
+            r#"{{"groupId":{id},"groupName":"Album {id}","artist":"Some Artist","cover":"https://img.test/{id}.jpg","tags":["rock"],"bookmarked":false,"vanityHouse":false,"groupYear":2024,"releaseType":"Album","groupTime":"1731240000","maxSize":345678999,"totalSnatched":300,"totalSeeders":50,"totalLeechers":8,"torrents":[{}]{extra}}}"#,
+            torrents.join(",")
+        )
     }
 
     fn single(gid: u32, id: u32, name: &str, category: &str, time: u64, extra: &str) -> String {
-        format!(r#"{{"groupId":{gid},"groupName":"{name}","torrentId":{id},"tags":["apps.windows"],"category":"{category}","fileCount":3,"groupTime":"{time}","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#)
+        format!(
+            r#"{{"groupId":{gid},"groupName":"{name}","torrentId":{id},"tags":["apps.windows"],"category":"{category}","fileCount":3,"groupTime":"{time}","size":123456000,"snatches":10,"seeders":5,"leechers":1,"isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true{extra}}}"#
+        )
     }
 
     fn answer(groups: &[String]) -> String {
@@ -1098,7 +1327,11 @@ mod tests {
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json; charset=utf-8".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json; charset=utf-8".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     const NOW: Timestamp = Timestamp(1_800_000_000);
@@ -1115,23 +1348,63 @@ mod tests {
     /// times, Newtonsoft's conversions.
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
-        let one = |t: &str, g: &str| page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", t)], g)])).expect("read").remove(0);
+        let one = |t: &str, g: &str| {
+            page(&answer(&[group(901, &[torrent(9101, "CD", "FLAC", "Lossless", "2026-11-10 12:34:56", t)], g)]))
+                .expect("read")
+                .remove(0)
+        };
         let r = one("", "");
         assert_eq!(r.title, "Some Artist - Album 901 (2024) [Album] [FLAC Lossless / CD]");
-        assert_eq!((r.guid.as_deref(), r.download.as_deref()), (Some("https://redacted.sh/torrents.php?id=901&torrentid=9101"), Some("https://redacted.sh/ajax.php?action=download&id=9101")));
-        assert_eq!((r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.published), (&[3000, 100_001][..], Some(12), Some(140), Some(25), Some(345_678_000), Timestamp(1_794_314_096)));
-        assert_eq!((r.artist.as_deref(), r.album.as_deref(), r.year, r.tags, r.minimum_ratio, r.poster.as_deref()), (Some("Some Artist"), Some("Album 901"), Some(2024), 0, None, None));
+        assert_eq!(
+            (r.guid.as_deref(), r.download.as_deref()),
+            (
+                Some("https://redacted.sh/torrents.php?id=901&torrentid=9101"),
+                Some("https://redacted.sh/ajax.php?action=download&id=9101")
+            )
+        );
+        assert_eq!(
+            (r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.published),
+            (&[3000, 100_001][..], Some(12), Some(140), Some(25), Some(345_678_000), Timestamp(1_794_314_096))
+        );
+        assert_eq!(
+            (r.artist.as_deref(), r.album.as_deref(), r.year, r.tags, r.minimum_ratio, r.poster.as_deref()),
+            (Some("Some Artist"), Some("Album 901"), Some(2024), 0, None, None)
+        );
         // The title's parts (observed `rows`, `remaster-*`, `release-*`, `media-null`,
         // `encoding-entities`, `name-entities`, `year-zero`, `artist-null`).
         let title = |t: &str, g: &str| one(t, g).title;
-        assert_eq!(title(r#","hasLog":true,"logScore":-30,"hasCue":true,"scene":true"#, ""), "Some Artist - Album 901 (2024) [Album] [FLAC Lossless / CD / Log (-30%) / Cue]");
-        assert_eq!(title(r#","remasterTitle":"Deluxe Edition","remasterYear":2015"#, ""), "Some Artist - Album 901 (2024) [Album] [Deluxe Edition 2015] [FLAC Lossless / CD]");
-        assert_eq!(title(r#","remasterTitle":"  Spaced &amp; Remaster ""#, r#","releaseType":"Unknown""#), "Some Artist - Album 901 (2024) [Spaced & Remaster  0] [FLAC Lossless / CD]");
-        assert_eq!(title(r#","remasterTitle":"Japan","remasterYear":null,"media":null"#, r#","releaseType":"  ""#), "Some Artist - Album 901 (2024) [Japan] [FLAC Lossless / ]");
-        assert_eq!(title(r#","remasterYear":1999"#, r#","releaseType":1,"groupYear":" 2024""#), "Some Artist - Album 901 ( 2024) [1] [FLAC Lossless / CD]");
-        assert_eq!(title(r#","encoding":"24bit &amp; Lossless""#, r#","artist":"Simon &amp; Garfunkel","groupName":"A&#39;s &amp;amp; B&nbsp;C""#), "Simon & Garfunkel - A's &amp; B\u{a0}C (2024) [Album] [FLAC 24bit & Lossless / CD]");
+        assert_eq!(
+            title(r#","hasLog":true,"logScore":-30,"hasCue":true,"scene":true"#, ""),
+            "Some Artist - Album 901 (2024) [Album] [FLAC Lossless / CD / Log (-30%) / Cue]"
+        );
+        assert_eq!(
+            title(r#","remasterTitle":"Deluxe Edition","remasterYear":2015"#, ""),
+            "Some Artist - Album 901 (2024) [Album] [Deluxe Edition 2015] [FLAC Lossless / CD]"
+        );
+        assert_eq!(
+            title(r#","remasterTitle":"  Spaced &amp; Remaster ""#, r#","releaseType":"Unknown""#),
+            "Some Artist - Album 901 (2024) [Spaced & Remaster  0] [FLAC Lossless / CD]"
+        );
+        assert_eq!(
+            title(r#","remasterTitle":"Japan","remasterYear":null,"media":null"#, r#","releaseType":"  ""#),
+            "Some Artist - Album 901 (2024) [Japan] [FLAC Lossless / ]"
+        );
+        assert_eq!(
+            title(r#","remasterYear":1999"#, r#","releaseType":1,"groupYear":" 2024""#),
+            "Some Artist - Album 901 ( 2024) [1] [FLAC Lossless / CD]"
+        );
+        assert_eq!(
+            title(
+                r#","encoding":"24bit &amp; Lossless""#,
+                r#","artist":"Simon &amp; Garfunkel","groupName":"A&#39;s &amp;amp; B&nbsp;C""#
+            ),
+            "Simon & Garfunkel - A's &amp; B\u{a0}C (2024) [Album] [FLAC 24bit & Lossless / CD]"
+        );
         let odd = one("", r#","artist":null,"groupName":"A&amp;amp;B","groupYear":0"#);
-        assert_eq!((odd.title.as_str(), odd.artist, odd.album.as_deref(), odd.year), (" - A&amp;B (0) [Album] [FLAC Lossless / CD]", None, Some("A&amp;B"), None));
+        assert_eq!(
+            (odd.title.as_str(), odd.artist, odd.album.as_deref(), odd.year),
+            (" - A&amp;B (0) [Album] [FLAC Lossless / CD]", None, Some("A&amp;B"), None)
+        );
         assert_eq!(one("", r#","artist":"""#).artist.as_deref(), Some(""));
         assert_eq!(one(r#","scene":1"#, "").tags, tags::SCENE);
         // Factors: free, neutral, freeload and personal give 0; neutral and freeload upload 0.
@@ -1139,33 +1412,88 @@ mod tests {
             let r = one(t, "");
             (r.download_volume_factor, r.upload_volume_factor)
         };
-        for (t, want) in [(r#","isFreeleech":true"#, (0.0, 1.0)), (r#","isNeutralLeech":"true""#, (0.0, 0.0)), (r#","isFreeload":true"#, (0.0, 0.0)), (r#","isPersonalFreeleech":1"#, (0.0, 1.0)), ("", (1.0, 1.0))] {
+        for (t, want) in [
+            (r#","isFreeleech":true"#, (0.0, 1.0)),
+            (r#","isNeutralLeech":"true""#, (0.0, 0.0)),
+            (r#","isFreeload":true"#, (0.0, 0.0)),
+            (r#","isPersonalFreeleech":1"#, (0.0, 1.0)),
+            ("", (1.0, 1.0)),
+        ] {
             assert_eq!(factors(t), (Some(want.0), Some(want.1)), "{t}");
         }
         // Times as UTC, a zone named read in it, none as of the search (sorted last).
-        for (time, at) in [("2026-11-10T12:34:56Z", 1_794_314_096), ("2026-11-10 12:34:56 +01:00", 1_794_310_496), ("2026-11-10", 1_794_268_800), ("2026-11-10 12:34:56.789", 1_794_314_096)] {
+        for (time, at) in [
+            ("2026-11-10T12:34:56Z", 1_794_314_096),
+            ("2026-11-10 12:34:56 +01:00", 1_794_310_496),
+            ("2026-11-10", 1_794_268_800),
+            ("2026-11-10 12:34:56.789", 1_794_314_096),
+        ] {
             assert_eq!(one(&format!(r#","time":"{time}""#), "").published, Timestamp(at), "{time}");
         }
         assert_eq!((one(r#","time":null"#, "").published, one(r#","TIME":null"#, "").published), (NOW, NOW));
         // Newtonsoft's conversions: texts for numbers and back, null as the default; `int.Parse`
         // of the texts (spaces read, a fraction refused).
-        assert_eq!((one(r#","torrentId":"9101""#, "").guid, one(r#","torrentId":null"#, "").guid.is_some_and(|g| g.ends_with("&torrentid=0"))), (r.guid.clone(), true));
-        assert_eq!((one(r#","size":" 1234""#, "").size, one(r#","size":-5"#, "").size, one(r#","seeders":"30""#, "").seeders, one(r#","snatches":null"#, "").grabs, one(r#","fileCount":null"#, "").files), (Some(1234), Some(-5), Some(30), None, Some(0)));
-        assert_eq!(one("", r#","groupId":901.5"#).guid.as_deref(), Some("https://redacted.sh/torrents.php?id=901.5&torrentid=9101"));
-        assert_eq!(one(r#","logScore":"99","hasLog":true"#, "").title, "Some Artist - Album 901 (2024) [Album] [FLAC Lossless / CD / Log (99%)]");
+        assert_eq!(
+            (
+                one(r#","torrentId":"9101""#, "").guid,
+                one(r#","torrentId":null"#, "").guid.is_some_and(|g| g.ends_with("&torrentid=0"))
+            ),
+            (r.guid.clone(), true)
+        );
+        assert_eq!(
+            (
+                one(r#","size":" 1234""#, "").size,
+                one(r#","size":-5"#, "").size,
+                one(r#","seeders":"30""#, "").seeders,
+                one(r#","snatches":null"#, "").grabs,
+                one(r#","fileCount":null"#, "").files
+            ),
+            (Some(1234), Some(-5), Some(30), None, Some(0))
+        );
+        assert_eq!(
+            one("", r#","groupId":901.5"#).guid.as_deref(),
+            Some("https://redacted.sh/torrents.php?id=901.5&torrentid=9101")
+        );
+        assert_eq!(
+            one(r#","logScore":"99","hasLog":true"#, "").title,
+            "Some Artist - Album 901 (2024) [Album] [FLAC Lossless / CD / Log (99%)]"
+        );
         // Counts below 0 as 0, the peer sum unwrapped (EXPLAINED `redacted-out-of-range`).
         assert_eq!((one(r#","seeders":-3"#, "").seeders, one(r#","fileCount":-1"#, "").files), (Some(0), Some(0)));
         // Categories by the torrent's name: none or "Select Category" Music, without regard to
         // case.
-        for (cat, want) in [("null", vec![3000, 100_001]), (r#""--Select Category--""#, vec![3000, 100_001]), (r#""e-books""#, vec![7020, 100_003])] {
+        for (cat, want) in [
+            ("null", vec![3000, 100_001]),
+            (r#""--Select Category--""#, vec![3000, 100_001]),
+            (r#""e-books""#, vec![7020, 100_003]),
+        ] {
             assert_eq!(one(&format!(r#","category":{cat}"#), "").categories, want, "{cat}");
         }
         // A row of another category: its fields on the group, `groupTime` in seconds.
-        let other = |extra: &str| page(&answer(&[single(951, 9501, "Some App &amp; More", "Applications", 1_762_900_000, extra)])).expect("read");
+        let other = |extra: &str| {
+            page(&answer(&[single(951, 9501, "Some App &amp; More", "Applications", 1_762_900_000, extra)]))
+                .expect("read")
+        };
         let o = other("").remove(0);
-        assert_eq!((o.title.as_str(), o.categories.as_slice(), o.published, o.size, o.files, o.grabs, o.artist.as_deref()), ("Some App & More", &[4000, 100_002][..], Timestamp(1_762_900_000), Some(123_456_000), Some(3), Some(10), None));
-        assert_eq!((other(r#","groupTime":"yesterday""#)[0].published, other(r#","groupTime":1762900000"#)[0].published), (Timestamp(0), Timestamp(1_762_900_000)));
-        for dropped in [r#","category":" Comics ""#, r#","category":2"#, r#","groupName":null"#, r#","category":"Podcasts""#] {
+        assert_eq!(
+            (o.title.as_str(), o.categories.as_slice(), o.published, o.size, o.files, o.grabs, o.artist.as_deref()),
+            (
+                "Some App & More",
+                &[4000, 100_002][..],
+                Timestamp(1_762_900_000),
+                Some(123_456_000),
+                Some(3),
+                Some(10),
+                None
+            )
+        );
+        assert_eq!(
+            (other(r#","groupTime":"yesterday""#)[0].published, other(r#","groupTime":1762900000"#)[0].published),
+            (Timestamp(0), Timestamp(1_762_900_000))
+        );
+        for dropped in
+            [r#","category":" Comics ""#, r#","category":2"#, r#","groupName":null"#, r#","category":"Podcasts""#]
+        {
             assert!(other(dropped).is_empty(), "{dropped}");
         }
         assert_eq!(other(r#","category":null"#)[0].categories, [3000, 100_001]);
@@ -1177,33 +1505,91 @@ mod tests {
     fn rows_are_left_out_dropped_and_sorted() {
         let t = |id: u32, time: &str, extra: &str| torrent(id, "WEB", "FLAC", "Lossless", time, extra);
         let body = answer(&[
-            group(1, &[t(1, "2026-11-01 00:00:00", ""), t(2, "2026-11-12 08:00:00", ""), t(3, "2026-11-10 12:34:56", ""), t(4, "2026-11-10 12:34:56", "")], ""),
-            group(2, &[t(5, "yesterday", ""), t(6, "2026-11-11 00:00:00", r#","seeders":3.0"#), t(7, "2026-11-09 00:00:00", r#","canUseToken":false,"isFreeload":true"#), t(8, "2026-11-09 00:00:00", r#","artists":"x""#)], ""),
+            group(
+                1,
+                &[
+                    t(1, "2026-11-01 00:00:00", ""),
+                    t(2, "2026-11-12 08:00:00", ""),
+                    t(3, "2026-11-10 12:34:56", ""),
+                    t(4, "2026-11-10 12:34:56", ""),
+                ],
+                "",
+            ),
+            group(
+                2,
+                &[
+                    t(5, "yesterday", ""),
+                    t(6, "2026-11-11 00:00:00", r#","seeders":3.0"#),
+                    t(7, "2026-11-09 00:00:00", r#","canUseToken":false,"isFreeload":true"#),
+                    t(8, "2026-11-09 00:00:00", r#","artists":"x""#),
+                ],
+                "",
+            ),
             group(3, &[t(9, "2026-11-30 00:00:00", "")], r#","maxSize":"big""#),
             single(4, 10, "App", "Applications", 1_762_900_000, ""),
             single(5, 11, "App", "Applications", 1_762_900_000, r#","groupTime":"2026-11-10 12:34:56""#),
             "null".into(),
         ]);
         let got = read_with(&red(&[]), &json(&body), &[], false).expect("read");
-        let ids = |o: &Outcome| o.releases.iter().map(|r| r.to_owned().guid.unwrap_or_default().rsplit('=').next().unwrap_or("").to_string()).collect::<Vec<_>>();
+        let ids = |o: &Outcome| {
+            o.releases
+                .iter()
+                .map(|r| r.to_owned().guid.unwrap_or_default().rsplit('=').next().unwrap_or("").to_string())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(ids(&got), ["2", "3", "4", "7", "1", "10"]);
-        assert_eq!(got.unread, Some(Unread { rows: 6, first: "row 4: a torrent's time \"yesterday\" is not a date".into() }));
+        assert_eq!(
+            got.unread,
+            Some(Unread { rows: 6, first: "row 4: a torrent's time \"yesterday\" is not a date".into() })
+        );
         // Tokens required: what can spend none is dropped, free or not; freeload only: what is
         // not freeload.
-        assert_eq!(ids(&read_with(&red(&[("useFreeleechToken", "2")]), &json(&body), &[], false).expect("read")), ["2", "3", "4", "1", "10"]);
+        assert_eq!(
+            ids(&read_with(&red(&[("useFreeleechToken", "2")]), &json(&body), &[], false).expect("read")),
+            ["2", "3", "4", "1", "10"]
+        );
         assert_eq!(ids(&read_with(&red(&[("freeloadOnly", "true")]), &json(&body), &[], false).expect("read")), ["7"]);
         // The requested categories filtered here, a parent taking its children.
         assert_eq!(read_with(&red(&[]), &json(&body), &[4000], false).expect("read").releases.len(), 1);
         assert_eq!(read_with(&red(&[]), &json(&body), &[3000], false).expect("read").releases.len(), 5);
         // An RSS fetch keeps the newest 50; others every row.
-        let many: Vec<String> = (0..30).map(|g| group(g, &[t(g * 2, &format!("2026-11-{:02} 00:00:00", 1 + g % 28), ""), t(g * 2 + 1, "2026-11-01 00:00:00", "")], "")).collect();
-        assert_eq!((read_with(&red(&[]), &json(&answer(&many)), &[], true).expect("read").releases.len(), read_with(&red(&[]), &json(&answer(&many)), &[], false).expect("read").releases.len()), (50, 60));
+        let many: Vec<String> = (0..30)
+            .map(|g| {
+                group(
+                    g,
+                    &[
+                        t(g * 2, &format!("2026-11-{:02} 00:00:00", 1 + g % 28), ""),
+                        t(g * 2 + 1, "2026-11-01 00:00:00", ""),
+                    ],
+                    "",
+                )
+            })
+            .collect();
+        assert_eq!(
+            (
+                read_with(&red(&[]), &json(&answer(&many)), &[], true).expect("read").releases.len(),
+                read_with(&red(&[]), &json(&answer(&many)), &[], false).expect("read").releases.len()
+            ),
+            (50, 60)
+        );
         // Every row unreadable fails the search with the first one's reason.
-        for bad in [r#","torrentId":4000000000"#, r#","size":null"#, r#","isFreeleech":"1""#, r#","leechers":3000000000"#, r#","time":1762770000"#] {
-            assert!(matches!(page(&answer(&[group(1, &[t(1, "2026-11-01 00:00:00", bad)], "")])), Err(SearchError::Row(_))), "{bad}");
+        for bad in [
+            r#","torrentId":4000000000"#,
+            r#","size":null"#,
+            r#","isFreeleech":"1""#,
+            r#","leechers":3000000000"#,
+            r#","time":1762770000"#,
+        ] {
+            assert!(
+                matches!(page(&answer(&[group(1, &[t(1, "2026-11-01 00:00:00", bad)], "")])), Err(SearchError::Row(_))),
+                "{bad}"
+            );
         }
         for bad in [r#","groupYear":null"#, r#","groupYear":2024.0"#, r#","groupId":null"#, r#","torrents":null"#] {
-            assert!(matches!(page(&answer(&[group(1, &[t(1, "2026-11-01 00:00:00", "")], bad)])), Err(SearchError::Row(_))), "{bad}");
+            assert!(
+                matches!(page(&answer(&[group(1, &[t(1, "2026-11-01 00:00:00", "")], bad)])), Err(SearchError::Row(_))),
+                "{bad}"
+            );
         }
         assert_eq!(page(&answer(&[group(1, &[], "")])).expect("no torrents").len(), 0);
     }
@@ -1228,10 +1614,23 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"status":"success","response":[]}"#, r#"{"status":"success","response":{"results":null}}"#, r#"{"status":"success","response":{"currentPage":1}}"#, r#"{"status":"success","response":{"pages":[],"results":[]}}"#, "[]", ""] {
+        for bad in [
+            r#"{"status":"success","response":[]}"#,
+            r#"{"status":"success","response":{"results":null}}"#,
+            r#"{"status":"success","response":{"currentPage":1}}"#,
+            r#"{"status":"success","response":{"pages":[],"results":[]}}"#,
+            "[]",
+            "",
+        ] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
-        let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });
+        let typed = |ct: &str| {
+            count(&Response {
+                status: 200,
+                headers: vec![("content-type".into(), ct.into())],
+                body: one.as_bytes().to_vec(),
+            })
+        };
         assert_eq!(typed("application/json").expect("read"), 1);
         for ct in ["text/plain", "Application/JSON", "text/html; charset=utf-8", ""] {
             assert!(typed(ct).is_err(), "{ct}");
@@ -1252,10 +1651,13 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = q(SearchType::Search, "x");
-        let out = run_blocking(NativeRun(Inner::Redacted(t.search(&query, Clock { now: NOW, zone: &UTC }), &mut session)), |req| {
-            sent.push(req.url.clone());
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::Redacted(t.search(&query, Clock { now: NOW, zone: &UTC }), &mut session)),
+            |req| {
+                sent.push(req.url.clone());
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -1268,12 +1670,22 @@ mod tests {
         let (sent, out) = search(&t, vec![status(401), status(401)]);
         assert_eq!((sent.len(), out), (2, Err(SearchError::Status(401))));
         assert_eq!(search(&t, vec![status(401), ok.clone()]).1, Ok(1));
-        assert_eq!(search(&t, vec![status(429)]), (vec![format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc&searchstr=x")], Err(SearchError::Status(429))));
+        assert_eq!(
+            search(&t, vec![status(429)]),
+            (
+                vec![format!("{BASE}ajax.php?action=browse&order_by=time&order_way=desc&searchstr=x")],
+                Err(SearchError::Status(429))
+            )
+        );
         let (sent, out) = search(&t, vec![redirect("ajax.php?page=2"), ok.clone()]);
         assert_eq!((sent[1].as_str(), out), ("https://redacted.sh/ajax.php?page=2", Ok(1)));
         let (sent, out) = search(&t, (0..5).map(|_| redirect("ajax.php?page=2")).collect());
         assert!(sent.len() == 5 && matches!(out, Err(SearchError::Redirects(_))), "{out:?}");
-        let page = Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: b"<html>login</html>".to_vec() };
+        let page = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: b"<html>login</html>".to_vec(),
+        };
         assert!(matches!(search(&t, vec![redirect("login.php"), page]).1, Err(SearchError::Response(_))));
         assert_eq!(search(&t, vec![status(302)]).1, Err(SearchError::Status(302)));
     }
@@ -1284,42 +1696,88 @@ mod tests {
     #[test]
     fn grabs_send_the_key_and_retry_without_a_token() {
         let link = "https://redacted.sh/ajax.php?action=download&id=9306&usetoken=1";
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
-        let page = |text: &str| Response { status: 200, headers: vec![("content-type".into(), "text/html".into())], body: format!("<html><body><p>{text}</p></body></html>").into_bytes() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
+        let page = |text: &str| Response {
+            status: 200,
+            headers: vec![("content-type".into(), "text/html".into())],
+            body: format!("<html><body><p>{text}</p></body></html>").into_bytes(),
+        };
         let grab = |t: &Redacted, link: &str, answers: Vec<Response>| {
             let mut session = dredgr_engine::login::Session::new();
             let mut sent: Vec<(String, Option<String>)> = Vec::new();
             let mut left = answers.into_iter();
             let out = run_blocking(NativeRun(Inner::RedactedGrab(t.grab(link), &mut session)), |req| {
-                sent.push((req.url.clone(), req.headers.iter().find(|(k, _)| k == "Authorization").map(|(_, v)| v.clone())));
+                sent.push((
+                    req.url.clone(),
+                    req.headers.iter().find(|(k, _)| k == "Authorization").map(|(_, v)| v.clone()),
+                ));
                 left.next().expect("an answer for every request")
             });
             (sent, out.map(|o| o.grabbed))
         };
         let preferred = red(&[("useFreeleechToken", "1")]);
-        let (sent, got) = grab(&preferred, link, vec![page("You do not have any freeleech tokens left. Please use the regular DL link."), file.clone()]);
-        assert_eq!(sent, [(link.to_string(), Some(KEY.to_string())), ("https://redacted.sh/ajax.php?action=download&id=9306".to_string(), Some(KEY.to_string()))]);
+        let (sent, got) = grab(
+            &preferred,
+            link,
+            vec![page("You do not have any freeleech tokens left. Please use the regular DL link."), file.clone()],
+        );
+        assert_eq!(
+            sent,
+            [
+                (link.to_string(), Some(KEY.to_string())),
+                ("https://redacted.sh/ajax.php?action=download&id=9306".to_string(), Some(KEY.to_string()))
+            ]
+        );
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
-        for text in ["You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here."] {
+        for text in
+            ["You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here."]
+        {
             assert_eq!(grab(&preferred, link, vec![page(text), file.clone()]).0.len(), 2, "{text}");
         }
         // Once only; another page, tokens required, a link without the token: as it came.
-        assert_eq!(grab(&preferred, link, vec![page("You cannot use tokens here"), page("You cannot use tokens here")]).0.len(), 2);
+        assert_eq!(
+            grab(&preferred, link, vec![page("You cannot use tokens here"), page("You cannot use tokens here")])
+                .0
+                .len(),
+            2
+        );
         assert_eq!(grab(&preferred, link, vec![page("Your request is broken.")]).0.len(), 1);
-        assert_eq!(grab(&red(&[("useFreeleechToken", "2")]), link, vec![page("You cannot use tokens here")]).0.len(), 1);
-        assert_eq!(grab(&preferred, "https://redacted.sh/ajax.php?action=download&id=9", vec![page("You cannot use tokens here")]).0.len(), 1);
+        assert_eq!(
+            grab(&red(&[("useFreeleechToken", "2")]), link, vec![page("You cannot use tokens here")]).0.len(),
+            1
+        );
+        assert_eq!(
+            grab(
+                &preferred,
+                "https://redacted.sh/ajax.php?action=download&id=9",
+                vec![page("You cannot use tokens here")]
+            )
+            .0
+            .len(),
+            1
+        );
         // Redirects followed, the key only on the site; a magnet the answer; a failure the site's.
         let (sent, _) = grab(&red(&[]), link, vec![redirect("files/moved.torrent"), file.clone()]);
         assert_eq!((sent[1].0.as_str(), sent[1].1.as_deref()), ("https://redacted.sh/files/moved.torrent", Some(KEY)));
         let (sent, got) = grab(&red(&[]), link, vec![redirect("https://files.test/x.torrent"), file]);
         assert_eq!((sent[1].1.as_deref(), got.is_ok()), (None, true));
-        assert!(matches!(grab(&red(&[]), link, vec![redirect("magnet:?xt=urn:btih:77")]).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:77"));
+        assert!(
+            matches!(grab(&red(&[]), link, vec![redirect("magnet:?xt=urn:btih:77")]).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:77")
+        );
         assert_eq!(grab(&red(&[]), link, vec![status(404)]).1.err(), Some(SearchError::Status(404)));
     }
 
     fn ops(extra: &[(&'static str, &'static str)]) -> Redacted {
-        let settings: Vec<(&str, &str)> = [("apikey", " ops-key-fake ")].into_iter().chain(extra.iter().copied()).collect();
-        Redacted::new(&ORPHEUS, "https://orpheus.network/".into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        let settings: Vec<(&str, &str)> =
+            [("apikey", " ops-key-fake ")].into_iter().chain(extra.iter().copied()).collect();
+        Redacted::new(&ORPHEUS, "https://orpheus.network/".into(), |n| {
+            settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
+        .expect("valid")
     }
 
     /// Orpheus (golden `native/orpheus.json`): `token <key>`, no freeload filter or meaning, a
@@ -1327,26 +1785,68 @@ mod tests {
     #[test]
     fn orpheus_is_redacted_but_for_its_site() {
         let t = ops(&[("freeloadOnly", "true"), ("useFreeleechToken", "1")]);
-        assert_eq!(t.search_url(&q(SearchType::Search, "x")).as_deref(), Some("https://orpheus.network/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=x"));
-        assert_eq!(t.request("https://orpheus.network/ajax.php?action=browse", true).headers, [("Accept".to_string(), "application/json".to_string()), ("Authorization".into(), "token ops-key-fake".into())]);
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "x")).as_deref(),
+            Some("https://orpheus.network/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=x")
+        );
+        assert_eq!(
+            t.request("https://orpheus.network/ajax.php?action=browse", true).headers,
+            [
+                ("Accept".to_string(), "application/json".to_string()),
+                ("Authorization".into(), "token ops-key-fake".into())
+            ]
+        );
         assert_eq!(t.secrets(), ["ops-key-fake"]);
         // `isFreeload` is no free torrent here (observed `rows`: 9303), so the token is asked.
-        let body = answer(&[group(1, &[torrent(1, "WEB", "MP3", "320", "2026-11-10 12:34:56", r#","isFreeload":true"#)], "")]);
-        let r = read(&t, &json(&body), &[], false, &Clock { now: NOW, zone: &UTC }).expect("read").releases.iter().next().expect("a row").to_owned();
-        assert_eq!((r.download_volume_factor, r.upload_volume_factor, r.download.as_deref()), (Some(1.0), Some(1.0), Some("https://orpheus.network/ajax.php?action=download&id=1&usetoken=1")));
-        assert!(matches!(read(&t, &json(&body.replace("\"isFreeload\":true", "\"isFreeload\":\"x\"")), &[], false, &Clock { now: NOW, zone: &UTC }), Err(SearchError::Row(_))), "still read");
+        let body =
+            answer(&[group(1, &[torrent(1, "WEB", "MP3", "320", "2026-11-10 12:34:56", r#","isFreeload":true"#)], "")]);
+        let r = read(&t, &json(&body), &[], false, &Clock { now: NOW, zone: &UTC })
+            .expect("read")
+            .releases
+            .iter()
+            .next()
+            .expect("a row")
+            .to_owned();
+        assert_eq!(
+            (r.download_volume_factor, r.upload_volume_factor, r.download.as_deref()),
+            (Some(1.0), Some(1.0), Some("https://orpheus.network/ajax.php?action=download&id=1&usetoken=1"))
+        );
+        assert!(
+            matches!(
+                read(
+                    &t,
+                    &json(&body.replace("\"isFreeload\":true", "\"isFreeload\":\"x\"")),
+                    &[],
+                    false,
+                    &Clock { now: NOW, zone: &UTC }
+                ),
+                Err(SearchError::Row(_))
+            ),
+            "still read"
+        );
         // Observed `redirect-other`, `redirect-login`: one request, the search fails.
         let mut session = dredgr_engine::login::Session::new();
         let mut sent = 0;
         let query = q(SearchType::Search, "x");
-        let out = run_blocking(NativeRun(Inner::Redacted(t.search(&query, Clock { now: NOW, zone: &UTC }), &mut session)), |_| {
-            sent += 1;
-            redirect("login.php")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::Redacted(t.search(&query, Clock { now: NOW, zone: &UTC }), &mut session)),
+            |_| {
+                sent += 1;
+                redirect("login.php")
+            },
+        );
         assert_eq!((sent, out.map(|o| o.releases.len())), (1, Err(SearchError::Status(302))));
-        let made = |s: &[(&str, &str)]| crate::Native::new("orpheus", "https://orpheus.network/", &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        let made = |s: &[(&str, &str)]| {
+            crate::Native::new(
+                "orpheus",
+                "https://orpheus.network/",
+                &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>(),
+            )
+        };
         assert!(made(&[]).is_err() && made(&[("apikey", " ")]).is_err());
-        assert!(matches!(made(&[("apikey", "k")]), Ok(crate::Native::Redacted(t)) if t.site.spec.id == "orpheus" && !t.freeload));
+        assert!(
+            matches!(made(&[("apikey", "k")]), Ok(crate::Native::Redacted(t)) if t.site.spec.id == "orpheus" && !t.freeload)
+        );
         assert_eq!(ORPHEUS.spec.settings.iter().map(|s| s.name).collect::<Vec<_>>(), ["apikey", "useFreeleechToken"]);
     }
 

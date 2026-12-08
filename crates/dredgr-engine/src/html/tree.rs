@@ -305,7 +305,17 @@ impl Builder {
     }
 
     fn finish(mut self) -> Document {
-        let mut doc = std::mem::replace(&mut self.doc, Document { nodes: Vec::new(), templates: Vec::new(), strings: String::new(), attrs: Vec::new(), positions_stale: false, doctypes: Vec::new() });
+        let mut doc = std::mem::replace(
+            &mut self.doc,
+            Document {
+                nodes: Vec::new(),
+                templates: Vec::new(),
+                strings: String::new(),
+                attrs: Vec::new(),
+                positions_stale: false,
+                doctypes: Vec::new(),
+            },
+        );
         doc.templates = std::mem::take(&mut self.templates);
         doc.index();
         let mut info = std::mem::take(&mut self.info);
@@ -347,7 +357,11 @@ impl Builder {
         let (first, count) = t.attrs;
         self.attrs_taken |= count > 0;
         if ns == Ns::Html {
-            return self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation: false }, at);
+            return self.finish_element(
+                NodeData::Element { name, ns, attrs: (first, count) },
+                Info { ns, tag: Some(t.tag), html_annotation: false },
+                at,
+            );
         }
         let html_annotation = ns == Ns::MathMl
             && t.tag == T::AnnotationXml
@@ -364,13 +378,19 @@ impl Builder {
                 self.doc.attrs[i][0] = self.doc.push_str(fixed);
             }
         }
-        self.finish_element(NodeData::Element { name, ns, attrs: (first, count) }, Info { ns, tag: Some(t.tag), html_annotation }, at)
+        self.finish_element(
+            NodeData::Element { name, ns, attrs: (first, count) },
+            Info { ns, tag: Some(t.tag), html_annotation },
+            at,
+        )
     }
 
     /// A start tag token's attributes.
     fn tag_attrs(&self, t: &StartTag<'_>) -> impl Iterator<Item = (&str, &str)> + '_ {
         let (first, count) = t.attrs;
-        self.doc.attrs[first as usize..(first + count) as usize].iter().map(|&[n, v]| (self.doc.str(n), self.doc.str(v)))
+        self.doc.attrs[first as usize..(first + count) as usize]
+            .iter()
+            .map(|&[n, v]| (self.doc.str(n), self.doc.str(v)))
     }
 
     fn has_attr(&self, t: &StartTag<'_>, name: &str) -> bool {
@@ -417,14 +437,32 @@ impl Builder {
     /// kept out of the tree with its contents, so selectors do not reach them and the host's
     /// children and text are as if it were not there (Prowlarr 3.1, AngleSharp 1.8.6).
     fn declarative_shadow_host(&self, t: &StartTag<'_>) -> Option<NodeId> {
-        if !(self.attr_is(t, "shadowrootmode", "open") || self.attr_is(t, "shadowrootmode", "closed")) || self.open.len() < 2 {
+        if !(self.attr_is(t, "shadowrootmode", "open") || self.attr_is(t, "shadowrootmode", "closed"))
+            || self.open.len() < 2
+        {
             return None;
         }
         let host = self.current();
         let can_host = self.info[host].ns == Ns::Html
             && match self.tag(host) {
-                T::Article | T::Aside | T::Blockquote | T::Body | T::Div | T::Footer | T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 | T::Header | T::Main | T::Nav | T::P
-                | T::Section | T::Span => true,
+                T::Article
+                | T::Aside
+                | T::Blockquote
+                | T::Body
+                | T::Div
+                | T::Footer
+                | T::H1
+                | T::H2
+                | T::H3
+                | T::H4
+                | T::H5
+                | T::H6
+                | T::Header
+                | T::Main
+                | T::Nav
+                | T::P
+                | T::Section
+                | T::Span => true,
                 T::Other => is_custom_element_name(self.local(host)),
                 _ => false,
             };
@@ -459,7 +497,8 @@ impl Builder {
 
     /// Whether an element is an HTML element with the tag name of an end tag token.
     fn matches_end(&self, id: NodeId, t: T, name: &str) -> bool {
-        self.info[id].ns == Ns::Html && if t == T::Other { self.tag(id) == T::Other && self.local(id) == name } else { self.tag(id) == t }
+        self.info[id].ns == Ns::Html
+            && if t == T::Other { self.tag(id) == T::Other && self.local(id) == name } else { self.tag(id) == t }
     }
 
     fn current(&self) -> NodeId {
@@ -476,14 +515,89 @@ impl Builder {
         match i.ns {
             Ns::Html => matches!(
                 t,
-                T::Address | T::Applet | T::Area | T::Article | T::Aside | T::Base | T::Basefont | T::Bgsound | T::Blockquote | T::Body | T::Br
-                    | T::Button | T::Caption | T::Center | T::Col | T::Colgroup | T::Dd | T::Details | T::Dir | T::Div | T::Dl | T::Dt
-                    | T::Embed | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Form | T::Frame | T::Frameset | T::H1 | T::H2
-                    | T::H3 | T::H4 | T::H5 | T::H6 | T::Head | T::Header | T::Hgroup | T::Hr | T::Html | T::Iframe | T::Img | T::Input
-                    | T::Keygen | T::Li | T::Link | T::Listing | T::Main | T::Marquee | T::Menu | T::Meta | T::Nav | T::Noembed
-                    | T::Noframes | T::Noscript | T::Object | T::Ol | T::P | T::Param | T::Plaintext | T::Pre | T::Script | T::Search
-                    | T::Section | T::Select | T::Source | T::Style | T::Summary | T::Table | T::Tbody | T::Td | T::Template
-                    | T::Textarea | T::Tfoot | T::Th | T::Thead | T::Title | T::Tr | T::Track | T::Ul | T::Wbr | T::Xmp
+                T::Address
+                    | T::Applet
+                    | T::Area
+                    | T::Article
+                    | T::Aside
+                    | T::Base
+                    | T::Basefont
+                    | T::Bgsound
+                    | T::Blockquote
+                    | T::Body
+                    | T::Br
+                    | T::Button
+                    | T::Caption
+                    | T::Center
+                    | T::Col
+                    | T::Colgroup
+                    | T::Dd
+                    | T::Details
+                    | T::Dir
+                    | T::Div
+                    | T::Dl
+                    | T::Dt
+                    | T::Embed
+                    | T::Fieldset
+                    | T::Figcaption
+                    | T::Figure
+                    | T::Footer
+                    | T::Form
+                    | T::Frame
+                    | T::Frameset
+                    | T::H1
+                    | T::H2
+                    | T::H3
+                    | T::H4
+                    | T::H5
+                    | T::H6
+                    | T::Head
+                    | T::Header
+                    | T::Hgroup
+                    | T::Hr
+                    | T::Html
+                    | T::Iframe
+                    | T::Img
+                    | T::Input
+                    | T::Keygen
+                    | T::Li
+                    | T::Link
+                    | T::Listing
+                    | T::Main
+                    | T::Marquee
+                    | T::Menu
+                    | T::Meta
+                    | T::Nav
+                    | T::Noembed
+                    | T::Noframes
+                    | T::Noscript
+                    | T::Object
+                    | T::Ol
+                    | T::P
+                    | T::Param
+                    | T::Plaintext
+                    | T::Pre
+                    | T::Script
+                    | T::Search
+                    | T::Section
+                    | T::Select
+                    | T::Source
+                    | T::Style
+                    | T::Summary
+                    | T::Table
+                    | T::Tbody
+                    | T::Td
+                    | T::Template
+                    | T::Textarea
+                    | T::Tfoot
+                    | T::Th
+                    | T::Thead
+                    | T::Title
+                    | T::Tr
+                    | T::Track
+                    | T::Ul
+                    | T::Wbr
+                    | T::Xmp
             ),
             Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
             Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
@@ -497,14 +611,18 @@ impl Builder {
 
     fn html_ip(&self, id: NodeId) -> bool {
         let i = self.info[id];
-        (i.ns == Ns::MathMl && i.html_annotation) || (i.ns == Ns::Svg && matches!(self.tag(id), T::ForeignObject | T::Desc | T::Title))
+        (i.ns == Ns::MathMl && i.html_annotation)
+            || (i.ns == Ns::Svg && matches!(self.tag(id), T::ForeignObject | T::Desc | T::Title))
     }
 
     fn scope_boundary(&self, id: NodeId, scope: Scope) -> bool {
         let i = self.info[id];
         let t = i.tag.unwrap_or(T::Other);
         let base = || match i.ns {
-            Ns::Html => matches!(t, T::Applet | T::Caption | T::Html | T::Table | T::Td | T::Th | T::Marquee | T::Object | T::Template),
+            Ns::Html => matches!(
+                t,
+                T::Applet | T::Caption | T::Html | T::Table | T::Td | T::Th | T::Marquee | T::Object | T::Template
+            ),
             Ns::MathMl => matches!(t, T::Mi | T::Mo | T::Mn | T::Ms | T::Mtext | T::AnnotationXml),
             Ns::Svg => matches!(t, T::ForeignObject | T::Desc | T::Title),
             Ns::Xml => false,
@@ -585,7 +703,10 @@ impl Builder {
     fn generate_implied_end_tags(&mut self, except: Option<T>) {
         while let Some(&c) = self.open.last() {
             let t = self.tag(c);
-            if self.info[c].ns == Ns::Html && matches!(t, T::Dd | T::Dt | T::Li | T::Optgroup | T::Option | T::P | T::Rb | T::Rp | T::Rt | T::Rtc) && Some(t) != except {
+            if self.info[c].ns == Ns::Html
+                && matches!(t, T::Dd | T::Dt | T::Li | T::Optgroup | T::Option | T::P | T::Rb | T::Rp | T::Rt | T::Rtc)
+                && Some(t) != except
+            {
                 self.open.pop();
             } else {
                 break;
@@ -598,8 +719,24 @@ impl Builder {
             if self.info[c].ns == Ns::Html
                 && matches!(
                     self.tag(c),
-                    T::Caption | T::Colgroup | T::Dd | T::Dt | T::Li | T::Optgroup | T::Option | T::P | T::Rb | T::Rp | T::Rt | T::Rtc
-                        | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr
+                    T::Caption
+                        | T::Colgroup
+                        | T::Dd
+                        | T::Dt
+                        | T::Li
+                        | T::Optgroup
+                        | T::Option
+                        | T::P
+                        | T::Rb
+                        | T::Rp
+                        | T::Rt
+                        | T::Rtc
+                        | T::Tbody
+                        | T::Td
+                        | T::Tfoot
+                        | T::Th
+                        | T::Thead
+                        | T::Tr
                 )
             {
                 self.open.pop();
@@ -612,7 +749,10 @@ impl Builder {
     /// The appropriate place for inserting a node.
     fn place(&self, override_target: Option<NodeId>) -> (NodeId, Option<NodeId>) {
         let target = override_target.unwrap_or_else(|| self.current());
-        let (parent, before) = if self.foster && self.info[target].ns == Ns::Html && matches!(self.tag(target), T::Table | T::Tbody | T::Tfoot | T::Thead | T::Tr) {
+        let (parent, before) = if self.foster
+            && self.info[target].ns == Ns::Html
+            && matches!(self.tag(target), T::Table | T::Tbody | T::Tfoot | T::Thead | T::Tr)
+        {
             let last_template = self.open.iter().rposition(|&n| self.is(n, T::Template));
             let last_table = self.open.iter().rposition(|&n| self.is(n, T::Table));
             match (last_template, last_table) {
@@ -732,7 +872,8 @@ impl Builder {
 
     /// Whether two elements have the same attributes (in any order).
     fn same_attrs(&self, a: NodeId, b: NodeId) -> bool {
-        self.doc.attrs(a).count() == self.doc.attrs(b).count() && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
+        self.doc.attrs(a).count() == self.doc.attrs(b).count()
+            && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
     }
 
     fn push_formatting(&mut self, id: NodeId) {
@@ -742,7 +883,8 @@ impl Builder {
             match *e {
                 Formatting::Marker => break,
                 Formatting::Element(_, src) => {
-                    if self.info[src].ns == self.info[id].ns && self.doc.same_name(src, id) && self.same_attrs(src, id) {
+                    if self.info[src].ns == self.info[id].ns && self.doc.same_name(src, id) && self.same_attrs(src, id)
+                    {
                         same += 1;
                         earliest = i;
                     }
@@ -996,7 +1138,9 @@ impl Builder {
 
     fn clear_to_table_context(&mut self, stops: &[T]) {
         while let Some(&c) = self.open.last() {
-            if self.info[c].ns == Ns::Html && (stops.contains(&self.tag(c)) || matches!(self.tag(c), T::Template | T::Html)) {
+            if self.info[c].ns == Ns::Html
+                && (stops.contains(&self.tag(c)) || matches!(self.tag(c), T::Template | T::Html))
+            {
                 break;
             }
             self.open.pop();
@@ -1085,7 +1229,9 @@ impl Builder {
             }
             Mode::InTable | Mode::InTableBody | Mode::InRow => {
                 let cur = self.current();
-                if self.info[cur].ns == Ns::Html && matches!(self.tag(cur), T::Table | T::Tbody | T::Template | T::Tfoot | T::Thead | T::Tr) {
+                if self.info[cur].ns == Ns::Html
+                    && matches!(self.tag(cur), T::Table | T::Tbody | T::Template | T::Tfoot | T::Thead | T::Tr)
+                {
                     self.table_text.clear();
                     self.table_text_dirty = false;
                     self.original = self.mode;
@@ -1402,7 +1548,9 @@ impl Builder {
                 Done
             }
             Tok::Comment(_) => self.in_head(tok),
-            Tok::Start(t) if matches!(t.tag, T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Style) => self.in_head(tok),
+            Tok::Start(t) if matches!(t.tag, T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Style) => {
+                self.in_head(tok)
+            }
             Tok::Start(t) if matches!(t.tag, T::Head | T::Noscript) => Done,
             Tok::End(t, _) if *t != T::Br => Done,
             _ => {
@@ -1433,7 +1581,16 @@ impl Builder {
                     self.mode = Mode::InFrameset;
                     Done
                 }
-                T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+                T::Base
+                | T::Basefont
+                | T::Bgsound
+                | T::Link
+                | T::Meta
+                | T::Noframes
+                | T::Script
+                | T::Style
+                | T::Template
+                | T::Title => {
                     let head = self.head.expect("head exists after head");
                     self.open.push(head);
                     let flow = self.in_head(tok);
@@ -1481,7 +1638,16 @@ impl Builder {
                     self.add_missing_attrs(html, t);
                 }
             }
-            T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+            T::Base
+            | T::Basefont
+            | T::Bgsound
+            | T::Link
+            | T::Meta
+            | T::Noframes
+            | T::Script
+            | T::Style
+            | T::Template
+            | T::Title => {
                 return self.in_head(&Tok::Start(*t));
             }
             T::Body => {
@@ -1500,15 +1666,39 @@ impl Builder {
                     self.mode = Mode::InFrameset;
                 }
             }
-            T::Address | T::Article | T::Aside | T::Blockquote | T::Center | T::Details | T::Dialog | T::Dir | T::Div | T::Dl
-            | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Header | T::Hgroup | T::Main | T::Menu | T::Nav | T::Ol
-            | T::P | T::Search | T::Section | T::Summary | T::Ul => {
+            T::Address
+            | T::Article
+            | T::Aside
+            | T::Blockquote
+            | T::Center
+            | T::Details
+            | T::Dialog
+            | T::Dir
+            | T::Div
+            | T::Dl
+            | T::Fieldset
+            | T::Figcaption
+            | T::Figure
+            | T::Footer
+            | T::Header
+            | T::Hgroup
+            | T::Main
+            | T::Menu
+            | T::Nav
+            | T::Ol
+            | T::P
+            | T::Search
+            | T::Section
+            | T::Summary
+            | T::Ul => {
                 self.close_p_in_button_scope();
                 self.insert_html(t);
             }
             T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 => {
                 self.close_p_in_button_scope();
-                if self.open.last().is_some_and(|&c| self.info[c].ns == Ns::Html && matches!(self.tag(c), T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6)) {
+                if self.open.last().is_some_and(|&c| {
+                    self.info[c].ns == Ns::Html && matches!(self.tag(c), T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6)
+                }) {
                     self.pop();
                 }
                 self.insert_html(t);
@@ -1540,7 +1730,9 @@ impl Builder {
                         self.pop_until(nt);
                         break;
                     }
-                    if self.special(node) && !(self.info[node].ns == Ns::Html && matches!(self.tag(node), T::Address | T::Div | T::P)) {
+                    if self.special(node)
+                        && !(self.info[node].ns == Ns::Html && matches!(self.tag(node), T::Address | T::Div | T::P))
+                    {
                         break;
                     }
                 }
@@ -1586,7 +1778,18 @@ impl Builder {
                 let id = self.insert_html(t);
                 self.push_formatting(id);
             }
-            T::B | T::Big | T::Code | T::Em | T::Font | T::I | T::S | T::Small | T::Strike | T::Strong | T::Tt | T::U => {
+            T::B
+            | T::Big
+            | T::Code
+            | T::Em
+            | T::Font
+            | T::I
+            | T::S
+            | T::Small
+            | T::Strike
+            | T::Strong
+            | T::Tt
+            | T::U => {
                 self.reconstruct_formatting();
                 let id = self.insert_html(t);
                 self.push_formatting(id);
@@ -1671,7 +1874,10 @@ impl Builder {
                 self.reconstruct_formatting();
                 self.insert_html(t);
                 self.frameset_ok = false;
-                self.mode = if matches!(self.mode, Mode::InTable | Mode::InCaption | Mode::InTableBody | Mode::InRow | Mode::InCell) {
+                self.mode = if matches!(
+                    self.mode,
+                    Mode::InTable | Mode::InCaption | Mode::InTableBody | Mode::InRow | Mode::InCell
+                ) {
                     Mode::InSelectInTable
                 } else {
                     Mode::InSelect
@@ -1704,7 +1910,17 @@ impl Builder {
                     self.pop();
                 }
             }
-            T::Caption | T::Col | T::Colgroup | T::Frame | T::Head | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr => {}
+            T::Caption
+            | T::Col
+            | T::Colgroup
+            | T::Frame
+            | T::Head
+            | T::Tbody
+            | T::Td
+            | T::Tfoot
+            | T::Th
+            | T::Thead
+            | T::Tr => {}
             _ => {
                 self.reconstruct_formatting();
                 self.insert_html(t);
@@ -1727,9 +1943,33 @@ impl Builder {
                     return Again;
                 }
             }
-            T::Address | T::Article | T::Aside | T::Blockquote | T::Button | T::Center | T::Details | T::Dialog | T::Dir | T::Div
-            | T::Dl | T::Fieldset | T::Figcaption | T::Figure | T::Footer | T::Header | T::Hgroup | T::Listing | T::Main | T::Menu
-            | T::Nav | T::Ol | T::Pre | T::Search | T::Section | T::Summary | T::Ul => {
+            T::Address
+            | T::Article
+            | T::Aside
+            | T::Blockquote
+            | T::Button
+            | T::Center
+            | T::Details
+            | T::Dialog
+            | T::Dir
+            | T::Div
+            | T::Dl
+            | T::Fieldset
+            | T::Figcaption
+            | T::Figure
+            | T::Footer
+            | T::Header
+            | T::Hgroup
+            | T::Listing
+            | T::Main
+            | T::Menu
+            | T::Nav
+            | T::Ol
+            | T::Pre
+            | T::Search
+            | T::Section
+            | T::Summary
+            | T::Ul => {
                 if self.in_scope(t, Scope::Default) {
                     self.generate_implied_end_tags(None);
                     self.pop_until(t);
@@ -1774,7 +2014,20 @@ impl Builder {
                     self.pop_until_any(&H);
                 }
             }
-            T::A | T::B | T::Big | T::Code | T::Em | T::Font | T::I | T::Nobr | T::S | T::Small | T::Strike | T::Strong | T::Tt | T::U => {
+            T::A
+            | T::B
+            | T::Big
+            | T::Code
+            | T::Em
+            | T::Font
+            | T::I
+            | T::Nobr
+            | T::S
+            | T::Small
+            | T::Strike
+            | T::Strong
+            | T::Tt
+            | T::U => {
                 if !self.adoption_agency(t, name) {
                     self.any_other_end(t, name);
                 }
@@ -1895,7 +2148,17 @@ impl Builder {
                     }
                     Done
                 }
-                T::Body | T::Caption | T::Col | T::Colgroup | T::Html | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr => Done,
+                T::Body
+                | T::Caption
+                | T::Col
+                | T::Colgroup
+                | T::Html
+                | T::Tbody
+                | T::Td
+                | T::Tfoot
+                | T::Th
+                | T::Thead
+                | T::Tr => Done,
                 T::Template => self.in_head(tok),
                 _ => {
                     let _ = name;
@@ -1951,8 +2214,17 @@ impl Builder {
                 close(self);
                 Done
             }
-            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr) => {
-                if close(self) { Again } else { Done }
+            Tok::Start(t)
+                if matches!(
+                    t.tag,
+                    T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr
+                ) =>
+            {
+                if close(self) {
+                    Again
+                } else {
+                    Done
+                }
             }
             Tok::End(T::Table, _) => {
                 if close(self) {
@@ -1961,7 +2233,10 @@ impl Builder {
                     Done
                 }
             }
-            Tok::End(T::Body | T::Col | T::Colgroup | T::Html | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr, _) => Done,
+            Tok::End(
+                T::Body | T::Col | T::Colgroup | T::Html | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr,
+                _,
+            ) => Done,
             _ => self.in_body(tok),
         }
     }
@@ -2024,7 +2299,9 @@ impl Builder {
                 }
                 Done
             }
-            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead) => self.table_body_leave(),
+            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead) => {
+                self.table_body_leave()
+            }
             Tok::End(T::Table, _) => self.table_body_leave(),
             Tok::End(T::Body | T::Caption | T::Col | T::Colgroup | T::Html | T::Td | T::Th | T::Tr, _) => Done,
             _ => self.in_table(tok),
@@ -2058,7 +2335,11 @@ impl Builder {
                 }
                 Done
             }
-            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead | T::Tr) => self.row_leave(),
+            Tok::Start(t)
+                if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Tfoot | T::Thead | T::Tr) =>
+            {
+                self.row_leave()
+            }
             Tok::End(T::Table, _) => self.row_leave(),
             Tok::End(t, _) if matches!(t, T::Tbody | T::Tfoot | T::Thead) => {
                 if !self.in_scope(*t, Scope::Table) {
@@ -2099,7 +2380,12 @@ impl Builder {
                 }
                 Done
             }
-            Tok::Start(t) if matches!(t.tag, T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr) => {
+            Tok::Start(t)
+                if matches!(
+                    t.tag,
+                    T::Caption | T::Col | T::Colgroup | T::Tbody | T::Td | T::Tfoot | T::Th | T::Thead | T::Tr
+                ) =>
+            {
                 if !self.in_scope_any(&[T::Td, T::Th], Scope::Table) {
                     return Done;
                 }
@@ -2227,7 +2513,16 @@ impl Builder {
             Tok::Comment(_) | Tok::Doctype(_) => self.in_body(tok),
             Tok::Start(t) => {
                 let next = match t.tag {
-                    T::Base | T::Basefont | T::Bgsound | T::Link | T::Meta | T::Noframes | T::Script | T::Style | T::Template | T::Title => {
+                    T::Base
+                    | T::Basefont
+                    | T::Bgsound
+                    | T::Link
+                    | T::Meta
+                    | T::Noframes
+                    | T::Script
+                    | T::Style
+                    | T::Template
+                    | T::Title => {
                         return self.in_head(tok);
                     }
                     T::Caption | T::Colgroup | T::Tbody | T::Tfoot | T::Thead => Mode::InTable,
@@ -2366,10 +2661,49 @@ impl Builder {
             Tok::Start(t) => {
                 let breakout = matches!(
                     t.tag,
-                    T::B | T::Big | T::Blockquote | T::Body | T::Br | T::Center | T::Code | T::Dd | T::Div | T::Dl | T::Dt | T::Em
-                        | T::Embed | T::H1 | T::H2 | T::H3 | T::H4 | T::H5 | T::H6 | T::Head | T::Hr | T::I | T::Img | T::Li
-                        | T::Listing | T::Menu | T::Meta | T::Nobr | T::Ol | T::P | T::Pre | T::Ruby | T::S | T::Small | T::Span
-                        | T::Strong | T::Strike | T::Sub | T::Sup | T::Table | T::Tt | T::U | T::Ul | T::Var
+                    T::B | T::Big
+                        | T::Blockquote
+                        | T::Body
+                        | T::Br
+                        | T::Center
+                        | T::Code
+                        | T::Dd
+                        | T::Div
+                        | T::Dl
+                        | T::Dt
+                        | T::Em
+                        | T::Embed
+                        | T::H1
+                        | T::H2
+                        | T::H3
+                        | T::H4
+                        | T::H5
+                        | T::H6
+                        | T::Head
+                        | T::Hr
+                        | T::I
+                        | T::Img
+                        | T::Li
+                        | T::Listing
+                        | T::Menu
+                        | T::Meta
+                        | T::Nobr
+                        | T::Ol
+                        | T::P
+                        | T::Pre
+                        | T::Ruby
+                        | T::S
+                        | T::Small
+                        | T::Span
+                        | T::Strong
+                        | T::Strike
+                        | T::Sub
+                        | T::Sup
+                        | T::Table
+                        | T::Tt
+                        | T::U
+                        | T::Ul
+                        | T::Var
                 ) || (t.tag == T::Font && ["color", "face", "size"].iter().any(|a| self.has_attr(t, a)));
                 if breakout {
                     self.pop_to_html_content();
@@ -2552,7 +2886,9 @@ fn quirks_of(d: &Doctype) -> Quirks {
     let system = d.system_id.as_deref().map(str::to_ascii_lowercase);
     let p = public.as_deref().unwrap_or("");
     let starts = |prefix: &str| public.is_some() && p.starts_with(prefix);
-    if public.is_some() && (p == "-//w3o//dtd w3 html strict 3.0//en//" || p == "-/w3c/dtd html 4.0 transitional/en" || p == "html") {
+    if public.is_some()
+        && (p == "-//w3o//dtd w3 html strict 3.0//en//" || p == "-/w3c/dtd html 4.0 transitional/en" || p == "html")
+    {
         return Quirks::Full;
     }
     if system.as_deref() == Some("http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd") {
@@ -2565,7 +2901,10 @@ fn quirks_of(d: &Doctype) -> Quirks {
     if system.is_none() && html401 {
         return Quirks::Full;
     }
-    if starts("-//w3c//dtd xhtml 1.0 frameset//") || starts("-//w3c//dtd xhtml 1.0 transitional//") || (system.is_some() && html401) {
+    if starts("-//w3c//dtd xhtml 1.0 frameset//")
+        || starts("-//w3c//dtd xhtml 1.0 transitional//")
+        || (system.is_some() && html401)
+    {
         return Quirks::Limited;
     }
     Quirks::No
@@ -2575,7 +2914,12 @@ impl Sink for Builder {
     fn start_tag(&mut self, tag: &mut Tag<'_>) -> Option<State> {
         let tag: &Tag<'_> = tag;
         let (first, count) = (tag.first_attr(), tag.attr_count() as u32);
-        let t = StartTag { tag: T::of(tag.name()), name: tag.name(), attrs: (first, count), self_closing: tag.self_closing };
+        let t = StartTag {
+            tag: T::of(tag.name()),
+            name: tag.name(),
+            attrs: (first, count),
+            self_closing: tag.self_closing,
+        };
         self.switch_to = None;
         self.attrs_taken = false;
         let text_end = self.doc.strings.len();
@@ -2620,8 +2964,20 @@ impl Sink for Builder {
 /// Whether a lowercase local name is a valid custom element name (HTML's "valid custom element
 /// name", whose characters it reads as any but ASCII upper case).
 fn is_custom_element_name(name: &str) -> bool {
-    const RESERVED: [&str; 8] = ["annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph"];
-    name.starts_with(|c: char| c.is_ascii_lowercase()) && name.contains('-') && !name.contains(|c: char| c.is_ascii_uppercase()) && !RESERVED.contains(&name)
+    const RESERVED: [&str; 8] = [
+        "annotation-xml",
+        "color-profile",
+        "font-face",
+        "font-face-src",
+        "font-face-uri",
+        "font-face-format",
+        "font-face-name",
+        "missing-glyph",
+    ];
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.contains('-')
+        && !name.contains(|c: char| c.is_ascii_uppercase())
+        && !RESERVED.contains(&name)
 }
 
 #[cfg(test)]
@@ -2634,7 +2990,19 @@ mod tests {
             assert_eq!(T::of(name), t, "{name}");
             assert_eq!(t.name(), Some(*name));
         }
-        for other in ["", "x", "ab", "tablex", "tabl", "Table", "TD", "annotation-xmlx", "foreignObject", "divdivdivdivdivdiv", "td\0"] {
+        for other in [
+            "",
+            "x",
+            "ab",
+            "tablex",
+            "tabl",
+            "Table",
+            "TD",
+            "annotation-xmlx",
+            "foreignObject",
+            "divdivdivdivdivdiv",
+            "td\0",
+        ] {
             assert_eq!(T::of(other), T::Other, "{other:?}");
         }
         let known = |n: &str| TAG_NAMES.iter().position(|&k| k == n).map_or(T::Other, |i| TAG_VALUES[i]);

@@ -88,7 +88,13 @@ fn agent() -> &'static ureq::Agent {
     AGENT.get_or_init(|| ureq::AgentBuilder::new().max_idle_connections_per_host(256).redirects(0).build())
 }
 
-pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>, timeout_s: u64) -> Result<Reply, String> {
+pub fn request(
+    method: &str,
+    url: &str,
+    headers: &[(&str, &str)],
+    body: Option<&str>,
+    timeout_s: u64,
+) -> Result<Reply, String> {
     let (mut reply, bytes) = request_bytes(method, url, headers, body, timeout_s)?;
     reply.body = String::from_utf8_lossy(&bytes).into_owned();
     Ok(reply)
@@ -96,7 +102,13 @@ pub fn request(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&
 
 /// [`request`] for a body that need not be UTF-8 (a page in a legacy encoding): the reply, its
 /// `body` left empty, and the body's bytes.
-pub fn request_bytes(method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> {
+pub fn request_bytes(
+    method: &str,
+    url: &str,
+    headers: &[(&str, &str)],
+    body: Option<&str>,
+    timeout_s: u64,
+) -> Result<(Reply, Vec<u8>), String> {
     let mut req = agent().request(method, url).timeout(Duration::from_secs(timeout_s));
     for (k, v) in headers {
         req = req.set(k, v);
@@ -112,11 +124,8 @@ pub fn request_bytes(method: &str, url: &str, headers: &[(&str, &str)], body: Op
         Err(ureq::Error::Transport(t)) => return Err(t.to_string()),
     };
     let status = resp.status();
-    let headers = resp
-        .headers_names()
-        .into_iter()
-        .filter_map(|n| resp.header(&n).map(|v| (n.clone(), v.to_string())))
-        .collect();
+    let headers =
+        resp.headers_names().into_iter().filter_map(|n| resp.header(&n).map(|v| (n.clone(), v.to_string()))).collect();
     let mut bytes = Vec::new();
     std::io::Read::read_to_end(&mut resp.into_reader(), &mut bytes).map_err(|e| format!("reading body: {e}"))?;
     Ok((Reply { status, headers, body: String::new(), sent_us, done_us: now_us() }, bytes))
@@ -175,7 +184,8 @@ mod lean {
         let list = idle.get_or_insert_with(HashMap::new).get_mut(authority)?;
         while let Some(s) = list.pop() {
             // Still open and nothing unasked waiting: a peek that would block.
-            let open = s.set_nonblocking(true).is_ok() && matches!(s.peek(&mut [0u8; 1]), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock);
+            let open = s.set_nonblocking(true).is_ok()
+                && matches!(s.peek(&mut [0u8; 1]), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock);
             if open && s.set_nonblocking(false).is_ok() {
                 return Some(s);
             }
@@ -184,7 +194,12 @@ mod lean {
     }
 
     fn checkin(authority: &str, s: TcpStream) {
-        IDLE.lock().expect("idle lock").get_or_insert_with(HashMap::new).entry(authority.to_string()).or_default().push(s);
+        IDLE.lock()
+            .expect("idle lock")
+            .get_or_insert_with(HashMap::new)
+            .entry(authority.to_string())
+            .or_default()
+            .push(s);
     }
 
     /// With `text` the body is checked as UTF-8 and returned in the reply (inside the timed span);
@@ -195,13 +210,25 @@ mod lean {
 
     /// [`get`] with an `Accept` header of the caller's, and with `arrivals` the body's length
     /// after every piece and when it came (see [`super::get_pieces`]).
-    pub fn request(url: &str, accept: &str, timeout: Duration, text: bool, arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<(Reply, Vec<u8>), String> {
+    pub fn request(
+        url: &str,
+        accept: &str,
+        timeout: Duration,
+        text: bool,
+        arrivals: Option<&mut Vec<(usize, u64)>>,
+    ) -> Result<(Reply, Vec<u8>), String> {
         let result = exchange(url, accept, timeout, text, arrivals);
         super::count(url, &result);
         result
     }
 
-    fn exchange(url: &str, accept: &str, timeout: Duration, text: bool, arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<(Reply, Vec<u8>), String> {
+    fn exchange(
+        url: &str,
+        accept: &str,
+        timeout: Duration,
+        text: bool,
+        arrivals: Option<&mut Vec<(usize, u64)>>,
+    ) -> Result<(Reply, Vec<u8>), String> {
         let rest = url.strip_prefix("http://").ok_or_else(|| format!("not an http URL: {url}"))?;
         let (authority, target) = match rest.find(['/', '?']) {
             Some(i) if rest.as_bytes()[i] == b'/' => (&rest[..i], rest[i..].to_string()),
@@ -214,7 +241,11 @@ mod lean {
             Some(s) => s,
             None => {
                 use std::net::ToSocketAddrs as _;
-                let addr = authority.to_socket_addrs().map_err(|e| format!("{authority}: {e}"))?.next().ok_or_else(|| format!("{authority}: no address"))?;
+                let addr = authority
+                    .to_socket_addrs()
+                    .map_err(|e| format!("{authority}: {e}"))?
+                    .next()
+                    .ok_or_else(|| format!("{authority}: no address"))?;
                 let s = TcpStream::connect_timeout(&addr, timeout).map_err(|e| format!("connect {authority}: {e}"))?;
                 s.set_nodelay(true).map_err(|e| e.to_string())?;
                 s
@@ -248,10 +279,20 @@ mod lean {
     }
 
     fn read_error(e: std::io::Error) -> String {
-        if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) { "timed out".into() } else { e.to_string() }
+        if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) {
+            "timed out".into()
+        } else {
+            e.to_string()
+        }
     }
 
-    fn read_response(stream: &mut TcpStream, deadline: Instant, sent_us: u64, text: bool, mut arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<((Reply, Vec<u8>), bool), String> {
+    fn read_response(
+        stream: &mut TcpStream,
+        deadline: Instant,
+        sent_us: u64,
+        text: bool,
+        mut arrivals: Option<&mut Vec<(usize, u64)>>,
+    ) -> Result<((Reply, Vec<u8>), bool), String> {
         let mut buf: Vec<u8> = Vec::new();
         let end = loop {
             if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -266,8 +307,13 @@ mod lean {
         let status_line = lines.next().unwrap_or("");
         let mut parts = status_line.splitn(3, ' ');
         let version = parts.next().unwrap_or("");
-        let status: u16 = parts.next().and_then(|c| c.parse().ok()).ok_or_else(|| format!("bad status line: {status_line}"))?;
-        let headers: Vec<(String, String)> = lines.filter(|l| !l.is_empty()).filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string())).collect();
+        let status: u16 =
+            parts.next().and_then(|c| c.parse().ok()).ok_or_else(|| format!("bad status line: {status_line}"))?;
+        let headers: Vec<(String, String)> = lines
+            .filter(|l| !l.is_empty())
+            .filter_map(|l| l.split_once(':'))
+            .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string()))
+            .collect();
         let header = |name: &str| headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str());
         let close = header("connection").is_some_and(|v| v.eq_ignore_ascii_case("close")) || version != "HTTP/1.1";
         let chunked = header("transfer-encoding").is_some_and(|v| v.to_ascii_lowercase().contains("chunked"));
@@ -298,13 +344,22 @@ mod lean {
         if !chunked && let Some(a) = arrivals {
             a.push((body.len(), now_us()));
         }
-        let (body, bytes) = if text { (String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?, Vec::new()) } else { (String::new(), body) };
+        let (body, bytes) = if text {
+            (String::from_utf8(body).map_err(|e| format!("body is not UTF-8: {e}"))?, Vec::new())
+        } else {
+            (String::new(), body)
+        };
         Ok(((Reply { status, headers, body, sent_us, done_us: now_us() }, bytes), keep))
     }
 
     /// A chunked body, decoded; with `arrivals`, the decoded length after each chunk and when the
     /// read that completed it returned (the head's read for chunks that came with the head).
-    fn read_chunked(stream: &mut TcpStream, mut raw: Vec<u8>, deadline: Instant, mut arrivals: Option<&mut Vec<(usize, u64)>>) -> Result<Vec<u8>, String> {
+    fn read_chunked(
+        stream: &mut TcpStream,
+        mut raw: Vec<u8>,
+        deadline: Instant,
+        mut arrivals: Option<&mut Vec<(usize, u64)>>,
+    ) -> Result<Vec<u8>, String> {
         let mut out = Vec::new();
         let mut at = 0;
         let last_read_us = std::cell::Cell::new(now_us());
@@ -323,7 +378,8 @@ mod lean {
                 }
             };
             let size_text = std::str::from_utf8(&raw[at..line_end]).map_err(|_| "bad chunk size".to_string())?;
-            let size = usize::from_str_radix(size_text.split(';').next().unwrap_or("").trim(), 16).map_err(|_| format!("bad chunk size {size_text:?}"))?;
+            let size = usize::from_str_radix(size_text.split(';').next().unwrap_or("").trim(), 16)
+                .map_err(|_| format!("bad chunk size {size_text:?}"))?;
             let data = line_end + 2;
             if size == 0 {
                 // Trailers, then the empty line.
@@ -412,7 +468,8 @@ mod lean {
                 std::thread::sleep(std::time::Duration::from_millis(100));
                 s.write_all(b"fgh\r\n0\r\n\r\n").expect("write");
             });
-            let (r, arrivals) = super::super::get_pieces(&format!("http://{addr}/s"), "text/event-stream", 5).expect("answer");
+            let (r, arrivals) =
+                super::super::get_pieces(&format!("http://{addr}/s"), "text/event-stream", 5).expect("answer");
             assert_eq!(r.body, "abcdefgh");
             assert_eq!(arrivals.iter().map(|a| a.0).collect::<Vec<_>>(), [3, 8]);
             let gap_ms = (arrivals[1].1 - arrivals[0].1) as f64 / 1000.0;

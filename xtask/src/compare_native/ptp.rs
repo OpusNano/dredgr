@@ -14,7 +14,15 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "ptp", implementation: "PassThePopcorn", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "ptp",
+    implementation: "PassThePopcorn",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 pub(super) const TORRENTS: &str = "torrents.php";
 
@@ -36,7 +44,14 @@ pub(super) fn torrent(id: u32, release: &str, uploaded: &str) -> Value {
     })
 }
 
-pub(super) fn film(group: u32, category: &str, title: &str, year: &str, imdb: Option<&str>, torrents: Vec<Value>) -> Value {
+pub(super) fn film(
+    group: u32,
+    category: &str,
+    title: &str,
+    year: &str,
+    imdb: Option<&str>,
+    torrents: Vec<Value>,
+) -> Value {
     json!({
         "GroupId": group.to_string(), "CategoryId": category, "Title": title, "Year": year,
         "Cover": format!("https://ptpimg.test/{group}.jpg"), "Tags": ["drama", "horror"], "ImdbId": imdb,
@@ -224,25 +239,74 @@ fn groups() -> Vec<Group> {
                 search("cat-movies", &[("t", "search"), ("q", "m"), ("cat", "2000")]),
             ],
         },
-        Group { name: "freeleech", settings: keys(&[("freeleechOnly", json!(true))]), steps: vec![Step::Site { site: site("dredgrkey", &films()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "x")])] },
-        Group { name: "golden", settings: keys(&[("goldenPopcornOnly", json!(true))]), steps: vec![Step::Site { site: site("dredgrkey", &films()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
+        Group {
+            name: "freeleech",
+            settings: keys(&[("freeleechOnly", json!(true))]),
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &films()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("keyword", &[("t", "search"), ("q", "x")]),
+            ],
+        },
+        Group {
+            name: "golden",
+            settings: keys(&[("goldenPopcornOnly", json!(true))]),
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &films()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
+        },
         Group {
             name: "both",
             settings: keys(&[("freeleechOnly", json!(true)), ("goldenPopcornOnly", json!(true))]),
-            steps: vec![Step::Site { site: site("dredgrkey", &films()) }, Step::Add { force: false }, search("rss-cat", &[("t", "search"), ("cat", "100001")])],
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &films()) },
+                Step::Add { force: false },
+                search("rss-cat", &[("t", "search"), ("cat", "100001")]),
+            ],
         },
-        Group { name: "key-spaces", settings: vec![("aPIUser", json!(" spaced user ")), ("aPIKey", json!("  dredgrkey  "))], steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
+        Group {
+            name: "key-spaces",
+            settings: vec![("aPIUser", json!(" spaced user ")), ("aPIKey", json!("  dredgrkey  "))],
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
+        },
         Group {
             name: "test-fails",
             settings: keys(&[]),
-            steps: vec![Step::Site { site: site("otherkey", &few()) }, Step::Add { force: false }, Step::Site { site: site("dredgrkey", &few()) }, Step::Retry, Step::Test],
+            steps: vec![
+                Step::Site { site: site("otherkey", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site("dredgrkey", &few()) },
+                Step::Retry,
+                Step::Test,
+            ],
         },
-        Group { name: "force-fails", settings: keys(&[]), steps: vec![Step::Site { site: site("otherkey", &few()) }, Step::Add { force: true }] },
-        Group { name: "add-empty", settings: keys(&[]), steps: vec![Step::Site { site: site("dredgrkey", &[]) }, Step::Add { force: false }] },
+        Group {
+            name: "force-fails",
+            settings: keys(&[]),
+            steps: vec![Step::Site { site: site("otherkey", &few()) }, Step::Add { force: true }],
+        },
+        Group {
+            name: "add-empty",
+            settings: keys(&[]),
+            steps: vec![Step::Site { site: site("dredgrkey", &[]) }, Step::Add { force: false }],
+        },
         Group {
             name: "key-revoked",
             settings: keys(&[]),
-            steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force: false }, Step::Site { site: site("newkey", &few()) }, search("after", &[("t", "search"), ("q", "x")]), Step::Test],
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site("newkey", &few()) },
+                search("after", &[("t", "search"), ("q", "x")]),
+                Step::Test,
+            ],
         },
     ];
     for (name, settings, force) in [
@@ -251,17 +315,45 @@ fn groups() -> Vec<Group> {
         ("add-nokey", vec![("aPIUser", json!("dredgruser")), ("aPIKey", json!(""))], false),
         ("add-none-force", Vec::new(), true),
     ] {
-        g.push(Group { name, settings, steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force }] });
+        g.push(Group {
+            name,
+            settings,
+            steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force }],
+        });
     }
     let files: [(&'static str, Value); 8] = [
-        ("grab-401", json!({"status": 401, "content_type": "application/json", "body": json!({"Result": "Error"}).to_string(), "needs_session": true})),
-        ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>", "needs_session": true})),
-        ("grab-404", json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>", "needs_session": true})),
-        ("grab-500", json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>", "needs_session": true})),
-        ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true})),
-        ("grab-bad", json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT, "needs_session": true})),
-        ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true})),
-        ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true})),
+        (
+            "grab-401",
+            json!({"status": 401, "content_type": "application/json", "body": json!({"Result": "Error"}).to_string(), "needs_session": true}),
+        ),
+        (
+            "grab-403",
+            json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>", "needs_session": true}),
+        ),
+        (
+            "grab-404",
+            json!({"status": 404, "content_type": "text/html", "body": "<html>Not found</html>", "needs_session": true}),
+        ),
+        (
+            "grab-500",
+            json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>", "needs_session": true}),
+        ),
+        (
+            "grab-html",
+            json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>", "needs_session": true}),
+        ),
+        (
+            "grab-bad",
+            json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT, "needs_session": true}),
+        ),
+        (
+            "grab-magnet",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000066&dn=x"]], "body": "", "needs_session": true}),
+        ),
+        (
+            "grab-redirect",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": "", "needs_session": true}),
+        ),
     ];
     for (name, route) in files {
         // Prowlarr keeps the site's order: torrent 101 is the feed's first item.
@@ -269,7 +361,17 @@ fn groups() -> Vec<Group> {
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT, "needs_session": true}));
         }
-        g.push(Group { name, settings: keys(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "after")])] });
+        g.push(Group {
+            name,
+            settings: keys(&[]),
+            steps: vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                search("after", &[("t", "search"), ("q", "after")]),
+            ],
+        });
     }
     let html = |status: u16, body: &str| json!({"path": TORRENTS, "status": status, "content_type": "text/html; charset=utf-8", "body": body, "needs_session": true});
     let failing: [(&'static str, Value); 14] = [
@@ -280,23 +382,38 @@ fn groups() -> Vec<Group> {
         ("e429-tv", html(429, "We are not a TV indexer. Please do not search for TV here.")),
         ("e500", html(500, "<html>Server Error</html>")),
         ("html", html(200, "<html>maintenance</html>")),
-        ("charset", json!({"path": TORRENTS, "status": 200, "content_type": "application/json; charset=utf-8", "body": answer(&few()).to_string(), "needs_session": true})),
-        ("notjson", json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"Movies\": [", "needs_session": true})),
-        ("total-zero", search_route(200, &{
-            let mut a = answer(&few());
-            a["TotalResults"] = json!("0");
-            a
-        })),
-        ("total-null", search_route(200, &{
-            let mut a = answer(&few());
-            a["TotalResults"] = Value::Null;
-            a
-        })),
-        ("total-number", search_route(200, &{
-            let mut a = answer(&few());
-            a["TotalResults"] = json!(4);
-            a
-        })),
+        (
+            "charset",
+            json!({"path": TORRENTS, "status": 200, "content_type": "application/json; charset=utf-8", "body": answer(&few()).to_string(), "needs_session": true}),
+        ),
+        (
+            "notjson",
+            json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"Movies\": [", "needs_session": true}),
+        ),
+        (
+            "total-zero",
+            search_route(200, &{
+                let mut a = answer(&few());
+                a["TotalResults"] = json!("0");
+                a
+            }),
+        ),
+        (
+            "total-null",
+            search_route(200, &{
+                let mut a = answer(&few());
+                a["TotalResults"] = Value::Null;
+                a
+            }),
+        ),
+        (
+            "total-number",
+            search_route(200, &{
+                let mut a = answer(&few());
+                a["TotalResults"] = json!(4);
+                a
+            }),
+        ),
         ("movies-null", search_route(200, &json!({"TotalResults": "4", "Page": "1", "Movies": null}))),
         ("empty", search_route(200, &json!({"TotalResults": "0", "Page": "1", "Movies": []}))),
     ];
@@ -349,7 +466,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: keys(&[]),
-            steps: vec![Step::Site { site: site("dredgrkey", &few()) }, Step::Add { force: false }, Step::Site { site: site("dredgrkey", &f) }, search(case, &[("t", "search"), ("q", case)])],
+            steps: vec![
+                Step::Site { site: site("dredgrkey", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site("dredgrkey", &f) },
+                search(case, &[("t", "search"), ("q", case)]),
+            ],
         });
     }
     g
@@ -402,20 +524,43 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native ptp`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native ptp`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn asked(s: &Value) -> Vec<String> {
         let fixed = "/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&";
-        s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()?.strip_prefix(fixed).map(str::to_string)).collect()
+        s["upstream"]
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .filter_map(|u| u["uri"].as_str()?.strip_prefix(fixed).map(str::to_string))
+            .collect()
     }
 
     /// The query: the term trimmed, the IMDb id before it (`tt` and seven digits), a TV search
@@ -462,10 +607,28 @@ mod tests {
         let doc = golden(Phase::Cases);
         let items = step(&doc, "rows", "search", Some("rss"))["items"].as_array().expect("items").clone();
         let ids: Vec<&str> = items.iter().map(|i| i["guid"].as_str().unwrap()).collect();
-        assert_eq!(ids, ["101", "102", "103", "104", "105", "106", "107", "109", "110", "111", "112"].map(|n| format!("PassThePopcorn-{n}")));
+        assert_eq!(
+            ids,
+            ["101", "102", "103", "104", "105", "106", "107", "109", "110", "111", "112"]
+                .map(|n| format!("PassThePopcorn-{n}"))
+        );
         let tags: Vec<&str> = items.iter().map(|i| i["attr:tag"].as_str().unwrap_or("")).collect();
-        assert_eq!(tags[6..9], ["golden,freeleech,scene", "golden,approved,freeleech,neutralleech", "approved,halfleech,scene"]);
-        for case in ["year-null", "year-number", "imdb-tt", "group-null", "size-text", "seeders-null", "upload-zone", "scene-null", "torrents-null", "tags-text"] {
+        assert_eq!(
+            tags[6..9],
+            ["golden,freeleech,scene", "golden,approved,freeleech,neutralleech", "approved,halfleech,scene"]
+        );
+        for case in [
+            "year-null",
+            "year-number",
+            "imdb-tt",
+            "group-null",
+            "size-text",
+            "seeders-null",
+            "upload-zone",
+            "scene-null",
+            "torrents-null",
+            "tags-text",
+        ] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
         for (case, n) in [("category-null", 2), ("release-null", 3), ("release-blank", 3)] {
@@ -482,16 +645,41 @@ mod tests {
         let doc = golden(Phase::Cases);
         assert_eq!(asked(step(&doc, "e401", "search", Some("keyword"))).len(), 2);
         assert_eq!(step(&doc, "charset", "search", Some("keyword"))["status"], 429);
-        for (g, status, backs_off) in [("grab-401", 500, true), ("grab-403", 500, true), ("grab-404", 410, false), ("grab-html", 500, true), ("grab-bad", 500, true), ("grab-magnet", 301, false), ("grab-redirect", 200, false)] {
+        for (g, status, backs_off) in [
+            ("grab-401", 500, true),
+            ("grab-403", 500, true),
+            ("grab-404", 410, false),
+            ("grab-html", 500, true),
+            ("grab-bad", 500, true),
+            ("grab-magnet", 301, false),
+            ("grab-redirect", 200, false),
+        ] {
             let grab = step(&doc, g, "grab", None);
             assert_eq!(grab["status"], status, "{g}");
-            assert!(grab["upstream"].as_array().expect("upstream").iter().all(|u| u["headers"].as_array().expect("headers").iter().any(|kv| kv[0] == "apikey" && kv[1] == "dredgrkey")), "{g}");
+            assert!(
+                grab["upstream"].as_array().expect("upstream").iter().all(|u| u["headers"]
+                    .as_array()
+                    .expect("headers")
+                    .iter()
+                    .any(|kv| kv[0] == "apikey" && kv[1] == "dredgrkey")),
+                "{g}"
+            );
             assert_eq!(step(&doc, g, "search", Some("after"))["status"] == 429, backs_off, "{g}");
         }
         let clock = golden(Phase::Clocked);
-        for (g, backoff, asks) in [("c-403", 3600, 1), ("c-429-after", 3600, 1), ("c-429-bare", 3600, 1), ("c-429-tv", 60, 1), ("c-401", 60, 2)] {
+        for (g, backoff, asks) in [
+            ("c-403", 3600, 1),
+            ("c-429-after", 3600, 1),
+            ("c-429-bare", 3600, 1),
+            ("c-429-tv", 60, 1),
+            ("c-401", 60, 2),
+        ] {
             let s = step(&clock, g, "search", Some("limited"));
-            assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), s["upstream"].as_array().map(Vec::len)), (Some(backoff), Some(asks)), "{g}");
+            assert_eq!(
+                (s["indexer_status"]["backoff_s"].as_i64(), s["upstream"].as_array().map(Vec::len)),
+                (Some(backoff), Some(asks)),
+                "{g}"
+            );
         }
     }
 }

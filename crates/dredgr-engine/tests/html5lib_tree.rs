@@ -54,24 +54,51 @@ fn cases(file: &str, text: &str) -> Vec<Case> {
 
 fn svg_tag(name: &str) -> &str {
     const T: [(&str, &str); 37] = [
-        ("altglyph", "altGlyph"), ("altglyphdef", "altGlyphDef"), ("altglyphitem", "altGlyphItem"), ("animatecolor", "animateColor"),
-        ("animatemotion", "animateMotion"), ("animatetransform", "animateTransform"), ("clippath", "clipPath"), ("feblend", "feBlend"),
-        ("fecolormatrix", "feColorMatrix"), ("fecomponenttransfer", "feComponentTransfer"), ("fecomposite", "feComposite"),
-        ("feconvolvematrix", "feConvolveMatrix"), ("fediffuselighting", "feDiffuseLighting"), ("fedisplacementmap", "feDisplacementMap"),
-        ("fedistantlight", "feDistantLight"), ("fedropshadow", "feDropShadow"), ("feflood", "feFlood"), ("fefunca", "feFuncA"),
-        ("fefuncb", "feFuncB"), ("fefuncg", "feFuncG"), ("fefuncr", "feFuncR"), ("fegaussianblur", "feGaussianBlur"),
-        ("feimage", "feImage"), ("femerge", "feMerge"), ("femergenode", "feMergeNode"), ("femorphology", "feMorphology"),
-        ("feoffset", "feOffset"), ("fepointlight", "fePointLight"), ("fespecularlighting", "feSpecularLighting"),
-        ("fespotlight", "feSpotLight"), ("fetile", "feTile"), ("feturbulence", "feTurbulence"), ("foreignobject", "foreignObject"),
-        ("glyphref", "glyphRef"), ("lineargradient", "linearGradient"), ("radialgradient", "radialGradient"), ("textpath", "textPath"),
+        ("altglyph", "altGlyph"),
+        ("altglyphdef", "altGlyphDef"),
+        ("altglyphitem", "altGlyphItem"),
+        ("animatecolor", "animateColor"),
+        ("animatemotion", "animateMotion"),
+        ("animatetransform", "animateTransform"),
+        ("clippath", "clipPath"),
+        ("feblend", "feBlend"),
+        ("fecolormatrix", "feColorMatrix"),
+        ("fecomponenttransfer", "feComponentTransfer"),
+        ("fecomposite", "feComposite"),
+        ("feconvolvematrix", "feConvolveMatrix"),
+        ("fediffuselighting", "feDiffuseLighting"),
+        ("fedisplacementmap", "feDisplacementMap"),
+        ("fedistantlight", "feDistantLight"),
+        ("fedropshadow", "feDropShadow"),
+        ("feflood", "feFlood"),
+        ("fefunca", "feFuncA"),
+        ("fefuncb", "feFuncB"),
+        ("fefuncg", "feFuncG"),
+        ("fefuncr", "feFuncR"),
+        ("fegaussianblur", "feGaussianBlur"),
+        ("feimage", "feImage"),
+        ("femerge", "feMerge"),
+        ("femergenode", "feMergeNode"),
+        ("femorphology", "feMorphology"),
+        ("feoffset", "feOffset"),
+        ("fepointlight", "fePointLight"),
+        ("fespecularlighting", "feSpecularLighting"),
+        ("fespotlight", "feSpotLight"),
+        ("fetile", "feTile"),
+        ("feturbulence", "feTurbulence"),
+        ("foreignobject", "foreignObject"),
+        ("glyphref", "glyphRef"),
+        ("lineargradient", "linearGradient"),
+        ("radialgradient", "radialGradient"),
+        ("textpath", "textPath"),
     ];
     T.iter().find(|(l, _)| *l == name).map_or(name, |(_, s)| s)
 }
 
 fn foreign_attr(name: &str) -> String {
     match name {
-        "xlink:actuate" | "xlink:arcrole" | "xlink:href" | "xlink:role" | "xlink:show" | "xlink:title" | "xlink:type" | "xml:lang" | "xml:space"
-        | "xmlns:xlink" => name.replacen(':', " ", 1),
+        "xlink:actuate" | "xlink:arcrole" | "xlink:href" | "xlink:role" | "xlink:show" | "xlink:title"
+        | "xlink:type" | "xml:lang" | "xml:space" | "xmlns:xlink" => name.replacen(':', " ", 1),
         "xmlns" => "xmlns xmlns".to_string(),
         _ => name.to_string(),
     }
@@ -91,7 +118,8 @@ fn dump(doc: &Document, id: NodeId, depth: usize, out: &mut Vec<String>) {
                 Ns::Xml => unreachable!("the HTML parser makes no XML elements"),
             };
             out.push(format!("| {pad}<{shown}>"));
-            let mut list: Vec<(String, &str)> = doc.attrs(id).map(|(n, v)| (if ns == Ns::Html { n.to_string() } else { foreign_attr(n) }, v)).collect();
+            let mut list: Vec<(String, &str)> =
+                doc.attrs(id).map(|(n, v)| (if ns == Ns::Html { n.to_string() } else { foreign_attr(n) }, v)).collect();
             list.sort();
             for (n, v) in list {
                 out.push(format!("| {pad}  {n}=\"{v}\""));
@@ -149,7 +177,8 @@ fn serialize(doc: &Document) -> String {
 #[test]
 fn html5lib_tree_construction_tests() {
     let entries = std::fs::read_dir(DIR).unwrap_or_else(|e| panic!("{DIR}: {e}; run rig/fetch.sh html5lib-tests"));
-    let mut files: Vec<_> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "dat")).collect();
+    let mut files: Vec<_> =
+        entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "dat")).collect();
     files.sort();
     let (mut run, mut skipped, mut failures) = (0, 0, Vec::new());
     for path in &files {
@@ -165,7 +194,10 @@ fn html5lib_tree_construction_tests() {
                 let doc = Document::parse_with_scripting(&case.data, scripting);
                 let got = serialize(&doc);
                 if let Some(wrong) = position_mismatch(&doc) {
-                    failures.push(format!("{} (scripting {scripting})\n#data\n{}\n#element positions\n{wrong}\n", case.file, case.data));
+                    failures.push(format!(
+                        "{} (scripting {scripting})\n#data\n{}\n#element positions\n{wrong}\n",
+                        case.file, case.data
+                    ));
                 }
                 if got != case.expected {
                     failures.push(format!(
@@ -180,5 +212,10 @@ fn html5lib_tree_construction_tests() {
     if let Ok(dir) = std::env::var("HTML5LIB_FAILURES") {
         std::fs::write(dir, failures.join("\n=========\n")).unwrap();
     }
-    assert!(failures.is_empty(), "{} of {run} failed:\n{}", failures.len(), failures.iter().take(8).cloned().collect::<Vec<_>>().join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} of {run} failed:\n{}",
+        failures.len(),
+        failures.iter().take(8).cloned().collect::<Vec<_>>().join("\n")
+    );
 }

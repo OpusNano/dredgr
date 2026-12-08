@@ -96,15 +96,28 @@ fn a_new_entry_is_the_apps_schema_entry_with_dredgrs_values() {
     assert!(p.problems.is_empty(), "{:?}", p.problems);
     let [Op::Add { indexer: 3, entry }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
     assert_eq!(entry["name"], "ix3 (dredgr)");
-    assert_eq!((entry["id"].clone(), entry["tags"].clone(), entry["implementation"].clone(), entry["priority"].clone()), (json!(0), json!([]), json!("Torznab"), json!(10)));
-    assert!(entry.get("infoLink").is_none() && entry.get("presets").is_none(), "the schema's own keys are not sent: {entry}");
+    assert_eq!(
+        (entry["id"].clone(), entry["tags"].clone(), entry["implementation"].clone(), entry["priority"].clone()),
+        (json!(0), json!([]), json!("Torznab"), json!(10))
+    );
+    assert!(
+        entry.get("infoLink").is_none() && entry.get("presets").is_none(),
+        "the schema's own keys are not sent: {entry}"
+    );
     assert_eq!(value(entry, "baseUrl"), json!("http://127.0.0.1:9696/3/"));
     assert_eq!(value(entry, "apiPath"), json!("/api"));
     assert_eq!(value(entry, "apiKey"), json!("key"));
     assert_eq!(value(entry, "categories"), json!([5000, 5040]), "within the sync categories, anime apart");
     assert_eq!(value(entry, "animeCategories"), json!([5070]));
     assert_eq!(value(entry, "minimumSeeders"), json!(3), "the indexer's over the profile's");
-    assert_eq!((value(entry, "seedCriteria.seedRatio"), value(entry, "seedCriteria.seedTime"), value(entry, "seedCriteria.seasonPackSeedTime")), (json!(2.5), Value::Null, json!(120)));
+    assert_eq!(
+        (
+            value(entry, "seedCriteria.seedRatio"),
+            value(entry, "seedCriteria.seedTime"),
+            value(entry, "seedCriteria.seasonPackSeedTime")
+        ),
+        (json!(2.5), Value::Null, json!(120))
+    );
     assert_eq!(value(entry, "multiLanguages"), Value::Null, "the app's own fields keep the schema's value");
     assert_eq!(entry["fields"][0]["label"], "baseUrl", "a field keeps the rest of the schema's field");
 }
@@ -115,7 +128,10 @@ fn usenet_and_radarr_entries_get_only_their_fields() {
     nzb.protocol = Protocol::Usenet;
     let p = plan(&radarr(), &[nzb], &[], &schema(), &[]);
     let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((entry["implementation"].clone(), entry["configContract"].clone()), (json!("Newznab"), json!("NewznabSettings")));
+    assert_eq!(
+        (entry["implementation"].clone(), entry["configContract"].clone()),
+        (json!("Newznab"), json!("NewznabSettings"))
+    );
     assert_eq!(value(entry, "categories"), json!([2000, 2040]));
     assert_eq!(value(entry, "animeCategories"), Value::Null, "Radarr has none: the schema's field left alone");
     assert!(field(entry, "minimumSeeders").is_none());
@@ -134,24 +150,60 @@ fn usenet_and_radarr_entries_get_only_their_fields() {
 #[test]
 fn lidarr_and_whisparr_entries_get_their_fields() {
     let mut torznab = template("Torznab");
-    torznab["fields"].as_array_mut().expect("fields").push(json!({"name": "seedCriteria.discographySeedTime", "value": null}));
+    torznab["fields"]
+        .as_array_mut()
+        .expect("fields")
+        .push(json!({"name": "seedCriteria.discographySeedTime", "value": null}));
     let schema = vec![template("Newznab"), torznab];
     let mut ix = indexer(4, &[3000, 3040, 6000, 6040, 5070]);
     (ix.pack_seed_time, ix.seed_time) = (Some(90), Some(30));
     let reject = true;
-    let lidarr = App { kind: AppKind::Lidarr, sync_categories: vec![3000, 3010, 3040], anime_categories: vec![5070], anime_standard_format_search: true, reject_blocklisted: reject, ..sonarr() };
-    let whisparr = App { kind: AppKind::Whisparr, sync_categories: vec![6000, 6040], anime_categories: vec![5070], anime_standard_format_search: true, reject_blocklisted: reject, ..sonarr() };
-    for (app, categories, discography, season, blocklist) in [(&lidarr, json!([3000, 3040]), json!(90), Value::Null, json!(true)), (&whisparr, json!([6000, 6040]), Value::Null, json!(90), Value::Null)] {
+    let lidarr = App {
+        kind: AppKind::Lidarr,
+        sync_categories: vec![3000, 3010, 3040],
+        anime_categories: vec![5070],
+        anime_standard_format_search: true,
+        reject_blocklisted: reject,
+        ..sonarr()
+    };
+    let whisparr = App {
+        kind: AppKind::Whisparr,
+        sync_categories: vec![6000, 6040],
+        anime_categories: vec![5070],
+        anime_standard_format_search: true,
+        reject_blocklisted: reject,
+        ..sonarr()
+    };
+    for (app, categories, discography, season, blocklist) in [
+        (&lidarr, json!([3000, 3040]), json!(90), Value::Null, json!(true)),
+        (&whisparr, json!([6000, 6040]), Value::Null, json!(90), Value::Null),
+    ] {
         let p = plan(app, std::slice::from_ref(&ix), &[], &schema, &[]);
         let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}: {:?}", app.kind, p.ops) };
         assert_eq!(value(entry, "categories"), categories, "{:?}", app.kind);
-        assert_eq!((value(entry, "seedCriteria.discographySeedTime"), value(entry, "seedCriteria.seasonPackSeedTime")), (discography, season), "{:?}", app.kind);
+        assert_eq!(
+            (value(entry, "seedCriteria.discographySeedTime"), value(entry, "seedCriteria.seasonPackSeedTime")),
+            (discography, season),
+            "{:?}",
+            app.kind
+        );
         assert_eq!(value(entry, "seedCriteria.seedTime"), json!(30));
         assert_eq!(value(entry, "rejectBlocklistedTorrentHashesWhileGrabbing"), blocklist, "{:?}", app.kind);
-        assert_eq!((value(entry, "animeCategories"), value(entry, "animeStandardFormatSearch")), (Value::Null, Value::Null), "{:?}: Sonarr's alone", app.kind);
+        assert_eq!(
+            (value(entry, "animeCategories"), value(entry, "animeStandardFormatSearch")),
+            (Value::Null, Value::Null),
+            "{:?}: Sonarr's alone",
+            app.kind
+        );
     }
-    assert!(plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty(), "an indexer with only anime categories not wanted");
-    assert_eq!((AppKind::Lidarr.api(), AppKind::Whisparr.api(), AppKind::Sonarr.api()), ("/api/v1", "/api/v3", "/api/v3"));
+    assert!(
+        plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty(),
+        "an indexer with only anime categories not wanted"
+    );
+    assert_eq!(
+        (AppKind::Lidarr.api(), AppKind::Whisparr.api(), AppKind::Sonarr.api()),
+        ("/api/v1", "/api/v3", "/api/v3")
+    );
 }
 
 #[test]
@@ -171,7 +223,11 @@ fn an_indexer_is_wanted_by_categories_tags_and_level() {
 
     let off = App { level: Level::Disabled, ..sonarr() };
     let stale = listed(&sonarr(), &indexer(9, &[5000]), 1);
-    assert_eq!(plan(&off, &[indexer(5, &[5000])], &[stale], &schema(), &[]), Plan::default(), "a disabled app is left alone");
+    assert_eq!(
+        plan(&off, &[indexer(5, &[5000])], &[stale], &schema(), &[]),
+        Plan::default(),
+        "a disabled app is left alone"
+    );
 }
 
 #[test]
@@ -202,13 +258,24 @@ fn an_indexer_of_unknown_categories_keeps_its_entries_categories() {
         assert_eq!(entry[flag], false, "{flag}");
     }
     assert_eq!(entry["priority"], 7);
-    assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([5000, 5040]), json!([])), "the entry's own");
+    assert_eq!(
+        (value(entry, "categories"), value(entry, "animeCategories")),
+        (json!([5000, 5040]), json!([])),
+        "the entry's own"
+    );
     assert!(plan(&sonarr(), std::slice::from_ref(&ix), &[], &schema(), &[]).ops.is_empty(), "never added");
     let tagged = App { tags: vec![9], ..sonarr() };
-    assert!(matches!(plan(&tagged, std::slice::from_ref(&ix), std::slice::from_ref(&held), &schema(), &[]).ops.as_slice(), [Op::Delete { indexer: 4, id: 11 }]));
+    assert!(matches!(
+        plan(&tagged, std::slice::from_ref(&ix), std::slice::from_ref(&held), &schema(), &[]).ops.as_slice(),
+        [Op::Delete { indexer: 4, id: 11 }]
+    ));
 
     ix.enabled = true;
-    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), &[held], &schema(), &[]), Plan::default(), "an enabled one is left alone");
+    assert_eq!(
+        plan(&sonarr(), std::slice::from_ref(&ix), &[held], &schema(), &[]),
+        Plan::default(),
+        "an enabled one is left alone"
+    );
     assert!(plan(&sonarr(), &[ix], &[], &schema(), &[]).ops.is_empty(), "nor added");
 }
 
@@ -296,7 +363,11 @@ fn ours_is_dredgrs_feed_url_or_a_known_entry_that_still_points_at_the_indexer() 
             Op::Add { .. } => (0, "add"),
         })
         .collect();
-    assert_eq!(touched, [(1, "update"), (2, "update"), (3, "delete"), (5, "update")], "6 points at another indexer's path; 4, 7 and 8 are not ours");
+    assert_eq!(
+        touched,
+        [(1, "update"), (2, "update"), (3, "delete"), (5, "update")],
+        "6 points at another indexer's path; 4, 7 and 8 are not ours"
+    );
     let Op::Update { entry, .. } = &p.ops[3] else { unreachable!() };
     assert_eq!(value(entry, "baseUrl"), json!("http://127.0.0.1:9696/3/"));
 }
@@ -306,7 +377,14 @@ fn unwanted_entries_of_ours_are_deleted_also_in_add_only() {
     let held = [listed(&sonarr(), &indexer(3, &[5000]), 1), listed(&sonarr(), &indexer(4, &[5000]), 2)];
     let add_only = App { level: Level::AddOnly, sync_categories: vec![5040], ..sonarr() };
     let p = plan(&add_only, &[indexer(3, &[5000]), indexer(5, &[5040])], &held, &schema(), &[]);
-    assert!(matches!(p.ops.as_slice(), [Op::Delete { indexer: 3, id: 1 }, Op::Delete { indexer: 4, id: 2 }, Op::Add { indexer: 5, .. }]), "{:?}", p.ops);
+    assert!(
+        matches!(
+            p.ops.as_slice(),
+            [Op::Delete { indexer: 3, id: 1 }, Op::Delete { indexer: 4, id: 2 }, Op::Add { indexer: 5, .. }]
+        ),
+        "{:?}",
+        p.ops
+    );
 }
 
 #[test]
@@ -315,7 +393,11 @@ fn a_changed_protocol_replaces_the_entry() {
     let held = listed(&sonarr(), &ix, 1);
     ix.protocol = Protocol::Usenet;
     let p = plan(&sonarr(), &[ix], &[held], &schema(), &[]);
-    assert!(matches!(p.ops.as_slice(), [Op::Delete { id: 1, .. }, Op::Add { indexer: 3, entry }] if entry["implementation"] == "Newznab"), "{:?}", p.ops);
+    assert!(
+        matches!(p.ops.as_slice(), [Op::Delete { id: 1, .. }, Op::Add { indexer: 3, entry }] if entry["implementation"] == "Newznab"),
+        "{:?}",
+        p.ops
+    );
 }
 
 #[test]
@@ -328,8 +410,16 @@ fn a_schema_without_the_kind_is_reported() {
 #[test]
 fn caps_categories_are_the_mapped_standard_ones_with_their_parents() {
     use dredgr_engine::categories::{CategoryMap, Mapping};
-    let m = |tracker: &str, standard: u32, custom: Option<u32>| Mapping { tracker: tracker.into(), standard, custom, desc: None, default: false };
-    let map = CategoryMap { mappings: vec![m("1", 5040, None), m("2", 2000, Some(100_002)), m("3", 5040, None), m("4", 3010, None)] };
+    let m = |tracker: &str, standard: u32, custom: Option<u32>| Mapping {
+        tracker: tracker.into(),
+        standard,
+        custom,
+        desc: None,
+        default: false,
+    };
+    let map = CategoryMap {
+        mappings: vec![m("1", 5040, None), m("2", 2000, Some(100_002)), m("3", 5040, None), m("4", 3010, None)],
+    };
     assert_eq!(caps_categories(&map), [2000, 3000, 3010, 5000, 5040]);
 }
 
@@ -372,8 +462,18 @@ fn an_indexer_goes_where_a_sync_adds_it() {
         (&sonarr(), &off, false),
         (&sonarr(), &unknown, false),
     ] {
-        assert_eq!(app.sends(ix), want, "{:?} {:?} tags {:?} to {:?} level {:?}", ix.enabled, ix.categories, ix.tags, app.tags, app.level);
-        let added = plan(app, std::slice::from_ref(ix), &[], &schema(), &[]).ops.iter().any(|o| matches!(o, Op::Add { .. }));
+        assert_eq!(
+            app.sends(ix),
+            want,
+            "{:?} {:?} tags {:?} to {:?} level {:?}",
+            ix.enabled,
+            ix.categories,
+            ix.tags,
+            app.tags,
+            app.level
+        );
+        let added =
+            plan(app, std::slice::from_ref(ix), &[], &schema(), &[]).ops.iter().any(|o| matches!(o, Op::Add { .. }));
         assert_eq!(added, want, "the planner adds it where it is sent");
     }
 }
@@ -384,7 +484,10 @@ fn sonarr5_schema() -> Vec<Value> {
     let mut torznab = template("Torznab");
     let fields = torznab["fields"].as_array_mut().expect("fields");
     let at = fields.iter().position(|f| f["name"] == "seedCriteria.seasonPackSeedTime").expect("pack seed time");
-    fields.insert(at, json!({"name": "seedCriteria.seasonPackSeedRatio", "label": "Season-Pack Seed Ratio", "value": null}));
+    fields.insert(
+        at,
+        json!({"name": "seedCriteria.seasonPackSeedRatio", "label": "Season-Pack Seed Ratio", "value": null}),
+    );
     fields.insert(at, json!({"name": "seedCriteria.seasonPackSeedGoal", "label": "Season-Pack Seed Goal", "value": 0}));
     vec![template("Newznab"), torznab]
 }
@@ -401,12 +504,23 @@ fn sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time() {
     ix.pack_seed_time = Some(120);
     let p = plan(&sonarr(), std::slice::from_ref(&ix), &[], &sonarr5_schema(), &[]);
     let entry = added(&p);
-    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio"), value(entry, "seedCriteria.seasonPackSeedTime")), (json!(1), json!(2.5), json!(120)));
+    assert_eq!(
+        (
+            value(entry, "seedCriteria.seasonPackSeedGoal"),
+            value(entry, "seedCriteria.seasonPackSeedRatio"),
+            value(entry, "seedCriteria.seasonPackSeedTime")
+        ),
+        (json!(1), json!(2.5), json!(120))
+    );
 
     ix.pack_seed_time = None;
     let p = plan(&sonarr(), &[ix], &[], &sonarr5_schema(), &[]);
     let entry = added(&p);
-    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), Value::Null), "the app's own default");
+    assert_eq!(
+        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")),
+        (json!(0), Value::Null),
+        "the app's own default"
+    );
 }
 
 #[test]
@@ -415,7 +529,9 @@ fn sonarr4_entries_get_no_season_pack_goal() {
     ix.seed_ratio = Some(2.5);
     ix.pack_seed_time = Some(120);
     let p = plan(&sonarr(), &[ix], &[], &schema(), &[]);
-    let names = |entry: &Value| -> Vec<Value> { entry["fields"].as_array().expect("fields").iter().map(|f| f["name"].clone()).collect() };
+    let names = |entry: &Value| -> Vec<Value> {
+        entry["fields"].as_array().expect("fields").iter().map(|f| f["name"].clone()).collect()
+    };
     assert_eq!(names(added(&p)), names(&template("Torznab")), "Sonarr 4's entry keeps its schema's fields");
 }
 
@@ -432,20 +548,36 @@ fn a_later_sync_keeps_the_season_pack_goal_the_user_set() {
             f["value"] = json!(0);
         }
     }
-    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]), Plan::default(), "the user's goal 0 stays");
+    assert_eq!(
+        plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]),
+        Plan::default(),
+        "the user's goal 0 stays"
+    );
 
     ix.seed_ratio = Some(3.0);
     let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]);
     let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), json!(3.0)), "the ratio follows, the goal stays");
+    assert_eq!(
+        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")),
+        (json!(0), json!(3.0)),
+        "the ratio follows, the goal stays"
+    );
 
     ix.pack_seed_time = Some(240);
     let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &sonarr5_schema(), &[]);
     let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedTime")), (json!(1), json!(240)), "a pack seed time changed in dredgr is applied");
+    assert_eq!(
+        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedTime")),
+        (json!(1), json!(240)),
+        "a pack seed time changed in dredgr is applied"
+    );
 
     ix.pack_seed_time = None;
     let p = plan(&sonarr(), &[ix], &[held], &sonarr5_schema(), &[]);
     let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")), (json!(0), json!(2.5)), "without a pack seed time both stay as the app has them");
+    assert_eq!(
+        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")),
+        (json!(0), json!(2.5)),
+        "without a pack seed time both stay as the app has them"
+    );
 }

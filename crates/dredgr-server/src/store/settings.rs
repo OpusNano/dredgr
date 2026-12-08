@@ -26,7 +26,9 @@ pub fn load(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
 }
 
 pub fn user(conn: &Connection) -> rusqlite::Result<Option<(String, String)>> {
-    let row = |name: &str| conn.query_row("SELECT value FROM setting WHERE name = ?1", [name], |r| r.get::<_, String>(0)).optional();
+    let row = |name: &str| {
+        conn.query_row("SELECT value FROM setting WHERE name = ?1", [name], |r| r.get::<_, String>(0)).optional()
+    };
     Ok(row(AUTH_USER)?.zip(row(AUTH_PASSWORD)?))
 }
 
@@ -84,7 +86,10 @@ mod tests {
         assert!(save(&mut c, &[("listen", Some("[::]:1".into())), ("", Some("x".into()))]).is_err());
         assert_eq!(load(&c).expect("load").len(), 1, "one refused change leaves the others unwritten");
         save(&mut c, &user_rows(Some(("me".into(), "pbkdf2-sha512$1$x$y".into())))).expect("user");
-        assert_eq!((load(&c).expect("load").len(), user(&c).expect("user")), (1, Some(("me".to_string(), "pbkdf2-sha512$1$x$y".to_string()))));
+        assert_eq!(
+            (load(&c).expect("load").len(), user(&c).expect("user")),
+            (1, Some(("me".to_string(), "pbkdf2-sha512$1$x$y".to_string())))
+        );
         save(&mut c, &user_rows(None)).expect("no user");
         assert_eq!(user(&c).expect("user"), None);
         drop(c);

@@ -420,7 +420,12 @@ pub struct Start {
 /// The start's reads (`main`), also run by a restore on the store it stages, so a backup the
 /// next start would refuse is refused before anything is replaced. `Err` inside: why
 /// the start would be refused (the config file's indexers or proxies against the store's).
-pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], file_proxies: &[crate::proxy::Configured], now: i64) -> rusqlite::Result<Result<Start, String>> {
+pub fn read_start(
+    c: &mut Connection,
+    file: &[crate::config::IndexerConfig],
+    file_proxies: &[crate::proxy::Configured],
+    now: i64,
+) -> rusqlite::Result<Result<Start, String>> {
     let (indexers, indexers_done) = match indexers::sync_file(c, file) {
         Ok(synced) => synced,
         Err(e) => return Ok(Err(e.to_string())),
@@ -437,7 +442,20 @@ pub fn read_start(c: &mut Connection, file: &[crate::config::IndexerConfig], fil
     let prowlarr_link_key = settings::prowlarr_link_key(c)?;
     let user = settings::user(c)?;
     let logins = logins::load(c, now, crate::auth::logins::IDLE, crate::auth::logins::LIFETIME)?;
-    Ok(Ok(Start { indexers, indexers_done, proxies, proxies_done, sessions, statuses, uses, settings, api_key, prowlarr_link_key, user, logins }))
+    Ok(Ok(Start {
+        indexers,
+        indexers_done,
+        proxies,
+        proxies_done,
+        sessions,
+        statuses,
+        uses,
+        settings,
+        api_key,
+        prowlarr_link_key,
+        user,
+        logins,
+    }))
 }
 
 /// Work queued for the writer thread before senders wait (each job is small; the API awaits its
@@ -468,7 +486,10 @@ pub enum Error {
     Sqlite(rusqlite::Error),
     /// The file was written by a newer dredgr (its schema version is past the last migration
     /// this build knows).
-    Newer { found: usize, known: usize },
+    Newer {
+        found: usize,
+        known: usize,
+    },
     /// The file is a database, but not dredgr's.
     NotOurs,
     /// Another process holds the file (most likely a second dredgr on the same data directory).
@@ -484,10 +505,19 @@ impl std::fmt::Display for Error {
         match self {
             Error::Io(path, e) => write!(f, "{}: {e}", path.display()),
             Error::Sqlite(e) => write!(f, "store: {e}"),
-            Error::Newer { found, known } => write!(f, "store: written by a newer dredgr (schema version {found}; this one knows up to {known}); start that version or restore a backup"),
+            Error::Newer { found, known } => write!(
+                f,
+                "store: written by a newer dredgr (schema version {found}; this one knows up to {known}); start that version or restore a backup"
+            ),
             Error::NotOurs => write!(f, "store: the file is not a dredgr database"),
-            Error::InUse => write!(f, "store: the file is in use by another process (is another dredgr running on this data directory?)"),
-            Error::NoWal(mode) => write!(f, "store: the WAL journal was refused (journal mode stays {mode}); is the data directory on a network file system?"),
+            Error::InUse => write!(
+                f,
+                "store: the file is in use by another process (is another dredgr running on this data directory?)"
+            ),
+            Error::NoWal(mode) => write!(
+                f,
+                "store: the WAL journal was refused (journal mode stays {mode}); is the data directory on a network file system?"
+            ),
             Error::Closed => write!(f, "store: the writer has stopped"),
         }
     }
@@ -593,7 +623,15 @@ impl Store {
 pub fn cache_bytes(conn: &Connection) -> u64 {
     let (mut cur, mut high) = (0, 0);
     // SAFETY: the handle is this open connection's; the call only reads a counter.
-    let rc = unsafe { rusqlite::ffi::sqlite3_db_status(conn.handle(), rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED, &mut cur, &mut high, 0) };
+    let rc = unsafe {
+        rusqlite::ffi::sqlite3_db_status(
+            conn.handle(),
+            rusqlite::ffi::SQLITE_DBSTATUS_CACHE_USED,
+            &mut cur,
+            &mut high,
+            0,
+        )
+    };
     if rc == 0 { u64::try_from(cur).unwrap_or(0) } else { 0 }
 }
 
@@ -712,7 +750,8 @@ fn backup(conn: &Connection, path: &Path, version: usize) -> Result<PathBuf, Err
     // VACUUM INTO writes into an empty existing file; created here so it is owner-only.
     owner_only(&target).map_err(|e| Error::Io(target.clone(), e))?;
     let name = crate::os::sqlite_path(&target).map_err(|e| Error::Io(target.clone(), e))?;
-    let name = name.to_str().ok_or_else(|| Error::Io(target.clone(), std::io::Error::other("the path is not UTF-8")))?;
+    let name =
+        name.to_str().ok_or_else(|| Error::Io(target.clone(), std::io::Error::other("the path is not UTF-8")))?;
     conn.execute("VACUUM INTO ?1", [name])?;
     Ok(target)
 }
@@ -788,9 +827,15 @@ mod tests {
             }))
             .expect("fill");
         eprintln!("page cache bytes after each 256 kB: {at:?}");
-        assert!(at[0] > 200_000 && at.windows(2).take(6).all(|w| w[1] > w[0]), "the cache fills with what is written: {at:?}");
+        assert!(
+            at[0] > 200_000 && at.windows(2).take(6).all(|w| w[1] > w[0]),
+            "the cache fills with what is written: {at:?}"
+        );
         assert!(at[12..].iter().all(|&b| b == at[12]), "the cache stays at its limit: {at:?}");
-        assert!((2_000 * 1024..=2_150_000).contains(&at[12]), "SQLite's default limit, about 2,000 KiB with each page's header: {at:?}");
+        assert!(
+            (2_000 * 1024..=2_150_000).contains(&at[12]),
+            "SQLite's default limit, about 2,000 KiB with each page's header: {at:?}"
+        );
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -811,7 +856,8 @@ mod tests {
         rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
         rt().block_on(store.close());
         let store = Store::open_with(&deep.join(FILE_NAME), &[V1]).expect("open again");
-        let n: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM t", [], |r| r.get(0)))).expect("count");
+        let n: i64 =
+            rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM t", [], |r| r.get(0)))).expect("count");
         assert_eq!(n, 1);
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
@@ -840,11 +886,20 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt as _;
             for f in [path.clone(), d.join(format!("{FILE_NAME}-wal"))] {
-                assert_eq!(std::fs::metadata(&f).expect("exists").permissions().mode() & 0o777, 0o600, "{}", f.display());
+                assert_eq!(
+                    std::fs::metadata(&f).expect("exists").permissions().mode() & 0o777,
+                    0o600,
+                    "{}",
+                    f.display()
+                );
             }
         }
         drop(store);
-        let baks: Vec<_> = std::fs::read_dir(&d).expect("list").filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().ends_with(".bak")).collect();
+        let baks: Vec<_> = std::fs::read_dir(&d)
+            .expect("list")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".bak"))
+            .collect();
         assert!(baks.is_empty(), "a new file is not copied");
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -863,11 +918,17 @@ mod tests {
 
         let store = Store::open_with(&path, &[V1, V2]).expect("open v2");
         assert_eq!(version(&store), 2);
-        let row: (String, String) = rt().block_on(store.call(|c| c.query_row("SELECT name, note FROM t", [], |r| Ok((r.get(0)?, r.get(1)?))))).expect("row");
+        let row: (String, String) = rt()
+            .block_on(store.call(|c| c.query_row("SELECT name, note FROM t", [], |r| Ok((r.get(0)?, r.get(1)?)))))
+            .expect("row");
         assert_eq!(row, ("kept".to_string(), String::new()));
         wait_closed(store);
 
-        assert_eq!(std::fs::read(d.join(format!("{FILE_NAME}.v1.bak"))).expect("earlier"), b"earlier copy", "an earlier copy is kept");
+        assert_eq!(
+            std::fs::read(d.join(format!("{FILE_NAME}.v1.bak"))).expect("earlier"),
+            b"earlier copy",
+            "an earlier copy is kept"
+        );
         let copy = d.join(format!("{FILE_NAME}.v1.1.bak"));
         #[cfg(unix)]
         {
@@ -875,9 +936,15 @@ mod tests {
             assert_eq!(std::fs::metadata(&copy).expect("copy").permissions().mode() & 0o777, 0o600);
         }
         let c = Connection::open(&copy).expect("open copy");
-        let (v, name): (i64, String) = (c.pragma_query_value(None, "user_version", |r| r.get(0)).expect("v"), c.query_row("SELECT name FROM t", [], |r| r.get(0)).expect("row"));
+        let (v, name): (i64, String) = (
+            c.pragma_query_value(None, "user_version", |r| r.get(0)).expect("v"),
+            c.query_row("SELECT name FROM t", [], |r| r.get(0)).expect("row"),
+        );
         assert_eq!((v, name.as_str()), (1, "kept"));
-        assert!(c.query_row("SELECT note FROM t", [], |r| r.get::<_, String>(0)).is_err(), "the copy is from before the step");
+        assert!(
+            c.query_row("SELECT note FROM t", [], |r| r.get::<_, String>(0)).is_err(),
+            "the copy is from before the step"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -893,7 +960,9 @@ mod tests {
         assert!(matches!(Store::open_with(&path, &[V1, bad]), Err(Error::Sqlite(_))));
         let store = Store::open_with(&path, &[V1]).expect("open v1 again");
         assert_eq!(version(&store), 1);
-        let cols: i64 = rt().block_on(store.call(|c| c.query_row("SELECT count(*) FROM pragma_table_info('t')", [], |r| r.get(0)))).expect("cols");
+        let cols: i64 = rt()
+            .block_on(store.call(|c| c.query_row("SELECT count(*) FROM pragma_table_info('t')", [], |r| r.get(0))))
+            .expect("cols");
         assert_eq!(cols, 2, "the failed step's first statement was rolled back");
         let _ = std::fs::remove_dir_all(&d);
     }

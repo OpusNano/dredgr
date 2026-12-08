@@ -64,7 +64,21 @@ mod tests {
     }
 
     fn generic(id: u32) -> IndexerConfig {
-        IndexerConfig { id, name: format!("site {id}"), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://x/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: crate::store::apps::DEFAULT_PROFILE, options: Default::default(), source: Default::default() }
+        IndexerConfig {
+            id,
+            name: format!("site {id}"),
+            definition: None,
+            torznab: Some(Default::default()),
+            native: None,
+            newznab: None,
+            base_url: "http://x/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: crate::store::apps::DEFAULT_PROFILE,
+            options: Default::default(),
+            source: Default::default(),
+        }
     }
 
     /// Uses counted by an indexer reach the store with the saver's next job (none of their
@@ -91,17 +105,33 @@ mod tests {
             other.count(Use::Grab, now - 10);
             let gone = crate::indexer::Indexer::new(generic(9)).saving(&saver, None, None, None);
             gone.count(Use::Query, now - 1);
-            let stored = rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)))).expect("count");
+            let stored = rt
+                .block_on(store.call(|c| c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0))))
+                .expect("count");
             assert_eq!(stored, 0, "a use queues no write of its own");
             saver.queue();
             rt.block_on(saver.flush());
             let loaded = rt.block_on(store.call(move |c| load(c, now))).expect("load");
-            assert_eq!(loaded.get(&1).map(|u| (u.queries.iter().copied().collect::<Vec<_>>(), u.grabs.iter().copied().collect::<Vec<_>>())), Some((vec![now - 100], vec![now - 50])), "the day-old one is not loaded");
+            assert_eq!(
+                loaded.get(&1).map(|u| (
+                    u.queries.iter().copied().collect::<Vec<_>>(),
+                    u.grabs.iter().copied().collect::<Vec<_>>()
+                )),
+                Some((vec![now - 100], vec![now - 50])),
+                "the day-old one is not loaded"
+            );
             assert_eq!(loaded.get(&2).map(|u| u.grabs.len()), Some(1));
             assert!(!loaded.contains_key(&9), "an indexer not in the store");
             let later = now + KEPT_S - 20;
             rt.block_on(store.call(move |c| write(c, &[], later))).expect("write");
-            assert_eq!(rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)))).expect("count"), 1, "only the grab at now - 10 is left");
+            assert_eq!(
+                rt.block_on(
+                    store.call(|c| c.query_row("SELECT count(*) FROM indexer_use", [], |r| r.get::<_, i64>(0)))
+                )
+                .expect("count"),
+                1,
+                "only the grab at now - 10 is left"
+            );
             rt.block_on(store.call(|c| {
                 sync_file(c, &[generic(1)]).expect("sync");
                 Ok(())
@@ -159,7 +189,11 @@ mod tests {
             }))
             .expect("simulate");
         for (h, rows, pages, cache, held) in &at {
-            eprintln!("after {h} h: {rows} uses stored in {pages} pages, page cache {} kB, lists {} kB", cache / 1024, held / 1024);
+            eprintln!(
+                "after {h} h: {rows} uses stored in {pages} pages, page cache {} kB, lists {} kB",
+                cache / 1024,
+                held / 1024
+            );
         }
         let by = |h: i64| at.iter().find(|a| a.0 == h).copied().expect("sampled");
         let (day, three) = (by(24), by(72));
@@ -170,7 +204,11 @@ mod tests {
         for h in [84, 96, 108, 120] {
             let next = by(h);
             assert!((next.1 - day.1).abs() <= 2, "a day's uses stored, no more: {next:?} against {day:?}");
-            assert_eq!((next.2, next.3, next.4), (three.2, three.3, three.4), "level after 72 h: {next:?} against {three:?}");
+            assert_eq!(
+                (next.2, next.3, next.4),
+                (three.2, three.3, three.4),
+                "level after 72 h: {next:?} against {three:?}"
+            );
         }
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);

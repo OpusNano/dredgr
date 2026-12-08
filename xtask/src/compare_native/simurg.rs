@@ -16,13 +16,22 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "simurg", implementation: "Simurg", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "simurg",
+    implementation: "Simurg",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 /// The one path of the API: searches and files.
 const AJAX: &str = "ajax.php";
 
 /// What the site says on a file asked with a token it cannot spend (one of Jackett's four).
-const NO_TOKENS: &str = "<html><body><p>You do not have any freeleech tokens left. Please use the regular DL link.</p></body></html>";
+const NO_TOKENS: &str =
+    "<html><body><p>You do not have any freeleech tokens left. Please use the regular DL link.</p></body></html>";
 
 /// The site's answer to a request without a valid key (assumed, see above).
 const BAD_CREDS: &str = r#"{"status":"failure","error":"bad credentials"}"#;
@@ -187,7 +196,14 @@ fn few() -> Vec<Value> {
 fn many(n: u32) -> Vec<Value> {
     (0..n)
         .map(|i| {
-            let t = |k: u32| torrent(10_000 + i * 2 + k, "EPUB", Some("E-Books"), &format!("2026-11-{:02} {:02}:{:02}:00", 1 + i / 60, (i % 60) / 3, (i * 2 + k) % 60));
+            let t = |k: u32| {
+                torrent(
+                    10_000 + i * 2 + k,
+                    "EPUB",
+                    Some("E-Books"),
+                    &format!("2026-11-{:02} {:02}:{:02}:00", 1 + i / 60, (i % 60) / 3, (i * 2 + k) % 60),
+                )
+            };
             group(1000 + i, "Many Author", &format!("Many Book {i}"), 2024, Some("E-Books"), vec![t(0), t(1)])
         })
         .collect()
@@ -255,22 +271,72 @@ fn groups() -> Vec<Group> {
             "paging",
             &[],
             site(&many(40)),
-            vec![search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "Many Book")]), search("offset", &[("t", "search"), ("q", "Many Book"), ("offset", "50")])],
+            vec![
+                search("rss", &[("t", "search")]),
+                search("keyword", &[("t", "search"), ("q", "Many Book")]),
+                search("offset", &[("t", "search"), ("q", "Many Book"), ("offset", "50")]),
+            ],
         ),
-        variant("rows", &[], site(&groups_full()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }, one("keyword")]),
-        variant("tokens", &tokens, site(&tokens_groups()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 1 }, Step::Grab { item: 2 }]),
-        variant("tokens-none", &tokens, tokens_refused(), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }]),
+        variant(
+            "rows",
+            &[],
+            site(&groups_full()),
+            vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 4 }, one("keyword")],
+        ),
+        variant(
+            "tokens",
+            &tokens,
+            site(&tokens_groups()),
+            vec![
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Grab { item: 1 },
+                Step::Grab { item: 2 },
+            ],
+        ),
+        variant(
+            "tokens-none",
+            &tokens,
+            tokens_refused(),
+            vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }],
+        ),
         variant("unknown-kind", &[], site(&unknown_kind()), vec![one("keyword")]),
         // Turned after the add: Jackett's add tests with a search.
         turned("row-bad", site(&row_bad()), vec![one("keyword")]),
         turned("e401", site_with(search_route(401, "application/json", BAD_CREDS)), vec![one("keyword")]),
         turned("failure", site_with(search_route(200, "application/json", BAD_CREDS)), vec![one("keyword")]),
-        turned("html", site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Maintenance</body></html>")), vec![one("keyword")]),
-        turned("no-results", site_with(search_route(200, "application/json", r#"{"status":"success","response":{}}"#)), vec![one("keyword")]),
-        turned("e500", site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")), vec![one("keyword")]),
-        turned("redirect", site_with(json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "body": "", "headers": [["Location", "login.php"]], "needs_session": true})), vec![one("keyword")]),
-        Group { name: "add-bad-key", settings: vec![("apikey", json!(key_of(2, 116)))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }] },
-        Group { name: "add-short-key", settings: vec![("apikey", json!(key_of(1, 40)))], steps: vec![Step::Site { site: short_key_site() }, Step::Add { force: false }] },
+        turned(
+            "html",
+            site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Maintenance</body></html>")),
+            vec![one("keyword")],
+        ),
+        turned(
+            "no-results",
+            site_with(search_route(200, "application/json", r#"{"status":"success","response":{}}"#)),
+            vec![one("keyword")],
+        ),
+        turned(
+            "e500",
+            site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")),
+            vec![one("keyword")],
+        ),
+        turned(
+            "redirect",
+            site_with(
+                json!({"method": "GET", "path": AJAX, "status": 302, "content_type": "text/html", "body": "", "headers": [["Location", "login.php"]], "needs_session": true}),
+            ),
+            vec![one("keyword")],
+        ),
+        Group {
+            name: "add-bad-key",
+            settings: vec![("apikey", json!(key_of(2, 116)))],
+            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "add-short-key",
+            settings: vec![("apikey", json!(key_of(1, 40)))],
+            steps: vec![Step::Site { site: short_key_site() }, Step::Add { force: false }],
+        },
         variant("add-empty", &[], site(&[]), Vec::new()),
     ]
 }
@@ -278,7 +344,11 @@ fn groups() -> Vec<Group> {
 /// The `tokens` group's torrents, newest first: one that can use a token, one that cannot, one
 /// free.
 fn tokens_groups() -> Vec<Value> {
-    let mut ts = vec![torrent(7101, "EPUB", Some("E-Books"), "2026-11-20 10:00:00"), torrent(7102, "EPUB", Some("E-Books"), "2026-11-19 10:00:00"), torrent(7103, "EPUB", Some("E-Books"), "2026-11-18 10:00:00")];
+    let mut ts = vec![
+        torrent(7101, "EPUB", Some("E-Books"), "2026-11-20 10:00:00"),
+        torrent(7102, "EPUB", Some("E-Books"), "2026-11-19 10:00:00"),
+        torrent(7103, "EPUB", Some("E-Books"), "2026-11-18 10:00:00"),
+    ];
     ts[1]["canUseToken"] = json!(false);
     ts[2]["isFreeleech"] = json!(true);
     vec![group(710, "Some Author", "Token Book", 2024, Some("E-Books"), ts)]
@@ -287,19 +357,34 @@ fn tokens_groups() -> Vec<Value> {
 /// The `tokens` group's site refusing to spend a token on its newest torrent.
 fn tokens_refused() -> Value {
     let gs = tokens_groups();
-    let refused = file_route(7101, true, &json!({"status": 200, "content_type": "text/html; charset=UTF-8", "body": NO_TOKENS}));
+    let refused =
+        file_route(7101, true, &json!({"status": 200, "content_type": "text/html; charset=UTF-8", "body": NO_TOKENS}));
     site_full(&gs, search_route(200, "application/json", &answer(&gs)), vec![refused])
 }
 
 /// A torrent of a format the site's categories do not tell and no category it knows.
 fn unknown_kind() -> Vec<Value> {
-    vec![group(720, "Some Author", "Some Notes", 2024, None, vec![torrent(7201, "TXT", Some("Podcasts"), "2026-11-15 10:00:00")])]
+    vec![group(
+        720,
+        "Some Author",
+        "Some Notes",
+        2024,
+        None,
+        vec![torrent(7201, "TXT", Some("Podcasts"), "2026-11-15 10:00:00")],
+    )]
 }
 
 fn row_bad() -> Vec<Value> {
     let mut bad = torrent(7302, "EPUB", Some("E-Books"), "2026-11-15 11:00:00");
     bad["torrentId"] = json!("not a number");
-    vec![group(730, "Some Author", "Some Book", 2024, Some("E-Books"), vec![torrent(7301, "EPUB", Some("E-Books"), "2026-11-15 10:00:00"), bad])]
+    vec![group(
+        730,
+        "Some Author",
+        "Some Book",
+        2024,
+        Some("E-Books"),
+        vec![torrent(7301, "EPUB", Some("E-Books"), "2026-11-15 10:00:00"), bad],
+    )]
 }
 
 fn short_key_site() -> Value {

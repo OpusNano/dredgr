@@ -12,7 +12,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "subsplease", implementation: "SubsPlease", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "subsplease",
+    implementation: "SubsPlease",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const JSON: &str = "application/json; charset=UTF-8";
 const HTML: &str = "text/html; charset=utf-8";
@@ -21,7 +29,9 @@ const HTML: &str = "text/html; charset=utf-8";
 fn magnet(hash: u32, name: &str, xl: Option<u64>) -> String {
     let dn = name.replace(' ', "+").replace('[', "%5B").replace(']', "%5D").replace('(', "%28").replace(')', "%29");
     let xl = xl.map(|n| format!("&xl={n}")).unwrap_or_default();
-    format!("magnet:?xt=urn:btih:{hash:040X}&dn={dn}{xl}&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce")
+    format!(
+        "magnet:?xt=urn:btih:{hash:040X}&dn={dn}{xl}&tr=http%3A%2F%2Fnyaa.tracker.test%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.test%3A1337%2Fannounce"
+    )
 }
 
 /// One release of the API's answer: its key and its value.
@@ -58,16 +68,40 @@ fn entry(id: u32, show: &str, episode: &str, date: &str, downloads: &[(&str, Opt
 /// magnets), a film (no sizes), a version-two episode with an odd resolution.
 pub(super) fn entries() -> Vec<Entry> {
     vec![
-        entry(1, "Sousou no Frieren", "28", "Fri, 22 Mar 2024 17:01:23 +0000", &[("480", Some(367_001_600)), ("720", Some(734_003_201)), ("1080", Some(1_446_036_224))]),
-        entry(2, "Kimi no Na wa", "Movie", "Sat, 02 Mar 2024 09:30:00 +0000", &[("1080", None), ("720", None), ("480", None)]),
-        entry(3, "Dungeon Meshi", "12v2", "Thu, 21 Mar 2024 15:30:00 +0000", &[("1080", Some(1_400_000_000)), ("2160", None)]),
+        entry(
+            1,
+            "Sousou no Frieren",
+            "28",
+            "Fri, 22 Mar 2024 17:01:23 +0000",
+            &[("480", Some(367_001_600)), ("720", Some(734_003_201)), ("1080", Some(1_446_036_224))],
+        ),
+        entry(
+            2,
+            "Kimi no Na wa",
+            "Movie",
+            "Sat, 02 Mar 2024 09:30:00 +0000",
+            &[("1080", None), ("720", None), ("480", None)],
+        ),
+        entry(
+            3,
+            "Dungeon Meshi",
+            "12v2",
+            "Thu, 21 Mar 2024 15:30:00 +0000",
+            &[("1080", Some(1_400_000_000)), ("2160", None)],
+        ),
     ]
 }
 
 /// The releases of every shape a whole search answers.
 fn all() -> Vec<Entry> {
     let mut v = entries();
-    v.push(entry(4, "Kusuriya no Hitorigoto", "S2 - 05", "Sat, 16 Nov 2024 16:31:00 +0000", &[("1080", Some(1_500_000_000))]));
+    v.push(entry(
+        4,
+        "Kusuriya no Hitorigoto",
+        "S2 - 05",
+        "Sat, 16 Nov 2024 16:31:00 +0000",
+        &[("1080", Some(1_500_000_000))],
+    ));
     v.push(entry(5, "Attack on Titan (The Final Season)", "64", "Sun, 05 Nov 2023 04:00:00 +0000", &[("720", None)]));
     v.push(entry(6, "Shingeki no Kyojin Movie", "movie", "Mon, 06 Nov 2023 04:00:00 +0000", &[("1080", None)]));
     v
@@ -83,7 +117,10 @@ pub(super) fn body(entries: &[Entry]) -> String {
 }
 
 pub(super) fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
-    ["api/", "api"].iter().map(|p| json!({"method": "GET", "path": p, "status": status, "content_type": content_type, "body": body})).collect()
+    ["api/", "api"]
+        .iter()
+        .map(|p| json!({"method": "GET", "path": p, "status": status, "content_type": content_type, "body": body}))
+        .collect()
 }
 
 /// The site with `api` the answer to every search (routes in `first` before the site's own):
@@ -226,7 +263,16 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        Group { name: "add-empty", settings: plain(), steps: vec![Step::Site { site: site_with(api_route(200, JSON, "[]")) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] },
+        Group {
+            name: "add-empty",
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site_with(api_route(200, JSON, "[]")) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
+        },
     ];
     let failing: Vec<(&'static str, Vec<Value>)> = vec![
         ("e400", api_route(400, JSON, "{\"error\":\"bad request\"}")),
@@ -237,7 +283,12 @@ fn groups() -> Vec<Group> {
         ("e500", api_route(500, HTML, "<html>Server Error</html>")),
         ("e503", api_route(503, HTML, "<html>Service unavailable</html>")),
         ("e204", api_route(204, JSON, "")),
-        ("redirect-away", vec![json!({"method": "GET", "path": "api/", "status": 302, "content_type": HTML, "headers": [["Location", "{BASE}moved/"]], "body": ""})]),
+        (
+            "redirect-away",
+            vec![
+                json!({"method": "GET", "path": "api/", "status": 302, "content_type": HTML, "headers": [["Location", "{BASE}moved/"]], "body": ""}),
+            ],
+        ),
         ("empty-body", api_route(200, JSON, "")),
         ("spaces-body", api_route(200, JSON, " \r\n\t ")),
         ("empty-array", api_route(200, JSON, "[]")),
@@ -248,31 +299,44 @@ fn groups() -> Vec<Group> {
         ("empty-object", api_route(200, JSON, "{}")),
         ("html", api_route(200, HTML, "<!DOCTYPE html><html><body>Just a moment...</body></html>")),
         ("truncated", api_route(200, JSON, &body(&few())[..120])),
-        ("trailing-comma", api_route(200, JSON, &{
-            let b = body(&one());
-            format!("{},}}", &b[..b.len() - 1])
-        })),
+        (
+            "trailing-comma",
+            api_route(200, JSON, &{
+                let b = body(&one());
+                format!("{},}}", &b[..b.len() - 1])
+            }),
+        ),
         ("trailing-text", api_route(200, JSON, &format!("{} x", body(&one())))),
         ("comment", api_route(200, JSON, &format!("/* latest */{}", body(&one())))),
         ("bom", api_route(200, JSON, &format!("\u{feff}{}", body(&one())))),
         ("trailing-space", api_route(200, JSON, &format!("{} \r\n", body(&one())))),
         ("latin1", {
-            let mut r = api_route(200, "application/json; charset=iso-8859-1", &body(&one()).replacen("\"show\":\"", "\"show\":\"Caf\u{e9} ", 1));
+            let mut r = api_route(
+                200,
+                "application/json; charset=iso-8859-1",
+                &body(&one()).replacen("\"show\":\"", "\"show\":\"Caf\u{e9} ", 1),
+            );
             r[0]["body_latin1"] = json!(true);
             r
         }),
         ("text-plain", api_route(200, "text/plain", &body(&one()))),
         ("number-body", api_route(200, JSON, "42")),
-        ("dup-key", api_route(200, JSON, &{
-            let mut e = entries();
-            e[2].key = e[0].key.clone();
-            body(&e)
-        })),
-        ("same-magnet", api_route(200, JSON, &{
-            let mut e = entries();
-            e[1].value["downloads"][0]["magnet"] = e[0].value["downloads"][2]["magnet"].clone();
-            body(&e)
-        })),
+        (
+            "dup-key",
+            api_route(200, JSON, &{
+                let mut e = entries();
+                e[2].key = e[0].key.clone();
+                body(&e)
+            }),
+        ),
+        (
+            "same-magnet",
+            api_route(200, JSON, &{
+                let mut e = entries();
+                e[1].value["downloads"][0]["magnet"] = e[0].value["downloads"][2]["magnet"].clone();
+                body(&e)
+            }),
+        ),
         ("value-null", api_route(200, JSON, &body(&one()).replacen("{\"downloads\"", "null,\"x\":{\"downloads\"", 1))),
         ("value-array", api_route(200, JSON, &format!("{{\"A - 01\":[],{}", &body(&one())[1..]))),
         ("value-text", api_route(200, JSON, &format!("{{\"A - 01\":\"x\",{}", &body(&one())[1..]))),
@@ -281,7 +345,10 @@ fn groups() -> Vec<Group> {
         let mut s = site_with(route);
         if name == "redirect-away" {
             for p in ["moved/", "moved"] {
-                s["routes"].as_array_mut().expect("routes").insert(0, json!({"method": "GET", "path": p, "status": 200, "content_type": JSON, "body": body(&few())}));
+                s["routes"].as_array_mut().expect("routes").insert(
+                    0,
+                    json!({"method": "GET", "path": p, "status": 200, "content_type": JSON, "body": body(&few())}),
+                );
             }
         }
         g.push(Group {
@@ -332,7 +399,10 @@ fn groups() -> Vec<Group> {
             for (i, r) in ["1080", "720", "480"].iter().enumerate() {
                 v["downloads"][i]["res"] = json!(r);
                 let m = v["downloads"][i]["magnet"].as_str().expect("magnet");
-                let cut = m.find("&xl=").map(|at| format!("{}{}", &m[..at], m[at..].find("&tr").map(|e| &m[at + e..]).unwrap_or(""))).expect("xl");
+                let cut = m
+                    .find("&xl=")
+                    .map(|at| format!("{}{}", &m[..at], m[at..].find("&tr").map(|e| &m[at + e..]).unwrap_or("")))
+                    .expect("xl");
                 v["downloads"][i]["magnet"] = json!(cut);
             }
         }),
@@ -342,15 +412,42 @@ fn groups() -> Vec<Group> {
         ("magnet-spaces", |v| v["downloads"][2]["magnet"] = json!("  ")),
         ("magnet-http", |v| v["downloads"][2]["magnet"] = json!("https://subsplease.example/torrent/1.torrent")),
         ("magnet-no-hash", |v| v["downloads"][2]["magnet"] = json!("magnet:?dn=Some+Name&xl=1000")),
-        ("xl-zero", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=0&dn=x")),
-        ("xl-neg", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=-5&dn=x")),
-        ("xl-upper", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&XL=2000000000&dn=x")),
-        ("xl-first", |v| v["downloads"][2]["magnet"] = json!("magnet:?xl=2000000000&xt=urn:btih:00000000000000000000000000000000000000AA")),
-        ("xl-twice", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=111&xl=222")),
-        ("xl-big", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=99999999999999999999")),
-        ("xl-max", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=9223372036854775807")),
-        ("xl-escaped", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&amp;xl=3000")),
-        ("xl-wide-digits", |v| v["downloads"][2]["magnet"] = json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=\u{661}\u{662}\u{663}")),
+        ("xl-zero", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=0&dn=x")
+        }),
+        ("xl-neg", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=-5&dn=x")
+        }),
+        ("xl-upper", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&XL=2000000000&dn=x")
+        }),
+        ("xl-first", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xl=2000000000&xt=urn:btih:00000000000000000000000000000000000000AA")
+        }),
+        ("xl-twice", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=111&xl=222")
+        }),
+        ("xl-big", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=99999999999999999999")
+        }),
+        ("xl-max", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=9223372036854775807")
+        }),
+        ("xl-escaped", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&amp;xl=3000")
+        }),
+        ("xl-wide-digits", |v| {
+            v["downloads"][2]["magnet"] =
+                json!("magnet:?xt=urn:btih:00000000000000000000000000000000000000AA&xl=\u{661}\u{662}\u{663}")
+        }),
         ("image-null", |v| v["image_url"] = Value::Null),
         ("image-missing", |v| drop(v.as_object_mut().expect("object").remove("image_url"))),
         ("image-empty", |v| v["image_url"] = json!("")),
@@ -408,7 +505,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&e) }, search(case, &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&e) },
+                search(case, &[("t", "search")]),
+            ],
         });
     }
     g
@@ -466,19 +568,42 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native subsplease`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native subsplease`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn requests(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
+            .collect()
     }
 
     fn items(s: &Value) -> usize {
@@ -506,13 +631,22 @@ mod tests {
         for (g, case) in [("modes-tv2", "tv-season-only"), ("modes-tv2", "tv-ep-no-q"), ("modes-c", "movie-rss")] {
             assert_eq!(requests(step(&doc, g, "search", Some(case))), ["GET /api/?tz=UTC&f=latest"], "{g} {case}");
         }
-        for (g, case) in [("modes-c", "music"), ("modes-c", "movie-year"), ("modes-tv2", "tv-imdb"), ("cats", "custom-1"), ("paging", "offset")] {
+        for (g, case) in [
+            ("modes-c", "music"),
+            ("modes-c", "movie-year"),
+            ("modes-tv2", "tv-imdb"),
+            ("cats", "custom-1"),
+            ("paging", "offset"),
+        ] {
             assert!(requests(step(&doc, g, "search", Some(case))).is_empty(), "{g} {case}: not asked");
         }
         let first = &step(&doc, "rows", "search", Some("rss"))["items"][0];
         assert_eq!(first["title"], "[SubsPlease] Sousou no Frieren - 28 (480p)");
         assert!(first["guid"].as_str().is_some_and(|g| g.starts_with("magnet:?")), "the magnet is the GUID");
-        assert_eq!((items(step(&doc, "cats", "search", Some("movies"))), items(step(&doc, "cats", "search", Some("anime")))), (4, 11));
+        assert_eq!(
+            (items(step(&doc, "cats", "search", Some("movies"))), items(step(&doc, "cats", "search", Some("anime")))),
+            (4, 11)
+        );
     }
 
     /// Answers: anything but 200 fails, 5xx asked three times; nothing or `[]` exactly is no
@@ -521,7 +655,17 @@ mod tests {
     #[test]
     fn subsplease_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, status, asked) in [("e204", 429, 1), ("e403-json", 429, 1), ("e500", 429, 3), ("redirect-away", 200, 2), ("empty-array", 200, 1), ("array-newline", 429, 1), ("null-body", 429, 1), ("comment", 200, 1), ("bom", 200, 1)] {
+        for (g, status, asked) in [
+            ("e204", 429, 1),
+            ("e403-json", 429, 1),
+            ("e500", 429, 3),
+            ("redirect-away", 200, 2),
+            ("empty-array", 200, 1),
+            ("array-newline", 429, 1),
+            ("null-body", 429, 1),
+            ("comment", 200, 1),
+            ("bom", 200, 1),
+        ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), requests(s).len()), (Some(status), asked), "{g}");
         }

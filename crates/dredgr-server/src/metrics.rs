@@ -116,11 +116,21 @@ impl Metrics {
         for ix in indexers {
             let _ = writeln!(out, "dredgr_indexer_enabled{{{}}} {}", label(ix.id), u8::from(ix.enabled));
         }
-        head(&mut out, "dredgr_indexer_backoff_seconds", "gauge", "Seconds left before the indexer is asked again after failures; 0 when it is not in back-off.");
+        head(
+            &mut out,
+            "dredgr_indexer_backoff_seconds",
+            "gauge",
+            "Seconds left before the indexer is asked again after failures; 0 when it is not in back-off.",
+        );
         for ix in indexers {
             let _ = writeln!(out, "dredgr_indexer_backoff_seconds{{{}}} {}", label(ix.id), ix.backoff_s);
         }
-        head(&mut out, "dredgr_indexer_failing", "gauge", "1 when the indexer has failed since its site last answered.");
+        head(
+            &mut out,
+            "dredgr_indexer_failing",
+            "gauge",
+            "1 when the indexer has failed since its site last answered.",
+        );
         for ix in indexers {
             let _ = writeln!(out, "dredgr_indexer_failing{{{}}} {}", label(ix.id), u8::from(ix.failing));
         }
@@ -137,29 +147,57 @@ impl Metrics {
             }
             text
         };
-        head(&mut out, "dredgr_indexer_requests_total", "counter", "Queries, RSS searches and grabs that count against the indexer's limits, by event and outcome (as the history keeps them).");
+        head(
+            &mut out,
+            "dredgr_indexer_requests_total",
+            "counter",
+            "Queries, RSS searches and grabs that count against the indexer's limits, by event and outcome (as the history keeps them).",
+        );
         out.push_str(&each(&mut |t, l, s| {
             let _ = writeln!(t, "dredgr_indexer_requests_total{{{l},outcome=\"success\"}} {}", s.worked);
             let _ = writeln!(t, "dredgr_indexer_requests_total{{{l},outcome=\"failure\"}} {}", s.failed);
         }));
-        head(&mut out, "dredgr_indexer_request_duration_seconds", "histogram", "How long each took, from the request's arrival to its end.");
+        head(
+            &mut out,
+            "dredgr_indexer_request_duration_seconds",
+            "histogram",
+            "How long each took, from the request's arrival to its end.",
+        );
         out.push_str(&each(&mut |t, l, s| {
             let mut below = 0;
             for (bound, n) in BUCKETS_MS.iter().zip(s.buckets) {
                 below += n;
-                let _ = writeln!(t, "dredgr_indexer_request_duration_seconds_bucket{{{l},le=\"{}\"}} {below}", seconds(u64::from(*bound)));
+                let _ = writeln!(
+                    t,
+                    "dredgr_indexer_request_duration_seconds_bucket{{{l},le=\"{}\"}} {below}",
+                    seconds(u64::from(*bound))
+                );
             }
             let _ = writeln!(t, "dredgr_indexer_request_duration_seconds_bucket{{{l},le=\"+Inf\"}} {}", s.count());
             let _ = writeln!(t, "dredgr_indexer_request_duration_seconds_sum{{{l}}} {}", seconds(s.sum_ms));
             let _ = writeln!(t, "dredgr_indexer_request_duration_seconds_count{{{l}}} {}", s.count());
         }));
 
-        head(&mut out, "dredgr_history_dropped_total", "counter", "History entries not saved because the store fell behind (not in the counts above).");
+        head(
+            &mut out,
+            "dredgr_history_dropped_total",
+            "counter",
+            "History entries not saved because the store fell behind (not in the counts above).",
+        );
         let _ = writeln!(out, "dredgr_history_dropped_total {}", self.dropped.load(Ordering::Relaxed));
         head(&mut out, "dredgr_http_requests_total", "counter", "HTTP requests dredgr began serving, every route.");
         let _ = writeln!(out, "dredgr_http_requests_total {}", process.requests_begun);
-        head(&mut out, "dredgr_http_requests_in_flight", "gauge", "HTTP requests being served now, this scrape among them.");
-        let _ = writeln!(out, "dredgr_http_requests_in_flight {}", process.requests_begun.saturating_sub(process.requests_ended));
+        head(
+            &mut out,
+            "dredgr_http_requests_in_flight",
+            "gauge",
+            "HTTP requests being served now, this scrape among them.",
+        );
+        let _ = writeln!(
+            out,
+            "dredgr_http_requests_in_flight {}",
+            process.requests_begun.saturating_sub(process.requests_ended)
+        );
         if let Some(b) = process.resident_bytes {
             head(&mut out, "process_resident_memory_bytes", "gauge", "Resident memory size in bytes.");
             let _ = writeln!(out, "process_resident_memory_bytes {b}");
@@ -169,11 +207,21 @@ impl Metrics {
             let _ = writeln!(out, "dredgr_heap_in_use_bytes {b}");
         }
         if let Some(b) = process.heap_free_bytes {
-            head(&mut out, "dredgr_heap_free_bytes", "gauge", "Bytes the allocator holds free for later use (given back to the system after a quiet spell).");
+            head(
+                &mut out,
+                "dredgr_heap_free_bytes",
+                "gauge",
+                "Bytes the allocator holds free for later use (given back to the system after a quiet spell).",
+            );
             let _ = writeln!(out, "dredgr_heap_free_bytes {b}");
         }
         if let Some(b) = process.store_cache_bytes {
-            head(&mut out, "dredgr_store_cache_bytes", "gauge", "Bytes the store's page cache holds: what was written and read lately, up to SQLite's limit of about 2 MB.");
+            head(
+                &mut out,
+                "dredgr_store_cache_bytes",
+                "gauge",
+                "Bytes the store's page cache holds: what was written and read lately, up to SQLite's limit of about 2 MB.",
+            );
             let _ = writeln!(out, "dredgr_store_cache_bytes {b}");
         }
         head(&mut out, "process_start_time_seconds", "gauge", "Start time of the process since unix epoch in seconds.");
@@ -227,7 +275,10 @@ pub fn resident_bytes() -> Option<u64> {
 /// The process's resident memory: its working set (Windows).
 #[cfg(windows)]
 pub fn resident_bytes() -> Option<u64> {
-    use windows_sys::Win32::System::{ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS}, Threading::GetCurrentProcess};
+    use windows_sys::Win32::System::{
+        ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
+        Threading::GetCurrentProcess,
+    };
     // SAFETY: a zeroed record is valid; the call writes at most its given size.
     let mut c: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
     let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
@@ -259,7 +310,21 @@ mod tests {
     }
 
     fn entry(indexer: u32, event: Event, successful: bool, elapsed_ms: u32) -> Entry {
-        Entry { at_ms: 0, indexer, event, route: Route::Feed, source: String::new(), what: What::Title(String::new()), successful, results: None, elapsed_ms, upstream: Upstream::Asked, error: None, status: None, answer: None }
+        Entry {
+            at_ms: 0,
+            indexer,
+            event,
+            route: Route::Feed,
+            source: String::new(),
+            what: What::Title(String::new()),
+            successful,
+            results: None,
+            elapsed_ms,
+            upstream: Upstream::Asked,
+            error: None,
+            status: None,
+            answer: None,
+        }
     }
 
     fn gauges(id: u32, name: &str) -> IndexerGauges {
@@ -268,21 +333,42 @@ mod tests {
 
     #[test]
     fn seconds_are_written_short_and_exact() {
-        assert_eq!([50, 100, 250, 1_000, 2_500, 120_000, 1_234, 0].map(seconds), ["0.05", "0.1", "0.25", "1", "2.5", "120", "1.234", "0"]);
+        assert_eq!(
+            [50, 100, 250, 1_000, 2_500, 120_000, 1_234, 0].map(seconds),
+            ["0.05", "0.1", "0.25", "1", "2.5", "120", "1.234", "0"]
+        );
     }
 
     #[test]
     fn a_scrape_counts_each_entry_once_in_the_text_format() {
         let m = Metrics::default();
-        m.add(&packed(&[entry(1, Event::Query, true, 40), entry(1, Event::Query, true, 300), entry(1, Event::Query, false, 95_000), entry(2, Event::Grab, true, 1_000)]));
+        m.add(&packed(&[
+            entry(1, Event::Query, true, 40),
+            entry(1, Event::Query, true, 300),
+            entry(1, Event::Query, false, 95_000),
+            entry(2, Event::Grab, true, 1_000),
+        ]));
         m.add(&packed(&[entry(1, Event::Query, true, 200_000), entry(9, Event::Rss, true, 10)]));
         m.add_dropped(3);
         let mut quoted = gauges(2, "a \"b\" \\ c\nd");
         (quoted.enabled, quoted.backoff_s, quoted.failing) = (false, 300, true);
-        let process = Process { start_s: 1_700_000_000, requests_begun: 12, requests_ended: 11, resident_bytes: Some(15_000_000), heap_in_use_bytes: Some(6_000_000), heap_free_bytes: None, store_cache_bytes: Some(400_000) };
+        let process = Process {
+            start_s: 1_700_000_000,
+            requests_begun: 12,
+            requests_ended: 11,
+            resident_bytes: Some(15_000_000),
+            heap_in_use_bytes: Some(6_000_000),
+            heap_free_bytes: None,
+            store_cache_bytes: Some(400_000),
+        };
         let text = m.render(&[gauges(1, "one"), quoted], &process);
         for line in text.lines() {
-            assert!(line.starts_with("# HELP ") || line.starts_with("# TYPE ") || line.rsplit_once(' ').is_some_and(|(_, v)| v.parse::<f64>().is_ok()), "{line:?}");
+            assert!(
+                line.starts_with("# HELP ")
+                    || line.starts_with("# TYPE ")
+                    || line.rsplit_once(' ').is_some_and(|(_, v)| v.parse::<f64>().is_ok()),
+                "{line:?}"
+            );
         }
         let has = |l: &str| text.lines().any(|t| t == l);
         for line in [
@@ -317,7 +403,11 @@ mod tests {
         assert!(!text.contains("dredgr_heap_free_bytes"), "left out when unknown");
         assert!(!text.contains("indexer=\"9\""));
         assert!(!m.by_indexer.lock().expect("lock").contains_key(&9), "a deleted indexer's counts forgotten");
-        assert_eq!(text.matches("# TYPE dredgr_indexer_request_duration_seconds histogram").count(), 1, "each family's TYPE once");
+        assert_eq!(
+            text.matches("# TYPE dredgr_indexer_request_duration_seconds histogram").count(),
+            1,
+            "each family's TYPE once"
+        );
     }
 
     #[test]

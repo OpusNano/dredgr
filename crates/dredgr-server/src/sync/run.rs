@@ -161,11 +161,17 @@ impl Answer {
     /// Why the app refused: its validation failures, its message, or the status alone.
     fn refusal(&self, what: &str) -> String {
         let reasons: Vec<&str> = match &self.body {
-            Value::Array(failures) => failures.iter().filter_map(|f| f.get("errorMessage").and_then(Value::as_str)).collect(),
+            Value::Array(failures) => {
+                failures.iter().filter_map(|f| f.get("errorMessage").and_then(Value::as_str)).collect()
+            }
             Value::Object(o) => o.get("message").and_then(Value::as_str).into_iter().collect(),
             _ => Vec::new(),
         };
-        if reasons.is_empty() { format!("{what}: the app answered {}", self.status) } else { format!("{what}: the app answered {}: {}", self.status, reasons.join(" ")) }
+        if reasons.is_empty() {
+            format!("{what}: the app answered {}", self.status)
+        } else {
+            format!("{what}: the app answered {}: {}", self.status, reasons.join(" "))
+        }
     }
 }
 
@@ -194,9 +200,17 @@ impl<'a> Client<'a> {
         let json = body.map(|b| serde_json::to_vec(b).expect("a JSON value serializes"));
         let headers = [("X-Api-Key", self.app.api_key.as_str()), ("Accept", "application/json")];
         let what = format!("{method} {api}{}", path.split('?').next().unwrap_or(path));
-        let r = self.state.system.apps.call(method, &url, &headers, json.as_deref(), self.limit).await.map_err(|e| format!("{what}: {e}"))?;
+        let r = self
+            .state
+            .system
+            .apps
+            .call(method, &url, &headers, json.as_deref(), self.limit)
+            .await
+            .map_err(|e| format!("{what}: {e}"))?;
         if r.status == 401 {
-            return Err(format!("{what}: the app refused dredgr's key for it (401): give the app's API key (the app's Settings, General)"));
+            return Err(format!(
+                "{what}: the app refused dredgr's key for it (401): give the app's API key (the app's Settings, General)"
+            ));
         }
         let version = r.header("X-Application-Version").map(str::to_string);
         Ok(Answer { status: r.status, version, body: serde_json::from_slice(&r.body).unwrap_or(Value::Null) })
@@ -207,7 +221,10 @@ impl<'a> Client<'a> {
         let a = self.ask("GET", "/indexer/schema", None).await?;
         let name = self.app.kind.name();
         let Some(version) = a.version.clone() else {
-            return Err(format!("{} answers without saying its version (no X-Application-Version header): is it a {name}?", self.app.base_url));
+            return Err(format!(
+                "{} answers without saying its version (no X-Application-Version header): is it a {name}?",
+                self.app.base_url
+            ));
         };
         supported(self.app.kind, &version)?;
         match a.body {
@@ -249,7 +266,10 @@ fn planned(state: &State, app: &stored::App) -> App {
 }
 
 /// `work` done on the store.
-async fn read<T: Send + 'static>(state: &State, work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static) -> Result<T, Failed> {
+async fn read<T: Send + 'static>(
+    state: &State,
+    work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
+) -> Result<T, Failed> {
     let store = match &state.system.store {
         Some(s) if s.running() => s.clone(),
         _ => return Err(Failed::Store("it has stopped".into())),
@@ -348,7 +368,12 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
 /// is asked for them (a sync); else its categories are not known now ([`targets`]). A disabled
 /// indexer's site is never asked: its categories are its definition's or those of caps read
 /// before, else unknown.
-async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mut Vec<(u32, String)>, ask: bool) -> Vec<super::Indexer> {
+async fn indexers(
+    state: &State,
+    profiles: &[stored::SyncProfile],
+    left_out: &mut Vec<(u32, String)>,
+    ask: bool,
+) -> Vec<super::Indexer> {
     let all: Vec<Arc<crate::indexer::Indexer>> = state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
         ids.sort_unstable();
@@ -376,7 +401,8 @@ async fn indexers(state: &State, profiles: &[stored::SyncProfile], left_out: &mu
             let ready = if ix.is_generic() { ix.ready_now() } else { ix.ready().await.ok() };
             ready.as_deref().map(|r| engine_categories(&r.engine))
         };
-        let profile = profiles.iter().find(|p| p.id == ix.cfg.sync_profile).map_or_else(Profile::default, |p| p.profile);
+        let profile =
+            profiles.iter().find(|p| p.id == ix.cfg.sync_profile).map_or_else(Profile::default, |p| p.profile);
         out.push(super::Indexer {
             id: u64::from(ix.id),
             name: ix.name.clone(),
@@ -410,14 +436,18 @@ pub struct Targets {
 /// [`Targets`] as they stand.
 pub async fn targets(state: &State) -> Result<Targets, Failed> {
     let (apps, profiles) = read(state, |c| Ok((stored::apps(c)?, stored::profiles(c)?))).await?;
-    let apps: Vec<(u32, App)> = apps.iter().filter(|a| a.level != super::Level::Disabled).map(|a| (a.id, planned(state, a))).collect();
+    let apps: Vec<(u32, App)> =
+        apps.iter().filter(|a| a.level != super::Level::Disabled).map(|a| (a.id, planned(state, a))).collect();
     if apps.is_empty() {
         let mut ids: Vec<u32> = state.config.with(|c| c.indexers.keys().copied().collect());
         ids.sort_unstable();
         return Ok(Targets { syncing: false, of: ids.into_iter().map(|id| (id, Vec::new())).collect() });
     }
     let indexers = indexers(state, &profiles, &mut Vec::new(), false).await;
-    let of = indexers.iter().map(|ix| (indexer_id(ix.id), apps.iter().filter(|(_, a)| a.sends(ix)).map(|(id, _)| *id).collect())).collect();
+    let of = indexers
+        .iter()
+        .map(|ix| (indexer_id(ix.id), apps.iter().filter(|(_, a)| a.sends(ix)).map(|(id, _)| *id).collect()))
+        .collect();
     Ok(Targets { syncing: true, of })
 }
 
@@ -444,7 +474,8 @@ pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
 /// [`sync`], unannounced.
 async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     let _one = state.system.sync.lock().await;
-    let (app, profiles, known) = read(state, move |c| Ok((stored::app(c, id)?, stored::profiles(c)?, stored::entries(c, id)?))).await?;
+    let (app, profiles, known) =
+        read(state, move |c| Ok((stored::app(c, id)?, stored::profiles(c)?, stored::entries(c, id)?))).await?;
     let app = app.ok_or(Failed::NoApp)?;
     let mut report = Report::default();
     if app.level == super::Level::Disabled {
@@ -468,7 +499,13 @@ async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
 }
 
 /// What a sync asks of the app and writes into it.
-async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProfile], known: Vec<Entry>, mut report: Report) -> Result<Report, Failed> {
+async fn exchange(
+    state: &State,
+    app: &stored::App,
+    profiles: &[stored::SyncProfile],
+    known: Vec<Entry>,
+    mut report: Report,
+) -> Result<Report, Failed> {
     let id = app.id;
     let c = Client::new(state, app);
     let (version, schema) = c.schema().await.map_err(Failed::App)?;
@@ -486,10 +523,14 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
     let digest = key_digest(&state.api_key);
     let pairs: Vec<(u64, u64)> = known.iter().map(|e| (e.entry, u64::from(e.indexer))).collect();
     let ids: Vec<u64> = actual.iter().filter_map(|e| e.get("id").and_then(Value::as_u64)).collect();
-    let stale: Vec<u64> = ids.iter().copied().filter(|id| !known.iter().any(|k| k.entry == *id && k.key == digest)).collect();
+    let stale: Vec<u64> =
+        ids.iter().copied().filter(|id| !known.iter().any(|k| k.entry == *id && k.key == digest)).collect();
     let mut plan = plan_keyed(&planned(state, app), &indexers, actual, &schema, &pairs, &stale);
     for (ix, why) in &left_out {
-        report.warnings.push(Note::of(u64::from(*ix), format!("Left out (its entries in the app stay as they are): its categories cannot be known now: {why}")));
+        report.warnings.push(Note::of(
+            u64::from(*ix),
+            format!("Left out (its entries in the app stay as they are): its categories cannot be known now: {why}"),
+        ));
     }
     plan.ops.retain(|op| {
         let ix = match op {
@@ -508,10 +549,15 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                         after.push(Entry { entry: made, indexer: indexer_id(indexer), key: digest });
                         report.added.push(indexer_id(indexer));
                         if let Some(why) = forced {
-                            report.warnings.push(Note::of(indexer, format!("Added though the app's own test of it failed ({why}).")));
+                            report.warnings.push(Note::of(
+                                indexer,
+                                format!("Added though the app's own test of it failed ({why})."),
+                            ));
                         }
                     }
-                    None => report.problems.push(Note::of(indexer, "The app answered the add without the entry's id.".into())),
+                    None => report
+                        .problems
+                        .push(Note::of(indexer, "The app answered the add without the entry's id.".into())),
                 },
                 Err(e) => report.problems.push(Note::of(indexer, format!("Not added: {e}"))),
             },
@@ -521,7 +567,10 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
                     after.push(Entry { entry: id, indexer: indexer_id(indexer), key: digest });
                     report.updated.push(indexer_id(indexer));
                     if let Some(why) = forced {
-                        report.warnings.push(Note::of(indexer, format!("Updated though the app's own test of it failed ({why}).")));
+                        report.warnings.push(Note::of(
+                            indexer,
+                            format!("Updated though the app's own test of it failed ({why})."),
+                        ));
                     }
                 }
                 Err(e) => report.problems.push(Note::of(indexer, format!("Not updated: {e}"))),
@@ -538,14 +587,24 @@ async fn exchange(state: &State, app: &stored::App, profiles: &[stored::SyncProf
     }
     match read(state, move |c| stored::set_entries(c, id, &after)).await {
         Ok(_) => {}
-        Err(e) => report.problems.push(Note::app(format!("What was written could not be recorded ({e}): the next sync writes those entries again."))),
+        Err(e) => report.problems.push(Note::app(format!(
+            "What was written could not be recorded ({e}): the next sync writes those entries again."
+        ))),
     }
     Ok(report)
 }
 
 /// Log what a sync of app `id` did (`how`: what started it).
 pub fn log(id: u32, how: &str, r: &Report) {
-    crate::log!(Info, "app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)", r.added.len(), r.updated.len(), r.deleted.len(), r.warnings.len(), r.problems.len());
+    crate::log!(
+        Info,
+        "app {id} synced {how}: {} added, {} updated, {} deleted, {} warning(s), {} problem(s)",
+        r.added.len(),
+        r.updated.len(),
+        r.deleted.len(),
+        r.warnings.len(),
+        r.problems.len()
+    );
     for note in r.warnings.iter().chain(&r.problems) {
         crate::log!(Warn, "app {id}: {}", note.line());
     }
@@ -634,7 +693,8 @@ async fn drain(state: Arc<State>) {
         if all || due {
             match read(state, |c| stored::apps(c)).await {
                 Ok(apps) => {
-                    let enabled: Vec<u32> = apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect();
+                    let enabled: Vec<u32> =
+                        apps.into_iter().filter(|a| a.level != super::Level::Disabled).map(|a| a.id).collect();
                     let due = if due { health(state).due(unix_now(), &enabled) } else { Vec::new() };
                     if all {
                         ids = enabled;

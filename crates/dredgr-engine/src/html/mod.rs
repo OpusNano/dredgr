@@ -16,7 +16,6 @@ pub mod xml;
 use tree::T;
 pub(crate) use tree::TAG_COUNT;
 
-
 /// Index of a node in its [`Document`].
 pub type NodeId = usize;
 
@@ -92,7 +91,11 @@ impl ElementName {
 enum NodeData {
     Document,
     /// `attrs`: first entry and count in the attribute table.
-    Element { name: Name, ns: Ns, attrs: (u32, u32) },
+    Element {
+        name: Name,
+        ns: Ns,
+        attrs: (u32, u32),
+    },
     Text(Span),
     Comment(Span),
     /// Index into [`Document::doctypes`].
@@ -107,7 +110,11 @@ pub enum Kind<'a> {
     Element,
     Text(&'a str),
     Comment(&'a str),
-    Doctype { name: &'a str, public_id: &'a str, system_id: &'a str },
+    Doctype {
+        name: &'a str,
+        public_id: &'a str,
+        system_id: &'a str,
+    },
     /// A template's contents.
     Fragment,
 }
@@ -173,7 +180,9 @@ pub fn spare_bytes() -> usize {
 }
 
 fn spare_size(nodes: &Vec<Node>, strings: &String, attrs: &Vec<[Span; 2]>) -> usize {
-    nodes.capacity() * std::mem::size_of::<Node>() + strings.capacity() + attrs.capacity() * std::mem::size_of::<[Span; 2]>()
+    nodes.capacity() * std::mem::size_of::<Node>()
+        + strings.capacity()
+        + attrs.capacity() * std::mem::size_of::<[Span; 2]>()
 }
 
 /// A parsed HTML document.
@@ -328,7 +337,9 @@ impl Document {
     pub fn has_name(&self, id: NodeId, name: &ElementName) -> bool {
         match &self.nodes[id].data {
             NodeData::Element { name: Name::Known(t), .. } => *t == name.known,
-            NodeData::Element { name: Name::Arena(s, l), .. } => name.known == T::Other && self.str(arena_span(*s, *l)) == name.text,
+            NodeData::Element { name: Name::Arena(s, l), .. } => {
+                name.known == T::Other && self.str(arena_span(*s, *l)) == name.text
+            }
             _ => false,
         }
     }
@@ -338,9 +349,10 @@ impl Document {
     pub fn same_name(&self, a: NodeId, b: NodeId) -> bool {
         match (&self.nodes[a].data, &self.nodes[b].data) {
             (NodeData::Element { name: Name::Known(x), .. }, NodeData::Element { name: Name::Known(y), .. }) => x == y,
-            (NodeData::Element { name: Name::Arena(x, xl), .. }, NodeData::Element { name: Name::Arena(y, yl), .. }) => {
-                self.str(arena_span(*x, *xl)) == self.str(arena_span(*y, *yl))
-            }
+            (
+                NodeData::Element { name: Name::Arena(x, xl), .. },
+                NodeData::Element { name: Name::Arena(y, yl), .. },
+            ) => self.str(arena_span(*x, *xl)) == self.str(arena_span(*y, *yl)),
             _ => false,
         }
     }
@@ -377,7 +389,14 @@ impl Document {
         let (bytes, want) = (self.strings.as_bytes(), name.as_bytes());
         self.attrs[*first as usize..(*first + *count) as usize]
             .iter()
-            .find(|[n, _]| n.len as usize == want.len() && if exact { tokenizer::eq_short(&bytes[n.range()], want) } else { bytes[n.range()].eq_ignore_ascii_case(want) })
+            .find(|[n, _]| {
+                n.len as usize == want.len()
+                    && if exact {
+                        tokenizer::eq_short(&bytes[n.range()], want)
+                    } else {
+                        bytes[n.range()].eq_ignore_ascii_case(want)
+                    }
+            })
             .map(|&[_, v]| self.str(v))
     }
 
@@ -460,7 +479,16 @@ impl Document {
         if prev != NONE {
             self.nodes[prev as usize].next = id as u32;
         }
-        self.nodes.push(Node { data, parent: parent as u32, first_child: NONE, last_child: NONE, prev, next: NONE, elem_index, child_elems: 0 });
+        self.nodes.push(Node {
+            data,
+            parent: parent as u32,
+            first_child: NONE,
+            last_child: NONE,
+            prev,
+            next: NONE,
+            elem_index,
+            child_elems: 0,
+        });
         id
     }
 
@@ -652,7 +680,8 @@ impl Drop for Document {
         if bytes == 0 || bytes > SPARE_LIMIT {
             return;
         }
-        let (mut nodes, mut strings, mut attrs) = (std::mem::take(&mut self.nodes), std::mem::take(&mut self.strings), std::mem::take(&mut self.attrs));
+        let (mut nodes, mut strings, mut attrs) =
+            (std::mem::take(&mut self.nodes), std::mem::take(&mut self.strings), std::mem::take(&mut self.attrs));
         nodes.clear();
         strings.clear();
         attrs.clear();
@@ -706,7 +735,16 @@ impl Iterator for Descendants<'_> {
 
 impl Node {
     fn new(data: NodeData) -> Node {
-        Node { data, parent: NONE, first_child: NONE, last_child: NONE, prev: NONE, next: NONE, elem_index: 0, child_elems: 0 }
+        Node {
+            data,
+            parent: NONE,
+            first_child: NONE,
+            last_child: NONE,
+            prev: NONE,
+            next: NONE,
+            elem_index: 0,
+            child_elems: 0,
+        }
     }
 }
 

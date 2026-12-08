@@ -13,7 +13,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "audiobookbay", implementation: "AudioBookBay", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "audiobookbay",
+    implementation: "AudioBookBay",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=UTF-8";
 
@@ -35,7 +43,15 @@ struct Post {
 fn post(n: u32, title: &str) -> Post {
     let sizes = ["1.98 GBs", "512.4 MBs", "780 MBs", "2.04 GBs"];
     Post {
-        slug: format!("{}-{n}", title.to_ascii_lowercase().split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-")),
+        slug: format!(
+            "{}-{n}",
+            title
+                .to_ascii_lowercase()
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .collect::<Vec<_>>()
+                .join("-")
+        ),
         title: title.to_string(),
         genres: if n.is_multiple_of(2) { &["Fantasy", "Unabridged"] } else { &["Science Fiction", "Bestsellers"] },
         posted: ["4 Sep 2024", "14 Nov 2026", "29 Feb 2024", "1 Jan 2025"][n as usize % 4],
@@ -80,8 +96,14 @@ fn post_html(p: &Post) -> String {
 
 fn list_page(posts: &[Post], next: bool) -> String {
     let body: String = posts.iter().map(post_html).collect();
-    let nav = if next { "<div class=\"wp-pagenavi\"><span class=\"pages\">Page 1 of 2</span><span class=\"current\">1</span><a class=\"page larger\" href=\"/page/2/\">2</a><a class=\"nextpostslink\" rel=\"next\" href=\"/page/2/\">&raquo;</a></div>\n" } else { "" };
-    format!("<!DOCTYPE html>\n<html><head><title>AudioBook Bay - Download Unabridged Audiobooks For Free</title></head>\n<body><div id=\"content\">\n{body}{nav}</div></body></html>\n")
+    let nav = if next {
+        "<div class=\"wp-pagenavi\"><span class=\"pages\">Page 1 of 2</span><span class=\"current\">1</span><a class=\"page larger\" href=\"/page/2/\">2</a><a class=\"nextpostslink\" rel=\"next\" href=\"/page/2/\">&raquo;</a></div>\n"
+    } else {
+        ""
+    };
+    format!(
+        "<!DOCTYPE html>\n<html><head><title>AudioBook Bay - Download Unabridged Audiobooks For Free</title></head>\n<body><div id=\"content\">\n{body}{nav}</div></body></html>\n"
+    )
 }
 
 fn details_page(p: &Post) -> String {

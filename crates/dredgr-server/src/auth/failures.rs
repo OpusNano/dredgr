@@ -77,7 +77,8 @@ impl Failures {
                 held.retain(|_, h| h.busy || (h.failures > 0 && now_ms - h.last_ms < QUIET_MS));
             }
             if held.len() >= MOST
-                && let Some(oldest) = held.iter().filter(|(_, h)| !h.busy).min_by_key(|(_, h)| h.last_ms).map(|(k, _)| *k)
+                && let Some(oldest) =
+                    held.iter().filter(|(_, h)| !h.busy).min_by_key(|(_, h)| h.last_ms).map(|(k, _)| *k)
             {
                 held.remove(&oldest);
             }
@@ -168,7 +169,10 @@ mod tests {
         }
         let last = f.held.lock().expect("lock")[&ip(1)].last_ms;
         assert_eq!(f.begin(ip(1), last + LONGEST_MS - 1).err(), Some(1));
-        assert_eq!(f.begin(ip(1), last + QUIET_MS - 1).expect("block over").failed(last + QUIET_MS - 1), (13, LONGEST_MS));
+        assert_eq!(
+            f.begin(ip(1), last + QUIET_MS - 1).expect("block over").failed(last + QUIET_MS - 1),
+            (13, LONGEST_MS)
+        );
         let last = last + QUIET_MS - 1;
         assert_eq!(f.begin(ip(1), last + QUIET_MS).expect("quiet").failed(last + QUIET_MS), (1, 0));
     }

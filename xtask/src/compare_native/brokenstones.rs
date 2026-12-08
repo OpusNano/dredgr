@@ -20,7 +20,15 @@ use super::dicmusic::{Site, clock, groups_full, site, table};
 use super::greatposterwall::creds;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "brokenstones", implementation: "BrokenStones", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "brokenstones",
+    implementation: "BrokenStones",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const SITE: Site = Site {
     first: "MacOS Apps",
@@ -44,19 +52,42 @@ fn cats(s: &Site) -> Vec<Group> {
     let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
         name,
         settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }].into_iter().chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)]))).collect(),
+        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
+            .into_iter()
+            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
+            .collect(),
     };
     vec![
         g("cats-a", [("pc-mac", "4030"), ("ios", "4060"), ("other", "8000"), ("audio", "3000"), ("pc", "4000")]),
-        g("cats-b", [("audio-sub", "3010"), ("pc-sub", "4050"), ("movies", "2000"), ("part-mapped", "3000,5040"), ("mix", "4060,8000")]),
-        g("cats-c", [("custom", "100001"), ("custom-5", "100005"), ("custom-mix", "100003,4030"), ("custom-unknown", "100009"), ("both", "3000,4000")]),
+        g(
+            "cats-b",
+            [
+                ("audio-sub", "3010"),
+                ("pc-sub", "4050"),
+                ("movies", "2000"),
+                ("part-mapped", "3000,5040"),
+                ("mix", "4060,8000"),
+            ],
+        ),
+        g(
+            "cats-c",
+            [
+                ("custom", "100001"),
+                ("custom-5", "100005"),
+                ("custom-mix", "100003,4030"),
+                ("custom-unknown", "100009"),
+                ("both", "3000,4000"),
+            ],
+        ),
     ]
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream};
+    use super::super::dicmusic::tests::{
+        Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream,
+    };
 
     /// The last request of a search (after the login a first search costs), if any.
     fn asked(doc: &serde_json::Value, g: &str, case: &str) -> Vec<Ask> {
@@ -101,7 +132,11 @@ mod tests {
         let doc = golden(&super::TRACKER, Phase::Cases);
         common_rows(&doc);
         let rss = step(&doc, "rows", "search", Some("rss"));
-        let cats: Vec<(i64, &str)> = [9101, 9202, 9203, 9204, 9206, 9207, 9301, 9302, 9501, 9502, 9503, 9505, 9506, 9507].iter().map(|&id| (id, item(rss, id)["category"].as_str().unwrap_or(""))).collect();
+        let cats: Vec<(i64, &str)> =
+            [9101, 9202, 9203, 9204, 9206, 9207, 9301, 9302, 9501, 9502, 9503, 9505, 9506, 9507]
+                .iter()
+                .map(|&id| (id, item(rss, id)["category"].as_str().unwrap_or("")))
+                .collect();
         assert_eq!(
             cats,
             [
@@ -122,7 +157,16 @@ mod tests {
             ]
         );
         assert_eq!(item(step(&doc, "s-cat-case", "search", Some("s-cat-case")), 9501)["category"], "4060,100004");
-        for (g, case, n) in [("cats-a", "pc-mac", 14), ("cats-a", "ios", 2), ("cats-a", "other", 3), ("cats-a", "audio", 1), ("cats-a", "pc", 16), ("cats-b", "mix", 5), ("cats-c", "both", 17), ("cat-audio", "cat-audio", 6)] {
+        for (g, case, n) in [
+            ("cats-a", "pc-mac", 14),
+            ("cats-a", "ios", 2),
+            ("cats-a", "other", 3),
+            ("cats-a", "audio", 1),
+            ("cats-a", "pc", 16),
+            ("cats-b", "mix", 5),
+            ("cats-c", "both", 17),
+            ("cat-audio", "cat-audio", 6),
+        ] {
             assert_eq!(items(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
     }
@@ -133,6 +177,11 @@ mod tests {
     fn brokenstones_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let clock = golden(&super::TRACKER, Phase::Clocked);
-        common_fails(&doc, &clock, &["add-none", "add-user-only", "add-blank", "add-none-force"], &["login-500", "login-403", "login-429", "login-json", "login-banned"]);
+        common_fails(
+            &doc,
+            &clock,
+            &["add-none", "add-user-only", "add-blank", "add-none-force"],
+            &["login-500", "login-403", "login-429", "login-json", "login-banned"],
+        );
     }
 }

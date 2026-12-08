@@ -25,7 +25,8 @@ use crate::http;
 use crate::rig;
 
 /// The sites: (name, what it does).
-pub(crate) const SITES: [(&str, &str); 3] = [("apiok", "works"), ("apifail", "searches fail"), ("apioff", "disabled, tagged")];
+pub(crate) const SITES: [(&str, &str); 3] =
+    [("apiok", "works"), ("apifail", "searches fail"), ("apioff", "disabled, tagged")];
 
 pub(crate) const CAPS: &str = "tzcaps-all.xml";
 
@@ -93,10 +94,13 @@ pub fn run() -> bool {
         if auth == "header" {
             headers.push(("X-Api-Key", key.as_str()));
         }
-        let r = http::request(method, &url, &headers, text.as_deref(), 120).unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
+        let r = http::request(method, &url, &headers, text.as_deref(), 120)
+            .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
         println!("{label}: {method} {path} ({auth}) -> {} {}", r.status, r.body.chars().take(160).collect::<String>());
         let answer = json!({"status": r.status, "contentType": content_type(&r), "body": kept_body(&r.body)});
-        steps.push(json!({"step": label, "method": method, "path": path, "auth": auth, "request": body, "answer": answer}));
+        steps.push(
+            json!({"step": label, "method": method, "path": path, "auth": auth, "request": body, "answer": answer}),
+        );
         answer
     };
 
@@ -132,32 +136,90 @@ pub fn run() -> bool {
     call("health, before searching", "GET", "/api/v1/health", "header", None);
 
     let all = call("search, every indexer", "GET", "/api/v1/search?query=release&type=search", "header", None);
-    call("search, the working one, movies", "GET", &format!("/api/v1/search?query=release&type=search&indexerIds={ok}&categories=2000&limit=100&offset=0"), "header", None);
-    call("search, limit 1", "GET", &format!("/api/v1/search?query=release&indexerIds={ok}&limit=1&offset=0"), "header", None);
-    call("search, limit 1 offset 1", "GET", &format!("/api/v1/search?query=release&indexerIds={ok}&limit=1&offset=1"), "header", None);
-    call("search, tv", "GET", &format!("/api/v1/search?query=release&type=tvsearch&indexerIds={ok}&categories=5000"), "header", None);
-    call("search, movie by imdb", "GET", &format!("/api/v1/search?query=%7BImdbId%3Att0111161%7D&type=movie&indexerIds={ok}"), "header", None);
+    call(
+        "search, the working one, movies",
+        "GET",
+        &format!("/api/v1/search?query=release&type=search&indexerIds={ok}&categories=2000&limit=100&offset=0"),
+        "header",
+        None,
+    );
+    call(
+        "search, limit 1",
+        "GET",
+        &format!("/api/v1/search?query=release&indexerIds={ok}&limit=1&offset=0"),
+        "header",
+        None,
+    );
+    call(
+        "search, limit 1 offset 1",
+        "GET",
+        &format!("/api/v1/search?query=release&indexerIds={ok}&limit=1&offset=1"),
+        "header",
+        None,
+    );
+    call(
+        "search, tv",
+        "GET",
+        &format!("/api/v1/search?query=release&type=tvsearch&indexerIds={ok}&categories=5000"),
+        "header",
+        None,
+    );
+    call(
+        "search, movie by imdb",
+        "GET",
+        &format!("/api/v1/search?query=%7BImdbId%3Att0111161%7D&type=movie&indexerIds={ok}"),
+        "header",
+        None,
+    );
     call("search, no query", "GET", &format!("/api/v1/search?indexerIds={ok}"), "header", None);
     call("search, all torrent indexers (-2)", "GET", "/api/v1/search?query=release&indexerIds=-2", "header", None);
     call("search, all usenet indexers (-1)", "GET", "/api/v1/search?query=release&indexerIds=-1", "header", None);
     call("search, the disabled one", "GET", &format!("/api/v1/search?query=release&indexerIds={off}"), "header", None);
     call("search, an unknown id", "GET", "/api/v1/search?query=release&indexerIds=999", "header", None);
-    call("search, the failing one again", "GET", &format!("/api/v1/search?query=release&indexerIds={fail}"), "header", None);
-    call("search, unknown type", "GET", &format!("/api/v1/search?query=release&type=nonsense&indexerIds={ok}"), "header", None);
+    call(
+        "search, the failing one again",
+        "GET",
+        &format!("/api/v1/search?query=release&indexerIds={fail}"),
+        "header",
+        None,
+    );
+    call(
+        "search, unknown type",
+        "GET",
+        &format!("/api/v1/search?query=release&type=nonsense&indexerIds={ok}"),
+        "header",
+        None,
+    );
     call("search, no key", "GET", "/api/v1/search?query=release", "none", None);
 
     let releases = all["body"].as_array().cloned().unwrap_or_default();
     let mut grabs = Vec::new();
     for title in ["Release 1", "Release 2"] {
-        let link = releases.iter().find(|r| r["title"] == title && r["indexerId"] == ok).and_then(|r| r["downloadUrl"].as_str()).unwrap_or_else(|| panic!("{title} from the working site"));
+        let link = releases
+            .iter()
+            .find(|r| r["title"] == title && r["indexerId"] == ok)
+            .and_then(|r| r["downloadUrl"].as_str())
+            .unwrap_or_else(|| panic!("{title} from the working site"));
         let r = http::request("GET", link, &[("User-Agent", AGENT)], None, 60).expect("grab");
         println!("grab {title}: {} ({} bytes)", r.status, r.body.len());
         grabs.push(json!({"title": title, "status": r.status, "contentType": content_type(&r), "torrent": r.body.as_bytes() == TORRENT.as_bytes()}));
     }
     let mut grabbed = grabs.len() as u64;
     if let Some(r) = releases.iter().find(|r| r["indexerId"] == ok) {
-        call("grab to a download client, none set", "POST", "/api/v1/search", "header", Some(json!({"guid": r["guid"], "indexerId": ok})));
-        call("grab to a download client, unknown release", "POST", "/api/v1/search", "header", Some(json!({"guid": "nothing", "indexerId": ok})));
+        call(
+            "grab to a download client, none set",
+            "POST",
+            "/api/v1/search",
+            "header",
+            Some(json!({"guid": r["guid"], "indexerId": ok})),
+        );
+        call(
+            "grab to a download client, unknown release",
+            "POST",
+            "/api/v1/search",
+            "header",
+            Some(json!({"guid": "nothing", "indexerId": ok})),
+        );
         grabbed += 1;
     }
     // Prowlarr writes its history as it handles the events, after answering: the stats are read
@@ -191,7 +253,8 @@ pub fn run() -> bool {
     call("indexer stats, no key", "GET", "/api/v1/indexerstats", "none", None);
 
     // Health as the scheduled check would leave it: the check run through the command API.
-    let command = call("run the health check", "POST", "/api/v1/command", "header", Some(json!({"name": "CheckHealth"})));
+    let command =
+        call("run the health check", "POST", "/api/v1/command", "header", Some(json!({"name": "CheckHealth"})));
     if let Some(id) = command["body"]["id"].as_u64() {
         for _ in 0..60 {
             let c = api(&key, "GET", &format!("/api/v1/command/{id}"), None).json();
@@ -236,7 +299,8 @@ mod replay {
     /// Issues Prowlarr's last health check still showed though they no longer stood: (step, its
     /// message). Prowlarr 3.1 checks while the indexers are being added and says none is
     /// enabled with two enabled (`prowlarr-api-health`). Prowlarr's answer must hold it.
-    const HEALTH_STALE: &[(&str, &str)] = &[("health, before searching", "No indexers enabled, Prowlarr will not return search results")];
+    const HEALTH_STALE: &[(&str, &str)] =
+        &[("health, before searching", "No indexers enabled, Prowlarr will not return search results")];
 
     /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
@@ -254,7 +318,8 @@ mod replay {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            let target =
+                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
                             buf.drain(..end + 4);
                             let name = target.trim_start_matches("/site/").split('/').next().unwrap_or("").to_string();
                             let base = format!("http://{addr}/site/{name}/");
@@ -287,8 +352,14 @@ mod replay {
 
     /// A request to dredgr's own API with the key and a JSON body: its status and body.
     async fn native(state: &Arc<State>, method: &str, path: &str, body: &Value) -> (u16, Value) {
-        let req = hyper::Request::builder().method(method).uri(path).header("host", "localhost:9696").header("X-Api-Key", "k").header("content-type", "application/json");
-        let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::from(body.to_string()))).expect("request")).await;
+        let req = hyper::Request::builder()
+            .method(method)
+            .uri(path)
+            .header("host", "localhost:9696")
+            .header("X-Api-Key", "k")
+            .header("content-type", "application/json");
+        let answer =
+            api::handle(Arc::clone(state), req.body(Full::new(Bytes::from(body.to_string()))).expect("request")).await;
         let status = answer.status().as_u16();
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
@@ -310,7 +381,11 @@ mod replay {
     fn comparable(mut want: Value) -> Value {
         let o = want.as_object_mut().expect("an IndexerResource");
         o.remove("added");
-        let url = o["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == "baseUrl")).map(|f| f["value"].clone()).expect("baseUrl");
+        let url = o["fields"]
+            .as_array()
+            .and_then(|f| f.iter().find(|f| f["name"] == "baseUrl"))
+            .map(|f| f["value"].clone())
+            .expect("baseUrl");
         if o["indexerUrls"] == serde_json::json!([""]) {
             o.insert("indexerUrls".into(), serde_json::json!([url]));
         }
@@ -334,7 +409,11 @@ mod replay {
         }
         let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
         let status = answer.status().as_u16();
-        let ct = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).map(|v| v.split(';').next().unwrap_or("").trim().to_string());
+        let ct = answer
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .map(|v| v.split(';').next().unwrap_or("").trim().to_string());
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
         let text = String::from_utf8_lossy(&bytes).into_owned();
         (status, ct, serde_json::from_str(&text).unwrap_or(Value::String(text)))
@@ -344,12 +423,32 @@ mod replay {
     /// `prowlarr-api-system-status`) or the machine's (os, container, terminal): of the same JSON
     /// type as Prowlarr's. Every other field has Prowlarr's value.
     const STATUS_OWN: [&str; 19] = [
-        "appName", "instanceName", "version", "buildTime", "isDebug", "isProduction", "isUserInteractive", "startupPath", "osName", "osVersion", "isNetCore", "isDocker", "isContainerized", "branch", "databaseVersion", "migrationVersion", "runtimeVersion", "runtimeName", "packageUpdateMechanism",
+        "appName",
+        "instanceName",
+        "version",
+        "buildTime",
+        "isDebug",
+        "isProduction",
+        "isUserInteractive",
+        "startupPath",
+        "osName",
+        "osVersion",
+        "isNetCore",
+        "isDocker",
+        "isContainerized",
+        "branch",
+        "databaseVersion",
+        "migrationVersion",
+        "runtimeVersion",
+        "runtimeName",
+        "packageUpdateMechanism",
     ];
 
     /// Seconds since the epoch of `2026-11-29T19:08:36Z` (UTC, as both write them).
     fn chrono_secs(text: &str) -> i64 {
-        let n = |r: std::ops::Range<usize>| text.get(r).and_then(|v| v.parse::<i64>().ok()).unwrap_or_else(|| panic!("a time: {text}"));
+        let n = |r: std::ops::Range<usize>| {
+            text.get(r).and_then(|v| v.parse::<i64>().ok()).unwrap_or_else(|| panic!("a time: {text}"))
+        };
         let (y, m, d) = (n(0..4), n(5..7), n(8..10));
         // Days from the civil date (Howard Hinnant's algorithm).
         let (y, m) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
@@ -375,16 +474,30 @@ mod replay {
     async fn prowlarrs_api_answers_as_recorded() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/api/api.json"));
-        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare api`", path.display()))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare api`", path.display())),
+        )
+        .expect("json");
         let dir = std::env::temp_dir().join(format!("dredgr-api-replay-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
-        let system = System { store: Some(store.clone()), saver: Some(dredgr_server::store::Saver::new(store.clone())), data_dir: dir.clone(), limits, ..System::default() };
+        let limits =
+            dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+        let system = System {
+            store: Some(store.clone()),
+            saver: Some(dredgr_server::store::Saver::new(store.clone())),
+            data_dir: dir.clone(),
+            limits,
+            ..System::default()
+        };
         let sites = serve_sites().await;
         let site = |n: usize| super::site_url(n).trim_end_matches('/').to_string();
         let local = |n: usize| format!("http://{sites}/site/{}", super::SITES[n].0);
-        let golden: Value = serde_json::from_str(&(0..super::SITES.len()).fold(golden.to_string(), |t, n| t.replace(&site(n), &local(n)))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &(0..super::SITES.len()).fold(golden.to_string(), |t, n| t.replace(&site(n), &local(n))),
+        )
+        .expect("json");
         let state = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -397,13 +510,25 @@ mod replay {
         });
         let (mut compared, mut not_served) = (0, 0);
         for step in golden["steps"].as_array().expect("steps") {
-            let (name, method, path, auth) = (step["step"].as_str().expect("step"), step["method"].as_str().expect("method"), step["path"].as_str().expect("path"), step["auth"].as_str().expect("auth"));
+            let (name, method, path, auth) = (
+                step["step"].as_str().expect("step"),
+                step["method"].as_str().expect("method"),
+                step["path"].as_str().expect("path"),
+                step["auth"].as_str().expect("auth"),
+            );
             let want = &step["answer"];
-            let (want_status, want_ct) = (want["status"].as_u64().expect("status") as u16, want["contentType"].as_str().map(|v| v.split(';').next().unwrap_or("").trim().to_string()));
+            let (want_status, want_ct) = (
+                want["status"].as_u64().expect("status") as u16,
+                want["contentType"].as_str().map(|v| v.split(';').next().unwrap_or("").trim().to_string()),
+            );
             let (status, ct, body) = ask(&state, method, path, auth).await;
             let route = path.split('?').next().unwrap_or(path);
             if name == "add a tag" {
-                assert_eq!(native(&state, "POST", "/dredgr/v1/tags", &serde_json::json!({"label": "dash"})).await.0, 201, "{name}");
+                assert_eq!(
+                    native(&state, "POST", "/dredgr/v1/tags", &serde_json::json!({"label": "dash"})).await.0,
+                    201,
+                    "{name}"
+                );
             } else if let Some(site) = name.strip_prefix("add ") {
                 let n = super::SITES.iter().position(|s| s.0 == site).expect("a site");
                 let off = site == "apioff";
@@ -413,15 +538,41 @@ mod replay {
             } else if name == "search, every indexer" {
                 for grab in golden["grabs"].as_array().expect("grabs") {
                     let title = grab["title"].as_str().expect("title");
-                    let link = body.as_array().and_then(|b| b.iter().find(|r| r["title"] == title)).and_then(|r| r["downloadUrl"].as_str()).unwrap_or_else(|| panic!("{name}: {title} in {body}"));
-                    let path = link.strip_prefix("http://localhost:9696").unwrap_or_else(|| panic!("{name}: a link on dredgr: {link}"));
+                    let link = body
+                        .as_array()
+                        .and_then(|b| b.iter().find(|r| r["title"] == title))
+                        .and_then(|r| r["downloadUrl"].as_str())
+                        .unwrap_or_else(|| panic!("{name}: {title} in {body}"));
+                    let path = link
+                        .strip_prefix("http://localhost:9696")
+                        .unwrap_or_else(|| panic!("{name}: a link on dredgr: {link}"));
                     let (status, got) = get_as(&state, path, super::AGENT).await;
                     // Prowlarr's 410 for the site's 404 is dredgr's 404 (`grab-gone-404`).
-                    let want = match grab["status"].as_u64().expect("status") { 410 => 404, s => s as u16 };
-                    assert_eq!((status, got == crate::compare_options::TORRENT), (want, grab["torrent"] == true), "{name}: {grab}");
+                    let want = match grab["status"].as_u64().expect("status") {
+                        410 => 404,
+                        s => s as u16,
+                    };
+                    assert_eq!(
+                        (status, got == crate::compare_options::TORRENT),
+                        (want, grab["torrent"] == true),
+                        "{name}: {grab}"
+                    );
                 }
             }
-            let served = matches!((method, route), (_, "/ping" | "/api" | "/api/v1/system/status" | "/api/v1/indexerstatus" | "/api/v1/indexer/testall" | "/api/v1/health" | "/api/v1/indexerstats" | "/api/v1/search") | ("GET", "/api/v1/indexer"));
+            let served = matches!(
+                (method, route),
+                (
+                    _,
+                    "/ping"
+                        | "/api"
+                        | "/api/v1/system/status"
+                        | "/api/v1/indexerstatus"
+                        | "/api/v1/indexer/testall"
+                        | "/api/v1/health"
+                        | "/api/v1/indexerstats"
+                        | "/api/v1/search"
+                ) | ("GET", "/api/v1/indexer")
+            );
             if !served {
                 // Not served: tags, indexers' editing, commands (`prowlarr-api-tier-3`).
                 not_served += 1;
@@ -442,14 +593,23 @@ mod replay {
                 // No download clients in dredgr: always Prowlarr's answer without one, also for a
                 // release Prowlarr no longer has (its 404; `prowlarr-api-search`).
                 assert_eq!((status, ct.as_deref()), (500, Some("application/json")), "{name}: {body}");
-                assert!(body["message"].as_str().is_some_and(|m| m.contains("download clients")) && body["description"].is_string(), "{name}: {body}");
+                assert!(
+                    body["message"].as_str().is_some_and(|m| m.contains("download clients"))
+                        && body["description"].is_string(),
+                    "{name}: {body}"
+                );
                 continue;
             }
             assert_eq!((status, &ct), (want_status, &want_ct), "{name}: {body}");
             if route == "/api/v1/search" && status == 400 {
                 // Prowlarr's message; its description a stack trace, dredgr's the reasons.
                 assert_eq!(body["message"], want["body"]["message"], "{name}: {body}");
-                assert!(body["description"].as_str().is_some_and(|d| d.starts_with("No selected indexer can be asked now: ")), "{name}: {body}");
+                assert!(
+                    body["description"]
+                        .as_str()
+                        .is_some_and(|d| d.starts_with("No selected indexer can be asked now: ")),
+                    "{name}: {body}"
+                );
                 continue;
             }
             if method == "HEAD" || status != 200 {
@@ -459,7 +619,10 @@ mod replay {
                     w.remove("traceId");
                     assert_eq!(body, Value::Object(w), "{name}");
                 } else {
-                    assert!(status == 200 || body == Value::String(String::new()), "{name}: an empty body, as Prowlarr's: {body}");
+                    assert!(
+                        status == 200 || body == Value::String(String::new()),
+                        "{name}: an empty body, as Prowlarr's: {body}"
+                    );
                 }
                 continue;
             }
@@ -482,7 +645,11 @@ mod replay {
                     (t("disabledTill") - t("mostRecentFailure"), t("mostRecentFailure") - t("initialFailure"))
                 };
                 for (g, w) in got.iter().zip(want) {
-                    assert_eq!(g.as_object().map(|o| o.keys().collect::<Vec<_>>()), w.as_object().map(|o| o.keys().collect::<Vec<_>>()), "{name}: {g} against {w}");
+                    assert_eq!(
+                        g.as_object().map(|o| o.keys().collect::<Vec<_>>()),
+                        w.as_object().map(|o| o.keys().collect::<Vec<_>>()),
+                        "{name}: {g} against {w}"
+                    );
                     assert_eq!((&g["indexerId"], span(g)), (&w["indexerId"], span(w)), "{name}");
                 }
                 continue;
@@ -493,12 +660,20 @@ mod replay {
                 let (got, want) = (body.as_array().expect("a list"), want.as_array().expect("a list"));
                 let stale: Vec<&str> = HEALTH_STALE.iter().filter(|(step, _)| *step == name).map(|(_, m)| *m).collect();
                 for m in &stale {
-                    assert!(want.iter().any(|w| w["message"] == *m), "{name}: in HEALTH_STALE, but Prowlarr no longer shows {m:?}");
+                    assert!(
+                        want.iter().any(|w| w["message"] == *m),
+                        "{name}: in HEALTH_STALE, but Prowlarr no longer shows {m:?}"
+                    );
                 }
-                let want: Vec<&Value> = want.iter().filter(|w| !w["message"].as_str().is_some_and(|m| stale.contains(&m))).collect();
+                let want: Vec<&Value> =
+                    want.iter().filter(|w| !w["message"].as_str().is_some_and(|m| stale.contains(&m))).collect();
                 assert_eq!(got.len(), want.len(), "{name}: {body}");
                 for (g, w) in got.iter().zip(want) {
-                    assert_eq!((&g["source"], &g["type"], g.as_object().map(|o| o.len())), (&w["source"], &w["type"], Some(3)), "{name}: {g} against {w}");
+                    assert_eq!(
+                        (&g["source"], &g["type"], g.as_object().map(|o| o.len())),
+                        (&w["source"], &w["type"], Some(3)),
+                        "{name}: {g} against {w}"
+                    );
                     let named = w["message"].as_str().and_then(|m| m.rsplit(": ").next()).expect("a message naming");
                     assert!(g["message"].as_str().is_some_and(|m| m.contains(named)), "{name}: {g} names {named}");
                 }
@@ -530,7 +705,10 @@ mod replay {
                             r[f] = Value::Null;
                         }
                         let link = r["downloadUrl"].as_str().expect("downloadUrl").to_string();
-                        assert!(link.starts_with(&format!("http://{host}/{}/download", r["indexerId"])), "{name}: {link}");
+                        assert!(
+                            link.starts_with(&format!("http://{host}/{}/download", r["indexerId"])),
+                            "{name}: {link}"
+                        );
                         r["downloadUrl"] = Value::Null;
                     }
                 }
@@ -542,7 +720,11 @@ mod replay {
                 continue;
             }
             let (got, want) = (body.as_object().expect("an object"), want.as_object().expect("an object"));
-            assert_eq!(got.keys().collect::<Vec<_>>(), want.keys().collect::<Vec<_>>(), "{name}: Prowlarr's fields, no others");
+            assert_eq!(
+                got.keys().collect::<Vec<_>>(),
+                want.keys().collect::<Vec<_>>(),
+                "{name}: Prowlarr's fields, no others"
+            );
             for (field, w) in want {
                 let g = &got[field];
                 if STATUS_OWN.contains(&field.as_str()) || field == "startTime" {
@@ -553,7 +735,11 @@ mod replay {
                     assert_eq!(g, w, "{name}: {field}");
                 }
             }
-            assert_eq!(got["version"].as_str(), Some(env!("CARGO_PKG_VERSION")), "{name}: dredgr's version (Homarr shows it)");
+            assert_eq!(
+                got["version"].as_str(),
+                Some(env!("CARGO_PKG_VERSION")),
+                "{name}: dredgr's version (Homarr shows it)"
+            );
         }
         assert_eq!((compared, compared + not_served), (50, golden["steps"].as_array().map_or(0, Vec::len)));
         store.close().await;

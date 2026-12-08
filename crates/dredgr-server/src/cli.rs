@@ -57,7 +57,8 @@ pub fn main() {
     let started = std::time::SystemTime::now();
     crate::indexer::start_grace(started);
     crate::alloc::tune();
-    let (command, launch) = Launch::read(std::env::args_os().skip(1), std::env::vars_os()).unwrap_or_else(|why| usage(&why));
+    let (command, launch) =
+        Launch::read(std::env::args_os().skip(1), std::env::vars_os()).unwrap_or_else(|why| usage(&why));
     if command == Command::Version {
         println!("{}", version());
         return;
@@ -105,7 +106,11 @@ pub fn main() {
     #[cfg(unix)]
     {
         let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
-        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(workers)
+            .enable_all()
+            .build()
+            .expect("tokio runtime");
         match runtime.block_on(serve(config, launch, workers, started)) {
             Err(e) => {
                 crate::log!(Error, "{e}");
@@ -123,7 +128,8 @@ pub fn main() {
 #[cfg(unix)]
 fn restart() -> ! {
     use std::os::unix::ffi::OsStrExt as _;
-    let args: Vec<std::ffi::CString> = std::env::args_os().filter_map(|a| std::ffi::CString::new(a.as_bytes()).ok()).collect();
+    let args: Vec<std::ffi::CString> =
+        std::env::args_os().filter_map(|a| std::ffi::CString::new(a.as_bytes()).ok()).collect();
     let mut argv: Vec<*const libc::c_char> = args.iter().map(|a| a.as_ptr()).collect();
     argv.push(std::ptr::null());
     // The running program's file, also when a new version has replaced it on disk since.
@@ -132,7 +138,9 @@ fn restart() -> ! {
     // macOS has no `/proc`: the path it was started from (`_NSGetExecutablePath`),
     // so a new version put in its place since is the one started.
     #[cfg(not(target_os = "linux"))]
-    let exe = match std::env::current_exe().map(|p| std::ffi::CString::new(std::os::unix::ffi::OsStringExt::into_vec(p.into_os_string()))) {
+    let exe = match std::env::current_exe()
+        .map(|p| std::ffi::CString::new(std::os::unix::ffi::OsStringExt::into_vec(p.into_os_string())))
+    {
         Ok(Ok(p)) => p,
         _ => {
             crate::log!(Error, "starting again: the program's path is unknown");
@@ -156,7 +164,11 @@ fn restart() -> ! {
 fn run(mut config: ServiceConfig, launch: Launch, started: std::time::SystemTime) -> i32 {
     loop {
         let workers = std::thread::available_parallelism().map_or(2, |n| n.get());
-        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build().expect("tokio runtime");
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(workers)
+            .enable_all()
+            .build()
+            .expect("tokio runtime");
         if let Err(e) = runtime.block_on(serve(config, launch.clone(), workers, started)) {
             crate::log!(Error, "{e}");
             return 1;
@@ -174,7 +186,11 @@ fn run(mut config: ServiceConfig, launch: Launch, started: std::time::SystemTime
 
 /// `dredgr restore`: with no dredgr running on the data directory, the backup checked and
 /// staged as `POST /restore` does, then put in place at once.
-async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::Path>, backup: &std::path::Path) -> Result<String, String> {
+async fn restore_command(
+    config: ServiceConfig,
+    config_path: Option<&std::path::Path>,
+    backup: &std::path::Path,
+) -> Result<String, String> {
     use crate::backup;
     match Store::open(&config.data_dir) {
         Ok(store) => store.close().await,
@@ -185,7 +201,9 @@ async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::
     let bytes = config_path.map(|p| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))).transpose()?;
     let data_dir = config.data_dir.clone();
     let now = crate::indexer::unix_now();
-    let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now).await.map_err(|e| e.to_string())?;
+    let s = backup::stage(zip.into(), &data_dir, Some(backup::Next { config, bytes }), now)
+        .await
+        .map_err(|e| e.to_string())?;
     let applied = backup::apply_staged(&data_dir)?.ok_or("the staged backup is gone")?;
     let config_file = match s.config_file {
         backup::ConfigFile::Same => "the same as the one in use",
@@ -209,7 +227,12 @@ async fn restore_command(config: ServiceConfig, config_path: Option<&std::path::
 }
 
 /// Serve until a restore asks to start again (`Ok`), or fail.
-async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, started: std::time::SystemTime) -> Result<(), String> {
+async fn serve(
+    mut config: ServiceConfig,
+    launch: Launch,
+    workers: usize,
+    started: std::time::SystemTime,
+) -> Result<(), String> {
     let logs = crate::log::dir(&config.data_dir);
     if let Err(e) = crate::log::to_file(&logs) {
         crate::log!(Warn, "the log file in {}: {e}; lines go to stdout only", logs.display());
@@ -217,7 +240,9 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     if !launch.ignored.is_empty() {
         crate::log!(Warn, "environment variables that are no dredgr setting, ignored: {}", launch.ignored.join(", "));
     }
-    if let Some(applied) = crate::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))? {
+    if let Some(applied) =
+        crate::backup::apply_staged(&config.data_dir).map_err(|e| format!("restoring the staged backup: {e}"))?
+    {
         crate::log!(Info, "the staged backup restored; the files it replaced are kept as *{}", applied.kept_as);
     }
     let store = Store::open(&config.data_dir).map_err(|e| e.to_string())?;
@@ -228,12 +253,37 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .await
         .map_err(|e| e.to_string())??;
     store.trim();
-    let crate::store::Start { indexers: stored, indexers_done: done, proxies, proxies_done, sessions, mut statuses, mut uses, settings, api_key: stored_key, prowlarr_link_key, user, logins } = start;
+    let crate::store::Start {
+        indexers: stored,
+        indexers_done: done,
+        proxies,
+        proxies_done,
+        sessions,
+        mut statuses,
+        mut uses,
+        settings,
+        api_key: stored_key,
+        prowlarr_link_key,
+        user,
+        logins,
+    } = start;
     if !done.is_empty() {
-        crate::log!(Info, "indexers from the config file: {} added, {} changed, {} removed", done.added, done.changed, done.removed);
+        crate::log!(
+            Info,
+            "indexers from the config file: {} added, {} changed, {} removed",
+            done.added,
+            done.changed,
+            done.removed
+        );
     }
     if proxies_done != Default::default() {
-        crate::log!(Info, "proxies from the config file: {} added, {} changed, {} removed", proxies_done.added, proxies_done.changed, proxies_done.removed);
+        crate::log!(
+            Info,
+            "proxies from the config file: {} added, {} changed, {} removed",
+            proxies_done.added,
+            proxies_done.changed,
+            proxies_done.removed
+        );
     }
     let proxies = crate::proxy::Proxies::new(proxies);
     if sessions.dropped > 0 {
@@ -244,7 +294,14 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     let api_key = crate::settings::api_key(config.api_key.as_deref(), stored_key)?;
     let api_key_given = config.api_key_given().map(|(_, source)| source);
     let user = user.and_then(|(name, hash)| {
-        crate::auth::User::from_rows(name, &hash).map_err(|why| crate::log!(Error, "the GUI's login is not used: {why}; set one again (PUT /dredgr/v1/auth with the API key)")).ok()
+        crate::auth::User::from_rows(name, &hash)
+            .map_err(|why| {
+                crate::log!(
+                    Error,
+                    "the GUI's login is not used: {why}; set one again (PUT /dredgr/v1/auth with the API key)"
+                )
+            })
+            .ok()
     });
     let logins_kept = settings.values.authentication_method == crate::auth::Method::Forms && user.is_some();
     let logins = if logins_kept {
@@ -264,7 +321,10 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     let saver = Saver::new(store.clone());
     let listener = api::listen(values.listen).map_err(|e| {
         let set = match settings.source(Name::Listen) {
-            Source::Api => " (set through the API; `listen` in the config file, DREDGR_LISTEN or --listen wins over it)".to_string(),
+            Source::Api => {
+                " (set through the API; `listen` in the config file, DREDGR_LISTEN or --listen wins over it)"
+                    .to_string()
+            }
             Source::Default => String::new(),
             given => format!(" (set by {})", Name::Listen.given_as(given)),
         };
@@ -274,7 +334,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         crate::log!(Warn, "time zone: {e}; using UTC");
         LocalZone::utc()
     });
-    let links = LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
+    let links =
+        LinkKey::load_or_create(&config.data_dir.join("link.key")).map_err(|e| format!("download-link key: {e}"))?;
     let definition_dirs = config.definition_dirs(&values.definitions_url);
     let validation = crate::tls::Shared::from(values.certificate_validation);
     let global_proxy = crate::proxy::Shared::from(values.global_proxy.clone());
@@ -283,12 +344,64 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
         .map(|c| {
             let id = c.id;
             let by = proxies.carriage(id, &c.tags);
-            (id, Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(&saver, kept.remove(&id), statuses.remove(&id), uses.remove(&id))))
+            (
+                id,
+                Arc::new(Indexer::new(c).validating(validation.clone()).globally(global_proxy.clone()).by(by).saving(
+                    &saver,
+                    kept.remove(&id),
+                    statuses.remove(&id),
+                    uses.remove(&id),
+                )),
+            )
         })
         .collect();
-    let system = System { limits: Default::default(), started, data_dir: config.data_dir.clone(), store: Some(store.clone()), catalogue: Arc::new(Catalogue::new(definition_dirs)), saver: Some(Arc::clone(&saver)), apps: crate::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()), validation, settings: std::sync::Mutex::new(settings), listen: values.listen, edit: Default::default(), sync: Default::default(), syncs: Default::default(), app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64))), clock: Default::default(), api_key_given, proxies: std::sync::Mutex::new(proxies), global_proxy, definitions: Default::default(), launch: Some(launch), restart: Default::default(), prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(crate::links::ProwlarrLinks::new)), health_seen: Default::default(), auth: crate::auth::Auth::new(user).holding(logins), backups: Default::default() };
-    let state = Arc::new(State { api_key, deadline: values.deadline().into(), url_base: values.url_base, config: Current::new(Snapshot { indexers }), hosts: HostQueue::default(), zone, links, system });
-    crate::log!(Info, "{}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)", version(), values.listen, state.config.with(|c| c.indexers.len()), state.zone.name);
+    let system = System {
+        limits: Default::default(),
+        started,
+        data_dir: config.data_dir.clone(),
+        store: Some(store.clone()),
+        catalogue: Arc::new(Catalogue::new(definition_dirs)),
+        saver: Some(Arc::clone(&saver)),
+        apps: crate::transport::Transport::default().validating(validation.clone()).globally(global_proxy.clone()),
+        validation,
+        settings: std::sync::Mutex::new(settings),
+        listen: values.listen,
+        edit: Default::default(),
+        sync: Default::default(),
+        syncs: Default::default(),
+        app_status: std::sync::Mutex::new(crate::sync::status::Apps::new(
+            started.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64),
+        )),
+        clock: Default::default(),
+        api_key_given,
+        proxies: std::sync::Mutex::new(proxies),
+        global_proxy,
+        definitions: Default::default(),
+        launch: Some(launch),
+        restart: Default::default(),
+        prowlarr_links: std::sync::RwLock::new(prowlarr_link_key.as_deref().and_then(crate::links::ProwlarrLinks::new)),
+        health_seen: Default::default(),
+        auth: crate::auth::Auth::new(user).holding(logins),
+        backups: Default::default(),
+    };
+    let state = Arc::new(State {
+        api_key,
+        deadline: values.deadline().into(),
+        url_base: values.url_base,
+        config: Current::new(Snapshot { indexers }),
+        hosts: HostQueue::default(),
+        zone,
+        links,
+        system,
+    });
+    crate::log!(
+        Info,
+        "{}: listening on {}, {} indexer(s), zone {}, {workers} worker(s)",
+        version(),
+        values.listen,
+        state.config.with(|c| c.indexers.len()),
+        state.zone.name
+    );
     #[cfg(windows)]
     crate::service::running();
 
@@ -312,7 +425,8 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
     {
         use tokio::signal::windows::{ctrl_break, ctrl_c, ctrl_close, ctrl_shutdown};
         let e = |e: std::io::Error| format!("signal handler: {e}");
-        let (mut c, mut b, mut close, mut shutdown) = (ctrl_c().map_err(e)?, ctrl_break().map_err(e)?, ctrl_close().map_err(e)?, ctrl_shutdown().map_err(e)?);
+        let (mut c, mut b, mut close, mut shutdown) =
+            (ctrl_c().map_err(e)?, ctrl_break().map_err(e)?, ctrl_close().map_err(e)?, ctrl_shutdown().map_err(e)?);
         let (store, saver) = (store.clone(), Arc::clone(&saver));
         tokio::spawn(async move {
             tokio::select! {
@@ -372,7 +486,11 @@ async fn serve(mut config: ServiceConfig, launch: Launch, workers: usize, starte
                             crate::log!(Info, "scheduled backup written: {}", p.display());
                         }
                         if !done.removed.is_empty() {
-                            crate::log!(Info, "scheduled backups past their retention removed: {}", done.removed.join(", "));
+                            crate::log!(
+                                Info,
+                                "scheduled backups past their retention removed: {}",
+                                done.removed.join(", ")
+                            );
                         }
                     }
                     Err(e) => crate::log!(Error, "scheduled backup: {e}; tried again within the hour"),

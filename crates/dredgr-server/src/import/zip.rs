@@ -52,7 +52,9 @@ pub fn entries(zip: &[u8]) -> Result<Vec<Entry>, ZipError> {
         return bad("a multi-disk archive");
     }
     let count = usize::from(field(10));
-    let (Some(dir_len), Some(dir_at)) = (u32_at(zip, end + 12), u32_at(zip, end + 16)) else { return bad("truncated end record") };
+    let (Some(dir_len), Some(dir_at)) = (u32_at(zip, end + 12), u32_at(zip, end + 16)) else {
+        return bad("truncated end record");
+    };
     if count == 0xffff || dir_at == u32::MAX || dir_len == u32::MAX {
         return bad("a ZIP64 archive");
     }
@@ -67,13 +69,24 @@ pub fn entries(zip: &[u8]) -> Result<Vec<Entry>, ZipError> {
         if w(0) != Some(CENTRAL) {
             return bad("a central directory entry without its signature");
         }
-        let (Some(flags), Some(method), Some(crc), Some(packed), Some(size), Some(name_len), Some(extra_len), Some(comment_len), Some(local)) =
-            (h(8), h(10), w(16), w(20), w(24), h(28), h(30), h(32), w(42))
+        let (
+            Some(flags),
+            Some(method),
+            Some(crc),
+            Some(packed),
+            Some(size),
+            Some(name_len),
+            Some(extra_len),
+            Some(comment_len),
+            Some(local),
+        ) = (h(8), h(10), w(16), w(20), w(24), h(28), h(30), h(32), w(42))
         else {
             return bad("a truncated central directory entry");
         };
         let name_at = at + 46;
-        let Some(name) = zip.get(name_at..name_at + usize::from(name_len)) else { return bad("a truncated entry name") };
+        let Some(name) = zip.get(name_at..name_at + usize::from(name_len)) else {
+            return bad("a truncated entry name");
+        };
         let name = String::from_utf8_lossy(name).into_owned();
         if flags & 1 != 0 {
             return bad(format!("{name} is encrypted"));
@@ -93,9 +106,13 @@ pub fn read(zip: &[u8], e: &Entry, limit: usize) -> Result<Vec<u8>, ZipError> {
     if u32_at(zip, e.local) != Some(LOCAL) {
         return bad(format!("{}: no local header where the directory says", e.name));
     }
-    let (Some(name_len), Some(extra_len)) = (u16_at(zip, e.local + 26), u16_at(zip, e.local + 28)) else { return bad(format!("{}: truncated local header", e.name)) };
+    let (Some(name_len), Some(extra_len)) = (u16_at(zip, e.local + 26), u16_at(zip, e.local + 28)) else {
+        return bad(format!("{}: truncated local header", e.name));
+    };
     let at = e.local + 30 + usize::from(name_len) + usize::from(extra_len);
-    let Some(packed) = zip.get(at..at.saturating_add(e.packed)) else { return bad(format!("{}: its data runs past the archive's end", e.name)) };
+    let Some(packed) = zip.get(at..at.saturating_add(e.packed)) else {
+        return bad(format!("{}: its data runs past the archive's end", e.name));
+    };
     if e.size > limit {
         return bad(format!("{}: {} bytes, more than the {limit} allowed", e.name, e.size));
     }

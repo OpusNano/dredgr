@@ -70,7 +70,10 @@ impl Launch {
     /// Read the arguments (after the program's name) and the environment. Flags take their
     /// value as the next argument or after `=` (`--url-base=` for an empty one); each at most
     /// once. A setting's value is checked later, with the file's ([`ServiceConfig::assemble`]).
-    pub fn read(args: impl IntoIterator<Item = OsString>, env: impl IntoIterator<Item = (OsString, OsString)>) -> Result<(Command, Launch), String> {
+    pub fn read(
+        args: impl IntoIterator<Item = OsString>,
+        env: impl IntoIterator<Item = (OsString, OsString)>,
+    ) -> Result<(Command, Launch), String> {
         use crate::settings::Source;
         let mut launch = Launch::default();
         let mut env_settings = Vec::new();
@@ -115,7 +118,11 @@ impl Launch {
             let mut value = || -> Result<String, String> {
                 match inline.clone() {
                     Some(v) => Ok(v),
-                    None => args.next().ok_or_else(|| format!("{flag} needs a value"))?.into_string().map_err(|a| format!("{flag} {a:?} is not UTF-8 text")),
+                    None => args
+                        .next()
+                        .ok_or_else(|| format!("{flag} needs a value"))?
+                        .into_string()
+                        .map_err(|a| format!("{flag} {a:?} is not UTF-8 text")),
                 }
             };
             if flag.starts_with("--") {
@@ -302,21 +309,40 @@ impl ProxyConfig {
         let mut indexers = self.indexers.clone();
         indexers.sort_unstable();
         indexers.dedup();
-        let proxy = |kind| crate::proxy::Via::Proxy(crate::proxy::Proxy { kind, host: self.host.clone(), port: self.port, username: self.username.clone(), password: self.password.clone() });
+        let proxy = |kind| {
+            crate::proxy::Via::Proxy(crate::proxy::Proxy {
+                kind,
+                host: self.host.clone(),
+                port: self.port,
+                username: self.username.clone(),
+                password: self.password.clone(),
+            })
+        };
         let via = match self.kind {
             ProxyKind::Http => proxy(crate::proxy::Kind::Http),
             ProxyKind::Socks4 => proxy(crate::proxy::Kind::Socks4),
             ProxyKind::Socks5 => proxy(crate::proxy::Kind::Socks5),
-            ProxyKind::Flaresolverr => crate::proxy::Via::Solver(crate::solver::Solver { url: self.url.clone(), timeout: self.timeout.map_or(crate::solver::DEFAULT_TIMEOUT, std::time::Duration::from_secs) }),
+            ProxyKind::Flaresolverr => crate::proxy::Via::Solver(crate::solver::Solver {
+                url: self.url.clone(),
+                timeout: self.timeout.map_or(crate::solver::DEFAULT_TIMEOUT, std::time::Duration::from_secs),
+            }),
         };
-        crate::proxy::Configured { id: self.id, name: self.name.trim().to_string(), via, tags: Vec::new(), indexers, source: Source::File }
+        crate::proxy::Configured {
+            id: self.id,
+            name: self.name.trim().to_string(),
+            via,
+            tags: Vec::new(),
+            indexers,
+            source: Source::File,
+        }
     }
 
     /// What its kind cannot take: a FlareSolverr has no host, port or credentials; a proxy no
     /// URL or timeout.
     fn stray(&self) -> Option<&'static str> {
         let solver = self.kind == ProxyKind::Flaresolverr;
-        if solver && (!self.host.is_empty() || self.port != 0 || !self.username.is_empty() || !self.password.is_empty()) {
+        if solver && (!self.host.is_empty() || self.port != 0 || !self.username.is_empty() || !self.password.is_empty())
+        {
             return Some("a FlareSolverr takes a url and a timeout, not a host, port, username or password");
         }
         if !solver && (!self.url.is_empty() || self.timeout.is_some()) {
@@ -491,7 +517,20 @@ fn default_priority() -> u32 {
 
 impl Default for IndexerOptions {
     fn default() -> IndexerOptions {
-        IndexerOptions { enable: true, priority: DEFAULT_PRIORITY, minimum_seeders: None, seed_ratio: None, seed_time_minutes: None, pack_seed_time_minutes: None, prefer_magnet_url: false, query_limit: None, grab_limit: None, limits_unit: LimitsUnit::Day, redirect: None, vip_expiration: None }
+        IndexerOptions {
+            enable: true,
+            priority: DEFAULT_PRIORITY,
+            minimum_seeders: None,
+            seed_ratio: None,
+            seed_time_minutes: None,
+            pack_seed_time_minutes: None,
+            prefer_magnet_url: false,
+            query_limit: None,
+            grab_limit: None,
+            limits_unit: LimitsUnit::Day,
+            redirect: None,
+            vip_expiration: None,
+        }
     }
 }
 
@@ -508,7 +547,11 @@ impl IndexerOptions {
 
     /// Whether any torrent option is set.
     pub fn has_torrent_options(&self) -> bool {
-        self.minimum_seeders.is_some() || self.seed_ratio.is_some() || self.seed_time_minutes.is_some() || self.pack_seed_time_minutes.is_some() || self.prefer_magnet_url
+        self.minimum_seeders.is_some()
+            || self.seed_ratio.is_some()
+            || self.seed_time_minutes.is_some()
+            || self.pack_seed_time_minutes.is_some()
+            || self.prefer_magnet_url
     }
 
     /// What is wrong with these options for an indexer of the protocol given (`usenet`); None
@@ -520,34 +563,70 @@ impl IndexerOptions {
             return p("priority", "priority", "give 1 (the first choice) to 50");
         }
         if usenet && self.has_torrent_options() {
-            return p("minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url", "torrent", "a Newznab indexer's releases are nzb files: these are for torrent indexers only; leave them out");
+            return p(
+                "minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url",
+                "torrent",
+                "a Newznab indexer's releases are nzb files: these are for torrent indexers only; leave them out",
+            );
         }
         if self.minimum_seeders.is_some_and(|n| n > APP_INT_MAX) {
-            return p("minimum_seeders", "torrent.minimumSeeders", "give 0 to 2147483647, or leave it out for the sync profile's");
+            return p(
+                "minimum_seeders",
+                "torrent.minimumSeeders",
+                "give 0 to 2147483647, or leave it out for the sync profile's",
+            );
         }
         if self.seed_ratio.is_some_and(|r| !(r.is_finite() && r > 0.0 && r <= 1e9)) {
-            return p("seed_ratio", "torrent.seedRatio", "give a number above 0, or leave it out for the download client's default");
+            return p(
+                "seed_ratio",
+                "torrent.seedRatio",
+                "give a number above 0, or leave it out for the download client's default",
+            );
         }
         if self.seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
-            return p("seed_time_minutes", "torrent.seedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
+            return p(
+                "seed_time_minutes",
+                "torrent.seedTimeMinutes",
+                "give 1 to 2147483647 minutes, or leave it out for the download client's default",
+            );
         }
         if self.pack_seed_time_minutes.is_some_and(|m| m == 0 || m > APP_INT_MAX) {
-            return p("pack_seed_time_minutes", "torrent.packSeedTimeMinutes", "give 1 to 2147483647 minutes, or leave it out for the download client's default");
+            return p(
+                "pack_seed_time_minutes",
+                "torrent.packSeedTimeMinutes",
+                "give 1 to 2147483647 minutes, or leave it out for the download client's default",
+            );
         }
         // Prowlarr refuses 0 and below ("Should be greater than zero"); its field is an
         // `int`.
         if self.query_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
-            return p("query_limit", "queryLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
+            return p(
+                "query_limit",
+                "queryLimit",
+                "should be greater than zero (at most 2147483647); leave it out for no limit",
+            );
         }
         if self.grab_limit.is_some_and(|n| n == 0 || n > APP_INT_MAX) {
-            return p("grab_limit", "grabLimit", "should be greater than zero (at most 2147483647); leave it out for no limit");
+            return p(
+                "grab_limit",
+                "grabLimit",
+                "should be greater than zero (at most 2147483647); leave it out for no limit",
+            );
         }
         // Prowlarr's rule and text: "Redirect must be enabled for Usenet indexers".
         if usenet && self.redirect == Some(false) {
-            return p("redirect", "redirect", "redirect must be enabled for Usenet indexers (a Newznab grab goes to the site's own link); give true or leave it out");
+            return p(
+                "redirect",
+                "redirect",
+                "redirect must be enabled for Usenet indexers (a Newznab grab goes to the site's own link); give true or leave it out",
+            );
         }
         if self.vip_expiration.as_deref().is_some_and(|d| vip_day(d).is_none()) {
-            return p("vip_expiration", "vipExpiration", "give the day the VIP expires as YYYY-MM-DD, or leave it out for none");
+            return p(
+                "vip_expiration",
+                "vipExpiration",
+                "give the day the VIP expires as YYYY-MM-DD, or leave it out for none",
+            );
         }
         None
     }
@@ -557,13 +636,18 @@ impl IndexerOptions {
 /// written `YYYY-MM-DD` (years 1000 to 9999), nothing else.
 pub fn vip_day(text: &str) -> Option<i64> {
     let b = text.as_bytes();
-    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    {
         return None;
     }
     let n = |r: std::ops::Range<usize>| text[r].parse::<u32>().ok();
     let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
     let day = dredgr_engine::date::days_from_civil(i64::from(y), m, d);
-    (y >= 1000 && (1..=12).contains(&m) && dredgr_engine::date::civil_from_days(day) == (i64::from(y), m, d)).then_some(day)
+    (y >= 1000 && (1..=12).contains(&m) && dredgr_engine::date::civil_from_days(day) == (i64::from(y), m, d))
+        .then_some(day)
 }
 
 /// A value [`IndexerOptions`] cannot hold: its name in the config file and in the API, and why.
@@ -631,7 +715,14 @@ impl std::fmt::Debug for ServiceConfig {
             .field("allowed_hosts", &self.allowed_hosts)
             .field("trust_cgnat_ip_addresses", &self.trust_cgnat_ip_addresses)
             .field("offer_blocklisted_definitions", &self.offer_blocklisted_definitions)
-            .field("given", &self.given.iter().map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s)).collect::<Vec<_>>())
+            .field(
+                "given",
+                &self
+                    .given
+                    .iter()
+                    .map(|(n, t, s)| (n, if *n == Name::GlobalProxy { SET } else { t.as_str() }, s))
+                    .collect::<Vec<_>>(),
+            )
             .finish()
     }
 }
@@ -659,7 +750,11 @@ impl std::fmt::Debug for IndexerConfig {
 
 impl std::fmt::Debug for TorznabConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TorznabConfig").field("api_path", &self.api_path).field("api_key", &secret(&self.api_key)).field("additional_parameters", &self.additional_parameters).finish()
+        f.debug_struct("TorznabConfig")
+            .field("api_path", &self.api_path)
+            .field("api_key", &secret(&self.api_key))
+            .field("additional_parameters", &self.additional_parameters)
+            .finish()
     }
 }
 
@@ -671,7 +766,10 @@ impl IndexerConfig {
     /// A Generic Torznab or Newznab indexer's settings and which of the two it is.
     pub fn generic(&self) -> Option<(&TorznabConfig, dredgr_engine::newznab::Protocol)> {
         use dredgr_engine::newznab::Protocol;
-        self.torznab.as_ref().map(|t| (t, Protocol::Torrent)).or_else(|| self.newznab.as_ref().map(|n| (n, Protocol::Usenet)))
+        self.torznab
+            .as_ref()
+            .map(|t| (t, Protocol::Torrent))
+            .or_else(|| self.newznab.as_ref().map(|n| (n, Protocol::Usenet)))
     }
 
     /// Whether the indexer's releases are nzb files: a Generic Newznab indexer, or a native
@@ -694,8 +792,17 @@ impl ServiceConfig {
             return Err(format!("{}: indexer id {} is used twice", path.display(), w[0]));
         }
         for i in &c.indexers {
-            if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some(), i.native.is_some()].iter().filter(|&&k| k).count() != 1 {
-                return Err(format!("{}: indexer {} needs exactly one of a definition, torznab, newznab or native settings", path.display(), i.id));
+            if [i.definition.is_some(), i.torznab.is_some(), i.newznab.is_some(), i.native.is_some()]
+                .iter()
+                .filter(|&&k| k)
+                .count()
+                != 1
+            {
+                return Err(format!(
+                    "{}: indexer {} needs exactly one of a definition, torznab, newznab or native settings",
+                    path.display(),
+                    i.id
+                ));
             }
             if let Some(n) = &i.native
                 && let Err(e) = dredgr_native::Native::new(n, &i.base_url, &i.settings)
@@ -706,7 +813,11 @@ impl ServiceConfig {
                 return Err(format!("{}: indexer {} options ({}): {}", path.display(), i.id, p.file, p.why));
             }
             if i.native.is_some() && i.usenet() && i.options.has_torrent_options() {
-                return Err(format!("{}: indexer {} options (minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url): a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out", path.display(), i.id));
+                return Err(format!(
+                    "{}: indexer {} options (minimum_seeders, seed_ratio, seed_time_minutes, pack_seed_time_minutes, prefer_magnet_url): a Usenet indexer's releases are nzb files: these are for torrent indexers only; leave them out",
+                    path.display(),
+                    i.id
+                ));
             }
         }
         let mut ids: Vec<u32> = c.proxies.iter().map(|p| p.id).collect();
@@ -729,7 +840,9 @@ impl ServiceConfig {
                 return Err(at(&why));
             }
             if let Some(id) = p.indexers.iter().find(|id| !c.indexers.iter().any(|ix| ix.id == **id)) {
-                return Err(at(&format_args!("names indexer {id}, which the file does not list (a proxy carries the API's indexers by their tags)")));
+                return Err(at(&format_args!(
+                    "names indexer {id}, which the file does not list (a proxy carries the API's indexers by their tags)"
+                )));
             }
         }
         if let Some(dir) = path.parent() {
@@ -765,7 +878,8 @@ impl ServiceConfig {
 
     /// The API key given at start and where (the file or the environment); none: the store's.
     pub fn api_key_given(&self) -> Option<(&str, crate::settings::Source)> {
-        let source = if self.api_key_from_env { crate::settings::Source::Environment } else { crate::settings::Source::File };
+        let source =
+            if self.api_key_from_env { crate::settings::Source::Environment } else { crate::settings::Source::File };
         self.api_key.as_deref().map(|k| (k, source))
     }
 
@@ -782,7 +896,11 @@ impl ServiceConfig {
         out.extend(self.definitions_url.as_ref().map(|u| {
             let text = match u {
                 serde_json::Value::String(s) => s.clone(),
-                serde_json::Value::Array(a) => a.iter().map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string)).collect::<Vec<_>>().join(" "),
+                serde_json::Value::Array(a) => a
+                    .iter()
+                    .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string))
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 other => other.to_string(),
             };
             (Name::DefinitionsUrl, text)
@@ -804,7 +922,10 @@ impl ServiceConfig {
     /// directory first, then the downloaded ones of the
     /// sources `sources` lists (`crate::upstream::catalogue_dirs`), then the configured ones.
     pub fn definition_dirs(&self, sources: &str) -> Vec<PathBuf> {
-        std::iter::once(custom_dir(&self.data_dir)).chain(crate::upstream::catalogue_dirs(&self.data_dir, sources)).chain(self.definitions.iter().cloned()).collect()
+        std::iter::once(custom_dir(&self.data_dir))
+            .chain(crate::upstream::catalogue_dirs(&self.data_dir, sources))
+            .chain(self.definitions.iter().cloned())
+            .collect()
     }
 }
 
@@ -821,7 +942,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-{}", std::process::id(), indexers.len()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("dredgr.json");
-        std::fs::write(&path, format!("{{\"api_key\": \"k\", \"data_dir\": \"/tmp\", \"indexers\": [{indexers}]}}")).expect("write");
+        std::fs::write(&path, format!("{{\"api_key\": \"k\", \"data_dir\": \"/tmp\", \"indexers\": [{indexers}]}}"))
+            .expect("write");
         let c = ServiceConfig::load(&path);
         let _ = std::fs::remove_dir_all(&dir);
         c
@@ -839,15 +961,31 @@ mod tests {
         let c = ServiceConfig::load(&path).expect("loads");
         assert!(!format!("{c:?}").contains("pw"), "the global proxy's password in Debug");
         let set = c.settings();
-        assert_eq!(set.iter().map(|s| s.0).collect::<Vec<_>>(), [Name::CertificateValidation, Name::UrlBase, Name::GlobalProxy]);
-        assert_eq!(set[..2], [(Name::CertificateValidation, "disabled".to_string(), crate::settings::Source::File), (Name::UrlBase, "x/".to_string(), crate::settings::Source::File)]);
+        assert_eq!(
+            set.iter().map(|s| s.0).collect::<Vec<_>>(),
+            [Name::CertificateValidation, Name::UrlBase, Name::GlobalProxy]
+        );
+        assert_eq!(
+            set[..2],
+            [
+                (Name::CertificateValidation, "disabled".to_string(), crate::settings::Source::File),
+                (Name::UrlBase, "x/".to_string(), crate::settings::Source::File)
+            ]
+        );
         let s = crate::settings::Settings::resolve(&set, &[]).expect("resolves");
         let g = s.values.global_proxy.as_ref().expect("the file's global proxy");
         assert_eq!((g.proxy.address().as_str(), g.proxy.password.as_str(), g.bypass_local), ("p:1080", "pw", true));
         assert!(!format!("{s:?}").contains("pw"), "the global proxy's password in Debug");
-        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "deadline_s": 0, "listen": "[::]:9696"}"#).expect("write");
+        std::fs::write(&path, r#"{"api_key": "k", "data_dir": "/tmp", "deadline_s": 0, "listen": "[::]:9696"}"#)
+            .expect("write");
         let set = ServiceConfig::load(&path).expect("loads").settings();
-        assert_eq!(set, vec![(Name::DeadlineSeconds, "0".to_string(), crate::settings::Source::File), (Name::Listen, "[::]:9696".to_string(), crate::settings::Source::File)]);
+        assert_eq!(
+            set,
+            vec![
+                (Name::DeadlineSeconds, "0".to_string(), crate::settings::Source::File),
+                (Name::Listen, "[::]:9696".to_string(), crate::settings::Source::File)
+            ]
+        );
         assert!(crate::settings::Settings::resolve(&set, &[]).is_err(), "a deadline of 0 is refused at start");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -859,7 +997,8 @@ mod tests {
     #[test]
     fn the_guides_config_files_load() {
         let guide = include_str!("../../../docs/user/configuration.md");
-        let blocks: Vec<&str> = guide.split("```json\n").skip(1).map(|b| b.split("```").next().expect("a block ends")).collect();
+        let blocks: Vec<&str> =
+            guide.split("```json\n").skip(1).map(|b| b.split("```").next().expect("a block ends")).collect();
         assert!(blocks.len() >= 2, "the guide's examples are gone");
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-guide", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
@@ -867,7 +1006,8 @@ mod tests {
             let path = dir.join(format!("{i}.json"));
             std::fs::write(&path, block).expect("write");
             let c = ServiceConfig::load(&path).unwrap_or_else(|e| panic!("the guide's example {i} does not load: {e}"));
-            crate::settings::Settings::resolve(&c.settings(), &[]).unwrap_or_else(|e| panic!("the guide's example {i}'s settings: {e}"));
+            crate::settings::Settings::resolve(&c.settings(), &[])
+                .unwrap_or_else(|e| panic!("the guide's example {i}'s settings: {e}"));
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -900,8 +1040,14 @@ mod tests {
         let (nz, protocol) = c.indexers[2].generic().expect("newznab");
         assert_eq!((nz.api_path.as_str(), nz.api_key.as_deref(), protocol), ("/nz", None, Protocol::Usenet));
         assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/"}"#).is_err(), "neither");
-        assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(), "both");
-        assert!(load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(), "torznab and newznab");
+        assert!(
+            load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "torznab": {}}"#).is_err(),
+            "both"
+        );
+        assert!(
+            load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}, "newznab": {}}"#).is_err(),
+            "torznab and newznab"
+        );
     }
 
     /// The file's proxies: each names the file's indexers it carries; ids and names
@@ -917,11 +1063,20 @@ mod tests {
         };
         let c = with(r#"{"id": 2, "name": "Vpn", "kind": "socks5", "host": "10.0.0.1", "port": 1080, "username": "u", "password": "p-SECRET", "indexers": [4, 4]}, {"id": 1, "name": "web", "kind": "http", "host": "proxy.lan", "port": 3128}"#).expect("loads");
         let p = c.proxies[0].configured();
-        assert_eq!((p.id, p.name.as_str(), p.via.proxy().map(|x| x.kind), p.indexers.as_slice(), p.source), (2, "Vpn", Some(crate::proxy::Kind::Socks5), &[4][..], Source::File));
-        assert_eq!((c.proxies[1].configured().via.proxy().map(|x| x.username.as_str()), c.proxies[1].indexers.len()), (Some(""), 0));
+        assert_eq!(
+            (p.id, p.name.as_str(), p.via.proxy().map(|x| x.kind), p.indexers.as_slice(), p.source),
+            (2, "Vpn", Some(crate::proxy::Kind::Socks5), &[4][..], Source::File)
+        );
+        assert_eq!(
+            (c.proxies[1].configured().via.proxy().map(|x| x.username.as_str()), c.proxies[1].indexers.len()),
+            (Some(""), 0)
+        );
         let c = with(r#"{"id": 3, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/", "indexers": [4]}, {"id": 5, "name": "fs5", "kind": "flaresolverr", "url": "https://fs.lan/x", "timeout": 5}"#).expect("solvers load");
         let solver = |i: usize| c.proxies[i].configured().via.solver().cloned().expect("a solver");
-        assert_eq!((solver(0).url.as_str(), solver(0).timeout.as_secs(), c.proxies[0].configured().indexers), ("http://localhost:8191/", 60, vec![4]));
+        assert_eq!(
+            (solver(0).url.as_str(), solver(0).timeout.as_secs(), c.proxies[0].configured().indexers),
+            ("http://localhost:8191/", 60, vec![4])
+        );
         assert_eq!(solver(1).timeout.as_secs(), 5);
         assert!(!format!("{c:?}").contains("SECRET"), "{c:?}");
         for bad in [
@@ -956,20 +1111,57 @@ mod tests {
         assert_eq!(c.indexers[0].options, IndexerOptions::default());
         assert_eq!(c.indexers[0].options.priority, 25);
         assert!(c.indexers[0].options.enable);
-        assert_eq!(c.indexers[1].options, IndexerOptions { enable: false, priority: 1, minimum_seeders: Some(0), seed_ratio: Some(2.5), seed_time_minutes: Some(60), pack_seed_time_minutes: Some(2_147_483_647), prefer_magnet_url: true, ..IndexerOptions::default() });
+        assert_eq!(
+            c.indexers[1].options,
+            IndexerOptions {
+                enable: false,
+                priority: 1,
+                minimum_seeders: Some(0),
+                seed_ratio: Some(2.5),
+                seed_time_minutes: Some(60),
+                pack_seed_time_minutes: Some(2_147_483_647),
+                prefer_magnet_url: true,
+                ..IndexerOptions::default()
+            }
+        );
         assert_eq!(c.indexers[2].options.priority, 50);
-        assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (None, None, LimitsUnit::Day), "no limits, a day");
+        assert_eq!(
+            (c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit),
+            (None, None, LimitsUnit::Day),
+            "no limits, a day"
+        );
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"query_limit": 1, "grab_limit": 2147483647, "limits_unit": "hour"}}"#).expect("loads");
-        assert_eq!((c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit), (Some(1), Some(2_147_483_647), LimitsUnit::Hour));
+        assert_eq!(
+            (c.indexers[0].options.query_limit, c.indexers[0].options.grab_limit, c.indexers[0].options.limits_unit),
+            (Some(1), Some(2_147_483_647), LimitsUnit::Hour)
+        );
         assert_eq!(c.indexers[0].options.redirect, None);
         assert!(c.indexers[0].options.redirect_on(true) && !c.indexers[0].options.redirect_on(false));
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "newznab": {}, "options": {"redirect": true}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"redirect": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "definition": "c.yml", "options": {"redirect": false}}"#).expect("loads");
-        assert_eq!(c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(), [Some(true), Some(true), Some(false)]);
+        assert_eq!(
+            c.indexers.iter().map(|i| i.options.redirect).collect::<Vec<_>>(),
+            [Some(true), Some(true), Some(false)]
+        );
         assert!(c.indexers[1].options.redirect_on(false) && !c.indexers[2].options.redirect_on(false));
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "definition": "a.yml", "options": {"vip_expiration": "2028-02-29"}}"#).expect("loads");
-        assert_eq!((c.indexers[0].options.vip_expiration.as_deref(), vip_day("2028-02-29")), (Some("2028-02-29"), Some(dredgr_engine::date::days_from_civil(2028, 2, 29))));
+        assert_eq!(
+            (c.indexers[0].options.vip_expiration.as_deref(), vip_day("2028-02-29")),
+            (Some("2028-02-29"), Some(dredgr_engine::date::days_from_civil(2028, 2, 29)))
+        );
         assert_eq!(vip_day("1970-01-02"), Some(1));
-        for not in ["2027-02-29", "2027-13-01", "2027-00-10", "2027-01-32", "2027-1-05", "+027-01-05", "0999-01-01", " 2027-01-05", "2027-01-05T00:00", "05.01.2027", ""] {
+        for not in [
+            "2027-02-29",
+            "2027-13-01",
+            "2027-00-10",
+            "2027-01-32",
+            "2027-1-05",
+            "+027-01-05",
+            "0999-01-01",
+            " 2027-01-05",
+            "2027-01-05T00:00",
+            "05.01.2027",
+            "",
+        ] {
             assert_eq!(vip_day(not), None, "{not}");
         }
         for bad in [
@@ -1017,19 +1209,49 @@ mod tests {
         let (c, l) = Launch::read(os(&["--config", "a.json"]), env(&[])).expect("reads");
         assert_eq!((c, l), (Command::Serve, Launch { config: Some("a.json".into()), ..Launch::default() }));
         let (c, l) = Launch::read(
-            os(&["import", "b.zip", "--data-dir=/flag", "--url-base=", "--listen", "[::]:9797", "--log-level", "debug"]),
-            env(&[("DREDGR_CONFIG", "/e/c.json"), ("DREDGR_DATA_DIR", "/env"), ("DREDGR_LOG_LEVEL", "warn"), ("DREDGR_DEADLINE_S", "20"), ("DREDGR_API_KEY", "envkey"), ("DREDGR_LISTN", "x"), ("DREDGR_CONTAINED", "1"), ("PATH", "/bin")]),
+            os(&[
+                "import",
+                "b.zip",
+                "--data-dir=/flag",
+                "--url-base=",
+                "--listen",
+                "[::]:9797",
+                "--log-level",
+                "debug",
+            ]),
+            env(&[
+                ("DREDGR_CONFIG", "/e/c.json"),
+                ("DREDGR_DATA_DIR", "/env"),
+                ("DREDGR_LOG_LEVEL", "warn"),
+                ("DREDGR_DEADLINE_S", "20"),
+                ("DREDGR_API_KEY", "envkey"),
+                ("DREDGR_LISTN", "x"),
+                ("DREDGR_CONTAINED", "1"),
+                ("PATH", "/bin"),
+            ]),
         )
         .expect("reads");
         assert_eq!(c, Command::Import("b.zip".into()));
-        assert_eq!((l.config.as_deref(), l.data_dir.as_deref(), l.api_key.as_ref().map(|k| k.0.as_str())), (Some(std::path::Path::new("/e/c.json")), Some(std::path::Path::new("/flag")), Some("envkey")));
+        assert_eq!(
+            (l.config.as_deref(), l.data_dir.as_deref(), l.api_key.as_ref().map(|k| k.0.as_str())),
+            (Some(std::path::Path::new("/e/c.json")), Some(std::path::Path::new("/flag")), Some("envkey"))
+        );
         assert_eq!(
             l.given,
-            [(Name::DeadlineSeconds, "20".into(), Environment), (Name::LogLevel, "warn".into(), Environment), (Name::UrlBase, String::new(), Flag), (Name::Listen, "[::]:9797".into(), Flag), (Name::LogLevel, "debug".into(), Flag)]
+            [
+                (Name::DeadlineSeconds, "20".into(), Environment),
+                (Name::LogLevel, "warn".into(), Environment),
+                (Name::UrlBase, String::new(), Flag),
+                (Name::Listen, "[::]:9797".into(), Flag),
+                (Name::LogLevel, "debug".into(), Flag)
+            ]
         );
         assert_eq!(l.ignored, ["DREDGR_LISTN"]);
         assert!(!format!("{l:?}").contains("envkey"), "the key in Debug");
-        assert_eq!(Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0, Command::Restore("r.zip".into()));
+        assert_eq!(
+            Launch::read(os(&["restore", "r.zip"]), env(&[])).expect("reads").0,
+            Command::Restore("r.zip".into())
+        );
         assert_eq!(Launch::read(os(&["--version"]), env(&[])).expect("reads").0, Command::Version);
         #[cfg(windows)]
         assert_eq!(Launch::read(os(&["service", "--data-dir", r"C:\d"]), env(&[])).expect("reads").0, Command::Service);
@@ -1039,11 +1261,18 @@ mod tests {
         assert_eq!(Launch::read(os(&["-h"]), env(&[])).expect("reads").0, Command::Help);
         assert!(Launch::read(os(&["--help=x"]), env(&[])).is_err(), "--help takes no value");
         let proxy = r#"{"kind":"http","host":"p","port":1}"#;
-        assert_eq!(Launch::read(os(&["--global-proxy", proxy]), env(&[])).expect("no password").1.given, [(Name::GlobalProxy, proxy.into(), Flag)]);
+        assert_eq!(
+            Launch::read(os(&["--global-proxy", proxy]), env(&[])).expect("no password").1.given,
+            [(Name::GlobalProxy, proxy.into(), Flag)]
+        );
         for (args, vars, says) in [
             (&["--api-key", "k"][..], &[][..], "DREDGR_API_KEY"),
             (&["--api-key=k"], &[], "DREDGR_API_KEY"),
-            (&["--global-proxy", r#"{"kind":"http","host":"p","port":1,"username":"u","password":"pw"}"#], &[], "DREDGR_GLOBAL_PROXY"),
+            (
+                &["--global-proxy", r#"{"kind":"http","host":"p","port":1,"username":"u","password":"pw"}"#],
+                &[],
+                "DREDGR_GLOBAL_PROXY",
+            ),
             (&["--listen", "a", "--listen=b"], &[], "--listen is given twice"),
             (&["--config"], &[], "--config needs a value"),
             (&["--data-dir", ""], &[], "--data-dir is empty"),
@@ -1061,8 +1290,15 @@ mod tests {
         {
             use std::os::unix::ffi::OsStringExt as _;
             let bad = OsString::from_vec(vec![0xff]);
-            assert!(Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_LISTEN"), bad.clone())]).unwrap_err().contains("DREDGR_LISTEN is not UTF-8"));
-            assert!(Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_SOMETHING"), bad.clone())]).is_ok(), "an unknown one is only warned of");
+            assert!(
+                Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_LISTEN"), bad.clone())])
+                    .unwrap_err()
+                    .contains("DREDGR_LISTEN is not UTF-8")
+            );
+            assert!(
+                Launch::read(Vec::<OsString>::new(), vec![(OsString::from("DREDGR_SOMETHING"), bad.clone())]).is_ok(),
+                "an unknown one is only warned of"
+            );
             assert!(Launch::read(vec![OsString::from("--listen"), bad], Vec::new()).is_err());
         }
     }
@@ -1075,33 +1311,75 @@ mod tests {
         let launch = |args: &[&str], vars: &[(&str, &str)]| Launch::read(os(args), env(vars)).expect("reads").1;
         let none = ServiceConfig::assemble(&launch(&[], &[])).map(|_| ()).unwrap_err();
         assert_eq!(none, "no data directory: set data_dir in the config file, DREDGR_DATA_DIR or --data-dir");
-        let c = ServiceConfig::assemble(&launch(&["--data-dir", "/d", "--history-days", "3"], &[("DREDGR_API_KEY", "envkey")])).expect("no file needed");
-        assert_eq!((c.data_dir.as_path(), c.api_key_given(), c.indexers.len()), (std::path::Path::new("/d"), Some(("envkey", Environment)), 0));
+        let c = ServiceConfig::assemble(&launch(
+            &["--data-dir", "/d", "--history-days", "3"],
+            &[("DREDGR_API_KEY", "envkey")],
+        ))
+        .expect("no file needed");
+        assert_eq!(
+            (c.data_dir.as_path(), c.api_key_given(), c.indexers.len()),
+            (std::path::Path::new("/d"), Some(("envkey", Environment)), 0)
+        );
         assert_eq!(c.settings(), [(Name::HistoryDays, "3".into(), Flag)]);
-        assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[])).expect("no key: the store's").api_key_given().is_none());
+        assert!(
+            ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[]))
+                .expect("no key: the store's")
+                .api_key_given()
+                .is_none()
+        );
         for blank in ["", " "] {
-            assert!(ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)])).expect("blank: the store's").api_key_given().is_none(), "a blank variable is not given");
+            assert!(
+                ServiceConfig::assemble(&launch(&["--data-dir", "/d"], &[("DREDGR_API_KEY", blank)]))
+                    .expect("blank: the store's")
+                    .api_key_given()
+                    .is_none(),
+                "a blank variable is not given"
+            );
         }
 
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-launch", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("dredgr.json");
-        std::fs::write(&path, r#"{"api_key": "filekey", "data_dir": "/file", "deadline_s": 30, "log_level": "info"}"#).expect("write");
+        std::fs::write(&path, r#"{"api_key": "filekey", "data_dir": "/file", "deadline_s": 30, "log_level": "info"}"#)
+            .expect("write");
         let file = path.to_str().expect("utf-8");
         let c = ServiceConfig::assemble(&launch(&["--config", file], &[])).expect("the file alone");
         assert_eq!((c.data_dir.as_path(), c.api_key_given()), (std::path::Path::new("/file"), Some(("filekey", File))));
-        let c = ServiceConfig::assemble(&launch(&["--deadline-s", "10"], &[("DREDGR_CONFIG", file), ("DREDGR_DATA_DIR", "/env"), ("DREDGR_API_KEY", "envkey"), ("DREDGR_DEADLINE_S", "20")])).expect("over the file");
-        assert_eq!((c.data_dir.as_path(), c.api_key_given()), (std::path::Path::new("/env"), Some(("envkey", Environment))));
+        let c = ServiceConfig::assemble(&launch(
+            &["--deadline-s", "10"],
+            &[
+                ("DREDGR_CONFIG", file),
+                ("DREDGR_DATA_DIR", "/env"),
+                ("DREDGR_API_KEY", "envkey"),
+                ("DREDGR_DEADLINE_S", "20"),
+            ],
+        ))
+        .expect("over the file");
+        assert_eq!(
+            (c.data_dir.as_path(), c.api_key_given()),
+            (std::path::Path::new("/env"), Some(("envkey", Environment)))
+        );
         let s = crate::settings::Settings::resolve(&c.settings(), &[]).expect("resolves");
         assert_eq!((s.values.deadline_s, s.source(Name::DeadlineSeconds), s.source(Name::LogLevel)), (10, Flag, File));
-        let c = ServiceConfig::assemble(&launch(&["--config", file], &[("DREDGR_API_KEY", "")])).expect("a blank variable");
+        let c =
+            ServiceConfig::assemble(&launch(&["--config", file], &[("DREDGR_API_KEY", "")])).expect("a blank variable");
         assert_eq!(c.api_key_given(), Some(("filekey", File)), "a blank variable leaves the file's key");
-        let c = ServiceConfig::assemble(&launch(&["--config", file, "--data-dir", "/flag"], &[("DREDGR_DATA_DIR", "/env")])).expect("a flag over a variable");
+        let c = ServiceConfig::assemble(&launch(
+            &["--config", file, "--data-dir", "/flag"],
+            &[("DREDGR_DATA_DIR", "/env")],
+        ))
+        .expect("a flag over a variable");
         assert_eq!(c.data_dir, std::path::Path::new("/flag"));
         std::fs::write(&path, r#"{"api_key": "filekey"}"#).expect("write");
-        assert!(ServiceConfig::assemble(&launch(&["--config", file], &[])).is_err(), "a file without data_dir needs it given");
+        assert!(
+            ServiceConfig::assemble(&launch(&["--config", file], &[])).is_err(),
+            "a file without data_dir needs it given"
+        );
         assert!(ServiceConfig::assemble(&launch(&["--config", file], &[("DREDGR_DATA_DIR", "/env")])).is_ok());
-        let missing = ServiceConfig::assemble(&launch(&["--config", "/nonexistent/dredgr.json", "--data-dir", "/d"], &[])).map(|_| ()).unwrap_err();
+        let missing =
+            ServiceConfig::assemble(&launch(&["--config", "/nonexistent/dredgr.json", "--data-dir", "/d"], &[]))
+                .map(|_| ())
+                .unwrap_err();
         assert!(missing.starts_with("/nonexistent/dredgr.json: "), "a named file must be there: {missing}");
         let _ = std::fs::remove_dir_all(&dir);
     }

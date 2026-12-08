@@ -22,7 +22,10 @@ fn main() {
 /// build runs from 2.34 (Ubuntu 22.04, RHEL 9).
 fn relocations() {
     let var = |k: &str| std::env::var(k).unwrap_or_default();
-    if var("CARGO_CFG_TARGET_OS") == "linux" && var("CARGO_CFG_TARGET_ENV") == "musl" && var("CARGO_CFG_TARGET_ARCH") == "x86_64" {
+    if var("CARGO_CFG_TARGET_OS") == "linux"
+        && var("CARGO_CFG_TARGET_ENV") == "musl"
+        && var("CARGO_CFG_TARGET_ARCH") == "x86_64"
+    {
         println!("cargo::rustc-link-arg-bins=-Wl,-z,pack-relative-relocs");
     }
 }
@@ -31,7 +34,12 @@ fn relocations() {
 /// (`prowlarr_api.rs`); a new compiler rebuilds everything, this script's run too.
 fn rustc() {
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
-    let out = std::process::Command::new(rustc).arg("--version").output().ok().and_then(|o| String::from_utf8(o.stdout).ok()).unwrap_or_default();
+    let out = std::process::Command::new(rustc)
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .unwrap_or_default();
     let version = out.split_whitespace().nth(1).unwrap_or("");
     println!("cargo::rustc-env=DREDGR_RUSTC_VERSION={version}");
 }
@@ -49,7 +57,11 @@ fn coverage() {
         let level = match d["level"].as_str().expect("level") {
             // Refused by the loader: never offered, so never looked up.
             "none" => continue,
-            l => l.strip_prefix('L').and_then(|n| n.parse::<u8>().ok()).filter(|&n| n <= 3).unwrap_or_else(|| panic!("level {l}: the table knows L0 to L3")),
+            l => l
+                .strip_prefix('L')
+                .and_then(|n| n.parse::<u8>().ok())
+                .filter(|&n| n <= 3)
+                .unwrap_or_else(|| panic!("level {l}: the table knows L0 to L3")),
         };
         let hex = d["sha1"].as_str().expect("sha1");
         assert_eq!(hex.len(), 40, "sha1 {hex}");
@@ -114,12 +126,18 @@ fn walk(dir: &std::path::Path, rel: &str, out: &mut Vec<(String, Vec<u8>)>) {
         if name.starts_with('.') {
             continue;
         }
-        assert!(name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)), "gui/{rel}{name}: names are a-z, 0-9, '.', '_', '-' (served as written, never decoded)");
+        assert!(
+            name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)),
+            "gui/{rel}{name}: names are a-z, 0-9, '.', '_', '-' (served as written, never decoded)"
+        );
         let path = entry.path();
         if entry.file_type().expect("gui/ file type").is_dir() {
             walk(&path, &format!("{rel}{name}/"), out);
         } else {
-            out.push((format!("{rel}{name}"), std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))));
+            out.push((
+                format!("{rel}{name}"),
+                std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())),
+            ));
         }
     }
 }
@@ -158,7 +176,10 @@ fn rewrite_index(html: &str, names: &[&str], prefix: &str) -> String {
         if attr && names.contains(&part) {
             out.push_str(prefix);
         } else if attr {
-            assert!(part.starts_with("dredgr/") || part.starts_with('#') || part.contains("://"), "gui/index.html names {part:?}, not a file of gui/");
+            assert!(
+                part.starts_with("dredgr/") || part.starts_with('#') || part.contains("://"),
+                "gui/index.html names {part:?}, not a file of gui/"
+            );
         }
         out.push_str(part);
         value = !value;
@@ -176,7 +197,13 @@ fn gui() {
     // which no browser has cached. Cache busting, not a security check.
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for (name, data) in &files {
-        for &b in (name.len() as u64).to_le_bytes().iter().chain(name.as_bytes()).chain(&(data.len() as u64).to_le_bytes()).chain(data) {
+        for &b in (name.len() as u64)
+            .to_le_bytes()
+            .iter()
+            .chain(name.as_bytes())
+            .chain(&(data.len() as u64).to_le_bytes())
+            .chain(data)
+        {
             h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
         }
     }
@@ -189,13 +216,19 @@ fn gui() {
     let mut assets = String::new();
     for (i, (name, data)) in files.iter().enumerate() {
         let data = if name == "index.html" {
-            rewrite_index(std::str::from_utf8(data).expect("index.html is UTF-8"), &names, &format!("ui/{hash}/")).into_bytes()
+            rewrite_index(std::str::from_utf8(data).expect("index.html is UTF-8"), &names, &format!("ui/{hash}/"))
+                .into_bytes()
         } else {
             data.clone()
         };
         let dest = out_dir.join(format!("{i}.gz"));
         std::fs::write(&dest, gzip(&data)).expect("write a gzipped GUI file");
-        let row = format!("Static {{ path: {name:?}, kind: {:?}, gz: include_bytes!({:?}), len: {} }}", kind(name), dest.to_str().expect("OUT_DIR is UTF-8"), data.len());
+        let row = format!(
+            "Static {{ path: {name:?}, kind: {:?}, gz: include_bytes!({:?}), len: {} }}",
+            kind(name),
+            dest.to_str().expect("OUT_DIR is UTF-8"),
+            data.len()
+        );
         if name == "index.html" {
             index = Some(row);
         } else {
@@ -203,6 +236,9 @@ fn gui() {
         }
     }
     let index = index.expect("gui/index.html");
-    let code = format!("pub const HASH: &str = {hash:?};\npub static INDEX: Static = {index};\n/// By path, for a binary search.\npub static ASSETS: [Static; {}] = [\n{assets}];\n", names.len());
+    let code = format!(
+        "pub const HASH: &str = {hash:?};\npub static INDEX: Static = {index};\n/// By path, for a binary search.\npub static ASSETS: [Static; {}] = [\n{assets}];\n",
+        names.len()
+    );
     std::fs::write(out_dir.with_file_name("gui.rs"), code).expect("write gui.rs");
 }

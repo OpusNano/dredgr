@@ -105,11 +105,8 @@ pub fn ensure_contained() {
         std::process::exit(3);
     }
     let exe = std::env::current_exe().expect("own path");
-    let status = Command::new(root.join("rig/in.sh"))
-        .arg(exe)
-        .args(std::env::args().skip(1))
-        .status()
-        .expect("run rig/in.sh");
+    let status =
+        Command::new(root.join("rig/in.sh")).arg(exe).args(std::env::args().skip(1)).status().expect("run rig/in.sh");
     std::process::exit(status.code().unwrap_or(1));
 }
 
@@ -129,7 +126,8 @@ pub fn hold_quiet() -> Option<std::fs::File> {
     }
     let path = quiet_lock_path();
     std::fs::create_dir_all(path.parent().expect("lock dir")).expect(".rig dir");
-    let file = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).expect("open .rig/quiet.lock");
+    let file =
+        std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).expect("open .rig/quiet.lock");
     if let Err(std::fs::TryLockError::WouldBlock) = file.try_lock() {
         eprintln!("xtask: another measurement holds {}; waiting", path.display());
         file.lock().expect("lock .rig/quiet.lock");
@@ -209,12 +207,8 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         // Jackett) through OpenSSL itself. Only HTTPS connections read it.
         cmd.env("SSL_CERT_FILE", rig_ca());
     }
-    let child = cmd
-        .stdin(Stdio::null())
-        .stdout(out)
-        .stderr(err)
-        .spawn()
-        .unwrap_or_else(|e| panic!("cannot start {name}: {e}"));
+    let child =
+        cmd.stdin(Stdio::null()).stdout(out).stderr(err).spawn().unwrap_or_else(|e| panic!("cannot start {name}: {e}"));
     Proc { child }
 }
 
@@ -262,10 +256,22 @@ pub fn start_mock_with(bin: &Path, log: &Path) -> Proc {
     let tls_dir = tls_dir();
     let proc = spawn(
         "dredgr-mock",
-        Command::new(bin).args(["--listen", &format!("0.0.0.0:{MOCK_PORT}"), "--tls-listen", &format!("0.0.0.0:{MOCK_TLS_PORT}"), "--proxy-listen", &format!("0.0.0.0:{MOCK_PROXY_PORT}"), "--tls-dir"]).arg(&tls_dir),
+        Command::new(bin)
+            .args([
+                "--listen",
+                &format!("0.0.0.0:{MOCK_PORT}"),
+                "--tls-listen",
+                &format!("0.0.0.0:{MOCK_TLS_PORT}"),
+                "--proxy-listen",
+                &format!("0.0.0.0:{MOCK_PROXY_PORT}"),
+                "--tls-dir",
+            ])
+            .arg(&tls_dir),
         log,
     );
-    wait_until("dredgr-mock", Duration::from_secs(10), || http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200));
+    wait_until("dredgr-mock", Duration::from_secs(10), || {
+        http::get(&mock_url("/__mock/health"), 1).is_ok_and(|r| r.status == 200)
+    });
     MOCK_PID.store(proc.pid(), std::sync::atomic::Ordering::Relaxed);
     proc
 }
@@ -292,7 +298,14 @@ pub struct Sut {
 
 impl From<Prowlarr> for Sut {
     fn from(p: Prowlarr) -> Sut {
-        Sut { name: "prowlarr", version: p.version, proc: p.proc, key: p.key, base: prowlarr_url(""), ready_after: p.ready_after }
+        Sut {
+            name: "prowlarr",
+            version: p.version,
+            proc: p.proc,
+            key: p.key,
+            base: prowlarr_url(""),
+            ready_after: p.ready_after,
+        }
     }
 }
 
@@ -320,9 +333,18 @@ pub fn start_dredgr_logged(bin: &Path, config: &Path, log: &Path) -> Sut {
     let key = cfg["api_key"].as_str().unwrap_or_default().to_string();
     let base = format!("http://{}", cfg["listen"].as_str().expect("listen"));
     let poll_finer_than_its_start = Duration::from_micros(250);
-    wait_every("dredgr", Duration::from_secs(30), poll_finer_than_its_start, || http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200));
+    wait_every("dredgr", Duration::from_secs(30), poll_finer_than_its_start, || {
+        http::get(&format!("{base}/ping"), 1).is_ok_and(|r| r.status == 200)
+    });
     let ready_after = started.elapsed();
-    Sut { name: "dredgr", version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()), proc, key, base, ready_after }
+    Sut {
+        name: "dredgr",
+        version: format!("{} ({})", env!("CARGO_PKG_VERSION"), git_commit()),
+        proc,
+        key,
+        base,
+        ready_after,
+    }
 }
 
 pub struct Prowlarr {
@@ -471,13 +493,14 @@ pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     if let Some(clock) = clock {
         clock.apply(&mut cmd);
     }
-    let proc = spawn(
-        "prowlarr",
-        &mut cmd,
-        &run_dir().join("prowlarr.log"),
-    );
+    let proc = spawn("prowlarr", &mut cmd, &run_dir().join("prowlarr.log"));
     // Under the URL base a kept config.xml sets (Prowlarr answers `/ping` only there).
-    let url_base = std::fs::read_to_string(data.join("config.xml")).ok().and_then(|c| c.split_once("<UrlBase>").and_then(|(_, r)| r.split_once("</UrlBase>")).map(|(b, _)| b.to_string())).unwrap_or_default();
+    let url_base = std::fs::read_to_string(data.join("config.xml"))
+        .ok()
+        .and_then(|c| {
+            c.split_once("<UrlBase>").and_then(|(_, r)| r.split_once("</UrlBase>")).map(|(b, _)| b.to_string())
+        })
+        .unwrap_or_default();
     let ping = prowlarr_url(&format!("{url_base}/ping"));
     wait_until("Prowlarr", Duration::from_secs(120), || http::get(&ping, 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
@@ -512,7 +535,8 @@ impl Jackett {
         if body.is_some() {
             headers.push(("content-type", "application/json"));
         }
-        http::request(method, &self.url(path), &headers, body, 120).unwrap_or_else(|e| panic!("Jackett {method} {path}: {e}"))
+        http::request(method, &self.url(path), &headers, body, 120)
+            .unwrap_or_else(|e| panic!("Jackett {method} {path}: {e}"))
     }
 }
 
@@ -541,14 +565,27 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
     }
     std::fs::write(conf.join("ServerConfig.json"), config.to_string()).expect("Jackett's config");
     let mut cmd = Command::new(bin);
-    cmd.env("XDG_CONFIG_HOME", data).args(["--NoUpdates", "--NoRestart", "--ListenPrivate", "--Port", &port.to_string()]);
+    cmd.env("XDG_CONFIG_HOME", data).args([
+        "--NoUpdates",
+        "--NoRestart",
+        "--ListenPrivate",
+        "--Port",
+        &port.to_string(),
+    ]);
     let proc = spawn("jackett", &mut cmd, &data.join("jackett.log"));
     // The login page sets the session cookie once the browser shows it keeps cookies.
     let login = format!("http://127.0.0.1:{port}/UI/Login?cookiesChecked=1");
     let mut cookie = String::new();
     wait_until("Jackett", Duration::from_secs(120), || {
         let Ok(r) = http::request("GET", &login, &[("cookie", "TestCookie=1")], None, 2) else { return false };
-        cookie = r.headers.iter().filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie")).filter_map(|(_, v)| v.split(';').next()).find(|c| c.starts_with("Jackett=")).unwrap_or("").to_string();
+        cookie = r
+            .headers
+            .iter()
+            .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
+            .filter_map(|(_, v)| v.split(';').next())
+            .find(|c| c.starts_with("Jackett="))
+            .unwrap_or("")
+            .to_string();
         !cookie.is_empty()
     });
     Jackett { proc, port, key, cookie }
@@ -582,7 +619,9 @@ pub fn cpu_us(pid: u32) -> u64 {
         let mut clock: libc::clockid_t = 0;
         let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
         // SAFETY: both calls only write the out-parameters they are given.
-        let ok = unsafe { libc::clock_getcpuclockid(pid as libc::pid_t, &mut clock) == 0 && libc::clock_gettime(clock, &mut ts) == 0 };
+        let ok = unsafe {
+            libc::clock_getcpuclockid(pid as libc::pid_t, &mut clock) == 0 && libc::clock_gettime(clock, &mut ts) == 0
+        };
         if ok {
             return ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000;
         }
@@ -647,7 +686,8 @@ impl CpuUse {
     }
 
     pub fn line(&self) -> String {
-        let rows: Vec<String> = self.rows.iter().map(|(n, mean, most)| format!("{n} {mean:.2} (most {most:.2})")).collect();
+        let rows: Vec<String> =
+            self.rows.iter().map(|(n, mean, most)| format!("{n} {mean:.2} (most {most:.2})")).collect();
         format!("cores over {:.0} s, mean (most in {:.0} s): {}", self.secs, Self::WINDOW_S, rows.join(", "))
     }
 }
@@ -732,7 +772,12 @@ pub fn rss_parts_kb(pid: u32) -> serde_json::Value {
 /// A process's anonymous resident memory in kB (`RssAnon`), 0 when it cannot be read.
 pub fn rss_anon_kb(pid: u32) -> u64 {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
-    status.lines().find_map(|l| l.strip_prefix("RssAnon:")).and_then(|r| r.split_whitespace().next()).and_then(|v| v.parse().ok()).unwrap_or(0)
+    status
+        .lines()
+        .find_map(|l| l.strip_prefix("RssAnon:"))
+        .and_then(|r| r.split_whitespace().next())
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0)
 }
 
 /// Minor page faults of a process so far (pages the kernel mapped on first touch).
@@ -866,7 +911,11 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
     }
     std::fs::create_dir_all(data).expect("app data dir");
     let started = Instant::now();
-    let proc = spawn(app, Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())), &run_dir().join(format!("{app}.log")));
+    let proc = spawn(
+        app,
+        Command::new(bin).arg("-nobrowser").arg(format!("-data={}", data.display())),
+        &run_dir().join(format!("{app}.log")),
+    );
     let ping = format!("http://127.0.0.1:{port}/ping");
     wait_until(dir, Duration::from_secs(120), || http::get(&ping, 1).is_ok_and(|r| r.status == 200));
     let ready_after = started.elapsed();
@@ -922,7 +971,11 @@ fn set_cores(tid: libc::pid_t, cores: &[usize]) -> std::io::Result<()> {
         unsafe { libc::CPU_SET(c, &mut set) };
     }
     // SAFETY: `set` is a valid cpu_set_t of the size passed.
-    if unsafe { libc::sched_setaffinity(tid, std::mem::size_of::<libc::cpu_set_t>(), &set) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+    if unsafe { libc::sched_setaffinity(tid, std::mem::size_of::<libc::cpu_set_t>(), &set) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
 }
 
 /// Restrict every thread a process has now to these cores (threads it starts later inherit the
@@ -950,7 +1003,10 @@ pub struct OneCore {
 impl OneCore {
     pub fn take() -> OneCore {
         let all = cores_of(0);
-        assert!(all.len() >= 2, "one core for the system and at least one for the client and mock: this process may use {all:?}");
+        assert!(
+            all.len() >= 2,
+            "one core for the system and at least one for the client and mock: this process may use {all:?}"
+        );
         // The last core: the first tends to take more of the machine's interrupts.
         let core = *all.last().expect("cores");
         let rest: Vec<usize> = all.iter().copied().filter(|&c| c != core).collect();

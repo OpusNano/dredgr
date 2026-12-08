@@ -62,7 +62,9 @@ impl Newton {
         match &self {
             Newton::Null => Some(0),
             Newton::Int(n) => Some(*n),
-            Newton::Float(f) => Some(f.round_ties_even()).filter(|r| r.is_finite() && r.abs() < 9.2e18).map(|r| r as i64),
+            Newton::Float(f) => {
+                Some(f.round_ties_even()).filter(|r| r.is_finite() && r.abs() < 9.2e18).map(|r| r as i64)
+            }
             Newton::Bool(b) => Some(i64::from(*b)),
             Newton::Text(t) => parse_int64(t),
             Newton::Other => None,
@@ -215,7 +217,11 @@ impl Unused {
 
 /// Reads one unused property: its conversion's failure, if any (a list of texts read element by
 /// element).
-pub(crate) fn read_unused<'de, A: MapAccess<'de>>(a: &mut A, field: &str, kind: Unused) -> Result<Option<String>, A::Error> {
+pub(crate) fn read_unused<'de, A: MapAccess<'de>>(
+    a: &mut A,
+    field: &str,
+    kind: Unused,
+) -> Result<Option<String>, A::Error> {
     Ok(match kind {
         Unused::Any => {
             a.next_value::<IgnoredAny>()?;

@@ -239,7 +239,11 @@ mod tests {
                 .output()
                 .expect("run the test alone");
             let text = String::from_utf8_lossy(&out.stdout);
-            assert!(out.status.success() && text.contains("1 passed"), "{text}{}", String::from_utf8_lossy(&out.stderr));
+            assert!(
+                out.status.success() && text.contains("1 passed"),
+                "{text}{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
             return;
         }
         assert!(sqlite_on_mimalloc(), "SQLite refused the allocator before starting");

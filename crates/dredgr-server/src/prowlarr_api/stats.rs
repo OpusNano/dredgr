@@ -100,9 +100,18 @@ fn date(text: &str) -> Option<i64> {
 
 /// `name`'s comma-separated values (empty ones skipped), each read by `read`; the first not read
 /// is the error's value.
-fn list<T>(p: &std::collections::HashMap<String, String>, name: &str, read: impl Fn(&str) -> Option<T>) -> Result<Option<Vec<T>>, Value> {
+fn list<T>(
+    p: &std::collections::HashMap<String, String>,
+    name: &str,
+    read: impl Fn(&str) -> Option<T>,
+) -> Result<Option<Vec<T>>, Value> {
     let Some(v) = p.get(&name.to_ascii_lowercase()).filter(|v| !v.trim().is_empty()) else { return Ok(None) };
-    v.split(',').map(str::trim).filter(|s| !s.is_empty()).map(|s| read(s).ok_or_else(|| invalid(name, v))).collect::<Result<Vec<T>, Value>>().map(Some)
+    v.split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| read(s).ok_or_else(|| invalid(name, v)))
+        .collect::<Result<Vec<T>, Value>>()
+        .map(Some)
 }
 
 /// The label Prowlarr counts a request under, from the history's `source` (the `User-Agent`'s
@@ -134,7 +143,8 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
     let until = moment("endDate")?.unwrap_or_else(just_after_now);
     let bad = |v| (400, v);
     let ids = list(&p, "indexers", |s| s.parse::<u32>().ok()).map_err(bad)?;
-    let protocols = list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))).map_err(bad)?;
+    let protocols = list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s)))
+        .map_err(bad)?;
     let tags = list(&p, "tags", |s| s.parse::<u32>().ok()).map_err(bad)?;
     let picked: Vec<u32> = crate::native::indexers::indexers_by_id(state)
         .iter()
@@ -149,7 +159,12 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
     let failed = |detail: &str| (500, json!({ "message": detail }));
     let store = match &state.system.store {
         Some(s) if s.running() => s.clone(),
-        _ => return Err((503, json!({ "message": "The store has stopped: the history cannot be read. dredgr's log says why; restart dredgr." }))),
+        _ => {
+            return Err((
+                503,
+                json!({ "message": "The store has stopped: the history cannot be read. dredgr's log says why; restart dredgr." }),
+            ));
+        }
     };
     if let Some(saver) = &state.system.saver {
         saver.flush().await;
@@ -183,8 +198,16 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
             number_of_failed_auth_queries: 0,
         });
     }
-    let mut user_agents: Vec<Counted> = agents.into_iter().map(|(user_agent, (q, g))| Counted { user_agent, number_of_queries: q, number_of_grabs: g }).collect();
-    user_agents.sort_by(|a, b| b.number_of_queries.cmp(&a.number_of_queries).then(b.number_of_grabs.cmp(&a.number_of_grabs)).then(a.user_agent.cmp(&b.user_agent)));
+    let mut user_agents: Vec<Counted> = agents
+        .into_iter()
+        .map(|(user_agent, (q, g))| Counted { user_agent, number_of_queries: q, number_of_grabs: g })
+        .collect();
+    user_agents.sort_by(|a, b| {
+        b.number_of_queries
+            .cmp(&a.number_of_queries)
+            .then(b.number_of_grabs.cmp(&a.number_of_grabs))
+            .then(a.user_agent.cmp(&b.user_agent))
+    });
     Ok(IndexerStatsResource { indexers, user_agents, hosts: Vec::new() })
 }
 
@@ -206,7 +229,14 @@ mod tests {
 
     #[test]
     fn user_agents_by_prowlarrs_rule() {
-        for (source, label) in [("Sonarr", "Sonarr"), ("curl", "curl"), ("Mozilla", "Other"), ("", "Other"), ("dredgr-rig", "Other"), ("Prowlarr", "Prowlarr")] {
+        for (source, label) in [
+            ("Sonarr", "Sonarr"),
+            ("curl", "curl"),
+            ("Mozilla", "Other"),
+            ("", "Other"),
+            ("dredgr-rig", "Other"),
+            ("Prowlarr", "Prowlarr"),
+        ] {
             assert_eq!(agent(source), label, "{source}");
         }
     }
@@ -216,7 +246,10 @@ mod tests {
         let p = crate::api::params(Some("indexers=1,%202,&tags=x&protocols=Torrent"));
         assert_eq!(list(&p, "indexers", |s| s.parse::<u32>().ok()), Ok(Some(vec![1, 2])));
         assert_eq!(list(&p, "tags", |s| s.parse::<u32>().ok()), Err(invalid("tags", "x")));
-        assert_eq!(list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))), Ok(Some(vec!["torrent"])));
+        assert_eq!(
+            list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))),
+            Ok(Some(vec!["torrent"]))
+        );
         assert_eq!(list(&p, "startDate", |s| Some(s.len())), Ok(None));
     }
 }

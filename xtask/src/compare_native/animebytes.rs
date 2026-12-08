@@ -18,7 +18,15 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "animebytes", implementation: "AnimeBytes", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "animebytes",
+    implementation: "AnimeBytes",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 pub(super) const USER: &str = "dredgruser";
 /// 32 characters, as Prowlarr's validator wants (32, 48 or 56).
@@ -47,7 +55,16 @@ pub(super) fn torrent(id: u64, property: &str, uploaded: &str, files: &[&str]) -
 
 /// A group as the API sends it: its names, synonyms and torrents.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn group(id: u64, category: &str, group_name: &str, full_name: &str, series: &str, year: &str, synonyms: Value, torrents: Vec<Value>) -> Value {
+pub(super) fn group(
+    id: u64,
+    category: &str,
+    group_name: &str,
+    full_name: &str,
+    series: &str,
+    year: &str,
+    synonyms: Value,
+    torrents: Vec<Value>,
+) -> Value {
     json!({
         "ID": id, "CategoryName": category, "FullName": full_name, "GroupName": group_name,
         "SeriesID": "77", "SeriesName": series, "Year": year, "Image": "https://mei.animebytes.tv/x.jpg",
@@ -73,10 +90,20 @@ pub(super) fn groups_all() -> Vec<Value> {
         &["[Kametsu] Some Show - 01 (BD 1080p).mkv", "[Kametsu] Some Show - 02 (BD 1080p).mkv", "Fonts/a.ttf"],
     );
     show_bd["RawDownMultiplier"] = json!(0);
-    let mut show_ep = torrent(1002, "Web | MKV | h264 | 720p | AAC 2.0 | Softsubs (SubsPlease)", "2026-11-12 08:00:00", &["[SubsPlease] Some Show - 05 (720p) 2019.mkv", "info.nfo"]);
+    let mut show_ep = torrent(
+        1002,
+        "Web | MKV | h264 | 720p | AAC 2.0 | Softsubs (SubsPlease)",
+        "2026-11-12 08:00:00",
+        &["[SubsPlease] Some Show - 05 (720p) 2019.mkv", "info.nfo"],
+    );
     show_ep["EditionData"] = json!({"EditionTitle": "Episode 5"});
     show_ep["RawUpMultiplier"] = json!(2);
-    let show_disc = torrent(1003, "Blu-ray | M2TS | H.264 | 1080p | LPCM 2.0 | RAW", "2026-11-01 00:00:00", &["BDMV/STREAM/00001.m2ts", "BDMV/index.bdmv"]);
+    let show_disc = torrent(
+        1003,
+        "Blu-ray | M2TS | H.264 | 1080p | LPCM 2.0 | RAW",
+        "2026-11-01 00:00:00",
+        &["BDMV/STREAM/00001.m2ts", "BDMV/index.bdmv"],
+    );
     let show = group(
         11,
         "Anime",
@@ -87,19 +114,89 @@ pub(super) fn groups_all() -> Vec<Value> {
         syn("サムショウ", " Samu Shou ", "SS, some show, , Some Show Second"),
         vec![show_bd, show_ep, show_disc],
     );
-    let mut film_remux = torrent(2001, "Blu-ray | MKV | H.265 | 1080p | TrueHD 5.1 | Hardsubs (Grp) | Softsubs (Other)", "2026-11-10 12:34:56", &["Some.Film.2019.1080p.Remux.mkv"]);
+    let mut film_remux = torrent(
+        2001,
+        "Blu-ray | MKV | H.265 | 1080p | TrueHD 5.1 | Hardsubs (Grp) | Softsubs (Other)",
+        "2026-11-10 12:34:56",
+        &["Some.Film.2019.1080p.Remux.mkv"],
+    );
     film_remux["RawDownMultiplier"] = json!(0.5);
     let film_iso = torrent(2002, "DVD9 | ISO | H.264 | 480p", "2026-11-05 10:00:00", &["FILM.ISO"]);
-    let film = group(12, "Anime", "Movie", "Some Film: The Movie", "", "2019", syn("映画", "Eiga", ""), vec![film_remux, film_iso]);
-    let mut second = torrent(3001, "TV | MKV | h264 | 720p | AAC 2.0 | Translated (Subbers)", "2026-11-06 11:00:00", &["Show 2nd Season 01.mkv", "Show 2nd Season 02.mkv"]);
+    let film = group(
+        12,
+        "Anime",
+        "Movie",
+        "Some Film: The Movie",
+        "",
+        "2019",
+        syn("映画", "Eiga", ""),
+        vec![film_remux, film_iso],
+    );
+    let mut second = torrent(
+        3001,
+        "TV | MKV | h264 | 720p | AAC 2.0 | Translated (Subbers)",
+        "2026-11-06 11:00:00",
+        &["Show 2nd Season 01.mkv", "Show 2nd Season 02.mkv"],
+    );
     second["EditionData"] = json!({"EditionTitle": "Season 3"});
-    let mut second_ep = torrent(3002, "TV | MKV | h264 | 720p | RAW (Raws)", "2026-11-06 11:00:00", &["Show 2nd Season 03.mkv"]);
+    let mut second_ep =
+        torrent(3002, "TV | MKV | h264 | 720p | RAW (Raws)", "2026-11-06 11:00:00", &["Show 2nd Season 03.mkv"]);
     second_ep["EditionData"] = json!({"EditionTitle": "Season 3 Episode 7"});
-    let season_two = group(13, "Anime", "TV Series", "Other Show 2nd Season", " ", "2020", syn("", "Other Show II", "Other Show S2"), vec![second, second_ep]);
-    let ova = group(14, "Anime", "OVA", "Some OVA", "", "2018", syn("", "", ""), vec![torrent(4001, "DVD | MKV | h264 | 480p | AC3 2.0 | Softsubs (OVAGrp)", "2026-11-07 12:00:00", &["Some OVA.mkv", "Some OVA.ass"])]);
-    let special = group(15, "Anime", "TV Special", "Some Special", "", "2018", syn("", "", ""), vec![torrent(5001, "Web | MKV | h264 | 720p", "2026-11-08 13:00:00", &["Special.mkv"])]);
-    let manga = group(16, "Manga", "Manga", "Some Manga", "", "2015", syn("", "", ""), vec![torrent(6001, "Raw | Archived Scans", "2026-11-09 14:00:00", &["v01.zip", "v02.zip"])]);
-    let novel = group(17, "Light Novel", "Light Novel", "Some Novel", "", "2016", syn("", "", ""), vec![torrent(6002, "Translated (Novels) | EPUB", "2026-11-03 15:00:00", &["Some Novel.epub"])]);
+    let season_two = group(
+        13,
+        "Anime",
+        "TV Series",
+        "Other Show 2nd Season",
+        " ",
+        "2020",
+        syn("", "Other Show II", "Other Show S2"),
+        vec![second, second_ep],
+    );
+    let ova = group(
+        14,
+        "Anime",
+        "OVA",
+        "Some OVA",
+        "",
+        "2018",
+        syn("", "", ""),
+        vec![torrent(
+            4001,
+            "DVD | MKV | h264 | 480p | AC3 2.0 | Softsubs (OVAGrp)",
+            "2026-11-07 12:00:00",
+            &["Some OVA.mkv", "Some OVA.ass"],
+        )],
+    );
+    let special = group(
+        15,
+        "Anime",
+        "TV Special",
+        "Some Special",
+        "",
+        "2018",
+        syn("", "", ""),
+        vec![torrent(5001, "Web | MKV | h264 | 720p", "2026-11-08 13:00:00", &["Special.mkv"])],
+    );
+    let manga = group(
+        16,
+        "Manga",
+        "Manga",
+        "Some Manga",
+        "",
+        "2015",
+        syn("", "", ""),
+        vec![torrent(6001, "Raw | Archived Scans", "2026-11-09 14:00:00", &["v01.zip", "v02.zip"])],
+    );
+    let novel = group(
+        17,
+        "Light Novel",
+        "Light Novel",
+        "Some Novel",
+        "",
+        "2016",
+        syn("", "", ""),
+        vec![torrent(6002, "Translated (Novels) | EPUB", "2026-11-03 15:00:00", &["Some Novel.epub"])],
+    );
     let game = group(
         18,
         "Game",
@@ -114,7 +211,16 @@ pub(super) fn groups_all() -> Vec<Value> {
             torrent(7003, "PC | Archive | Japanese", "2026-11-04 16:00:02", &["game.zip"]),
         ],
     );
-    let vn = group(19, "Visual Novel", "Visual Novel", "Some VN", "", "2012", syn("", "", ""), vec![torrent(7101, "Switch | Archive", "2026-11-02 17:00:00", &["vn.nsp"])]);
+    let vn = group(
+        19,
+        "Visual Novel",
+        "Visual Novel",
+        "Some VN",
+        "",
+        "2012",
+        syn("", "", ""),
+        vec![torrent(7101, "Switch | Archive", "2026-11-02 17:00:00", &["vn.nsp"])],
+    );
     let album = group(
         20,
         "Album",
@@ -124,12 +230,26 @@ pub(super) fn groups_all() -> Vec<Value> {
         "2019",
         syn("", "", ""),
         vec![
-            torrent(8001, "FLAC | Lossless | Log (100%) | Cue | CD", "2026-11-11 18:00:00", &["01.flac", "02.flac", "cover.jpg"]),
+            torrent(
+                8001,
+                "FLAC | Lossless | Log (100%) | Cue | CD",
+                "2026-11-11 18:00:00",
+                &["01.flac", "02.flac", "cover.jpg"],
+            ),
             torrent(8002, "MP3 | V0 (VBR) | CD", "2026-11-11 19:00:00", &["01.mp3", "02.mp3"]),
             torrent(8003, "AAC | 256 | WEB", "2026-11-11 19:00:00", &["01.m4a"]),
         ],
     );
-    let live = group(21, "Live Action", "Live Action Series", "Some Drama", "", "2021", syn("", "", ""), vec![torrent(9001, "Web | MKV | h264 | 1080p", "2026-11-11 20:00:00", &["Drama 01.mkv", "Drama 02.mkv"])]);
+    let live = group(
+        21,
+        "Live Action",
+        "Live Action Series",
+        "Some Drama",
+        "",
+        "2021",
+        syn("", "", ""),
+        vec![torrent(9001, "Web | MKV | h264 | 1080p", "2026-11-11 20:00:00", &["Drama 01.mkv", "Drama 02.mkv"])],
+    );
     let entities = group(
         22,
         "Anime",
@@ -138,7 +258,12 @@ pub(super) fn groups_all() -> Vec<Value> {
         "",
         "2020",
         syn("", "", ""),
-        vec![torrent(9101, "Web | MKV | h264 | 1080p | Softsubs (Caf&eacute; &amp; Co) | FREELEECH", "2026-11-11 21:00:00", &["Cafe 01.mkv", "Cafe 02.mkv"])],
+        vec![torrent(
+            9101,
+            "Web | MKV | h264 | 1080p | Softsubs (Caf&eacute; &amp; Co) | FREELEECH",
+            "2026-11-11 21:00:00",
+            &["Cafe 01.mkv", "Cafe 02.mkv"],
+        )],
     );
     vec![show, film, season_two, ova, special, manga, novel, game, vn, album, live, entities]
 }
@@ -173,7 +298,20 @@ fn few() -> Vec<Value> {
 
 /// A group of `n` single-torrent groups, uploaded at `date` from id `from`: the RSS trim's input.
 fn many(from: u64, n: u64, date: &str) -> Vec<Value> {
-    (from..from + n).map(|i| group(i, "Anime", "TV Series", &format!("Show {i}"), "", "2019", syn("", "", ""), vec![torrent(i * 10, "Web | MKV | 720p", date, &["a.mkv", "b.mkv"])])).collect()
+    (from..from + n)
+        .map(|i| {
+            group(
+                i,
+                "Anime",
+                "TV Series",
+                &format!("Show {i}"),
+                "",
+                "2019",
+                syn("", "", ""),
+                vec![torrent(i * 10, "Web | MKV | 720p", date, &["a.mkv", "b.mkv"])],
+            )
+        })
+        .collect()
 }
 
 fn groups() -> Vec<Group> {
@@ -203,7 +341,10 @@ fn groups() -> Vec<Group> {
                 Step::Caps,
                 search("music", &[("t", "music"), ("q", "Some Album")]),
                 search("music-rss", &[("t", "music")]),
-                search("music-artist", &[("t", "music"), ("artist", "Some Artist"), ("album", "Some Album"), ("year", "2019")]),
+                search(
+                    "music-artist",
+                    &[("t", "music"), ("artist", "Some Artist"), ("album", "Some Album"), ("year", "2019")],
+                ),
                 search("music-va", &[("t", "music"), ("q", "Mix"), ("artist", "VA"), ("year", "0")]),
                 search("music-artist-only", &[("t", "music"), ("artist", "Lone Artist")]),
                 search("book", &[("t", "book"), ("q", "Some Book: Part 2")]),
@@ -370,7 +511,9 @@ fn groups() -> Vec<Group> {
             name: "rss-trim-old",
             settings: creds(&[]),
             steps: vec![
-                Step::Site { site: site(&[many(100, 5, "2030-01-01 00:00:00"), many(200, 30, "2020-01-01 00:00:00")].concat()) },
+                Step::Site {
+                    site: site(&[many(100, 5, "2030-01-01 00:00:00"), many(200, 30, "2020-01-01 00:00:00")].concat()),
+                },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
                 search("keyword", &[("t", "search"), ("q", "Show")]),
@@ -384,7 +527,9 @@ fn groups() -> Vec<Group> {
             name: "rss-trim-new",
             settings: creds(&[]),
             steps: vec![
-                Step::Site { site: site(&[many(300, 25, "2030-01-01 00:00:00"), many(400, 10, "2020-01-01 00:00:00")].concat()) },
+                Step::Site {
+                    site: site(&[many(300, 25, "2030-01-01 00:00:00"), many(400, 10, "2020-01-01 00:00:00")].concat()),
+                },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
                 search("blank", &[("t", "search"), ("q", "  ")]),
@@ -394,52 +539,134 @@ fn groups() -> Vec<Group> {
         Group {
             name: "freeleech",
             settings: creds(&[("freeleechOnly", json!(true))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("music", &[("t", "music"), ("q", "Free Album")])],
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("music", &[("t", "music"), ("q", "Free Album")]),
+            ],
         },
         Group {
             name: "exclude-raw",
             settings: creds(&[("excludeRaw", json!(true))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "exclude-hentai",
             settings: creds(&[("excludeHentai", json!(true))]),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("music", &[("t", "music"), ("q", "Hentai Album")]), search("tv", &[("t", "tvsearch"), ("q", "Hentai Show")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("music", &[("t", "music"), ("q", "Hentai Album")]),
+                search("tv", &[("t", "tvsearch"), ("q", "Hentai Show")]),
+            ],
         },
         Group {
             name: "no-sonarr",
             settings: creds(&[("enableSonarrCompatibility", json!(false))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "no-filenames",
             settings: creds(&[("useFilenameForSingleEpisodes", json!(false))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "no-synonyms",
-            settings: creds(&[("addJapaneseTitle", json!(false)), ("addRomajiTitle", json!(false)), ("addAlternativeTitle", json!(false))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: creds(&[
+                ("addJapaneseTitle", json!(false)),
+                ("addRomajiTitle", json!(false)),
+                ("addAlternativeTitle", json!(false)),
+            ]),
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "only-alternative",
-            settings: creds(&[("addJapaneseTitle", json!(false)), ("addRomajiTitle", json!(false)), ("enableSonarrCompatibility", json!(false)), ("useFilenameForSingleEpisodes", json!(false))]),
-            steps: vec![Step::Site { site: site(&groups_all()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: creds(&[
+                ("addJapaneseTitle", json!(false)),
+                ("addRomajiTitle", json!(false)),
+                ("enableSonarrCompatibility", json!(false)),
+                ("useFilenameForSingleEpisodes", json!(false)),
+            ]),
+            steps: vec![
+                Step::Site { site: site(&groups_all()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "creds-spaces",
-            settings: vec![("username", json!(format!(" {USER} "))), ("passkey", json!("dredgr-passkey-fake-0000-0000-0 "))],
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: vec![
+                ("username", json!(format!(" {USER} "))),
+                ("passkey", json!("dredgr-passkey-fake-0000-0000-0 ")),
+            ],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "creds-wide",
-            settings: vec![("username", json!("dredgr usér&=+")), ("passkey", json!("dredgr-passkey-fake-é&=+ 0000-01"))],
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: vec![
+                ("username", json!("dredgr usér&=+")),
+                ("passkey", json!("dredgr-passkey-fake-é&=+ 0000-01")),
+            ],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
-        Group { name: "test-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: false }, Step::Site { site: site(&few()) }, Step::Retry, Step::Test] },
-        Group { name: "force-fails", settings: creds(&[]), steps: vec![Step::Site { site: refused() }, Step::Add { force: true }] },
-        Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
-        Group { name: "key-revoked", settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: refused() }, search("after", &[("t", "search"), ("q", "Revoked")]), Step::Test] },
+        Group {
+            name: "test-fails",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: refused() },
+                Step::Add { force: false },
+                Step::Site { site: site(&few()) },
+                Step::Retry,
+                Step::Test,
+            ],
+        },
+        Group {
+            name: "force-fails",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: refused() }, Step::Add { force: true }],
+        },
+        Group {
+            name: "add-empty",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }],
+        },
+        Group {
+            name: "key-revoked",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: refused() },
+                search("after", &[("t", "search"), ("q", "Revoked")]),
+                Step::Test,
+            ],
+        },
     ];
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
@@ -448,9 +675,21 @@ fn groups() -> Vec<Group> {
         ("add-no-user", vec![("passkey", json!(PASSKEY))], false),
         ("add-none-force", Vec::new(), true),
         ("add-passkey-31", vec![("username", json!(USER)), ("passkey", json!(&PASSKEY[..31]))], false),
-        ("add-passkey-48", vec![("username", json!(USER)), ("passkey", json!(format!("{PASSKEY}-fake-0000-00002")))], false),
-        ("add-passkey-56", vec![("username", json!(USER)), ("passkey", json!(format!("{PASSKEY}-fake-0000-0000-00000003")))], false),
-        ("add-passkey-wide", vec![("username", json!(USER)), ("passkey", json!("dredgr-passkey-fake-0000-0000-é1"))], false),
+        (
+            "add-passkey-48",
+            vec![("username", json!(USER)), ("passkey", json!(format!("{PASSKEY}-fake-0000-00002")))],
+            false,
+        ),
+        (
+            "add-passkey-56",
+            vec![("username", json!(USER)), ("passkey", json!(format!("{PASSKEY}-fake-0000-0000-00000003")))],
+            false,
+        ),
+        (
+            "add-passkey-wide",
+            vec![("username", json!(USER)), ("passkey", json!("dredgr-passkey-fake-0000-0000-é1"))],
+            false,
+        ),
     ] {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few()) }, Step::Add { force }] });
     }
@@ -460,7 +699,10 @@ fn groups() -> Vec<Group> {
         ("grab-500", json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>"})),
         ("grab-bad", json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT})),
-        ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
+        (
+            "grab-redirect",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""}),
+        ),
     ];
     for (name, route) in files {
         let mut s = site(&few());
@@ -472,7 +714,17 @@ fn groups() -> Vec<Group> {
         if name == "grab-redirect" {
             routes.push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: s }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, search("after", &[("t", "search"), ("q", "Grab After")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: s },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                search("after", &[("t", "search"), ("q", "Grab After")]),
+            ],
+        });
     }
     let ok = |body: String| search_route(200, "application/json", &body);
     let few_json = || answer(&few());
@@ -546,8 +798,16 @@ fn groups() -> Vec<Group> {
         ("synonyms-values-null", "@SynonymnsV2", json!({"Japanese": null, "Romaji": null, "Alternative": null})),
         ("synonyms-number", "@SynonymnsV2", json!({"Japanese": 5})),
         ("synonyms-case", "@SynonymnsV2", json!({"japanese": "ジャパン", "ROMAJI": "Romaji Case"})),
-        ("synonyms-season", "@SynonymnsV2", json!({"Japanese": "", "Romaji": "Some Show 3rd Season", "Alternative": "Some Show III, Some Show 4"})),
-        ("synonyms-part", "@SynonymnsV2", json!({"Romaji": "Some Show Part 2", "Alternative": "Some Show No. 3, Some Show 1/2, Some Show #4, Some Show S5"})),
+        (
+            "synonyms-season",
+            "@SynonymnsV2",
+            json!({"Japanese": "", "Romaji": "Some Show 3rd Season", "Alternative": "Some Show III, Some Show 4"}),
+        ),
+        (
+            "synonyms-part",
+            "@SynonymnsV2",
+            json!({"Romaji": "Some Show Part 2", "Alternative": "Some Show No. 3, Some Show 1/2, Some Show #4, Some Show S5"}),
+        ),
         ("synonyms-roman", "@SynonymnsV2", json!({"Romaji": "Some Show II", "Alternative": "Some Show Season 12"})),
         ("description-null", "@Description", Value::Null),
         ("description-number", "@Description", json!(5)),
@@ -577,7 +837,11 @@ fn groups() -> Vec<Group> {
         ("link-number", "Link", json!(5)),
         ("property-null", "Property", Value::Null),
         ("property-empty", "Property", json!("")),
-        ("property-entities", "Property", json!("Blu-ray &amp; DVD | MKV / 1080p |  | Softsubs (A&amp;B) | Softsubs (Second) | freeleech!")),
+        (
+            "property-entities",
+            "Property",
+            json!("Blu-ray &amp; DVD | MKV / 1080p |  | Softsubs (A&amp;B) | Softsubs (Second) | freeleech!"),
+        ),
         ("property-dupes", "Property", json!("MKV | MKV | h265 | ISO | 4K | Softsubs(NoSpace) | RAW")),
         ("property-remux", "Property", json!("Blu-ray | MKV | 2160p | 1080I | 720p | H264 | HEVC")),
         ("snatched-null", "Snatched", Value::Null),
@@ -590,7 +854,11 @@ fn groups() -> Vec<Group> {
         ("filecount-null", "FileCount", Value::Null),
         ("files-null", "FileList", Value::Null),
         ("files-empty", "FileList", json!([])),
-        ("files-one-sub", "FileList", json!([{"filename": "Show - 01.mkv", "size": 1}, {"filename": "Show - 01.ASS", "size": 1}, {"filename": "Show - 01.md5", "size": 1}])),
+        (
+            "files-one-sub",
+            "FileList",
+            json!([{"filename": "Show - 01.mkv", "size": 1}, {"filename": "Show - 01.ASS", "size": 1}, {"filename": "Show - 01.md5", "size": 1}]),
+        ),
         ("files-name-null", "FileList", json!([{"filename": null, "size": 1}, {"filename": "x.mkv", "size": 1}])),
         ("upload-iso", "UploadTime", json!("2026-11-10T12:34:56")),
         ("upload-null", "UploadTime", Value::Null),
@@ -611,7 +879,16 @@ fn groups() -> Vec<Group> {
             Some(k) => t[0][k] = value,
             None => t[0]["Torrents"][0][field] = value,
         }
-        g.push(Group { name: case, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&t) }, search(case, &[("t", "search"), ("q", "Variant")])] });
+        g.push(Group {
+            name: case,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&t) },
+                search(case, &[("t", "search"), ("q", "Variant")]),
+            ],
+        });
     }
     g
 }
@@ -667,25 +944,53 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native animebytes`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native animebytes`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     /// Each request's query after the credentials and the fixed sort.
     fn queries(s: &Value) -> Vec<String> {
         let head = format!("/scrape.php?username=dredgruser&torrent_pass={PASSKEY}&sort=grouptime&way=desc&");
-        s["upstream"].as_array().expect("upstream").iter().map(|u| u["uri"].as_str().and_then(|x| x.strip_prefix(head.as_str())).expect("the scrape path").to_string()).collect()
+        s["upstream"]
+            .as_array()
+            .expect("upstream")
+            .iter()
+            .map(|u| {
+                u["uri"].as_str().and_then(|x| x.strip_prefix(head.as_str())).expect("the scrape path").to_string()
+            })
+            .collect()
     }
 
     fn titles(s: &Value) -> Vec<String> {
-        s["items"].as_array().map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect()).unwrap_or_default()
+        s["items"]
+            .as_array()
+            .map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect())
+            .unwrap_or_default()
     }
 
     /// The queries: the term without a show's episode, a number or `The Movie` at its end; the
@@ -699,7 +1004,11 @@ mod tests {
             ("modes-a", "rss", &[]),
             ("modes-a", "keyword", &["type=anime&searchstr=Some+Film&limit=50"]),
             ("modes-a", "movie-imdb", &[]),
-            ("modes-b", "music-artist", &["type=music&searchstr=&limit=20&artistnames=Some+Artist&groupname=Some+Album&year=2019"]),
+            (
+                "modes-b",
+                "music-artist",
+                &["type=music&searchstr=&limit=20&artistnames=Some+Artist&groupname=Some+Album&year=2019"],
+            ),
             ("modes-b", "book", &["type=anime&searchstr=Some+Book+Part&limit=50"]),
             ("modes-c", "tv-season-ep", &["type=anime&searchstr=Episode+Show&limit=50"]),
             ("modes-d", "tv-season-only", &["type=anime&searchstr=&limit=20&anime[tv_series]=1&anime[ona]=1"]),
@@ -725,14 +1034,47 @@ mod tests {
         let doc = golden(Phase::Cases);
         let tv = step(&doc, "rows", "search", Some("tv"));
         let t = titles(tv);
-        assert_eq!(t[..2], ["[SubsPlease] Some Show - 05 (720p) 2019.mkv", "[SubsPlease] Some Show 2019 - 05 [Web][MKV][h264][720p][AAC 2.0][Softsubs (SubsPlease)]"]);
-        assert!(t.contains(&"Some Game  [Mac][Archive]".to_string()), "a game's torrent without a platform keeps the last one's categories");
-        assert!(!t.iter().any(|x| x.contains("Special.mkv") || x.contains("Drama")), "specials and torrents without categories are dropped");
-        assert_eq!(tv["items"][0]["guid"].as_str().map(|g| g.rsplit("nh=").next()), Some(Some("270CE7409E4B01CBFA046523984A310A")));
-        for (g, case, n) in [("rows", "rss", 20), ("rss-trim-old", "keyword", 35), ("rss-trim-old", "tv-season", 20), ("rss-trim-old", "music-year", 35), ("rss-trim-new", "rss", 25)] {
+        assert_eq!(
+            t[..2],
+            [
+                "[SubsPlease] Some Show - 05 (720p) 2019.mkv",
+                "[SubsPlease] Some Show 2019 - 05 [Web][MKV][h264][720p][AAC 2.0][Softsubs (SubsPlease)]"
+            ]
+        );
+        assert!(
+            t.contains(&"Some Game  [Mac][Archive]".to_string()),
+            "a game's torrent without a platform keeps the last one's categories"
+        );
+        assert!(
+            !t.iter().any(|x| x.contains("Special.mkv") || x.contains("Drama")),
+            "specials and torrents without categories are dropped"
+        );
+        assert_eq!(
+            tv["items"][0]["guid"].as_str().map(|g| g.rsplit("nh=").next()),
+            Some(Some("270CE7409E4B01CBFA046523984A310A"))
+        );
+        for (g, case, n) in [
+            ("rows", "rss", 20),
+            ("rss-trim-old", "keyword", 35),
+            ("rss-trim-old", "tv-season", 20),
+            ("rss-trim-old", "music-year", 35),
+            ("rss-trim-new", "rss", 25),
+        ] {
             assert_eq!(titles(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
-        for case in ["year-empty", "year-float", "synonyms-list", "torrents-null", "link-null", "link-relative", "property-null", "files-null", "files-name-null", "upload-iso", "edition-season-big"] {
+        for case in [
+            "year-empty",
+            "year-float",
+            "synonyms-list",
+            "torrents-null",
+            "link-null",
+            "link-relative",
+            "property-null",
+            "files-null",
+            "files-name-null",
+            "upload-iso",
+            "edition-season-big",
+        ] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
     }
@@ -742,7 +1084,16 @@ mod tests {
     #[test]
     fn animebytes_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, asks) in [("e401", 1), ("e500", 3), ("e503", 3), ("error-200", 1), ("error-200-case", 1), ("json-upper", 1), ("bom", 1), ("groups-null", 1)] {
+        for (g, asks) in [
+            ("e401", 1),
+            ("e500", 3),
+            ("e503", 3),
+            ("error-200", 1),
+            ("error-200-case", 1),
+            ("json-upper", 1),
+            ("bom", 1),
+            ("groups-null", 1),
+        ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), s["upstream"].as_array().map(Vec::len)), (Some(429), Some(asks)), "{g}");
         }
@@ -750,9 +1101,20 @@ mod tests {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], 200, "{g}");
         }
         let clock = golden(Phase::Clocked);
-        for (g, backoff, asks) in [("c-refused", 60, 1), ("c-401", 60, 1), ("c-403", 60, 1), ("c-429", 3600, 1), ("c-429-after", 300, 1), ("c-503", 60, 3)] {
+        for (g, backoff, asks) in [
+            ("c-refused", 60, 1),
+            ("c-401", 60, 1),
+            ("c-403", 60, 1),
+            ("c-429", 3600, 1),
+            ("c-429-after", 300, 1),
+            ("c-503", 60, 3),
+        ] {
             let s = step(&clock, g, "search", Some("limited"));
-            assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), s["upstream"].as_array().map(Vec::len)), (Some(backoff), Some(asks)), "{g}");
+            assert_eq!(
+                (s["indexer_status"]["backoff_s"].as_i64(), s["upstream"].as_array().map(Vec::len)),
+                (Some(backoff), Some(asks)),
+                "{g}"
+            );
         }
     }
 }

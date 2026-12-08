@@ -22,13 +22,22 @@ pub fn load(c: &Connection, now: i64, idle: i64, lifetime: i64) -> rusqlite::Res
     let mut q = c.prepare("SELECT key, created, last_used, csrf, remember FROM login_session")?;
     let rows = q.query_map([], |r| {
         let key: Vec<u8> = r.get(0)?;
-        Ok(Row { key: key.try_into().unwrap_or([0; 32]), created: r.get(1)?, last_used: r.get(2)?, csrf: r.get(3)?, remember: r.get::<_, i64>(4)? == 1 })
+        Ok(Row {
+            key: key.try_into().unwrap_or([0; 32]),
+            created: r.get(1)?,
+            last_used: r.get(2)?,
+            csrf: r.get(3)?,
+            remember: r.get::<_, i64>(4)? == 1,
+        })
     })?;
     rows.collect()
 }
 
 pub fn insert(c: &Connection, row: &Row) -> rusqlite::Result<()> {
-    c.execute("INSERT OR REPLACE INTO login_session (key, created, last_used, csrf, remember) VALUES (?1, ?2, ?3, ?4, ?5)", params![&row.key[..], row.created, row.last_used, row.csrf, row.remember as i64])?;
+    c.execute(
+        "INSERT OR REPLACE INTO login_session (key, created, last_used, csrf, remember) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![&row.key[..], row.created, row.last_used, row.csrf, row.remember as i64],
+    )?;
     Ok(())
 }
 
@@ -59,14 +68,24 @@ mod tests {
         for step in crate::store::MIGRATIONS {
             c.execute_batch(step).expect("migration");
         }
-        let row = |k: u8, created: i64, last_used: i64| Row { key: [k; 32], created, last_used, csrf: format!("t{k}"), remember: k.is_multiple_of(2) };
+        let row = |k: u8, created: i64, last_used: i64| Row {
+            key: [k; 32],
+            created,
+            last_used,
+            csrf: format!("t{k}"),
+            remember: k.is_multiple_of(2),
+        };
         for r in [row(1, 100, 100), row(2, 100, 905), row(3, 10, 990)] {
             insert(&c, &r).expect("insert");
         }
         touch(&c, &[1; 32], 950).expect("touch");
         let mut kept = load(&c, 1000, 100, 950).expect("load");
         kept.sort_by_key(|r| r.key);
-        assert_eq!(kept, vec![row(1, 100, 950), row(2, 100, 905)], "at 1000: the login at 10 ended, the touched one kept");
+        assert_eq!(
+            kept,
+            vec![row(1, 100, 950), row(2, 100, 905)],
+            "at 1000: the login at 10 ended, the touched one kept"
+        );
         delete(&c, &[[1; 32]]).expect("delete");
         assert_eq!(load(&c, 1000, 100, 950).expect("load"), vec![row(2, 100, 905)]);
         let tx = c.transaction().expect("tx");

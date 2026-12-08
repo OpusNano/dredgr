@@ -46,10 +46,26 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "email", label: "Email", kind: SettingKind::Text, help: "Site Email", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
-const DECLARED: &[&str] = &["native-login-first", "native-force-save", "native-add-empty", "rows-left-out", "speedapp-missing-factors", "speedapp-out-of-range", "speedapp-unused-fields", "speedapp-content-type-case"];
+const DECLARED: &[&str] = &[
+    "native-login-first",
+    "native-force-save",
+    "native-add-empty",
+    "rows-left-out",
+    "speedapp-missing-factors",
+    "speedapp-out-of-range",
+    "speedapp-unused-fields",
+    "speedapp-content-type-case",
+];
 
 /// A member of the family: its spec, categories (tracker id, standard, name), spacing between
 /// requests and seed time.
@@ -61,12 +77,43 @@ pub struct Member {
     seed_time: u64,
 }
 
-const fn spec(id: &'static str, name: &'static str, implementation: &'static str, description: &'static str, language: &'static str, links: &'static [&'static str], legacy: &'static [&'static str]) -> Spec {
-    Spec { id, name, implementation, description, language, links, legacy, privacy: Privacy::Private, settings: SETTINGS, compared_with: "3.1.0.5799", declared: DECLARED, pages: true, lengths: &[], query_limit: None }
+const fn spec(
+    id: &'static str,
+    name: &'static str,
+    implementation: &'static str,
+    description: &'static str,
+    language: &'static str,
+    links: &'static [&'static str],
+    legacy: &'static [&'static str],
+) -> Spec {
+    Spec {
+        id,
+        name,
+        implementation,
+        description,
+        language,
+        links,
+        legacy,
+        privacy: Privacy::Private,
+        settings: SETTINGS,
+        compared_with: "3.1.0.5799",
+        declared: DECLARED,
+        pages: true,
+        lengths: &[],
+        query_limit: None,
+    }
 }
 
 pub const SPEEDAPP: Member = Member {
-    spec: spec("speedapp", "SpeedApp.io", "SpeedApp", "SpeedApp is a ROMANIAN Private Torrent Tracker for MOVIES / TV / GENERAL", "ro-RO", &["https://speedapp.io/"], &["https://speedapp.io"]),
+    spec: spec(
+        "speedapp",
+        "SpeedApp.io",
+        "SpeedApp",
+        "SpeedApp is a ROMANIAN Private Torrent Tracker for MOVIES / TV / GENERAL",
+        "ro-RO",
+        &["https://speedapp.io/"],
+        &["https://speedapp.io"],
+    ),
     categories: &[
         ("38", 2000, "Movie Packs"),
         ("10", 2030, "Movies: SD"),
@@ -117,8 +164,23 @@ pub const SPEEDAPP: Member = Member {
 };
 
 pub const RETROFLIX: Member = Member {
-    spec: spec("retroflix", "RetroFlix", "RetroFlix", "RetroFlix (RFX) is a Private Torrent Tracker for Classic Movies / TV / General Releases", "en-US", &["https://retroflix.club/"], &["https://retroflix.net/"]),
-    categories: &[("401", 2000, "Movies"), ("402", 5000, "TV Series"), ("406", 3020, "Music Videos"), ("407", 5060, "Sports"), ("409", 7000, "Books"), ("408", 3000, "HQ Audio")],
+    spec: spec(
+        "retroflix",
+        "RetroFlix",
+        "RetroFlix",
+        "RetroFlix (RFX) is a Private Torrent Tracker for Classic Movies / TV / General Releases",
+        "en-US",
+        &["https://retroflix.club/"],
+        &["https://retroflix.net/"],
+    ),
+    categories: &[
+        ("401", 2000, "Movies"),
+        ("402", 5000, "TV Series"),
+        ("406", 3020, "Music Videos"),
+        ("407", 5060, "Sports"),
+        ("409", 7000, "Books"),
+        ("408", 3000, "HQ Audio"),
+    ],
     spacing: Duration::from_millis(2100),
     seed_time: 432_000,
 };
@@ -149,7 +211,17 @@ pub struct SpeedApp {
 
 impl SpeedApp {
     pub(crate) fn new<'s>(member: &'static Member, base: String, get: impl Fn(&str) -> &'s str) -> SpeedApp {
-        let mappings = member.categories.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = member
+            .categories
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -172,7 +244,12 @@ impl SpeedApp {
     fn login_request(&self) -> Request {
         let text = |s: &str| serde_json::to_string(s).unwrap_or_default();
         let body = format!("{{\"username\":{},\"password\":{}}}", text(&self.email), text(&self.password));
-        Request { method: Method::Post, url: format!("{}api/login", self.base), headers: vec![("Content-Type".into(), "application/json".into())], body: Some(body) }
+        Request {
+            method: Method::Post,
+            url: format!("{}api/login", self.base),
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: Some(body),
+        }
     }
 
     /// The search's address; none when the site is not asked (a mode or id the caps lack, a
@@ -294,7 +371,12 @@ impl<'a> Exchange<'a> {
             State::Ask => {
                 self.state = State::Wait;
                 let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
-                Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)], body: None }
+                Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
+                    body: None,
+                }
             }
             State::LoginWait | State::Wait => panic!("SpeedApp: stepped while an answer is owed"),
         }
@@ -319,7 +401,9 @@ impl<'a> Exchange<'a> {
                     self.state = State::Ask;
                     Fed::Next
                 }
-                None => Fed::Failed(SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))),
+                None => Fed::Failed(SearchError::Login(LoginError::Rejected(
+                    "the site's login answer holds no token".into(),
+                ))),
             },
             (300..=399, Some(location)) if self.login_hops < MAX_REDIRECTS => {
                 let from = self.login_at.clone().unwrap_or_else(|| format!("{}api/login", self.t.base));
@@ -328,7 +412,9 @@ impl<'a> Exchange<'a> {
                 self.state = State::LoginDue;
                 Fed::Next
             }
-            (300..=399, Some(_)) => Fed::Failed(SearchError::Login(LoginError::Redirects(format!("the site redirected the login more than {MAX_REDIRECTS} times")))),
+            (300..=399, Some(_)) => Fed::Failed(SearchError::Login(LoginError::Redirects(format!(
+                "the site redirected the login more than {MAX_REDIRECTS} times"
+            )))),
             // A refusal with the site's message, quoted (`login-401`, `login-403`); 429 is the
             // site's limit (`c-login-429`).
             (s @ 400..=499, _) if s != 429 => match message(&resp.body) {
@@ -354,7 +440,9 @@ impl<'a> Exchange<'a> {
                 self.state = State::Ask;
                 Fed::Next
             }
-            (300..=399, Some(_)) => Fed::Failed(SearchError::Redirects(format!("the site redirected more than {MAX_REDIRECTS} times"))),
+            (300..=399, Some(_)) => {
+                Fed::Failed(SearchError::Redirects(format!("the site redirected more than {MAX_REDIRECTS} times")))
+            }
             _ => Fed::Answer(resp),
         }
     }
@@ -499,8 +587,22 @@ impl SpeedApp {
         let words = term::Words::of(query);
         let categories = query.categories.clone();
         match self.search_url(query) {
-            Some(url) => SearchRun { x: Some(Exchange::new(self, session, url, true)), clock, result: None, categories, words, idle: None },
-            None => SearchRun { x: None, clock, result: Some(Ok(Outcome::default())), categories, words, idle: Some(session) },
+            Some(url) => SearchRun {
+                x: Some(Exchange::new(self, session, url, true)),
+                clock,
+                result: None,
+                categories,
+                words,
+                idle: None,
+            },
+            None => SearchRun {
+                x: None,
+                clock,
+                result: Some(Ok(Outcome::default())),
+                categories,
+                words,
+                idle: Some(session),
+            },
         }
     }
 
@@ -515,12 +617,22 @@ impl SpeedApp {
 /// `json-null`).
 ///
 /// [`relaxed`]: crate::torrentday::relaxed
-fn read(t: &SpeedApp, resp: &Response, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
+fn read(
+    t: &SpeedApp,
+    resp: &Response,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    words: Option<&term::Words>,
+) -> Result<Outcome, SearchError> {
     let body = String::from_utf8_lossy(crate::strict::without_bom(&resp.body));
     let text = crate::torrentday::relaxed(&body);
-    let rows = match shape::from_slice::<List<Obj<Row>>>(text.as_bytes()).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))? {
+    let rows = match shape::from_slice::<List<Obj<Row>>>(text.as_bytes())
+        .map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?
+    {
         List::Items(rows) => rows,
-        List::Other(other) => return Err(SearchError::Response(format!("not a list of torrents: {}", crate::scenehd::kind(&other)))),
+        List::Other(other) => {
+            return Err(SearchError::Response(format!("not a list of torrents: {}", crate::scenehd::kind(&other))));
+        }
         List::Null => return Err(SearchError::Response("not a list of torrents: null".into())),
     };
     // Dates without an offset are UTC (observed `rows` 106, 108: Newtonsoft's UTC handling).
@@ -616,13 +728,20 @@ impl<'de> Object<'de> for Category<'de> {
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &SpeedApp, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32], words: Option<&term::Words>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &SpeedApp,
+    row: &Obj<Row>,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    words: Option<&term::Words>,
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let row = match row {
         Obj::Is(row) => row,
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", crate::scenehd::kind(v)))),
     };
     let id = int(row.id.as_ref(), "id")?;
-    let name = crate::scenehd::text(row.name.as_ref(), "name")?.ok_or_else(|| SearchError::Row("a torrent without `name`".into()))?;
+    let name = crate::scenehd::text(row.name.as_ref(), "name")?
+        .ok_or_else(|| SearchError::Row("a torrent without `name`".into()))?;
     let url = crate::scenehd::text(row.url.as_ref(), "url")?;
     let description = crate::scenehd::text(row.description.as_ref(), "short_description")?;
     let category = match &row.category {
@@ -634,7 +753,12 @@ fn torrent(t: &SpeedApp, row: &Obj<Row>, clock: &Clock<'_>, requested: &[u32], w
     let published = match row.created.as_ref() {
         None | Some(Field::Null) => clock.now,
         Some(Field::Text(s)) => date(s, clock)?,
-        Some(other) => return Err(SearchError::Row(format!("`created_at` is {}, not a date", crate::scenehd::kind(&other.to_value())))),
+        Some(other) => {
+            return Err(SearchError::Row(format!(
+                "`created_at` is {}, not a date",
+                crate::scenehd::kind(&other.to_value())
+            )));
+        }
     };
     let grabs = int(row.grabs.as_ref(), "times_completed")?;
     let seeders = int(row.seeders.as_ref(), "seeders")?;
@@ -692,7 +816,9 @@ fn clean_title(name: &str) -> String {
     while let Some(i) = rest.find('[') {
         out.push_str(&rest[..i]);
         let tail = &rest[i..];
-        let tag = ["[requested]", "[request]"].into_iter().find(|tag| tail.get(..tag.len()).is_some_and(|h| h.eq_ignore_ascii_case(tag)));
+        let tag = ["[requested]", "[request]"]
+            .into_iter()
+            .find(|tag| tail.get(..tag.len()).is_some_and(|h| h.eq_ignore_ascii_case(tag)));
         match tag {
             Some(tag) => rest = &tail[tag.len()..],
             None => {
@@ -744,7 +870,9 @@ fn factor(v: Option<&Field>, field: &str) -> Result<f64, SearchError> {
         None | Some(Field::Null) => Ok(1.0),
         Some(Field::Int(n)) => Ok(*n as f64),
         Some(Field::Bool(b)) => Ok(if *b { 1.0 } else { 0.0 }),
-        Some(Field::Text(s)) => dredgr_engine::release::parse_decimal(s.trim()).ok().flatten().filter(|f| f.is_finite()).ok_or_else(bad),
+        Some(Field::Text(s)) => {
+            dredgr_engine::release::parse_decimal(s.trim()).ok().flatten().filter(|f| f.is_finite()).ok_or_else(bad)
+        }
         Some(Field::Other(v)) => v.as_f64().filter(|f| f.is_finite()).ok_or_else(bad),
     }
 }
@@ -782,34 +910,63 @@ mod tests {
     fn requests_are_prowlarrs() {
         let t = spa();
         let at = |rest: &str| Some(format!("{BASE}api/torrent?itemsPerPage={rest}"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", vec![])), at("100&sort=torrent.createdAt&direction=desc&search="));
-        assert_eq!(t.search_url(&q(SearchType::Search, "  lead  film   trail  ", "", vec![])), at("100&sort=torrent.createdAt&direction=desc&search=lead++film+++trail"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "111161", vec![])), at("100&sort=torrent.createdAt&direction=desc&imdbId=tt0111161"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", vec![])),
+            at("100&sort=torrent.createdAt&direction=desc&search=")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "  lead  film   trail  ", "", vec![])),
+            at("100&sort=torrent.createdAt&direction=desc&search=lead++film+++trail")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "Some Film", "111161", vec![])),
+            at("100&sort=torrent.createdAt&direction=desc&imdbId=tt0111161")
+        );
         let mut tv = q(SearchType::Tv, "Show Film", "", vec![]);
         tv.season = Some("2024".into());
         tv.ep = Some("05/12".into());
-        assert_eq!(t.search_url(&tv), at("100&sort=torrent.createdAt&direction=desc&search=Show+Film&season=2024&episode=05%2F12"));
+        assert_eq!(
+            t.search_url(&tv),
+            at("100&sort=torrent.createdAt&direction=desc&search=Show+Film&season=2024&episode=05%2F12")
+        );
         let mut paged = q(SearchType::Search, "film", "", vec![2040]);
         paged.limit = Some(30);
         paged.offset = Some(45);
-        assert_eq!(t.search_url(&paged), at("30&sort=torrent.createdAt&direction=desc&page=2&search=film&categories[]=8&categories[]=29"));
+        assert_eq!(
+            t.search_url(&paged),
+            at("30&sort=torrent.createdAt&direction=desc&page=2&search=film&categories[]=8&categories[]=29")
+        );
         paged.limit = Some(500);
         paged.offset = None;
-        assert_eq!(t.search_url(&paged), at("100&sort=torrent.createdAt&direction=desc&search=film&categories[]=8&categories[]=29"));
-        for query in [q(SearchType::Search, "x", "", vec![3030]), Query { tvdbid: Some("81189".into()), ..q(SearchType::Tv, "", "", vec![]) }] {
+        assert_eq!(
+            t.search_url(&paged),
+            at("100&sort=torrent.createdAt&direction=desc&search=film&categories[]=8&categories[]=29")
+        );
+        for query in [
+            q(SearchType::Search, "x", "", vec![3030]),
+            Query { tvdbid: Some("81189".into()), ..q(SearchType::Tv, "", "", vec![]) },
+        ] {
             assert_eq!(t.search_url(&query), None, "{query:?}");
         }
         let login = t.login_request();
         assert_eq!((login.method, login.url.as_str()), (Method::Post, "https://speedapp.io/api/login"));
-        assert_eq!(login.body.as_deref(), Some(r#"{"username":" Odd \"user\"@example.test ","password":"p\\a\"ss é"}"#));
+        assert_eq!(
+            login.body.as_deref(),
+            Some(r#"{"username":" Odd \"user\"@example.test ","password":"p\\a\"ss é"}"#)
+        );
         let rfx = SpeedApp::new(&RETROFLIX, "https://retroflix.club/".into(), |_| "x");
         assert_eq!(rfx.search_url(&q(SearchType::Search, "", "", vec![7000, 3000])), Some("https://retroflix.club/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=&categories[]=406&categories[]=409&categories[]=408".into()));
     }
 
     fn rows(t: &SpeedApp, body: &str, query: &Query) -> Result<Vec<Release>, SearchError> {
         let clock = Clock { now: Timestamp(1_795_000_000), zone: &LOCAL };
-        let resp = Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() };
-        read(t, &resp, &clock, &query.categories, super::term::Words::of(query).as_ref()).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
+        let resp = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        };
+        read(t, &resp, &clock, &query.categories, super::term::Words::of(query).as_ref())
+            .map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     const ROW: &str = r#"{"id": 4201, "name": "[REQUEST] Some Film 2019", "url": "https://speedapp.io/browse/4201", "short_description": "about beta", "category": {"id": 8}, "size": 1024.5, "created_at": "2026-11-05T14:30:00", "times_completed": "120", "seeders": -2, "leechers": 3, "tags": "not a list", "season": "S01"}"#;
@@ -826,14 +983,31 @@ mod tests {
         let r = &r[0];
         assert_eq!((r.title.as_str(), r.size, r.seeders, r.grabs), ("Some Film 2019", Some(1024), Some(0), Some(120)));
         assert_eq!(r.published, Timestamp(1_793_889_000));
-        assert_eq!((r.download_volume_factor, r.upload_volume_factor, r.minimum_seed_time), (Some(1.0), Some(1.0), Some(172_800)));
-        assert_eq!((r.guid.as_deref(), r.download.as_deref()), (Some("https://speedapp.io/browse/4201"), Some("https://speedapp.io/api/torrent/4201/download")));
-        assert_eq!(rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film beta", "", vec![])).expect("read").len(), 1);
-        assert_eq!(rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film gamma", "", vec![])).expect("read").len(), 0);
+        assert_eq!(
+            (r.download_volume_factor, r.upload_volume_factor, r.minimum_seed_time),
+            (Some(1.0), Some(1.0), Some(172_800))
+        );
+        assert_eq!(
+            (r.guid.as_deref(), r.download.as_deref()),
+            (Some("https://speedapp.io/browse/4201"), Some("https://speedapp.io/api/torrent/4201/download"))
+        );
+        assert_eq!(
+            rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film beta", "", vec![])).expect("read").len(),
+            1
+        );
+        assert_eq!(
+            rows(&t, &format!("[{ROW}]"), &q(SearchType::Search, "film gamma", "", vec![])).expect("read").len(),
+            0
+        );
         let second = ROW.replace("4201, ", "4202, ").replace("[REQUEST] Some Film", "Other Film");
         assert_eq!(rows(&t, &format!("[{ROW}, {second}]"), &all).expect("read").len(), 1);
         let unnamed = ROW.replace(r#""name": "[REQUEST] Some Film 2019", "#, "");
-        assert_eq!(rows(&t, &format!("[{unnamed}, {}]", second.replace("browse/4201", "browse/4202")), &all).map(|r| r.len()).ok(), Some(1));
+        assert_eq!(
+            rows(&t, &format!("[{unnamed}, {}]", second.replace("browse/4201", "browse/4202")), &all)
+                .map(|r| r.len())
+                .ok(),
+            Some(1)
+        );
         for bad in ["{}", "null", "[[1]]"] {
             assert!(rows(&t, bad, &all).is_err(), "{bad}");
         }
@@ -842,7 +1016,11 @@ mod tests {
     }
 
     fn json(status: u16, body: &str) -> Response {
-        Response { status, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     /// The token's life (golden `modes-*` add, `expired`, `e401-always`, `login-*`, `grab-401`):
@@ -858,14 +1036,21 @@ mod tests {
         let mut asked: Vec<String> = Vec::new();
         let mut answers = vec![json(200, r#"{"token": "t1"}"#), json(200, "[]")].into_iter();
         let send = |r: &Request, asked: &mut Vec<String>| {
-            asked.push(format!("{} {}", r.url.trim_start_matches(BASE), r.headers.iter().find(|(k, _)| k == "Authorization").map_or("", |(_, v)| v.as_str())));
+            asked.push(format!(
+                "{} {}",
+                r.url.trim_start_matches(BASE),
+                r.headers.iter().find(|(k, _)| k == "Authorization").map_or("", |(_, v)| v.as_str())
+            ));
         };
         run_blocking(native.search(&mut session, &query, clock), |r| {
             send(r, &mut asked);
             answers.next().expect("an answer")
         })
         .expect("searched");
-        assert_eq!(asked, ["api/login ", "api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search= Bearer t1"]);
+        assert_eq!(
+            asked,
+            ["api/login ", "api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search= Bearer t1"]
+        );
         let mut answers = vec![json(401, "{}"), json(200, r#"{"token": 12345}"#), json(401, "{}")].into_iter();
         asked.clear();
         let e = run_blocking(native.search(&mut session, &query, clock), |r| {
@@ -881,7 +1066,12 @@ mod tests {
         let grab = native.grab(&mut session, "https://speedapp.io/api/torrent/1/download").expect("a grab of its own");
         assert!(matches!(run_blocking(grab, |_| answers.next().expect("one request")), Err(SearchError::Status(401))));
         let grab = native.grab(&mut session, "https://speedapp.io/api/torrent/1/download").expect("a grab of its own");
-        let got = run_blocking(grab, |_| Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() }).expect("grabbed");
+        let got = run_blocking(grab, |_| Response {
+            status: 200,
+            headers: Vec::new(),
+            body: b"d4:infod4:name1:xee".to_vec(),
+        })
+        .expect("grabbed");
         assert!(matches!(got.grabbed, Some(Grabbed::File(_))));
     }
 }

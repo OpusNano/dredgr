@@ -26,8 +26,8 @@
 //! subset Prowlarr 3.1 reads, but it leaves a character reference in a declared entity's value as
 //! text, which dredgr expands (`xml-entity-char-ref`).
 
-use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
 use super::tree::T;
+use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
 
 /// Why a document is not well-formed XML, with the byte offset where reading stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,7 +53,16 @@ pub(super) fn parse(text: &str) -> Result<Document, XmlError> {
 /// (`torznab:attr`, `media:title`): for readers that must tell namespaces apart (Torznab feeds,
 /// [`crate::newznab`]) rather than match selectors.
 pub(super) fn parse_named(text: &str, qualified: bool) -> Result<Document, XmlError> {
-    let mut r = Reader { s: text.as_bytes(), text, i: 0, doc: Document::with_capacity(text.len()), open: Vec::new(), entities: Vec::new(), root_seen: false, qualified };
+    let mut r = Reader {
+        s: text.as_bytes(),
+        text,
+        i: 0,
+        doc: Document::with_capacity(text.len()),
+        open: Vec::new(),
+        entities: Vec::new(),
+        root_seen: false,
+        qualified,
+    };
     r.run()?;
     Ok(r.doc)
 }
@@ -261,7 +270,10 @@ impl<'a> Reader<'a> {
                 return self.err("bad character reference");
             }
             self.i += 1;
-            let ch = u32::from_str_radix(digits, if hex { 16 } else { 10 }).ok().and_then(char::from_u32).filter(|&c| is_xml_char(c));
+            let ch = u32::from_str_radix(digits, if hex { 16 } else { 10 })
+                .ok()
+                .and_then(char::from_u32)
+                .filter(|&c| is_xml_char(c));
             match ch {
                 Some(c) => {
                     out.push(c);
@@ -347,7 +359,9 @@ impl<'a> Reader<'a> {
                 _ => return self.err("attribute value without quotes"),
             };
             self.i += 1;
-            let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else { return self.err("unclosed attribute value") };
+            let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else {
+                return self.err("unclosed attribute value");
+            };
             let mut value = String::with_capacity(end - self.i);
             self.decode(end, &mut value, true)?;
             self.i = end + 1;
@@ -456,7 +470,9 @@ impl<'a> Reader<'a> {
                 let value = match self.s.get(self.i) {
                     Some(&q @ (b'"' | b'\'')) => {
                         self.i += 1;
-                        let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else { return self.err("unclosed entity value") };
+                        let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else {
+                            return self.err("unclosed entity value");
+                        };
                         let mut v = String::new();
                         // XML 1.0 4.5: character references are expanded in an entity value,
                         // general entity references only where the entity is used (not supported).
@@ -568,7 +584,10 @@ mod tests {
     fn internal_subset_entities() {
         let doc = Document::parse_xml("<!DOCTYPE r [<!ELEMENT r ANY><!ENTITY nbsp \"&#160;\"><!ENTITY s 'S'><!ENTITY % p \"x\"> %p; ]><r>a&nbsp;b&s;</r>").unwrap();
         assert_eq!(doc.text(first(&doc, "r")), "a\u{a0}bS");
-        assert!(Document::parse_xml("<!DOCTYPE rss PUBLIC \"-//N//DTD RSS 0.91//EN\" \"http://x/rss-0.91.dtd\"><rss/>").is_ok());
+        assert!(
+            Document::parse_xml("<!DOCTYPE rss PUBLIC \"-//N//DTD RSS 0.91//EN\" \"http://x/rss-0.91.dtd\"><rss/>")
+                .is_ok()
+        );
     }
 
     #[test]
@@ -607,7 +626,9 @@ mod tests {
 
     #[test]
     fn white_space_around_the_root_and_a_default_namespace() {
-        let doc = Document::parse_xml("\n<rss xmlns=\"http://e/\">\n<channel><item>i</item></channel></rss>\n<!-- end -->\n").unwrap();
+        let doc =
+            Document::parse_xml("\n<rss xmlns=\"http://e/\">\n<channel><item>i</item></channel></rss>\n<!-- end -->\n")
+                .unwrap();
         assert_eq!(doc.text(first(&doc, "item")), "i");
     }
 
@@ -615,7 +636,8 @@ mod tests {
     fn selectors_on_xml() {
         use crate::css::Selector;
         let doc = Document::parse_xml("<rss><channel><item><pubDate>d</pubDate><torznab:attr name=\"seeders\" value=\"5\"/><x Name=\"N\"/></item></channel></rss>").unwrap();
-        let found = |sel: &str| Selector::new(sel).unwrap().select_first(&doc, DOCUMENT).map(|n| doc.name(n).to_string());
+        let found =
+            |sel: &str| Selector::new(sel).unwrap().select_first(&doc, DOCUMENT).map(|n| doc.name(n).to_string());
         assert_eq!(found("rss > channel > item").as_deref(), Some("item"));
         for s in ["pubdate", "pubDate", "PUBDATE"] {
             assert_eq!(found(s).as_deref(), Some("pubdate"), "{s}");

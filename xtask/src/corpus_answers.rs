@@ -106,8 +106,12 @@ fn send(authority: &str, request: &[u8]) -> Result<(), String> {
         got.extend_from_slice(&buf[..n]);
     };
     let head = String::from_utf8_lossy(&got[..head_end]).to_ascii_lowercase();
-    let head_only = request.starts_with(b"HEAD ") || head.starts_with("http/1.1 1") || head.starts_with("http/1.1 204") || head.starts_with("http/1.1 304");
-    let length = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse::<usize>().ok());
+    let head_only = request.starts_with(b"HEAD ")
+        || head.starts_with("http/1.1 1")
+        || head.starts_with("http/1.1 204")
+        || head.starts_with("http/1.1 304");
+    let length =
+        head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse::<usize>().ok());
     if let (false, Some(length)) = (head_only, length) {
         while got.len() < head_end + length {
             let n = s.read(&mut buf).map_err(|e| format!("{authority}: {e}"))?;
@@ -160,7 +164,12 @@ mod tests {
         other["seq"] = json!(9);
         other["uri"] = json!("/x");
         assert_eq!(answer_digest(&other), d);
-        for (k, v) in [("status", json!(302)), ("resp_headers", json!([["content-type", "text/html"], ["x-a", "2"]])), ("resp_body", json!("<p> ")), ("resp_body_latin1", json!(true))] {
+        for (k, v) in [
+            ("status", json!(302)),
+            ("resp_headers", json!([["content-type", "text/html"], ["x-a", "2"]])),
+            ("resp_body", json!("<p> ")),
+            ("resp_body_latin1", json!(true)),
+        ] {
             let mut changed = e.clone();
             changed[k] = v;
             assert_ne!(answer_digest(&changed), d, "{k}");

@@ -61,8 +61,22 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "E-mail", kind: SettingKind::Text, help: "The e-mail address the account logs in with", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "E-mail",
+        kind: SettingKind::Text,
+        help: "The e-mail address the account logs in with",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -88,7 +102,16 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "lostfilm-made-up", "lostfilm-moscow-date", "lostfilm-season-episodes", "lostfilm-episode-no-season", "lostfilm-bounded", "lostfilm-new-failing"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "lostfilm-made-up",
+        "lostfilm-moscow-date",
+        "lostfilm-season-episodes",
+        "lostfilm-episode-no-season",
+        "lostfilm-bounded",
+        "lostfilm-new-failing",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -148,7 +171,13 @@ impl LostFilm {
         if !username.is_empty() && !username.contains('@') {
             return Err(format!("{}: the username is the account's e-mail address", SPEC.name));
         }
-        let mappings = vec![Mapping { tracker: "1".to_string(), standard: TV, custom: Some(custom_id("1")), desc: Some("TV".to_string()), default: false }];
+        let mappings = vec![Mapping {
+            tracker: "1".to_string(),
+            standard: TV,
+            custom: Some(custom_id("1")),
+            desc: Some("TV".to_string()),
+            default: false,
+        }];
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -172,7 +201,8 @@ impl LostFilm {
         if self.caps.answers_empty(q) || !wanted(&[TV, custom_id("1")], &q.categories) {
             return None;
         }
-        let words: Vec<String> = term::sanitized(q.q.as_deref().unwrap_or("")).split_whitespace().map(str::to_string).collect();
+        let words: Vec<String> =
+            term::sanitized(q.q.as_deref().unwrap_or("")).split_whitespace().map(str::to_string).collect();
         let number = |v: &Option<String>| v.as_deref().and_then(|s| s.trim().parse::<u32>().ok()).filter(|&n| n > 0);
         Some(Plan { words, season: number(&q.season), episode: number(&q.ep) })
     }
@@ -189,7 +219,25 @@ impl LostFilm {
         if state == State::Next && session.is_empty() {
             state = State::LoginDue;
         }
-        SearchRun { t: self, session, plan: plan.unwrap_or_default(), queue, current: None, url: String::new(), hops: 0, chains: 0, state, logged_in: false, login: Session::new(), page: None, challenge_only: false, releases: Releases::default(), tally: Rows::default(), result: None, clock }
+        SearchRun {
+            t: self,
+            session,
+            plan: plan.unwrap_or_default(),
+            queue,
+            current: None,
+            url: String::new(),
+            hops: 0,
+            chains: 0,
+            state,
+            logged_in: false,
+            login: Session::new(),
+            page: None,
+            challenge_only: false,
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            clock,
+        }
     }
 
     /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
@@ -210,7 +258,13 @@ impl LostFilm {
     /// send (EXPLAINED `lostfilm-captcha-cookies`).
     fn login_request(&self, captcha: Option<&str>, cookies: Option<String>) -> Request {
         let mut body = String::new();
-        for (k, v) in [("act", "users"), ("type", "login"), ("mail", self.username.as_str()), ("pass", self.password.as_str()), ("rem", "1")] {
+        for (k, v) in [
+            ("act", "users"),
+            ("type", "login"),
+            ("mail", self.username.as_str()),
+            ("pass", self.password.as_str()),
+            ("rem", "1"),
+        ] {
             push_pair(&mut body, k, v);
         }
         if let Some(answer) = captcha {
@@ -262,15 +316,31 @@ struct Code {
 enum Ask {
     New,
     /// The series search with the term's first `words` words.
-    Search { words: usize },
+    Search {
+        words: usize,
+    },
     /// A series' page, read for the episodes or seasons whose titles hold `phrase`'s words.
-    Series { url: String, phrase: Vec<String> },
+    Series {
+        url: String,
+        phrase: Vec<String>,
+    },
     /// An episode's page, read for its code and date.
-    Episode { url: String },
+    Episode {
+        url: String,
+    },
     /// The code asked of `v_search.php`, for the address of its files page.
-    Files { code: Code, details: String, published: Option<Timestamp> },
+    Files {
+        code: Code,
+        details: String,
+        published: Option<Timestamp>,
+    },
     /// The files page.
-    List { url: String, code: Code, details: String, published: Option<Timestamp> },
+    List {
+        url: String,
+        code: Code,
+        details: String,
+        published: Option<Timestamp>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -326,7 +396,9 @@ impl SearchRun<'_> {
                 // again (a new image kept) or, when the site no longer wants one, logs in.
                 let pending = self.session.take_pending().filter(|p| p.captcha().is_none() || p.answer().is_some());
                 self.login = Session::from_cookies(pending.as_ref().map(|p| p.cookies().to_vec()).unwrap_or_default());
-                Step::Request(self.t.login_request(pending.as_ref().and_then(PendingLogin::answer), self.login.header()))
+                Step::Request(
+                    self.t.login_request(pending.as_ref().and_then(PendingLogin::answer), self.login.header()),
+                )
             }
             State::PageDue => {
                 self.state = State::PageWait;
@@ -354,7 +426,9 @@ impl SearchRun<'_> {
                 Step::Request(self.request())
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait | State::LoginWait | State::PageWait | State::ImageWait => panic!("LostFilm: stepped while an answer is owed"),
+            State::Wait | State::LoginWait | State::PageWait | State::ImageWait => {
+                panic!("LostFilm: stepped while an answer is owed")
+            }
         }
     }
 
@@ -397,7 +471,11 @@ impl SearchRun<'_> {
                 self.state = State::Next;
                 let ask = self.current.clone().expect("an ask is out");
                 if (300..=399).contains(&resp.status) {
-                    let to = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| resolve_url(&self.url, l));
+                    let to = resp
+                        .header("location")
+                        .map(str::trim)
+                        .filter(|l| !l.is_empty())
+                        .map(|l| resolve_url(&self.url, l));
                     match to {
                         Some(to) if path_is_login(&to) => return self.logged_out(ask),
                         Some(to) if self.hops < MAX_REDIRECTS => {
@@ -453,7 +531,11 @@ impl SearchRun<'_> {
             _ => {
                 let text = String::from_utf8_lossy(&resp.body);
                 let text = text.trim();
-                if text.is_empty() { "The site answered the login with nothing".to_string() } else { format!("The site refused the login: {}", text.chars().take(200).collect::<String>()) }
+                if text.is_empty() {
+                    "The site answered the login with nothing".to_string()
+                } else {
+                    format!("The site refused the login: {}", text.chars().take(200).collect::<String>())
+                }
             }
         };
         self.finish(Err(SearchError::Login(LoginError::Rejected(why))))
@@ -470,7 +552,13 @@ impl SearchRun<'_> {
         let url = self.t.login_page();
         let text = String::from_utf8_lossy(&resp.body);
         let doc = Document::parse(&text);
-        let src = selectors().captcha.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "src")).map(str::trim).filter(|s| !s.is_empty()).map(|s| resolve_url(&url, s));
+        let src = selectors()
+            .captcha
+            .select_first(&doc, DOCUMENT)
+            .and_then(|n| doc.attr(n, "src"))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| resolve_url(&url, s));
         let content_type = resp.header("content-type").map(str::to_string);
         match src {
             Some(image) => {
@@ -478,7 +566,13 @@ impl SearchRun<'_> {
                 self.state = State::ImageDue;
             }
             None if self.challenge_only => {
-                self.session.keep_pending(PendingLogin::new(url, resp.body, content_type, self.login.cookies().to_vec(), None));
+                self.session.keep_pending(PendingLogin::new(
+                    url,
+                    resp.body,
+                    content_type,
+                    self.login.cookies().to_vec(),
+                    None,
+                ));
                 self.finish(Ok(Outcome::default()));
             }
             None => self.finish(Err(SearchError::Login(LoginError::Rejected(CAPTCHA.to_string())))),
@@ -493,14 +587,29 @@ impl SearchRun<'_> {
             return self.captcha_failed(resp.status, "the captcha's image");
         }
         let (url, body, content_type, _) = self.page.take().expect("the login page");
-        let image = CaptchaImage { content_type: resp.header("content-type").unwrap_or("").to_string(), data: resp.body };
-        self.session.keep_pending(PendingLogin::new(url, body, content_type, self.login.cookies().to_vec(), Some(image)));
-        self.finish(if self.challenge_only { Ok(Outcome::default()) } else { Err(SearchError::Login(LoginError::Captcha)) });
+        let image =
+            CaptchaImage { content_type: resp.header("content-type").unwrap_or("").to_string(), data: resp.body };
+        self.session.keep_pending(PendingLogin::new(
+            url,
+            body,
+            content_type,
+            self.login.cookies().to_vec(),
+            Some(image),
+        ));
+        self.finish(if self.challenge_only {
+            Ok(Outcome::default())
+        } else {
+            Err(SearchError::Login(LoginError::Captcha))
+        });
     }
 
     /// The login page or its image answered `status`: the captcha cannot be shown.
     fn captcha_failed(&mut self, status: u16, what: &str) {
-        let e = if self.challenge_only { SearchError::Status(status) } else { SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} ({what} answered HTTP {status})"))) };
+        let e = if self.challenge_only {
+            SearchError::Status(status)
+        } else {
+            SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} ({what} answered HTTP {status})")))
+        };
         self.finish(Err(e));
     }
 
@@ -524,7 +633,9 @@ impl SearchRun<'_> {
         let e = match (ask, e) {
             (Ask::New | Ask::Search { .. }, e) => return self.finish(Err(e)),
             (_, SearchError::Status(s)) => SearchError::Row(format!("the site answered {} with HTTP {s}", self.url)),
-            (_, SearchError::LoggedOut(_)) => SearchError::Row(format!("{} asked for a login again after one", self.url)),
+            (_, SearchError::LoggedOut(_)) => {
+                SearchError::Row(format!("{} asked for a login again after one", self.url))
+            }
             (_, e) => e,
         };
         if let Err(e) = self.tally.count::<()>(Err(e)) {
@@ -538,7 +649,14 @@ impl SearchRun<'_> {
                 let doc = Document::parse(body);
                 let sel = selectors();
                 for row in sel.new_rows.select_all(&doc, DOCUMENT) {
-                    let Some(href) = sel.link.select_first(&doc, row).and_then(|a| doc.attr(a, "href")).filter(|h| !h.trim().is_empty()) else { continue };
+                    let Some(href) = sel
+                        .link
+                        .select_first(&doc, row)
+                        .and_then(|a| doc.attr(a, "href"))
+                        .filter(|h| !h.trim().is_empty())
+                    else {
+                        continue;
+                    };
                     let url = self.t.at(href);
                     self.chain(Ask::Episode { url });
                 }
@@ -558,8 +676,12 @@ impl SearchRun<'_> {
                     let at = self.t.at(link.trim_end_matches('/'));
                     match (self.plan.season, self.plan.episode) {
                         (Some(s), Some(e)) => self.chain(Ask::Episode { url: format!("{at}/season_{s}/episode_{e}") }),
-                        (Some(s), None) => self.queue.push_back(Ask::Series { url: format!("{at}/season_{s}"), phrase: phrase.clone() }),
-                        (None, _) => self.queue.push_back(Ask::Series { url: format!("{at}/seasons"), phrase: phrase.clone() }),
+                        (Some(s), None) => self
+                            .queue
+                            .push_back(Ask::Series { url: format!("{at}/season_{s}"), phrase: phrase.clone() }),
+                        (None, _) => {
+                            self.queue.push_back(Ask::Series { url: format!("{at}/seasons"), phrase: phrase.clone() })
+                        }
                     }
                 }
                 Ok(())
@@ -581,8 +703,14 @@ impl SearchRun<'_> {
             }
             Ask::Files { code, details, published } => {
                 let doc = Document::parse(body);
-                let target = selectors().meta.select_first(&doc, DOCUMENT).and_then(|m| doc.attr(m, "content")).and_then(refresh_target);
-                let Some(target) = target else { return Err(SearchError::Row(format!("{} leads to no page of files", self.url))) };
+                let target = selectors()
+                    .meta
+                    .select_first(&doc, DOCUMENT)
+                    .and_then(|m| doc.attr(m, "content"))
+                    .and_then(refresh_target);
+                let Some(target) = target else {
+                    return Err(SearchError::Row(format!("{} leads to no page of files", self.url)));
+                };
                 let url = resolve_url(&self.url, target);
                 self.queue.push_front(Ask::List { url, code, details, published });
                 Ok(())
@@ -627,7 +755,16 @@ impl SearchRun<'_> {
     }
 
     pub fn logging_in(&self) -> bool {
-        !self.challenge_only && matches!(self.state, State::LoginDue | State::LoginWait | State::PageDue | State::PageWait | State::ImageDue | State::ImageWait)
+        !self.challenge_only
+            && matches!(
+                self.state,
+                State::LoginDue
+                    | State::LoginWait
+                    | State::PageDue
+                    | State::PageWait
+                    | State::ImageDue
+                    | State::ImageWait
+            )
     }
 
     pub fn adopt_session(&mut self, session: Session) {
@@ -713,11 +850,14 @@ fn has_class(doc: &Document, n: NodeId, class: &str) -> bool {
 /// The series of a search's answer, (English name, link) each; none when the site found none.
 /// An answer that is no JSON object, or has no `data`, is the site's failure.
 fn found(body: &str) -> Result<Option<Vec<(String, String)>>, SearchError> {
-    let answer: serde_json::Value = serde_json::from_str(body.trim()).map_err(|_| SearchError::Response("the series search answered no JSON".into()))?;
+    let answer: serde_json::Value = serde_json::from_str(body.trim())
+        .map_err(|_| SearchError::Response("the series search answered no JSON".into()))?;
     if answer.is_array() {
         return Ok(None);
     }
-    let Some(data) = answer.get("data") else { return Err(SearchError::Response("the series search answered without its data".into())) };
+    let Some(data) = answer.get("data") else {
+        return Err(SearchError::Response("the series search answered without its data".into()));
+    };
     let series: Vec<(String, String)> = data
         .get("series")
         .and_then(serde_json::Value::as_array)
@@ -740,7 +880,8 @@ fn narrowed(series: Vec<(String, String)>, dropped: &[String]) -> (Vec<(String, 
     if series.len() > 1 {
         for k in (1..=dropped.len()).rev() {
             let phrase = dropped[..k].join(" ").to_lowercase();
-            let kept: Vec<_> = series.iter().filter(|(name, _)| name.to_lowercase().contains(&phrase)).cloned().collect();
+            let kept: Vec<_> =
+                series.iter().filter(|(name, _)| name.to_lowercase().contains(&phrase)).cloned().collect();
             if !kept.is_empty() {
                 return (kept, dropped[k..].to_vec());
             }
@@ -759,7 +900,11 @@ fn play_code(onclick: &str) -> Option<Code> {
     }
     let (series, rest) = digits.split_at(digits.len() - 6);
     let (season, episode) = rest.split_at(3);
-    Some(Code { series: series.to_string(), season: season.trim_start_matches('0').to_string(), episode: episode.trim_start_matches('0').to_string() })
+    Some(Code {
+        series: series.to_string(),
+        season: season.trim_start_matches('0').to_string(),
+        episode: episode.trim_start_matches('0').to_string(),
+    })
 }
 
 /// What a button plays, unless it is greyed out (not out yet).
@@ -772,7 +917,14 @@ fn button_code(doc: &Document, button: NodeId) -> Option<Code> {
 
 /// The episodes or seasons a series' page offers for `phrase` (an episode's title must hold
 /// it, case aside), its words dropped from the end until one matches.
-fn series_page(t: &LostFilm, doc: &Document, url: &str, phrase: &[String], season: Option<u32>, episode: Option<u32>) -> Vec<Ask> {
+fn series_page(
+    t: &LostFilm,
+    doc: &Document,
+    url: &str,
+    phrase: &[String],
+    season: Option<u32>,
+    episode: Option<u32>,
+) -> Vec<Ask> {
     for k in (0..=phrase.len()).rev() {
         let found = series_page_for(t, doc, url, &phrase[..k].join(" ").to_lowercase(), season, episode);
         if !found.is_empty() {
@@ -782,13 +934,25 @@ fn series_page(t: &LostFilm, doc: &Document, url: &str, phrase: &[String], seaso
     Vec::new()
 }
 
-fn series_page_for(t: &LostFilm, doc: &Document, url: &str, phrase: &str, season: Option<u32>, episode: Option<u32>) -> Vec<Ask> {
+fn series_page_for(
+    t: &LostFilm,
+    doc: &Document,
+    url: &str,
+    phrase: &str,
+    season: Option<u32>,
+    episode: Option<u32>,
+) -> Vec<Ask> {
     let sel = selectors();
     let mut out = Vec::new();
     for block in sel.blocks.select_all(doc, DOCUMENT) {
         let pack = sel.pack.select_first(doc, block);
         if let (Some(s), Some(_)) = (season, pack) {
-            let code = sel.pack_season.select_first(doc, block).and_then(|n| doc.attr(n, "data-code")).and_then(|c| c.split_once('-')).map(|(_, s)| s.trim().to_string());
+            let code = sel
+                .pack_season
+                .select_first(doc, block)
+                .and_then(|n| doc.attr(n, "data-code"))
+                .and_then(|c| c.split_once('-'))
+                .map(|(_, s)| s.trim().to_string());
             if code.as_deref() != Some(s.to_string().as_str()) {
                 continue;
             }
@@ -796,7 +960,8 @@ fn series_page_for(t: &LostFilm, doc: &Document, url: &str, phrase: &str, season
         let rows = sel.episodes.select_all(doc, block);
         // The whole season when nothing narrower is asked and it is out; an ongoing season's
         // episodes otherwise (EXPLAINED `lostfilm-season-episodes`).
-        if phrase.is_empty() && episode.is_none()
+        if phrase.is_empty()
+            && episode.is_none()
             && let Some(code) = pack.and_then(|b| button_code(doc, b))
         {
             let published = rows.first().and_then(|&r| sel.delta.select_first(doc, r)).and_then(|d| row_date(doc, d));
@@ -807,16 +972,26 @@ fn series_page_for(t: &LostFilm, doc: &Document, url: &str, phrase: &str, season
             if has_class(doc, row, "not-available") {
                 continue;
             }
-            if !phrase.is_empty() && !sel.episode_title.select_first(doc, row).is_some_and(|n| doc.text(n).to_lowercase().contains(phrase)) {
+            if !phrase.is_empty()
+                && !sel
+                    .episode_title
+                    .select_first(doc, row)
+                    .is_some_and(|n| doc.text(n).to_lowercase().contains(phrase))
+            {
                 continue;
             }
-            let Some(code) = sel.episode_button.select_first(doc, row).and_then(|b| button_code(doc, b)) else { continue };
+            let Some(code) = sel.episode_button.select_first(doc, row).and_then(|b| button_code(doc, b)) else {
+                continue;
+            };
             if episode.is_some_and(|e| code.episode != e.to_string()) {
                 continue;
             }
             let delta = sel.delta.select_first(doc, row);
             let published = delta.and_then(|d| row_date(doc, d));
-            let details = delta.and_then(|d| doc.attr(d, "onclick")).and_then(quoted).map_or_else(|| url.to_string(), |p| t.at(p));
+            let details = delta
+                .and_then(|d| doc.attr(d, "onclick"))
+                .and_then(quoted)
+                .map_or_else(|| url.to_string(), |p| t.at(p));
             out.push(Ask::Files { code, details, published });
         }
     }
@@ -885,7 +1060,13 @@ fn refresh_target(content: &str) -> Option<&str> {
 
 /// The releases of a files page, one per quality; none on a page saying the content is blocked
 /// in Russia; any other page without files is the site's failure for this episode or season.
-fn files_page(doc: &Document, url: &str, code: &Code, details: &str, published: Timestamp) -> Result<Vec<Release>, SearchError> {
+fn files_page(
+    doc: &Document,
+    url: &str,
+    code: &Code,
+    details: &str,
+    published: Timestamp,
+) -> Result<Vec<Release>, SearchError> {
     let sel = selectors();
     let items = sel.items.select_all(doc, DOCUMENT);
     if items.is_empty() {
@@ -893,7 +1074,12 @@ fn files_page(doc: &Document, url: &str, code: &Code, details: &str, published: 
         if page.contains(GEO_BLOCKED) {
             return Ok(Vec::new());
         }
-        let why = sel.p.select_first(doc, DOCUMENT).map(|p| doc.text(p).trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| "no files".into());
+        let why = sel
+            .p
+            .select_first(doc, DOCUMENT)
+            .map(|p| doc.text(p).trim().to_string())
+            .filter(|t| !t.is_empty())
+            .unwrap_or_else(|| "no files".into());
         return Err(SearchError::Row(format!("the files page {url}: {why}")));
     }
     let series = sel.subtitle.select_first(doc, DOCUMENT).map(|n| doc.text(n)).unwrap_or_default();
@@ -905,7 +1091,11 @@ fn files_page(doc: &Document, url: &str, code: &Code, details: &str, published: 
     let numbering = episode_numbering(code);
     let mut out = Vec::new();
     for item in items {
-        let Some(link) = sel.file.select_first(doc, item).and_then(|a| doc.attr(a, "href")).map(str::trim).filter(|h| !h.is_empty()) else { continue };
+        let Some(link) =
+            sel.file.select_first(doc, item).and_then(|a| doc.attr(a, "href")).map(str::trim).filter(|h| !h.is_empty())
+        else {
+            continue;
+        };
         let link = resolve_url(url, link);
         let desc = sel.desc.select_first(doc, item).map(|n| doc.text(n)).unwrap_or_default();
         let (quality, size) = described(&desc);
@@ -959,7 +1149,14 @@ fn described(desc: &str) -> (String, Option<i64>) {
 /// `-Rip` `Rip`, a bare `1080` or `720` with its `p`.
 fn quality(raw: &str) -> String {
     let mut q = raw.to_string();
-    for (from, to) in [("-Rip", "Rip"), ("WEB-DLRip", "WEBDL"), ("WEB-DL", "WEBDL"), ("HDTVRip", "HDTV"), ("1080 ", "1080p "), ("720 ", "720p ")] {
+    for (from, to) in [
+        ("-Rip", "Rip"),
+        ("WEB-DLRip", "WEBDL"),
+        ("WEB-DL", "WEBDL"),
+        ("HDTVRip", "HDTV"),
+        ("1080 ", "1080p "),
+        ("720 ", "720p "),
+    ] {
         q = replace_ascii_ci(&q, from, to);
     }
     q
@@ -1005,7 +1202,13 @@ mod tests {
     }
 
     fn q(term: &str, season: Option<&str>, ep: Option<&str>) -> Query {
-        Query { kind: SearchType::Tv, q: Some(term.into()), season: season.map(Into::into), ep: ep.map(Into::into), ..Query::default() }
+        Query {
+            kind: SearchType::Tv,
+            q: Some(term.into()),
+            season: season.map(Into::into),
+            ep: ep.map(Into::into),
+            ..Query::default()
+        }
     }
 
     fn ok(body: &str) -> Response {
@@ -1044,7 +1247,10 @@ mod tests {
 
     #[test]
     fn descriptions() {
-        assert_eq!(described("Видео: 1080p WEB-DLRip. Размер: 3.45 ГБ. Перевод: Многоголосый"), ("1080p WEBDL".into(), Some(3_704_409_292)));
+        assert_eq!(
+            described("Видео: 1080p WEB-DLRip. Размер: 3.45 ГБ. Перевод: Многоголосый"),
+            ("1080p WEBDL".into(), Some(3_704_409_292))
+        );
         assert_eq!(described("Видео: SD. Размер: 700 МБ. Перевод: x"), ("SD".into(), Some(734_003_200)));
         assert_eq!(described("Видео: 720 HDTVRip. Размер: 1,2 ГБ"), ("720p HDTV".into(), parse_size("1,2 GB").ok()));
         assert_eq!(described("nothing"), (String::new(), None));
@@ -1053,7 +1259,10 @@ mod tests {
 
     #[test]
     fn series_narrowed_by_dropped_words() {
-        let s = vec![("Star Wars: The Clone Wars".to_string(), "/series/A".to_string()), ("Star Wars: Andor".to_string(), "/series/B".to_string())];
+        let s = vec![
+            ("Star Wars: The Clone Wars".to_string(), "/series/A".to_string()),
+            ("Star Wars: Andor".to_string(), "/series/B".to_string()),
+        ];
         let w = |x: &[&str]| x.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let (kept, left) = narrowed(s.clone(), &w(&["Clone", "Wars", "Finale"]));
         assert_eq!((kept.len(), kept[0].1.as_str(), left), (1, "/series/A", w(&["Finale"])));
@@ -1067,24 +1276,40 @@ mod tests {
         assert_eq!(found("[]").expect("read"), None);
         assert!(found(r#"{"result":"ok"}"#).is_err());
         assert!(found("<html>").is_err());
-        let s = found(r#"{"data":{"series":[{"title_orig":"Prison Break","link":"/series/Prison_Break"}]}}"#).expect("read").expect("series");
+        let s = found(r#"{"data":{"series":[{"title_orig":"Prison Break","link":"/series/Prison_Break"}]}}"#)
+            .expect("read")
+            .expect("series");
         assert_eq!(s, vec![("Prison Break".to_string(), "/series/Prison_Break".to_string())]);
     }
 
     fn files(items: &str) -> String {
-        format!(r#"<html><body><div class="inner-box--subtitle">Prison Break, 5 сезон 9 серия</div><div class="inner-box--text">Побег (Ogygia)</div>{items}</body></html>"#)
+        format!(
+            r#"<html><body><div class="inner-box--subtitle">Prison Break, 5 сезон 9 серия</div><div class="inner-box--text">Побег (Ogygia)</div>{items}</body></html>"#
+        )
     }
 
     fn item(desc: &str, link: &str) -> String {
-        format!(r#"<div class="inner-box--item"><div class="inner-box--desc">{desc}</div><div class="inner-box--link"><a href="{link}">x</a></div></div>"#)
+        format!(
+            r#"<div class="inner-box--item"><div class="inner-box--desc">{desc}</div><div class="inner-box--link"><a href="{link}">x</a></div></div>"#
+        )
     }
 
     #[test]
     fn files_pages() {
         let code = Code { series: "119".into(), season: "5".into(), episode: "9".into() };
-        let html = files(&(item("Видео: 1080p WEB-DLRip. Размер: 3.45 ГБ. Перевод: x", "https://n.tracktor.site/td.php?s=a") + &item("Видео: SD. Размер: 700 МБ. Перевод: x", "/td.php?s=b")));
+        let html = files(
+            &(item("Видео: 1080p WEB-DLRip. Размер: 3.45 ГБ. Перевод: x", "https://n.tracktor.site/td.php?s=a")
+                + &item("Видео: SD. Размер: 700 МБ. Перевод: x", "/td.php?s=b")),
+        );
         let doc = Document::parse(&html);
-        let r = files_page(&doc, "https://www.lostfilm.tv/V/?c=119", &code, "https://www.lostfilm.tv/series/Prison_Break/season_5/episode_9/", Timestamp(7)).expect("read");
+        let r = files_page(
+            &doc,
+            "https://www.lostfilm.tv/V/?c=119",
+            &code,
+            "https://www.lostfilm.tv/series/Prison_Break/season_5/episode_9/",
+            Timestamp(7),
+        )
+        .expect("read");
         assert_eq!(r.len(), 2);
         assert_eq!(r[0].title, "Prison Break - S5E9 - Ogygia - rus 1080p WEBDL (LostFilm)");
         assert_eq!(r[1].title, "Prison Break - S5E9 - Ogygia - rus SD (LostFilm)");
@@ -1093,11 +1318,17 @@ mod tests {
         let blocked = Document::parse(&format!("<p>{GEO_BLOCKED}</p>"));
         assert_eq!(files_page(&blocked, "u", &code, "d", Timestamp(0)).expect("read").len(), 0);
         let other = Document::parse("<p>Ошибка</p>");
-        assert!(matches!(files_page(&other, "u", &code, "d", Timestamp(0)), Err(SearchError::Row(w)) if w.ends_with("Ошибка")));
+        assert!(
+            matches!(files_page(&other, "u", &code, "d", Timestamp(0)), Err(SearchError::Row(w)) if w.ends_with("Ошибка"))
+        );
     }
 
     fn series_html() -> String {
-        let row = |code: &str, title: &str, class: &str| format!(r#"<tr class="{class}"><td class="gamma"><div>{title}</div></td><td class="delta" onclick="goTo('/series/X/season_2/episode_{code}/',false)"><span class="small-text">Eng: 0{code}.03.2020</span></td><td class="zeta"><div class="external-btn" onclick="PlayEpisode('7002{code:0>3}')"></div></td></tr>"#);
+        let row = |code: &str, title: &str, class: &str| {
+            format!(
+                r#"<tr class="{class}"><td class="gamma"><div>{title}</div></td><td class="delta" onclick="goTo('/series/X/season_2/episode_{code}/',false)"><span class="small-text">Eng: 0{code}.03.2020</span></td><td class="zeta"><div class="external-btn" onclick="PlayEpisode('7002{code:0>3}')"></div></td></tr>"#
+            )
+        };
         format!(
             r#"<div class="serie-block"><div class="movie-details-block"><div class="external-btn inactive" onclick="PlayEpisode('7002999')"></div><div class="haveseen-btn" data-code="7-2"></div></div><table class="movie-parts-list"><tbody>{}{}{}</tbody></table></div>
             <div class="serie-block"><div class="movie-details-block"><div class="external-btn" onclick="PlayEpisode('7001999')"></div><div class="haveseen-btn" data-code="7-1"></div></div><table class="movie-parts-list"><tbody>{}</tbody></table></div>"#,
@@ -1109,17 +1340,30 @@ mod tests {
     }
 
     fn codes(asks: &[Ask]) -> Vec<String> {
-        asks.iter().map(|a| match a { Ask::Files { code, .. } => format!("{}:{}", code.season, code.episode), _ => "?".into() }).collect()
+        asks.iter()
+            .map(|a| match a {
+                Ask::Files { code, .. } => format!("{}:{}", code.season, code.episode),
+                _ => "?".into(),
+            })
+            .collect()
     }
 
     #[test]
     fn series_pages() {
         let doc = Document::parse(&series_html());
         let t = lostfilm();
-        assert_eq!(codes(&series_page(&t, &doc, "u", &[], None, None)), ["2:2", "2:1", "1:999"], "season 2's episodes (its whole season not out), season 1 whole");
+        assert_eq!(
+            codes(&series_page(&t, &doc, "u", &[], None, None)),
+            ["2:2", "2:1", "1:999"],
+            "season 2's episodes (its whole season not out), season 1 whole"
+        );
         assert_eq!(codes(&series_page(&t, &doc, "u", &[], Some(1), None)), ["1:999"]);
         assert_eq!(codes(&series_page(&t, &doc, "u", &[], None, Some(1))), ["2:1"]);
-        assert_eq!(codes(&series_page(&t, &doc, "u", &["second".into(), "zzz".into()], None, None)), ["2:2"], "a phrase matching nothing drops its last words");
+        assert_eq!(
+            codes(&series_page(&t, &doc, "u", &["second".into(), "zzz".into()], None, None)),
+            ["2:2"],
+            "a phrase matching nothing drops its last words"
+        );
         let asks = series_page(&t, &doc, "u", &["pilot".into()], None, None);
         let Ask::Files { details, published, .. } = &asks[0] else { panic!("files") };
         assert_eq!(details, "https://www.lostfilm.tv/series/X/season_2/episode_1/");
@@ -1132,7 +1376,8 @@ mod tests {
         let doc = Document::parse(page);
         assert_eq!(episode_code(&doc).map(|c| episode_numbering(&c)), Some("S5E9".into()));
         assert_eq!(episode_date(&doc), site_date("09.03.2012"));
-        let inactive = Document::parse(r#"<div class="external-btn inactive" onclick="PlayEpisode('119005009')"></div>"#);
+        let inactive =
+            Document::parse(r#"<div class="external-btn inactive" onclick="PlayEpisode('119005009')"></div>"#);
         assert_eq!(episode_code(&inactive), None);
     }
 
@@ -1146,23 +1391,42 @@ mod tests {
         let mut asked = Vec::new();
         let mut logins = 0;
         let query = q("The Show Extra", Some("2"), None);
-        let out = crate::run_blocking(crate::NativeRun(crate::Inner::LostFilm(t.search(&mut session, &query, clock()))), |req| {
-            asked.push(format!("{:?} {}", req.method, req.url));
-            let cookie = req.headers.iter().any(|(k, v)| k == "Cookie" && v.contains("lf_session=1"));
-            match req.url.as_str() {
-                u if u.ends_with("ajaxik.php") && req.body.as_deref().is_some_and(|b| b.contains("type=login")) => {
-                    logins += 1;
-                    Response { status: 200, headers: vec![("Set-Cookie".into(), "lf_session=1; path=/".into())], body: br#"{"success":true,"result":"ok"}"#.to_vec() }
+        let out = crate::run_blocking(
+            crate::NativeRun(crate::Inner::LostFilm(t.search(&mut session, &query, clock()))),
+            |req| {
+                asked.push(format!("{:?} {}", req.method, req.url));
+                let cookie = req.headers.iter().any(|(k, v)| k == "Cookie" && v.contains("lf_session=1"));
+                match req.url.as_str() {
+                    u if u.ends_with("ajaxik.php") && req.body.as_deref().is_some_and(|b| b.contains("type=login")) => {
+                        logins += 1;
+                        Response {
+                            status: 200,
+                            headers: vec![("Set-Cookie".into(), "lf_session=1; path=/".into())],
+                            body: br#"{"success":true,"result":"ok"}"#.to_vec(),
+                        }
+                    }
+                    u if u.ends_with("ajaxik.php")
+                        && req.body.as_deref().is_some_and(|b| {
+                            b.contains("val=The+Show+Extra") || b.contains("val=The%20Show%20Extra")
+                        }) =>
+                    {
+                        ok(r#"{"data":false,"result":"ok"}"#)
+                    }
+                    u if u.ends_with("ajaxik.php") => {
+                        ok(r#"{"data":{"series":[{"title_orig":"The Show","link":"/series/X"}]},"result":"ok"}"#)
+                    }
+                    u if u.ends_with("series/X/season_2") && !cookie => ok(r#"<a href="/login">login</a>"#),
+                    u if u.ends_with("series/X/season_2") => ok(&series_html()),
+                    u if u.contains("v_search.php") && cookie => {
+                        ok(r#"<meta http-equiv="refresh" content="0; url=/V/?c=7&amp;s=2&amp;e=2">"#)
+                    }
+                    u if u.contains("/V/") => {
+                        ok(&files(&item("Видео: SD. Размер: 700 МБ. Перевод: x", "https://n.tracktor.site/td.php?s=a")))
+                    }
+                    _ => Response { status: 404, headers: Vec::new(), body: Vec::new() },
                 }
-                u if u.ends_with("ajaxik.php") && req.body.as_deref().is_some_and(|b| b.contains("val=The+Show+Extra") || b.contains("val=The%20Show%20Extra")) => ok(r#"{"data":false,"result":"ok"}"#),
-                u if u.ends_with("ajaxik.php") => ok(r#"{"data":{"series":[{"title_orig":"The Show","link":"/series/X"}]},"result":"ok"}"#),
-                u if u.ends_with("series/X/season_2") && !cookie => ok(r#"<a href="/login">login</a>"#),
-                u if u.ends_with("series/X/season_2") => ok(&series_html()),
-                u if u.contains("v_search.php") && cookie => ok(r#"<meta http-equiv="refresh" content="0; url=/V/?c=7&amp;s=2&amp;e=2">"#),
-                u if u.contains("/V/") => ok(&files(&item("Видео: SD. Размер: 700 МБ. Перевод: x", "https://n.tracktor.site/td.php?s=a"))),
-                _ => Response { status: 404, headers: Vec::new(), body: Vec::new() },
-            }
-        })
+            },
+        )
         .expect("the search");
         // The season page's `Extra` is no episode title: dropped; season 2's two episodes.
         assert_eq!(out.releases.len(), 1, "{asked:#?}");
@@ -1171,7 +1435,10 @@ mod tests {
     }
 
     fn with_cookie(status: u16, cookie: &str, content_type: &str, body: &[u8]) -> Response {
-        let headers = vec![("Set-Cookie".to_string(), format!("{cookie}; path=/")), ("Content-Type".to_string(), content_type.to_string())];
+        let headers = vec![
+            ("Set-Cookie".to_string(), format!("{cookie}; path=/")),
+            ("Content-Type".to_string(), content_type.to_string()),
+        ];
         Response { status, headers, body: body.to_vec() }
     }
 
@@ -1206,7 +1473,10 @@ mod tests {
         run.feed(with_cookie(200, "pre=1", "application/json", br#"{"error":1,"result":"ok"}"#));
         assert!(run.logging_in(), "the captcha's fetch is part of the login");
         let page = request(&mut run);
-        assert_eq!((page.method, page.url.as_str(), header(&page, "cookie")), (Method::Get, "https://www.lostfilm.tv/login", Some("pre=1")));
+        assert_eq!(
+            (page.method, page.url.as_str(), header(&page, "cookie")),
+            (Method::Get, "https://www.lostfilm.tv/login", Some("pre=1"))
+        );
         run.feed(with_cookie(200, "PHPSESSID=cap7", "text/html; charset=UTF-8", CAPTCHA_PAGE.as_bytes()));
         let image = request(&mut run);
         assert_eq!(image.url, "https://www.lostfilm.tv/simple_captcha.php?sid=42");
@@ -1231,11 +1501,22 @@ mod tests {
         assert!(session.captcha().is_none(), "answered");
         let mut run = t.search(&mut session, &q("", None, None), clock());
         let login = request(&mut run);
-        assert_eq!(login.body.as_deref(), Some("act=users&type=login&mail=user%40example.org&pass=secret&rem=1&need_captcha=1&captcha=x7k"));
+        assert_eq!(
+            login.body.as_deref(),
+            Some("act=users&type=login&mail=user%40example.org&pass=secret&rem=1&need_captcha=1&captcha=x7k")
+        );
         assert_eq!(header(&login, "cookie"), Some("pre=1; PHPSESSID=cap7; img=2"));
         run.feed(with_cookie(200, "lf_session=s1", "application/json", br#"{"success":true,"result":"ok"}"#));
         assert!(!run.logging_in() && !run.failed());
-        assert_eq!(run.session().cookies(), [("pre".to_string(), "1".to_string()), ("PHPSESSID".to_string(), "cap7".to_string()), ("img".to_string(), "2".to_string()), ("lf_session".to_string(), "s1".to_string())]);
+        assert_eq!(
+            run.session().cookies(),
+            [
+                ("pre".to_string(), "1".to_string()),
+                ("PHPSESSID".to_string(), "cap7".to_string()),
+                ("img".to_string(), "2".to_string()),
+                ("lf_session".to_string(), "s1".to_string())
+            ]
+        );
         let new = request(&mut run);
         assert_eq!(new.url, "https://www.lostfilm.tv/new");
         drop(run);
@@ -1291,7 +1572,10 @@ mod tests {
         run.feed(ok(r#"{"error":1}"#));
         request(&mut run);
         run.feed(Response { status: 503, headers: Vec::new(), body: Vec::new() });
-        assert_eq!(done(&mut run), Err(SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} (the login page answered HTTP 503)")))));
+        assert_eq!(
+            done(&mut run),
+            Err(SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} (the login page answered HTTP 503)"))))
+        );
         drop(run);
         assert!(session.captcha().is_none());
     }
@@ -1307,7 +1591,11 @@ mod tests {
         run.feed(with_cookie(200, "PHPSESSID=cap7", "text/html", CAPTCHA_PAGE.as_bytes()));
         let image = request(&mut run);
         assert_eq!(header(&image, "cookie"), Some("PHPSESSID=cap7"));
-        run.feed(Response { status: 200, headers: vec![("Content-Type".into(), "image/png".into())], body: b"png".to_vec() });
+        run.feed(Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), "image/png".into())],
+            body: b"png".to_vec(),
+        });
         assert_eq!(done(&mut run), Ok(Outcome::default()));
         drop(run);
         assert_eq!(session.cookies(), [("lf_session".to_string(), "s1".to_string())]);

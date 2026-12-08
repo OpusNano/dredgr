@@ -14,7 +14,15 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "anidex", implementation: "Anidex", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "anidex",
+    implementation: "Anidex",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const HTML: &str = "text/html; charset=utf-8";
 
@@ -77,9 +85,21 @@ fn row_html(r: &Row) -> String {
         Some(l) => format!("<img class=\"flag\" src=\"/images/flags/x.png\" title=\"{l}\">"),
         None => String::new(),
     };
-    let name = format!("<a class=\"torrent\"{}><span class=\"span-1440\"{}>{}</span></a>", attr("href", &r.href), attr("title", &r.title), r.title.as_deref().unwrap_or("untitled"));
-    let dl = r.dl.as_ref().map(|d| format!("<a href=\"{d}\"><img src=\"/images/dl.png\" alt=\"torrent\"></a>")).unwrap_or_default();
-    let magnet = r.magnet.as_ref().map(|m| format!("<a href=\"{m}\"><img src=\"/images/magnet.png\" alt=\"magnet\"></a>")).unwrap_or_default();
+    let name = format!(
+        "<a class=\"torrent\"{}><span class=\"span-1440\"{}>{}</span></a>",
+        attr("href", &r.href),
+        attr("title", &r.title),
+        r.title.as_deref().unwrap_or("untitled")
+    );
+    let dl =
+        r.dl.as_ref()
+            .map(|d| format!("<a href=\"{d}\"><img src=\"/images/dl.png\" alt=\"torrent\"></a>"))
+            .unwrap_or_default();
+    let magnet = r
+        .magnet
+        .as_ref()
+        .map(|m| format!("<a href=\"{m}\"><img src=\"/images/magnet.png\" alt=\"magnet\"></a>"))
+        .unwrap_or_default();
     format!(
         "<tr><td class=\"text-center\">{cat}{flag}</td><td class=\"text-center\"><a href=\"/?page=search&amp;group_id=7\"><img src=\"/images/auth.png\" title=\"Authorised\"></a></td><td class=\"text-left\">{name}</td><td class=\"text-center\">2</td><td class=\"text-center\">{dl}</td><td class=\"text-center\">{magnet}</td><td class=\"text-center\">{}</td><td class=\"text-center\"{}>3 days ago</td><td class=\"text-center text-success\">{}</td><td class=\"text-center text-danger\">{}</td><td class=\"text-center\">{}</td></tr>",
         r.size,
@@ -103,7 +123,13 @@ pub(super) fn rows() -> Vec<Row> {
     no_flag.lang = None;
     vec![
         row(5101, "[SubGroup] Attack on Titan - 01 [1080p].mkv", "1", "English", "2025-01-15 12:34:56 UTC"),
-        row(5102, "[RawGroup] Shingeki no Kyojin - 01 (BD 1920x1080 x264 FLAC)", "2", "Japanese", "2025-01-14 23:59:59 UTC"),
+        row(
+            5102,
+            "[RawGroup] Shingeki no Kyojin - 01 (BD 1920x1080 x264 FLAC)",
+            "2",
+            "Japanese",
+            "2025-01-14 23:59:59 UTC",
+        ),
         row(5103, "Some Light Novel Vol. 3 (EPUB)", "6", "English", "2024-12-31 00:00:00 UTC"),
         row(5104, "Some Manga v02 [Scanlation]", "7", "Polish", "2024-06-01 08:00:00 UTC"),
         row(5105, "Some OST - Opening Theme [FLAC]", "10", "Japanese", "2024-02-29 13:14:15 UTC"),
@@ -256,14 +282,45 @@ fn groups() -> Vec<Group> {
                 Step::Test,
             ],
         },
-        Group { name: "authorised", settings: vec![("authorisedOnly", json!(true))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("keyword", &[("t", "search"), ("q", "titan"), ("cat", "5070")])] },
-        Group { name: "lang-one", settings: vec![("languagesOnly", json!([1]))], steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])] },
+        Group {
+            name: "authorised",
+            settings: vec![("authorisedOnly", json!(true))],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("keyword", &[("t", "search"), ("q", "titan"), ("cat", "5070")]),
+            ],
+        },
+        Group {
+            name: "lang-one",
+            settings: vec![("languagesOnly", json!([1]))],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
+        },
         Group {
             name: "lang-many",
             settings: vec![("languagesOnly", json!([30, 2, 1])), ("authorisedOnly", json!(true))],
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), search("cats", &[("t", "search"), ("q", "x y"), ("cat", "5070,7020")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                search("cats", &[("t", "search"), ("q", "x y"), ("cat", "5070,7020")]),
+            ],
         },
-        Group { name: "add-empty", settings: plain(), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] },
+        Group {
+            name: "add-empty",
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site(&[]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
+        },
     ];
     // A grab answered otherwise; a search after it: whether the grab backed the indexer off.
     let dl = |status: u16, ct: &str, body: &str| {
@@ -297,7 +354,19 @@ fn groups() -> Vec<Group> {
     ];
     for (name, first, rows) in grabs {
         let s = site_full(search_route(200, HTML, &page(&rows)), first);
-        g.push(Group { name, settings: plain(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: s }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Attack on Titan")])] });
+        g.push(Group {
+            name,
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: s },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Site { site: site(&few()) },
+                search("after", &[("t", "search"), ("q", "Attack on Titan")]),
+            ],
+        });
     }
     // A search answered otherwise, after an add on a working site; a search after it: whether
     // the failure backed the indexer off.
@@ -310,18 +379,34 @@ fn groups() -> Vec<Group> {
         ("e500", search_route(500, HTML, "<html>Server Error</html>")),
         ("e503", search_route(503, HTML, "<html>Service unavailable</html>")),
         ("e204", search_route(204, HTML, "")),
-        ("redirect-away", json!({"method": "GET", "path": "", "status": 302, "content_type": HTML, "headers": [["Location", "{BASE}moved"]], "body": ""})),
+        (
+            "redirect-away",
+            json!({"method": "GET", "path": "", "status": 302, "content_type": HTML, "headers": [["Location", "{BASE}moved"]], "body": ""}),
+        ),
         ("no-table", search_route(200, HTML, "<html><body><div id=\"content\"><p>Maintenance</p></div></body></html>")),
         ("no-rows", search_route(200, HTML, &page(&[]))),
         ("empty-body", search_route(200, HTML, "")),
         ("json", search_route(200, "application/json", "{\"torrents\": []}")),
-        ("latin1", json!({"method": "GET", "path": "", "status": 200, "content_type": "text/html; charset=iso-8859-1", "body": page(&[row(5101, "Caf\u{e9} Show [720p]", "1", "Fran\u{e7}ais", "2020-01-01 00:00:00 UTC")]), "body_latin1": true})),
-        ("no-charset", search_route(200, "text/html", &page(&[row(5101, "Café Show [720p]", "1", "Français", "2020-01-01 00:00:00 UTC")]))),
+        (
+            "latin1",
+            json!({"method": "GET", "path": "", "status": 200, "content_type": "text/html; charset=iso-8859-1", "body": page(&[row(5101, "Caf\u{e9} Show [720p]", "1", "Fran\u{e7}ais", "2020-01-01 00:00:00 UTC")]), "body_latin1": true}),
+        ),
+        (
+            "no-charset",
+            search_route(
+                200,
+                "text/html",
+                &page(&[row(5101, "Café Show [720p]", "1", "Français", "2020-01-01 00:00:00 UTC")]),
+            ),
+        ),
     ];
     for (name, route) in failing {
         let mut s = site_with(route);
         if name == "redirect-away" {
-            s["routes"].as_array_mut().expect("routes").insert(0, json!({"method": "GET", "path": "moved", "status": 200, "content_type": HTML, "body": page(&few())}));
+            s["routes"].as_array_mut().expect("routes").insert(
+                0,
+                json!({"method": "GET", "path": "moved", "status": 200, "content_type": HTML, "body": page(&few())}),
+            );
         }
         g.push(Group {
             name,
@@ -413,7 +498,9 @@ fn groups() -> Vec<Group> {
         ("cells-ten", |r| {
             r.raw = Some("<td><a href=\"/?id=1\">A</a><img title=\"English\"></td><td></td><td><a href=\"/torrent/5101\"><span title=\"Ten Cells\">Ten</span></a></td><td></td><td><a href=\"/dl/5101\">dl</a></td><td></td><td>1 GB</td><td title=\"2025-01-15 12:34:56 UTC\">x</td><td>25</td><td>4</td>".into())
         }),
-        ("cells-seven", |r| r.raw = Some("<td><a href=\"/?id=1\">A</a></td><td></td><td><a href=\"/torrent/5101\"><span title=\"Seven Cells\">Seven</span></a></td><td></td><td><a href=\"/dl/5101\">dl</a></td><td></td><td>1 GB</td>".into())),
+        ("cells-seven", |r| {
+            r.raw = Some("<td><a href=\"/?id=1\">A</a></td><td></td><td><a href=\"/torrent/5101\"><span title=\"Seven Cells\">Seven</span></a></td><td></td><td><a href=\"/dl/5101\">dl</a></td><td></td><td>1 GB</td>".into())
+        }),
         ("cells-th", |r| r.raw = Some("<th>Category</th><th>Auth</th><th>Filename</th>".into())),
         ("cells-colspan", |r| r.raw = Some("<td colspan=\"11\">No torrents in this category</td>".into())),
         ("flag-first-img", |r| {
@@ -426,19 +513,40 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&rows) }, search(case, &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&rows) },
+                search(case, &[("t", "search")]),
+            ],
         });
     }
     let p = page(&few());
     let shapes: Vec<(&'static str, String)> = vec![
         ("no-tbody", p.replace("<tbody>", "").replace("</tbody>", "")),
-        ("header-in-tbody", p.replace("</thead><tbody>", "<tr><th>x</th></tr></thead><tbody><tr><th>Category</th><th>Auth</th></tr>")),
+        (
+            "header-in-tbody",
+            p.replace("</thead><tbody>", "<tr><th>x</th></tr></thead><tbody><tr><th>Category</th><th>Auth</th></tr>"),
+        ),
         ("outside-content", p.replace("<div id=\"content\">", "<div id=\"other\">")),
         ("two-tables", format!("{}{}", page(&few()[..1]), page(&few()[1..]))),
-        ("table-in-table", p.replace("<div class=\"table-responsive\">", "<table><tbody><tr><td><div class=\"table-responsive\">").replace("</table></div></div>", "</table></div></td></tr></tbody></table></div>")),
+        (
+            "table-in-table",
+            p.replace("<div class=\"table-responsive\">", "<table><tbody><tr><td><div class=\"table-responsive\">")
+                .replace("</table></div></div>", "</table></div></td></tr></tbody></table></div>"),
+        ),
     ];
     for (name, body) in shapes {
-        g.push(Group { name, settings: plain(), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_with(search_route(200, HTML, &body)) }, search(name, &[("t", "search")])] });
+        g.push(Group {
+            name,
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with(search_route(200, HTML, &body)) },
+                search(name, &[("t", "search")]),
+            ],
+        });
     }
     g
 }
@@ -493,19 +601,42 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native anidex`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native anidex`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn requests(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
+            .collect()
     }
 
     fn items(s: &Value) -> usize {
@@ -535,7 +666,10 @@ mod tests {
         assert_eq!(requests(step(&doc, "rows", "grab", None)), ["GET /dl/5101"]);
         let first = &step(&doc, "rows", "search", Some("rss"))["items"][0];
         assert_eq!(first["title"], "[SubGroup] Attack on Titan - 01 [1080p].mkv [English]");
-        assert!(first["guid"].as_str().is_some_and(|g| g.ends_with("//torrent/5101")), "the base and the link as written");
+        assert!(
+            first["guid"].as_str().is_some_and(|g| g.ends_with("//torrent/5101")),
+            "the base and the link as written"
+        );
     }
 
     /// Answers: anything but 200 fails, 5xx asked three times; a row Prowlarr cannot read fails
@@ -544,18 +678,33 @@ mod tests {
     #[test]
     fn anidex_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, status, asked) in [("e204", 429, 1), ("e403-rows", 429, 1), ("e500", 429, 3), ("redirect-away", 200, 2), ("no-table", 200, 1)] {
+        for (g, status, asked) in
+            [("e204", 429, 1), ("e403-rows", 429, 1), ("e500", 429, 3), ("redirect-away", 200, 2), ("no-table", 200, 1)]
+        {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), requests(s).len()), (Some(status), asked), "{g}");
         }
         for g in ["cat-none", "cat-no-query", "added-lower-utc", "seeders-big", "cells-ten", "header-in-tbody"] {
             assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
         }
-        for (g, n) in [("cat-unknown", 2), ("title-empty-no-lang", 2), ("title-none", 3), ("links-none", 3), ("table-in-table", 3)] {
+        for (g, n) in [
+            ("cat-unknown", 2),
+            ("title-empty-no-lang", 2),
+            ("title-none", 3),
+            ("links-none", 3),
+            ("table-in-table", 3),
+        ] {
             assert_eq!(items(step(&doc, g, "search", Some(g))), n, "{g}");
         }
         for (g, grab, after) in [("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-magnet-only", 500, 429)] {
-            assert_eq!((step(&doc, g, "grab", None)["status"].as_u64(), step(&doc, g, "search", Some("after"))["status"].as_u64()), (Some(grab), Some(after)), "{g}");
+            assert_eq!(
+                (
+                    step(&doc, g, "grab", None)["status"].as_u64(),
+                    step(&doc, g, "search", Some("after"))["status"].as_u64()
+                ),
+                (Some(grab), Some(after)),
+                "{g}"
+            );
         }
         assert_eq!(requests(step(&doc, "grab-magnet-only", "grab", None)), ["GET /"]);
         let clock = golden(Phase::Clocked);

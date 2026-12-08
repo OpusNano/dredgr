@@ -122,7 +122,11 @@ pub fn parent(id: u32) -> u32 {
 /// it has a category and, if the client asked for some, one of them or a child of one (observed
 /// for definitions, Generic sites and native trackers).
 pub fn wanted(categories: &[u32], requested: &[u32]) -> bool {
-    !categories.is_empty() && (requested.is_empty() || categories.iter().any(|&c| requested.contains(&c) || (c < CUSTOM_BASE && requested.contains(&parent(c)))))
+    !categories.is_empty()
+        && (requested.is_empty()
+            || categories
+                .iter()
+                .any(|&c| requested.contains(&c) || (c < CUSTOM_BASE && requested.contains(&parent(c)))))
 }
 
 /// One tracker category and what it maps to.
@@ -158,7 +162,13 @@ impl CategoryMap {
             // Observed: a mapping with a description gets a custom category, one without does
             // not (`Movies/HD` without `desc` in `dredgrprobejson`).
             let custom = m.desc.as_ref().map(|_| custom_id(&m.id));
-            mappings.push(Mapping { tracker: m.id.clone(), standard, custom, desc: m.desc.clone(), default: m.default });
+            mappings.push(Mapping {
+                tracker: m.id.clone(),
+                standard,
+                custom,
+                desc: m.desc.clone(),
+                default: m.default,
+            });
         }
         CategoryMap { mappings }
     }

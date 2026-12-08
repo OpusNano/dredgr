@@ -77,7 +77,13 @@ pub mod tags {
     pub const INTERNAL: u16 = 8;
     pub const SCENE: u16 = 16;
     /// Each flag with its tag text, in the order they are written.
-    pub const NAMES: [(u16, &str); 5] = [(DOUBLE_UPLOAD, "doubleupload"), (HALF_LEECH, "halfleech"), (FREELEECH, "freeleech"), (INTERNAL, "internal"), (SCENE, "scene")];
+    pub const NAMES: [(u16, &str); 5] = [
+        (DOUBLE_UPLOAD, "doubleupload"),
+        (HALF_LEECH, "halfleech"),
+        (FREELEECH, "freeleech"),
+        (INTERNAL, "internal"),
+        (SCENE, "scene"),
+    ];
     /// A native tracker's flags, set without [`STATED`] (PassThePopcorn's): written
     /// `golden`, `approved` before the tags derived from the factors and `scene` after them
     /// (observed, `native/ptp.json` `rows`: `golden,approved,freeleech,neutralleech`,
@@ -226,9 +232,41 @@ macro_rules! optional_fields {
 }
 
 optional_fields!(
-    guid, languages, subs, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track,
-    size, files, grabs, seeders, leechers, peers, download_volume_factor, upload_volume_factor, minimum_ratio, minimum_seed_time, imdb, tmdb, tvdb, tvrage, tvmaze,
-    trakt, douban, year,
+    guid,
+    languages,
+    subs,
+    download,
+    magnet,
+    infohash,
+    details,
+    poster,
+    description,
+    genre,
+    author,
+    book_title,
+    publisher,
+    album,
+    artist,
+    label,
+    track,
+    size,
+    files,
+    grabs,
+    seeders,
+    leechers,
+    peers,
+    download_volume_factor,
+    upload_volume_factor,
+    minimum_ratio,
+    minimum_seed_time,
+    imdb,
+    tmdb,
+    tvdb,
+    tvrage,
+    tvmaze,
+    trakt,
+    douban,
+    year,
 );
 
 /// A piece of [`Releases`]' text or category list.
@@ -321,7 +359,25 @@ impl<'a> ReleaseRef<'a> {
         self.at(self.values.title)
     }
 
-    text_getters!(guid, download, magnet, infohash, details, poster, description, genre, author, book_title, publisher, album, artist, label, track, languages, subs);
+    text_getters!(
+        guid,
+        download,
+        magnet,
+        infohash,
+        details,
+        poster,
+        description,
+        genre,
+        author,
+        book_title,
+        publisher,
+        album,
+        artist,
+        label,
+        track,
+        languages,
+        subs
+    );
 
     /// Standard and custom category ids, in the order they are reported.
     pub fn categories(&self) -> &'a [u32] {
@@ -448,7 +504,11 @@ impl Releases {
     /// Keep only the releases within the sizes a search asked for (`minsize`, `maxsize`, in
     /// bytes); one whose size is not known is kept.
     pub fn retain_sizes(&mut self, min: Option<u64>, max: Option<u64>) {
-        self.retain(|r, p| r.field::<i64>(p, Field::size).is_none_or(|s| min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)));
+        self.retain(|r, p| {
+            r.field::<i64>(p, Field::size).is_none_or(|s| {
+                min.is_none_or(|m| s >= 0 && s as u64 >= m) && max.is_none_or(|m| s < 0 || s as u64 <= m)
+            })
+        });
     }
 
     /// Keep the releases `keep` accepts, in order, their slots moved down with them.
@@ -485,7 +545,8 @@ impl Releases {
     /// One optional field of a packed release, without unpacking the others.
     fn field<T: Slot>(&self, p: &Packed, f: Field) -> Option<T> {
         let bit = 1u64 << f as u32;
-        (p.present & bit != 0).then(|| T::from_slot(self.slots[p.at as usize + (p.present & (bit - 1)).count_ones() as usize]))
+        (p.present & bit != 0)
+            .then(|| T::from_slot(self.slots[p.at as usize + (p.present & (bit - 1)).count_ones() as usize]))
     }
 
     /// Keep only the first release of each guid (the site's own, else the download link, else
@@ -498,7 +559,11 @@ impl Releases {
         }
         fn guid<'r>(r: &'r Releases, p: &Packed) -> Option<&'r str> {
             let span = |f| r.field::<Span>(p, f);
-            span(Field::guid).or_else(|| span(Field::download)).or_else(|| span(Field::magnet)).or_else(|| span(Field::details)).map(|s| r.at(s))
+            span(Field::guid)
+                .or_else(|| span(Field::download))
+                .or_else(|| span(Field::magnet))
+                .or_else(|| span(Field::details))
+                .map(|s| r.at(s))
         }
         const ON_STACK: usize = 512;
         const EMPTY: u32 = u32::MAX;
@@ -723,8 +788,9 @@ fn is_foreign_digit(c: char) -> bool {
 /// The zero of every run of ten `Nd` digits in the Basic Multilingual Plane after ASCII's
 /// (checked against the regex engine's Unicode data, which `\d` reads, by a test).
 const FOREIGN_DIGITS: [u16; 36] = [
-    0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090,
-    0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
+    0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, 0x0DE6, 0x0E50,
+    0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50,
+    0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
 ];
 
 /// A size such as `1.5 GB`, `700MiB`, `1,024.4 MB` or a plain byte count, in bytes, read the way
@@ -896,7 +962,11 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
 /// links that hold several numbers.
 pub fn parse_id(text: &str, imdb: bool) -> Option<u64> {
     let t = text.trim();
-    let start = if imdb { t.find("tt").map(|i| i + 2).filter(|&i| t[i..].starts_with(|c: char| c.is_ascii_digit())) } else { None };
+    let start = if imdb {
+        t.find("tt").map(|i| i + 2).filter(|&i| t[i..].starts_with(|c: char| c.is_ascii_digit()))
+    } else {
+        None
+    };
     let from = match start {
         Some(i) => &t[i..],
         None => &t[t.find(|c: char| c.is_ascii_digit())?..],
@@ -951,7 +1021,8 @@ pub fn push_genre(raw: &str, out: &mut String) {
 /// a base32 hash, a short one and one with other letters each failed the whole search).
 pub fn is_info_hash(hash: &str) -> bool {
     let b = hash.as_bytes();
-    b.len() == 40 && b.iter().fold(true, |ok, &c| ok & ((c.wrapping_sub(b'0') < 10) | ((c | 0x20).wrapping_sub(b'a') < 6)))
+    b.len() == 40
+        && b.iter().fold(true, |ok, &c| ok & ((c.wrapping_sub(b'0') < 10) | ((c | 0x20).wrapping_sub(b'a') < 6)))
 }
 
 /// The trackers Prowlarr 2.7.0 puts on the magnet link it makes from an info hash, in its order
@@ -1075,7 +1146,8 @@ impl<'a> UrlBase<'a> {
             (scheme, &rest[..authority_end], path_and_more, base_path, dir)
         });
         let plain_origin = parts.and_then(|(scheme, authority, ..)| {
-            (scheme.len() > 1 && plain_authority(scheme, authority)).then(|| &base[..scheme.len() + 3 + authority.len()])
+            (scheme.len() > 1 && plain_authority(scheme, authority))
+                .then(|| &base[..scheme.len() + 3 + authority.len()])
         });
         UrlBase { base, parts, plain_origin }
     }
@@ -1158,7 +1230,11 @@ impl<'a> UrlBase<'a> {
         };
         let authority_end = find_authority_end(net.as_bytes()).unwrap_or(net.len());
         let (authority, tail) = net.split_at(authority_end);
-        if tail.starts_with('/') && plain_authority(scheme, authority) && !path_has_dot_segment(tail.as_bytes()) && memchr::memchr(b'\\', tail.as_bytes()).is_none() {
+        if tail.starts_with('/')
+            && plain_authority(scheme, authority)
+            && !path_has_dot_segment(tail.as_bytes())
+            && memchr::memchr(b'\\', tail.as_bytes()).is_none()
+        {
             out.push_str(link);
             return Some(scheme.len() + 3 + authority_end);
         }
@@ -1215,7 +1291,9 @@ impl<'a> UrlBase<'a> {
         // A `gopher` link has no query: its `?` is part of the path (observed:
         // `gopher://h/b\a?x=\y` gave `gopher://h/b%5Ca%3Fx=%5Cy`).
         let gopher = scheme.eq_ignore_ascii_case("gopher");
-        let path_end = if gopher { memchr::memchr(b'#', tail.as_bytes()) } else { memchr::memchr2(b'?', b'#', tail.as_bytes()) }.unwrap_or(tail.len());
+        let path_end =
+            if gopher { memchr::memchr(b'#', tail.as_bytes()) } else { memchr::memchr2(b'?', b'#', tail.as_bytes()) }
+                .unwrap_or(tail.len());
         let slashes = converts_path_slashes(scheme) && memchr::memchr(b'\\', &tail.as_bytes()[..path_end]).is_some();
         if slashes || (gopher && memchr::memchr(b'?', &tail.as_bytes()[..path_end]).is_some()) {
             let path = if slashes { tail[..path_end].replace('\\', "/") } else { tail[..path_end].to_string() };
@@ -1251,7 +1329,10 @@ impl<'a> UrlBase<'a> {
         }
         if let Some(colon) = link.find(':') {
             let scheme = &link[..colon];
-            if !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.')) && scheme.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            if !scheme.is_empty()
+                && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+                && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            {
                 // The scheme in lower case (observed 2026-11-14, `cargo xtask compare`,
                 // `dredgrprobemagnet`: a download link `MAGNET:?xt=...` was written `magnet:?xt=...`).
                 // **Probe**: the host's case.
@@ -1357,13 +1438,15 @@ fn converts_path_slashes(scheme: &str) -> bool {
 fn split_scheme(link: &str) -> Option<(&str, &str)> {
     let colon = memchr::memchr(b':', link.as_bytes())?;
     let scheme = &link.as_bytes()[..colon];
-    (scheme.first()?.is_ascii_alphabetic() && scheme.iter().all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'.')))
-        .then(|| (&link[..colon], &link[colon + 1..]))
+    (scheme.first()?.is_ascii_alphabetic()
+        && scheme.iter().all(|&c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'.')))
+    .then(|| (&link[..colon], &link[colon + 1..]))
 }
 
 /// Whether the path of a link (up to its `?` or `#`) holds `/.`, where a dot segment may start.
 fn path_has_dot_segment(link: &[u8]) -> bool {
-    memchr::memchr_iter(b'.', link).any(|i| i > 0 && link[i - 1] == b'/' && memchr::memchr2(b'?', b'#', &link[..i]).is_none())
+    memchr::memchr_iter(b'.', link)
+        .any(|i| i > 0 && link[i - 1] == b'/' && memchr::memchr2(b'?', b'#', &link[..i]).is_none())
 }
 
 /// Whether a path holds `/.` (a dot segment may start there).
@@ -1376,7 +1459,8 @@ fn has_slash_dot(s: &str) -> bool {
 /// `..` segments removed (RFC 3986 5.2.4); query and fragment are kept as they are.
 fn push_without_dots(out: &mut String, dir: &str, link: &str) {
     let link_path = &link[..link.find(['?', '#']).unwrap_or(link.len())];
-    let may_have_dot_segment = has_slash_dot(dir) || has_slash_dot(link_path) || (dir.ends_with('/') && link_path.starts_with('.'));
+    let may_have_dot_segment =
+        has_slash_dot(dir) || has_slash_dot(link_path) || (dir.ends_with('/') && link_path.starts_with('.'));
     if !may_have_dot_segment {
         out.push_str(dir);
         out.push_str(link);
@@ -1439,8 +1523,21 @@ mod tests {
             douban: Some(7),
             ..Release::default()
         };
-        let sparse = |t: &str| Release { title: t.into(), magnet: Some(format!("magnet:?xt={t}")), size: Some(-1), ..Release::default() };
-        let list = [full("a", "g1", 10), sparse("b"), full("c", "g1", 20), full("d", "g2", 3000), sparse("e"), full("f", "g3", 40), sparse("g")];
+        let sparse = |t: &str| Release {
+            title: t.into(),
+            magnet: Some(format!("magnet:?xt={t}")),
+            size: Some(-1),
+            ..Release::default()
+        };
+        let list = [
+            full("a", "g1", 10),
+            sparse("b"),
+            full("c", "g1", 20),
+            full("d", "g2", 3000),
+            sparse("e"),
+            full("f", "g3", 40),
+            sparse("g"),
+        ];
         let mut all = Releases::default();
         for r in &list {
             all.push(r);
@@ -1454,7 +1551,11 @@ mod tests {
         kept.truncate(3);
         kept.push(&list[3]);
         assert_eq!(kept.to_vec(), [&list[0], &list[1], &list[5], &list[3]].map(Clone::clone));
-        assert_eq!(kept.slots.len(), kept.items.iter().map(|p| p.present.count_ones() as usize).sum::<usize>(), "no slot left behind");
+        assert_eq!(
+            kept.slots.len(),
+            kept.items.iter().map(|p| p.present.count_ones() as usize).sum::<usize>(),
+            "no slot left behind"
+        );
     }
 
     #[test]
@@ -1473,8 +1574,21 @@ mod tests {
 
     #[test]
     fn releases_share_a_buffer() {
-        let a = Release { title: "A".into(), download: Some("http://x/a".into()), categories: vec![2000, 100_001], size: Some(7), ..Release::default() };
-        let b = Release { title: "B".into(), magnet: Some("magnet:?xt=urn:btih:ab".into()), infohash: Some("ab".into()), categories: vec![2000], genre: Some("g".into()), ..Release::default() };
+        let a = Release {
+            title: "A".into(),
+            download: Some("http://x/a".into()),
+            categories: vec![2000, 100_001],
+            size: Some(7),
+            ..Release::default()
+        };
+        let b = Release {
+            title: "B".into(),
+            magnet: Some("magnet:?xt=urn:btih:ab".into()),
+            infohash: Some("ab".into()),
+            categories: vec![2000],
+            genre: Some("g".into()),
+            ..Release::default()
+        };
         let mut all = Releases::default();
         all.push(&a);
         let mark = all.mark();
@@ -1484,7 +1598,10 @@ mod tests {
         all.push(&b);
         assert_eq!(all.to_vec(), [a.clone(), b.clone()]);
         let second = all.get(1).expect("two");
-        assert_eq!((second.title(), second.download(), second.infohash(), second.categories(), second.genre()), ("B", None, Some("ab"), &[2000][..], Some("g")));
+        assert_eq!(
+            (second.title(), second.download(), second.infohash(), second.categories(), second.genre()),
+            ("B", None, Some("ab"), &[2000][..], Some("g"))
+        );
         assert_eq!(all.first().map(|r| r.peers()), Some(a.peers()));
         let mut one = all.clone();
         one.truncate(1);
@@ -1540,7 +1657,9 @@ mod tests {
     #[test]
     fn foreign_digits_are_the_unicode_decimal_digits_of_the_bmp() {
         let hir = regex_syntax::ParserBuilder::new().build().parse(r"\d").unwrap();
-        let regex_syntax::hir::HirKind::Class(regex_syntax::hir::Class::Unicode(class)) = hir.kind() else { panic!("\\d is a Unicode class") };
+        let regex_syntax::hir::HirKind::Class(regex_syntax::hir::Class::Unicode(class)) = hir.kind() else {
+            panic!("\\d is a Unicode class")
+        };
         let nd = |c: char| class.ranges().iter().any(|r| (r.start()..=r.end()).contains(&c));
         for c in (0..=0x10FFFF).filter_map(char::from_u32) {
             assert_eq!(is_foreign_digit(c), !c.is_ascii() && u32::from(c) <= 0xFFFF && nd(c), "U+{:04X}", u32::from(c));
@@ -1640,10 +1759,31 @@ mod tests {
         for (text, n) in [("3,", 3), ("1,,2", 12), ("3, 4", 34), ("3 ,4", 34), ("row 3", 3), ("ab12cd34", 1234)] {
             assert_eq!(parse_count(text), Ok(n), "{text:?}");
         }
-        for bad in ["2147483648", "9223372036854775808", "99999999999999999999", "\u{665}", "\u{ff15}", ",3", ".3", "x,3", ", 3", "a, b 3", "x.3"] {
+        for bad in [
+            "2147483648",
+            "9223372036854775808",
+            "99999999999999999999",
+            "\u{665}",
+            "\u{ff15}",
+            ",3",
+            ".3",
+            "x,3",
+            ", 3",
+            "a, b 3",
+            "x.3",
+        ] {
             assert!(parse_count(bad).is_err(), "{bad:?}");
         }
-        for (text, f) in [("0,5", 0.5), ("0.25", 0.25), ("2", 2.0), ("free", 0.0), ("", 0.0), ("0,00001", 0.00001), ("1E-05", 105.0), ("-0.5", 0.5)] {
+        for (text, f) in [
+            ("0,5", 0.5),
+            ("0.25", 0.25),
+            ("2", 2.0),
+            ("free", 0.0),
+            ("", 0.0),
+            ("0,00001", 0.00001),
+            ("1E-05", 105.0),
+            ("-0.5", 0.5),
+        ] {
             assert_eq!(parse_factor(text), Ok(f), "{text:?}");
         }
         for bad in ["x.y", ".", "\u{665}", "\u{ff15}"] {
@@ -1688,7 +1828,10 @@ mod tests {
         assert!(!is_info_hash("zz3779b99e3779b99e3779b99e3779b99e3779b9"));
         let mut m = String::new();
         push_magnet("3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372", "A b (c) [d] & f's ~q !r *s Ü", &mut m);
-        assert_eq!(m.split("&tr=").next().unwrap(), "magnet:?xt=urn:btih:3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372&dn=A%20b%20(c)%20%5bd%5d%20%26%20f%27s%20%7eq%20!r%20*s%20%c3%9c");
+        assert_eq!(
+            m.split("&tr=").next().unwrap(),
+            "magnet:?xt=urn:btih:3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372&dn=A%20b%20(c)%20%5bd%5d%20%26%20f%27s%20%7eq%20!r%20*s%20%c3%9c"
+        );
         assert_eq!(m.matches("&tr=").count(), 20);
     }
 
@@ -1698,7 +1841,12 @@ mod tests {
             let mut rs = Releases::default();
             for i in 0..n {
                 let link = |p: &str| Some(format!("http://x/{p}{}", i % 7));
-                rs.push(&Release { title: format!("t{i}"), download: if i % 3 == 0 { link("d") } else { None }, magnet: if i % 3 == 1 { link("m") } else { None }, ..Release::default() });
+                rs.push(&Release {
+                    title: format!("t{i}"),
+                    download: if i % 3 == 0 { link("d") } else { None },
+                    magnet: if i % 3 == 1 { link("m") } else { None },
+                    ..Release::default()
+                });
             }
             rs.dedup_by_guid();
             let titles: Vec<&str> = rs.iter().map(|r| r.title()).collect();
@@ -1731,8 +1879,17 @@ mod tests {
         }
         assert_ne!(guid_hash("ab"), guid_hash("ab\0"));
         let mut few = Vec::new();
-        for form in ["https://tracker.example/torrent/{}", "https://tracker.example/torrents.php?action=download&id={}", "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p", "https://tracker.example/torrents/download/{}", "tracker-{}", "{}", "{}0"] {
-            let slots: std::collections::HashSet<u64> = (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
+        for form in [
+            "https://tracker.example/torrent/{}",
+            "https://tracker.example/torrents.php?action=download&id={}",
+            "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p",
+            "https://tracker.example/torrents/download/{}",
+            "tracker-{}",
+            "{}",
+            "{}0",
+        ] {
+            let slots: std::collections::HashSet<u64> =
+                (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
             if slots.len() < 145 {
                 few.push(format!("{form}: {} distinct slots", slots.len()));
             }
@@ -1866,9 +2023,14 @@ mod tests {
                             if day > crate::date::days_in_month(year, month) {
                                 continue;
                             }
-                            let ts = crate::date::days_from_civil(year, month, day) * 86_400 + i64::from(h * 3600 + m * 60 + sec);
+                            let ts = crate::date::days_from_civil(year, month, day) * 86_400
+                                + i64::from(h * 3600 + m * 60 + sec);
                             let right = crate::date::format_local(Timestamp(ts), zone);
-                            for text in [right.clone(), format!("Xyz{}", &right[3..]), format!("{}{}", if right.starts_with("Mon") { "Tue" } else { "Mon" }, &right[3..])] {
+                            for text in [
+                                right.clone(),
+                                format!("Xyz{}", &right[3..]),
+                                format!("{}{}", if right.starts_with("Mon") { "Tue" } else { "Mon" }, &right[3..]),
+                            ] {
                                 let general = crate::date::parse_loose_local(&text, &clock).ok();
                                 if let Some(fast) = crate::date::parse_local_form(&text, &clock) {
                                     assert_eq!(Some(fast), general, "{text}");

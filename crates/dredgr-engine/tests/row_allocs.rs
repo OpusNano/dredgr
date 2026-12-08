@@ -38,7 +38,8 @@ const SITE: &str = "http://127.0.0.1:18100/site/benchhtml/";
 /// The bench HTML definition plus a field that reads other fields back (`.Result`), so that
 /// values are also given Prowlarr's form of them.
 fn definition() -> CompiledDefinition {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("bench definition");
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
+        .expect("bench definition");
     let text = text.replace("    uploadvolumefactor:\n", "    description:\n      text: \"{{ .Result.size }} {{ .Result.date }} {{ .Result.title }}\"\n    uploadvolumefactor:\n");
     assert!(text.contains("description:"), "the field was added");
     CompiledDefinition::compile(&text).expect("compiles")
@@ -46,9 +47,14 @@ fn definition() -> CompiledDefinition {
 
 /// Rows in the shape of `dredgr-mock`'s HTML site, their texts of varied lengths.
 fn page(rows: usize) -> String {
-    let mut s = String::from("<!DOCTYPE html><html><head><title>t</title></head><body><table id=\"torrents\"><tbody>\n");
+    let mut s =
+        String::from("<!DOCTYPE html><html><head><title>t</title></head><body><table id=\"torrents\"><tbody>\n");
     for i in 1..=rows {
-        let title = format!("Mock.Release.{i:04}.S01E{:02}{}.1080p.WEB-DL.DDP5.1.H.264-MOCK", i % 30, ".Extended".repeat(i % 3));
+        let title = format!(
+            "Mock.Release.{i:04}.S01E{:02}{}.1080p.WEB-DL.DDP5.1.H.264-MOCK",
+            i % 30,
+            ".Extended".repeat(i % 3)
+        );
         let free = if i % 5 == 0 { "<img class=\"pro_free\" src=\"pic/trans.gif\">" } else { "" };
         s.push_str(&format!(
             "<tr class=\"torrent\"><td><a href=\"browse.php?cat={cat}\"><img></a></td>\
@@ -102,7 +108,10 @@ fn rows_reuse_the_buffers_of_the_row_before() {
     let (a, releases) = search(&def, &config, &small);
     assert_eq!(releases.len(), 100);
     let r = &releases[2];
-    assert_eq!(r.description.as_deref(), Some("4508876 Mon, 04 Nov 2024 13:23:00 +0 Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK"));
+    assert_eq!(
+        r.description.as_deref(),
+        Some("4508876 Mon, 04 Nov 2024 13:23:00 +0 Mock.Release.0003.S01E03.1080p.WEB-DL.DDP5.1.H.264-MOCK")
+    );
     let (b, releases) = search(&def, &config, &large);
     assert_eq!(releases.len(), 300);
     let per_row = (b - a) as f64 / 200.0;

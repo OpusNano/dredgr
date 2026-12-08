@@ -52,9 +52,30 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: &[
-        Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-        Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-        Setting { name: "freeleech", label: "Freeleech only", kind: SettingKind::Checkbox, help: "Show only torrents where nothing counts down", required: false, default: "false" },
+        Setting {
+            name: "username",
+            label: "Username",
+            kind: SettingKind::Text,
+            help: "Site Username",
+            required: true,
+            default: "",
+        },
+        Setting {
+            name: "password",
+            label: "Password",
+            kind: SettingKind::Password,
+            help: "Site Password",
+            required: true,
+            default: "",
+        },
+        Setting {
+            name: "freeleech",
+            label: "Freeleech only",
+            kind: SettingKind::Checkbox,
+            help: "Show only torrents where nothing counts down",
+            required: false,
+            default: "false",
+        },
     ],
     compared_with: "0.25.103",
     declared: &["native-add-empty", "rows-left-out", "torrentnetwork-relogin", "torrentnetwork-search-genre"],
@@ -135,7 +156,16 @@ pub struct TorrentNetwork {
 
 impl TorrentNetwork {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentNetwork {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -146,7 +176,13 @@ impl TorrentNetwork {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        TorrentNetwork { base, username: get("username").to_string(), password: get("password").to_string(), freeleech: get("freeleech") == "true", caps }
+        TorrentNetwork {
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            freeleech: get("freeleech") == "true",
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -211,7 +247,9 @@ impl TorrentNetwork {
         // The site is asked for 100 whatever the limit: the limit cuts its answer (Jackett's).
         let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
         match self.search_url(query) {
-            Some(url) => SearchRun { x: Some(Exchange::new(self, session, url)), result: None, categories, limit, idle: None },
+            Some(url) => {
+                SearchRun { x: Some(Exchange::new(self, session, url)), result: None, categories, limit, idle: None }
+            }
             None => SearchRun { x: None, result: Some(Ok(Outcome::default())), categories, limit, idle: Some(session) },
         }
     }
@@ -267,7 +305,11 @@ struct Exchange<'a> {
 
 impl<'a> Exchange<'a> {
     fn new(t: &'a TorrentNetwork, session: &'a mut Session, url: String) -> Exchange<'a> {
-        let state = if get(session, TOKEN).is_some() && get(session, PASSKEY).is_some() { State::Ready } else { State::AuthDue };
+        let state = if get(session, TOKEN).is_some() && get(session, PASSKEY).is_some() {
+            State::Ready
+        } else {
+            State::AuthDue
+        };
         Exchange { t, session, url, state, logged_in: false }
     }
 
@@ -286,7 +328,9 @@ impl<'a> Exchange<'a> {
                 self.state = State::Asked;
                 None
             }
-            State::AuthWait | State::UserWait | State::Asked => panic!("TorrentNetwork: stepped while an answer is owed"),
+            State::AuthWait | State::UserWait | State::Asked => {
+                panic!("TorrentNetwork: stepped while an answer is owed")
+            }
         }
     }
 
@@ -302,7 +346,9 @@ impl<'a> Exchange<'a> {
                     self.state = State::UserDue;
                     Ok(())
                 }
-                None => Err(refused(field(&v, "error").map_or_else(|| "the site's login answer holds no token".into(), str::to_string))),
+                None => Err(refused(
+                    field(&v, "error").map_or_else(|| "the site's login answer holds no token".into(), str::to_string),
+                )),
             },
             (State::UserWait, Some(v)) if (200..300).contains(&resp.status) => match field(&v, PASSKEY) {
                 Some(passkey) => {
@@ -311,10 +357,15 @@ impl<'a> Exchange<'a> {
                     self.state = State::Ready;
                     Ok(())
                 }
-                None => Err(refused(field(&v, "error").map_or_else(|| "the site's user has no passkey".into(), |e| format!("the site refused the user: {e}")))),
+                None => Err(refused(field(&v, "error").map_or_else(
+                    || "the site's user has no passkey".into(),
+                    |e| format!("the site refused the user: {e}"),
+                ))),
             },
             // A refusal with the site's message (429 is its limit).
-            (_, Some(v)) if (400..500).contains(&resp.status) && resp.status != 429 && field(&v, "error").is_some() => Err(refused(field(&v, "error").unwrap_or_default().to_string())),
+            (_, Some(v)) if (400..500).contains(&resp.status) && resp.status != 429 && field(&v, "error").is_some() => {
+                Err(refused(field(&v, "error").unwrap_or_default().to_string()))
+            }
             (_, _) if !(200..300).contains(&resp.status) => Err(SearchError::Login(LoginError::Status(resp.status))),
             (_, _) => Err(refused("the site's login answer is not JSON".into())),
         }
@@ -343,7 +394,11 @@ impl<'a> Exchange<'a> {
         assert!(self.login_due(), "TorrentNetwork: adopt_session without a login due");
         *self.session = session;
         self.logged_in = true;
-        self.state = if get(self.session, TOKEN).is_some() && get(self.session, PASSKEY).is_some() { State::Ready } else { State::AuthDue };
+        self.state = if get(self.session, TOKEN).is_some() && get(self.session, PASSKEY).is_some() {
+            State::Ready
+        } else {
+            State::AuthDue
+        };
     }
 }
 
@@ -438,8 +493,18 @@ impl GrabRun<'_> {
         if let Some(req) = self.x.login_step() {
             return Step::Request(req);
         }
-        let url = self.url.get_or_insert_with(|| format!("{}/{}", self.x.url.trim_end_matches('/'), get(self.x.session, PASSKEY).unwrap_or(""))).clone();
-        Step::Request(Request { method: Method::Get, url, headers: vec![("Referer".into(), self.x.t.base.clone())], body: None })
+        let url = self
+            .url
+            .get_or_insert_with(|| {
+                format!("{}/{}", self.x.url.trim_end_matches('/'), get(self.x.session, PASSKEY).unwrap_or(""))
+            })
+            .clone();
+        Step::Request(Request {
+            method: Method::Get,
+            url,
+            headers: vec![("Referer".into(), self.x.t.base.clone())],
+            body: None,
+        })
     }
 
     pub fn feed(&mut self, resp: Response) {
@@ -459,7 +524,9 @@ impl GrabRun<'_> {
                 self.x.state = State::Ready;
                 return;
             }
-            (300..=399, _) => Err(SearchError::Redirects(format!("the site redirected the file more than {MAX_REDIRECTS} times"))),
+            (300..=399, _) => {
+                Err(SearchError::Redirects(format!("the site redirected the file more than {MAX_REDIRECTS} times")))
+            }
             (200..=299, _) => Ok(Grabbed::File(resp)),
             (s, _) => Err(SearchError::Status(s)),
         });
@@ -489,8 +556,12 @@ impl GrabRun<'_> {
 /// A search's answer read: its torrents in the site's order (newest first, as asked), the first
 /// `limit` of those kept.
 fn read(t: &TorrentNetwork, body: &[u8], requested: &[u32], limit: Option<usize>) -> Result<Outcome, SearchError> {
-    let answer: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("TorrentNetwork's answer is not JSON as expected: {e}")))?;
-    let data = answer.get("data").and_then(Value::as_array).ok_or_else(|| SearchError::Response("TorrentNetwork's answer has no `data` list".into()))?;
+    let answer: Value = serde_json::from_slice(body)
+        .map_err(|e| SearchError::Response(format!("TorrentNetwork's answer is not JSON as expected: {e}")))?;
+    let data = answer
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| SearchError::Response("TorrentNetwork's answer has no `data` list".into()))?;
     let mut rows = Rows::default();
     let mut releases = Releases::default();
     releases.reserve(data.len(), 256);
@@ -509,7 +580,9 @@ fn read(t: &TorrentNetwork, body: &[u8], requested: &[u32], limit: Option<usize>
 fn number(row: &[Value], i: usize) -> Result<i64, SearchError> {
     let v = row.get(i).ok_or_else(|| SearchError::Row(format!("a torrent without value {i}")))?;
     let n = match v {
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() < 9.0e18).map(|f| f as i64)),
+        Value::Number(n) => {
+            n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() < 9.0e18).map(|f| f as i64))
+        }
         Value::String(s) => s.trim().parse::<i64>().ok(),
         _ => None,
     };
@@ -535,9 +608,13 @@ fn text(row: &[Value], i: usize) -> Option<String> {
 fn torrent(t: &TorrentNetwork, row: &Value, requested: &[u32]) -> Result<Option<(Release, u64)>, SearchError> {
     let row = row.as_array().ok_or_else(|| SearchError::Row(format!("a torrent that is not a list: {row}")))?;
     let id = number(row, 2)?;
-    let title = text(row, 1).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).ok_or_else(|| SearchError::Row(format!("torrent {id} has no name")))?;
+    let title = text(row, 1)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| SearchError::Row(format!("torrent {id} has no name")))?;
     let added = number(row, 3)?;
-    let published = crate::redacted::in_years(added).ok_or_else(|| SearchError::Row(format!("torrent {id}'s date {added} is out of range")))?;
+    let published = crate::redacted::in_years(added)
+        .ok_or_else(|| SearchError::Row(format!("torrent {id}'s date {added} is out of range")))?;
     let size = number(row, 5)?;
     let seeders = count(row, 6)?;
     let leechers = count(row, 7)?;
@@ -554,7 +631,8 @@ fn torrent(t: &TorrentNetwork, row: &Value, requested: &[u32]) -> Result<Option<
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    let genres: Vec<&str> = row.get(9).and_then(Value::as_str).unwrap_or("").split(',').map(str::trim).filter(|g| !g.is_empty()).collect();
+    let genres: Vec<&str> =
+        row.get(9).and_then(Value::as_str).unwrap_or("").split(',').map(str::trim).filter(|g| !g.is_empty()).collect();
     let details = format!("{}torrent/{id}", t.base);
     let release = Release {
         title,
@@ -604,7 +682,11 @@ mod tests {
     }
 
     fn json(status: u16, body: &serde_json::Value) -> Response {
-        Response { status, headers: vec![("content-type".into(), "application/json".into())], body: body.to_string().into_bytes() }
+        Response {
+            status,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.to_string().into_bytes(),
+        }
     }
 
     fn row(id: u64, cat: u32, name: &str, free: u32) -> serde_json::Value {
@@ -640,12 +722,20 @@ mod tests {
     fn asks_the_term_episode_genre_and_categories() {
         let t = tn(false);
         let all = "cats=24%2C18%2C17%2C20%2C45%2C19%2C34%2C36%2C22%2C35%2C43%2C48%2C46%2C38%2C39%2C27%2C28%2C2%2C16%2C6%2C7%2C29%2C40%2C41%2C42%2C31%2C10%2C12%2C13%2C14%2C4%2C5%2C1%2C8%2C30%2C44%2C25%2C26%2C32%2C33";
-        assert_eq!(t.search_url(&query(SearchType::Search, None, &[])).unwrap(), format!("{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&{all}"));
+        assert_eq!(
+            t.search_url(&query(SearchType::Search, None, &[])).unwrap(),
+            format!("{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&{all}")
+        );
         let mut q = query(SearchType::Tv, Some(" Some Show! "), &[5070]);
         q.season = Some("1".into());
         q.ep = Some("2".into());
         q.genre = Some("Science Fiction".into());
-        assert_eq!(t.search_url(&q).unwrap(), format!("{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&genre=Science+Fiction&search=Some+Show+S01E02&cats=34%2C39%2C2%2C41"));
+        assert_eq!(
+            t.search_url(&q).unwrap(),
+            format!(
+                "{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&genre=Science+Fiction&search=Some+Show+S01E02&cats=34%2C39%2C2%2C41"
+            )
+        );
         // A category the site lacks asks nothing.
         assert_eq!(t.search_url(&query(SearchType::Search, Some("x"), &[2010])), None);
     }
@@ -658,19 +748,36 @@ mod tests {
         let mut run = t.search(&mut session, &q, clock());
         assert!(run.login_due() && run.logging_in());
         let auth = request(run.step());
-        assert_eq!((auth.method, auth.url.as_str(), auth.body.as_deref()), (Method::Post, "https://tn.test/api/auth", Some(r#"{"username":"user","password":"pa\"ss"}"#)));
+        assert_eq!(
+            (auth.method, auth.url.as_str(), auth.body.as_deref()),
+            (Method::Post, "https://tn.test/api/auth", Some(r#"{"username":"user","password":"pa\"ss"}"#))
+        );
         assert_eq!(header(&auth, "Content-Type"), Some("application/json"));
         assert_eq!(header(&auth, "Authorization"), None);
         run.feed(json(200, &json!({"token": "tok-1"})));
         let user = request(run.step());
-        assert_eq!((user.url.as_str(), user.body.as_deref(), header(&user, "Authorization")), ("https://tn.test/api/curuser", Some("null"), Some("tok-1")));
+        assert_eq!(
+            (user.url.as_str(), user.body.as_deref(), header(&user, "Authorization")),
+            ("https://tn.test/api/curuser", Some("null"), Some("tok-1"))
+        );
         run.feed(json(200, &json!({"id": 1, "passkey": "pk-1"})));
         assert!(!run.logging_in());
         let search = request(run.step());
-        assert_eq!((search.method, header(&search, "Authorization"), header(&search, "Content-Type"), header(&search, "Referer")), (Method::Get, Some("tok-1"), None, Some(BASE)));
+        assert_eq!(
+            (
+                search.method,
+                header(&search, "Authorization"),
+                header(&search, "Content-Type"),
+                header(&search, "Referer")
+            ),
+            (Method::Get, Some("tok-1"), None, Some(BASE))
+        );
         run.feed(json(200, &json!({"data": [row(1, 17, "A.Movie", 0)]})));
         assert_eq!(done(run.step()).unwrap().releases.len(), 1);
-        assert_eq!(session.cookies(), &[(TOKEN.to_string(), "tok-1".to_string()), (PASSKEY.to_string(), "pk-1".to_string())]);
+        assert_eq!(
+            session.cookies(),
+            &[(TOKEN.to_string(), "tok-1".to_string()), (PASSKEY.to_string(), "pk-1".to_string())]
+        );
     }
 
     #[test]
@@ -678,10 +785,16 @@ mod tests {
         let t = tn(false);
         let q = query(SearchType::Search, None, &[]);
         let cases: [(Response, SearchError); 4] = [
-            (json(200, &json!({"error": "Wrong username or password"})), SearchError::Login(LoginError::Rejected("Wrong username or password".into()))),
+            (
+                json(200, &json!({"error": "Wrong username or password"})),
+                SearchError::Login(LoginError::Rejected("Wrong username or password".into())),
+            ),
             (json(401, &json!({"error": "denied"})), SearchError::Login(LoginError::Rejected("denied".into()))),
             (json(503, &json!({"error": "maintenance"})), SearchError::Login(LoginError::Status(503))),
-            (Response { status: 200, headers: Vec::new(), body: b"<html>Login</html>".to_vec() }, SearchError::Login(LoginError::Rejected("the site's login answer is not JSON".into()))),
+            (
+                Response { status: 200, headers: Vec::new(), body: b"<html>Login</html>".to_vec() },
+                SearchError::Login(LoginError::Rejected("the site's login answer is not JSON".into())),
+            ),
         ];
         for (resp, want) in cases {
             let mut session = Session::new();
@@ -697,7 +810,9 @@ mod tests {
         run.feed(json(200, &json!({"token": "tok-1"})));
         request(run.step());
         run.feed(json(200, &json!({"passkey": ""})));
-        assert!(matches!(done(run.step()), Err(SearchError::Login(LoginError::Rejected(m))) if m.contains("no passkey")));
+        assert!(
+            matches!(done(run.step()), Err(SearchError::Login(LoginError::Rejected(m))) if m.contains("no passkey"))
+        );
     }
 
     #[test]
@@ -758,10 +873,22 @@ mod tests {
         // tracker's such releases are (and the site is asked for its known categories only).
         assert_eq!(out.releases.len(), 2);
         let a = out.releases.get(0).unwrap().to_owned();
-        assert_eq!((a.title.as_str(), a.categories.as_slice(), a.size, a.seeders, a.grabs), ("A.Movie.1080p", &[2040, 100_017][..], Some(1005), Some(5), Some(9)));
-        assert_eq!((a.details.as_deref(), a.guid.as_deref(), a.download.as_deref()), (Some("https://tn.test/torrent/5"), Some("https://tn.test/torrent/5"), Some("https://tn.test/sdownload/5")));
-        assert_eq!((a.download_volume_factor, a.upload_volume_factor, a.minimum_ratio, a.minimum_seed_time), (Some(0.0), Some(1.0), Some(0.8), Some(172_800)));
-        assert_eq!((a.description.as_deref(), a.genre.as_deref(), a.published), (Some("Genres: Action,Drama"), Some("Action, Drama"), Timestamp(1_764_000_000)));
+        assert_eq!(
+            (a.title.as_str(), a.categories.as_slice(), a.size, a.seeders, a.grabs),
+            ("A.Movie.1080p", &[2040, 100_017][..], Some(1005), Some(5), Some(9))
+        );
+        assert_eq!(
+            (a.details.as_deref(), a.guid.as_deref(), a.download.as_deref()),
+            (Some("https://tn.test/torrent/5"), Some("https://tn.test/torrent/5"), Some("https://tn.test/sdownload/5"))
+        );
+        assert_eq!(
+            (a.download_volume_factor, a.upload_volume_factor, a.minimum_ratio, a.minimum_seed_time),
+            (Some(0.0), Some(1.0), Some(0.8), Some(172_800))
+        );
+        assert_eq!(
+            (a.description.as_deref(), a.genre.as_deref(), a.published),
+            (Some("Genres: Action,Drama"), Some("Action, Drama"), Timestamp(1_764_000_000))
+        );
         assert_eq!(out.releases.get(0).unwrap().peers(), Some(7));
         let b = out.releases.get(1).unwrap().to_owned();
         assert_eq!((b.download_volume_factor, b.seeders, b.description, b.genre), (Some(0.5), Some(7), None, None));
@@ -782,7 +909,11 @@ mod tests {
         let mut run = t.grab(&mut session, "https://tn.test/sdownload/5");
         let r = request(run.step());
         assert_eq!((r.url.as_str(), header(&r, "Authorization")), ("https://tn.test/sdownload/5/pk-1", None));
-        run.feed(Response { status: 302, headers: vec![("Location".into(), "/files/5.torrent".into())], body: Vec::new() });
+        run.feed(Response {
+            status: 302,
+            headers: vec![("Location".into(), "/files/5.torrent".into())],
+            body: Vec::new(),
+        });
         assert_eq!(request(run.step()).url, "https://tn.test/files/5.torrent");
         run.feed(Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() });
         assert!(matches!(done(run.step()).unwrap().grabbed, Some(Grabbed::File(_))));

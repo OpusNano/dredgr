@@ -37,7 +37,12 @@ const HOST_SPACING: Duration = Duration::from_millis(2100);
 
 /// A preset as the golden keeps it: what the schema says of it.
 pub fn preset_of(item: &Value) -> Value {
-    let fields: Vec<Value> = item["fields"].as_array().expect("fields").iter().map(|f| json!([f["name"], f.get("value").cloned().unwrap_or(Value::Null)])).collect();
+    let fields: Vec<Value> = item["fields"]
+        .as_array()
+        .expect("fields")
+        .iter()
+        .map(|f| json!([f["name"], f.get("value").cloned().unwrap_or(Value::Null)]))
+        .collect();
     let cats: Vec<Value> = item["capabilities"]["categories"]
         .as_array()
         .expect("categories")
@@ -53,7 +58,11 @@ pub fn preset_of(item: &Value) -> Value {
 
 /// A field's value in a schema item.
 fn field<'a>(item: &'a Value, name: &str) -> &'a str {
-    item["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == name)).and_then(|f| f["value"].as_str()).unwrap_or("")
+    item["fields"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["name"] == name))
+        .and_then(|f| f["value"].as_str())
+        .unwrap_or("")
 }
 
 /// The mock site of a preset: its host, caps at its API path, the feed everywhere else.
@@ -90,7 +99,9 @@ fn proxy_settings(key: &str) {
 /// A validation answer as the golden keeps it.
 fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect()),
+        Ok(Value::Array(a)) => Value::Array(
+            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
+        ),
         Ok(v) => v.get("message").cloned().unwrap_or(v),
         Err(_) => json!(body),
     }
@@ -159,7 +170,8 @@ fn record(key: &str, item: &Value, site_name: &str, bodies: Option<&std::path::P
     }
     let id = r.json()["id"].as_u64().expect("id");
     let stored = api(key, "GET", &format!("/api/v1/indexer/{id}"), None).json();
-    let caps = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30).unwrap_or_else(|e| panic!("caps of {}: {e}", item["name"]));
+    let caps = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30)
+        .unwrap_or_else(|e| panic!("caps of {}: {e}", item["name"]));
     doc["add"] = json!({
         "status": r.status, "indexer_id": id, "upstream": upstream,
         "stored": {"protocol": stored["protocol"], "privacy": stored["privacy"], "language": stored["language"], "description": stored["description"],
@@ -177,7 +189,8 @@ fn record(key: &str, item: &Value, site_name: &str, bodies: Option<&std::path::P
         std::thread::sleep(wait);
         let query = format!("/{id}/api?{}&extended=1&apikey={{APIKEY}}", encode(params));
         let seq = mock_seq();
-        let reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", key)), 120).unwrap_or_else(|e| panic!("{case} on {}: {e}", item["name"]));
+        let reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", key)), 120)
+            .unwrap_or_else(|e| panic!("{case} on {}: {e}", item["name"]));
         last = Instant::now();
         let upstream = upstream_of(&mock_log(site_name, seq), site_name, bodies);
         let items = if reply.status == 200 { feed_items(&reply.body) } else { Vec::new() };
@@ -206,8 +219,19 @@ pub fn run() -> bool {
     let key = prowlarr.key.clone();
     proxy_settings(&key);
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let generic: Vec<Value> = schema.iter().filter(|i| matches!(i["implementation"].as_str(), Some("Newznab" | "Torznab")) && field(i, "baseUrl").is_empty()).map(preset_of).collect();
-    let presets: Vec<&Value> = schema.iter().filter(|i| matches!(i["implementation"].as_str(), Some("Newznab" | "Torznab")) && !field(i, "baseUrl").is_empty()).collect();
+    let generic: Vec<Value> = schema
+        .iter()
+        .filter(|i| {
+            matches!(i["implementation"].as_str(), Some("Newznab" | "Torznab")) && field(i, "baseUrl").is_empty()
+        })
+        .map(preset_of)
+        .collect();
+    let presets: Vec<&Value> = schema
+        .iter()
+        .filter(|i| {
+            matches!(i["implementation"].as_str(), Some("Newznab" | "Torznab")) && !field(i, "baseUrl").is_empty()
+        })
+        .collect();
     // One site and one group a host: presets on the same host (AnimeTosho's two) are recorded in
     // turn, each with its own site answers.
     let host = |i: &Value| field(i, "baseUrl").split('/').nth(2).unwrap_or("").to_string();
@@ -221,12 +245,15 @@ pub fn run() -> bool {
     let started = Instant::now();
     let threads = rig::record_threads(groups.len());
     let mut docs: Vec<(usize, Value)> = crate::corpus_search::par_map(&groups, threads, |(name, g)| {
-        g.iter().enumerate().map(|(k, (n, item))| {
-            if k > 0 {
-                std::thread::sleep(HOST_SPACING);
-            }
-            (*n, record(&key, item, name, Some(&bodies)))
-        }).collect::<Vec<_>>()
+        g.iter()
+            .enumerate()
+            .map(|(k, (n, item))| {
+                if k > 0 {
+                    std::thread::sleep(HOST_SPACING);
+                }
+                (*n, record(&key, item, name, Some(&bodies)))
+            })
+            .collect::<Vec<_>>()
     })
     .into_iter()
     .flatten()
@@ -236,8 +263,28 @@ pub fn run() -> bool {
     println!("{} presets in {:.0} s ({threads} at once)", docs.len(), started.elapsed().as_secs_f64());
     for d in &docs {
         let add = &d["add"];
-        let statuses: Vec<String> = d["cases"].as_array().into_iter().flatten().map(|c| format!("{}={}/{}", c["case"].as_str().unwrap_or(""), c["status"], c["upstream"].as_array().map_or(0, Vec::len))).collect();
-        println!("{:<22} keyless {} {} | add {} sent {} | {}", d["name"].as_str().unwrap_or(""), d["add_without_key"]["status"], d["add_without_key"]["errors"], add["status"], add["upstream"].as_array().map_or(0, Vec::len), statuses.join(" "));
+        let statuses: Vec<String> = d["cases"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|c| {
+                format!(
+                    "{}={}/{}",
+                    c["case"].as_str().unwrap_or(""),
+                    c["status"],
+                    c["upstream"].as_array().map_or(0, Vec::len)
+                )
+            })
+            .collect();
+        println!(
+            "{:<22} keyless {} {} | add {} sent {} | {}",
+            d["name"].as_str().unwrap_or(""),
+            d["add_without_key"]["status"],
+            d["add_without_key"]["errors"],
+            add["status"],
+            add["upstream"].as_array().map_or(0, Vec::len),
+            statuses.join(" ")
+        );
     }
     // The key rule: each probe added without a key, `forceSave` (no site answers these hosts:
     // a refusal for the key comes before the test).
@@ -255,7 +302,8 @@ pub fn run() -> bool {
         probes.push(p);
     }
     let doc = json!({"prowlarr": version, "generic": generic, "presets": docs, "key_probes": probes});
-    std::fs::write(dir.join("presets.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("presets.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
@@ -276,7 +324,8 @@ mod replay {
 
     fn golden() -> (std::path::PathBuf, Value) {
         let dir = rig::root().join(format!("verify/golden/prowlarr-{}/presets", rig::pin("PROWLARR_VERSION")));
-        let doc = serde_json::from_str(&std::fs::read_to_string(dir.join("presets.json")).expect("presets.json")).expect("JSON");
+        let doc = serde_json::from_str(&std::fs::read_to_string(dir.join("presets.json")).expect("presets.json"))
+            .expect("JSON");
         (dir, doc)
     }
 
@@ -301,26 +350,79 @@ mod replay {
         for (p, ours) in theirs.iter().zip(PRESETS) {
             let kind = if p["implementation"] == "Newznab" { Kind::Newznab } else { Kind::Torznab };
             assert_eq!(
-                (p["name"].as_str(), kind, field(p, "baseUrl"), field(p, "apiPath"), p["description"].as_str(), p["language"].as_str(), p["privacy"].as_str(), optional_field(p, "additionalParameters")),
-                (Some(ours.name), ours.kind, ours.base_url, ours.api_path, Some(ours.description), Some(ours.language), Some("private"), ours.additional_parameters),
+                (
+                    p["name"].as_str(),
+                    kind,
+                    field(p, "baseUrl"),
+                    field(p, "apiPath"),
+                    p["description"].as_str(),
+                    p["language"].as_str(),
+                    p["privacy"].as_str(),
+                    optional_field(p, "additionalParameters")
+                ),
+                (
+                    Some(ours.name),
+                    ours.kind,
+                    ours.base_url,
+                    ours.api_path,
+                    Some(ours.description),
+                    Some(ours.language),
+                    Some("private"),
+                    ours.additional_parameters
+                ),
             );
             let mut categories = Vec::new();
             for c in p["categories"].as_array().expect("categories") {
                 categories.push((c["id"].as_u64().expect("id") as u32, c["name"].as_str().expect("name")));
-                categories.extend(c["sub"].as_array().expect("sub").iter().map(|s| (s[0].as_u64().expect("id") as u32, s[1].as_str().expect("name"))));
+                categories.extend(
+                    c["sub"]
+                        .as_array()
+                        .expect("sub")
+                        .iter()
+                        .map(|s| (s[0].as_u64().expect("id") as u32, s[1].as_str().expect("name"))),
+                );
             }
-            let named: Vec<(u32, &str)> = ours.categories.iter().map(|c| *dredgr_engine::categories::STANDARD.iter().find(|s| s.0 == *c).expect("a standard category")).collect();
+            let named: Vec<(u32, &str)> = ours
+                .categories
+                .iter()
+                .map(|c| *dredgr_engine::categories::STANDARD.iter().find(|s| s.0 == *c).expect("a standard category"))
+                .collect();
             assert_eq!(categories, named, "{}: categories", ours.name);
             assert_eq!(p["protocol"], if kind == Kind::Newznab { "usenet" } else { "torrent" }, "{}", ours.name);
-            let known = ["baseUrl", "apiPath", "apiKey", "additionalParameters", "vipExpiration", "baseSettings.queryLimit", "baseSettings.grabLimit", "baseSettings.limitsUnit", "baseSettings.queryTimeout"];
-            let torrent = ["torrentBaseSettings.appMinimumSeeders", "torrentBaseSettings.seedRatio", "torrentBaseSettings.seedTime", "torrentBaseSettings.packSeedTime", "torrentBaseSettings.preferMagnetUrl"];
+            let known = [
+                "baseUrl",
+                "apiPath",
+                "apiKey",
+                "additionalParameters",
+                "vipExpiration",
+                "baseSettings.queryLimit",
+                "baseSettings.grabLimit",
+                "baseSettings.limitsUnit",
+                "baseSettings.queryTimeout",
+            ];
+            let torrent = [
+                "torrentBaseSettings.appMinimumSeeders",
+                "torrentBaseSettings.seedRatio",
+                "torrentBaseSettings.seedTime",
+                "torrentBaseSettings.packSeedTime",
+                "torrentBaseSettings.preferMagnetUrl",
+            ];
             for f in p["fields"].as_array().expect("fields") {
                 let name = f[0].as_str().expect("name");
-                assert!(known.contains(&name) || (kind == Kind::Torznab && torrent.contains(&name)), "{}: field {name}", ours.name);
+                assert!(
+                    known.contains(&name) || (kind == Kind::Torznab && torrent.contains(&name)),
+                    "{}: field {name}",
+                    ours.name
+                );
             }
         }
-        let generic: Vec<&str> = doc["generic"].as_array().expect("generic").iter().filter_map(|g| g["name"].as_str()).collect();
-        assert_eq!(generic, ["Generic Newznab", "Generic Torznab"], "besides the presets, the schema's Newznab and Torznab items are the two generic ones");
+        let generic: Vec<&str> =
+            doc["generic"].as_array().expect("generic").iter().filter_map(|g| g["name"].as_str()).collect();
+        assert_eq!(
+            generic,
+            ["Generic Newznab", "Generic Torznab"],
+            "besides the presets, the schema's Newznab and Torznab items are the two generic ones"
+        );
     }
 
     /// Prowlarr's key rule: every add it refused for its API key, and only those, is
@@ -328,12 +430,18 @@ mod replay {
     #[test]
     fn the_key_rule_is_prowlarrs() {
         let (_, doc) = golden();
-        let refused = |r: &Value| r["errors"].as_array().is_some_and(|e| e.iter().any(|e| e["propertyName"] == "ApiKey"));
+        let refused =
+            |r: &Value| r["errors"].as_array().is_some_and(|e| e.iter().any(|e| e["propertyName"] == "ApiKey"));
         let mut n = 0;
         for p in doc["presets"].as_array().expect("presets") {
             let kind = if p["implementation"] == "Newznab" { Kind::Newznab } else { Kind::Torznab };
             assert_eq!(refused(&p["add_without_key"]), needs_api_key(kind, field(p, "baseUrl")), "{}", p["name"]);
-            assert!(refused(&p["add_without_key"]) || p["add_without_key"]["status"] == 201, "{}: {}", p["name"], p["add_without_key"]);
+            assert!(
+                refused(&p["add_without_key"]) || p["add_without_key"]["status"] == 201,
+                "{}: {}",
+                p["name"],
+                p["add_without_key"]
+            );
             n += usize::from(refused(&p["add_without_key"]));
         }
         assert_eq!(n, 4, "DOGnzb, Nzb.life, NZBNDX, NzbPlanet");
@@ -357,7 +465,11 @@ mod replay {
 
         let (dir, doc) = golden();
         let clock = Clock { now: Timestamp(1_794_960_000), zone: &CentralEurope };
-        let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
+        let berlin = dredgr_server::tz::LocalZone::from_tzif(
+            "Europe/Berlin",
+            &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file"),
+        )
+        .expect("zone");
         let mut found: BTreeSet<String> = BTreeSet::new();
         let mut cases = 0;
         for (p, preset) in doc["presets"].as_array().expect("presets").iter().zip(PRESETS) {
@@ -367,16 +479,43 @@ mod replay {
             let id = add["indexer_id"].as_u64().expect("indexer_id") as u32;
             let site = Arc::new(Site { caps: http_answer(&dir, &add["upstream"][0]), ..Site::default() });
             let addr = serve(Arc::clone(&site)).await;
-            let generic = TorznabConfig { api_path: preset.api_path.into(), api_key: Some(SITE_KEY.into()), additional_parameters: preset.additional_parameters.map(str::to_string) };
-            let (torznab, newznab) = if preset.kind == Kind::Newznab { (None, Some(generic)) } else { (Some(generic), None) };
+            let generic = TorznabConfig {
+                api_path: preset.api_path.into(),
+                api_key: Some(SITE_KEY.into()),
+                additional_parameters: preset.additional_parameters.map(str::to_string),
+            };
+            let (torznab, newznab) =
+                if preset.kind == Kind::Newznab { (None, Some(generic)) } else { (Some(generic), None) };
             assert_eq!(preset.base_url.matches('/').count(), 2, "{name}: a base URL without a path");
-            let cfg = IndexerConfig { id, name: name.into(), definition: None, torznab, native: None, newznab, base_url: format!("http://{addr}"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
-            let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+            let cfg = IndexerConfig {
+                id,
+                name: name.into(),
+                definition: None,
+                torznab,
+                native: None,
+                newznab,
+                base_url: format!("http://{addr}"),
+                settings: Vec::new(),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            };
+            let limits = dredgr_server::transport::Limits {
+                spacing: std::time::Duration::from_millis(20),
+                ..Default::default()
+            };
             let state = Arc::new(State {
                 api_key: "k".into(),
                 url_base: String::new(),
                 deadline: std::time::Duration::from_secs(20).into(),
-                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: std::collections::HashMap::from([(id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]) }),
+                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot {
+                    indexers: std::collections::HashMap::from([(
+                        id,
+                        Arc::new(ServerIndexer::with_limits(cfg, limits)),
+                    )]),
+                }),
                 hosts: Default::default(),
                 zone: berlin.clone(),
                 links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -385,17 +524,32 @@ mod replay {
             let ask = |uri: String| {
                 let state = Arc::clone(&state);
                 async move {
-                    let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
+                    let req = hyper::Request::builder()
+                        .uri(&uri)
+                        .header("host", "localhost:9696")
+                        .body(http_body_util::Empty::<hyper::body::Bytes>::new())
+                        .expect("request");
                     let answer = api::handle(state, req).await;
                     let status = answer.status().as_u16();
-                    (status, String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
+                    (
+                        status,
+                        String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec())
+                            .expect("UTF-8"),
+                    )
                 }
             };
 
             let (status, ours) = ask(format!("/{id}/api?t=caps&apikey=k")).await;
             assert_eq!(status, add["caps"]["status"].as_u64().expect("status") as u16, "{name}: caps");
-            assert_eq!(site.asked.lock().unwrap().first().map(String::as_str), add["upstream"][0]["uri"].as_str(), "{name}: the caps request");
-            let ours = ours.replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+            assert_eq!(
+                site.asked.lock().unwrap().first().map(String::as_str),
+                add["upstream"][0]["uri"].as_str(),
+                "{name}: the caps request"
+            );
+            let ours = ours.replace(
+                &format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE),
+                "<server title=\"Prowlarr\" />",
+            );
             if let Err(first) = crate::corpus::caps_compare(add["caps"]["body"].as_str().expect("caps body"), &ours) {
                 panic!("{name}: caps: {first}");
             }
@@ -414,7 +568,18 @@ mod replay {
                 assert_eq!(asked, theirs, "{label}: the site's requests");
                 assert_eq!(status, c["status"].as_u64().expect("status") as u16, "{label}: status");
                 let page = if preset.kind == Kind::Newznab { "nzitems" } else { "tzitems" };
-                let theirs: Vec<Item> = c["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
+                let theirs: Vec<Item> = c["items"]
+                    .as_array()
+                    .expect("items")
+                    .iter()
+                    .map(|i| {
+                        i.as_object()
+                            .expect("item")
+                            .iter()
+                            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string()))
+                            .collect()
+                    })
+                    .collect();
                 // The local site stands in for the preset's: its address in links is the preset's.
                 let ours = crate::compare::feed_items(&body.replace(&format!("http://{addr}"), preset.base_url));
                 let (theirs, ours) = (by_title(theirs), by_title(ours));
@@ -435,9 +600,17 @@ mod replay {
             assert_eq!(site.caps_asked.load(std::sync::atomic::Ordering::SeqCst), 1, "{name}: caps fetches");
         }
         assert_eq!(cases, 126, "21 presets, 6 cases each");
-        let declared: BTreeSet<String> = DIFFERENT.iter().filter(|(site, _, _)| matches!(*site, "nzitems" | "tzitems")).map(|(site, _, what)| format!("{site}: {what}")).collect();
+        let declared: BTreeSet<String> = DIFFERENT
+            .iter()
+            .filter(|(site, _, _)| matches!(*site, "nzitems" | "tzitems"))
+            .map(|(site, _, what)| format!("{site}: {what}"))
+            .collect();
         let undeclared: Vec<&String> = found.difference(&declared).collect();
-        assert!(undeclared.is_empty(), "differences the Generic replay does not declare:\n{}", undeclared.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"));
+        assert!(
+            undeclared.is_empty(),
+            "differences the Generic replay does not declare:\n{}",
+            undeclared.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n")
+        );
         assert!(!found.is_empty(), "the declared item differences of the pages show here too");
     }
 }

@@ -88,7 +88,11 @@ fn site_of(bt: &std::backtrace::Backtrace) -> String {
             && at.contains("/crates/dredgr-")
         {
             let file = at.rsplit_once("/src/").or_else(|| at.rsplit_once("/examples/")).map_or(at, |(_, f)| f);
-            let func = lines[..i].iter().rev().find(|x| !x.starts_with("at ")).map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
+            let func = lines[..i]
+                .iter()
+                .rev()
+                .find(|x| !x.starts_with("at "))
+                .map_or("", |x| x.split_once(": ").map_or(*x, |(_, f)| f));
             let into = if at.contains("/examples/") { &mut harness } else { &mut frames };
             if into.len() < 6 {
                 into.push(format!("{func}@{file}"));
@@ -101,7 +105,8 @@ fn site_of(bt: &std::backtrace::Backtrace) -> String {
     }
     if frames.is_empty() {
         // The example's own allocator frames are not the site.
-        let after = harness.iter().rposition(|f| f.starts_with("alloc@") || f.starts_with("realloc@")).map_or(0, |i| i + 1);
+        let after =
+            harness.iter().rposition(|f| f.starts_with("alloc@") || f.starts_with("realloc@")).map_or(0, |i| i + 1);
         harness[after..].join(" < ")
     } else {
         frames.join(" < ")
@@ -236,7 +241,10 @@ impl TokenSink for Nothing {
 struct Count(usize, String, Vec<[dredgr_engine::html::tokenizer::Span; 2]>);
 
 impl dredgr_engine::html::tokenizer::Sink for Count {
-    fn start_tag(&mut self, tag: &mut dredgr_engine::html::tokenizer::Tag<'_>) -> Option<dredgr_engine::html::tokenizer::State> {
+    fn start_tag(
+        &mut self,
+        tag: &mut dredgr_engine::html::tokenizer::Tag<'_>,
+    ) -> Option<dredgr_engine::html::tokenizer::State> {
         self.0 += tag.attr_count() + 1;
         self.1.clear();
         self.2.clear();
@@ -309,7 +317,11 @@ fn report(label: &str, a: u64, samples: Vec<f64>) {
     if json_mode() {
         let page = PAGE.with(|p| p.borrow().clone());
         let list: Vec<String> = samples.iter().map(|v| format!("{v:.3}")).collect();
-        println!("{{\"page\":{page:?},\"stage\":{:?},\"allocs\":{a},\"samples_us\":[{}]}}", label.trim(), list.join(","));
+        println!(
+            "{{\"page\":{page:?},\"stage\":{:?},\"allocs\":{a},\"samples_us\":[{}]}}",
+            label.trim(),
+            list.join(",")
+        );
         return;
     }
     let mut v = samples;
@@ -354,7 +366,10 @@ fn huge_text() -> Result<usize, String> {
     let line = maps.lines().find(|l| l.contains(" r-xp ") && l.ends_with(exe)).ok_or("no text mapping")?;
     let (range, _) = line.split_once(' ').ok_or("maps line")?;
     let (a, b) = range.split_once('-').ok_or("maps range")?;
-    let (a, b) = (usize::from_str_radix(a, 16).map_err(|e| e.to_string())?, usize::from_str_radix(b, 16).map_err(|e| e.to_string())?);
+    let (a, b) = (
+        usize::from_str_radix(a, 16).map_err(|e| e.to_string())?,
+        usize::from_str_radix(b, 16).map_err(|e| e.to_string())?,
+    );
     let (start, end) = ((a + H - 1) & !(H - 1), b & !(H - 1));
     if start >= end {
         return Err(format!("text {a:#x}..{b:#x} holds no whole 2 MB page"));
@@ -363,7 +378,14 @@ fn huge_text() -> Result<usize, String> {
     // SAFETY: the new mapping holds the same bytes as the code it replaces, mapped over it in
     // one `mremap`; nothing writes to code.
     unsafe {
-        let raw = libc::mmap(std::ptr::null_mut(), len + H, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS, -1, 0);
+        let raw = libc::mmap(
+            std::ptr::null_mut(),
+            len + H,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+            -1,
+            0,
+        );
         if raw == libc::MAP_FAILED {
             return Err("mmap".into());
         }
@@ -486,7 +508,11 @@ fn main() {
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
     // FLOOR_ZONE=host: the host's zone, as the server uses it, instead of UTC.
-    let zone = if std::env::var("FLOOR_ZONE").as_deref() == Ok("host") { LocalZone::from_host().expect("host zone") } else { LocalZone::utc() };
+    let zone = if std::env::var("FLOOR_ZONE").as_deref() == Ok("host") {
+        LocalZone::from_host().expect("host zone")
+    } else {
+        LocalZone::utc()
+    };
     let clock = Clock { now: Timestamp(1_794_100_000), zone: &zone };
     let key = LinkKey::from_bytes([7; 32]);
     let query = Query { kind: SearchType::Search, q: Some("mock".into()), ..Query::default() };
@@ -498,7 +524,11 @@ fn main() {
         ("dredgrbenchjson", "benchjson", sites::json_page("benchjson", 1000, 0..100)),
         // The second shapes of profile-guided training: UNIT3D's HTML list and API.
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
-        ("dredgrtrainjson", "trainjson", sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100)),
+        (
+            "dredgrtrainjson",
+            "trainjson",
+            sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100),
+        ),
     ] {
         // `FLOOR_PAGES=bench`: the bench pages only; `train`: the UNIT3D ones only.
         match std::env::var("FLOOR_PAGES").as_deref() {
@@ -526,7 +556,13 @@ fn main() {
         let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
             // As `api::handle` builds them.
-            let mut links = dredgr_server::links::FeedLinks::new(&key, "http://127.0.0.1:9696/1/download", 1, &config.sitelink, false);
+            let mut links = dredgr_server::links::FeedLinks::new(
+                &key,
+                "http://127.0.0.1:9696/1/download",
+                1,
+                &config.sitelink,
+                false,
+            );
             torznab::write_feed(&mut body, &indexer, releases, &mut |r, l| links.write(r, l), &zone);
             body
         };
@@ -558,12 +594,15 @@ fn main() {
                 // by allocation site: flush everything, search, then time one load of
                 // every line (`touch`).
                 Some("touch") => touch_report(&evictor, &mut || drop(black_box(search()))),
-                Some("parse") => sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page)))))),
+                Some("parse") => {
+                    sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page))))))
+                }
                 Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),
                 Some("walk") if html => {
                     // The field selectors of every row in one walk per row (`fields, one walk`).
                     let doc = Document::parse(&page);
-                    let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
+                    let rows_sel =
+                        def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
                     let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
                     let all = field_selectors(&def);
                     let walk = dredgr_engine::css::FirstEach::new(&all);
@@ -588,24 +627,38 @@ fn main() {
         }
         PAGE.with(|p| *p.borrow_mut() = name.to_string());
         if !json_mode() {
-            println!("\n{name}: page {} bytes, {} releases, feed {} bytes, {iters} iterations", page.len(), releases.len(), out.len());
+            println!(
+                "\n{name}: page {} bytes, {} releases, feed {} bytes, {iters} iterations",
+                page.len(),
+                releases.len(),
+                out.len()
+            );
         }
         measure("scan", iters, || {
             black_box(black_box(page.as_bytes()).iter().fold(0u8, |a, b| a ^ b));
         });
         if html {
             measure("tokenize (html5ever)", iters, || tokenize(black_box(&page)));
-            measure("tokenize (dredgr)", iters, || { black_box(tokenize_dredgr(black_box(&page))); });
+            measure("tokenize (dredgr)", iters, || {
+                black_box(tokenize_dredgr(black_box(&page)));
+            });
             measure("parse (Document)", iters, || drop(black_box(Document::parse(black_box(&page)))));
             // The selector work of the search, stage by stage, on one parsed page.
             let doc = Document::parse(&page);
             let (n, a, b) = doc.arena_sizes();
             if !json_mode() {
-                println!("  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})", page.len() / 24 + 16, page.len() / 28 + 16, page.len() / 8 * 7 + 64);
+                println!(
+                    "  (arena: {n} nodes, {a} attributes, {b} bytes of strings; reserved {}, {}, {})",
+                    page.len() / 24 + 16,
+                    page.len() / 28 + 16,
+                    page.len() / 8 * 7 + 64
+                );
             }
             let rows_sel = def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
             let rows = rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT);
-            measure("  rows selector", iters, || drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT))));
+            measure("  rows selector", iters, || {
+                drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT)))
+            });
             // All field selectors in one walk per row, as the search reads rows.
             let all = field_selectors(&def);
             let walk = dredgr_engine::css::FirstEach::new(&all);
@@ -618,78 +671,96 @@ fn main() {
             });
             // The stages below are the bench page's (its fields, its values).
             if name == "dredgrbenchhtml" {
-            for f in &def.definition.search.fields {
-                if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css()) {
-                    let label = format!("  field {}", f.name);
-                    measure(&label, iters, || {
-                        for &r in &rows {
-                            black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
+                for f in &def.definition.search.fields {
+                    if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css()) {
+                        let label = format!("  field {}", f.name);
+                        measure(&label, iters, || {
+                            for &r in &rows {
+                                black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
+                            }
+                        });
+                    }
+                    for (k, css) in f.selector.case_css().iter().enumerate() {
+                        let label = format!("  case {} #{k}", f.name);
+                        measure(&label, iters, || {
+                            for &r in &rows {
+                                black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
+                            }
+                        });
+                    }
+                }
+                // Each field's filters on its real value from the first row, 100 times (one page).
+                struct NoVars;
+                impl dredgr_engine::template::Context for NoVars {
+                    fn var(
+                        &self,
+                        _: &dredgr_engine::template::Var,
+                    ) -> Result<dredgr_engine::template::Value<'_>, dredgr_engine::template::RenderError>
+                    {
+                        Err(dredgr_engine::template::RenderError("no variables here".into()))
+                    }
+                }
+                let env = dredgr_engine::filter::Env { ctx: &NoVars, clock, encoding: &dredgr_engine::encoding::UTF8 };
+                let mut date_out = String::new();
+                for f in &def.definition.search.fields {
+                    let (Some(css), false) =
+                        (f.selector.selector.as_ref().and_then(|s| s.css()), f.selector.filters.is_empty())
+                    else {
+                        continue;
+                    };
+                    let el = if css.matches(&doc, rows[0], rows[0]) {
+                        rows[0]
+                    } else {
+                        css.select_first(&doc, rows[0]).expect("found")
+                    };
+                    let raw = match &f.selector.attribute {
+                        Some(a) => doc.attr(el, a).unwrap_or("").to_string(),
+                        None => doc.text(el).trim().to_string(),
+                    };
+                    let filters: Vec<_> =
+                        f.selector.filters.iter().map(|x| x.compiled.clone().expect("compiled")).collect();
+                    let out = dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters");
+                    if f.name == "date" {
+                        date_out = out.clone();
+                    }
+                    if !json_mode() {
+                        println!("  ({} filters: {raw:?} -> {out:?})", f.name);
+                    }
+                    measure(&format!("  filters {} x100", f.name), iters, || {
+                        for _ in 0..100 {
+                            black_box(dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters"));
                         }
                     });
                 }
-                for (k, css) in f.selector.case_css().iter().enumerate() {
-                    let label = format!("  case {} #{k}", f.name);
-                    measure(&label, iters, || {
-                        for &r in &rows {
-                            black_box(if css.matches(&doc, r, r) { Some(r) } else { css.select_first(&doc, r) });
-                        }
-                    });
-                }
-            }
-            // Each field's filters on its real value from the first row, 100 times (one page).
-            struct NoVars;
-            impl dredgr_engine::template::Context for NoVars {
-                fn var(&self, _: &dredgr_engine::template::Var) -> Result<dredgr_engine::template::Value<'_>, dredgr_engine::template::RenderError> {
-                    Err(dredgr_engine::template::RenderError("no variables here".into()))
-                }
-            }
-            let env = dredgr_engine::filter::Env { ctx: &NoVars, clock, encoding: &dredgr_engine::encoding::UTF8 };
-            let mut date_out = String::new();
-            for f in &def.definition.search.fields {
-                let (Some(css), false) = (f.selector.selector.as_ref().and_then(|s| s.css()), f.selector.filters.is_empty()) else { continue };
-                let el = if css.matches(&doc, rows[0], rows[0]) { rows[0] } else { css.select_first(&doc, rows[0]).expect("found") };
-                let raw = match &f.selector.attribute {
-                    Some(a) => doc.attr(el, a).unwrap_or("").to_string(),
-                    None => doc.text(el).trim().to_string(),
-                };
-                let filters: Vec<_> = f.selector.filters.iter().map(|x| x.compiled.clone().expect("compiled")).collect();
-                let out = dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters");
-                if f.name == "date" {
-                    date_out = out.clone();
-                }
-                if !json_mode() {
-                    println!("  ({} filters: {raw:?} -> {out:?})", f.name);
-                }
-                measure(&format!("  filters {} x100", f.name), iters, || {
+                measure("  release parse_date x100", iters, || {
                     for _ in 0..100 {
-                        black_box(dredgr_engine::filter::apply_all(&filters, raw.clone(), &env).expect("filters"));
+                        black_box(dredgr_engine::release::parse_date(black_box(&date_out), &clock).expect("date"));
+                    }
+                });
+                measure("  release parse_size x100", iters, || {
+                    for _ in 0..100 {
+                        black_box(dredgr_engine::release::parse_size(black_box("2.87 GB")).expect("size"));
+                    }
+                });
+                measure("  resolve_url x100", iters, || {
+                    for _ in 0..100 {
+                        black_box(dredgr_engine::release::resolve_url(
+                            black_box("http://127.0.0.1:18100/site/benchhtml/browse.php?search=mock"),
+                            black_box("download.php?id=17"),
+                        ));
+                    }
+                });
+                measure("  text of every row", iters, || {
+                    for &r in &rows {
+                        black_box(doc.text(r));
                     }
                 });
             }
-            measure("  release parse_date x100", iters, || {
-                for _ in 0..100 {
-                    black_box(dredgr_engine::release::parse_date(black_box(&date_out), &clock).expect("date"));
-                }
-            });
-            measure("  release parse_size x100", iters, || {
-                for _ in 0..100 {
-                    black_box(dredgr_engine::release::parse_size(black_box("2.87 GB")).expect("size"));
-                }
-            });
-            measure("  resolve_url x100", iters, || {
-                for _ in 0..100 {
-                    black_box(dredgr_engine::release::resolve_url(black_box("http://127.0.0.1:18100/site/benchhtml/browse.php?search=mock"), black_box("download.php?id=17")));
-                }
-            });
-            measure("  text of every row", iters, || {
-                for &r in &rows {
-                    black_box(doc.text(r));
-                }
-            });
-            }
         } else {
             // The JSON tree alone (built and dropped), what an arena would replace.
-            measure("parse (json)", iters, || drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON"))));
+            measure("parse (json)", iters, || {
+                drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON")))
+            });
         }
         measure("search", iters, || drop(black_box(search())));
         // The same cold: caches and TLBs emptied before every run, as a lone search meets
@@ -701,7 +772,10 @@ fn main() {
         // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
         // core's clock is up again (a host can run an idle core slower for its first fraction of
         // a millisecond of work) and what is left is cold caches alone.
-        let spin = std::env::var("FLOOR_SPIN_US").ok().and_then(|v| v.parse::<u64>().ok()).map(std::time::Duration::from_micros);
+        let spin = std::env::var("FLOOR_SPIN_US")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(std::time::Duration::from_micros);
         if let Some(ms) = std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse::<u64>().ok()) {
             let mut samples: Vec<f64> = (0..(iters / 4).max(50))
                 .map(|_| {
@@ -728,7 +802,9 @@ fn main() {
         // same for the feed of the page's releases instead of the search.
         let count_feed = std::env::var("FLOOR_COUNTERS").as_deref() == Ok("feed");
         if count_feed || std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
-            let pace = std::time::Duration::from_millis(std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500));
+            let pace = std::time::Duration::from_millis(
+                std::env::var("FLOOR_PACE_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(500),
+            );
             let spin = spin.unwrap_or(std::time::Duration::from_micros(1500));
             let warm_code = (std::env::var("FLOOR_WARM_CODE").as_deref() == Ok("1")).then(text_range).flatten();
             let idle = std::env::var("FLOOR_COLD_BY").as_deref() == Ok("idle");
@@ -762,7 +838,11 @@ fn main() {
                         }
                         group.start();
                         let t = Instant::now();
-                        let r = if count_feed { (None, Some(black_box(feed(&releases)))) } else { (Some(black_box(search())), None) };
+                        let r = if count_feed {
+                            (None, Some(black_box(feed(&releases))))
+                        } else {
+                            (Some(black_box(search())), None)
+                        };
                         let ns = t.elapsed().as_nanos() as u64;
                         let counts = group.stop();
                         drop(r);
@@ -840,18 +920,33 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
     use serde_json::Value;
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
     let pins = std::fs::read_to_string(format!("{root}rig/pins.env")).expect("rig/pins.env");
-    let version = pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("PROWLARR_VERSION").trim_matches('"');
+    let version =
+        pins.lines().find_map(|l| l.strip_prefix("PROWLARR_VERSION=")).expect("PROWLARR_VERSION").trim_matches('"');
     let dir = format!("{root}verify/golden/prowlarr-{version}/corpus");
-    let mut names: Vec<String> = std::fs::read_dir(&dir).expect("corpus goldens").filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned())).collect();
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .expect("corpus goldens")
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+        .collect();
     names.sort();
     let zone = LocalZone::from_host().expect("host zone");
-    let pairs = |v: &Value| -> Vec<(String, String)> { v.as_array().expect("pairs").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect() };
+    let pairs = |v: &Value| -> Vec<(String, String)> {
+        v.as_array()
+            .expect("pairs")
+            .iter()
+            .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+            .collect()
+    };
     // A golden body: a text, or `{"latin1": ...}` with one character per byte (a page in a
     // legacy encoding, as xtask's `compare::golden_body` keeps it).
     let body_bytes = |v: &Value| -> Vec<u8> {
         match v.as_str() {
             Some(text) => text.as_bytes().to_vec(),
-            None => v["latin1"].as_str().expect("a text or {\"latin1\": ...}").chars().map(|c| u8::try_from(u32::from(c)).expect("latin1 body")).collect(),
+            None => v["latin1"]
+                .as_str()
+                .expect("a text or {\"latin1\": ...}")
+                .chars()
+                .map(|c| u8::try_from(u32::from(c)).expect("latin1 body"))
+                .collect(),
         }
     };
     let answer = |r: &Value, page: &Response| -> Response {
@@ -859,7 +954,14 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
         match r.get("resp_body") {
             Some(body) => Response {
                 status,
-                headers: r["resp_headers"].as_array().map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))).collect()).unwrap_or_default(),
+                headers: r["resp_headers"]
+                    .as_array()
+                    .map(|h| {
+                        h.iter()
+                            .filter_map(|kv| Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string())))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
                 body: body_bytes(body),
             },
             None => Response { status, headers: page.headers.clone(), body: page.body.clone() },
@@ -912,26 +1014,48 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
             continue;
         }
         let file = g["file"].as_str().expect("file");
-        let source = std::fs::read_to_string(format!("{root}vendor/indexers/definitions/{file}")).expect("upstream definition (rig/fetch.sh definitions)");
+        let source = std::fs::read_to_string(format!("{root}vendor/indexers/definitions/{file}"))
+            .expect("upstream definition (rig/fetch.sh definitions)");
         let def = CompiledDefinition::compile(&source).expect("compiles");
         let mut config = Config::new(&def.definition, g["url"].as_str().expect("url"));
         for (k, v) in pairs(&g["settings"]) {
             config.set(&k, &v);
         }
-        let l2_page = Response { status: 200, headers: vec![("Content-Type".into(), g["page"]["content_type"].as_str().expect("type").into())], body: body_bytes(&g["page"]["body"]) };
-        let page = Response { status: 200, headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())], body: body_bytes(&case["page"]["body"]) };
+        let l2_page = Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), g["page"]["content_type"].as_str().expect("type").into())],
+            body: body_bytes(&g["page"]["body"]),
+        };
+        let page = Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())],
+            body: body_bytes(&case["page"]["body"]),
+        };
         // The first case logs in where the definition does, on the recorded answers.
         let first = &g["cases"][0];
-        let rec: Vec<Response> = first["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &l2_page)).collect();
+        let rec: Vec<Response> =
+            first["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &l2_page)).collect();
         let mut session = Session::new();
-        let clock = Clock { now: Timestamp(first["now"].as_i64().unwrap_or_else(|| g["now"].as_i64().expect("now"))), zone: &zone };
+        let clock = Clock {
+            now: Timestamp(first["now"].as_i64().unwrap_or_else(|| g["now"].as_i64().expect("now"))),
+            zone: &zone,
+        };
         let mut n = 0;
         let _ = run_blocking(def.search(&config, &mut session, &query_of(&pairs(&first["params"])), clock), |_| {
             n += 1;
             rec.get(n - 1).cloned().unwrap_or_else(|| l2_page.clone())
         });
         let upstream = case["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &page)).collect();
-        let c = CorpusCase { query: query_of(&pairs(&case["params"])), def, config, session, upstream, page, now: case["now"].as_i64().expect("now"), items: case["items"].as_u64().unwrap_or(0) as usize };
+        let c = CorpusCase {
+            query: query_of(&pairs(&case["params"])),
+            def,
+            config,
+            session,
+            upstream,
+            page,
+            now: case["now"].as_i64().expect("now"),
+            items: case["items"].as_u64().unwrap_or(0) as usize,
+        };
         let releases = corpus_search(&c, &zone).len();
         assert_eq!(releases, c.items, "{id}: dredgr read {releases} releases, Prowlarr {}", c.items);
         if c.def.definition.search.paths.iter().all(|p| p.response == dredgr_engine::definition::ResponseKind::Json) {
@@ -944,7 +1068,10 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
     for (kind, cases) in [("html", &html), ("json", &json)] {
         PAGE.with(|p| *p.borrow_mut() = format!("corpus-{part}-{kind}"));
         if !json_mode() {
-            println!("\ncorpus ({part}), {kind}: {} definitions on their L3 pages, one pass per sample, {n} samples", cases.len());
+            println!(
+                "\ncorpus ({part}), {kind}: {} definitions on their L3 pages, one pass per sample, {n} samples",
+                cases.len()
+            );
         }
         measure("search", n, || {
             for (_, c) in cases.iter() {
@@ -954,8 +1081,19 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
         measure("search+feed", n, || {
             for (_, c) in cases.iter() {
                 let releases = corpus_search(c, &zone);
-                let indexer = FeedIndexer { id: 1, name: "corpus", privacy: c.def.definition.privacy, protocol: Default::default() };
-                let mut links = dredgr_server::links::FeedLinks::new(key, "http://127.0.0.1:9696/1/download", 1, &c.config.sitelink, false);
+                let indexer = FeedIndexer {
+                    id: 1,
+                    name: "corpus",
+                    privacy: c.def.definition.privacy,
+                    protocol: Default::default(),
+                };
+                let mut links = dredgr_server::links::FeedLinks::new(
+                    key,
+                    "http://127.0.0.1:9696/1/download",
+                    1,
+                    &c.config.sitelink,
+                    false,
+                );
                 let mut body = String::new();
                 torznab::write_feed(&mut body, &indexer, &releases, &mut |r, l| links.write(r, l), &zone);
                 black_box(body);
@@ -982,16 +1120,27 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     {
         use dredgr_engine::definition as d;
         use std::mem::size_of;
-        println!("sizes: Field {}, Selector {}, Sel {}, Tpl {}, Template {}, json::Selector {}, css::Selector {}, Filter {}, ReleaseValues {}",
-            size_of::<d::Field>(), size_of::<d::Selector>(), size_of::<d::Sel>(), size_of::<d::Tpl>(), size_of::<dredgr_engine::template::Template>(),
-            size_of::<dredgr_engine::json::Selector>(), size_of::<dredgr_engine::css::Selector>(), size_of::<d::Filter>(), size_of::<dredgr_engine::release::ReleaseValues>());
+        println!(
+            "sizes: Field {}, Selector {}, Sel {}, Tpl {}, Template {}, json::Selector {}, css::Selector {}, Filter {}, ReleaseValues {}",
+            size_of::<d::Field>(),
+            size_of::<d::Selector>(),
+            size_of::<d::Sel>(),
+            size_of::<d::Tpl>(),
+            size_of::<dredgr_engine::template::Template>(),
+            size_of::<dredgr_engine::json::Selector>(),
+            size_of::<dredgr_engine::css::Selector>(),
+            size_of::<d::Filter>(),
+            size_of::<dredgr_engine::release::ReleaseValues>()
+        );
     }
     // The probe's own buffers would otherwise leave the heap's top free after each search, and
     // glibc would hand those pages back and fault them in again in the next one (the timed rows
     // see no page faults, the server none either).
     // SAFETY: a malloc tunable, set before the measured runs.
     #[cfg(target_env = "gnu")]
-    unsafe { libc::mallopt(libc::M_TRIM_THRESHOLD, 1 << 30) };
+    unsafe {
+        libc::mallopt(libc::M_TRIM_THRESHOLD, 1 << 30)
+    };
     search();
     search();
     let maps = std::fs::read_to_string("/proc/self/maps").expect("maps");
@@ -1089,10 +1238,17 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     let sites = SITES.with(|s| std::mem::take(&mut *s.borrow_mut()));
     // The allocations (not frees) of each pass, in order; all passes must match the sites run.
     let allocs1: Vec<(u8, usize)> = ops1.iter().filter(|o| o.kind != b'f').map(|o| (o.kind, o.size)).collect();
-    let pass_allocs: Vec<Vec<touch::Op>> = (0..passes).map(|k| pass_ops[k * OPS..k * OPS + pass_n[k]].iter().copied().filter(|o| o.kind != b'f').collect()).collect();
-    let differ = pass_allocs.iter().filter(|a| a.len() != allocs1.len() || a.iter().zip(&allocs1).any(|(x, y)| x.kind != y.0 || x.size != y.1)).count();
+    let pass_allocs: Vec<Vec<touch::Op>> = (0..passes)
+        .map(|k| pass_ops[k * OPS..k * OPS + pass_n[k]].iter().copied().filter(|o| o.kind != b'f').collect())
+        .collect();
+    let differ = pass_allocs
+        .iter()
+        .filter(|a| a.len() != allocs1.len() || a.iter().zip(&allocs1).any(|(x, y)| x.kind != y.0 || x.size != y.1))
+        .count();
     let moved = pass_allocs.windows(2).filter(|w| w[0].iter().zip(&w[1]).any(|(x, y)| x.ptr != y.ptr)).count();
-    println!("{passes} passes; during the searches: {faults} minor page faults; {moved} passes placed some block elsewhere than the pass before; {differ} allocated differently from the sites run");
+    println!(
+        "{passes} passes; during the searches: {faults} minor page faults; {moved} passes placed some block elsewhere than the pass before; {differ} allocated differently from the sites run"
+    );
 
     // Calibration: one line in L1, timed 1,000 times; the control lines are known misses.
     let hot = {
@@ -1108,13 +1264,21 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     let miss = ctl[ctl.len() / 2];
     let threshold: u32 = std::env::var("TOUCH_THRESHOLD").ok().and_then(|v| v.parse().ok()).unwrap_or((hot + miss) / 2);
     let false_hits = ctl.iter().filter(|&&t| t < threshold).count();
-    println!("load time (TSC ticks): L1 {hot}, flushed {miss} (p10 {}, p90 {}); threshold {threshold}; control lines read as touched: {false_hits} of {}",
-        ctl[ctl.len() / 10], ctl[ctl.len() * 9 / 10], ctl.len());
+    println!(
+        "load time (TSC ticks): L1 {hot}, flushed {miss} (p10 {}, p90 {}); threshold {threshold}; control lines read as touched: {false_hits} of {}",
+        ctl[ctl.len() / 10],
+        ctl[ctl.len() * 9 / 10],
+        ctl.len()
+    );
 
     let pass_of = |i: usize| bounds.partition_point(|&b| b <= i) - 1;
     // (line, pass) of every line read as touched.
     let touched: Vec<(usize, usize)> = (0..lines.len())
-        .filter(|&i| out[i] < threshold && !is_control.contains(&lines[i]) && !skip.iter().any(|&(a, b)| lines[i] + 64 > a && lines[i] < b))
+        .filter(|&i| {
+            out[i] < threshold
+                && !is_control.contains(&lines[i])
+                && !skip.iter().any(|&(a, b)| lines[i] + 64 > a && lines[i] < b)
+        })
         .map(|i| (lines[i], pass_of(i)))
         .collect();
     let class_of = |l: usize| mapped.iter().find(|m| l >= m.start && l < m.end).map_or("?", |m| m.class);
@@ -1139,8 +1303,11 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
 
     // Heap and anonymous lines, credited to the first block of that pass's search that covered
     // them (with its chunk header), by the block's site; the rest by mapping.
-    let label = |i: usize, o: &touch::Op| format!("{}{}", if o.kind == b'r' { "(grown) " } else { "" }, sites.get(i).map_or("?", String::as_str));
-    let mut per_site: std::collections::HashMap<String, (usize, usize, usize, usize)> = std::collections::HashMap::new();
+    let label = |i: usize, o: &touch::Op| {
+        format!("{}{}", if o.kind == b'r' { "(grown) " } else { "" }, sites.get(i).map_or("?", String::as_str))
+    };
+    let mut per_site: std::collections::HashMap<String, (usize, usize, usize, usize)> =
+        std::collections::HashMap::new();
     // Blocks that were live before the measured searches, with their sites resolved (only those
     // holding a touched line).
     let live_blocks: Vec<(usize, usize, String)> = {
@@ -1201,7 +1368,9 @@ fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
     list.sort_by_key(|(_, v)| std::cmp::Reverse((v.2, v.1)));
     let top: usize = std::env::var("FLOOR_TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
     let nallocs = pass_allocs.last().map_or(0, Vec::len);
-    println!("\nheap and anonymous lines touched, by the search's allocation site ({nallocs} allocations and reallocations):");
+    println!(
+        "\nheap and anonymous lines touched, by the search's allocation site ({nallocs} allocations and reallocations):"
+    );
     println!("  {:>6} {:>7} {:>5} {:>9}  site", "lines", "probed", "count", "bytes");
     for (s, (n, bytes, l, p)) in list.iter().take(top) {
         println!("  {l:>6} {p:>7} {n:>5} {bytes:>9}  {s}");

@@ -86,7 +86,9 @@ impl Lenient {
             Lenient::Text(t) => parse_int64(&t),
             Lenient::Bool(_) | Lenient::Bad => None,
         };
-        n.filter(|&n| range(n)).map(Some).ok_or_else(|| E::custom(format!("`{field}` is not a whole number the API sends")))
+        n.filter(|&n| range(n))
+            .map(Some)
+            .ok_or_else(|| E::custom(format!("`{field}` is not a whole number the API sends")))
     }
 
     pub(crate) fn int32<E: de::Error>(self, field: &str) -> Result<Option<i32>, E> {
@@ -123,4 +125,3 @@ impl Lenient {
         }
     }
 }
-

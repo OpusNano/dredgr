@@ -2,7 +2,7 @@
 //! `release_spares` from any thread. A test binary of its own: `spare_bytes` counts every thread's,
 //! so no other test may parse meanwhile.
 
-use dredgr_engine::html::{release_spares, spare_bytes, Document, DOCUMENT};
+use dredgr_engine::html::{DOCUMENT, Document, release_spares, spare_bytes};
 
 fn page(rows: usize) -> String {
     let mut s = String::from("<!doctype html><html><head><title>t</title></head><body><table>");

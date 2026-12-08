@@ -73,13 +73,17 @@ fn sonarr_schema() -> Value {
     };
     json!([
         common("usenet", "Newznab", vec![]),
-        common("torrent", "Torznab", vec![
-            field("minimumSeeders", json!(1)),
-            field("seedCriteria.seedRatio", Value::Null),
-            field("seedCriteria.seedTime", Value::Null),
-            field("seedCriteria.seasonPackSeedTime", Value::Null),
-            field("rejectBlocklistedTorrentHashesWhileGrabbing", json!(false)),
-        ]),
+        common(
+            "torrent",
+            "Torznab",
+            vec![
+                field("minimumSeeders", json!(1)),
+                field("seedCriteria.seedRatio", Value::Null),
+                field("seedCriteria.seedTime", Value::Null),
+                field("seedCriteria.seasonPackSeedTime", Value::Null),
+                field("rejectBlocklistedTorrentHashesWhileGrabbing", json!(false)),
+            ]
+        ),
     ])
 }
 
@@ -127,13 +131,17 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
     }
     // Sonarr v3 tests every enabled entry it is sent to add (`CreateProvider`).
     let forced = query.contains("forceSave=true") && !(m.v3 && method == "POST");
-    let refused = |m: &Mock, e: &Value| !forced && m.failing.iter().any(|u| crate::sync::field(e, "baseUrl").and_then(Value::as_str) == Some(u));
+    let refused = |m: &Mock, e: &Value| {
+        !forced && m.failing.iter().any(|u| crate::sync::field(e, "baseUrl").and_then(Value::as_str) == Some(u))
+    };
     let failure = json!([{ "propertyName": "", "errorMessage": "Query successful, but no results in the configured categories were returned from your indexer.", "isWarning": false }]);
     let api = if m.api.is_empty() { "/api/v3" } else { m.api };
     let Some(path) = path.strip_prefix(api) else { return (404, json!({ "message": "NotFound" })) };
     let id = path.strip_prefix("/indexer/").and_then(|i| i.parse::<u64>().ok());
     match (method, path, id) {
-        ("GET", "/indexer/schema", _) => (200, m.schema.clone().unwrap_or_else(|| if m.v3 { sonarr_v3_schema() } else { sonarr_schema() })),
+        ("GET", "/indexer/schema", _) => {
+            (200, m.schema.clone().unwrap_or_else(|| if m.v3 { sonarr_v3_schema() } else { sonarr_schema() }))
+        }
         ("GET", "/indexer", _) => (200, Value::Array(m.entries.values().map(masked).collect())),
         ("POST", "/indexer/test", _) => {
             if m.test_fails {
@@ -191,8 +199,15 @@ async fn serve(mock: Shared) -> String {
                     let head = String::from_utf8_lossy(&buf[..end]).into_owned();
                     let mut lines = head.lines();
                     let mut first = lines.next().unwrap_or("").split(' ');
-                    let (method, target) = (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
-                    let header = |name: &str| head.lines().skip(1).find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()));
+                    let (method, target) =
+                        (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
+                    let header = |name: &str| {
+                        head.lines().skip(1).find_map(|l| {
+                            l.split_once(':')
+                                .filter(|(k, _)| k.eq_ignore_ascii_case(name))
+                                .map(|(_, v)| v.trim().to_string())
+                        })
+                    };
                     let length: usize = header("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
                     while buf.len() < end + length {
                         let mut chunk = [0u8; 4096];
@@ -217,7 +232,10 @@ async fn serve(mock: Shared) -> String {
                         v => ("application/json", v.to_string()),
                     };
                     let version = version.map(|v| format!("X-Application-Version: {v}\r\n")).unwrap_or_default();
-                    let out = format!("HTTP/1.1 {status} X\r\nContent-Type: {kind}\r\n{version}Content-Length: {}\r\n\r\n{text}", text.len());
+                    let out = format!(
+                        "HTTP/1.1 {status} X\r\nContent-Type: {kind}\r\n{version}Content-Length: {}\r\n\r\n{text}",
+                        text.len()
+                    );
                     if s.write_all(out.as_bytes()).await.is_err() {
                         return;
                     }
@@ -230,7 +248,9 @@ async fn serve(mock: Shared) -> String {
 
 fn caps(categories: &[(u32, &str)]) -> String {
     let cats: String = categories.iter().map(|(id, name)| format!("<category id=\"{id}\" name=\"{name}\"/>")).collect();
-    format!("<caps><searching><search available=\"yes\"/><tv-search available=\"yes\"/></searching><categories>{cats}</categories></caps>")
+    format!(
+        "<caps><searching><search available=\"yes\"/><tv-search available=\"yes\"/></searching><categories>{cats}</categories></caps>"
+    )
 }
 
 const RIG_DEFS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
@@ -296,9 +316,20 @@ impl Fixture {
             .await
             .expect("rows");
         let rows = [def.clone(), nzb.clone(), down.clone()];
-        let ids = store.call(move |c| rows.iter().map(|r| crate::store::indexers::insert(c, r).map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))).collect::<rusqlite::Result<Vec<u32>>>()).await.expect("indexers");
+        let ids = store
+            .call(move |c| {
+                rows.iter()
+                    .map(|r| {
+                        crate::store::indexers::insert(c, r)
+                            .map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))
+                    })
+                    .collect::<rusqlite::Result<Vec<u32>>>()
+            })
+            .await
+            .expect("indexers");
         assert_eq!(ids, [1, 2, 3]);
-        let indexers = [def, nzb, down].into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect();
+        let indexers =
+            [def, nzb, down].into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect();
         let catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()]));
         let system = System { store: Some(store.clone()), catalogue, ..System::default() };
         let state = Arc::new(State {
@@ -380,25 +411,55 @@ async fn a_sync_writes_the_plan_and_records_it() {
     }
     let report = sync(&fx.state, 1).await.expect("sync");
     assert_eq!(report.version, "4.0.20.3014");
-    assert_eq!((report.added.clone(), report.updated.clone(), report.deleted.clone()), (vec![1, 2], vec![], vec![99]), "{report:?}");
+    assert_eq!(
+        (report.added.clone(), report.updated.clone(), report.deleted.clone()),
+        (vec![1, 2], vec![], vec![99]),
+        "{report:?}"
+    );
     assert!(report.problems.is_empty(), "{report:?}");
     assert_eq!(report.warnings.len(), 1, "{report:?}");
     assert_eq!(report.warnings[0].indexer, Some(3), "{report:?}");
     assert!(report.warnings[0].text.starts_with("Left out"), "{report:?}");
-    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "DELETE /api/v3/indexer/3", "POST /api/v3/indexer", "POST /api/v3/indexer"]);
+    assert_eq!(
+        fx.log(),
+        [
+            "GET /api/v3/indexer/schema",
+            "GET /api/v3/indexer",
+            "DELETE /api/v3/indexer/3",
+            "POST /api/v3/indexer",
+            "POST /api/v3/indexer"
+        ]
+    );
 
     let entries = fx.entries();
-    assert_eq!(entries.keys().copied().collect::<Vec<_>>(), [1, 2, 4, 5], "the user's entry and the left-out indexer's kept");
+    assert_eq!(
+        entries.keys().copied().collect::<Vec<_>>(),
+        [1, 2, 4, 5],
+        "the user's entry and the left-out indexer's kept"
+    );
     let def = &entries[&4];
-    assert_eq!((&def["name"], &def["implementation"], &def["enableRss"], &def["enableAutomaticSearch"]), (&json!("bench (dredgr)"), &json!("Torznab"), &json!(false), &json!(true)));
-    assert_eq!((value(def, "baseUrl"), value(def, "apiKey"), value(def, "categories"), value(def, "minimumSeeders")), (&json!("http://127.0.0.1:9696/1/"), &json!("dredgr-k3y"), &json!([5000]), &json!(3)));
+    assert_eq!(
+        (&def["name"], &def["implementation"], &def["enableRss"], &def["enableAutomaticSearch"]),
+        (&json!("bench (dredgr)"), &json!("Torznab"), &json!(false), &json!(true))
+    );
+    assert_eq!(
+        (value(def, "baseUrl"), value(def, "apiKey"), value(def, "categories"), value(def, "minimumSeeders")),
+        (&json!("http://127.0.0.1:9696/1/"), &json!("dredgr-k3y"), &json!([5000]), &json!(3))
+    );
     let nzb = &entries[&5];
-    assert_eq!((&nzb["name"], &nzb["implementation"], &nzb["configContract"], value(nzb, "categories")), (&json!("nzb (dredgr)"), &json!("Newznab"), &json!("NewznabSettings"), &json!([5000, 5030])));
+    assert_eq!(
+        (&nzb["name"], &nzb["implementation"], &nzb["configContract"], value(nzb, "categories")),
+        (&json!("nzb (dredgr)"), &json!("Newznab"), &json!("NewznabSettings"), &json!([5000, 5030]))
+    );
     assert!(crate::sync::field(nzb, "minimumSeeders").is_none());
     assert_eq!(fx.known().await, [(4, 1, true), (5, 2, true)]);
 
     let again = sync(&fx.state, 1).await.expect("again");
-    assert_eq!((again.added.len(), again.updated.len(), again.deleted.len(), again.problems.len()), (0, 0, 0, 0), "{again:?}");
+    assert_eq!(
+        (again.added.len(), again.updated.len(), again.deleted.len(), again.problems.len()),
+        (0, 0, 0, 0),
+        "{again:?}"
+    );
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer"], "nothing to write: only reads");
     fx.done().await;
 }
@@ -429,14 +490,21 @@ async fn a_changed_key_is_pushed_and_a_hand_delete_restored() {
     let entries = fx.entries();
     assert!(entries.values().all(|e| value(e, "apiKey") == "new-k3y"), "{entries:?}");
     assert_eq!(entries[&2]["priority"], 40, "addOnly writes the key alone");
-    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "PUT /api/v3/indexer/1", "PUT /api/v3/indexer/2"]);
+    assert_eq!(
+        fx.log(),
+        ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "PUT /api/v3/indexer/1", "PUT /api/v3/indexer/2"]
+    );
 
     fx.app.lock().expect("mock").entries.remove(&1);
     let report = sync(&state, 1).await.expect("restored");
     assert_eq!((report.added.clone(), report.updated.len(), report.deleted.len()), (vec![1], 0, 0), "{report:?}");
     let digest = key_digest("new-k3y");
     let rows = fx.store.call(|c| stored::entries(c, 1)).await.expect("rows");
-    assert_eq!(rows.iter().map(|e| (e.entry, e.indexer, e.key == digest)).collect::<Vec<_>>(), [(2, 2, true), (3, 1, true)], "the deleted entry forgotten, the new one recorded");
+    assert_eq!(
+        rows.iter().map(|e| (e.entry, e.indexer, e.key == digest)).collect::<Vec<_>>(),
+        [(2, 2, true), (3, 1, true)],
+        "the deleted entry forgotten, the new one recorded"
+    );
     fx.done().await;
 }
 
@@ -451,12 +519,22 @@ async fn refused_entries_are_forced_or_reported() {
     assert_eq!(report.added, [1, 2]);
     assert_eq!(report.warnings.len(), 2, "{report:?}");
     assert_eq!(report.warnings[1].indexer, Some(2), "{report:?}");
-    assert!(report.warnings[1].text.starts_with("Added though the app's own test of it failed") && report.warnings[1].text.contains("no results in the configured categories"), "{report:?}");
+    assert!(
+        report.warnings[1].text.starts_with("Added though the app's own test of it failed")
+            && report.warnings[1].text.contains("no results in the configured categories"),
+        "{report:?}"
+    );
     assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
 
-    fx.store.call(|c| c.execute("UPDATE app SET base_url = 'http://127.0.0.1:9' WHERE id = 1", [])).await.expect("moved");
+    fx.store
+        .call(|c| c.execute("UPDATE app SET base_url = 'http://127.0.0.1:9' WHERE id = 1", []))
+        .await
+        .expect("moved");
     let failed = sync(&fx.state, 1).await.expect_err("unreachable");
-    assert!(matches!(&failed, Failed::App(why) if why.starts_with("GET /api/v3/indexer/schema: connection failed")), "{failed:?}");
+    assert!(
+        matches!(&failed, Failed::App(why) if why.starts_with("GET /api/v3/indexer/schema: connection failed")),
+        "{failed:?}"
+    );
     assert_eq!(fx.known().await.len(), 2, "nothing recorded for an app gone for a moment");
     assert_eq!(sync(&fx.state, 9).await.expect_err("no app"), Failed::NoApp);
     fx.done().await;
@@ -469,7 +547,10 @@ async fn apps_that_cannot_be_synced_say_why() {
     let fx = Fixture::new("refused", "k").await;
     fx.app.lock().expect("mock").version = None;
     let why = sync(&fx.state, 1).await.expect_err("no version");
-    assert!(matches!(&why, Failed::App(w) if w.contains("without saying its version") && w.contains("Sonarr")), "{why:?}");
+    assert!(
+        matches!(&why, Failed::App(w) if w.contains("without saying its version") && w.contains("Sonarr")),
+        "{why:?}"
+    );
     fx.app.lock().expect("mock").version = Some("2.0.0.5344".into());
     let why = sync(&fx.state, 1).await.expect_err("old");
     assert!(matches!(&why, Failed::App(w) if w.contains("Sonarr 2.0.0.5344 is too old")), "{why:?}");
@@ -491,8 +572,15 @@ async fn apps_that_cannot_be_synced_say_why() {
 /// none of it).
 #[test]
 fn the_versions_synced_are_prowlarrs() {
-    let path = format!("{}/../../verify/golden/prowlarr-{}/sync/versions.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
-    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("versions golden: run `cargo xt compare arrversion`")).expect("json");
+    let path = format!(
+        "{}/../../verify/golden/prowlarr-{}/sync/versions.json",
+        env!("CARGO_MANIFEST_DIR"),
+        pin("PROWLARR_VERSION")
+    );
+    let golden: Value = serde_json::from_str(
+        &std::fs::read_to_string(&path).expect("versions golden: run `cargo xt compare arrversion`"),
+    )
+    .expect("json");
     let tests = golden["tests"].as_array().expect("tests");
     assert!(tests.len() >= 40, "{} recorded versions", tests.len());
     let mut seen = Vec::new();
@@ -514,11 +602,20 @@ fn the_versions_synced_are_prowlarrs() {
         if let Err(why) = dredgr {
             // Prowlarr's test failing on a version it cannot read says so ("cannot connect").
             let unreadable = t["test"]["answer"].to_string().contains("cannot connect");
-            assert!(if unreadable { why.contains("cannot read") } else { why.contains("is too old") } && why.contains(version), "{why}");
+            assert!(
+                if unreadable { why.contains("cannot read") } else { why.contains("is too old") }
+                    && why.contains(version),
+                "{why}"
+            );
         }
     }
     assert_eq!(seen.len(), 4, "every app's versions recorded: {seen:?}");
-    for (app, kind) in [("sonarr", AppKind::Sonarr), ("radarr", AppKind::Radarr), ("lidarr", AppKind::Lidarr), ("whisparr", AppKind::Whisparr)] {
+    for (app, kind) in [
+        ("sonarr", AppKind::Sonarr),
+        ("radarr", AppKind::Radarr),
+        ("lidarr", AppKind::Lidarr),
+        ("whisparr", AppKind::Whisparr),
+    ] {
         let header = golden[format!("{app}_header")].as_str().unwrap_or_else(|| panic!("{app}'s header in the golden"));
         assert!(supported(kind, header).is_ok(), "{app}'s own version {header}");
     }
@@ -547,14 +644,34 @@ async fn sonarr_v3_gets_its_own_fields_and_a_refused_add_waits() {
     assert_eq!(report.added, [1], "{report:?}");
     assert_eq!(report.problems.len(), 1, "{report:?}");
     assert_eq!(report.problems[0].indexer, Some(2), "{report:?}");
-    assert!(report.problems[0].text.starts_with("Not added: POST /api/v3/indexer: the app answered 400: Query successful"), "{report:?}");
+    assert!(
+        report.problems[0].text.starts_with("Not added: POST /api/v3/indexer: the app answered 400: Query successful"),
+        "{report:?}"
+    );
     assert_eq!(fx.log()[2..], ["POST /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer?forceSave=true"]);
     let schema = sonarr_v3_schema();
     for e in fx.entries().values() {
-        let template = schema.as_array().expect("schema").iter().find(|s| s["implementation"] == e["implementation"]).expect("implementation in v3's schema");
-        let names = |v: &Value| v["fields"].as_array().expect("fields").iter().map(|f| f["name"].as_str().expect("name").to_string()).collect::<Vec<_>>();
+        let template = schema
+            .as_array()
+            .expect("schema")
+            .iter()
+            .find(|s| s["implementation"] == e["implementation"])
+            .expect("implementation in v3's schema");
+        let names = |v: &Value| {
+            v["fields"]
+                .as_array()
+                .expect("fields")
+                .iter()
+                .map(|f| f["name"].as_str().expect("name").to_string())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(names(e), names(template), "the fields of v3's schema, no others");
-        let keys: Vec<&String> = e.as_object().expect("entry").keys().filter(|k| !template.as_object().expect("template").contains_key(*k)).collect();
+        let keys: Vec<&String> = e
+            .as_object()
+            .expect("entry")
+            .keys()
+            .filter(|k| !template.as_object().expect("template").contains_key(*k))
+            .collect();
         assert!(keys.is_empty(), "top-level keys v3 does not have: {keys:?}");
     }
     assert_eq!(fx.known().await.iter().map(|k| k.1).collect::<Vec<_>>(), [1]);
@@ -575,10 +692,29 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     let sent = fx.app.lock().expect("mock").log.last().cloned().expect("sent");
     assert_eq!((sent.0.as_str(), sent.1.as_str()), ("POST", "/api/v3/indexer/test"));
 
-    let golden_path = format!("{}/../../verify/golden/prowlarr-{}/sync/sync.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
+    let golden_path = format!(
+        "{}/../../verify/golden/prowlarr-{}/sync/sync.json",
+        env!("CARGO_MANIFEST_DIR"),
+        pin("PROWLARR_VERSION")
+    );
     let golden: Value = serde_json::from_str(&std::fs::read_to_string(&golden_path).expect("golden")).expect("json");
-    let recorded = golden["steps"][2]["sent_to_apps"].as_array().expect("sent").iter().find(|r| r["path"] == "/api/v3/indexer/test").expect("the test")["request"].clone();
-    for k in ["configContract", "enableAutomaticSearch", "enableInteractiveSearch", "enableRss", "id", "implementation", "priority", "tags"] {
+    let recorded = golden["steps"][2]["sent_to_apps"]
+        .as_array()
+        .expect("sent")
+        .iter()
+        .find(|r| r["path"] == "/api/v3/indexer/test")
+        .expect("the test")["request"]
+        .clone();
+    for k in [
+        "configContract",
+        "enableAutomaticSearch",
+        "enableInteractiveSearch",
+        "enableRss",
+        "id",
+        "implementation",
+        "priority",
+        "tags",
+    ] {
         assert_eq!(sent.2[k], recorded[k], "{k}");
     }
     assert_eq!((&sent.2["name"], &recorded["name"]), (&json!("Test (dredgr)"), &json!("Test (Prowlarr)")));
@@ -594,7 +730,10 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
 
     fx.app.lock().expect("mock").test_fails = true;
     let failed = test_stored(&fx.state, 1).await.expect("ran");
-    assert!(matches!(&failed, Err(w) if w.starts_with("the app's test of dredgr: the app answered 400: Query successful")), "{failed:?}");
+    assert!(
+        matches!(&failed, Err(w) if w.starts_with("the app's test of dredgr: the app answered 400: Query successful")),
+        "{failed:?}"
+    );
     assert_eq!(test_stored(&fx.state, 7).await, Err(Failed::NoApp));
     assert!(!fx.app_url.is_empty());
     fx.done().await;
@@ -626,9 +765,19 @@ async fn apps_that_sync_are_tested_at_start() {
 /// and tested with the entry Prowlarr sends it (step "{app} added", named for dredgr).
 #[tokio::test]
 async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
-    let golden_path = format!("{}/../../verify/golden/prowlarr-{}/sync/syncmore.json", env!("CARGO_MANIFEST_DIR"), pin("PROWLARR_VERSION"));
-    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&golden_path).expect("syncmore golden: run `cargo xt compare syncmore`")).expect("json");
-    for (word, api, version, names) in [("lidarr", "/api/v1", "3.1.6.5079", ["Audio", "Audio/MP3"]), ("whisparr", "/api/v3", "2.2.0.231", ["XXX", "XXX/DVD"])] {
+    let golden_path = format!(
+        "{}/../../verify/golden/prowlarr-{}/sync/syncmore.json",
+        env!("CARGO_MANIFEST_DIR"),
+        pin("PROWLARR_VERSION")
+    );
+    let golden: Value = serde_json::from_str(
+        &std::fs::read_to_string(&golden_path).expect("syncmore golden: run `cargo xt compare syncmore`"),
+    )
+    .expect("json");
+    for (word, api, version, names) in [
+        ("lidarr", "/api/v1", "3.1.6.5079", ["Audio", "Audio/MP3"]),
+        ("whisparr", "/api/v3", "2.2.0.231", ["XXX", "XXX/DVD"]),
+    ] {
         let fx = Fixture::new(word, "dredgr-k3y").await;
         let kind = AppKind::ALL.into_iter().find(|k| k.word() == word).expect("kind");
         let categories = serde_json::to_string(kind.defaults().1).expect("json");
@@ -644,9 +793,29 @@ async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
         assert_eq!(test_stored(&fx.state, 1).await, Ok(Ok(version.to_string())), "{word}");
         let sent = fx.app.lock().expect("mock").log.last().cloned().expect("sent");
         assert_eq!((sent.0.as_str(), sent.1.clone()), ("POST", format!("{api}/indexer/test")), "{word}");
-        let step = golden["steps"].as_array().expect("steps").iter().find(|s| s["step"] == format!("{word} added (full sync)")).expect("the app's add");
-        let recorded = step["sent_to_apps"].as_array().expect("sent").iter().find(|r| r["path"] == format!("{api}/indexer/test")).expect("the test")["request"].clone();
-        for k in ["configContract", "enableAutomaticSearch", "enableInteractiveSearch", "enableRss", "id", "implementation", "priority", "tags"] {
+        let step = golden["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == format!("{word} added (full sync)"))
+            .expect("the app's add");
+        let recorded = step["sent_to_apps"]
+            .as_array()
+            .expect("sent")
+            .iter()
+            .find(|r| r["path"] == format!("{api}/indexer/test"))
+            .expect("the test")["request"]
+            .clone();
+        for k in [
+            "configContract",
+            "enableAutomaticSearch",
+            "enableInteractiveSearch",
+            "enableRss",
+            "id",
+            "implementation",
+            "priority",
+            "tags",
+        ] {
             assert_eq!(sent.2[k], recorded[k], "{word}: {k}");
         }
         for f in recorded["fields"].as_array().expect("fields") {
@@ -661,12 +830,29 @@ async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
 
         fx.log();
         let report = sync(&fx.state, 1).await.expect("sync");
-        assert_eq!((report.version.as_str(), report.added.clone(), report.problems.len()), (version, vec![2], 0), "{word}: {report:?}");
-        assert_eq!(fx.log(), [format!("GET {api}/indexer/schema"), format!("GET {api}/indexer"), format!("POST {api}/indexer")], "{word}");
+        assert_eq!(
+            (report.version.as_str(), report.added.clone(), report.problems.len()),
+            (version, vec![2], 0),
+            "{word}: {report:?}"
+        );
+        assert_eq!(
+            fx.log(),
+            [format!("GET {api}/indexer/schema"), format!("GET {api}/indexer"), format!("POST {api}/indexer")],
+            "{word}"
+        );
         let entries = fx.entries();
         let nzb = entries.values().next().expect("the entry");
-        assert_eq!((&nzb["name"], &nzb["implementation"], value(nzb, "categories")), (&json!("nzb (dredgr)"), &json!("Newznab"), &json!([first, sub])), "{word}");
-        let template = &golden["app_indexer_schema"][word].as_array().expect("schema").iter().find(|s| s["implementation"] == "Newznab").expect("Newznab")["fields"];
+        assert_eq!(
+            (&nzb["name"], &nzb["implementation"], value(nzb, "categories")),
+            (&json!("nzb (dredgr)"), &json!("Newznab"), &json!([first, sub])),
+            "{word}"
+        );
+        let template = &golden["app_indexer_schema"][word]
+            .as_array()
+            .expect("schema")
+            .iter()
+            .find(|s| s["implementation"] == "Newznab")
+            .expect("Newznab")["fields"];
         let names = |v: &Value| v.as_array().expect("fields").iter().map(|f| f["name"].clone()).collect::<Vec<_>>();
         assert_eq!(names(&nzb["fields"]), names(template), "{word}: the app's own fields");
         fx.done().await;
@@ -677,7 +863,12 @@ async fn lidarr_and_whisparr_are_synced_at_their_own_api() {
 /// body (null when empty).
 async fn api(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
     use http_body_util::BodyExt as _;
-    let req = hyper::Request::builder().method(method).uri(format!("/dredgr/v1{path}")).header("host", "localhost:9696").header("X-Api-Key", state.api_key.as_str()).header("Content-Type", "application/json");
+    let req = hyper::Request::builder()
+        .method(method)
+        .uri(format!("/dredgr/v1{path}"))
+        .header("host", "localhost:9696")
+        .header("X-Api-Key", state.api_key.as_str())
+        .header("Content-Type", "application/json");
     let body = http_body_util::Full::new(bytes::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default()));
     let r = crate::api::handle(Arc::clone(state), req.body(body).expect("request")).await;
     let status = r.status().as_u16();
@@ -701,20 +892,31 @@ async fn apps_are_tested_before_they_are_saved() {
     assert!(detail.starts_with("The app's test failed, so it was not saved: the app's test of dredgr: the app answered 400: Query successful") && detail.contains("?forceSave=true"), "{detail}");
     assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test"]);
     let (status, refused) = api(s, "POST", "/apps", Some(app("wrong"))).await;
-    assert!(status == 400 && refused["detail"].as_str().expect("detail").contains("refused dredgr's key for it (401)"), "{refused}");
+    assert!(
+        status == 400 && refused["detail"].as_str().expect("detail").contains("refused dredgr's key for it (401)"),
+        "{refused}"
+    );
     let mut disabled = app(APP_KEY);
     disabled["syncLevel"] = json!("disabled");
     let (status, made) = api(s, "POST", "/apps", Some(disabled)).await;
     assert_eq!((status, &made["id"]), (201, &json!(2)), "{made}");
     settled(s).await;
-    assert_eq!((fx.log(), stored_apps().await), (vec!["GET /api/v3/indexer/schema".to_string()], 2), "the wrong key's one request; the disabled app was not asked");
+    assert_eq!(
+        (fx.log(), stored_apps().await),
+        (vec!["GET /api/v3/indexer/schema".to_string()], 2),
+        "the wrong key's one request; the disabled app was not asked"
+    );
 
     let mut forced = app(APP_KEY);
     forced["name"] = json!("Sonarr 3");
     let (status, made) = api(s, "POST", "/apps?forceSave=true", Some(forced)).await;
     assert_eq!((status, &made["id"]), (201, &json!(3)), "{made}");
     settled(s).await;
-    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "no test; the sync of app 3");
+    assert_eq!(
+        fx.log(),
+        ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"],
+        "no test; the sync of app 3"
+    );
     assert_eq!(fx.store.call(|c| stored::entries(c, 3)).await.expect("entries").len(), 2);
 
     fx.app.lock().expect("mock").test_fails = false;
@@ -735,15 +937,29 @@ async fn changes_sync_the_apps() {
     let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
     assert_eq!(status, 204, "the unreachable site removed: each sync would wait out its host's spacing");
     settled(s).await;
-    assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"], "the first sync");
-    let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
+    assert_eq!(
+        fx.log(),
+        ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer", "POST /api/v3/indexer"],
+        "the first sync"
+    );
+    let entry_of = |indexer: u32| {
+        fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")))
+    };
 
-    let (status, made) = api(s, "POST", "/indexers?forceSave=true", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson" }))).await;
+    let (status, made) = api(
+        s,
+        "POST",
+        "/indexers?forceSave=true",
+        Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson" })),
+    )
+    .await;
     assert_eq!((status, &made["id"]), (201, &json!(4)), "{made}");
     settled(s).await;
     assert_eq!(entry_of(4).map(|e| e["name"].clone()), Some(json!("json (dredgr)")), "added");
 
-    let (status, _) = api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "enableRss": true, "minimumSeeders": 3 }))).await;
+    let (status, _) =
+        api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "enableRss": true, "minimumSeeders": 3 })))
+            .await;
     assert_eq!(status, 200);
     settled(s).await;
     assert_eq!(entry_of(1).map(|e| e["enableRss"].clone()), Some(json!(true)), "the profile's indexer");
@@ -751,7 +967,8 @@ async fn changes_sync_the_apps() {
     fx.log();
     let held = s.system.sync.lock().await;
     for seeders in [4, 5, 6] {
-        let (status, _) = api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "minimumSeeders": seeders }))).await;
+        let (status, _) =
+            api(s, "PUT", "/syncprofiles/2", Some(json!({ "name": "No RSS", "minimumSeeders": seeders }))).await;
         assert_eq!(status, 200);
     }
     let (_, status) = api(s, "GET", "/system/status", None).await;
@@ -762,7 +979,11 @@ async fn changes_sync_the_apps() {
     assert_eq!(status["appSyncsPending"], false, "the syncs ended");
     let syncs = fx.log().iter().filter(|l| *l == "GET /api/v3/indexer/schema").count();
     assert!((1..=2).contains(&syncs), "at most two syncs for three changes made while one held the app: {syncs}");
-    assert_eq!(entry_of(1).map(|e| value(&e, "minimumSeeders").clone()), Some(json!(6)), "the last change is in the app");
+    assert_eq!(
+        entry_of(1).map(|e| value(&e, "minimumSeeders").clone()),
+        Some(json!(6)),
+        "the last change is in the app"
+    );
 
     let (status, _) = api(s, "DELETE", "/indexers/4", None).await;
     assert_eq!(status, 204);
@@ -770,7 +991,13 @@ async fn changes_sync_the_apps() {
     assert!(entry_of(4).is_none(), "deleted");
 
     fx.log();
-    let (status, _) = api(s, "PUT", "/indexers/2?forceSave=true", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url }))).await;
+    let (status, _) = api(
+        s,
+        "PUT",
+        "/indexers/2?forceSave=true",
+        Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": s.indexer(2).expect("nzb").cfg.base_url })),
+    )
+    .await;
     assert_eq!(status, 200);
     settled(s).await;
     assert!(fx.log().is_empty(), "an unchanged indexer syncs nothing");
@@ -793,42 +1020,83 @@ async fn an_indexers_options_reach_the_app() {
     let (status, _) = api(s, "DELETE", "/indexers/3", None).await;
     assert_eq!(status, 204);
     settled(s).await;
-    let entry_of = |indexer: u32| fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")));
+    let entry_of = |indexer: u32| {
+        fx.entries().into_values().find(|e| value(e, "baseUrl") == &json!(format!("http://127.0.0.1:9696/{indexer}/")))
+    };
     let def = json!({ "name": "bench", "kind": "definition", "definition": "dredgrbenchhtml", "baseUrl": "http://127.0.0.1:9/", "syncProfileId": 2 });
     let mut opts = def.clone();
     opts["priority"] = json!(5);
-    opts["torrent"] = json!({ "minimumSeeders": 7, "seedRatio": 1.5, "seedTimeMinutes": 90, "packSeedTimeMinutes": 300 });
+    opts["torrent"] =
+        json!({ "minimumSeeders": 7, "seedRatio": 1.5, "seedTimeMinutes": 90, "packSeedTimeMinutes": 300 });
     let (status, body) = api(s, "PUT", "/indexers/1?forceSave=true", Some(opts)).await;
     assert_eq!(status, 200, "{body}");
     settled(s).await;
     let e = entry_of(1).expect("indexer 1's entry");
     assert_eq!(e["priority"], 5);
-    assert_eq!((value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio"), value(&e, "seedCriteria.seedTime"), value(&e, "seedCriteria.seasonPackSeedTime")), (&json!(7), &json!(1.5), &json!(90), &json!(300)), "the indexer's over the profile's 3");
+    assert_eq!(
+        (
+            value(&e, "minimumSeeders"),
+            value(&e, "seedCriteria.seedRatio"),
+            value(&e, "seedCriteria.seedTime"),
+            value(&e, "seedCriteria.seasonPackSeedTime")
+        ),
+        (&json!(7), &json!(1.5), &json!(90), &json!(300)),
+        "the indexer's over the profile's 3"
+    );
     assert_eq!(api(s, "PUT", "/indexers/1?forceSave=true", Some(def)).await.0, 200);
     settled(s).await;
     let e = entry_of(1).expect("indexer 1's entry");
-    assert_eq!((&e["priority"], value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio")), (&json!(25), &json!(3), &Value::Null), "unset: the profile's and the client's");
+    assert_eq!(
+        (&e["priority"], value(&e, "minimumSeeders"), value(&e, "seedCriteria.seedRatio")),
+        (&json!(25), &json!(3), &Value::Null),
+        "unset: the profile's and the client's"
+    );
 
     let nzb_url = s.indexer(2).expect("nzb").cfg.base_url.clone();
     let asked = fx.site.lock().expect("site").caps_asked;
     assert_eq!(asked, 1, "the first sync fetched the caps");
-    let (status, body) = api(s, "PUT", "/indexers/2", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url, "enable": false }))).await;
+    let (status, body) = api(
+        s,
+        "PUT",
+        "/indexers/2",
+        Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url, "enable": false })),
+    )
+    .await;
     assert_eq!((status, &body["enable"]), (200, &json!(false)), "{body}");
     settled(s).await;
     let e = entry_of(2).expect("kept");
-    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(false), &json!(false), &json!(false)), "a disabled indexer's searches off");
+    assert_eq!(
+        (&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]),
+        (&json!(false), &json!(false), &json!(false)),
+        "a disabled indexer's searches off"
+    );
     assert_eq!(value(&e, "categories"), &json!([5000, 5030]), "a disabled indexer's categories kept");
     assert_eq!(fx.site.lock().expect("site").caps_asked, asked, "a disabled indexer's site is not asked");
-    let (status, made) = api(s, "POST", "/indexers", Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson", "enable": false }))).await;
+    let (status, made) = api(
+        s,
+        "POST",
+        "/indexers",
+        Some(json!({ "name": "json", "kind": "definition", "definition": "dredgrbenchjson", "enable": false })),
+    )
+    .await;
     assert_eq!(status, 201, "{made}");
     settled(s).await;
     assert!(entry_of(4).is_none(), "a disabled indexer is not added");
 
-    let (status, _) = api(s, "PUT", "/indexers/2?forceSave=true", Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url }))).await;
+    let (status, _) = api(
+        s,
+        "PUT",
+        "/indexers/2?forceSave=true",
+        Some(json!({ "name": "nzb", "kind": "newznab", "baseUrl": nzb_url })),
+    )
+    .await;
     assert_eq!(status, 200);
     settled(s).await;
     let e = entry_of(2).expect("kept");
-    assert_eq!((&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]), (&json!(true), &json!(true), &json!(true)));
+    assert_eq!(
+        (&e["enableRss"], &e["enableAutomaticSearch"], &e["enableInteractiveSearch"]),
+        (&json!(true), &json!(true), &json!(true))
+    );
     assert_eq!(fx.site.lock().expect("site").caps_asked, asked + 1, "enabled again: its caps fetched");
     fx.done().await;
 }
@@ -872,17 +1140,37 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         fx.log();
         let status_of = || async { api(s, "GET", "/apps/1", None).await.1["status"].clone() };
         let health = || async { api(s, "GET", "/health/checks", None).await.1 };
-        let asked = |log: Vec<String>| if mode == "refused" { log.is_empty() } else { !log.is_empty() && log.iter().all(|l| l.starts_with("GET /api/v3/indexer") || l == "POST /api/v3/indexer/test") };
+        let asked = |log: Vec<String>| {
+            if mode == "refused" {
+                log.is_empty()
+            } else {
+                !log.is_empty()
+                    && log.iter().all(|l| l.starts_with("GET /api/v3/indexer") || l == "POST /api/v3/indexer/test")
+            }
+        };
 
         set_down(&fx, mode, true).await;
         let (code, problem) = api(s, "POST", "/apps/1/sync", None).await;
         assert_eq!(code, 502, "{mode}: {problem}");
         assert!(asked(fx.log()), "{mode}: the user's sync is sent");
         let st = status_of().await;
-        assert!(st["disabledUntil"].is_string() && st["failingSince"].is_string() && st["lastFailureReason"].is_string() && st["lastSync"].is_string(), "{mode}: {st}");
-        assert!(st["lastCheck"] == st["lastFailure"] && st["lastCheckOk"] == false, "{mode}: the failed sync is the last check: {st}");
+        assert!(
+            st["disabledUntil"].is_string()
+                && st["failingSince"].is_string()
+                && st["lastFailureReason"].is_string()
+                && st["lastSync"].is_string(),
+            "{mode}: {st}"
+        );
+        assert!(
+            st["lastCheck"] == st["lastFailure"] && st["lastCheckOk"] == false,
+            "{mode}: the failed sync is the last check: {st}"
+        );
         let issues = health().await;
-        assert_eq!(issues, json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1], "proxies": [], "webhooks": [] }]), "{mode}");
+        assert_eq!(
+            issues,
+            json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1], "proxies": [], "webhooks": [] }]),
+            "{mode}"
+        );
 
         let lost = *fx.entries().keys().next().expect("an entry");
         fx.app.lock().expect("mock").entries.remove(&lost);
@@ -897,20 +1185,46 @@ async fn an_app_down_is_left_alone_then_caught_up() {
         assert!(asked(fx.log()), "{mode}: the test is sent");
         let (code, all) = api(s, "POST", "/apptests", None).await;
         assert_eq!(code, 200);
-        assert_eq!((all[0]["id"].clone(), all[0]["name"].clone(), all[0]["ok"].clone(), all.as_array().map(Vec::len)), (json!(1), json!("Sonarr"), json!(false), Some(1)), "{mode}: {all}");
+        assert_eq!(
+            (all[0]["id"].clone(), all[0]["name"].clone(), all[0]["ok"].clone(), all.as_array().map(Vec::len)),
+            (json!(1), json!("Sonarr"), json!(false), Some(1)),
+            "{mode}: {all}"
+        );
         assert!(all[0]["reason"].is_string(), "{all}");
         assert!(asked(fx.log()), "{mode}");
         assert_eq!(level(s), 3, "{mode}: two tests failed");
 
         set_down(&fx, mode, false).await;
         let (code, all) = api(s, "POST", "/apptests", None).await;
-        assert_eq!((code, &all[0]["ok"], &all[0]["version"]), (200, &json!(true), &json!("4.0.20.3014")), "{mode}: {all}");
+        assert_eq!(
+            (code, &all[0]["ok"], &all[0]["version"]),
+            (200, &json!(true), &json!("4.0.20.3014")),
+            "{mode}: {all}"
+        );
         settled(s).await;
-        assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "POST /api/v3/indexer/test", "GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"], "{mode}: the test, then the missed sync");
+        assert_eq!(
+            fx.log(),
+            [
+                "GET /api/v3/indexer/schema",
+                "POST /api/v3/indexer/test",
+                "GET /api/v3/indexer/schema",
+                "GET /api/v3/indexer",
+                "POST /api/v3/indexer"
+            ],
+            "{mode}: the test, then the missed sync"
+        );
         assert_eq!(feeds(&fx.entries()), whole, "{mode}: the app holds what a full sync gives");
         let st = status_of().await;
-        assert!(st["disabledUntil"].is_null() && st["failingSince"].is_null() && st["lastFailure"].is_string(), "{mode}: {st}");
-        assert!(st["lastCheck"].is_string() && st["lastCheck"].as_str() >= st["lastFailure"].as_str() && st["lastCheckOk"] == true, "{mode}: the passing test, then the sync: {st}");
+        assert!(
+            st["disabledUntil"].is_null() && st["failingSince"].is_null() && st["lastFailure"].is_string(),
+            "{mode}: {st}"
+        );
+        assert!(
+            st["lastCheck"].is_string()
+                && st["lastCheck"].as_str() >= st["lastFailure"].as_str()
+                && st["lastCheckOk"] == true,
+            "{mode}: the passing test, then the sync: {st}"
+        );
         assert_eq!(health().await, json!([]), "{mode}");
 
         let now = crate::indexer::unix_now();
@@ -924,10 +1238,23 @@ async fn an_app_down_is_left_alone_then_caught_up() {
             assert!(h.skip(1, now - 90), "in back-off until 40 s ago");
         }
         let issues = health().await;
-        assert_eq!((issues[0]["check"].clone(), issues[0]["level"].clone(), issues[0]["apps"].clone(), issues.as_array().map(Vec::len)), (json!("appsFailingLong"), json!("error"), json!([1]), Some(1)), "failing for 6 hours: {issues}");
+        assert_eq!(
+            (
+                issues[0]["check"].clone(),
+                issues[0]["level"].clone(),
+                issues[0]["apps"].clone(),
+                issues.as_array().map(Vec::len)
+            ),
+            (json!("appsFailingLong"), json!("error"), json!([1]), Some(1)),
+            "failing for 6 hours: {issues}"
+        );
         tick(s);
         settled(s).await;
-        assert_eq!(fx.log(), ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"], "{mode}: the missed sync");
+        assert_eq!(
+            fx.log(),
+            ["GET /api/v3/indexer/schema", "GET /api/v3/indexer", "POST /api/v3/indexer"],
+            "{mode}: the missed sync"
+        );
         assert_eq!(feeds(&fx.entries()), whole);
         tick(s);
         settled(s).await;
@@ -953,5 +1280,7 @@ fn health_of(s: &State) -> std::sync::MutexGuard<'_, crate::sync::status::Apps> 
 /// A value pinned in `rig/pins.env`.
 fn pin(name: &str) -> String {
     let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
-    pins.lines().find_map(|l| l.strip_prefix(&format!("{name}=")).map(|v| v.trim().trim_matches('"').to_string())).expect("pinned")
+    pins.lines()
+        .find_map(|l| l.strip_prefix(&format!("{name}=")).map(|v| v.trim().trim_matches('"').to_string()))
+        .expect("pinned")
 }

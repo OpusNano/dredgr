@@ -44,9 +44,30 @@ use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
 const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O Scene")];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "Site API Key", required: true, default: "" },
-    Setting { name: "productsOnly", label: "Products Only", kind: SettingKind::Checkbox, help: "Limit search to torrents linked to a product", required: false, default: "false" },
-    Setting { name: "releaseTypes", label: "Release Types", kind: SettingKind::MultiSelect(RELEASE_TYPES), help: "Only releases of these types; none chosen: all", required: false, default: "" },
+    Setting {
+        name: "apiKey",
+        label: "API Key",
+        kind: SettingKind::Password,
+        help: "Site API Key",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "productsOnly",
+        label: "Products Only",
+        kind: SettingKind::Checkbox,
+        help: "Limit search to torrents linked to a product",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "releaseTypes",
+        label: "Release Types",
+        kind: SettingKind::MultiSelect(RELEASE_TYPES),
+        help: "Only releases of these types; none chosen: all",
+        required: false,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -60,7 +81,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-force-save", "native-add-empty", "rows-left-out", "torrentsyndikat-out-of-range", "torrentsyndikat-links", "native-select-options"],
+    declared: &[
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "torrentsyndikat-out-of-range",
+        "torrentsyndikat-links",
+        "native-select-options",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -133,7 +161,16 @@ impl TorrentSyndikat {
     /// The settings checked by the [`Spec`] first: the key required, the release types among the
     /// site's.
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentSyndikat {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
@@ -153,7 +190,13 @@ impl TorrentSyndikat {
             })
             .collect();
         // The key as given, spaces too (observed `key-spaces`).
-        TorrentSyndikat { base, key: get("apiKey").to_string(), products_only: get("productsOnly") == "true", release_types, caps }
+        TorrentSyndikat {
+            base,
+            key: get("apiKey").to_string(),
+            products_only: get("productsOnly") == "true",
+            release_types,
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -213,7 +256,15 @@ impl TorrentSyndikat {
 
     pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
         let url = self.search_url(query);
-        SearchRun { t: self, state: if url.is_some() { State::Ask } else { State::Done }, url, hops: 0, asked_401: false, result: None, categories: query.categories.clone() }
+        SearchRun {
+            t: self,
+            state: if url.is_some() { State::Ask } else { State::Done },
+            url,
+            hops: 0,
+            asked_401: false,
+            result: None,
+            categories: query.categories.clone(),
+        }
     }
 }
 
@@ -260,7 +311,12 @@ impl SearchRun<'_> {
                 self.state = State::Wait;
                 // Prowlarr's `HttpAccept.Html`, though the API answers JSON.
                 let headers = vec![("Accept".into(), "text/html".into())];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("TorrentSyndikat: stepped while an answer is owed"),
@@ -270,7 +326,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentSyndikat: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -305,12 +362,19 @@ fn read(t: &TorrentSyndikat, body: &[u8], requested: &[u32]) -> Result<Outcome, 
     let body = String::from_utf8_lossy(body);
     let text = crate::torrentday::relaxed(&body);
     let fixed = crate::strict::without_trailing_commas(text.as_bytes());
-    let doc = shape::from_slice::<Obj<Page>>(fixed.as_deref().unwrap_or(text.as_bytes())).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
+    let doc = shape::from_slice::<Obj<Page>>(fixed.as_deref().unwrap_or(text.as_bytes()))
+        .map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     let rows = match doc {
         Obj::Is(Page { rows: Some(List::Items(rows)) }) => rows,
-        Obj::Is(Page { rows: Some(List::Other(other)) }) => return Err(SearchError::Response(format!("the answer's `rows` is {}, not a list", kind(&other)))),
-        Obj::Is(Page { rows: Some(List::Null) | None }) => return Err(SearchError::Response("the answer has no `rows`".into())),
-        Obj::Other(other) => return Err(SearchError::Response(format!("the answer is {}, not an object", kind(&other)))),
+        Obj::Is(Page { rows: Some(List::Other(other)) }) => {
+            return Err(SearchError::Response(format!("the answer's `rows` is {}, not a list", kind(&other))));
+        }
+        Obj::Is(Page { rows: Some(List::Null) | None }) => {
+            return Err(SearchError::Response("the answer has no `rows`".into()));
+        }
+        Obj::Other(other) => {
+            return Err(SearchError::Response(format!("the answer is {}, not an object", kind(&other))));
+        }
     };
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 512);
@@ -396,7 +460,11 @@ impl<'de> Object<'de> for Row<'de> {
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &TorrentSyndikat, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &TorrentSyndikat,
+    row: &Obj<Row>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let row = match row {
         Obj::Is(row) => row,
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", kind(v)))),
@@ -413,8 +481,11 @@ fn torrent(t: &TorrentSyndikat, row: &Obj<Row>, requested: &[u32]) -> Result<Opt
     let grabs = int(row.snatched.as_ref(), "snatched")?;
     // An id of 0 is none, as one below 0 (EXPLAINED `torrentsyndikat-out-of-range`: Prowlarr
     // writes it).
-    let id_of = |v: Option<&Field>, field: &str| -> Result<Option<u64>, SearchError> { Ok(nullable_int(v, field)?.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0)) };
-    let (imdb, tvdb, tmdb) = (id_of(row.imdb.as_ref(), "imdbId")?, id_of(row.tvdb.as_ref(), "tvdbId")?, id_of(row.tmdb.as_ref(), "tmdbId")?);
+    let id_of = |v: Option<&Field>, field: &str| -> Result<Option<u64>, SearchError> {
+        Ok(nullable_int(v, field)?.and_then(|n| u64::try_from(n).ok()).filter(|&n| n > 0))
+    };
+    let (imdb, tvdb, tmdb) =
+        (id_of(row.imdb.as_ref(), "imdbId")?, id_of(row.tvdb.as_ref(), "tvdbId")?, id_of(row.tmdb.as_ref(), "tmdbId")?);
     let poster = text(row.poster.as_ref(), "poster")?;
     let description = description(t, row)?;
     let Some(title) = title.filter(|n| !n.trim().is_empty()) else { return Ok(None) };
@@ -557,7 +628,9 @@ mod tests {
 
     fn ts(settings: &[(&str, &'static str)]) -> TorrentSyndikat {
         let settings: Vec<(String, &'static str)> = settings.iter().map(|(k, v)| (k.to_string(), *v)).collect();
-        TorrentSyndikat::new(BASE.into(), |n| if n == "apiKey" { KEY } else { settings.iter().find(|(k, _)| k == n).map_or("", |(_, v)| v) })
+        TorrentSyndikat::new(BASE.into(), |n| {
+            if n == "apiKey" { KEY } else { settings.iter().find(|(k, _)| k == n).map_or("", |(_, v)| v) }
+        })
     }
 
     fn q(kind: SearchType, text: &str, imdb: &str, categories: Vec<u32>) -> Query {
@@ -574,8 +647,14 @@ mod tests {
         let t = ts(&[]);
         let at = |rest: &str| Some(format!("{API}?apikey={KEY}&limit=50&ponly=false{rest}"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", vec![])), at(""));
-        assert_eq!(t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", vec![])), at("&searchstring=lead++and+++trail"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%", "", vec![])), at("&searchstring=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", vec![])),
+            at("&searchstring=lead++and+++trail")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%", "", vec![])),
+            at("&searchstring=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25")
+        );
         assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "tt0111161", vec![])), at("&imdbId=0111161"));
         assert_eq!(t.search_url(&q(SearchType::Movie, "", "111161", vec![])), at("&imdbId=0111161"));
         let mut tv = q(SearchType::Tv, "Some Show", "", vec![]);
@@ -592,7 +671,10 @@ mod tests {
             assert_eq!(t.search_url(&query), None, "{query:?}");
         }
         let set = ts(&[("productsOnly", "true"), ("releaseTypes", "3,1")]);
-        assert_eq!(set.search_url(&q(SearchType::Search, "", "", vec![])), Some(format!("{API}?apikey={KEY}&limit=50&ponly=true&release_type=O-Scene%2CP2P")));
+        assert_eq!(
+            set.search_url(&q(SearchType::Search, "", "", vec![])),
+            Some(format!("{API}?apikey={KEY}&limit=50&ponly=true&release_type=O-Scene%2CP2P"))
+        );
         assert_eq!(set.download("5101"), format!("{BASE}download.php?id=5101&apikey={KEY}"));
     }
 
@@ -643,26 +725,113 @@ mod tests {
     fn rows_are_read_as_observed() {
         let r = rows(&format!(r#"{{"rows": [{ROW}]}}"#)).expect("read");
         let x = &r[0];
-        assert_eq!((x.guid.as_deref(), x.download.as_deref(), x.poster.as_deref()), (Some("https://torrent-syndikat.org/details.php?id=5101"), Some("https://torrent-syndikat.org/download.php?id=5101&apikey=dredgr-fake-ts-key-0001"), Some("https://torrent-syndikat.org/images/posters/5101.jpg")));
-        assert_eq!((x.categories.as_slice(), x.size, x.files, x.grabs, x.seeders, x.imdb, x.tvdb, x.tmdb), (&[2040, 100_009][..], Some(2_147_488_749), Some(3), Some(140), Some(25), Some(111_161), Some(71_998), Some(278)));
-        assert_eq!((x.published, x.minimum_ratio, x.minimum_seed_time, x.download_volume_factor), (Timestamp(1_794_314_096), Some(1.0), Some(345_600), Some(1.0)));
-        assert_eq!(x.description.as_deref(), Some("Title: Some Title\nOriginal Title: Original Title\nYear: 2024\nProduct-Link: https://torrent-syndikat.org/product.php?pid=5801\nGenres: Drama, Action\nTags: German, DL\nRelease Type: P2P"));
+        assert_eq!(
+            (x.guid.as_deref(), x.download.as_deref(), x.poster.as_deref()),
+            (
+                Some("https://torrent-syndikat.org/details.php?id=5101"),
+                Some("https://torrent-syndikat.org/download.php?id=5101&apikey=dredgr-fake-ts-key-0001"),
+                Some("https://torrent-syndikat.org/images/posters/5101.jpg")
+            )
+        );
+        assert_eq!(
+            (x.categories.as_slice(), x.size, x.files, x.grabs, x.seeders, x.imdb, x.tvdb, x.tmdb),
+            (
+                &[2040, 100_009][..],
+                Some(2_147_488_749),
+                Some(3),
+                Some(140),
+                Some(25),
+                Some(111_161),
+                Some(71_998),
+                Some(278)
+            )
+        );
+        assert_eq!(
+            (x.published, x.minimum_ratio, x.minimum_seed_time, x.download_volume_factor),
+            (Timestamp(1_794_314_096), Some(1.0), Some(345_600), Some(1.0))
+        );
+        assert_eq!(
+            x.description.as_deref(),
+            Some(
+                "Title: Some Title\nOriginal Title: Original Title\nYear: 2024\nProduct-Link: https://torrent-syndikat.org/product.php?pid=5801\nGenres: Drama, Action\nTags: German, DL\nRelease Type: P2P"
+            )
+        );
         let one = |change: &str| rows(&with(change)).map(|r| r.into_iter().next());
         let desc = |change: &str| one(change).expect("read").and_then(|r| r.description);
-        assert_eq!(desc(r#"{"title": " ", "title_origin": null, "year": 0, "pid": -3, "genres": [], "tags": null, "release_type": "<gone>"}"#), None);
+        assert_eq!(
+            desc(
+                r#"{"title": " ", "title_origin": null, "year": 0, "pid": -3, "genres": [], "tags": null, "release_type": "<gone>"}"#
+            ),
+            None
+        );
         assert_eq!(desc(r#"{"title": 7, "title_origin": "<gone>", "year": "2024", "pid": "<gone>", "genres": [1, null, true], "tags": [["German"], {"a": 1}], "release_type": 2}"#).as_deref(), Some("Title: 7\nYear: 2024\nGenres: 1, , True\nTags: [\n  \"German\"\n], {\n  \"a\": 1\n}\nRelease Type: 2"));
-        for (poster, link) in [("images/x.jpg", Some("https://torrent-syndikat.org/mages/x.jpg")), (" /x.jpg", Some("https://torrent-syndikat.org//x.jpg")), ("https://img.test/p.jpg", Some("https://img.test/p.jpg")), (" ", None)] {
-            assert_eq!(one(&format!(r#"{{"poster": {poster:?}}}"#)).expect("read").and_then(|r| r.poster).as_deref(), link, "{poster}");
+        for (poster, link) in [
+            ("images/x.jpg", Some("https://torrent-syndikat.org/mages/x.jpg")),
+            (" /x.jpg", Some("https://torrent-syndikat.org//x.jpg")),
+            ("https://img.test/p.jpg", Some("https://img.test/p.jpg")),
+            (" ", None),
+        ] {
+            assert_eq!(
+                one(&format!(r#"{{"poster": {poster:?}}}"#)).expect("read").and_then(|r| r.poster).as_deref(),
+                link,
+                "{poster}"
+            );
         }
-        assert_eq!(one(r#"{"poster": 5}"#).expect("read").and_then(|r| r.poster).as_deref(), Some("https://torrent-syndikat.org/"));
-        assert_eq!(one(r#"{"id": "abc", "name": 42, "category": 9.5, "added": 1794314096.75}"#).expect("read").map(|r| (r.guid, r.title, r.categories, r.published)), Some((Some("https://torrent-syndikat.org/details.php?id=abc".into()), "42".into(), vec![2030, 100_010], Timestamp(1_794_314_097))));
+        assert_eq!(
+            one(r#"{"poster": 5}"#).expect("read").and_then(|r| r.poster).as_deref(),
+            Some("https://torrent-syndikat.org/")
+        );
+        assert_eq!(
+            one(r#"{"id": "abc", "name": 42, "category": 9.5, "added": 1794314096.75}"#).expect("read").map(|r| (
+                r.guid,
+                r.title,
+                r.categories,
+                r.published
+            )),
+            Some((
+                Some("https://torrent-syndikat.org/details.php?id=abc".into()),
+                "42".into(),
+                vec![2030, 100_010],
+                Timestamp(1_794_314_097)
+            ))
+        );
         assert_eq!(one(r#"{"seeders": "<gone>", "size": "<gone>", "added": "<gone>", "imdbId": 0, "tvdbId": null, "tmdbId": -278}"#).expect("read").map(|r| (r.seeders, r.size, r.published, r.imdb, r.tvdb, r.tmdb)), Some((Some(0), Some(0), Timestamp(0), None, None, None)));
-        for gone in [r#"{"name": null}"#, r#"{"name": "<gone>"}"#, r#"{"name": " "}"#, r#"{"category": "<gone>"}"#, r#"{"category": 0}"#, r#"{"category": 99}"#, r#"{"id": null}"#, r#"{"id": "<gone>"}"#] {
+        for gone in [
+            r#"{"name": null}"#,
+            r#"{"name": "<gone>"}"#,
+            r#"{"name": " "}"#,
+            r#"{"category": "<gone>"}"#,
+            r#"{"category": 0}"#,
+            r#"{"category": 99}"#,
+            r#"{"id": null}"#,
+            r#"{"id": "<gone>"}"#,
+        ] {
             assert_eq!(one(gone).expect("read").map(|r| r.title), None, "{gone}");
         }
         // Below 0 is 0 (EXPLAINED `torrentsyndikat-out-of-range`).
-        assert_eq!(one(r#"{"seeders": -3, "snatched": -1}"#).expect("read").map(|r| (r.seeders, r.grabs)), Some((Some(0), Some(0))));
-        for fails in [r#"{"category": null}"#, r#"{"category": "Filme"}"#, r#"{"added": null}"#, r#"{"added": "2026-11-10 12:34:56"}"#, r#"{"added": 1794314096000}"#, r#"{"size": null}"#, r#"{"numfiles": 3000000000}"#, r#"{"seeders": null}"#, r#"{"leechers": null}"#, r#"{"snatched": null}"#, r#"{"imdbId": "tt0111161"}"#, r#"{"imdbId": ""}"#, r#"{"imdbId": 3000000000}"#, r#"{"year": "neu"}"#, r#"{"pid": "abc"}"#, r#"{"genres": "Drama"}"#, r#"{"genres": {"a": "Drama"}}"#] {
+        assert_eq!(
+            one(r#"{"seeders": -3, "snatched": -1}"#).expect("read").map(|r| (r.seeders, r.grabs)),
+            Some((Some(0), Some(0)))
+        );
+        for fails in [
+            r#"{"category": null}"#,
+            r#"{"category": "Filme"}"#,
+            r#"{"added": null}"#,
+            r#"{"added": "2026-11-10 12:34:56"}"#,
+            r#"{"added": 1794314096000}"#,
+            r#"{"size": null}"#,
+            r#"{"numfiles": 3000000000}"#,
+            r#"{"seeders": null}"#,
+            r#"{"leechers": null}"#,
+            r#"{"snatched": null}"#,
+            r#"{"imdbId": "tt0111161"}"#,
+            r#"{"imdbId": ""}"#,
+            r#"{"imdbId": 3000000000}"#,
+            r#"{"year": "neu"}"#,
+            r#"{"pid": "abc"}"#,
+            r#"{"genres": "Drama"}"#,
+            r#"{"genres": {"a": "Drama"}}"#,
+        ] {
             assert!(one(fails).is_err(), "{fails}");
         }
     }
@@ -674,7 +843,20 @@ mod tests {
         assert_eq!(rows(r#"{"rows": []}"#).map(|r| r.len()), Ok(0));
         assert_eq!(rows(r#"{"error": "x", "rows": []}"#).map(|r| r.len()), Ok(0));
         assert_eq!(rows(&format!("{{ /* c */ \"rows\": [{ROW},], }}")).map(|r| r.len()), Ok(1));
-        for fails in ["", "null", "[]", "{}", r#"{"error": "Invalid API key"}"#, r#"{"rows": null}"#, r#"{"rows": "none"}"#, r#"{"rows": {"a": 1}}"#, "{\"rows\": [null]}", "{\"rows\": [5]}", "\u{feff}{\"rows\": []}", "{\"rows\": ["] {
+        for fails in [
+            "",
+            "null",
+            "[]",
+            "{}",
+            r#"{"error": "Invalid API key"}"#,
+            r#"{"rows": null}"#,
+            r#"{"rows": "none"}"#,
+            r#"{"rows": {"a": 1}}"#,
+            "{\"rows\": [null]}",
+            "{\"rows\": [5]}",
+            "\u{feff}{\"rows\": []}",
+            "{\"rows\": [",
+        ] {
             assert!(rows(fails).is_err(), "{fails:?}");
         }
     }

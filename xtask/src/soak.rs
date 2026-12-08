@@ -52,7 +52,8 @@ const ACTIVE_S: u64 = 450;
 /// (every request of the active phase has ended before it starts).
 const QUIET_S: u64 = 150;
 const _: () = assert!(
-    QUIET_S > dredgr_server::api::CLIENT_QUIET_LIMIT.as_secs() && QUIET_S > dredgr_server::transport::IDLE_TIMEOUT.as_secs(),
+    QUIET_S > dredgr_server::api::CLIENT_QUIET_LIMIT.as_secs()
+        && QUIET_S > dredgr_server::transport::IDLE_TIMEOUT.as_secs(),
     "the quiet window outlasts the client limit and the pool's idle time"
 );
 
@@ -107,7 +108,22 @@ const HEAP_FILE: &str = "heap.json";
 
 /// The soak's indexers: definitions of their own (JSON, HTML), one login site, Generic Torznab
 /// (`torznab`), Generic Newznab, and one whose port never accepts.
-const PROFILE: Profile = Profile { json: 6, html: 6, spare: 0, spare_kind: "html", login: 1, default_deadline: true, own_definitions: true, torznab: 2, tls: false, dl: 0, ptp: 0, avistaz: 0, torrentday: 0, tamilmv: 0 };
+const PROFILE: Profile = Profile {
+    json: 6,
+    html: 6,
+    spare: 0,
+    spare_kind: "html",
+    login: 1,
+    default_deadline: true,
+    own_definitions: true,
+    torznab: 2,
+    tls: false,
+    dl: 0,
+    ptp: 0,
+    avistaz: 0,
+    torrentday: 0,
+    tamilmv: 0,
+};
 
 /// What the mock does to a site for a cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,8 +145,18 @@ enum Fault {
     Garbage,
 }
 
-const FAULTS: [Fault; 10] =
-    [Fault::Slow, Fault::SlowBody, Fault::TooManySecs, Fault::TooManyDate, Fault::Status500, Fault::Hang, Fault::Reset, Fault::Truncate, Fault::Challenge, Fault::Garbage];
+const FAULTS: [Fault; 10] = [
+    Fault::Slow,
+    Fault::SlowBody,
+    Fault::TooManySecs,
+    Fault::TooManyDate,
+    Fault::Status500,
+    Fault::Hang,
+    Fault::Reset,
+    Fault::Truncate,
+    Fault::Challenge,
+    Fault::Garbage,
+];
 
 impl Fault {
     fn name(self) -> &'static str {
@@ -252,7 +278,9 @@ pub fn main(args: &[String]) -> bool {
         Some("report") => report(true),
         Some("log") => log(args.get(1).map_or_else(dir, PathBuf::from)),
         _ => {
-            eprintln!("usage: cargo xtask soak run|start|--short [minutes]|status|stop|report|log [dir] (SOAK_MINUTES=n for run, start and --short)");
+            eprintln!(
+                "usage: cargo xtask soak run|start|--short [minutes]|status|stop|report|log [dir] (SOAK_MINUTES=n for run, start and --short)"
+            );
             false
         }
     }
@@ -266,20 +294,32 @@ fn prepare(detached: bool) -> bool {
         return false;
     }
     let root = rig::root();
-    let built = Command::new(env!("CARGO")).args(["build", "--release", "-p", "dredgr-server", "-p", "dredgr-mock"]).current_dir(&root).status();
+    let built = Command::new(env!("CARGO"))
+        .args(["build", "--release", "-p", "dredgr-server", "-p", "dredgr-mock"])
+        .current_dir(&root)
+        .status();
     if !built.is_ok_and(|s| s.success()) {
         eprintln!("soak: the release build failed");
         return false;
     }
     let _ = std::fs::remove_dir_all(dir());
     std::fs::create_dir_all(bin_dir()).expect("soak dir");
-    let shim = Command::new("cc").args(["-O2", "-shared", "-fPIC", "-o"]).arg(bin_dir().join(HEAPSHIM)).arg(root.join("rig/heapshim.c")).arg("-lpthread").status();
+    let shim = Command::new("cc")
+        .args(["-O2", "-shared", "-fPIC", "-o"])
+        .arg(bin_dir().join(HEAPSHIM))
+        .arg(root.join("rig/heapshim.c"))
+        .arg("-lpthread")
+        .status();
     if !shim.is_ok_and(|s| s.success()) {
         eprintln!("soak: could not build rig/heapshim.c with cc");
         return false;
     }
     let me = std::env::current_exe().expect("own path");
-    for (from, to) in [(root.join("target/release/dredgr"), "dredgr"), (root.join("target/release/dredgr-mock"), "dredgr-mock"), (me, "xtask")] {
+    for (from, to) in [
+        (root.join("target/release/dredgr"), "dredgr"),
+        (root.join("target/release/dredgr-mock"), "dredgr-mock"),
+        (me, "xtask"),
+    ] {
         std::fs::copy(&from, bin_dir().join(to)).unwrap_or_else(|e| panic!("copy {}: {e}", from.display()));
     }
     let up = Command::new(root.join("rig/ns.sh")).arg("up").env("RIG_NS", NS).status();
@@ -287,7 +327,12 @@ fn prepare(detached: bool) -> bool {
         eprintln!("soak: could not bring its namespace up");
         return false;
     }
-    eprintln!("soak: {} build of {} copied to {}", if detached { "detached" } else { "foreground" }, rig::git_commit(), bin_dir().display());
+    eprintln!(
+        "soak: {} build of {} copied to {}",
+        if detached { "detached" } else { "foreground" },
+        rig::git_commit(),
+        bin_dir().display()
+    );
     true
 }
 
@@ -299,9 +344,15 @@ fn launch(detached: bool, default_minutes: u64) -> bool {
 /// [`launch`] for `minutes` when given (else `SOAK_MINUTES`, else the default); `short`: the
 /// short soak's rule judges it (`state.json`'s `short`).
 fn launch_with(detached: bool, default_minutes: u64, minutes: Option<u64>, short: bool) -> bool {
-    let minutes = minutes.or_else(|| std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok())).unwrap_or(default_minutes);
+    let minutes = minutes
+        .or_else(|| std::env::var("SOAK_MINUTES").ok().and_then(|v| v.parse::<u64>().ok()))
+        .unwrap_or(default_minutes);
     let mut cmd = Command::new(rig::root().join("rig/in.sh"));
-    cmd.arg(bin_dir().join("xtask")).args(["soak", "inner"]).env("RIG_NS", NS).env("SOAK_MINUTES", minutes.to_string()).env("SOAK_COMMIT", rig::git_commit());
+    cmd.arg(bin_dir().join("xtask"))
+        .args(["soak", "inner"])
+        .env("RIG_NS", NS)
+        .env("SOAK_MINUTES", minutes.to_string())
+        .env("SOAK_COMMIT", rig::git_commit());
     if short {
         cmd.env("SOAK_SHORT", "1");
     }
@@ -325,7 +376,9 @@ fn launch_with(detached: bool, default_minutes: u64, minutes: Option<u64>, short
     let deadline = Instant::now() + Duration::from_secs(60);
     while Instant::now() < deadline {
         if dir().join("state.json").exists() {
-            eprintln!("soak: started for {minutes} min (launcher pid {launcher}); `cargo xtask soak status` shows how it goes");
+            eprintln!(
+                "soak: started for {minutes} min (launcher pid {launcher}); `cargo xtask soak status` shows how it goes"
+            );
             return true;
         }
         std::thread::sleep(Duration::from_millis(200));
@@ -346,7 +399,9 @@ fn wait_quiet() -> u64 {
     let path = rig::quiet_lock_path();
     let mut idled = 0;
     loop {
-        let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path) else { return idled };
+        let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path) else {
+            return idled;
+        };
         match file.try_lock() {
             Ok(()) => return idled,
             Err(std::fs::TryLockError::WouldBlock) => {
@@ -360,18 +415,29 @@ fn wait_quiet() -> u64 {
 }
 
 fn lock_held() -> bool {
-    let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(rig::quiet_lock_path()) else { return false };
+    let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(rig::quiet_lock_path())
+    else {
+        return false;
+    };
     matches!(file.try_lock(), Err(std::fs::TryLockError::WouldBlock))
 }
 
 /// What `/proc` says of a process: memory in kB, descriptors, threads, CPU in ms.
 fn proc_sample(pid: u32) -> Value {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
-    let field = |name: &str| status.lines().find_map(|l| l.strip_prefix(name)).and_then(|r| r.split_whitespace().next()).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+    let field = |name: &str| {
+        status
+            .lines()
+            .find_map(|l| l.strip_prefix(name))
+            .and_then(|r| r.split_whitespace().next())
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0)
+    };
     let mut kinds: BTreeMap<String, u64> = BTreeMap::new();
     for e in std::fs::read_dir(format!("/proc/{pid}/fd")).into_iter().flatten().flatten() {
         let target = std::fs::read_link(e.path()).map_or_else(|_| "?".to_string(), |t| t.display().to_string());
-        let kind = target.split_once(":[").filter(|(k, _)| *k != "anon_inode").map_or(target.clone(), |(k, _)| k.to_string());
+        let kind =
+            target.split_once(":[").filter(|(k, _)| *k != "anon_inode").map_or(target.clone(), |(k, _)| k.to_string());
         *kinds.entry(kind).or_default() += 1;
     }
     let fds: u64 = kinds.values().sum();
@@ -393,7 +459,11 @@ fn proc_sample(pid: u32) -> Value {
 /// `dredgr_indexer_requests_total`; none leave the store in a run shorter than a day) and its
 /// store's page cache in kB (`dredgr_store_cache_bytes`). Null fields when the scrape fails.
 fn scraped(base: &str) -> Value {
-    let text = http::get(&format!("{base}/dredgr/v1/metrics?apikey={API_KEY}"), 30).ok().filter(|r| r.status == 200).map(|r| r.body).unwrap_or_default();
+    let text = http::get(&format!("{base}/dredgr/v1/metrics?apikey={API_KEY}"), 30)
+        .ok()
+        .filter(|r| r.status == 200)
+        .map(|r| r.body)
+        .unwrap_or_default();
     let (uses, cache) = metrics_read(&text);
     json!({"uses": uses, "store_cache_kb": cache.map(|b| b / 1024)})
 }
@@ -420,7 +490,9 @@ struct Lines(Mutex<std::fs::File>);
 
 impl Lines {
     fn open(name: &str) -> Lines {
-        Lines(Mutex::new(std::fs::OpenOptions::new().create(true).append(true).open(dir().join(name)).expect("soak file")))
+        Lines(Mutex::new(
+            std::fs::OpenOptions::new().create(true).append(true).open(dir().join(name)).expect("soak file"),
+        ))
     }
 
     fn put(&self, v: &Value) {
@@ -486,7 +558,11 @@ fn class_of(r: &Result<Reply, String>) -> &'static str {
             }
         }
         Ok(r) if r.status == 200 && r.body.contains("<caps>") => "caps",
-        Ok(r) if r.status == 429 && r.body.contains("Indexer is disabled till") && r.header("Retry-After").is_some() => "backoff",
+        Ok(r)
+            if r.status == 429 && r.body.contains("Indexer is disabled till") && r.header("Retry-After").is_some() =>
+        {
+            "backoff"
+        }
         Ok(r) if r.status == 200 && r.body.contains("<error code=\"900\"") => "error",
         Ok(_) => "other",
     }
@@ -539,7 +615,9 @@ fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
     let class = class_of(&r);
     sh.count(format!("{}:{}:{}", ix.kind, what.name(), class));
     let detail = || match &r {
-        Ok(r) => json!({"site": ix.site, "ask": what.name(), "fault": fault.name(), "class": class, "status": r.status, "ms": r.total_ms().round(), "body": r.body.chars().take(300).collect::<String>()}),
+        Ok(r) => {
+            json!({"site": ix.site, "ask": what.name(), "fault": fault.name(), "class": class, "status": r.status, "ms": r.total_ms().round(), "body": r.body.chars().take(300).collect::<String>()})
+        }
         Err(e) => json!({"site": ix.site, "ask": what.name(), "fault": fault.name(), "class": class, "error": e}),
     };
     let ok = match (what, class) {
@@ -591,7 +669,11 @@ fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
 
 /// The download links of a feed (`<enclosure url="...">`), unescaped.
 fn enclosures(body: &str) -> Vec<String> {
-    body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect()
+    body.split("<enclosure url=\"")
+        .skip(1)
+        .filter_map(|s| s.split('"').next())
+        .map(|l| l.replace("&amp;", "&"))
+        .collect()
 }
 
 /// A grab through a link from a control site's feed: the torrent, whole.
@@ -670,7 +752,12 @@ fn quiet_connections(sh: &Shared) -> Vec<f64> {
                     match s.read(&mut buf) {
                         Ok(0) => return Ok((kind.to_string(), from.elapsed().as_secs_f64())),
                         Ok(n) => answered |= n > 0,
-                        Err(e) => return Err(format!("{kind}: {e} after {:.1} s (answered: {answered})", from.elapsed().as_secs_f64())),
+                        Err(e) => {
+                            return Err(format!(
+                                "{kind}: {e} after {:.1} s (answered: {answered})",
+                                from.elapsed().as_secs_f64()
+                            ));
+                        }
                     }
                 }
             })
@@ -818,7 +905,10 @@ fn inner() -> bool {
     let sample = {
         let sh = sh.clone();
         move |quiet_end: bool| {
-            let heap_before_scrape = std::fs::read_to_string(dir().join(HEAP_FILE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
+            let heap_before_scrape = std::fs::read_to_string(dir().join(HEAP_FILE))
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                .unwrap_or(Value::Null);
             json!({
                 "t": now_s(), "elapsed_s": sh.started.elapsed().as_secs(), "cycle": sh.cycle.load(Ordering::Relaxed),
                 "phase": if sh.quiet.load(Ordering::Relaxed) { "quiet" } else { "active" }, "quiet_end": quiet_end,
@@ -857,7 +947,10 @@ fn inner() -> bool {
         for e in &log {
             *by_site.entry(e["site"].as_str().unwrap_or("").to_string()).or_default() += 1;
         }
-        let logins = log.iter().filter(|e| e["site"] == "login1" && e["uri"].as_str().is_some_and(|u| u.contains("takelogin.php"))).count();
+        let logins = log
+            .iter()
+            .filter(|e| e["site"] == "login1" && e["uri"].as_str().is_some_and(|u| u.contains("takelogin.php")))
+            .count();
         let _ = http::request("DELETE", &rig::mock_url("/__mock/log"), &[], None, 10);
         std::thread::sleep(Duration::from_secs(QUIET_S));
         let q = sample(true);
@@ -1036,7 +1129,10 @@ fn read_lines(name: &str) -> Vec<Value> {
 }
 
 fn status() -> bool {
-    let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let state: Value = std::fs::read_to_string(dir().join("state.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null);
     if state.is_null() {
         println!("soak: none started (no {})", dir().join("state.json").display());
         return true;
@@ -1061,7 +1157,12 @@ fn status() -> bool {
     );
     println!(
         "soak: last sample: dredgr anon {} kB, rss {} kB, fds {}, threads {}, cpu {} ms, alive {}",
-        last["dredgr"]["anon_kb"], last["dredgr"]["rss_kb"], last["dredgr"]["fds"], last["dredgr"]["threads"], last["dredgr"]["cpu_ms"], last["dredgr"]["alive"]
+        last["dredgr"]["anon_kb"],
+        last["dredgr"]["rss_kb"],
+        last["dredgr"]["fds"],
+        last["dredgr"]["threads"],
+        last["dredgr"]["cpu_ms"],
+        last["dredgr"]["alive"]
     );
     true
 }
@@ -1089,14 +1190,16 @@ fn slope(points: &[(f64, f64)]) -> f64 {
 /// The soak's rows in the bench log from a finished soak's `report.json` and `state.json` in `from` (the
 /// soak's directory, or a copy kept with the bench results).
 fn log(from: PathBuf) -> bool {
-    let read = |name: &str| std::fs::read_to_string(from.join(name)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let read =
+        |name: &str| std::fs::read_to_string(from.join(name)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
     let (Some(r), Some(state)) = (read("report.json"), read("state.json")) else {
         eprintln!("soak: no report.json and state.json in {}", from.display());
         return false;
     };
     let commit = r["commit"].as_str().unwrap_or("").to_string();
     let started = state["started"].as_u64().unwrap_or(0);
-    let date = Command::new("date").args(["-u", "-d", &format!("@{started}"), "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
+    let date =
+        Command::new("date").args(["-u", "-d", &format!("@{started}"), "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
     let mut run = crate::stats::Run {
         date: String::from_utf8_lossy(&date.stdout).trim().to_string(),
         commit: commit.clone(),
@@ -1202,7 +1305,9 @@ fn memory(warm: &[&Value]) -> Memory {
     let fill_kb = uses.map_or(0, |(first, most)| (most - first) * per_use / 1024);
     let heap_tolerance_kb = HEAP_TOLERANCE_MIN_KB.max((HEAP_TOLERANCE_KB_PER_H * judged_h).round() as u64);
     let points = |who: &str, f: &str| -> Vec<(f64, f64)> {
-        warm.iter().filter_map(|s| Some((at(s), s[who][f].as_f64()? - if store_measured { store(s)? } else { 0.0 }))).collect()
+        warm.iter()
+            .filter_map(|s| Some((at(s), s[who][f].as_f64()? - if store_measured { store(s)? } else { 0.0 })))
+            .collect()
     };
     let span_of = |p: &[(f64, f64)]| -> Option<(u64, u64)> {
         let (lo, hi) = p.iter().fold((f64::MAX, f64::MIN), |(lo, hi), x| (lo.min(x.1), hi.max(x.1)));
@@ -1242,7 +1347,10 @@ struct ShortMemory {
 }
 
 fn short_memory(mem: &Memory) -> ShortMemory {
-    ShortMemory { anon_ok: mem.anon_slope_kb_per_h <= SHORT_ANON_KB_PER_H, heap_ok: mem.heap_measured && mem.heap_slope_kb_per_h <= SHORT_HEAP_KB_PER_H }
+    ShortMemory {
+        anon_ok: mem.anon_slope_kb_per_h <= SHORT_ANON_KB_PER_H,
+        heap_ok: mem.heap_measured && mem.heap_slope_kb_per_h <= SHORT_HEAP_KB_PER_H,
+    }
 }
 
 /// A span as `least..most`.
@@ -1252,7 +1360,10 @@ fn range(s: Option<(u64, u64)>) -> String {
 
 /// The verdict over the samples so far, printed and written to `report.json`.
 fn report(print: bool) -> bool {
-    let state: Value = std::fs::read_to_string(dir().join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let state: Value = std::fs::read_to_string(dir().join("state.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null);
     let samples = read_lines("samples.jsonl");
     let cycles = read_lines("cycles.jsonl");
     let events = read_lines("events.jsonl");
@@ -1261,7 +1372,8 @@ fn report(print: bool) -> bool {
         return false;
     }
     let pid = state["dredgr_pid"].as_u64().unwrap_or(0);
-    let panics = |name: &str| std::fs::read_to_string(dir().join(name)).unwrap_or_default().matches("panicked at").count();
+    let panics =
+        |name: &str| std::fs::read_to_string(dir().join(name)).unwrap_or_default().matches("panicked at").count();
     let (dredgr_panics, mock_panics) = (panics("dredgr.log"), panics("mock.log"));
     let same_pid = samples.iter().all(|s| s["dredgr"]["pid"].as_u64() == Some(pid) && s["dredgr"]["alive"] == true);
     let quiet: Vec<&Value> = samples.iter().filter(|s| s["quiet_end"] == true).collect();
@@ -1275,7 +1387,9 @@ fn report(print: bool) -> bool {
     let mem = memory(&warm);
     let last = samples.last().expect("a sample");
     let elapsed_s = last["elapsed_s"].as_u64().unwrap_or(0);
-    let cpu_ms = last["dredgr"]["cpu_ms"].as_u64().unwrap_or(0) + last["mock"]["cpu_ms"].as_u64().unwrap_or(0) + last["driver"]["cpu_ms"].as_u64().unwrap_or(0);
+    let cpu_ms = last["dredgr"]["cpu_ms"].as_u64().unwrap_or(0)
+        + last["mock"]["cpu_ms"].as_u64().unwrap_or(0)
+        + last["driver"]["cpu_ms"].as_u64().unwrap_or(0);
     let mut classes: BTreeMap<String, u64> = BTreeMap::new();
     for c in &cycles {
         for (k, v) in c["classes"].as_object().into_iter().flatten() {
@@ -1284,8 +1398,10 @@ fn report(print: bool) -> bool {
     }
     let enough = if short { warm.len() >= 2 } else { !warm.is_empty() };
     let rates = short_memory(&mem);
-    let memory_ok = if short { rates.anon_ok && rates.heap_ok && mem.store_ok } else { mem.anon_ok && mem.heap_ok && mem.store_ok };
-    let pass = dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && memory_ok;
+    let memory_ok =
+        if short { rates.anon_ok && rates.heap_ok && mem.store_ok } else { mem.anon_ok && mem.heap_ok && mem.store_ok };
+    let pass =
+        dredgr_panics == 0 && same_pid && events.is_empty() && enough && fds_steady && threads_steady && memory_ok;
     let r = json!({
         "commit": state["commit"], "minutes_planned": state["minutes"], "elapsed_s": elapsed_s, "cycles": cycles.len(), "samples": samples.len(),
         "dredgr_panics": dredgr_panics, "mock_panics": mock_panics, "same_pid": same_pid, "unexpected": events.len(),
@@ -1317,18 +1433,27 @@ fn report(print: bool) -> bool {
             "warm_heap_judged_kb": mem.heap_kb, "warm_anon_judged_kb": mem.anon_kb,
         }).as_object().expect("object").clone());
         if short {
-            o.extend(json!({
-                "short": true, "judged_from_s": SHORT_FROM_S,
-                "anon_rate_limit_kb_per_h": SHORT_ANON_KB_PER_H, "anon_rate_ok": rates.anon_ok,
-                "heap_rate_limit_kb_per_h": SHORT_HEAP_KB_PER_H, "heap_rate_ok": rates.heap_ok,
-            }).as_object().expect("object").clone());
+            o.extend(
+                json!({
+                    "short": true, "judged_from_s": SHORT_FROM_S,
+                    "anon_rate_limit_kb_per_h": SHORT_ANON_KB_PER_H, "anon_rate_ok": rates.anon_ok,
+                    "heap_rate_limit_kb_per_h": SHORT_HEAP_KB_PER_H, "heap_rate_ok": rates.heap_ok,
+                })
+                .as_object()
+                .expect("object")
+                .clone(),
+            );
         }
     }
     let _ = std::fs::write(dir().join("report.json"), serde_json::to_string_pretty(&r).expect("json"));
     if print {
         println!("{}", serde_json::to_string_pretty(&r).expect("json"));
         if !enough && short {
-            println!("soak: fewer than two quiet samples from minute {} on (a cycle is {} min): no verdict", SHORT_FROM_S.div_ceil(60), (ACTIVE_S + QUIET_S) / 60);
+            println!(
+                "soak: fewer than two quiet samples from minute {} on (a cycle is {} min): no verdict",
+                SHORT_FROM_S.div_ceil(60),
+                (ACTIVE_S + QUIET_S) / 60
+            );
         } else if !enough {
             println!("soak: no quiet sample after the {} min warm-up yet: no verdict", WARM_UP_S / 60);
         } else if short {
@@ -1378,7 +1503,10 @@ mod tests {
         });
         assert_eq!(plan.shift(), ms(300), "one hold, counted once");
         for (at, when) in fired.into_inner().unwrap() {
-            assert!(when >= Duration::from_secs_f64(at) + ms(300), "the action at {at} s fired at {when:?}, before its moved time");
+            assert!(
+                when >= Duration::from_secs_f64(at) + ms(300),
+                "the action at {at} s fired at {when:?}, before its moved time"
+            );
             assert!(when < Duration::from_secs_f64(at) + ms(450), "the action at {at} s fired late, at {when:?}");
         }
         assert_eq!(plan.at(1.0), plan.t0 + ms(1300));
@@ -1467,7 +1595,11 @@ mod tests {
     fn uses_and_the_store_cache_from_the_metrics() {
         let text = "# TYPE dredgr_indexer_requests_total counter\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"success\"} 40\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"failure\"} 2\ndredgr_indexer_requests_total{indexer=\"3\",event=\"grab\",outcome=\"success\"} 5\ndredgr_indexer_request_duration_seconds_count{indexer=\"1\",event=\"query\"} 42\ndredgr_store_cache_bytes 413696\n";
         assert_eq!(metrics_read(text), (Some(47), Some(413_696)));
-        assert_eq!(metrics_read("dredgr_store_cache_bytes 9000\n"), (Some(0), Some(9000)), "no indexer series yet: no use");
+        assert_eq!(
+            metrics_read("dredgr_store_cache_bytes 9000\n"),
+            (Some(0), Some(9000)),
+            "no indexer series yet: no use"
+        );
         assert_eq!(metrics_read(""), (None, None), "a failed scrape");
     }
 
@@ -1534,12 +1666,14 @@ mod tests {
         assert!(r.anon_ok && r.heap_ok);
         let m = judge(&seen.iter().map(|&(min, a, l, c)| json!({"elapsed_s": min * 60 + 5, "quiet_end": true, "dredgr": {"anon_kb": a}, "heap": {"live_kb": l}, "store": {"uses": 0, "store_cache_kb": c}})).collect::<Vec<_>>());
         assert_eq!((m.anon_slope_kb_per_h, m.heap_slope_kb_per_h), (1401.0, 1074.0), "at exactly 10, 20 and 30 min");
-        let leak: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 1270 / 60, l + min * 1270 / 60, c)).collect();
+        let leak: Vec<_> =
+            seen.iter().map(|&(min, a, l, c)| (min, a + min * 1270 / 60, l + min * 1270 / 60, c)).collect();
         let r = short(&leak);
         assert!(r.anon_ok && !r.heap_ok, "1,270 kB/h more on 1,069");
         let anon: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 100, l, c)).collect();
         assert!(!short(&anon).anon_ok);
-        let cache: Vec<_> = seen.iter().map(|&(min, a, l, c)| (min, a + min * 40, l + min * 40, c + min * 40)).collect();
+        let cache: Vec<_> =
+            seen.iter().map(|&(min, a, l, c)| (min, a + min * 40, l + min * 40, c + min * 40)).collect();
         let r = short(&cache);
         assert!(r.anon_ok && r.heap_ok, "the store's cache filling is judged apart, not as a leak");
         let mut samples: Vec<Value> = seen.iter().map(|&(min, a, l, c)| json!({"elapsed_s": min * 60 + 5, "quiet_end": true, "dredgr": {"anon_kb": a}, "heap": {"live_kb": l}, "store": {"uses": 0, "store_cache_kb": c}})).collect();

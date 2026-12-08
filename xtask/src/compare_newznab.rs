@@ -64,9 +64,31 @@ fn extra_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
 
 /// The cases a caps variant answers: every search mode with and without ids, categories, limits.
 const CAPS_CASES: &[&str] = &[
-    "rss", "keyword", "tv-episode", "tv-season", "tv-ids-only", "tv-tvmaze-rid", "tv-tmdb", "tv-season0", "movie-ids", "movie-keyword", "movie-tmdb-only", "movie-imdb-tt",
-    "music-keyword", "music-artist-only", "book-keyword", "book-author-only", "cat-parent", "cat-child", "cat-two", "cat-custom", "cat-unmapped", "limit", "rss-limit-below",
-    "limit-above", "page-2",
+    "rss",
+    "keyword",
+    "tv-episode",
+    "tv-season",
+    "tv-ids-only",
+    "tv-tvmaze-rid",
+    "tv-tmdb",
+    "tv-season0",
+    "movie-ids",
+    "movie-keyword",
+    "movie-tmdb-only",
+    "movie-imdb-tt",
+    "music-keyword",
+    "music-artist-only",
+    "book-keyword",
+    "book-author-only",
+    "cat-parent",
+    "cat-child",
+    "cat-two",
+    "cat-custom",
+    "cat-unmapped",
+    "limit",
+    "rss-limit-below",
+    "limit-above",
+    "page-2",
 ];
 
 /// A whole-feed or failure mode: RSS, then a keyword search straight after (the back-off answer
@@ -91,7 +113,8 @@ struct Site {
 }
 
 pub(crate) fn page(name: &str) -> String {
-    std::fs::read_to_string(rig::root().join(format!("rig/pages/{name}"))).unwrap_or_else(|e| panic!("rig/pages/{name}: {e}"))
+    std::fs::read_to_string(rig::root().join(format!("rig/pages/{name}")))
+        .unwrap_or_else(|e| panic!("rig/pages/{name}: {e}"))
 }
 
 /// A fixed answer for every request but caps.
@@ -116,7 +139,14 @@ pub(crate) fn fixed_mock(caps: &str, key: Option<&str>, feed: &Value) -> Value {
 fn sites() -> Vec<Site> {
     let mut out = Vec::new();
     let mut n = 0u32;
-    let mut add = |name: &str, implementation: &'static str, key: Option<&'static str>, additional: Option<&'static str>, mock: Value, add_mock: Option<Value>, caps_page: Option<&str>, cases: Vec<&'static str>| {
+    let mut add = |name: &str,
+                   implementation: &'static str,
+                   key: Option<&'static str>,
+                   additional: Option<&'static str>,
+                   mock: Value,
+                   add_mock: Option<Value>,
+                   caps_page: Option<&str>,
+                   cases: Vec<&'static str>| {
         n += 1;
         out.push(Site {
             name: name.to_string(),
@@ -132,7 +162,8 @@ fn sites() -> Vec<Site> {
             add_error: None,
         });
     };
-    let all_cases: Vec<&'static str> = matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
+    let all_cases: Vec<&'static str> =
+        matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
 
     add("tzfull", "Torznab", None, None, json!({"kind": "xml", "total": 150, "record": true}), None, None, all_cases);
 
@@ -155,11 +186,33 @@ fn sites() -> Vec<Site> {
         fixed_mock("tzcaps-custom.xml", None, &custom),
         None,
         Some("tzcaps-custom.xml"),
-        vec!["rss", "keyword", "cat-parent", "cat-child", "cat-two", "cat-anime", "cat-other", "cat-site-custom", "cat-custom", "cat-unmapped", "tv-episode", "movie-keyword"],
+        vec![
+            "rss",
+            "keyword",
+            "cat-parent",
+            "cat-child",
+            "cat-two",
+            "cat-anime",
+            "cat-other",
+            "cat-site-custom",
+            "cat-custom",
+            "cat-unmapped",
+            "tv-episode",
+            "movie-keyword",
+        ],
     );
     let caps_default = "tzcaps-all.xml";
     let items = answer(200, RSS, &page("tz-items.xml"));
-    add("tzitems", "Torznab", None, None, fixed_mock(caps_default, None, &items), None, Some(caps_default), vec!["rss", "keyword"]);
+    add(
+        "tzitems",
+        "Torznab",
+        None,
+        None,
+        fixed_mock(caps_default, None, &items),
+        None,
+        Some(caps_default),
+        vec!["rss", "keyword"],
+    );
 
     let bom = format!("\u{feff}{}", page("tz-small.xml"));
     let tz_fail: Vec<(&str, Value, Option<&'static str>)> = vec![
@@ -178,18 +231,44 @@ fn sites() -> Vec<Site> {
         ("tzhttp500err", answer(500, "application/xml", &page("nzerr-900.xml")), None),
         ("tzhttp500html", answer(500, "text/html; charset=utf-8", "<html><body>Internal error</body></html>"), None),
         ("tzhttp404", answer(404, "text/plain", "not found"), None),
-        ("tzhtml200", answer(200, "text/html; charset=utf-8", "<html><body><form action=\"login.php\">Log in</form></body></html>"), None),
+        (
+            "tzhtml200",
+            answer(
+                200,
+                "text/html; charset=utf-8",
+                "<html><body><form action=\"login.php\">Log in</form></body></html>",
+            ),
+            None,
+        ),
         ("tzgarbage", answer(200, RSS, "not xml at all <<< &&&"), None),
         ("tzemptybody", answer(200, RSS, ""), None),
         ("tzbom", answer(200, RSS, &bom), None),
         ("tzjson", answer(200, "application/json", "{\"error\": \"Request limit reached\"}"), None),
     ];
     for (name, feed, key) in tz_fail {
-        add(name, "Torznab", key, None, fixed_mock(caps_default, key, &feed), Some(fixed_mock(caps_default, key, &small)), Some(caps_default), FAIL_CASES.to_vec());
+        add(
+            name,
+            "Torznab",
+            key,
+            None,
+            fixed_mock(caps_default, key, &feed),
+            Some(fixed_mock(caps_default, key, &small)),
+            Some(caps_default),
+            FAIL_CASES.to_vec(),
+        );
     }
     let mut limited = answer(429, "text/plain", "slow down");
     limited["headers"] = json!([["Retry-After", "120"]]);
-    add("tzhttp429", "Torznab", None, None, fixed_mock(caps_default, None, &limited), Some(fixed_mock(caps_default, None, &small)), Some(caps_default), FAIL_CASES.to_vec());
+    add(
+        "tzhttp429",
+        "Torznab",
+        None,
+        None,
+        fixed_mock(caps_default, None, &limited),
+        Some(fixed_mock(caps_default, None, &small)),
+        Some(caps_default),
+        FAIL_CASES.to_vec(),
+    );
 
     let nz_items = answer(200, RSS, &page("nz-items.xml"));
     add(
@@ -200,7 +279,19 @@ fn sites() -> Vec<Site> {
         fixed_mock("nzcaps-main.xml", Some(SITE_KEY), &nz_items),
         None,
         Some("nzcaps-main.xml"),
-        vec!["rss", "keyword", "tv-episode", "tv-tvmaze-rid", "movie-ids", "cat-parent", "cat-child", "limit", "page-2", "plus", "tv-season0"],
+        vec![
+            "rss",
+            "keyword",
+            "tv-episode",
+            "tv-tvmaze-rid",
+            "movie-ids",
+            "cat-parent",
+            "cat-child",
+            "limit",
+            "page-2",
+            "plus",
+            "tv-season0",
+        ],
     );
     let nz_fail: Vec<(&str, Value, Option<&'static str>)> = vec![
         ("nztorrentonly", answer(200, RSS, &page("nz-torrentonly.xml")), Some(SITE_KEY)),
@@ -212,7 +303,16 @@ fn sites() -> Vec<Site> {
     ];
     let nz_small = answer(200, RSS, &page("nz-items.xml"));
     for (name, feed, key) in nz_fail {
-        add(name, "Newznab", key, None, fixed_mock("nzcaps-main.xml", key, &feed), Some(fixed_mock("nzcaps-main.xml", key, &nz_small)), Some("nzcaps-main.xml"), FAIL_CASES.to_vec());
+        add(
+            name,
+            "Newznab",
+            key,
+            None,
+            fixed_mock("nzcaps-main.xml", key, &feed),
+            Some(fixed_mock("nzcaps-main.xml", key, &nz_small)),
+            Some("nzcaps-main.xml"),
+            FAIL_CASES.to_vec(),
+        );
     }
     out
 }
@@ -224,7 +324,14 @@ fn indexer_item(schema: &[Value], s: &Site) -> Value {
 
 /// The schema item of Prowlarr's generic indexer `implementation` (`Torznab`, `Newznab`) for a
 /// site called `name` at `url`.
-pub(crate) fn generic_item(schema: &[Value], implementation: &str, name: &str, url: &str, api_key: Option<&str>, additional: Option<&str>) -> Value {
+pub(crate) fn generic_item(
+    schema: &[Value],
+    implementation: &str,
+    name: &str,
+    url: &str,
+    api_key: Option<&str>,
+    additional: Option<&str>,
+) -> Value {
     let generic = format!("Generic {implementation}");
     let candidates: Vec<&Value> = schema.iter().filter(|i| i["implementation"] == implementation).collect();
     assert!(!candidates.is_empty(), "no {implementation} in Prowlarr's schema");
@@ -304,7 +411,8 @@ pub fn run() -> bool {
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let mut sites = sites();
-    let only: Option<Vec<String>> = std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
+    let only: Option<Vec<String>> =
+        std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
     if let Some(only) = &only {
         sites.retain(|s| only.iter().any(|o| s.name.starts_with(o.as_str())));
         assert!(!sites.is_empty(), "COMPARE_ONLY matches no site");
@@ -320,11 +428,16 @@ pub fn run() -> bool {
     let bodies_dir = write.then_some(bodies.as_path());
     let save = |name: &str, doc: &Value| {
         if write {
-            std::fs::write(dir.join(format!("{name}.json")), serde_json::to_string_pretty(doc).expect("json") + "\n").expect("write golden");
+            std::fs::write(dir.join(format!("{name}.json")), serde_json::to_string_pretty(doc).expect("json") + "\n")
+                .expect("write golden");
         }
     };
     for s in &sites {
-        let r = mock("PUT", &format!("/__mock/sites/{}", s.name), Some(&s.add_mock.as_ref().unwrap_or(&s.mock).to_string()));
+        let r = mock(
+            "PUT",
+            &format!("/__mock/sites/{}", s.name),
+            Some(&s.add_mock.as_ref().unwrap_or(&s.mock).to_string()),
+        );
         assert_eq!(r.status, 200, "mock rejected site {}: {}", s.name, r.body);
     }
 
@@ -354,7 +467,8 @@ pub fn run() -> bool {
         match added {
             Ok(id) => {
                 s.prowlarr_id = id;
-                let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30).unwrap_or_else(|e| panic!("caps of {}: {e}", s.name));
+                let reply = http::get(&rig::prowlarr_url(&format!("/{id}/api?t=caps&apikey={key}")), 30)
+                    .unwrap_or_else(|e| panic!("caps of {}: {e}", s.name));
                 doc["indexer_id"] = json!(id);
                 doc["caps"] = json!({"status": reply.status, "headers": kept_headers(&reply), "body": scrub_key(&reply.body, &key)});
                 let item = api(&key, "GET", &format!("/api/v1/indexer/{id}"), None).json();
@@ -364,7 +478,15 @@ pub fn run() -> bool {
                     "supportsPagination": item["supportsPagination"],
                     "capabilities": item["capabilities"],
                 });
-                summary.push(format!("{:<16} added as {id}; add sent {}", s.name, upstream.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>().join(" | ")));
+                summary.push(format!(
+                    "{:<16} added as {id}; add sent {}",
+                    s.name,
+                    upstream
+                        .iter()
+                        .map(|u| u["uri"].as_str().unwrap_or("").to_string())
+                        .collect::<Vec<_>>()
+                        .join(" | ")
+                ));
             }
             Err(e) => {
                 summary.push(format!("{:<16} NOT added: {e}", s.name));
@@ -381,7 +503,8 @@ pub fn run() -> bool {
     }
 
     let cases: HashMap<&str, Vec<(&str, &str)>> = matrix().into_iter().chain(extra_cases()).collect();
-    let order: Vec<&str> = matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
+    let order: Vec<&str> =
+        matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
     let mut last_hit: HashMap<u64, Instant> = HashMap::new();
     let mut by_site: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut n_cases = 0;
@@ -400,7 +523,8 @@ pub fn run() -> bool {
             mock("DELETE", "/__mock/log", None);
             let query = format!("/{}/api?{}&extended=1&apikey={{APIKEY}}", s.prowlarr_id, encode(params));
             let started = Instant::now();
-            let reply: Reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", &key)), 120).unwrap_or_else(|e| panic!("{case} on {}: {e}", s.name));
+            let reply: Reply = http::get(&rig::prowlarr_url(&query.replace("{APIKEY}", &key)), 120)
+                .unwrap_or_else(|e| panic!("{case} on {}: {e}", s.name));
             let elapsed_ms = started.elapsed().as_millis() as u64;
             last_hit.insert(s.prowlarr_id, Instant::now());
             let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
@@ -428,8 +552,16 @@ pub fn run() -> bool {
             }
             save(&format!("{}-{case}", s.name), &doc);
             let sent: Vec<String> = upstream.iter().map(|u| u["uri"].as_str().unwrap_or("").to_string()).collect();
-            let what = if reply.status == 200 { format!("{} items", items.len()) } else { format!("{:.160}", body.replace('\n', " ")) };
-            by_site.entry(s.name.clone()).or_default().push(format!("  {case:<18} {} {what}\n      upstream: {}", reply.status, if sent.is_empty() { "none".into() } else { sent.join(" | ") }));
+            let what = if reply.status == 200 {
+                format!("{} items", items.len())
+            } else {
+                format!("{:.160}", body.replace('\n', " "))
+            };
+            by_site.entry(s.name.clone()).or_default().push(format!(
+                "  {case:<18} {} {what}\n      upstream: {}",
+                reply.status,
+                if sent.is_empty() { "none".into() } else { sent.join(" | ") }
+            ));
         }
     }
 
@@ -470,7 +602,9 @@ mod tests {
             assert!(doc["site"].is_string() && doc["implementation"].is_string(), "{}", path.display());
             for u in doc["upstream"].as_array().expect("upstream") {
                 let file = dir.join(u["body_file"].as_str().expect("body_file"));
-                let len = std::fs::metadata(&file).unwrap_or_else(|e| panic!("{}: {}: {e}", path.display(), file.display())).len();
+                let len = std::fs::metadata(&file)
+                    .unwrap_or_else(|e| panic!("{}: {}: {e}", path.display(), file.display()))
+                    .len();
                 assert_eq!(len, u["body_bytes"].as_u64().expect("body_bytes"), "{}", file.display());
             }
             docs += 1;
@@ -507,13 +641,41 @@ pub(crate) mod replay {
         // A search term the site cannot take (`search available="no"`, no id that makes it a
         // mode search): answered empty without asking, where Prowlarr drops the term and answers
         // the latest releases as if they matched.
-        ("tzcapsnosearch", &["cat-child"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&cat=5040 | dredgr none"),
-        ("tzcapsnosearch", &["cat-parent", "cat-two"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&cat=5040,5000 | dredgr none"),
-        ("tzcapsnosearch", &["keyword", "movie-keyword"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1 | dredgr none"),
-        ("tzcapsnosearch", &["limit"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=50&offset=0 | dredgr none"),
-        ("tzcapsnosearch", &["limit-above"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=500 | dredgr none"),
-        ("tzcapsnosearch", &["page-2"], "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=100&offset=100 | dredgr none"),
-        ("tzcapsnosearch", &["cat-parent", "cat-two", "keyword", "limit", "limit-above", "movie-keyword", "page-2"], "dredgr answers empty without asking, Prowlarr answered 1 items"),
+        (
+            "tzcapsnosearch",
+            &["cat-child"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&cat=5040 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["cat-parent", "cat-two"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&cat=5040,5000 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["keyword", "movie-keyword"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["limit"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=50&offset=0 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["limit-above"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=500 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["page-2"],
+            "request: prowlarr /site/tzcapsnosearch/api?t=search&extended=1&limit=100&offset=100 | dredgr none",
+        ),
+        (
+            "tzcapsnosearch",
+            &["cat-parent", "cat-two", "keyword", "limit", "limit-above", "movie-keyword", "page-2"],
+            "dredgr answers empty without asking, Prowlarr answered 1 items",
+        ),
         // A standard category the caps do not list is kept (Prowlarr drops the release; caps
         // without categories answer nothing at all).
         ("tzcapsmin", Q_CASES, "only dredgr: Small One S01E02"),
@@ -522,41 +684,99 @@ pub(crate) mod replay {
         ("tzcapsbig", &["cat-two"], "only dredgr: Small Two 2024"),
         ("tzcapsnosearch", &["rss", "rss-limit-below", "tv-season", "tv-season0"], "only dredgr: Small Two 2024"),
         // An IMDb id with its `tt` is read (written as Prowlarr writes ids: `imdb`, 7 digits).
-        ("tzitems", &["rss", "keyword"], "01 Every.Field.S01E02.1080p.WEB.h264-GRP: attr:imdb: prowlarr None | dredgr Some(\"0944947\")"),
-        ("tzitems", &["rss", "keyword"], "01 Every.Field.S01E02.1080p.WEB.h264-GRP: order: prowlarr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\") | dredgr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:imdb attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\")"),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "01 Every.Field.S01E02.1080p.WEB.h264-GRP: attr:imdb: prowlarr None | dredgr Some(\"0944947\")",
+        ),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "01 Every.Field.S01E02.1080p.WEB.h264-GRP: order: prowlarr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\") | dredgr Some(\"title description guid prowlarrindexer comments pubDate size link category category category category enclosure attr:category attr:category attr:category attr:category attr:tag attr:tag attr:tag attr:language attr:language attr:genre attr:rageid attr:tvdbid attr:imdb attr:tmdbid attr:traktid attr:tvmazeid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor attr:coverurl\")",
+        ),
         // A `+` in the term is a space, not `%20` sent as text.
-        ("tzfull", &["plus"], "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a%2520b+c%26d | dredgr /site/tzfull/api?t=search&extended=1&q=a+b+c%26d"),
-        ("tzfull", &["path-chars"], "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e%2520f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC | dredgr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e+f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC"),
+        (
+            "tzfull",
+            &["plus"],
+            "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a%2520b+c%26d | dredgr /site/tzfull/api?t=search&extended=1&q=a+b+c%26d",
+        ),
+        (
+            "tzfull",
+            &["path-chars"],
+            "request: prowlarr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e%2520f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC | dredgr /site/tzfull/api?t=search&extended=1&q=a+b%2Cc%26d%27e+f~g!h*i(j)k%24l%3Bm%3An%40o%3Dp%5Bq%5Dr%2Fs%3Ft%23u%25v+%C3%9C%E2%82%AC",
+        ),
         // Never an nzb as the torrent; an enclosure without a type is the torrent, with its length.
         ("tzitems", &["rss", "keyword"], "only prowlarr: 17 Usenet enclosure among torrents"),
-        ("tzitems", &["rss", "keyword"], "19 Enclosure without a type: enclosure: prowlarr Some(\"length=0 type=application/x-bittorrent\") | dredgr Some(\"length=19000 type=application/x-bittorrent\")"),
-        ("tzitems", &["rss", "keyword"], "19 Enclosure without a type: size: prowlarr Some(\"0\") | dredgr Some(\"19000\")"),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "19 Enclosure without a type: enclosure: prowlarr Some(\"length=0 type=application/x-bittorrent\") | dredgr Some(\"length=19000 type=application/x-bittorrent\")",
+        ),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "19 Enclosure without a type: size: prowlarr Some(\"0\") | dredgr Some(\"19000\")",
+        ),
         // RFC 822's zone names: `EST` is -05:00.
-        ("tzitems", &["rss", "keyword"], "11 Date named zone EST: pubDate: prowlarr Some(\"Tue, 10 Nov 2026 10:00:00 +0000\") (Some(1794304800)) | dredgr Some(\"Tue, 10 Nov 2026 16:00:00 +0100\") (Some(1794322800))"),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "11 Date named zone EST: pubDate: prowlarr Some(\"Tue, 10 Nov 2026 10:00:00 +0000\") (Some(1794304800)) | dredgr Some(\"Tue, 10 Nov 2026 16:00:00 +0100\") (Some(1794322800))",
+        ),
         // A magnet's info hash is kept.
-        ("tzitems", &["rss", "keyword"], "04 Magnet only: attr:infohash: prowlarr Some(\"\") | dredgr Some(\"0123456789abcdef0123456789abcdef01234567\")"),
+        (
+            "tzitems",
+            &["rss", "keyword"],
+            "04 Magnet only: attr:infohash: prowlarr Some(\"\") | dredgr Some(\"0123456789abcdef0123456789abcdef01234567\")",
+        ),
         // Newznab's `attr` elements in a Torznab feed are read (Prowlarr drops the item: its
         // category is in one).
         ("tzitems", &["rss", "keyword"], "only dredgr: 24 Newznab attributes in a Torznab feed"),
         // Generic Newznab: an IMDb id with its `tt` is read.
-        ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: newznab:attr:imdb: prowlarr None | dredgr Some(\"0133093\")"),
-        ("nzitems", NZ_ALL, "08 Size not a number, imdb with tt: order: prowlarr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs\") | dredgr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:imdb newznab:attr:files newznab:attr:grabs\")"),
+        (
+            "nzitems",
+            NZ_ALL,
+            "08 Size not a number, imdb with tt: newznab:attr:imdb: prowlarr None | dredgr Some(\"0133093\")",
+        ),
+        (
+            "nzitems",
+            NZ_ALL,
+            "08 Size not a number, imdb with tt: order: prowlarr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:files newznab:attr:grabs\") | dredgr Some(\"title description guid prowlarrindexer pubDate size link category category enclosure newznab:attr:category newznab:attr:category newznab:attr:genre newznab:attr:imdb newznab:attr:files newznab:attr:grabs\")",
+        ),
         // A `+` in the term is a space.
-        ("nzitems", &["plus"], "request: prowlarr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a%2520b+c%26d | dredgr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a+b+c%26d"),
+        (
+            "nzitems",
+            &["plus"],
+            "request: prowlarr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a%2520b+c%26d | dredgr /site/nzitems/api?t=search&extended=1&apikey=dredgrfakekey&q=a+b+c%26d",
+        ),
         // Torznab's `attr` elements in a Newznab feed are read (Prowlarr drops the item: its
         // category is in one), as Newznab's are in a Torznab feed.
         ("nzitems", NZ_ALL, "only dredgr: 10 Torznab attributes in a Newznab feed"),
         // A byte order mark is read past (as for definitions).
         ("tzbom", &["rss"], "Prowlarr failed, dredgr read 2 releases"),
         // A page that is not RSS (a login page) is a failure, not an empty answer.
-        ("tzhtml200", &["rss", "keyword"], "Prowlarr answered, dredgr failed: the answer is not a Torznab document: <html> instead of <rss>"),
+        (
+            "tzhtml200",
+            &["rss", "keyword"],
+            "Prowlarr answered, dredgr failed: the answer is not a Torznab document: <html> instead of <rss>",
+        ),
     ];
 
     /// The `nzitems` cases whose answer holds every item (no categories asked for).
     const NZ_ALL: &[&str] = &["keyword", "limit", "page-2", "plus", "rss", "tv-season0"];
 
     /// The cases of a caps variant that reach the site with a feed to read.
-    const Q_CASES: &[&str] = &["keyword", "limit", "limit-above", "movie-keyword", "page-2", "rss", "rss-limit-below", "tv-season", "tv-season0"];
+    const Q_CASES: &[&str] = &[
+        "keyword",
+        "limit",
+        "limit-above",
+        "movie-keyword",
+        "page-2",
+        "rss",
+        "rss-limit-below",
+        "tv-season",
+        "tv-season0",
+    ];
 
     fn body(dir: &std::path::Path, u: &Value) -> Vec<u8> {
         std::fs::read(dir.join(u["body_file"].as_str().expect("body_file"))).expect("body")
@@ -622,7 +842,13 @@ pub(crate) mod replay {
     fn settings_of(d: &Value) -> Settings {
         let s = &d["settings"];
         let text = |v: &Value| v.as_str().map(str::to_string);
-        Settings { protocol: protocol(d), base_url: text(&s["baseUrl"]).expect("baseUrl"), api_path: text(&s["apiPath"]).expect("apiPath"), api_key: text(&s["apiKey"]), additional: text(&s["additionalParameters"]) }
+        Settings {
+            protocol: protocol(d),
+            base_url: text(&s["baseUrl"]).expect("baseUrl"),
+            api_path: text(&s["apiPath"]).expect("apiPath"),
+            api_key: text(&s["apiKey"]),
+            additional: text(&s["additionalParameters"]),
+        }
     }
 
     /// Recorded before the documents carried their clock: 2026-11-15 around 23:25 UTC (the
@@ -640,10 +866,14 @@ pub(crate) mod replay {
         let mut n = 0;
         for (name, d) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             let req = settings_of(d).caps_request();
-            let caps = Caps::parse(&response(&dir, &d["upstream"][0]), &req.url, protocol(d)).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
+            let caps = Caps::parse(&response(&dir, &d["upstream"][0]), &req.url, protocol(d))
+                .unwrap_or_else(|e| panic!("{name}: caps: {e}"));
             let mut ours = String::new();
             dredgr_server::torznab::write_torznab_caps(&mut ours, &caps);
-            let ours = ours.replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+            let ours = ours.replace(
+                &format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE),
+                "<server title=\"Prowlarr\" />",
+            );
             if let Err(first) = crate::corpus::caps_compare(d["caps"]["body"].as_str().expect("caps body"), &ours) {
                 panic!("{name}: {first}");
             }
@@ -700,7 +930,11 @@ pub(crate) mod replay {
                                 site.caps.clone()
                             } else {
                                 let mut q = site.answers.lock().unwrap();
-                                if q.len() > 1 { q.pop_front().unwrap() } else { q.front().cloned().unwrap_or_default() }
+                                if q.len() > 1 {
+                                    q.pop_front().unwrap()
+                                } else {
+                                    q.front().cloned().unwrap_or_default()
+                                }
                             };
                             site.asked.lock().unwrap().push(target);
                             if s.write_all(&answer).await.is_err() {
@@ -729,7 +963,11 @@ pub(crate) mod replay {
         // A page that is not RSS (a login page) is a failure: dredgr answers it with the
         // back-off answer, and the next search from back-off without asking.
         ("tzhtml200", &["rss", "keyword"], "status: prowlarr 200 | dredgr 429"),
-        ("tzhtml200", &["keyword"], "request: prowlarr /site/tzhtml200/api?t=search&extended=1&q=hello+world | dredgr none"),
+        (
+            "tzhtml200",
+            &["keyword"],
+            "request: prowlarr /site/tzhtml200/api?t=search&extended=1&q=hello+world | dredgr none",
+        ),
     ];
 
     /// The recorded cases again, end to end through the server: one Generic Torznab
@@ -756,7 +994,11 @@ pub(crate) mod replay {
         let mut cases = 0;
         let mut backoffs = 0;
         // The recording's zone (its "disabled till" times are Central European).
-        let berlin = dredgr_server::tz::LocalZone::from_tzif("Europe/Berlin", &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file")).expect("zone");
+        let berlin = dredgr_server::tz::LocalZone::from_tzif(
+            "Europe/Berlin",
+            &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file"),
+        )
+        .expect("zone");
         for (_, add) in docs.iter().filter(|(n, _)| n.starts_with("add-")) {
             let name = add["site"].as_str().expect("site");
             let indexer_id = add["indexer_id"].as_u64().expect("indexer_id") as u32;
@@ -766,8 +1008,13 @@ pub(crate) mod replay {
             let path = settings.base_url.splitn(4, '/').nth(3).unwrap_or("");
             // Prowlarr's site host, for links resolved against the request URL.
             let recorded_host = settings.base_url.splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
-            let generic = TorznabConfig { api_path: settings.api_path.clone(), api_key: settings.api_key.clone(), additional_parameters: settings.additional.clone() };
-            let (torznab, newznab) = if settings.protocol == Protocol::Usenet { (None, Some(generic)) } else { (Some(generic), None) };
+            let generic = TorznabConfig {
+                api_path: settings.api_path.clone(),
+                api_key: settings.api_key.clone(),
+                additional_parameters: settings.additional.clone(),
+            };
+            let (torznab, newznab) =
+                if settings.protocol == Protocol::Usenet { (None, Some(generic)) } else { (Some(generic), None) };
             let cfg = IndexerConfig {
                 id: indexer_id,
                 name: name.to_string(),
@@ -783,12 +1030,20 @@ pub(crate) mod replay {
                 options: Default::default(),
                 source: Default::default(),
             };
-            let limits = dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
+            let limits = dredgr_server::transport::Limits {
+                spacing: std::time::Duration::from_millis(20),
+                ..Default::default()
+            };
             let state = Arc::new(State {
                 api_key: "k".into(),
                 url_base: String::new(),
                 deadline: std::time::Duration::from_secs(20).into(),
-                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: std::collections::HashMap::from([(indexer_id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]) }),
+                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot {
+                    indexers: std::collections::HashMap::from([(
+                        indexer_id,
+                        Arc::new(ServerIndexer::with_limits(cfg, limits)),
+                    )]),
+                }),
                 hosts: Default::default(),
                 zone: berlin.clone(),
                 links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -798,7 +1053,8 @@ pub(crate) mod replay {
             // The site's cases as Prowlarr met them: those that reached the site (RSS first),
             // then its back-off answers.
             let prefix = format!("{name}-");
-            let mut site_cases: Vec<&(String, Value)> = docs.iter().filter(|(n, d)| n.starts_with(&prefix) && d["site"] == name).collect();
+            let mut site_cases: Vec<&(String, Value)> =
+                docs.iter().filter(|(n, d)| n.starts_with(&prefix) && d["site"] == name).collect();
             let backoff = |d: &Value| d["upstream"].as_array().is_some_and(Vec::is_empty) && d["status"] != 200;
             site_cases.sort_by_key(|(n, d)| (backoff(d), !n.ends_with("-rss"), n.clone()));
             let mut last_retry: Option<u64> = None;
@@ -814,17 +1070,28 @@ pub(crate) mod replay {
                 site.asked.lock().unwrap().clear();
                 let uri = g["query"].as_str().expect("query").replace("{APIKEY}", "k");
                 assert!(uri.starts_with(&format!("/{indexer_id}/api?")), "{label}: {uri}");
-                let req = hyper::Request::builder().uri(&uri).header("host", "localhost:9696").body(http_body_util::Empty::<hyper::body::Bytes>::new()).expect("request");
+                let req = hyper::Request::builder()
+                    .uri(&uri)
+                    .header("host", "localhost:9696")
+                    .body(http_body_util::Empty::<hyper::body::Bytes>::new())
+                    .expect("request");
                 let answer = api::handle(Arc::clone(&state), req).await;
                 let status = answer.status().as_u16();
                 let header = |n: &str| answer.headers().get(n).and_then(|v| v.to_str().ok()).map(str::to_string);
-                let (content_type, retry) = (header("content-type"), header("retry-after").and_then(|v| v.parse::<u64>().ok()));
-                let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
-                let asked: Vec<String> = site.asked.lock().unwrap().iter().filter(|t| !t.contains("t=caps")).cloned().collect();
+                let (content_type, retry) =
+                    (header("content-type"), header("retry-after").and_then(|v| v.parse::<u64>().ok()));
+                let body = String::from_utf8(answer.into_body().collect().await.expect("body").to_bytes().to_vec())
+                    .expect("UTF-8");
+                let asked: Vec<String> =
+                    site.asked.lock().unwrap().iter().filter(|t| !t.contains("t=caps")).cloned().collect();
 
                 let theirs: Vec<&str> = upstream.iter().filter_map(|u| u["uri"].as_str()).collect();
                 if theirs.first().copied() != asked.first().map(String::as_str) {
-                    found.insert(format!("{label}: request: prowlarr {} | dredgr {}", theirs.first().unwrap_or(&"none"), asked.first().map_or("none", String::as_str)));
+                    found.insert(format!(
+                        "{label}: request: prowlarr {} | dredgr {}",
+                        theirs.first().unwrap_or(&"none"),
+                        asked.first().map_or("none", String::as_str)
+                    ));
                 } else if theirs.len() != asked.len() {
                     found.insert(format!("{label}: attempts: prowlarr {} | dredgr {}", theirs.len(), asked.len()));
                 }
@@ -834,23 +1101,35 @@ pub(crate) mod replay {
                     found.insert(format!("{label}: status: prowlarr {p_status} | dredgr {status}"));
                     continue;
                 }
-                let p_type = g["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "content-type")).and_then(|kv| kv[1].as_str());
+                let p_type = g["headers"]
+                    .as_array()
+                    .and_then(|h| h.iter().find(|kv| kv[0] == "content-type"))
+                    .and_then(|kv| kv[1].as_str());
                 if p_type != content_type.as_deref() {
                     found.insert(format!("{label}: content-type: prowlarr {p_type:?} | dredgr {content_type:?}"));
                 }
                 if status == 429 {
-                    let p_retry = g["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "retry-after")).and_then(|kv| kv[1].as_str()).and_then(|v| v.parse::<u64>().ok());
+                    let p_retry = g["headers"]
+                        .as_array()
+                        .and_then(|h| h.iter().find(|kv| kv[0] == "retry-after"))
+                        .and_then(|kv| kv[1].as_str())
+                        .and_then(|v| v.parse::<u64>().ok());
                     let ok = match (backoff(g), retry, last_retry) {
                         // Prowlarr's back-off answer came seconds after the failure; dredgr's at once.
                         (true, Some(r), Some(last)) => {
                             backoffs += 1;
-                            r <= last && r + 2 >= last && body.contains("code=\"429\"") && body.contains("due to recent failures")
+                            r <= last
+                                && r + 2 >= last
+                                && body.contains("code=\"429\"")
+                                && body.contains("due to recent failures")
                         }
                         (false, Some(r), _) => p_retry.is_some_and(|p| r <= p && r + 2 >= p),
                         _ => false,
                     };
                     if !ok {
-                        found.insert(format!("{label}: retry-after: prowlarr {p_retry:?} | dredgr {retry:?} (after {last_retry:?})"));
+                        found.insert(format!(
+                            "{label}: retry-after: prowlarr {p_retry:?} | dredgr {retry:?} (after {last_retry:?})"
+                        ));
                     }
                     last_retry = retry;
                     continue;
@@ -858,11 +1137,25 @@ pub(crate) mod replay {
                 if status != 200 {
                     continue;
                 }
-                let theirs: Vec<Item> = g["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
+                let theirs: Vec<Item> = g["items"]
+                    .as_array()
+                    .expect("items")
+                    .iter()
+                    .map(|i| {
+                        i.as_object()
+                            .expect("item")
+                            .iter()
+                            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string()))
+                            .collect()
+                    })
+                    .collect();
                 // The local site stands in for Prowlarr's: its address in links is Prowlarr's.
                 let ours = crate::compare::feed_items(&body.replace(&format!("http://{addr}"), &recorded_host));
                 if asked.is_empty() && !upstream.is_empty() && !theirs.is_empty() {
-                    found.insert(format!("{label}: dredgr answers empty without asking, Prowlarr answered {} items", theirs.len()));
+                    found.insert(format!(
+                        "{label}: dredgr answers empty without asking, Prowlarr answered {} items",
+                        theirs.len()
+                    ));
                     continue;
                 }
                 let (theirs, ours) = (by_title(theirs), by_title(ours));
@@ -893,7 +1186,12 @@ pub(crate) mod replay {
             .collect();
         let unexpected: Vec<&String> = found.difference(&expected).collect();
         let missing: Vec<&String> = expected.difference(&found).collect();
-        assert!(unexpected.is_empty() && missing.is_empty(), "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}", unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"), missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"));
+        assert!(
+            unexpected.is_empty() && missing.is_empty(),
+            "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}",
+            unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"),
+            missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n")
+        );
     }
 
     #[test]
@@ -907,8 +1205,12 @@ pub(crate) mod replay {
             let caps_req = settings.caps_request();
             let up = &d["upstream"][0];
             assert_eq!(up["uri"].as_str(), Some(path_of(&caps_req.url).as_str()), "{name}: caps request");
-            let caps = Caps::parse(&response(&dir, up), &caps_req.url, settings.protocol).unwrap_or_else(|e| panic!("{name}: caps: {e}"));
-            indexers.insert(d["site"].as_str().expect("site").to_string(), (Indexer { settings, caps }, d["indexer_id"].as_u64().expect("indexer_id")));
+            let caps = Caps::parse(&response(&dir, up), &caps_req.url, settings.protocol)
+                .unwrap_or_else(|e| panic!("{name}: caps: {e}"));
+            indexers.insert(
+                d["site"].as_str().expect("site").to_string(),
+                (Indexer { settings, caps }, d["indexer_id"].as_u64().expect("indexer_id")),
+            );
         }
         assert!(indexers.len() >= 29, "{} Torznab sites", indexers.len());
 
@@ -917,7 +1219,12 @@ pub(crate) mod replay {
         let mut cases = 0;
         for (label, g) in docs.iter().filter(|(n, _)| !n.starts_with("add-")) {
             let (ix, indexer_id) = &indexers[g["site"].as_str().expect("site")];
-            let params: Vec<(String, String)> = g["params"].as_array().expect("params").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect();
+            let params: Vec<(String, String)> = g["params"]
+                .as_array()
+                .expect("params")
+                .iter()
+                .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+                .collect();
             let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             let query = query_from(&params);
             let upstream = g["upstream"].as_array().expect("upstream");
@@ -931,16 +1238,26 @@ pub(crate) mod replay {
             let theirs = upstream.first().and_then(|u| u["uri"].as_str());
             let our_path = ours.as_ref().map(|r| path_of(&r.url));
             if theirs != our_path.as_deref() {
-                found.insert(format!("{label}: request: prowlarr {} | dredgr {}", theirs.unwrap_or("none"), our_path.as_deref().unwrap_or("none")));
+                found.insert(format!(
+                    "{label}: request: prowlarr {} | dredgr {}",
+                    theirs.unwrap_or("none"),
+                    our_path.as_deref().unwrap_or("none")
+                ));
             }
             let (Some(req), Some(last)) = (ours, upstream.last()) else {
                 if status == 200 && !upstream.is_empty() && !g["items"].as_array().is_some_and(Vec::is_empty) {
-                    found.insert(format!("{label}: dredgr answers empty without asking, Prowlarr answered {} items", g["items"].as_array().map_or(0, Vec::len)));
+                    found.insert(format!(
+                        "{label}: dredgr answers empty without asking, Prowlarr answered {} items",
+                        g["items"].as_array().map_or(0, Vec::len)
+                    ));
                 }
                 continue;
             };
             for (k, v) in &req.headers {
-                let sent = last["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0].as_str().is_some_and(|n| n.eq_ignore_ascii_case(k)))).and_then(|kv| kv[1].as_str());
+                let sent = last["headers"]
+                    .as_array()
+                    .and_then(|h| h.iter().find(|kv| kv[0].as_str().is_some_and(|n| n.eq_ignore_ascii_case(k))))
+                    .and_then(|kv| kv[1].as_str());
                 if sent != Some(v.as_str()) {
                     found.insert(format!("{label}: header {k}: prowlarr {sent:?} | dredgr {v:?}"));
                 }
@@ -952,8 +1269,26 @@ pub(crate) mod replay {
             });
             match (status, outcome) {
                 (200, Ok(releases)) => {
-                    let theirs: Vec<Item> = g["items"].as_array().expect("items").iter().map(|i| i.as_object().expect("item").iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect()).collect();
-                    let ours = dredgr_items_of(&releases, g["site"].as_str().unwrap(), *indexer_id, Some(Privacy::Private), ix.settings.protocol, &CentralEurope);
+                    let theirs: Vec<Item> = g["items"]
+                        .as_array()
+                        .expect("items")
+                        .iter()
+                        .map(|i| {
+                            i.as_object()
+                                .expect("item")
+                                .iter()
+                                .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string()))
+                                .collect()
+                        })
+                        .collect();
+                    let ours = dredgr_items_of(
+                        &releases,
+                        g["site"].as_str().unwrap(),
+                        *indexer_id,
+                        Some(Privacy::Private),
+                        ix.settings.protocol,
+                        &CentralEurope,
+                    );
                     let (theirs, ours) = (by_title(theirs), by_title(ours));
                     for (title, p) in &theirs {
                         match ours.get(title) {
@@ -974,7 +1309,11 @@ pub(crate) mod replay {
                 (_, Err(e)) => {
                     // An hour's back-off for a request limit, the site's 429 passed on, else the
                     // first step (60 s).
-                    let retry = g["headers"].as_array().and_then(|h| h.iter().find(|kv| kv[0] == "retry-after")).and_then(|kv| kv[1].as_str()).and_then(|v| v.parse::<u64>().ok());
+                    let retry = g["headers"]
+                        .as_array()
+                        .and_then(|h| h.iter().find(|kv| kv[0] == "retry-after"))
+                        .and_then(|kv| kv[1].as_str())
+                        .and_then(|v| v.parse::<u64>().ok());
                     let ok = match &e {
                         FeedError::RequestLimit => retry == Some(3600),
                         FeedError::Status(429) => retry == Some(300),
@@ -987,9 +1326,17 @@ pub(crate) mod replay {
             }
         }
         assert!(cases >= 230, "{cases} cases replayed");
-        let expected: BTreeSet<String> = DIFFERENT.iter().flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}"))).collect();
+        let expected: BTreeSet<String> = DIFFERENT
+            .iter()
+            .flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}")))
+            .collect();
         let unexpected: Vec<&String> = found.difference(&expected).collect();
         let missing: Vec<&String> = expected.difference(&found).collect();
-        assert!(unexpected.is_empty() && missing.is_empty(), "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}", unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"), missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"));
+        assert!(
+            unexpected.is_empty() && missing.is_empty(),
+            "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}",
+            unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"),
+            missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n")
+        );
     }
 }

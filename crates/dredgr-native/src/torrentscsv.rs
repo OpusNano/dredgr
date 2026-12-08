@@ -39,7 +39,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Public,
     settings: &[],
     compared_with: "3.1.0.5799",
-    declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "torrentscsv-magnet", "torrentscsv-negative-count", "torrentscsv-peers", "torrentscsv-combining-term"],
+    declared: &[
+        "native-5xx-asked-again",
+        "native-add-empty",
+        "rows-left-out",
+        "torrentscsv-magnet",
+        "torrentscsv-negative-count",
+        "torrentscsv-peers",
+        "torrentscsv-combining-term",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -71,7 +79,8 @@ pub struct TorrentsCsv {
 
 impl TorrentsCsv {
     pub(crate) fn new<'s>(base: String, _get: impl Fn(&str) -> &'s str) -> TorrentsCsv {
-        let mappings = vec![Mapping { tracker: "1".to_string(), standard: OTHER, custom: None, desc: None, default: false }];
+        let mappings =
+            vec![Mapping { tracker: "1".to_string(), standard: OTHER, custom: None, desc: None, default: false }];
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -113,7 +122,15 @@ impl TorrentsCsv {
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            url: url.unwrap_or_default(),
+            hops: 0,
+            state,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 }
 
@@ -139,7 +156,12 @@ impl SearchRun<'_> {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("Accept".into(), "application/json".into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("Accept".into(), "application/json".into())],
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("TorrentsCSV: stepped while an answer is owed"),
@@ -149,7 +171,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentsCSV: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -170,7 +193,8 @@ impl SearchRun<'_> {
 
 /// The answer's torrents, newest first (the API's order among equal dates).
 fn read(t: &TorrentsCsv, body: &[u8], _clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let answer: Answer = crate::strict::from_slice_trailing(body).map_err(|e| SearchError::Response(format!("TorrentsCSV's answer is not JSON as expected: {e}")))?;
+    let answer: Answer = crate::strict::from_slice_trailing(body)
+        .map_err(|e| SearchError::Response(format!("TorrentsCSV's answer is not JSON as expected: {e}")))?;
     let torrents = answer.0.ok_or_else(|| SearchError::Response("TorrentsCSV's answer has no torrents".into()))?;
     let mut tally = Rows::default();
     let mut found: Vec<(Release, u64)> = Vec::with_capacity(torrents.len());
@@ -295,7 +319,9 @@ impl<'de> serde::Deserialize<'de> for Torrents {
                 let mut out = Vec::new();
                 // Each torrent read on its own: one Prowlarr cannot read is left out, not the answer.
                 while let Some(v) = a.next_element::<serde_json::Value>()? {
-                    out.push(<MaybeTorrent as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()));
+                    out.push(
+                        <MaybeTorrent as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()),
+                    );
                 }
                 Ok(Torrents(Some(out)))
             }
@@ -370,7 +396,15 @@ mod tests {
     #[test]
     fn searches_are_prowlarrs() {
         let t = csv();
-        let url = |kind, term: Option<&str>, season: Option<&str>, ep: Option<&str>| t.search_url(&Query { kind, q: term.map(str::to_string), season: season.map(str::to_string), ep: ep.map(str::to_string), ..Query::default() });
+        let url = |kind, term: Option<&str>, season: Option<&str>, ep: Option<&str>| {
+            t.search_url(&Query {
+                kind,
+                q: term.map(str::to_string),
+                season: season.map(str::to_string),
+                ep: ep.map(str::to_string),
+                ..Query::default()
+            })
+        };
         assert_eq!(url(SearchType::Search, None, None, None), None, "no RSS");
         for short in ["ab", "  ab  ", "日本", "😀a", "   "] {
             assert_eq!(url(SearchType::Search, Some(short), None, None), None, "{short:?}");
@@ -388,7 +422,8 @@ mod tests {
             assert_eq!(url(kind, Some(term), season, ep), Some(format!("{S}{q}")), "{term}");
         }
         assert_eq!(url(SearchType::Music, Some("Some Album"), None, None), None, "no music searches");
-        let year = Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
+        let year =
+            Query { kind: SearchType::Movie, q: Some("Dune".into()), year: Some("2024".into()), ..Query::default() };
         assert_eq!(t.search_url(&year), None, "no year in movie searches");
     }
 
@@ -400,13 +435,24 @@ mod tests {
         let c = clock();
         let a = r#"{"infohash":"ab","name":"Old","size_bytes":5,"created_unix":100,"seeders":3,"leechers":2,"completed":9}"#;
         let b = r#"{"infohash":"cd","name":"New","size_bytes":6,"created_unix":200}"#;
-        let out = read(&t, format!(r#"{{"torrents":[{a},null,{b},{{"name":"bad","seeders":"one"}}]}}"#).as_bytes(), &c, &[]).expect("read");
+        let out =
+            read(&t, format!(r#"{{"torrents":[{a},null,{b},{{"name":"bad","seeders":"one"}}]}}"#).as_bytes(), &c, &[])
+                .expect("read");
         let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["New", "Old"]);
         let old = out.releases.get(1).expect("two");
-        assert_eq!((old.guid(), old.details(), old.peers()), (Some("magnet:?xt=urn:btih:ab"), Some("https://torrents-csv.com/search?q=Old"), Some(5)));
-        assert!(old.magnet().is_some_and(|m| m.starts_with("magnet:?xt=urn:btih:AB&dn=Old&tr=")), "the hash's magnet the link: {:?}", old.magnet());
-        let none = read(&t, br#"{"torrents":[{"infohash":" ","name":"No Hash","size_bytes":1,"created_unix":1}]}"#, &c, &[]).expect("read");
+        assert_eq!(
+            (old.guid(), old.details(), old.peers()),
+            (Some("magnet:?xt=urn:btih:ab"), Some("https://torrents-csv.com/search?q=Old"), Some(5))
+        );
+        assert!(
+            old.magnet().is_some_and(|m| m.starts_with("magnet:?xt=urn:btih:AB&dn=Old&tr=")),
+            "the hash's magnet the link: {:?}",
+            old.magnet()
+        );
+        let none =
+            read(&t, br#"{"torrents":[{"infohash":" ","name":"No Hash","size_bytes":1,"created_unix":1}]}"#, &c, &[])
+                .expect("read");
         assert_eq!(none.releases.get(0).expect("one").magnet(), None, "no hash, no link");
         assert!(out.unread.is_some(), "the text count left out");
         assert_eq!(read(&t, br#"{"torrents":[]}"#, &c, &[]).expect("none").releases.len(), 0);

@@ -449,7 +449,9 @@ pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
 #[cfg(unix)]
 fn urandom(buf: &mut [u8]) -> std::io::Result<()> {
     use std::io::Read as _;
-    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(buf)).map_err(|e| std::io::Error::other(format!("/dev/urandom: {e}")))
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(buf))
+        .map_err(|e| std::io::Error::other(format!("/dev/urandom: {e}")))
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -530,7 +532,10 @@ mod tests {
         assert_eq!(std::fs::read(&path).expect("written"), made.0);
         assert_eq!(LinkKey::load_or_create(&path).expect("read").0, made.0);
         #[cfg(unix)]
-        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&path).expect("file").permissions()) & 0o777, 0o600);
+        assert_eq!(
+            std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&path).expect("file").permissions()) & 0o777,
+            0o600
+        );
         std::fs::remove_dir_all(&d).expect("cleaned up");
     }
 
@@ -565,7 +570,11 @@ mod tests {
         let key = ProwlarrLinks::new(KEY).expect("Prowlarr's key");
         assert_eq!(key.open(LINK).as_deref(), Some(site));
         assert_eq!(key.open(&format!("{LINK}=")).as_deref(), Some(site), "padded");
-        assert_eq!(ProwlarrLinks::new("28b401d57d3b46f5a533c78e2ff7904b").expect("key").open(LINK), None, "another key");
+        assert_eq!(
+            ProwlarrLinks::new("28b401d57d3b46f5a533c78e2ff7904b").expect("key").open(LINK),
+            None,
+            "another key"
+        );
         // The inner text with a space where Prowlarr's reader puts back a `+`.
         let inner = String::from_utf8(base64url_decode(LINK).expect("outer")).expect("text");
         assert!(inner.contains('+'));
@@ -574,13 +583,29 @@ mod tests {
         assert_eq!(key.open(&base64url(inner.replace('+', " ").as_bytes())).as_deref(), Some(site));
         let mut raw = dredgr_engine::filter::base64_decode(&inner).expect("inner");
         *raw.last_mut().expect("bytes") ^= 1;
-        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None, "padding altered");
+        assert_eq!(
+            key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())),
+            None,
+            "padding altered"
+        );
         raw.truncate(raw.len() - 1);
-        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())), None, "a block cut off");
-        assert_eq!(key.open(&base64url(dredgr_engine::filter::base64_encode(&raw[..16]).as_bytes())), None, "an IV alone");
+        assert_eq!(
+            key.open(&base64url(dredgr_engine::filter::base64_encode(&raw).as_bytes())),
+            None,
+            "a block cut off"
+        );
+        assert_eq!(
+            key.open(&base64url(dredgr_engine::filter::base64_encode(&raw[..16]).as_bytes())),
+            None,
+            "an IV alone"
+        );
         assert_eq!(key.open("not base64!"), None);
         assert_eq!(key.open(&LinkKey::from_bytes([7; KEY_LEN]).seal(3, "", site)), None, "dredgr's own token");
-        assert!(ProwlarrLinks::new("").is_none() && ProwlarrLinks::new(&KEY[..31]).is_none() && ProwlarrLinks::new(&format!("{KEY}0")).is_none());
+        assert!(
+            ProwlarrLinks::new("").is_none()
+                && ProwlarrLinks::new(&KEY[..31]).is_none()
+                && ProwlarrLinks::new(&format!("{KEY}0")).is_none()
+        );
         assert_eq!(format!("{key:?}"), "ProwlarrLinks(..)");
     }
 
@@ -618,7 +643,11 @@ mod tests {
             assert_eq!(key.open(4, &t), None, "bound to its indexer");
         }
         for link in ["\u{ff}http://x/", "\0http://x/"] {
-            assert_eq!(key.open(3, &key.seal(3, base, link)), Some(SiteLink::Whole(link.to_string())), "never read as a rest");
+            assert_eq!(
+                key.open(3, &key.seal(3, base, link)),
+                Some(SiteLink::Whole(link.to_string())),
+                "never read as a rest"
+            );
         }
     }
 
@@ -703,7 +732,12 @@ mod tests {
             ("Both", Some("https://tracker.invalid/dl.php?id=2"), Some("magnet:?xt=urn:btih:c&dn=d")),
             ("No.Link", None, None),
         ] {
-            releases.push(&Release { title: title.into(), download: download.map(Into::into), magnet: magnet.map(Into::into), ..Release::default() });
+            releases.push(&Release {
+                title: title.into(),
+                download: download.map(Into::into),
+                magnet: magnet.map(Into::into),
+                ..Release::default()
+            });
         }
         let base = "http://host:9696/a&b\"c/3/download";
         let site_base = "https://tracker.invalid/";
@@ -721,7 +755,11 @@ mod tests {
                         continue;
                     }
                 };
-                let raw = format!("{base}?link={}&file={}", key.seal(3, site_base, site), dredgr_engine::filter::url_encode(r.title()));
+                let raw = format!(
+                    "{base}?link={}&file={}",
+                    key.seal(3, site_base, site),
+                    dredgr_engine::filter::url_encode(r.title())
+                );
                 let mut attr = String::new();
                 crate::torznab::push_attr(&mut attr, &raw);
                 assert_eq!(written, attr, "{} (prefer magnet {prefer_magnet})", r.title());

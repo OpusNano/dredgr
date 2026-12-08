@@ -18,7 +18,15 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "torrentnetwork", implementation: "TorrentNetwork", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "torrentnetwork",
+    implementation: "TorrentNetwork",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const AUTH: &str = "api/auth";
 const CURUSER: &str = "api/curuser";
@@ -82,7 +90,16 @@ fn few() -> Vec<Value> {
 }
 
 fn many(n: u64) -> Vec<Value> {
-    (0..n).map(|i| torrent(20_000 + i, 17, &format!("Many.Movie.{i}.2024.German.1080p.BluRay.x264-GRP"), 1_764_000_000 - i * 60)).collect()
+    (0..n)
+        .map(|i| {
+            torrent(
+                20_000 + i,
+                17,
+                &format!("Many.Movie.{i}.2024.German.1080p.BluRay.x264-GRP"),
+                1_764_000_000 - i * 60,
+            )
+        })
+        .collect()
 }
 
 /// The site's answer to a search: `torrents` (DataTables' keys, assumed).
@@ -202,19 +219,71 @@ fn groups() -> Vec<Group> {
             "paging",
             &[],
             site(&many(120)),
-            vec![search("rss", &[("t", "search")]), search("limit", &[("t", "search"), ("limit", "20")]), search("offset", &[("t", "search"), ("q", "Many Movie"), ("offset", "100")])],
+            vec![
+                search("rss", &[("t", "search")]),
+                search("limit", &[("t", "search"), ("limit", "20")]),
+                search("offset", &[("t", "search"), ("q", "Many Movie"), ("offset", "100")]),
+            ],
         ),
-        variant("rows", &[], site(&torrents_full()), vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }, one("keyword")]),
-        variant("freeleech", &[("freeleech", json!(true))], site(&torrents_full()), vec![search("rss", &[("t", "search")])]),
-        turned("expired", site_full(2, ok_auth(2), search_route(200, "application/json", &answer(&few()))), vec![one("keyword"), Step::Grab { item: 0 }]),
+        variant(
+            "rows",
+            &[],
+            site(&torrents_full()),
+            vec![search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }, one("keyword")],
+        ),
+        variant(
+            "freeleech",
+            &[("freeleech", json!(true))],
+            site(&torrents_full()),
+            vec![search("rss", &[("t", "search")])],
+        ),
+        turned(
+            "expired",
+            site_full(2, ok_auth(2), search_route(200, "application/json", &answer(&few()))),
+            vec![one("keyword"), Step::Grab { item: 0 }],
+        ),
         turned("row-bad", site(&row_bad()), vec![one("keyword")]),
-        turned("error", site_with(search_route(200, "application/json", r#"{"error":"Something went wrong"}"#)), vec![one("keyword")]),
-        turned("html", site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Server in maintenance</body></html>")), vec![one("keyword")]),
+        turned(
+            "error",
+            site_with(search_route(200, "application/json", r#"{"error":"Something went wrong"}"#)),
+            vec![one("keyword")],
+        ),
+        turned(
+            "html",
+            site_with(search_route(200, "text/html; charset=UTF-8", "<html><body>Server in maintenance</body></html>")),
+            vec![one("keyword")],
+        ),
         turned("no-data", site_with(search_route(200, "application/json", r#"{"draw":0}"#)), vec![one("keyword")]),
-        turned("e500", site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")), vec![one("keyword")]),
-        turned("e503-json", site_with(search_route(503, "application/json", r#"{"error":"maintenance"}"#)), vec![one("keyword")]),
-        variant("add-refused", &[], site_full(1, auth_route(200, "application/json", r#"{"error":"Wrong username or password"}"#), search_route(200, "application/json", &answer(&few()))), Vec::new()),
-        variant("add-login-html", &[], site_full(1, auth_route(200, "text/html", "<html><body>Login</body></html>"), search_route(200, "application/json", &answer(&few()))), Vec::new()),
+        turned(
+            "e500",
+            site_with(search_route(500, "text/html", "<html><body>Oops</body></html>")),
+            vec![one("keyword")],
+        ),
+        turned(
+            "e503-json",
+            site_with(search_route(503, "application/json", r#"{"error":"maintenance"}"#)),
+            vec![one("keyword")],
+        ),
+        variant(
+            "add-refused",
+            &[],
+            site_full(
+                1,
+                auth_route(200, "application/json", r#"{"error":"Wrong username or password"}"#),
+                search_route(200, "application/json", &answer(&few())),
+            ),
+            Vec::new(),
+        ),
+        variant(
+            "add-login-html",
+            &[],
+            site_full(
+                1,
+                auth_route(200, "text/html", "<html><body>Login</body></html>"),
+                search_route(200, "application/json", &answer(&few())),
+            ),
+            Vec::new(),
+        ),
         variant("add-no-passkey", &[], no_passkey(), Vec::new()),
         variant("add-empty", &[], site(&[]), Vec::new()),
     ]

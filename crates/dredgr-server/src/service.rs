@@ -13,11 +13,14 @@
 
 use std::sync::Mutex;
 
-use windows_sys::Win32::Foundation::{ERROR_CALL_NOT_IMPLEMENTED, ERROR_FAILED_SERVICE_CONTROLLER_CONNECT, ERROR_SERVICE_SPECIFIC_ERROR, NO_ERROR};
+use windows_sys::Win32::Foundation::{
+    ERROR_CALL_NOT_IMPLEMENTED, ERROR_FAILED_SERVICE_CONTROLLER_CONNECT, ERROR_SERVICE_SPECIFIC_ERROR, NO_ERROR,
+};
 use windows_sys::Win32::System::Services::{
-    RegisterServiceCtrlHandlerExW, SERVICE_ACCEPT_PRESHUTDOWN, SERVICE_ACCEPT_SHUTDOWN, SERVICE_ACCEPT_STOP, SERVICE_CONTROL_INTERROGATE, SERVICE_CONTROL_PRESHUTDOWN, SERVICE_CONTROL_SHUTDOWN,
-    SERVICE_CONTROL_STOP, SERVICE_RUNNING, SERVICE_START_PENDING, SERVICE_STATUS, SERVICE_STOP_PENDING, SERVICE_STOPPED, SERVICE_TABLE_ENTRYW, SERVICE_WIN32_OWN_PROCESS, SetServiceStatus,
-    StartServiceCtrlDispatcherW,
+    RegisterServiceCtrlHandlerExW, SERVICE_ACCEPT_PRESHUTDOWN, SERVICE_ACCEPT_SHUTDOWN, SERVICE_ACCEPT_STOP,
+    SERVICE_CONTROL_INTERROGATE, SERVICE_CONTROL_PRESHUTDOWN, SERVICE_CONTROL_SHUTDOWN, SERVICE_CONTROL_STOP,
+    SERVICE_RUNNING, SERVICE_START_PENDING, SERVICE_STATUS, SERVICE_STOP_PENDING, SERVICE_STOPPED,
+    SERVICE_TABLE_ENTRYW, SERVICE_WIN32_OWN_PROCESS, SetServiceStatus, StartServiceCtrlDispatcherW,
 };
 
 /// A stop the service manager asked for: the stop task ends dredgr as on Ctrl-C.
@@ -53,7 +56,10 @@ pub fn dispatch(run: impl FnOnce() -> i32 + Send + 'static) -> Result<i32, Strin
         default(info);
     }));
     let mut name = wide(NAME);
-    let table = [SERVICE_TABLE_ENTRYW { lpServiceName: name.as_mut_ptr(), lpServiceProc: Some(service_main) }, SERVICE_TABLE_ENTRYW { lpServiceName: std::ptr::null_mut(), lpServiceProc: None }];
+    let table = [
+        SERVICE_TABLE_ENTRYW { lpServiceName: name.as_mut_ptr(), lpServiceProc: Some(service_main) },
+        SERVICE_TABLE_ENTRYW { lpServiceName: std::ptr::null_mut(), lpServiceProc: None },
+    ];
     // SAFETY: the table ends with the null entry the call needs; `name` outlives the call, which
     // returns only once the service has stopped.
     if unsafe { StartServiceCtrlDispatcherW(table.as_ptr()) } == 0 {
@@ -86,7 +92,12 @@ unsafe extern "system" fn service_main(_argc: u32, _argv: *mut windows_sys::core
 }
 
 /// A control from the service manager, on the dispatcher's thread.
-unsafe extern "system" fn control(control: u32, _event: u32, _data: *mut core::ffi::c_void, _context: *mut core::ffi::c_void) -> u32 {
+unsafe extern "system" fn control(
+    control: u32,
+    _event: u32,
+    _data: *mut core::ffi::c_void,
+    _context: *mut core::ffi::c_void,
+) -> u32 {
     match control {
         SERVICE_CONTROL_STOP | SERVICE_CONTROL_PRESHUTDOWN | SERVICE_CONTROL_SHUTDOWN => {
             report(SERVICE_STOP_PENDING, 0);
@@ -117,7 +128,11 @@ fn report(state: u32, code: i32) {
     let s = SERVICE_STATUS {
         dwServiceType: SERVICE_WIN32_OWN_PROCESS,
         dwCurrentState: state,
-        dwControlsAccepted: if state == SERVICE_RUNNING { SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN | SERVICE_ACCEPT_PRESHUTDOWN } else { 0 },
+        dwControlsAccepted: if state == SERVICE_RUNNING {
+            SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN | SERVICE_ACCEPT_PRESHUTDOWN
+        } else {
+            0
+        },
         dwWin32ExitCode: if code == 0 { NO_ERROR } else { ERROR_SERVICE_SPECIFIC_ERROR },
         dwServiceSpecificExitCode: code as u32,
         dwCheckPoint: *checkpoint,
@@ -140,13 +155,20 @@ mod tests {
         for c in [SERVICE_CONTROL_STOP, SERVICE_CONTROL_PRESHUTDOWN, SERVICE_CONTROL_SHUTDOWN] {
             // SAFETY: the handler reads none of its pointers.
             assert_eq!(unsafe { control(c, 0, std::ptr::null_mut(), std::ptr::null_mut()) }, NO_ERROR, "control {c}");
-            rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(5), STOP.notified()).await }).unwrap_or_else(|_| panic!("control {c}: no stop"));
+            rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(5), STOP.notified()).await })
+                .unwrap_or_else(|_| panic!("control {c}: no stop"));
         }
         const PAUSE: u32 = 2;
         // SAFETY: as above.
-        assert_eq!(unsafe { control(PAUSE, 0, std::ptr::null_mut(), std::ptr::null_mut()) }, ERROR_CALL_NOT_IMPLEMENTED);
+        assert_eq!(
+            unsafe { control(PAUSE, 0, std::ptr::null_mut(), std::ptr::null_mut()) },
+            ERROR_CALL_NOT_IMPLEMENTED
+        );
         // SAFETY: as above.
-        assert_eq!(unsafe { control(SERVICE_CONTROL_INTERROGATE, 0, std::ptr::null_mut(), std::ptr::null_mut()) }, NO_ERROR);
+        assert_eq!(
+            unsafe { control(SERVICE_CONTROL_INTERROGATE, 0, std::ptr::null_mut(), std::ptr::null_mut()) },
+            NO_ERROR
+        );
         assert!(STATUS.lock().expect("lock").is_none());
     }
 }

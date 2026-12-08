@@ -10,8 +10,15 @@ use serde_json::{Value, json};
 
 use super::{Group, Step, Tracker};
 
-
-pub const TRACKER: Tracker = Tracker { name: "avistaz", implementation: "AvistaZ", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "avistaz",
+    implementation: "AvistaZ",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
 pub(super) const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
@@ -99,7 +106,8 @@ pub(super) fn site(token: &str, data: &[Value]) -> Value {
 /// The site answering searches with `search` (a route), and a request without the session with
 /// `logged_out` (401 as the site does, or 412).
 pub(super) fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
-    let mut routes = vec![json_route(Some("POST"), AUTH, 200, &json!({"token": token, "expires_in": 3600}), false), search];
+    let mut routes =
+        vec![json_route(Some("POST"), AUTH, 200, &json!({"token": token, "expires_in": 3600}), false), search];
     for n in 101..=112 {
         routes.push(json!({"path": format!("rss/download/{n}/fakerow{n}.torrent"), "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
     }
@@ -114,7 +122,8 @@ const ROW_101_FILE: usize = 2;
 /// The site whose login answers `status` with `body` (`content_type`).
 pub(super) fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
     let mut s = site("tokgood", &rows()[..2]);
-    s["routes"][0] = json!({"method": "POST", "path": AUTH, "status": status, "content_type": content_type, "body": body});
+    s["routes"][0] =
+        json!({"method": "POST", "path": AUTH, "status": status, "content_type": content_type, "body": body});
     s
 }
 
@@ -179,18 +188,26 @@ fn groups() -> Vec<Group> {
         Group {
             name: "rows",
             settings: login(&[]),
-            steps: vec![Step::Site { site: site("tok4", &rows()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 0 }, Step::Grab { item: 5 }],
+            steps: vec![
+                Step::Site { site: site("tok4", &rows()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 0 },
+                Step::Grab { item: 5 },
+            ],
         },
         Group {
             name: "grab-bad",
             settings: login(&[]),
             steps: vec![
-                Step::Site { site: {
-                    let mut s = site("tok11", &few());
-                    // Prowlarr's feed is newest first: row 101 is its second item.
-                    s["routes"][ROW_101_FILE]["body"] = json!(BAD_TORRENT);
-                    s
-                } },
+                Step::Site {
+                    site: {
+                        let mut s = site("tok11", &few());
+                        // Prowlarr's feed is newest first: row 101 is its second item.
+                        s["routes"][ROW_101_FILE]["body"] = json!(BAD_TORRENT);
+                        s
+                    },
+                },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
                 Step::Grab { item: 0 },
@@ -204,7 +221,18 @@ fn groups() -> Vec<Group> {
             settings: login(&[]),
             steps: {
                 let mut s = vec![Step::Site { site: site("tok12", &few()) }, Step::Add { force: false }];
-                for field in ["movie_tv", "audio", "subtitle", "file_size", "file_count", "seed", "leech", "completed", "info_hash", "download_multiply"] {
+                for field in [
+                    "movie_tv",
+                    "audio",
+                    "subtitle",
+                    "file_size",
+                    "file_count",
+                    "seed",
+                    "leech",
+                    "completed",
+                    "info_hash",
+                    "download_multiply",
+                ] {
                     let mut r = rows()[0].clone();
                     r[field] = Value::Null;
                     s.push(Step::Site { site: site("tok12", &[r, rows()[1].clone()]) });
@@ -219,23 +247,40 @@ fn groups() -> Vec<Group> {
             steps: vec![
                 Step::Site { site: site("tok5", &few()) },
                 Step::Add { force: false },
-                Step::Site { site: site("tok5", &[rows()[0].clone(), {
-                    let mut r = rows()[1].clone();
-                    r["type"] = json!("Anime");
-                    r
-                }]) },
+                Step::Site {
+                    site: site(
+                        "tok5",
+                        &[rows()[0].clone(), {
+                            let mut r = rows()[1].clone();
+                            r["type"] = json!("Anime");
+                            r
+                        }],
+                    ),
+                },
                 search("keyword", &[("t", "search"), ("q", "x")]),
             ],
         },
         Group {
             name: "freeleech",
             settings: login(&[("freeleechOnly", json!(true))]),
-            steps: vec![Step::Site { site: site("tok6", &few()) }, Step::Add { force: false }, search("keyword", &[("t", "search"), ("q", "x"), ("cat", "5040")])],
+            steps: vec![
+                Step::Site { site: site("tok6", &few()) },
+                Step::Add { force: false },
+                search("keyword", &[("t", "search"), ("q", "x"), ("cat", "5040")]),
+            ],
         },
         Group {
             name: "pid-spaces",
-            settings: vec![("username", json!(" spaced user ")), ("password", json!(" spaced pass ")), ("pid", json!("  pid123  "))],
-            steps: vec![Step::Site { site: site("tok7", &few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: vec![
+                ("username", json!(" spaced user ")),
+                ("password", json!(" spaced pass ")),
+                ("pid", json!("  pid123  ")),
+            ],
+            steps: vec![
+                Step::Site { site: site("tok7", &few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "expired",
@@ -256,7 +301,9 @@ fn groups() -> Vec<Group> {
             steps: vec![
                 Step::Site { site: site("tok9a", &few()) },
                 Step::Add { force: false },
-                Step::Site { site: site_with("tok9b", json_route(None, TORRENTS, 200, &json!({"data": few()}), true), 412) },
+                Step::Site {
+                    site: site_with("tok9b", json_route(None, TORRENTS, 200, &json!({"data": few()}), true), 412),
+                },
                 search("after", &[("t", "search"), ("q", "x")]),
             ],
         },
@@ -280,7 +327,13 @@ fn groups() -> Vec<Group> {
             name: "test-fails",
             settings: login(&[]),
             steps: vec![
-                Step::Site { site: site_with("tok10", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                Step::Site {
+                    site: site_with(
+                        "tok10",
+                        json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true),
+                        401,
+                    ),
+                },
                 Step::Add { force: false },
                 Step::Site { site: site("tok10", &few()) },
                 Step::Retry,
@@ -289,17 +342,38 @@ fn groups() -> Vec<Group> {
         Group {
             name: "force-fails",
             settings: login(&[]),
-            steps: vec![Step::Site { site: site_with("tokff", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) }, Step::Add { force: true }],
+            steps: vec![
+                Step::Site {
+                    site: site_with(
+                        "tokff",
+                        json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true),
+                        401,
+                    ),
+                },
+                Step::Add { force: true },
+            ],
         },
-        Group { name: "add-empty", settings: login(&[("freeleechOnly", json!(true))]), steps: vec![Step::Site { site: site("tokae", &[]) }, Step::Add { force: false }] },
+        Group {
+            name: "add-empty",
+            settings: login(&[("freeleechOnly", json!(true))]),
+            steps: vec![Step::Site { site: site("tokae", &[]) }, Step::Add { force: false }],
+        },
     ];
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
         ("add-blank", vec![("username", json!("  ")), ("password", json!(" ")), ("pid", json!("   "))], false),
-        ("add-nopid", vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!(""))], false),
+        (
+            "add-nopid",
+            vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!(""))],
+            false,
+        ),
         ("add-none-force", Vec::new(), true),
     ] {
-        g.push(Group { name, settings, steps: vec![Step::Site { site: site(&format!("tok{name}"), &few()) }, Step::Add { force }] });
+        g.push(Group {
+            name,
+            settings,
+            steps: vec![Step::Site { site: site(&format!("tok{name}"), &few()) }, Step::Add { force }],
+        });
     }
     g.push(Group {
         name: "terms-a",
@@ -361,7 +435,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: login(&[]),
-            steps: vec![Step::Site { site: site(&token, &few()) }, Step::Add { force: false }, Step::Site { site: site(&token, &[r, rows()[1].clone()]) }, search(case, &[("t", "search"), ("q", case)])],
+            steps: vec![
+                Step::Site { site: site(&token, &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&token, &[r, rows()[1].clone()]) },
+                search(case, &[("t", "search"), ("q", case)]),
+            ],
         });
     }
     for (name, status, ctype, body) in [
@@ -388,12 +467,24 @@ fn groups() -> Vec<Group> {
         ("e404", json_route(None, TORRENTS, 404, &json!({"message": "Not found"}), true)),
         ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
         ("e500", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true)),
-        ("e503-html", json!({"path": TORRENTS, "status": 503, "content_type": "text/html", "body": "<html>down</html>", "needs_session": true})),
-        ("html", json!({"path": TORRENTS, "status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>maintenance</html>", "needs_session": true})),
-        ("notjson", json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"data\": [", "needs_session": true})),
+        (
+            "e503-html",
+            json!({"path": TORRENTS, "status": 503, "content_type": "text/html", "body": "<html>down</html>", "needs_session": true}),
+        ),
+        (
+            "html",
+            json!({"path": TORRENTS, "status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>maintenance</html>", "needs_session": true}),
+        ),
+        (
+            "notjson",
+            json!({"path": TORRENTS, "status": 200, "content_type": "application/json", "body": "{\"data\": [", "needs_session": true}),
+        ),
         ("nodata", json_route(None, TORRENTS, 200, &json!({"message": "nothing"}), true)),
         ("empty", json_route(None, TORRENTS, 200, &json!({"data": []}), true)),
-        ("json-upper", json!({"path": TORRENTS, "status": 200, "content_type": "Application/JSON", "body": json!({"data": few()}).to_string(), "needs_session": true})),
+        (
+            "json-upper",
+            json!({"path": TORRENTS, "status": 200, "content_type": "Application/JSON", "body": json!({"data": few()}).to_string(), "needs_session": true}),
+        ),
     ];
     for (n, (name, route)) in failing.into_iter().enumerate() {
         let token = format!("tokf{n}");
@@ -458,12 +549,28 @@ fn clocked() -> Vec<Group> {
         Group {
             name: "c-429-bare",
             settings: login(&[]),
-            steps: vec![Step::Site { site: site("tokc2", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc2", None) }, q("limited"), Step::Site { site: site("tokc2", &few()) }, Step::Past, q("after")],
+            steps: vec![
+                Step::Site { site: site("tokc2", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_limited("tokc2", None) },
+                q("limited"),
+                Step::Site { site: site("tokc2", &few()) },
+                Step::Past,
+                q("after"),
+            ],
         },
         Group {
             name: "c-429-long",
             settings: login(&[]),
-            steps: vec![Step::Site { site: site("tokc3", &few()) }, Step::Add { force: false }, Step::Site { site: site_limited("tokc3", Some("7200")) }, q("limited"), Step::Site { site: site("tokc3", &few()) }, Step::Past, q("after")],
+            steps: vec![
+                Step::Site { site: site("tokc3", &few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_limited("tokc3", Some("7200")) },
+                q("limited"),
+                Step::Site { site: site("tokc3", &few()) },
+                Step::Past,
+                q("after"),
+            ],
         },
         Group {
             name: "c-500",
@@ -471,7 +578,13 @@ fn clocked() -> Vec<Group> {
             steps: vec![
                 Step::Site { site: site("tokc4", &few()) },
                 Step::Add { force: false },
-                Step::Site { site: site_with("tokc4", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                Step::Site {
+                    site: site_with(
+                        "tokc4",
+                        json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true),
+                        401,
+                    ),
+                },
                 q("fail1"),
                 Step::Past,
                 q("fail2"),
@@ -480,7 +593,13 @@ fn clocked() -> Vec<Group> {
                 Step::Site { site: site("tokc4", &few()) },
                 Step::Past,
                 q("works"),
-                Step::Site { site: site_with("tokc4", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true), 401) },
+                Step::Site {
+                    site: site_with(
+                        "tokc4",
+                        json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true),
+                        401,
+                    ),
+                },
                 q("fail4"),
             ],
         },
@@ -491,7 +610,9 @@ fn clocked() -> Vec<Group> {
                 Step::Site { site: site("tokc5", &few()) },
                 Step::Add { force: false },
                 q("first"),
-                Step::Site { site: site_login_answers("tokc5b", 429, &json!({"message": "Too Many Attempts."}), Some("600")) },
+                Step::Site {
+                    site: site_login_answers("tokc5b", 429, &json!({"message": "Too Many Attempts."}), Some("600")),
+                },
                 q("limited"),
                 Step::Site { site: site("tokc5b", &few()) },
                 Step::Past,
@@ -505,7 +626,9 @@ fn clocked() -> Vec<Group> {
                 Step::Site { site: site("tokc6", &few()) },
                 Step::Add { force: false },
                 q("first"),
-                Step::Site { site: site_login_answers("tokc6b", 401, &json!({"message": "Invalid username or password."}), None) },
+                Step::Site {
+                    site: site_login_answers("tokc6b", 401, &json!({"message": "Invalid username or password."}), None),
+                },
                 q("refused"),
                 Step::Past,
                 q("again"),
@@ -520,11 +643,14 @@ fn clocked() -> Vec<Group> {
             steps: vec![
                 Step::Site { site: site("tokc7", &few()) },
                 Step::Add { force: false },
-                Step::Site { site: {
-                    let mut s = site("tokc7never", &few());
-                    s["routes"][0] = json_route(Some("POST"), AUTH, 200, &json!({"token": "tokc7x", "expires_in": 3600}), false);
-                    s
-                } },
+                Step::Site {
+                    site: {
+                        let mut s = site("tokc7never", &few());
+                        s["routes"][0] =
+                            json_route(Some("POST"), AUTH, 200, &json!({"token": "tokc7x", "expires_in": 3600}), false);
+                        s
+                    },
+                },
                 q("turned-away"),
                 Step::Past,
                 q("again"),
@@ -537,12 +663,14 @@ fn clocked() -> Vec<Group> {
                 Step::Site { site: site("tokc8", &few()) },
                 Step::Add { force: false },
                 q("first"),
-                Step::Site { site: {
-                    let mut s = site("tokc8", &few());
-                    // Prowlarr's feed is newest first: row 101 is its second item.
-                    s["routes"][ROW_101_FILE] = json!({"path": "rss/download/101/fakerow101.torrent", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string()});
-                    s
-                } },
+                Step::Site {
+                    site: {
+                        let mut s = site("tokc8", &few());
+                        // Prowlarr's feed is newest first: row 101 is its second item.
+                        s["routes"][ROW_101_FILE] = json!({"path": "rss/download/101/fakerow101.torrent", "status": 429, "content_type": "application/json", "headers": [["Retry-After", "300"]], "body": json!({"message": "Too Many Attempts."}).to_string()});
+                        s
+                    },
+                },
                 Step::Grab { item: 1 },
                 q("held"),
                 Step::Grab { item: 1 },
@@ -563,12 +691,18 @@ mod tests {
     use crate::rig;
 
     fn golden() -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz.json", rig::pin("PROWLARR_VERSION")));
+        let path =
+            rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz.json", rig::pin("PROWLARR_VERSION")));
         serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz.json")).expect("JSON")
     }
 
     fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"].as_array().expect("groups").iter().find(|g| g["name"] == name).unwrap_or_else(|| panic!("no group {name}"))
+        doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|g| g["name"] == name)
+            .unwrap_or_else(|| panic!("no group {name}"))
     }
 
     fn steps<'a>(g: &'a Value, kind: &'a str) -> impl Iterator<Item = &'a Value> + 'a {
@@ -590,7 +724,9 @@ mod tests {
         let mut last_sent: Option<String> = None;
         let mut kept = Vec::new();
         for s in g["steps"].as_array().expect("steps") {
-            for u in s["upstream"].as_array().into_iter().flatten().filter(|u| u["uri"].as_str().is_some_and(|x| x.starts_with("/api/v1/jackett/torrents?")) && u["status"] == 200) {
+            for u in s["upstream"].as_array().into_iter().flatten().filter(|u| {
+                u["uri"].as_str().is_some_and(|x| x.starts_with("/api/v1/jackett/torrents?")) && u["status"] == 200
+            }) {
                 last_sent = header(u, "authorization").and_then(|a| a.strip_prefix("Bearer ")).map(str::to_string);
             }
             if s["step"] == "stored" {
@@ -603,7 +739,8 @@ mod tests {
         assert_eq!(kept, ["tokk1", "tokk1", "tokk2", "tokk2"]);
         // The import reads it by the name Prowlarr stores it under, as the session dredgr's
         // tracker sends.
-        let (name, session) = dredgr_native::stored_session("AvistaZ", &serde_json::json!({"token": "tokk2"})).expect("AvistaZ keeps one");
+        let (name, session) = dredgr_native::stored_session("AvistaZ", &serde_json::json!({"token": "tokk2"}))
+            .expect("AvistaZ keeps one");
         assert!(doc["stored_settings"].as_array().expect("names").contains(&serde_json::json!(name)), "{name}");
         assert_eq!(session, Some(vec![("token".to_string(), "tokk2".to_string())]));
     }
@@ -611,7 +748,11 @@ mod tests {
     /// The golden was recorded from today's model and table.
     #[test]
     fn the_golden_is_of_this_model() {
-        assert_eq!(golden()["digest"], super::super::digest(&super::TRACKER, super::super::Phase::Cases).as_str(), "the model changed: `cargo xt compare native avistaz`");
+        assert_eq!(
+            golden()["digest"],
+            super::super::digest(&super::TRACKER, super::super::Phase::Cases).as_str(),
+            "the model changed: `cargo xt compare native avistaz`"
+        );
     }
 
     /// A login is a form POST of `username`, `password` and the PID (only the PID trimmed),
@@ -634,12 +775,26 @@ mod tests {
                 for u in s["upstream"].as_array().into_iter().flatten() {
                     let uri = u["uri"].as_str().expect("uri");
                     if uri == "/api/v1/jackett/auth" {
-                        assert_eq!((u["method"].as_str(), header(u, "accept"), header(u, "content-type")), (Some("POST"), Some("application/json"), Some("application/x-www-form-urlencoded")), "{}", g["name"]);
-                        let want = if g["name"] == "pid-spaces" { "username=+spaced+user+&password=+spaced+pass+&pid=pid123" } else { "username=dredgruser&password=dredgrpass&pid=dredgrpid" };
+                        assert_eq!(
+                            (u["method"].as_str(), header(u, "accept"), header(u, "content-type")),
+                            (Some("POST"), Some("application/json"), Some("application/x-www-form-urlencoded")),
+                            "{}",
+                            g["name"]
+                        );
+                        let want = if g["name"] == "pid-spaces" {
+                            "username=+spaced+user+&password=+spaced+pass+&pid=pid123"
+                        } else {
+                            "username=dredgruser&password=dredgrpass&pid=dredgrpid"
+                        };
                         assert_eq!(u["body"], want, "{}", g["name"]);
                         if u["status"] == 200 && u["content_type"] == "application/json" {
-                            let dir = rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")));
-                            let answer: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(u["body_file"].as_str().expect("file"))).expect("body")).expect("JSON");
+                            let dir = rig::root()
+                                .join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")));
+                            let answer: Value = serde_json::from_str(
+                                &std::fs::read_to_string(dir.join(u["body_file"].as_str().expect("file")))
+                                    .expect("body"),
+                            )
+                            .expect("JSON");
                             token = answer["token"].as_str().map(str::to_string);
                             if !bare_first {
                                 search_login.clone_from(&token);
@@ -649,11 +804,27 @@ mod tests {
                         searches += 1;
                         let sent = header(u, "authorization").expect("authorization");
                         let ours = token.as_deref().filter(|_| !std::mem::take(&mut bare_first));
-                        assert_eq!(sent, ours.map_or("Bearer".to_string(), |t| format!("Bearer {t}")), "{} {}", g["name"], s["step"]);
-                        assert_eq!((u["method"].as_str(), header(u, "accept"), &u["body"]), (Some("GET"), Some("application/json"), &Value::Null), "{}", g["name"]);
+                        assert_eq!(
+                            sent,
+                            ours.map_or("Bearer".to_string(), |t| format!("Bearer {t}")),
+                            "{} {}",
+                            g["name"],
+                            s["step"]
+                        );
+                        assert_eq!(
+                            (u["method"].as_str(), header(u, "accept"), &u["body"]),
+                            (Some("GET"), Some("application/json"), &Value::Null),
+                            "{}",
+                            g["name"]
+                        );
                     } else {
                         assert!(uri.starts_with("/rss/download/"), "{uri}");
-                        assert_eq!(u["headers"].as_array().map(Vec::len), Some(0), "a download sends no token: {}", g["name"]);
+                        assert_eq!(
+                            u["headers"].as_array().map(Vec::len),
+                            Some(0),
+                            "a download sends no token: {}",
+                            g["name"]
+                        );
                     }
                 }
                 if s["step"] == "test" {
@@ -671,11 +842,33 @@ mod tests {
     #[test]
     fn an_add_logs_in_twice() {
         let doc = golden();
-        let ok = |q: &str| ["POST /api/v1/jackett/auth 200".to_string(), format!("GET /api/v1/jackett/torrents?{q} 401"), "POST /api/v1/jackett/auth 200".to_string(), format!("GET /api/v1/jackett/torrents?{q} 200")];
-        let seq = |s: &Value| -> Vec<String> { s["upstream"].as_array().expect("upstream").iter().map(|u| format!("{} {} {}", u["method"].as_str().unwrap(), u["uri"].as_str().unwrap(), u["status"])).collect() };
+        let ok = |q: &str| {
+            [
+                "POST /api/v1/jackett/auth 200".to_string(),
+                format!("GET /api/v1/jackett/torrents?{q} 401"),
+                "POST /api/v1/jackett/auth 200".to_string(),
+                format!("GET /api/v1/jackett/torrents?{q} 200"),
+            ]
+        };
+        let seq = |s: &Value| -> Vec<String> {
+            s["upstream"]
+                .as_array()
+                .expect("upstream")
+                .iter()
+                .map(|u| format!("{} {} {}", u["method"].as_str().unwrap(), u["uri"].as_str().unwrap(), u["status"]))
+                .collect()
+        };
         for g in doc["groups"].as_array().expect("groups") {
-            for s in steps(g, "add").chain(steps(g, "retry")).chain(steps(g, "test")).filter(|s| s["status"] == 201 || s["status"] == 200) {
-                let q = if g["name"] == "freeleech" { "in=1&type=0&limit=50&discount[]=1&search=" } else { "in=1&type=0&limit=50&search=" };
+            for s in steps(g, "add")
+                .chain(steps(g, "retry"))
+                .chain(steps(g, "test"))
+                .filter(|s| s["status"] == 201 || s["status"] == 200)
+            {
+                let q = if g["name"] == "freeleech" {
+                    "in=1&type=0&limit=50&discount[]=1&search="
+                } else {
+                    "in=1&type=0&limit=50&search="
+                };
                 assert_eq!(seq(s), ok(q), "{}", g["name"]);
             }
         }
@@ -683,14 +876,28 @@ mod tests {
             ("auth401", "Invalid username or password."),
             ("auth422", "The pid field is required."),
             ("auth401-bare", "Unauthorized request to indexer"),
-            ("auth-notjson", "Unable to connect to indexer, check the log above the ValidationFailure for more details. Invalid response from AvistaZ, the response is not valid JSON"),
+            (
+                "auth-notjson",
+                "Unable to connect to indexer, check the log above the ValidationFailure for more details. Invalid response from AvistaZ, the response is not valid JSON",
+            ),
         ] {
             let add = steps(group(&doc, name), "add").next().expect("add");
-            assert_eq!((add["status"].as_u64(), add["upstream"].as_array().map(Vec::len), add["errors"][0]["errorMessage"].as_str()), (Some(400), Some(1), Some(message)), "{name}");
+            assert_eq!(
+                (
+                    add["status"].as_u64(),
+                    add["upstream"].as_array().map(Vec::len),
+                    add["errors"][0]["errorMessage"].as_str()
+                ),
+                (Some(400), Some(1), Some(message)),
+                "{name}"
+            );
         }
         // A login answering 200 without a token: the searches go out with a bare `Bearer`.
         let add = steps(group(&doc, "auth-notoken"), "add").next().expect("add");
-        assert_eq!(add["errors"][0]["errorMessage"], "Indexer returned result for RSS URL, Credentials appears to be invalid. Response: Unauthenticated.");
+        assert_eq!(
+            add["errors"][0]["errorMessage"],
+            "Indexer returned result for RSS URL, Credentials appears to be invalid. Response: Unauthenticated."
+        );
         assert_eq!(seq(add).len(), 4);
     }
 
@@ -719,8 +926,18 @@ mod tests {
             ("modes-movie", "movie-genre", Some("type=0&limit=50&tags=Horror&search=The+Host")),
             ("modes-movie", "music", Some("type=0&limit=50&search=Some+Album")),
             ("modes-movie", "book", None),
-            ("modes-cats", "cat-movies-hd", Some("type=1&limit=50&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
-            ("modes-cats", "cat-uhd-tvhd", Some("type=0&limit=50&video_quality[]=6&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
+            (
+                "modes-cats",
+                "cat-movies-hd",
+                Some("type=1&limit=50&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x"),
+            ),
+            (
+                "modes-cats",
+                "cat-uhd-tvhd",
+                Some(
+                    "type=0&limit=50&video_quality[]=6&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x",
+                ),
+            ),
             ("modes-cats", "cat-movies", Some("type=1&limit=50&search=x")),
             ("modes-cats", "cat-movies-sd-tv", Some("type=0&limit=50&search=x")),
             ("modes-cats", "cat-tv-sd", Some("type=2&limit=50&video_quality[]=1&search=x")),
@@ -728,11 +945,17 @@ mod tests {
             ("modes-cats", "limit-offset", None),
             ("modes-cats", "limit-big", Some("type=0&limit=50&search=x")),
             ("modes-cats", "q-special", Some("type=0&limit=50&search=Caf%C3%A9++co+%2B1+quoted")),
-            ("freeleech", "keyword", Some("type=2&limit=50&discount[]=1&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x")),
+            (
+                "freeleech",
+                "keyword",
+                Some("type=2&limit=50&discount[]=1&video_quality[]=2&video_quality[]=7&video_quality[]=3&search=x"),
+            ),
         ];
         for (g, case, query) in want {
-            let s = steps(group(&doc, g), "search").find(|s| s["case"] == *case).unwrap_or_else(|| panic!("{g} {case}"));
-            let asked: Vec<&str> = s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
+            let s =
+                steps(group(&doc, g), "search").find(|s| s["case"] == *case).unwrap_or_else(|| panic!("{g} {case}"));
+            let asked: Vec<&str> =
+                s["upstream"].as_array().expect("upstream").iter().filter_map(|u| u["uri"].as_str()).collect();
             assert_eq!(asked, query.map(|q| format!("{base}{q}")).into_iter().collect::<Vec<_>>(), "{g} {case}");
             assert_eq!(s["status"], 200, "{g} {case}");
         }
@@ -746,17 +969,43 @@ mod tests {
     fn an_add_needs_its_credentials_and_a_test_with_releases() {
         let doc = golden();
         let add = |name: &str| steps(group(&doc, name), "add").next().unwrap_or_else(|| panic!("{name}: add")).clone();
-        let fields = |s: &Value| -> Vec<String> { s["errors"].as_array().expect("errors").iter().map(|e| e["propertyName"].as_str().unwrap().to_string()).collect() };
-        for (name, force, want) in [("add-none", false, &["Username", "Password", "Pid"][..]), ("add-blank", false, &["Username", "Password", "Pid"]), ("add-nopid", false, &["Pid"]), ("add-none-force", true, &["Username", "Password", "Pid"])] {
+        let fields = |s: &Value| -> Vec<String> {
+            s["errors"]
+                .as_array()
+                .expect("errors")
+                .iter()
+                .map(|e| e["propertyName"].as_str().unwrap().to_string())
+                .collect()
+        };
+        for (name, force, want) in [
+            ("add-none", false, &["Username", "Password", "Pid"][..]),
+            ("add-blank", false, &["Username", "Password", "Pid"]),
+            ("add-nopid", false, &["Pid"]),
+            ("add-none-force", true, &["Username", "Password", "Pid"]),
+        ] {
             let s = add(name);
-            assert_eq!((s["status"].as_u64(), s["force"].as_bool(), s["upstream"].as_array().map(Vec::len)), (Some(400), Some(force), Some(0)), "{name}");
+            assert_eq!(
+                (s["status"].as_u64(), s["force"].as_bool(), s["upstream"].as_array().map(Vec::len)),
+                (Some(400), Some(force), Some(0)),
+                "{name}"
+            );
             assert_eq!(fields(&s), want, "{name}");
         }
         let forced = add("force-fails");
-        assert_eq!((forced["status"].as_u64(), forced["force"].as_bool(), forced["upstream"].as_array().map(Vec::len)), (Some(400), Some(true), Some(4)), "tested and refused despite forceSave");
+        assert_eq!(
+            (forced["status"].as_u64(), forced["force"].as_bool(), forced["upstream"].as_array().map(Vec::len)),
+            (Some(400), Some(true), Some(4)),
+            "tested and refused despite forceSave"
+        );
         let empty = add("add-empty");
         assert_eq!(empty["status"], 400);
-        assert!(empty["errors"][0]["errorMessage"].as_str().is_some_and(|m| m.starts_with("Query successful, but no results were returned")), "{}", empty["errors"]);
+        assert!(
+            empty["errors"][0]["errorMessage"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("Query successful, but no results were returned")),
+            "{}",
+            empty["errors"]
+        );
     }
 
     /// A row without a size is not in the feed (row 103, and row 101 with only `file_size`
@@ -765,7 +1014,8 @@ mod tests {
     fn a_row_without_a_size_is_dropped() {
         let doc = golden();
         let rows = steps(group(&doc, "rows"), "search").next().expect("rss");
-        let titles: Vec<&str> = rows["items"].as_array().expect("items").iter().filter_map(|i| i["title"].as_str()).collect();
+        let titles: Vec<&str> =
+            rows["items"].as_array().expect("items").iter().filter_map(|i| i["title"].as_str()).collect();
         assert_eq!(titles.len(), 11);
         assert!(!titles.contains(&"Parasite 2019 2160p UHD"));
         for s in steps(group(&doc, "nulls"), "search") {
@@ -780,7 +1030,18 @@ mod tests {
     #[test]
     fn failures_answer_as_a_back_off() {
         let doc = golden();
-        for (name, asked) in [("e404", 1), ("e429", 1), ("e500", 3), ("e503-html", 3), ("html", 1), ("notjson", 1), ("nodata", 1), ("row-type", 1), ("empty", 1), ("json-upper", 1)] {
+        for (name, asked) in [
+            ("e404", 1),
+            ("e429", 1),
+            ("e500", 3),
+            ("e503-html", 3),
+            ("html", 1),
+            ("notjson", 1),
+            ("nodata", 1),
+            ("row-type", 1),
+            ("empty", 1),
+            ("json-upper", 1),
+        ] {
             let s = steps(group(&doc, name), "search").next().expect("search");
             assert_eq!(s["upstream"].as_array().map(Vec::len), Some(asked), "{name}");
             let ok = matches!(name, "e404" | "empty");
@@ -799,20 +1060,77 @@ mod tests {
     /// the site; once it ran out the site is asked again.
     #[test]
     fn the_back_off_follows_the_sites_limit_and_the_ladder() {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz-clock.json", rig::pin("PROWLARR_VERSION")));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz-clock.json")).expect("JSON");
-        assert_eq!(doc["digest"], super::super::digest(&super::TRACKER, super::super::Phase::Clocked).as_str(), "the clocked model changed: `cargo xt compare native avistaz`");
+        let path = rig::root()
+            .join(format!("verify/golden/prowlarr-{}/native/avistaz-clock.json", rig::pin("PROWLARR_VERSION")));
+        let doc: Value =
+            serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz-clock.json")).expect("JSON");
+        assert_eq!(
+            doc["digest"],
+            super::super::digest(&super::TRACKER, super::super::Phase::Clocked).as_str(),
+            "the clocked model changed: `cargo xt compare native avistaz`"
+        );
         // A step after the add: its kind or case, status, requests, back-off in seconds.
         type Row = (&'static str, u64, usize, Option<i64>);
         let want: &[(&str, &[Row])] = &[
-            ("c-429-after", &[("first", 200, 1, None), ("limited", 429, 1, Some(300)), ("held", 429, 0, Some(300)), ("caps", 429, 0, Some(300)), ("grab", 429, 0, Some(300)), ("past", 0, 0, None), ("after", 200, 1, None)]),
+            (
+                "c-429-after",
+                &[
+                    ("first", 200, 1, None),
+                    ("limited", 429, 1, Some(300)),
+                    ("held", 429, 0, Some(300)),
+                    ("caps", 429, 0, Some(300)),
+                    ("grab", 429, 0, Some(300)),
+                    ("past", 0, 0, None),
+                    ("after", 200, 1, None),
+                ],
+            ),
             ("c-429-bare", &[("limited", 429, 1, Some(3600)), ("past", 0, 0, None), ("after", 200, 1, None)]),
             ("c-429-long", &[("limited", 429, 1, Some(10_800)), ("past", 0, 0, None), ("after", 200, 1, None)]),
-            ("c-500", &[("fail1", 429, 3, Some(60)), ("past", 0, 0, None), ("fail2", 429, 3, Some(300)), ("past", 0, 0, None), ("fail3", 429, 3, Some(900)), ("past", 0, 0, None), ("works", 200, 1, None), ("fail4", 429, 3, Some(900))]),
-            ("c-login-429", &[("first", 200, 1, None), ("limited", 429, 2, Some(900)), ("past", 0, 0, None), ("after", 200, 3, None)]),
-            ("c-login-401", &[("first", 200, 1, None), ("refused", 429, 2, Some(60)), ("past", 0, 0, None), ("again", 429, 2, Some(300)), ("past", 0, 0, None), ("after", 200, 3, None)]),
+            (
+                "c-500",
+                &[
+                    ("fail1", 429, 3, Some(60)),
+                    ("past", 0, 0, None),
+                    ("fail2", 429, 3, Some(300)),
+                    ("past", 0, 0, None),
+                    ("fail3", 429, 3, Some(900)),
+                    ("past", 0, 0, None),
+                    ("works", 200, 1, None),
+                    ("fail4", 429, 3, Some(900)),
+                ],
+            ),
+            (
+                "c-login-429",
+                &[
+                    ("first", 200, 1, None),
+                    ("limited", 429, 2, Some(900)),
+                    ("past", 0, 0, None),
+                    ("after", 200, 3, None),
+                ],
+            ),
+            (
+                "c-login-401",
+                &[
+                    ("first", 200, 1, None),
+                    ("refused", 429, 2, Some(60)),
+                    ("past", 0, 0, None),
+                    ("again", 429, 2, Some(300)),
+                    ("past", 0, 0, None),
+                    ("after", 200, 3, None),
+                ],
+            ),
             ("c-logged-out", &[("turned-away", 429, 3, Some(60)), ("past", 0, 0, None), ("again", 429, 3, Some(300))]),
-            ("c-grab-429", &[("first", 200, 1, None), ("grab", 429, 1, Some(300)), ("held", 429, 0, Some(300)), ("grab", 429, 0, Some(300)), ("past", 0, 0, None), ("grab", 200, 1, None)]),
+            (
+                "c-grab-429",
+                &[
+                    ("first", 200, 1, None),
+                    ("grab", 429, 1, Some(300)),
+                    ("held", 429, 0, Some(300)),
+                    ("grab", 429, 0, Some(300)),
+                    ("past", 0, 0, None),
+                    ("grab", 200, 1, None),
+                ],
+            ),
         ];
         for (name, steps) in want {
             let g = group(&doc, name);
@@ -823,12 +1141,26 @@ mod tests {
                 .filter(|s| !matches!(s["step"].as_str(), Some("site" | "add")))
                 .map(|s| {
                     let st = &s["indexer_status"];
-                    (s["case"].as_str().or(s["step"].as_str()).unwrap_or("").to_string(), s["status"].as_u64().unwrap_or(0), s["upstream"].as_array().map_or(0, Vec::len), st["backoff_s"].as_i64().filter(|_| st["disabled"] == true))
+                    (
+                        s["case"].as_str().or(s["step"].as_str()).unwrap_or("").to_string(),
+                        s["status"].as_u64().unwrap_or(0),
+                        s["upstream"].as_array().map_or(0, Vec::len),
+                        st["backoff_s"].as_i64().filter(|_| st["disabled"] == true),
+                    )
                 })
                 .collect();
-            let want: Vec<(String, u64, usize, Option<i64>)> = steps.iter().map(|(c, st, n, b)| ((*c).to_string(), *st, *n, *b)).collect();
+            let want: Vec<(String, u64, usize, Option<i64>)> =
+                steps.iter().map(|(c, st, n, b)| ((*c).to_string(), *st, *n, *b)).collect();
             assert_eq!(got, want, "{name}");
-            assert!(g["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == "past").all(|s| s["moved"] == true), "{name}: a step past a back-off found none to move past");
+            assert!(
+                g["steps"]
+                    .as_array()
+                    .expect("steps")
+                    .iter()
+                    .filter(|s| s["step"] == "past")
+                    .all(|s| s["moved"] == true),
+                "{name}: a step past a back-off found none to move past"
+            );
         }
     }
 }

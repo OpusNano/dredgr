@@ -50,14 +50,139 @@ struct Target {
 
 /// Value probes: (setting of the probe definition, release field it ends up in, values).
 const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
-    ("sizestr", "size", &["1,5 GB", "1.024,5 MB", "1,024 KB", "700 MiB", "1.5 TB", "512", "3 GiB", "1 234 MB", "2,5", "1.234.567", "12.5kb", "1.5GB", "100 B", "2 Gb", "nonsense", "", "1E-05 GB", "1x2 MB", "-1 GB", "1e3 MB", "a1b2 KB", "1.5 GB (2 files)", "Size: 700 MB", "1 GB 512 MB", ".5 GB",
-        "1 MB 512 GB", "x.y GB", "5 GB.", "GB 5", "5 gigabytes", "5 KB MB", "5 G", "5 GBytes", "5GB2", "1.5 Gb/s", "5 TB 3", "0.5. GB", "5 kB", "5 PB", "5 MB GB KB", "5 Mo", "5,5 Go", "5 bytes", "1 TiB 2 B", "5 GBGB", "5 gb", "5 MiBs", "5 KiB 5 MB",
-        "5 TB 5 GB", "5 numbers", "5 xgb", "5 PiB", "5 KiBMB", "5 gib", "٥ GB", "５ GB", "99999999999999999999 TB", "17179869184 GB", "9007199254740993", "5 B KB", "5 GiB 5 MB", "5 MiB 5 KiB"]),
-    ("countstr", "attr:seeders", &["٥", "５", "99999999999999999999", "2147483647", "2147483646", "2147483600", "100000000", "10000", "50000", "100000", "500000", "1000000", "1000001", "1500000", "2000000", "2500000", "3000000", "4000000", "4999999", "5000000", "2147483648", "9223372036854775807", "9223372036854775808", "1,234", "1.234", "12abc", " 7 ", "-5", "3.0", "1 000", "2,5", "+4", "0x10", "", "abc",
-        // Letters before the digits.
-        "row 3", "A1", "a1b2", "x 5", "Seeders: 12", "12 of 34", "1a2", "Total 1,234", "#7", "(8)", "ab12cd34",
-        // Commas around the digits (pixelcove).
-        "A generated description, row 3", ",3", "x,3", "3,", "1,,2", ", 3", "a, b 3", "3, 4", ".3", "x.3", "3 ,4"]),
+    (
+        "sizestr",
+        "size",
+        &[
+            "1,5 GB",
+            "1.024,5 MB",
+            "1,024 KB",
+            "700 MiB",
+            "1.5 TB",
+            "512",
+            "3 GiB",
+            "1 234 MB",
+            "2,5",
+            "1.234.567",
+            "12.5kb",
+            "1.5GB",
+            "100 B",
+            "2 Gb",
+            "nonsense",
+            "",
+            "1E-05 GB",
+            "1x2 MB",
+            "-1 GB",
+            "1e3 MB",
+            "a1b2 KB",
+            "1.5 GB (2 files)",
+            "Size: 700 MB",
+            "1 GB 512 MB",
+            ".5 GB",
+            "1 MB 512 GB",
+            "x.y GB",
+            "5 GB.",
+            "GB 5",
+            "5 gigabytes",
+            "5 KB MB",
+            "5 G",
+            "5 GBytes",
+            "5GB2",
+            "1.5 Gb/s",
+            "5 TB 3",
+            "0.5. GB",
+            "5 kB",
+            "5 PB",
+            "5 MB GB KB",
+            "5 Mo",
+            "5,5 Go",
+            "5 bytes",
+            "1 TiB 2 B",
+            "5 GBGB",
+            "5 gb",
+            "5 MiBs",
+            "5 KiB 5 MB",
+            "5 TB 5 GB",
+            "5 numbers",
+            "5 xgb",
+            "5 PiB",
+            "5 KiBMB",
+            "5 gib",
+            "٥ GB",
+            "５ GB",
+            "99999999999999999999 TB",
+            "17179869184 GB",
+            "9007199254740993",
+            "5 B KB",
+            "5 GiB 5 MB",
+            "5 MiB 5 KiB",
+        ],
+    ),
+    (
+        "countstr",
+        "attr:seeders",
+        &[
+            "٥",
+            "５",
+            "99999999999999999999",
+            "2147483647",
+            "2147483646",
+            "2147483600",
+            "100000000",
+            "10000",
+            "50000",
+            "100000",
+            "500000",
+            "1000000",
+            "1000001",
+            "1500000",
+            "2000000",
+            "2500000",
+            "3000000",
+            "4000000",
+            "4999999",
+            "5000000",
+            "2147483648",
+            "9223372036854775807",
+            "9223372036854775808",
+            "1,234",
+            "1.234",
+            "12abc",
+            " 7 ",
+            "-5",
+            "3.0",
+            "1 000",
+            "2,5",
+            "+4",
+            "0x10",
+            "",
+            "abc",
+            // Letters before the digits.
+            "row 3",
+            "A1",
+            "a1b2",
+            "x 5",
+            "Seeders: 12",
+            "12 of 34",
+            "1a2",
+            "Total 1,234",
+            "#7",
+            "(8)",
+            "ab12cd34",
+            // Commas around the digits (pixelcove).
+            "A generated description, row 3",
+            ",3",
+            "x,3",
+            "3,",
+            "1,,2",
+            ", 3",
+            "a, b 3",
+            "3, 4",
+            ".3",
+            "x.3",
+            "3 ,4",
+        ],
+    ),
     (
         "datestr",
         "published",
@@ -86,21 +211,124 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     (
         "factorstr",
         "attr:downloadvolumefactor",
-        &["0,5", "0.25", "2", "free", "", "0.00001", "0,00001", "0.0001", "0.000015", "0.00009999", "0.0000001", "1E-05", "1234567890123456",
-            "1-2", "a1b2", "1.5x2", "-0.5", "x-1.5", "1e3", "1.2.3", "+1.5", "1 2", "1/2", "0.5 (50%)", "50%", "1,5,0", "--1", "1-",
-            ".5", "5.", "x.y", "1,000,000.5", "0.5.", "100000000000000000", "12345678901234567", "123456789012345678", "0.000123456789012345678", "٥", "５", ".", "1..5", ",5",
+        &[
+            "0,5",
+            "0.25",
+            "2",
+            "free",
+            "",
+            "0.00001",
+            "0,00001",
+            "0.0001",
+            "0.000015",
+            "0.00009999",
+            "0.0000001",
+            "1E-05",
+            "1234567890123456",
+            "1-2",
+            "a1b2",
+            "1.5x2",
+            "-0.5",
+            "x-1.5",
+            "1e3",
+            "1.2.3",
+            "+1.5",
+            "1 2",
+            "1/2",
+            "0.5 (50%)",
+            "50%",
+            "1,5,0",
+            "--1",
+            "1-",
+            ".5",
+            "5.",
+            "x.y",
+            "1,000,000.5",
+            "0.5.",
+            "100000000000000000",
+            "12345678901234567",
+            "123456789012345678",
+            "0.000123456789012345678",
+            "٥",
+            "５",
+            ".",
+            "1..5",
+            ",5",
         ],
     ),
     // How Prowlarr splits, cleans and joins a genre; `.Result.genre` shows in the
     // description.
-    ("genrestr", "attr:genre", &["Action, Science Fiction", "Action,Drama", "Science_Fiction", "Action|Drama", "Action/Drama", "Action; Drama", "Action  Drama", "action, Action, ACTION", "Sci-Fi & Fantasy", " Action ", "", "Action,,Drama", "Ação, Ficção_científica", "Action\tDrama", "Action.Drama", "_Action_", "Action, Drama, Action", "Комедия, драма", "Action - Drama", "Action+Drama", "a_b__c", "Action\nDrama", "Drama, Action", "Action,Drama|Comedy/Horror"]),
+    (
+        "genrestr",
+        "attr:genre",
+        &[
+            "Action, Science Fiction",
+            "Action,Drama",
+            "Science_Fiction",
+            "Action|Drama",
+            "Action/Drama",
+            "Action; Drama",
+            "Action  Drama",
+            "action, Action, ACTION",
+            "Sci-Fi & Fantasy",
+            " Action ",
+            "",
+            "Action,,Drama",
+            "Ação, Ficção_científica",
+            "Action\tDrama",
+            "Action.Drama",
+            "_Action_",
+            "Action, Drama, Action",
+            "Комедия, драма",
+            "Action - Drama",
+            "Action+Drama",
+            "a_b__c",
+            "Action\nDrama",
+            "Drama, Action",
+            "Action,Drama|Comedy/Horror",
+        ],
+    ),
     // `validate` with `Science_Fiction` allowed (immortuos): what it gives back, in `.Result` of a
     // plain field echoed in the title.
-    ("validstr", "title", &["Action, Science Fiction", "Action, Science_Fiction", "science_fiction", "Comedy|Action", "Drama, Thriller", "Hip/Hop, Action", "ACTION, comedy", "Action Comedy", "x264, Action"]),
+    (
+        "validstr",
+        "title",
+        &[
+            "Action, Science Fiction",
+            "Action, Science_Fiction",
+            "science_fiction",
+            "Comedy|Action",
+            "Drama, Thriller",
+            "Hip/Hop, Action",
+            "ACTION, comedy",
+            "Action Comedy",
+            "x264, Action",
+        ],
+    ),
     // Tags from the upload factor.
     ("upfactorstr", "attr:tag", &["0", "0.5", "1", "1.5", "2", "3", "0.0", "2.0", "-1", "free"]),
     // Tags from the description (`internal` seen on "Internal | ..." descriptions).
-    ("descstr", "attr:tag", &["Internal", "internal", "INTERNAL", "Internal | x", "x | Internal", "x Internal y", "Internals", "not-internal", "Scene", "Exclusive", "Freeleech", "Golden Popcorn", "Approved", "Nuked", "DoubleUpload"]),
+    (
+        "descstr",
+        "attr:tag",
+        &[
+            "Internal",
+            "internal",
+            "INTERNAL",
+            "Internal | x",
+            "x | Internal",
+            "x Internal y",
+            "Internals",
+            "not-internal",
+            "Scene",
+            "Exclusive",
+            "Freeleech",
+            "Golden Popcorn",
+            "Approved",
+            "Nuked",
+            "DoubleUpload",
+        ],
+    ),
 ];
 
 /// Magnet links on `dredgrprobemagnet`'s one row, as the download link (`dl`) or the magnet field
@@ -272,18 +500,58 @@ const LINK_PROBES: &[(&str, &str)] = &[
 const NOLINK_REQ_PROBES: &[&str] = &[r#"{"ih": "", "dt": "details.php?id=1"}"#];
 
 /// Rows of `dredgrprobedefault`, one per page: a size of 0, a `default` naming a missing field.
-const DEFAULT_PROBES: &[&str] = &[r#"{"s": "0", "d": "x"}"#, r#"{"s": "1 GB"}"#, r#"{"s": "1 GB", "d": "x"}"#, r#"{"d": "x"}"#, r#"{"s": "1 GB", "d": "x", "nos": "2 GB"}"#];
+const DEFAULT_PROBES: &[&str] = &[
+    r#"{"s": "0", "d": "x"}"#,
+    r#"{"s": "1 GB"}"#,
+    r#"{"s": "1 GB", "d": "x"}"#,
+    r#"{"d": "x"}"#,
+    r#"{"s": "1 GB", "d": "x", "nos": "2 GB"}"#,
+];
 
 /// Seeders and leechers of `dredgrprobepeers`, one row per page: the 5,000,000 cap and peers.
-const PEERS_PROBES: &[(&str, &str)] = &[("1", "6000000"), ("10", "4999999"), ("5000000", "5000000"), ("0", "5000000"), ("3", "4999999"), ("4999999", "4999999"), ("6000000", "2")];
+const PEERS_PROBES: &[(&str, &str)] = &[
+    ("1", "6000000"),
+    ("10", "4999999"),
+    ("5000000", "5000000"),
+    ("0", "5000000"),
+    ("3", "4999999"),
+    ("4999999", "4999999"),
+    ("6000000", "2"),
+];
 
 /// JSON numbers as a site writes them, read by `dredgrprobenum` into the title and the download
 /// factor: one indexer per page, one row per number (a number Prowlarr cannot read fails its page).
 const NUMBER_PROBES: &[&[&str]] = &[
     &[
-        "0.00001", "1e-5", "1E-05", "0.000015", "0.0001", "0.00009999", "1.5e-7", "-0.00001", "0.5", "2.50", "12", "1.0", "1e2",
-        "-0.0", "123456789012345.6", "1234567890123456.0", "1e15", "1e16", "1e21", "12345678901234567890.0", "0",
-        "1e17", "1.5e17", "123456789012345678.0", "1e-4", "1.7976931348623157e308", "5e-324", "0.1", "-1.5e-10",
+        "0.00001",
+        "1e-5",
+        "1E-05",
+        "0.000015",
+        "0.0001",
+        "0.00009999",
+        "1.5e-7",
+        "-0.00001",
+        "0.5",
+        "2.50",
+        "12",
+        "1.0",
+        "1e2",
+        "-0.0",
+        "123456789012345.6",
+        "1234567890123456.0",
+        "1e15",
+        "1e16",
+        "1e21",
+        "12345678901234567890.0",
+        "0",
+        "1e17",
+        "1.5e17",
+        "123456789012345678.0",
+        "1e-4",
+        "1.7976931348623157e308",
+        "5e-324",
+        "0.1",
+        "-1.5e-10",
     ],
     &["9223372036854775807", "-9223372036854775808"],
     &["9223372036854775808"],
@@ -484,12 +752,19 @@ const MAXAGE_SITE: &str = "cmpmaxage";
 /// at least 30 min from a whole number of days and from that plus an hour (Prowlarr's cut, the
 /// rig zone's offset: [`OLDER_WHERE_PROWLARR_KEEPS`]), so the minutes the run takes to reach the
 /// cases move none across a boundary; one row inside that hour for each of 1, 2 and 3 days.
-const MAXAGE_AGES: &[i64] = &[-7_200, 3_600, 82_800, 84_600, 88_200, 91_800, 169_200, 174_600, 178_200, 255_600, 261_000, 264_600, 864_000, 34_560_000];
+const MAXAGE_AGES: &[i64] = &[
+    -7_200, 3_600, 82_800, 84_600, 88_200, 91_800, 169_200, 174_600, 178_200, 255_600, 261_000, 264_600, 864_000,
+    34_560_000,
+];
 
 /// Rows Prowlarr keeps and dredgr drops as older than `maxage` days, by title
 /// (`verify/EXPLAINED.toml` `maxage-whole-days`): Prowlarr cuts an hour past `maxage`
 /// days, the rig zone's offset from UTC.
-const OLDER_WHERE_PROWLARR_KEEPS: &[(&str, &str)] = &[("maxage-1 on cmpmaxage", "Aged Release 5 x 1080p"), ("maxage-tv on cmpmaxage", "Aged Release 8 x 1080p"), ("maxage-rss on cmpmaxage", "Aged Release 11 x 1080p")];
+const OLDER_WHERE_PROWLARR_KEEPS: &[(&str, &str)] = &[
+    ("maxage-1 on cmpmaxage", "Aged Release 5 x 1080p"),
+    ("maxage-tv on cmpmaxage", "Aged Release 8 x 1080p"),
+    ("maxage-rss on cmpmaxage", "Aged Release 11 x 1080p"),
+];
 
 /// Prowlarr's `items` for `case` without the rows [`OLDER_WHERE_PROWLARR_KEEPS`] holds for it;
 /// an error when one is not among them or not in the hour before `maxage`'s cut at `clock`.
@@ -502,7 +777,11 @@ fn without_kept_older(case: &str, mut items: Vec<Item>, query: &Query, clock: &C
         let cut = query.oldest(clock.now).map(|t| t.0);
         match (published, cut) {
             (Some(p), Some(c)) if p < c && p >= c - 3_600 => _ = items.remove(i),
-            _ => return Err(format!("{case}: {title} (published {published:?}) is not in the hour before the cut at {cut:?}")),
+            _ => {
+                return Err(format!(
+                    "{case}: {title} (published {published:?}) is not in the hour before the cut at {cut:?}"
+                ));
+            }
         }
     }
     Ok(items)
@@ -522,7 +801,17 @@ fn maxage_page(now: i64) -> String {
 }
 
 /// The matrix's cases the `andmatch` probes run besides their own.
-const ANDMATCH_MATRIX: &[&str] = &["rss", "keyword", "punctuation", "tv-episode", "tv-season", "tv-daily", "movie-ids", "movie-keyword", "cat-parent"];
+const ANDMATCH_MATRIX: &[&str] = &[
+    "rss",
+    "keyword",
+    "punctuation",
+    "tv-episode",
+    "tv-season",
+    "tv-daily",
+    "movie-ids",
+    "movie-keyword",
+    "cat-parent",
+];
 
 /// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks.
 const QS_PROBES: &[&str] = &[
@@ -615,7 +904,33 @@ const ONE_PAGE_PROBES: &[(&str, &str, &str, &str)] = &[
 
 /// Modes of the XML probe (`dredgrprobexml`), each served `rig/pages/probexml-<mode>.xml` as
 /// `application/rss+xml`; while Prowlarr adds the indexers every mode is served `main`.
-const XML_PROBE_MODES: &[&str] = &["main", "nbsp", "amp", "html", "truncated", "mismatch", "trailing", "leadws", "bom", "defns", "nodecl", "doctype", "doctypepub", "doctypeint", "ctrl", "ctrlref", "dupattr", "unquoted", "ltattr", "undeclns", "errorpage", "errorrows", "norows", "garbage", "empty"];
+const XML_PROBE_MODES: &[&str] = &[
+    "main",
+    "nbsp",
+    "amp",
+    "html",
+    "truncated",
+    "mismatch",
+    "trailing",
+    "leadws",
+    "bom",
+    "defns",
+    "nodecl",
+    "doctype",
+    "doctypepub",
+    "doctypeint",
+    "ctrl",
+    "ctrlref",
+    "dupattr",
+    "unquoted",
+    "ltattr",
+    "undeclns",
+    "errorpage",
+    "errorrows",
+    "norows",
+    "garbage",
+    "empty",
+];
 
 /// Cases where Prowlarr fails the search and dredgr deliberately reads the page, with the number
 /// of releases dredgr must find instead (`verify/EXPLAINED.toml`): well-formed XML that
@@ -667,18 +982,26 @@ fn with_declared_text(case: &str, mut items: Vec<Item>) -> Result<Vec<Item>, Str
 /// (case, releases dredgr keeps, rows it leaves out). `probefailfield`: a required field that
 /// finds something on one row of twelve (Prowlarr refuses even to add the indexer).
 /// `probeafterodd`: `rows.after: 1` and a last torrent without its second row.
-const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] = &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
+const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, usize, usize)] =
+    &[("rss on probefailfield", 1, 11), ("rss on probeafterodd", 2, 1)];
 
 /// Whether dredgr's answer is the one [`READ_WHERE_PROWLARR_FAILS`] or
 /// [`LEFT_OUT_WHERE_PROWLARR_FAILS`] holds for `case`, where Prowlarr failed; `None` when the case
 /// is in neither.
 fn read_as_declared(case: &str, o: &dredgr_engine::search::Outcome) -> Option<Result<(), String>> {
     let left_out = o.unread.as_ref().map_or(0, |u| u.rows);
-    let (kept, left) = READ_WHERE_PROWLARR_FAILS.iter().find(|(l, _)| *l == case).map(|&(_, n)| (n, 0)).or_else(|| LEFT_OUT_WHERE_PROWLARR_FAILS.iter().find(|(l, ..)| *l == case).map(|&(_, n, u)| (n, u)))?;
+    let (kept, left) = READ_WHERE_PROWLARR_FAILS
+        .iter()
+        .find(|(l, _)| *l == case)
+        .map(|&(_, n)| (n, 0))
+        .or_else(|| LEFT_OUT_WHERE_PROWLARR_FAILS.iter().find(|(l, ..)| *l == case).map(|&(_, n, u)| (n, u)))?;
     Some(if (o.releases.len(), left_out) == (kept, left) {
         Ok(())
     } else {
-        Err(format!("{case}: dredgr read {} releases and left out {left_out} rows where Prowlarr fails, {kept} and {left} expected", o.releases.len()))
+        Err(format!(
+            "{case}: dredgr read {} releases and left out {left_out} rows where Prowlarr fails, {kept} and {left} expected",
+            o.releases.len()
+        ))
     })
 }
 
@@ -712,7 +1035,8 @@ fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::Searc
 /// - A `categorydesc` holding a comma that a mapping has whole, which Prowlarr splits into pieces
 ///   that map to nothing and dredgr maps (`verify/EXPLAINED.toml` `category-desc-with-comma`);
 ///   the twin's description has no comma and maps to the same category.
-const TWINS: &[(&str, &str)] = &[("probeencutf8hdr", "probeencplain"), ("probeencutf8bom", "probeencplain"), ("probecatscomma", "probecatswhole")];
+const TWINS: &[(&str, &str)] =
+    &[("probeencutf8hdr", "probeencplain"), ("probeencutf8bom", "probeencplain"), ("probecatscomma", "probecatswhole")];
 
 /// The site whose Prowlarr items [`TWINS`] holds `site`'s to, if any.
 fn twin_of(site: &str) -> Option<&'static str> {
@@ -724,20 +1048,48 @@ fn as_twin_reads(items: &[Item], twin: (&str, &str), site: (&str, &str)) -> Vec<
     let mode = |s: &str| format!("/probe/{}/", s.strip_prefix("probeenc").unwrap_or(s));
     items
         .iter()
-        .map(|i| i.iter().map(|(k, v)| (k.clone(), v.replace(twin.1, site.1).replace(&mode(twin.0), &mode(site.0)).replace(twin.0, site.0))).collect())
+        .map(|i| {
+            i.iter()
+                .map(|(k, v)| {
+                    (k.clone(), v.replace(twin.1, site.1).replace(&mode(twin.0), &mode(site.0)).replace(twin.0, site.0))
+                })
+                .collect()
+        })
         .collect()
 }
 
 /// The multi-path probe (`dredgrprobepaths`): per mode, the page each of its three paths is served
 /// (`rig/pages/probepaths-<page>.html`). While Prowlarr adds the indexers every path is served `a`.
-const PATH_PROBES: &[(&str, [&str; 3])] = &[("full", ["a", "b", "c"]), ("gap", ["a", "empty", "c"]), ("late", ["empty", "b", "c"]), ("same", ["a", "a", "a"])];
+const PATH_PROBES: &[(&str, [&str; 3])] = &[
+    ("full", ["a", "b", "c"]),
+    ("gap", ["a", "empty", "c"]),
+    ("late", ["empty", "b", "c"]),
+    ("same", ["a", "a", "a"]),
+];
 
 /// The encoding probe (`dredgrprobeenc`, windows-1251) and its variants, one per encoding an
 /// upstream definition names: (definition, encoding, its modes; the first is the main one,
 /// which also answers the keyword search `enc-keyword`). A variant is `dredgrprobeenc.yml` with
 /// its `id`, `name` and `encoding` replaced ([`definition_text`]).
 const ENC_PROBES: &[(&str, &str, &[&str])] = &[
-    ("dredgrprobeenc", "windows-1251", &["plain", "hdrutf8", "hdrlatin2", "hdrbogus", "hdrquoted", "utf8hdr", "utf8bare", "utf8bom", "metautf8", "meta1252", "bytes", "dec"]),
+    (
+        "dredgrprobeenc",
+        "windows-1251",
+        &[
+            "plain",
+            "hdrutf8",
+            "hdrlatin2",
+            "hdrbogus",
+            "hdrquoted",
+            "utf8hdr",
+            "utf8bare",
+            "utf8bom",
+            "metautf8",
+            "meta1252",
+            "bytes",
+            "dec",
+        ],
+    ),
     ("dredgrprobeenclatin1", "ISO-8859-1", &["bytes", "dec"]),
     ("dredgrprobeenclatin1l", "iso-8859-1", &["bytes"]),
     ("dredgrprobeenclatin2", "ISO-8859-2", &["bytes", "dec"]),
@@ -753,7 +1105,8 @@ const ENC_PROBES: &[(&str, &str, &[&str])] = &[
 /// The page (`rig/pages/probeenc-<page>.html`, bytes in the encoding it is named after) and the
 /// `Content-Type` each mode of the encoding probe is served with.
 fn enc_mode_page(mode: &str) -> (Vec<u8>, &'static str) {
-    let page = |name: &str| std::fs::read(rig::root().join(format!("rig/pages/probeenc-{name}.html"))).expect("probe page");
+    let page =
+        |name: &str| std::fs::read(rig::root().join(format!("rig/pages/probeenc-{name}.html"))).expect("probe page");
     match mode {
         "plain" | "bare1251" => (page("1251"), "text/html"),
         "hdrutf8" => (page("1251"), "text/html; charset=utf-8"),
@@ -809,7 +1162,10 @@ fn fit_page() -> String {
     let mut out = String::from("<!DOCTYPE html>\n<html><head><title>Fit</title></head><body>\n<table id=\"t\">\n");
     for (i, row) in chars.chunks(4096).enumerate() {
         let first = row[0];
-        out.push_str(&format!("<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id={}\">fit {first:04X}</a></td><td class=\"fit\">", i + 1));
+        out.push_str(&format!(
+            "<tr class=\"r\"><td><a class=\"t\" href=\"details.php?id={}\">fit {first:04X}</a></td><td class=\"fit\">",
+            i + 1
+        ));
         for c in row {
             out.push_str(&format!("&#x{c:X};!"));
         }
@@ -822,7 +1178,10 @@ fn fit_page() -> String {
 /// A rig definition's text: `rig/defs/<name>.yml`, or for a variant of the encoding probe that
 /// file with `id`, `name` and `encoding` replaced.
 pub(crate) fn definition_text(name: &str) -> String {
-    let read = |n: &str| std::fs::read_to_string(rig::root().join(format!("rig/defs/{n}.yml"))).unwrap_or_else(|e| panic!("definition {n}: {e}"));
+    let read = |n: &str| {
+        std::fs::read_to_string(rig::root().join(format!("rig/defs/{n}.yml")))
+            .unwrap_or_else(|e| panic!("definition {n}: {e}"))
+    };
     match ENC_PROBES.iter().find(|(d, _, _)| *d == name) {
         Some((d, enc, _)) if *d != "dredgrprobeenc" => {
             let text = read("dredgrprobeenc");
@@ -830,7 +1189,10 @@ pub(crate) fn definition_text(name: &str) -> String {
                 .replacen("id: dredgrprobeenc\n", &format!("id: {d}\n"), 1)
                 .replacen("name: dredgr probe enc\n", &format!("name: {d}\n"), 1)
                 .replacen("encoding: windows-1251\n", &format!("encoding: {enc}\n"), 1);
-            assert!(out.contains(&format!("id: {d}\n")) && out.contains(&format!("encoding: {enc}\n")), "{d}: variant lines not found");
+            assert!(
+                out.contains(&format!("id: {d}\n")) && out.contains(&format!("encoding: {enc}\n")),
+                "{d}: variant lines not found"
+            );
             out
         }
         _ => read(name),
@@ -853,8 +1215,14 @@ pub(crate) fn mock_log(site: &str, since: u64) -> Vec<Value> {
 }
 
 pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
-    http::request(method, &rig::prowlarr_url(path), &[("X-Api-Key", key), ("Content-Type", "application/json")], body, 60)
-        .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
+    http::request(
+        method,
+        &rig::prowlarr_url(path),
+        &[("X-Api-Key", key), ("Content-Type", "application/json")],
+        body,
+        60,
+    )
+    .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
 
 /// The local zone of this machine, which is Prowlarr's zone too, read through `date(1)` and
@@ -875,7 +1243,8 @@ impl Zone for SystemZone {
         if let Some(o) = self.cache.lock().unwrap().get(&hour) {
             return *o;
         }
-        let out = std::process::Command::new("date").args(["-d", &format!("@{utc}"), "+%z"]).output().expect("run date");
+        let out =
+            std::process::Command::new("date").args(["-d", &format!("@{utc}"), "+%z"]).output().expect("run date");
         let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let sign = if z.starts_with('-') { -1 } else { 1 };
         let digits = z.trim_start_matches(['+', '-']);
@@ -909,7 +1278,12 @@ pub(crate) fn logged_body(entry: &Value, key: &str) -> Value {
 pub(crate) fn golden_body_bytes(v: &Value) -> Vec<u8> {
     match v.as_str() {
         Some(text) => text.as_bytes().to_vec(),
-        None => v["latin1"].as_str().expect("a text or {\"latin1\": ...}").chars().map(|c| u8::try_from(u32::from(c)).expect("latin1 body")).collect(),
+        None => v["latin1"]
+            .as_str()
+            .expect("a text or {\"latin1\": ...}")
+            .chars()
+            .map(|c| u8::try_from(u32::from(c)).expect("latin1 body"))
+            .collect(),
     }
 }
 
@@ -919,7 +1293,17 @@ pub(crate) fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)>
         ("rss", vec![("t", "search")]),
         ("keyword", vec![("t", "search"), ("q", "hello world")]),
         ("punctuation", vec![("t", "search"), ("q", "Hello, World! (2024) - Ünïcode & more's")]),
-        ("tv-episode", vec![("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2"), ("imdbid", "tt0944947"), ("tvdbid", "121361")]),
+        (
+            "tv-episode",
+            vec![
+                ("t", "tvsearch"),
+                ("q", "The Show"),
+                ("season", "1"),
+                ("ep", "2"),
+                ("imdbid", "tt0944947"),
+                ("tvdbid", "121361"),
+            ],
+        ),
         ("tv-season", vec![("t", "tvsearch"), ("q", "The Show"), ("season", "3")]),
         ("tv-daily", vec![("t", "tvsearch"), ("q", "Daily Show"), ("season", "2024"), ("ep", "01/15")]),
         ("tv-ids-only", vec![("t", "tvsearch"), ("tvdbid", "121361"), ("season", "1"), ("ep", "2")]),
@@ -996,12 +1380,49 @@ fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
         data,
-        &["dredgrbenchjson", "dredgrprobejson", "dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare", "dredgrfeedhash", "dredgrproberesult", "dredgrprobecats", "dredgrprobefwd", "dredgrprobefwdthen", "dredgrprobefwdelse", "dredgrprobefwdcond", "dredgrprobenum", "dredgrbenchhtml", "dredgrprobehtml", "dredgrprobeafter", "dredgrprobedh", "dredgrprobedate", "dredgrprobepaths", "dredgrprobepathenc", "dredgrprobemagnet", "dredgrprobenolink", "dredgrprobenolinkreq", "dredgrprobenolinkpub", "dredgrprobenolinksemi", "dredgrprobelinks", "dredgrprobeqs", "dredgrprobedefault", "dredgrprobepeers", "dredgrprobefilter", "dredgrprobeselres", "dredgrprobexml", "dredgrprobepre", "dredgrprobepretpl", "dredgrprobedom", "dredgrprobediacritics"]
-            .into_iter()
-            .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
-            .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
-            .chain(ANDMATCH_PROBES.iter().copied())
-            .collect::<Vec<_>>(),
+        &[
+            "dredgrbenchjson",
+            "dredgrprobejson",
+            "dredgrfeedfull",
+            "dredgrfeedmagnet",
+            "dredgrfeedbare",
+            "dredgrfeedhash",
+            "dredgrproberesult",
+            "dredgrprobecats",
+            "dredgrprobefwd",
+            "dredgrprobefwdthen",
+            "dredgrprobefwdelse",
+            "dredgrprobefwdcond",
+            "dredgrprobenum",
+            "dredgrbenchhtml",
+            "dredgrprobehtml",
+            "dredgrprobeafter",
+            "dredgrprobedh",
+            "dredgrprobedate",
+            "dredgrprobepaths",
+            "dredgrprobepathenc",
+            "dredgrprobemagnet",
+            "dredgrprobenolink",
+            "dredgrprobenolinkreq",
+            "dredgrprobenolinkpub",
+            "dredgrprobenolinksemi",
+            "dredgrprobelinks",
+            "dredgrprobeqs",
+            "dredgrprobedefault",
+            "dredgrprobepeers",
+            "dredgrprobefilter",
+            "dredgrprobeselres",
+            "dredgrprobexml",
+            "dredgrprobepre",
+            "dredgrprobepretpl",
+            "dredgrprobedom",
+            "dredgrprobediacritics",
+        ]
+        .into_iter()
+        .chain(ENC_PROBES.iter().map(|(d, _, _)| *d))
+        .chain(ONE_PAGE_PROBES.iter().map(|(d, _, _, _)| *d))
+        .chain(ANDMATCH_PROBES.iter().copied())
+        .collect::<Vec<_>>(),
         &links,
     );
 }
@@ -1036,7 +1457,9 @@ fn add_indexer(key: &str, schema: &[Value], t: &Target) -> Result<u64, String> {
     let mut item = schema
         .iter()
         .find(|s| s["definitionName"] == t.def_name)
-        .ok_or_else(|| format!("{} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)", t.def_name))?
+        .ok_or_else(|| {
+            format!("{} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)", t.def_name)
+        })?
         .clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -1051,7 +1474,10 @@ fn add_indexer(key: &str, schema: &[Value], t: &Target) -> Result<u64, String> {
                 continue;
             }
             if let Some(options) = field["selectOptions"].as_array() {
-                let option = options.iter().find(|o| o["name"] == value.as_str()).unwrap_or_else(|| panic!("no select option {value}: {field}"));
+                let option = options
+                    .iter()
+                    .find(|o| o["name"] == value.as_str())
+                    .unwrap_or_else(|| panic!("no select option {value}: {field}"));
                 field["value"] = option["value"].clone();
             } else {
                 field["value"] = json!(value);
@@ -1092,7 +1518,11 @@ fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path
             "elapsed_ms": started.elapsed().as_millis() as u64,
             "note": extra,
         });
-        std::fs::write(feed_dir.join(format!("contract-{name}.json")), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write contract");
+        std::fs::write(
+            feed_dir.join(format!("contract-{name}.json")),
+            serde_json::to_string_pretty(&doc).expect("json") + "\n",
+        )
+        .expect("write contract");
         reply
     };
     std::thread::sleep(HOST_SPACING);
@@ -1103,7 +1533,8 @@ fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path
     save("unknown-function", &format!("/{b}/api?t=nonsense&apikey={{KEY}}"), Value::Null);
     save("no-function", &format!("/{b}/api?apikey={{KEY}}"), Value::Null);
     save("caps-newznab-path", &format!("/api/v1/indexer/{b}/newznab?t=caps&apikey={{KEY}}"), Value::Null);
-    let r = http::request("GET", &rig::prowlarr_url(&format!("/{b}/api?t=caps")), &[("X-Api-Key", key)], None, 30).expect("caps with key header");
+    let r = http::request("GET", &rig::prowlarr_url(&format!("/{b}/api?t=caps")), &[("X-Api-Key", key)], None, 30)
+        .expect("caps with key header");
     std::fs::write(
         feed_dir.join("contract-caps-key-header.json"),
         serde_json::to_string_pretty(&json!({"prowlarr": version, "probe": "caps-key-header", "request": format!("/{b}/api?t=caps with X-Api-Key"), "status": r.status, "headers": kept_headers(&r), "body": scrub_key(&r.body, key)})).expect("json") + "\n",
@@ -1115,17 +1546,32 @@ fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path
     save("book-unsupported-mode", &format!("/{b}/api?t=book&q=x&apikey={{KEY}}"), Value::Null);
     std::thread::sleep(HOST_SPACING);
     save("offset-past-first-page", &format!("/{b}/api?t=search&q=x&offset=100&limit=100&apikey={{KEY}}"), Value::Null);
-    let upstream_unsupported = mock("GET", "/__mock/log", None).json().as_array().map_or(0, |l| l.iter().filter(|e| e["site"] == "cmpbench").count());
+    let upstream_unsupported = mock("GET", "/__mock/log", None)
+        .json()
+        .as_array()
+        .map_or(0, |l| l.iter().filter(|e| e["site"] == "cmpbench").count());
     let doc_path = feed_dir.join("contract-upstream-for-unsupported-and-offset.json");
     std::fs::write(&doc_path, serde_json::to_string_pretty(&json!({"prowlarr": version, "upstream_requests": upstream_unsupported, "note": "requests the mock saw for music, book and offset=100 together"})).expect("json") + "\n")
         .expect("write");
     std::thread::sleep(HOST_SPACING);
-    save("rss-newznab-path", &format!("/api/v1/indexer/{b}/newznab?t=search&apikey={{KEY}}"), json!("RSS through the alternative path"));
+    save(
+        "rss-newznab-path",
+        &format!("/api/v1/indexer/{b}/newznab?t=search&apikey={{KEY}}"),
+        json!("RSS through the alternative path"),
+    );
 
-    let r = mock("PUT", &format!("/__mock/sites/{}", fail.site), Some(&json!({"kind": "json", "total": 30, "status": 500}).to_string()));
+    let r = mock(
+        "PUT",
+        &format!("/__mock/sites/{}", fail.site),
+        Some(&json!({"kind": "json", "total": 30, "status": 500}).to_string()),
+    );
     assert_eq!(r.status, 200);
     std::thread::sleep(HOST_SPACING);
-    save("upstream-500", &format!("/{f}/api?t=search&q=x&apikey={{KEY}}"), json!("the site answers 500; the first failure"));
+    save(
+        "upstream-500",
+        &format!("/{f}/api?t=search&q=x&apikey={{KEY}}"),
+        json!("the site answers 500; the first failure"),
+    );
     save("backoff-search", &format!("/{f}/api?t=search&q=y&apikey={{KEY}}"), json!("straight after the failure"));
     save("backoff-caps", &format!("/{f}/api?t=caps&apikey={{KEY}}"), json!("caps straight after the failure"));
 }
@@ -1140,7 +1586,12 @@ pub(crate) fn kept_headers(reply: &Reply) -> Vec<Value> {
     let mut h: Vec<Value> = reply
         .headers
         .iter()
-        .filter(|(k, _)| !matches!(k.to_ascii_lowercase().as_str(), "date" | "connection" | "keep-alive" | "transfer-encoding" | "content-length"))
+        .filter(|(k, _)| {
+            !matches!(
+                k.to_ascii_lowercase().as_str(),
+                "date" | "connection" | "keep-alive" | "transfer-encoding" | "content-length"
+            )
+        })
         .map(|(k, v)| json!([k.to_ascii_lowercase(), v]))
         .collect();
     h.sort_by(|a, b| a[0].as_str().cmp(&b[0].as_str()));
@@ -1216,10 +1667,20 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
                 "category" => cats.push(unescape(text)),
                 "link" => {}
                 "enclosure" => {
-                    item.insert("enclosure".into(), format!("length={} type={}", attr(start, "length").unwrap_or("-"), attr(start, "type").unwrap_or("-")));
+                    item.insert(
+                        "enclosure".into(),
+                        format!(
+                            "length={} type={}",
+                            attr(start, "length").unwrap_or("-"),
+                            attr(start, "type").unwrap_or("-")
+                        ),
+                    );
                 }
                 "prowlarrindexer" => {
-                    item.insert("prowlarrindexer".into(), format!("type={} {}", attr(start, "type").unwrap_or("-"), unescape(text)));
+                    item.insert(
+                        "prowlarrindexer".into(),
+                        format!("type={} {}", attr(start, "type").unwrap_or("-"), unescape(text)),
+                    );
                 }
                 _ => {
                     item.insert(name.to_string(), unescape(text));
@@ -1237,12 +1698,25 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
 }
 
 /// dredgr's feed for the releases, written by the server's Torznab writer, as items.
-pub(crate) fn dredgr_items(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, zone: &dyn Zone) -> Vec<Item> {
+pub(crate) fn dredgr_items(
+    releases: &Releases,
+    site: &str,
+    indexer_id: u64,
+    privacy: Option<dredgr_engine::definition::Privacy>,
+    zone: &dyn Zone,
+) -> Vec<Item> {
     dredgr_items_of(releases, site, indexer_id, privacy, dredgr_engine::newznab::Protocol::Torrent, zone)
 }
 
 /// [`dredgr_items`] for releases of either protocol (Usenet ones written as Newznab items).
-pub(crate) fn dredgr_items_of(releases: &Releases, site: &str, indexer_id: u64, privacy: Option<dredgr_engine::definition::Privacy>, protocol: dredgr_engine::newznab::Protocol, zone: &dyn Zone) -> Vec<Item> {
+pub(crate) fn dredgr_items_of(
+    releases: &Releases,
+    site: &str,
+    indexer_id: u64,
+    privacy: Option<dredgr_engine::definition::Privacy>,
+    protocol: dredgr_engine::newznab::Protocol,
+    zone: &dyn Zone,
+) -> Vec<Item> {
     let indexer = torznab::FeedIndexer { id: indexer_id as u32, name: site, privacy, protocol };
     let mut out = String::new();
     torznab::write_feed(&mut out, &indexer, releases, &mut |_, l| l.push_str("http://dredgr.invalid/download"), zone);
@@ -1271,7 +1745,16 @@ pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>, slack: i64) -> V
     let (pd, dd) = (instant(p), instant(d));
     let close = matches!((pd, dd), (Some(a), Some(b)) if (a.0 - b.0).abs() <= slack);
     if !close {
-        out.push(("pubDate".into(), format!("prowlarr {:?} ({:?}) | dredgr {:?} ({:?})", p.get("pubDate"), pd.map(|t| t.0), d.get("pubDate"), dd.map(|t| t.0))));
+        out.push((
+            "pubDate".into(),
+            format!(
+                "prowlarr {:?} ({:?}) | dredgr {:?} ({:?})",
+                p.get("pubDate"),
+                pd.map(|t| t.0),
+                d.get("pubDate"),
+                dd.map(|t| t.0)
+            ),
+        ));
     }
     out
 }
@@ -1335,10 +1818,17 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
-    for (i, (def_name, site)) in
-        [("dredgrfeedfull", "feedfull"), ("dredgrfeedmagnet", "feedmagnet"), ("dredgrfeedbare", "feedbare"), ("dredgrprobefwd", "probefwd"), ("dredgrprobefwdthen", "probefwdthen"), ("dredgrprobefwdelse", "probefwdelse"), ("dredgrprobefwdcond", "probefwdcond")]
-            .into_iter()
-            .enumerate()
+    for (i, (def_name, site)) in [
+        ("dredgrfeedfull", "feedfull"),
+        ("dredgrfeedmagnet", "feedmagnet"),
+        ("dredgrfeedbare", "feedbare"),
+        ("dredgrprobefwd", "probefwd"),
+        ("dredgrprobefwdthen", "probefwdthen"),
+        ("dredgrprobefwdelse", "probefwdelse"),
+        ("dredgrprobefwdcond", "probefwdcond"),
+    ]
+    .into_iter()
+    .enumerate()
     {
         let site = site.to_string();
         targets.push(Target {
@@ -1354,10 +1844,20 @@ pub fn run() -> bool {
             add_mock: None,
         });
     }
-    let hash_page = |mode: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/feedhash-{mode}.json"))).expect("feedhash page");
+    let hash_page = |mode: &str| {
+        std::fs::read_to_string(rig::root().join(format!("rig/pages/feedhash-{mode}.json"))).expect("feedhash page")
+    };
     const HASH_MODES: [&str; 7] = ["main", "b32", "short", "nothex", "spaces", "empty", "dlshort"];
-    let hash_routes: Vec<Value> = HASH_MODES.iter().map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page(m)})).collect();
-    let hash_add_routes: Vec<Value> = HASH_MODES.iter().map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page("main")})).collect();
+    let hash_routes: Vec<Value> = HASH_MODES
+        .iter()
+        .map(|m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page(m)}))
+        .collect();
+    let hash_add_routes: Vec<Value> = HASH_MODES
+        .iter()
+        .map(
+            |m| json!({"path": format!("api/hash/{m}"), "content_type": "application/json", "body": hash_page("main")}),
+        )
+        .collect();
     for (i, mode) in HASH_MODES.into_iter().enumerate() {
         let site = format!("feedhash{mode}");
         targets.push(Target {
@@ -1389,13 +1889,17 @@ pub fn run() -> bool {
         });
     }
     for (i, (site, rows)) in CATS_PROBES.iter().enumerate() {
-        let rows: Vec<Value> = rows.iter().enumerate().map(|(n, row)| {
-            let mut r = json!({"id": n + 1});
-            for (k, v) in *row {
-                r[*k] = json!(v);
-            }
-            r
-        }).collect();
+        let rows: Vec<Value> = rows
+            .iter()
+            .enumerate()
+            .map(|(n, row)| {
+                let mut r = json!({"id": n + 1});
+                for (k, v) in *row {
+                    r[*k] = json!(v);
+                }
+                r
+            })
+            .collect();
         targets.push(Target {
             def_name: "dredgrprobecats",
             url: format!("http://127.0.3.{}:{}/site/{site}/", 80 + i, rig::MOCK_PORT),
@@ -1579,7 +2083,8 @@ pub fn run() -> bool {
         });
     }
     for (i, page) in NUMBER_PROBES.iter().enumerate() {
-        let rows: Vec<String> = page.iter().enumerate().map(|(k, n)| format!("{{\"id\":{},\"n\":{n}}}", k + 1)).collect();
+        let rows: Vec<String> =
+            page.iter().enumerate().map(|(k, n)| format!("{{\"id\":{},\"n\":{n}}}", k + 1)).collect();
         let site = format!("probenum{}", i + 1);
         targets.push(Target {
             def_name: "dredgrprobenum",
@@ -1628,9 +2133,17 @@ pub fn run() -> bool {
     let mut n = 10;
     for (def_name, modes) in HTML_PROBES {
         let short = def_name.trim_start_matches("dredgr");
-        let page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{short}-{name}.html"))).expect("probe page");
-        let routes: Vec<Value> = modes.iter().map(|&(mode, name)| json!({"path": format!("probe/{mode}.php"), "body": page(name)})).collect();
-        let add_routes: Vec<Value> = modes.iter().map(|&(mode, _)| json!({"path": format!("probe/{mode}.php"), "body": page(modes[0].1)})).collect();
+        let page = |name: &str| {
+            std::fs::read_to_string(rig::root().join(format!("rig/pages/{short}-{name}.html"))).expect("probe page")
+        };
+        let routes: Vec<Value> = modes
+            .iter()
+            .map(|&(mode, name)| json!({"path": format!("probe/{mode}.php"), "body": page(name)}))
+            .collect();
+        let add_routes: Vec<Value> = modes
+            .iter()
+            .map(|&(mode, _)| json!({"path": format!("probe/{mode}.php"), "body": page(modes[0].1)}))
+            .collect();
         for &(mode, _) in *modes {
             n += 1;
             let site = format!("{short}{mode}");
@@ -1648,11 +2161,18 @@ pub fn run() -> bool {
             });
         }
     }
-    let page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/probepaths-{name}.html"))).expect("probe page");
+    let page = |name: &str| {
+        std::fs::read_to_string(rig::root().join(format!("rig/pages/probepaths-{name}.html"))).expect("probe page")
+    };
     for (k, (mode, pages)) in PATH_PROBES.iter().enumerate() {
         let site = format!("paths{mode}");
-        let routes: Vec<Value> = pages.iter().enumerate().map(|(i, p)| json!({"path": format!("probe/{mode}-{}.php", i + 1), "body": page(p)})).collect();
-        let add_routes: Vec<Value> = (1..=3).map(|i| json!({"path": format!("probe/{mode}-{i}.php"), "body": page("a")})).collect();
+        let routes: Vec<Value> = pages
+            .iter()
+            .enumerate()
+            .map(|(i, p)| json!({"path": format!("probe/{mode}-{}.php", i + 1), "body": page(p)}))
+            .collect();
+        let add_routes: Vec<Value> =
+            (1..=3).map(|i| json!({"path": format!("probe/{mode}-{i}.php"), "body": page("a")})).collect();
         targets.push(Target {
             def_name: "dredgrprobepaths",
             url: format!("http://127.0.5.{}:{}/site/{site}/", 40 + k, rig::MOCK_PORT),
@@ -1666,7 +2186,9 @@ pub fn run() -> bool {
             add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
         });
     }
-    let xml_page = |name: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/probexml-{name}.xml"))).expect("probe page");
+    let xml_page = |name: &str| {
+        std::fs::read_to_string(rig::root().join(format!("rig/pages/probexml-{name}.xml"))).expect("probe page")
+    };
     let xml_route = |mode: &str, page: &str| json!({"path": format!("probe/{mode}.php"), "content_type": "application/rss+xml; charset=utf-8", "body": xml_page(page)});
     let xml_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, m)).collect();
     let xml_add_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, "main")).collect();
@@ -1693,7 +2215,8 @@ pub fn run() -> bool {
             let site = format!("{def_name}{mode}").replacen("dredgrprobe", "probe", 1);
             // Every byte as one character: the mock sends it back as that byte.
             let route = |mode: &str| {
-                let (bytes, content_type) = if mode == "dec" { (dec_page(enc), "text/html") } else { enc_mode_page(mode) };
+                let (bytes, content_type) =
+                    if mode == "dec" { (dec_page(enc), "text/html") } else { enc_mode_page(mode) };
                 json!({"path": "", "content_type": content_type, "body": bytes.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true})
             };
             targets.push(Target {
@@ -1711,7 +2234,8 @@ pub fn run() -> bool {
         }
     }
     for (k, (def_name, add_page, page, content_type)) in ONE_PAGE_PROBES.iter().enumerate() {
-        let body = |page: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{page}"))).expect("probe page");
+        let body =
+            |page: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{page}"))).expect("probe page");
         let site = def_name.trim_start_matches("dredgr").to_string();
         targets.push(Target {
             def_name,
@@ -1769,7 +2293,8 @@ pub fn run() -> bool {
     });
     // `COMPARE_ONLY=a,b`: only the definitions whose names start with one of these, nothing
     // written (goldens, feeds and contract probes stay as they are).
-    let only: Option<Vec<String>> = std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
+    let only: Option<Vec<String>> =
+        std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
     if let Some(only) = &only {
         targets.retain(|t| only.iter().any(|o| t.def_name.starts_with(o.as_str())));
         assert!(!targets.is_empty(), "COMPARE_ONLY matches no definition");
@@ -1777,7 +2302,11 @@ pub fn run() -> bool {
     }
     let write = only.is_none();
     for t in &targets {
-        let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.add_mock.as_ref().unwrap_or(&t.mock).to_string()));
+        let r = mock(
+            "PUT",
+            &format!("/__mock/sites/{}", t.site),
+            Some(&t.add_mock.as_ref().unwrap_or(&t.mock).to_string()),
+        );
         assert_eq!(r.status, 200, "mock rejected site {}: {}", t.site, r.body);
     }
 
@@ -1786,7 +2315,8 @@ pub fn run() -> bool {
     install(&data, &targets);
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
-    let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema =
+        api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     for t in &mut targets {
         mock("DELETE", "/__mock/log", None);
         match add_indexer(&prowlarr.key, &schema, t) {
@@ -1836,7 +2366,11 @@ pub fn run() -> bool {
             "body": scrub_key(&reply.body, &prowlarr.key),
         });
         if write {
-            std::fs::write(feed_dir.join(format!("caps-{}.json", t.def_name)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write caps");
+            std::fs::write(
+                feed_dir.join(format!("caps-{}.json", t.def_name)),
+                serde_json::to_string_pretty(&doc).expect("json") + "\n",
+            )
+            .expect("write caps");
         }
     }
     let mut last_hit: HashMap<u64, Instant> = HashMap::new();
@@ -1861,13 +2395,56 @@ pub fn run() -> bool {
             if t.def_name == "dredgrprobejson" && !main && case != "rss" {
                 continue;
             }
-            if t.def_name.starts_with("dredgrbench") && t.site != MAXAGE_SITE && !matches!(case, "rss" | "keyword" | "tv-episode" | "limit-below" | "rss-limit-below" | "cat-parent" | "cat-mixed" | "music-keyword" | "book-keyword" | "music-q" | "book-q" | "movie-genre" | "movie-year" | "tv-partial-ids") {
+            if t.def_name.starts_with("dredgrbench")
+                && t.site != MAXAGE_SITE
+                && !matches!(
+                    case,
+                    "rss"
+                        | "keyword"
+                        | "tv-episode"
+                        | "limit-below"
+                        | "rss-limit-below"
+                        | "cat-parent"
+                        | "cat-mixed"
+                        | "music-keyword"
+                        | "book-keyword"
+                        | "music-q"
+                        | "book-q"
+                        | "movie-genre"
+                        | "movie-year"
+                        | "tv-partial-ids"
+                )
+            {
                 continue;
             }
             if t.site == "cmpfail" {
                 continue;
             }
-            if matches!(t.def_name, "dredgrprobecats" | "dredgrprobefwd" | "dredgrprobefwdthen" | "dredgrprobefwdelse" | "dredgrprobefwdcond" | "dredgrprobenum" | "dredgrprobemagnet" | "dredgrprobenolink" | "dredgrprobenolinkreq" | "dredgrprobenolinkpub" | "dredgrprobenolinksemi" | "dredgrprobelinks" | "dredgrprobeqs" | "dredgrprobedefault" | "dredgrprobepeers" | "dredgrprobefilter" | "dredgrprobediacritics" | "dredgrprobeprejson" | "dredgrprobeprexml" | "dredgrprobenrhtml" | "dredgrprobenrxml") && case != "rss" {
+            if matches!(
+                t.def_name,
+                "dredgrprobecats"
+                    | "dredgrprobefwd"
+                    | "dredgrprobefwdthen"
+                    | "dredgrprobefwdelse"
+                    | "dredgrprobefwdcond"
+                    | "dredgrprobenum"
+                    | "dredgrprobemagnet"
+                    | "dredgrprobenolink"
+                    | "dredgrprobenolinkreq"
+                    | "dredgrprobenolinkpub"
+                    | "dredgrprobenolinksemi"
+                    | "dredgrprobelinks"
+                    | "dredgrprobeqs"
+                    | "dredgrprobedefault"
+                    | "dredgrprobepeers"
+                    | "dredgrprobefilter"
+                    | "dredgrprobediacritics"
+                    | "dredgrprobeprejson"
+                    | "dredgrprobeprexml"
+                    | "dredgrprobenrhtml"
+                    | "dredgrprobenrxml"
+            ) && case != "rss"
+            {
                 continue;
             }
             let html_probe = HTML_PROBES.iter().any(|(d, _)| *d == t.def_name) || t.def_name == "dredgrprobexml";
@@ -1878,12 +2455,17 @@ pub fn run() -> bool {
                 continue;
             }
             let enc = ENC_PROBES.iter().find(|(d, _, _)| *d == t.def_name);
-            let enc_main = enc.is_some_and(|(_, _, modes)| t.settings.iter().any(|(k, v)| *k == "mode" && v == modes[0]));
-            if enc.is_some() && !(case == "rss" || (enc_main && case == "enc-keyword")) || (case == "enc-keyword" && enc.is_none()) {
+            let enc_main =
+                enc.is_some_and(|(_, _, modes)| t.settings.iter().any(|(k, v)| *k == "mode" && v == modes[0]));
+            if enc.is_some() && !(case == "rss" || (enc_main && case == "enc-keyword"))
+                || (case == "enc-keyword" && enc.is_none())
+            {
                 continue;
             }
             let pathenc = t.def_name == "dredgrprobepathenc";
-            if (case == "path-chars" && !pathenc) || (pathenc && !matches!(case, "rss" | "keyword" | "punctuation" | "path-chars")) {
+            if (case == "path-chars" && !pathenc)
+                || (pathenc && !matches!(case, "rss" | "keyword" | "punctuation" | "path-chars"))
+            {
                 continue;
             }
             if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
@@ -1902,10 +2484,24 @@ pub fn run() -> bool {
             let label = format!("{case} on {}", t.site);
             let (reply, log) = match &t.add_error {
                 // The add-time test search is an RSS search; only the RSS case runs for these.
-                Some((e, upstream)) => (Reply { status: 0, headers: Vec::new(), body: format!("add-time test failed: {e}"), sent_us: 0, done_us: 0 }, upstream.clone()),
+                Some((e, upstream)) => (
+                    Reply {
+                        status: 0,
+                        headers: Vec::new(),
+                        body: format!("add-time test failed: {e}"),
+                        sent_us: 0,
+                        done_us: 0,
+                    },
+                    upstream.clone(),
+                ),
                 None => {
                     mock("DELETE", "/__mock/log", None);
-                    let feed_url = rig::prowlarr_url(&format!("/{}/api?{}&extended=1&apikey={}", t.prowlarr_id, encode(&params), prowlarr.key));
+                    let feed_url = rig::prowlarr_url(&format!(
+                        "/{}/api?{}&extended=1&apikey={}",
+                        t.prowlarr_id,
+                        encode(&params),
+                        prowlarr.key
+                    ));
                     let reply = http::get(&feed_url, 120).unwrap_or_else(|e| panic!("{label}: Prowlarr feed: {e}"));
                     last_hit.insert(t.prowlarr_id, Instant::now());
                     (reply, mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default())
@@ -1943,7 +2539,11 @@ pub fn run() -> bool {
             });
 
             if upstream.len() != sent.len() {
-                request_diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {}", upstream.len(), sent.len()));
+                request_diffs.push(format!(
+                    "{label}: Prowlarr sent {} request(s), dredgr {}",
+                    upstream.len(),
+                    sent.len()
+                ));
             }
             for (p, d) in upstream.iter().zip(&sent) {
                 let d_uri = d.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default();
@@ -1960,10 +2560,15 @@ pub fn run() -> bool {
                 }
                 let p_headers: Vec<(String, String)> = p["headers"]
                     .as_array()
-                    .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string()))).collect())
+                    .map(|h| {
+                        h.iter()
+                            .filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string())))
+                            .collect()
+                    })
                     .unwrap_or_default();
                 for (name, value) in &d.headers {
-                    let found = p_headers.iter().find(|(n, _)| *n == name.to_ascii_lowercase()).map(|(_, v)| v.as_str());
+                    let found =
+                        p_headers.iter().find(|(n, _)| *n == name.to_ascii_lowercase()).map(|(_, v)| v.as_str());
                     if found != Some(value.as_str()) {
                         request_diffs.push(format!("{label}: header {name}: prowlarr {found:?} dredgr {value:?}"));
                     }
@@ -2017,7 +2622,15 @@ pub fn run() -> bool {
                                 let mut one = o.releases.clone();
                                 one.truncate(1);
                                 one
-                            }, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone)[0].get(field).cloned().unwrap_or_else(|| "absent".into()),
+                            },
+                            &t.site,
+                            t.prowlarr_id,
+                            t.compiled.definition.privacy,
+                            &zone,
+                        )[0]
+                        .get(field)
+                        .cloned()
+                        .unwrap_or_else(|| "absent".into()),
                     },
                 };
                 value_table.push(format!("{setting:<9} {value:>32?}  prowlarr {p_repr:<40} dredgr {d_repr}"));
@@ -2026,13 +2639,19 @@ pub fn run() -> bool {
                 Err(e) if reply.status == 200 => match failed_as_declared(&label, p_items.len(), e) {
                     Some(Ok(())) => {}
                     Some(Err(why)) => outcome_diffs.push(why),
-                    None => outcome_diffs.push(format!("{label}: Prowlarr answered 200 with {} items, dredgr failed: {e}", p_items.len())),
+                    None => outcome_diffs.push(format!(
+                        "{label}: Prowlarr answered 200 with {} items, dredgr failed: {e}",
+                        p_items.len()
+                    )),
                 },
                 Err(_) => {}
                 Ok(o) if reply.status != 200 => match read_as_declared(&label, o) {
                     Some(Ok(())) => {}
                     Some(Err(why)) => outcome_diffs.push(why),
-                    None => outcome_diffs.push(format!("{label}: Prowlarr answered {} ({:.200}), dredgr succeeded", reply.status, reply.body)),
+                    None => outcome_diffs.push(format!(
+                        "{label}: Prowlarr answered {} ({:.200}), dredgr succeeded",
+                        reply.status, reply.body
+                    )),
                 },
                 Ok(o) => {
                     if want.len() != o.releases.len() {
@@ -2042,7 +2661,8 @@ pub fn run() -> bool {
                             o.releases.len()
                         ));
                     }
-                    let d_items = dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
+                    let d_items =
+                        dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
                     for (i, p) in want.iter().enumerate() {
                         let key = |it: &Item| it.get("guid").cloned().unwrap_or_default();
                         let d = d_items.iter().find(|d| key(d) == key(p)).or_else(|| d_items.get(i));
@@ -2077,13 +2697,18 @@ pub fn run() -> bool {
             });
             let file = golden_dir.join(format!("{}-{case}.json", t.site));
             if write {
-                std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
+                std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n")
+                    .expect("write golden");
             } else if let Ok(dir) = std::env::var("COMPARE_DUMP") {
                 // With COMPARE_ONLY: Prowlarr's side of each case and its raw feed, for reading.
                 let mut doc = golden.clone();
                 doc["feed"] = json!(reply.body);
                 std::fs::create_dir_all(&dir).expect("dump dir");
-                std::fs::write(Path::new(&dir).join(format!("{}-{case}.json", t.site)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write dump");
+                std::fs::write(
+                    Path::new(&dir).join(format!("{}-{case}.json", t.site)),
+                    serde_json::to_string_pretty(&doc).expect("json") + "\n",
+                )
+                .expect("write dump");
             }
             if write && t.add_error.is_none() {
                 let doc = json!({
@@ -2097,7 +2722,11 @@ pub fn run() -> bool {
                     "headers": kept_headers(&reply),
                     "body": scrub_key(&reply.body, &prowlarr.key),
                 });
-                std::fs::write(feed_dir.join(format!("{}-{case}.json", t.site)), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write feed");
+                std::fs::write(
+                    feed_dir.join(format!("{}-{case}.json", t.site)),
+                    serde_json::to_string_pretty(&doc).expect("json") + "\n",
+                )
+                .expect("write feed");
             }
         }
     }
@@ -2175,25 +2804,39 @@ mod replay {
             let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("golden json");
             let label = path.file_name().unwrap().to_string_lossy().into_owned();
             let def_name = g["definition"].as_str().expect("definition").to_string();
-            let compiled = defs.entry(def_name.clone()).or_insert_with(|| {
-                CompiledDefinition::compile(&definition_text(&def_name)).expect("compiles")
-            });
+            let compiled = defs
+                .entry(def_name.clone())
+                .or_insert_with(|| CompiledDefinition::compile(&definition_text(&def_name)).expect("compiles"));
             let mut config = Config::new(&compiled.definition, g["url"].as_str().expect("url"));
             for kv in g["settings"].as_array().expect("settings") {
                 config.set(kv[0].as_str().unwrap(), kv[1].as_str().unwrap());
             }
-            let params: Vec<(String, String)> = g["params"].as_array().expect("params").iter().map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string())).collect();
+            let params: Vec<(String, String)> = g["params"]
+                .as_array()
+                .expect("params")
+                .iter()
+                .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
+                .collect();
             let params: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             let clock = Clock { now: Timestamp(g["now"].as_i64().expect("now")), zone: &CentralEurope };
-            let responses: Vec<Vec<u8>> = g["responses"].as_array().expect("responses").iter().map(golden_body_bytes).collect();
+            let responses: Vec<Vec<u8>> =
+                g["responses"].as_array().expect("responses").iter().map(golden_body_bytes).collect();
             // Absent from golden answers whose pages are all `text/html` or JSON in UTF-8.
-            let content_types: Vec<Option<String>> = g["content_types"].as_array().map(|a| a.iter().map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
+            let content_types: Vec<Option<String>> = g["content_types"]
+                .as_array()
+                .map(|a| a.iter().map(|v| v.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
             let mut sent: Vec<Request> = Vec::new();
             let mut session = Session::new();
             let query = query_from(&params);
             let outcome = run_blocking(compiled.search(&config, &mut session, &query, clock), |req| {
                 let body = responses.get(sent.len()).cloned().unwrap_or_default();
-                let headers = content_types.get(sent.len()).cloned().flatten().map(|v| vec![("content-type".to_string(), v)]).unwrap_or_default();
+                let headers = content_types
+                    .get(sent.len())
+                    .cloned()
+                    .flatten()
+                    .map(|v| vec![("content-type".to_string(), v)])
+                    .unwrap_or_default();
                 sent.push(req.clone());
                 Response { status: 200, headers, body }
             });
@@ -2217,7 +2860,10 @@ mod replay {
                     let case = g["case"].as_str().unwrap_or("");
                     let case = format!("{case} on {}", label.strip_suffix(&format!("-{case}.json")).unwrap_or(""));
                     let feed_path = dir.with_file_name("feed").join(&label);
-                    let items = std::fs::read_to_string(&feed_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map(|f| feed_items(f["body"].as_str().unwrap_or("")).len());
+                    let items = std::fs::read_to_string(&feed_path)
+                        .ok()
+                        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                        .map(|f| feed_items(f["body"].as_str().unwrap_or("")).len());
                     match failed_as_declared(&case, items.unwrap_or(usize::MAX), e) {
                         Some(Ok(())) => {}
                         Some(Err(why)) => failures.push(why),
@@ -2226,19 +2872,34 @@ mod replay {
                 }
                 (Some(200), Ok(o)) => {
                     let feed_path = dir.with_file_name("feed").join(&label);
-                    let feed: Value = serde_json::from_str(&std::fs::read_to_string(&feed_path).unwrap_or_else(|e| panic!("{}: {e}", feed_path.display()))).expect("feed json");
+                    let feed: Value = serde_json::from_str(
+                        &std::fs::read_to_string(&feed_path).unwrap_or_else(|e| panic!("{}: {e}", feed_path.display())),
+                    )
+                    .expect("feed json");
                     let mut items = feed_items(feed["body"].as_str().expect("feed body"));
                     if let Some(twin) = twin_of(feed["site"].as_str().expect("site")) {
                         let twin_label = label.replacen(feed["site"].as_str().unwrap(), twin, 1);
-                        let twin_feed: Value = serde_json::from_str(&std::fs::read_to_string(dir.with_file_name("feed").join(&twin_label)).expect("twin's feed")).expect("feed json");
-                        let twin_golden: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(&twin_label)).expect("twin's golden")).expect("golden json");
-                        let moved = as_twin_reads(&feed_items(twin_feed["body"].as_str().expect("feed body")), (twin, twin_golden["url"].as_str().expect("url")), (feed["site"].as_str().unwrap(), g["url"].as_str().expect("url")));
+                        let twin_feed: Value = serde_json::from_str(
+                            &std::fs::read_to_string(dir.with_file_name("feed").join(&twin_label))
+                                .expect("twin's feed"),
+                        )
+                        .expect("feed json");
+                        let twin_golden: Value = serde_json::from_str(
+                            &std::fs::read_to_string(dir.join(&twin_label)).expect("twin's golden"),
+                        )
+                        .expect("golden json");
+                        let moved = as_twin_reads(
+                            &feed_items(twin_feed["body"].as_str().expect("feed body")),
+                            (twin, twin_golden["url"].as_str().expect("url")),
+                            (feed["site"].as_str().unwrap(), g["url"].as_str().expect("url")),
+                        );
                         if moved == items {
                             failures.push(format!("{label}: in TWINS, but Prowlarr reads it as dredgr"));
                         }
                         items = moved;
                     }
-                    let case = format!("{} on {}", g["case"].as_str().unwrap_or(""), feed["site"].as_str().expect("site"));
+                    let case =
+                        format!("{} on {}", g["case"].as_str().unwrap_or(""), feed["site"].as_str().expect("site"));
                     let items = without_kept_older(&case, items, &query, &clock).unwrap_or_else(|why| {
                         failures.push(why);
                         Vec::new()
@@ -2251,7 +2912,13 @@ mod replay {
                         failures.push(format!("{label}: Prowlarr {} items, dredgr {}", items.len(), o.releases.len()));
                     }
                     let site = feed["site"].as_str().expect("site");
-                    let ours = dredgr_items(&o.releases, site, feed["indexer_id"].as_u64().expect("indexer id"), compiled.definition.privacy, &CentralEurope);
+                    let ours = dredgr_items(
+                        &o.releases,
+                        site,
+                        feed["indexer_id"].as_u64().expect("indexer id"),
+                        compiled.definition.privacy,
+                        &CentralEurope,
+                    );
                     for (p, d) in items.iter().zip(&ours) {
                         for (k, what) in diff_items(p, d, &clock, 5) {
                             failures.push(format!("{label}: {k}: {what}"));
@@ -2271,7 +2938,12 @@ mod replay {
             }
         }
         assert!(cases > 0, "no golden answers in {}", dir.display());
-        assert!(failures.is_empty(), "{} difference(s) in {cases} recorded cases:\n{}", failures.len(), failures.join("\n"));
+        assert!(
+            failures.is_empty(),
+            "{} difference(s) in {cases} recorded cases:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
     }
 
     /// dredgr's caps documents equal Prowlarr's, character for character, apart from the
@@ -2293,7 +2965,8 @@ mod replay {
             let compiled = CompiledDefinition::compile(&definition_text(def_name)).expect("compiles");
             let mut ours = String::new();
             torznab::write_caps(&mut ours, &compiled.definition, &compiled.categories);
-            let ours = ours.replace(&format!("<server title=\"{}\" />", torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+            let ours = ours
+                .replace(&format!("<server title=\"{}\" />", torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
             if let Err(first) = crate::corpus::caps_compare(g["body"].as_str().expect("body"), &ours) {
                 panic!("{name}: {first}");
             }

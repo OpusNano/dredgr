@@ -75,7 +75,14 @@ pub struct Saver {
 
 impl Saver {
     pub fn new(store: Store) -> Arc<Saver> {
-        Arc::new(Saver { store, pending: Mutex::new(Pending::default()), spare: Mutex::new(Pending::default()), queued: AtomicBool::new(false), metrics: Default::default(), events: Default::default() })
+        Arc::new(Saver {
+            store,
+            pending: Mutex::new(Pending::default()),
+            spare: Mutex::new(Pending::default()),
+            queued: AtomicBool::new(false),
+            metrics: Default::default(),
+            events: Default::default(),
+        })
     }
 
     /// The counters of the history entries handed to the store so far (`crate::metrics`).
@@ -173,7 +180,8 @@ impl Saver {
         std::mem::swap(&mut batch, &mut *self.pending());
         let now = crate::indexer::unix_now();
         if !batch.sessions.is_empty() {
-            let sessions: Vec<(u32, [u8; 32], Cookies)> = batch.sessions.drain().map(|(id, (c, k))| (id, c, k)).collect();
+            let sessions: Vec<(u32, [u8; 32], Cookies)> =
+                batch.sessions.drain().map(|(id, (c, k))| (id, c, k)).collect();
             if let Err(e) = sessions::write(conn, &sessions, now) {
                 crate::log!(Error, "saving {} session(s): {e}", sessions.len());
             }

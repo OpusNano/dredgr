@@ -24,7 +24,9 @@ impl Zone for LocalZone {
         match self.transitions.partition_point(|(t, _)| *t <= utc) {
             0 if self.transitions.is_empty() => self.rule.as_ref().map_or(self.initial, |r| r.offset_at(utc)),
             0 => self.initial,
-            n if n == self.transitions.len() => self.rule.as_ref().map_or(self.transitions[n - 1].1, |r| r.offset_at(utc)),
+            n if n == self.transitions.len() => {
+                self.rule.as_ref().map_or(self.transitions[n - 1].1, |r| r.offset_at(utc))
+            }
             n => self.transitions[n - 1].1,
         }
     }
@@ -51,8 +53,14 @@ impl LocalZone {
                 match std::fs::read(&path) {
                     Ok(bytes) => LocalZone::from_tzif(tz, &bytes),
                     Err(_) => {
-                        let rule = Rule::parse(tz).ok_or_else(|| format!("TZ={tz}: neither a zone file nor a POSIX rule"))?;
-                        Ok(LocalZone { name: tz.to_string(), transitions: Vec::new(), initial: rule.std, rule: Some(rule) })
+                        let rule =
+                            Rule::parse(tz).ok_or_else(|| format!("TZ={tz}: neither a zone file nor a POSIX rule"))?;
+                        Ok(LocalZone {
+                            name: tz.to_string(),
+                            transitions: Vec::new(),
+                            initial: rule.std,
+                            rule: Some(rule),
+                        })
                     }
                 }
             }
@@ -87,7 +95,8 @@ impl LocalZone {
         // A data block's length from its counts and its times' size; checked, since four-byte
         // counts overflow a 32-bit system's sizes: a corrupt file is refused there too.
         let len = |[isut, isstd, leap, time, typ, chars]: [usize; 6], tsize: usize| -> Option<usize> {
-            let parts = [time.checked_mul(tsize + 1)?, typ.checked_mul(6)?, chars, leap.checked_mul(tsize + 4)?, isstd, isut];
+            let parts =
+                [time.checked_mul(tsize + 1)?, typ.checked_mul(6)?, chars, leap.checked_mul(tsize + 4)?, isstd, isut];
             parts.into_iter().try_fold(0usize, usize::checked_add)
         };
         let counts = header(b)?;
@@ -127,7 +136,8 @@ impl LocalZone {
             transitions.push((read_time(i), utoff(t as usize)?.0));
         }
         // Before the first transition: the first standard-time type (RFC 8536 3.2), else type 0.
-        let initial = (0..typ).map(utoff).find(|t| t.as_ref().is_ok_and(|(_, dst)| !dst)).unwrap_or_else(|| utoff(0))?.0;
+        let initial =
+            (0..typ).map(utoff).find(|t| t.as_ref().is_ok_and(|(_, dst)| !dst)).unwrap_or_else(|| utoff(0))?.0;
         let rule = if wide {
             let footer = &data[need..];
             let text = std::str::from_utf8(footer).unwrap_or("").trim_matches('\n');
@@ -235,7 +245,10 @@ fn rule_from_windows(bias: i32, std_bias: i32, dst_bias: i32, std_date: WinDate,
 #[cfg(windows)]
 mod windows {
     use super::{LocalZone, WinDate};
-    use windows_sys::Win32::{Foundation::SYSTEMTIME, System::Time::{DYNAMIC_TIME_ZONE_INFORMATION, GetDynamicTimeZoneInformation}};
+    use windows_sys::Win32::{
+        Foundation::SYSTEMTIME,
+        System::Time::{DYNAMIC_TIME_ZONE_INFORMATION, GetDynamicTimeZoneInformation},
+    };
 
     /// The system's zone, with its daylight-saving rule of this year (none if the user turned
     /// the automatic adjustment off); named by its key (`W. Europe Standard Time`).
@@ -246,15 +259,29 @@ mod windows {
         if unsafe { GetDynamicTimeZoneInformation(&mut z) } == u32::MAX {
             return Err(format!("the system's time zone: {}", std::io::Error::last_os_error()));
         }
-        let date = |s: SYSTEMTIME| WinDate { year: s.wYear, month: s.wMonth, day_of_week: s.wDayOfWeek, day: s.wDay, hour: s.wHour, minute: s.wMinute, second: s.wSecond };
+        let date = |s: SYSTEMTIME| WinDate {
+            year: s.wYear,
+            month: s.wMonth,
+            day_of_week: s.wDayOfWeek,
+            day: s.wDay,
+            hour: s.wHour,
+            minute: s.wMinute,
+            second: s.wSecond,
+        };
         let (mut std_date, dst_date) = (date(z.StandardDate), date(z.DaylightDate));
         if z.DynamicDaylightTimeDisabled {
             std_date.month = 0;
         }
         let key = String::from_utf16_lossy(&z.TimeZoneKeyName);
         let name = key.trim_end_matches('\0');
-        let rule = super::rule_from_windows(z.Bias, z.StandardBias, z.DaylightBias, std_date, dst_date).ok_or_else(|| format!("the system's time zone {name}: a rule out of range"))?;
-        Ok(LocalZone { name: if name.is_empty() { "Windows".into() } else { name.to_string() }, transitions: Vec::new(), initial: rule.std, rule: Some(rule) })
+        let rule = super::rule_from_windows(z.Bias, z.StandardBias, z.DaylightBias, std_date, dst_date)
+            .ok_or_else(|| format!("the system's time zone {name}: a rule out of range"))?;
+        Ok(LocalZone {
+            name: if name.is_empty() { "Windows".into() } else { name.to_string() },
+            transitions: Vec::new(),
+            initial: rule.std,
+            rule: Some(rule),
+        })
     }
 }
 
@@ -400,7 +427,8 @@ mod tests {
     /// (no daylight saving: month 0) and one with an absolute date.
     #[test]
     fn windows_zone_records_are_the_posix_rules() {
-        let d = |month, day_of_week, day, hour| WinDate { year: 0, month, day_of_week, day, hour, minute: 0, second: 0 };
+        let d =
+            |month, day_of_week, day, hour| WinDate { year: 0, month, day_of_week, day, hour, minute: 0, second: 0 };
         let zone = |bias, std_date, dst_date| {
             let rule = rule_from_windows(bias, 0, -60, std_date, dst_date).expect("rule");
             LocalZone { name: "w".into(), transitions: Vec::new(), initial: rule.std, rule: Some(rule) }

@@ -110,7 +110,13 @@ impl Archive {
     pub fn name_at(made_s: i64) -> String {
         let (y, mo, d) = dredgr_engine::date::civil_from_days(made_s.div_euclid(86_400));
         let s = made_s.rem_euclid(86_400);
-        format!("dredgr_backup_v{}_{y:04}.{mo:02}.{d:02}_{:02}.{:02}.{:02}.zip", env!("CARGO_PKG_VERSION"), s / 3600, s / 60 % 60, s % 60)
+        format!(
+            "dredgr_backup_v{}_{y:04}.{mo:02}.{d:02}_{:02}.{:02}.{:02}.zip",
+            env!("CARGO_PKG_VERSION"),
+            s / 3600,
+            s / 60 % 60,
+            s % 60
+        )
     }
 
     /// `data`, deflated unless that makes it no smaller.
@@ -119,7 +125,14 @@ impl Archive {
         let crc = crate::decode::crc32(&data);
         let packed = crate::deflate::deflate(&data);
         let (method, data) = if packed.len() < data.len() { (8, packed) } else { (0, data) };
-        self.members.push(Member { name: name.to_string(), method, crc, len, packed: data.len() as u32, data: Data::Mem(data) });
+        self.members.push(Member {
+            name: name.to_string(),
+            method,
+            crc,
+            len,
+            packed: data.len() as u32,
+            data: Data::Mem(data),
+        });
         Ok(())
     }
 
@@ -149,7 +162,8 @@ impl Archive {
         spare.write_all(&rest).map_err(io)?;
         packed += rest.len() as u64;
         let len = u32::try_from(len).map_err(|_| too_large(name))?;
-        let (method, packed, mut data) = if packed < u64::from(len) { (8, packed as u32, spare) } else { (0, len, file) };
+        let (method, packed, mut data) =
+            if packed < u64::from(len) { (8, packed as u32, spare) } else { (0, len, file) };
         data.rewind().map_err(io)?;
         self.members.push(Member { name: name.to_string(), method, crc, len, packed, data: Data::File(data) });
         Ok(())
@@ -252,7 +266,13 @@ fn io_err(path: &Path) -> impl Fn(std::io::Error) -> String + '_ {
 
 /// A backup of the running dredgr: the saver's pending writes stored first, the store copied on
 /// its own thread (`VACUUM INTO`: consistent, compact), then the other files read.
-pub async fn make(store: &crate::store::Store, saver: Option<&std::sync::Arc<crate::store::Saver>>, data_dir: &Path, config_path: Option<&Path>, made_s: i64) -> Result<Archive, String> {
+pub async fn make(
+    store: &crate::store::Store,
+    saver: Option<&std::sync::Arc<crate::store::Saver>>,
+    data_dir: &Path,
+    config_path: Option<&Path>,
+    made_s: i64,
+) -> Result<Archive, String> {
     if let Some(saver) = saver {
         saver.flush().await;
     }
@@ -343,7 +363,9 @@ impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Refused::Unreadable(why) => write!(f, "not a backup dredgr can restore: {why}"),
-            Refused::WouldNotStart(why) => write!(f, "dredgr would not start with this backup as it is configured now: {why}"),
+            Refused::WouldNotStart(why) => {
+                write!(f, "dredgr would not start with this backup as it is configured now: {why}")
+            }
             Refused::Io(why) => write!(f, "restore: {why}"),
         }
     }
@@ -403,7 +425,13 @@ pub async fn stage(zip: Bytes, data_dir: &Path, next: Option<Next>, now_s: i64) 
     result
 }
 
-async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>, now_s: i64) -> Result<Staged, Refused> {
+async fn stage_in(
+    zip: Bytes,
+    data_dir: &Path,
+    stage: &Path,
+    next: Option<Next>,
+    now_s: i64,
+) -> Result<Staged, Refused> {
     let io = |p: &Path| {
         let p = p.to_path_buf();
         move |e: std::io::Error| Refused::Io(format!("{}: {e}", p.display()))
@@ -411,7 +439,11 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
     if let Some(next) = &next
         && next.config.data_dir != data_dir
     {
-        return Err(Refused::WouldNotStart(format!("the config file now names the data directory {}, not {} where dredgr runs; restore after the restart that takes it", next.config.data_dir.display(), data_dir.display())));
+        return Err(Refused::WouldNotStart(format!(
+            "the config file now names the data directory {}, not {} where dredgr runs; restore after the restart that takes it",
+            next.config.data_dir.display(),
+            data_dir.display()
+        )));
     }
     let entries = zip::entries(&zip).map_err(|e| Refused::Unreadable(e.to_string()))?;
     let read = |name: &str| -> Result<Option<Vec<u8>>, Refused> {
@@ -420,9 +452,19 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             None => Ok(None),
         }
     };
-    let manifest = read(MANIFEST)?.ok_or_else(|| Refused::Unreadable(format!("it holds no {MANIFEST} (a Prowlarr backup is imported, not restored: POST /import)")))?;
-    let manifest: serde_json::Value = serde_json::from_slice(&manifest).map_err(|e| Refused::Unreadable(format!("{MANIFEST}: {e}")))?;
-    let field = |name: &str| manifest[name].as_str().map(str::to_string).ok_or_else(|| Refused::Unreadable(format!("{MANIFEST} has no {name}")));
+    let manifest = read(MANIFEST)?.ok_or_else(|| {
+        Refused::Unreadable(format!(
+            "it holds no {MANIFEST} (a Prowlarr backup is imported, not restored: POST /import)"
+        ))
+    })?;
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&manifest).map_err(|e| Refused::Unreadable(format!("{MANIFEST}: {e}")))?;
+    let field = |name: &str| {
+        manifest[name]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| Refused::Unreadable(format!("{MANIFEST} has no {name}")))
+    };
     let (made, made_by, old_dir) = (field("made")?, field("dredgr")?, field("dataDir")?);
     let db = read(DB)?.ok_or_else(|| Refused::Unreadable(format!("it holds no {DB}")))?;
     let key = read(LINK_KEY)?;
@@ -455,7 +497,10 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
             // `definitions/<folder>/<file>`, the folder a source's (`definitions/upstream`
             // before dredgr 1.4).
             let Some((f, n)) = rest.split_once('/') else { continue };
-            if f.is_empty() || f.starts_with('.') || !f.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) {
+            if f.is_empty()
+                || f.starts_with('.')
+                || !f.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            {
                 return Err(Refused::Unreadable(format!("{}: not a definitions folder's name", e.name)));
             }
             let downloaded_since = !n.is_empty() && downloaded_now.join(f).join(n).exists();
@@ -486,7 +531,9 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
 
     let store = {
         let p = db_path.clone();
-        tokio::task::spawn_blocking(move || crate::store::Store::open_with(&p, crate::store::MIGRATIONS)).await.map_err(|e| Refused::Io(e.to_string()))?
+        tokio::task::spawn_blocking(move || crate::store::Store::open_with(&p, crate::store::MIGRATIONS))
+            .await
+            .map_err(|e| Refused::Io(e.to_string()))?
     };
     let store = store.map_err(|e| match e {
         crate::store::Error::Io(..) => Refused::Io(e.to_string()),
@@ -537,7 +584,20 @@ async fn stage_in(zip: Bytes, data_dir: &Path, stage: &Path, next: Option<Next>,
     write_private(&ready, now_s.to_string().as_bytes()).map_err(io(&ready))?;
     sync_dir(stage);
     sync_dir(data_dir);
-    Ok(Staged { made, made_by, indexers: start.indexers.len(), apps, tags, proxies: start.proxies.len(), link_key: key.is_some(), custom_definitions, upstream_definitions, config_file, url_base: settings.values.url_base, listen: settings.values.listen })
+    Ok(Staged {
+        made,
+        made_by,
+        indexers: start.indexers.len(),
+        apps,
+        tags,
+        proxies: start.proxies.len(),
+        link_key: key.is_some(),
+        custom_definitions,
+        upstream_definitions,
+        config_file,
+        url_base: settings.values.url_base,
+        listen: settings.values.listen,
+    })
 }
 
 /// `<data dir>/definitions/` as the store's definition paths begin with it.

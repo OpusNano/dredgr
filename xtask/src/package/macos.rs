@@ -54,10 +54,13 @@ fn of_arch(arch: &str) -> Option<(&'static str, &'static str)> {
 
 pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     if !cfg!(target_os = "macos") {
-        return Err("a macOS package is made on a Mac (Apple's linker, dsymutil, codesign): the release's macos jobs".into());
+        return Err(
+            "a macOS package is made on a Mac (Apple's linker, dsymutil, codesign): the release's macos jobs".into()
+        );
     }
     let archs = output(Command::new("lipo").arg("-archs").arg(bin))?;
-    let (system, target) = of_arch(archs.trim()).ok_or_else(|| format!("{} is built for {archs:?}, not one of arm64 and x86_64", bin.display()))?;
+    let (system, target) = of_arch(archs.trim())
+        .ok_or_else(|| format!("{} is built for {archs:?}, not one of arm64 and x86_64", bin.display()))?;
     let version_line = output(Command::new(bin).arg("--version"))?;
     let label = label(&version_line).ok_or_else(|| format!("{} --version said {version_line:?}", bin.display()))?;
     let out = root.join("target/package");
@@ -76,12 +79,14 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(Command::new("dsymutil").arg(bin).arg("-o").arg(&dsym))?;
     run_tool(Command::new("strip").arg("-o").arg(&shipped).arg(bin))?;
     run_tool(Command::new("codesign").args(["--force", "--sign", "-", "--identifier", LABEL]).arg(&shipped))?;
-    std::fs::copy(root.join("packaging/macos/dredgr.plist"), dir.join("dredgr.plist")).map_err(|e| format!("dredgr.plist: {e}"))?;
+    std::fs::copy(root.join("packaging/macos/dredgr.plist"), dir.join("dredgr.plist"))
+        .map_err(|e| format!("dredgr.plist: {e}"))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
     std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
-        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;
+        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc))
+            .map_err(|e| format!("docs/user/{doc}: {e}"))?;
     }
 
     let mut lines = check(&shipped, &dsym, archs.trim(), target, &version_line)?;
@@ -112,7 +117,8 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
 /// What makes the macOS package right, read from the files by Apple's tools.
 fn check(shipped: &Path, dsym: &Path, arch: &str, target: &str, version_line: &str) -> Result<Vec<String>, String> {
     let mut lines = vec![format!("built for {arch} only")];
-    run_tool(Command::new("codesign").args(["--verify", "--strict"]).arg(shipped)).map_err(|e| format!("the signature does not verify: {e}"))?;
+    run_tool(Command::new("codesign").args(["--verify", "--strict"]).arg(shipped))
+        .map_err(|e| format!("the signature does not verify: {e}"))?;
     lines.push(format!("ad-hoc signed as {LABEL}, verified"));
 
     let dwarf = dsym.join("Contents/Resources/DWARF/dredgr");
@@ -134,7 +140,9 @@ fn check(shipped: &Path, dsym: &Path, arch: &str, target: &str, version_line: &s
         .ok_or("no dredgr::main in the dSYM's symbols")?;
     let place = output(Command::new("atos").arg("-o").arg(&dwarf).args(["-arch", arch]).arg(format!("0x{main}")))?;
     if !place.contains("(main.rs:") {
-        return Err(format!("dredgr::main at 0x{main} reads back as {place:?}, not main.rs (the object files gone before dsymutil?)"));
+        return Err(format!(
+            "dredgr::main at 0x{main} reads back as {place:?}, not main.rs (the object files gone before dsymutil?)"
+        ));
     }
     lines.push(format!("stripped; dSYM UUID {id}; dredgr::main at 0x{main} is {place}"));
 
@@ -144,9 +152,12 @@ fn check(shipped: &Path, dsym: &Path, arch: &str, target: &str, version_line: &s
     }
     let floor = output(Command::new("rustc").args(["--print", "deployment-target", "--target", target]))?;
     let floor = floor.trim().strip_prefix("MACOSX_DEPLOYMENT_TARGET=").unwrap_or(&floor).to_string();
-    let minos = min_os(&output(Command::new("otool").arg("-l").arg(shipped))?).ok_or("no LC_BUILD_VERSION or LC_VERSION_MIN_MACOSX")?;
+    let minos = min_os(&output(Command::new("otool").arg("-l").arg(shipped))?)
+        .ok_or("no LC_BUILD_VERSION or LC_VERSION_MIN_MACOSX")?;
     if minos != floor {
-        return Err(format!("the binary starts on macOS {minos} and newer, not on Rust's floor {floor} (MACOSX_DEPLOYMENT_TARGET set?)"));
+        return Err(format!(
+            "the binary starts on macOS {minos} and newer, not on Rust's floor {floor} (MACOSX_DEPLOYMENT_TARGET set?)"
+        ));
     }
     lines.push(format!("needs {} only; macOS {minos} or later", libs.join(", ")));
 
@@ -169,7 +180,13 @@ fn uuid(dwarfdump: &str) -> Option<String> {
 
 /// The libraries `otool -L` lists (the first line names the file itself).
 fn libraries(otool: &str) -> Vec<String> {
-    otool.lines().skip(1).filter_map(|l| l.split(" (compatibility").next()).map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()
+    otool
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split(" (compatibility").next())
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect()
 }
 
 /// Part of macOS itself: `/usr/lib/` (libSystem, libiconv) and Apple's frameworks; never a
@@ -218,14 +235,19 @@ mod tests {
         assert_eq!(libs.len(), 4);
         assert_eq!(libs[2], "/usr/lib/libiconv.2.dylib");
         assert!(libs.iter().all(|l| system_library(l)));
-        for bad in ["/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib", "/usr/local/lib/libz.1.dylib", "@rpath/libfoo.dylib"] {
+        for bad in
+            ["/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib", "/usr/local/lib/libz.1.dylib", "@rpath/libfoo.dylib"]
+        {
             assert!(!system_library(bad), "{bad}");
         }
         let b = "Load command 9\n      cmd LC_BUILD_VERSION\n  cmdsize 32\n platform 1\n    minos 11.0\n      sdk 15.2\n   ntools 1\n";
         assert_eq!(min_os(b).as_deref(), Some("11.0"));
         let v = "Load command 8\n      cmd LC_VERSION_MIN_MACOSX\n  cmdsize 16\n  version 10.12\n      sdk 15.2\n";
         assert_eq!(min_os(v).as_deref(), Some("10.12"));
-        assert_eq!(min_os("Load command 1\n      cmd LC_UUID\n    uuid 1B2C\nLoad command 2\n      cmd LC_MAIN\n"), None);
+        assert_eq!(
+            min_os("Load command 1\n      cmd LC_UUID\n    uuid 1B2C\nLoad command 2\n      cmd LC_MAIN\n"),
+            None
+        );
         assert_eq!(of_arch("arm64"), Some(("arm64-macos", "aarch64-apple-darwin")));
         assert_eq!(of_arch("x86_64"), Some(("x86_64-macos", "x86_64-apple-darwin")));
         assert_eq!(of_arch("arm64 x86_64"), None);

@@ -12,7 +12,15 @@ use serde_json::{Value, json};
 use super::avistaz::search;
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "torrentscsv", implementation: "TorrentsCSV", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "torrentscsv",
+    implementation: "TorrentsCSV",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
@@ -56,7 +64,9 @@ pub(super) fn body(torrents: &[Value]) -> String {
 }
 
 fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
-    vec![json!({"method": "GET", "path": "service/search", "status": status, "content_type": content_type, "body": body})]
+    vec![
+        json!({"method": "GET", "path": "service/search", "status": status, "content_type": content_type, "body": body}),
+    ]
 }
 
 fn site_with(api: Vec<Value>) -> Value {
@@ -173,7 +183,10 @@ fn groups() -> Vec<Group> {
                 Step::Caps,
                 search("rss", &[("t", "search")]),
                 search("keyword", &[("t", "search"), ("q", "Frieren")]),
-                search("q-special", &[("t", "search"), ("q", "Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ / #h ?q=1")]),
+                search(
+                    "q-special",
+                    &[("t", "search"), ("q", "Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ / #h ?q=1")],
+                ),
                 search("spaces", &[("t", "search"), ("q", "  lead  and   trail  ")]),
                 search("q-tab", &[("t", "search"), ("q", "Some\tShow-Name: S.H.I.E.L.D's")]),
                 search("q-blank", &[("t", "search"), ("q", "   ")]),
@@ -262,18 +275,43 @@ fn groups() -> Vec<Group> {
         Group {
             name: "shapes",
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&shapes()) }, search("shapes", &[("t", "search"), ("q", "shapes")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&shapes()) },
+                search("shapes", &[("t", "search"), ("q", "shapes")]),
+            ],
         },
-        Group { name: "add-empty", settings: plain(), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }, Step::ForceIfRefused, search("keyword", &[("t", "search"), ("q", "Frieren")])] },
+        Group {
+            name: "add-empty",
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site(&[]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("keyword", &[("t", "search"), ("q", "Frieren")]),
+            ],
+        },
         Group {
             name: "add-dead",
             settings: plain(),
-            steps: vec![Step::Site { site: site(&all()[3..4]) }, Step::Add { force: false }, Step::ForceIfRefused, search("keyword", &[("t", "search"), ("q", "Frieren")])],
+            steps: vec![
+                Step::Site { site: site(&all()[3..4]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("keyword", &[("t", "search"), ("q", "Frieren")]),
+            ],
         },
         Group {
             name: "add-failing",
             settings: plain(),
-            steps: vec![Step::Site { site: site_with(api_route(500, HTML, "<html>Server Error</html>")) }, Step::Add { force: false }, Step::ForceIfRefused, Step::Site { site: site(&few()) }, search("keyword", &[("t", "search"), ("q", "Frieren")])],
+            steps: vec![
+                Step::Site { site: site_with(api_route(500, HTML, "<html>Server Error</html>")) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                Step::Site { site: site(&few()) },
+                search("keyword", &[("t", "search"), ("q", "Frieren")]),
+            ],
         },
     ];
     let one = || body(&torrents()[..1]);
@@ -285,8 +323,18 @@ fn groups() -> Vec<Group> {
         ("e500", api_route(500, HTML, "<html>Server Error</html>")),
         ("e503", api_route(503, HTML, "<html>Service unavailable</html>")),
         ("e204", api_route(204, JSON, "")),
-        ("redirect-away", vec![json!({"method": "GET", "path": "service/search", "status": 302, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""})]),
-        ("redirect-301", vec![json!({"method": "GET", "path": "service/search", "status": 301, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""})]),
+        (
+            "redirect-away",
+            vec![
+                json!({"method": "GET", "path": "service/search", "status": 302, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""}),
+            ],
+        ),
+        (
+            "redirect-301",
+            vec![
+                json!({"method": "GET", "path": "service/search", "status": 301, "content_type": HTML, "headers": [["Location", "/moved"]], "body": ""}),
+            ],
+        ),
         ("json-as-html", api_route(200, HTML, &one())),
         ("json-charset", api_route(200, "application/json; charset=utf-8", &one())),
         ("text-plain", api_route(200, "text/plain", &one())),
@@ -303,17 +351,24 @@ fn groups() -> Vec<Group> {
         ("array-body", api_route(200, JSON, &format!("[{}]", torrents()[0]))),
         ("html", api_route(200, JSON, "<!DOCTYPE html><html><body>Just a moment...</body></html>")),
         ("truncated", api_route(200, JSON, &one()[..120])),
-        ("trailing-comma", api_route(200, JSON, &{
-            let b = one();
-            format!("{},}}", &b[..b.len() - 1])
-        })),
+        (
+            "trailing-comma",
+            api_route(200, JSON, &{
+                let b = one();
+                format!("{},}}", &b[..b.len() - 1])
+            }),
+        ),
         ("comment", api_route(200, JSON, &format!("/* torrents */{}", one()))),
         ("bom", api_route(200, JSON, &format!("\u{feff}{}", one()))),
         ("trailing-text", api_route(200, JSON, &format!("{} x", one()))),
         ("trailing-html", api_route(200, JSON, &format!("{}<!-- 0.012s -->", one()))),
         ("trailing-space", api_route(200, JSON, &format!("{} \r\n", one()))),
         ("latin1", {
-            let mut r = api_route(200, "application/json; charset=iso-8859-1", &one().replacen("\"name\":\"", "\"name\":\"Caf\u{e9} ", 1));
+            let mut r = api_route(
+                200,
+                "application/json; charset=iso-8859-1",
+                &one().replacen("\"name\":\"", "\"name\":\"Caf\u{e9} ", 1),
+            );
             r[0]["body_latin1"] = json!(true);
             r
         }),
@@ -400,7 +455,12 @@ fn groups() -> Vec<Group> {
         g.push(Group {
             name: case,
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_with(api_route(200, JSON, &answer)) }, search(case, &[("t", "search"), ("q", "Frieren")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with(api_route(200, JSON, &answer)) },
+                search(case, &[("t", "search"), ("q", "Frieren")]),
+            ],
         });
     }
     g
@@ -457,19 +517,42 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native torrentscsv`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native torrentscsv`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn uris(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""))).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
+            .collect()
     }
 
     /// Every search one GET of the term cleaned (TV's episode added), 3 characters at least;
@@ -487,10 +570,25 @@ mod tests {
         ] {
             assert_eq!(uris(step(&doc, g, kind, case)), [uri], "{g} {case:?}");
         }
-        for (g, case) in [("modes-a", "rss"), ("modes-a", "q-two"), ("modes-a", "q-two-padded"), ("modes-a", "q-cjk-two"), ("modes-a", "q-emoji"), ("modes-a", "q-accent"), ("modes-tv", "tv-ep-no-q"), ("modes-c", "movie-year"), ("modes-c", "music"), ("cats", "movies"), ("paging", "offset")] {
+        for (g, case) in [
+            ("modes-a", "rss"),
+            ("modes-a", "q-two"),
+            ("modes-a", "q-two-padded"),
+            ("modes-a", "q-cjk-two"),
+            ("modes-a", "q-emoji"),
+            ("modes-a", "q-accent"),
+            ("modes-tv", "tv-ep-no-q"),
+            ("modes-c", "movie-year"),
+            ("modes-c", "music"),
+            ("cats", "movies"),
+            ("paging", "offset"),
+        ] {
             assert!(uris(step(&doc, g, "search", Some(case))).is_empty(), "{g} {case}: not asked");
         }
-        assert_eq!(uris(step(&doc, "redirect-away", "search", Some("keyword"))), ["GET /service/search?size=100&q=Frieren", "GET /moved"]);
+        assert_eq!(
+            uris(step(&doc, "redirect-away", "search", Some("keyword"))),
+            ["GET /service/search?size=100&q=Frieren", "GET /moved"]
+        );
     }
 
     /// Answers: read whatever the content type, 5xx asked three times; no torrents list (`{}`,
@@ -499,20 +597,35 @@ mod tests {
     #[test]
     fn torrentscsv_answers_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, status, asked) in [("e500", 429, 3), ("e204", 429, 1), ("text-plain", 200, 1), ("no-type", 200, 1), ("empty-object", 429, 1), ("torrents-null", 429, 1), ("torrent-null", 200, 1), ("torrent-number", 429, 1), ("trailing-comma", 200, 1), ("comment", 429, 1)] {
+        for (g, status, asked) in [
+            ("e500", 429, 3),
+            ("e204", 429, 1),
+            ("text-plain", 200, 1),
+            ("no-type", 200, 1),
+            ("empty-object", 429, 1),
+            ("torrents-null", 429, 1),
+            ("torrent-null", 200, 1),
+            ("torrent-number", 429, 1),
+            ("trailing-comma", 200, 1),
+            ("comment", 429, 1),
+        ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), uris(s).len()), (Some(status), asked), "{g}");
         }
         for g in ["size-null", "created-null", "created-far", "created-before-one", "name-number"] {
             assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
         }
-        let items = |g: &str, c: &str| step(&doc, g, "search", Some(c))["items"].as_array().cloned().unwrap_or_default();
+        let items =
+            |g: &str, c: &str| step(&doc, g, "search", Some(c))["items"].as_array().cloned().unwrap_or_default();
         assert_eq!((items("created-last", "created-last").len(), items("name-missing", "name-missing").len()), (3, 2));
         assert_eq!(items("shapes", "shapes").len(), 22, "27 torrents: no name thrice, a GUID twice twice");
         let rows = items("rows", "keyword");
         let dates: Vec<&str> = rows.iter().map(|i| i["pubDate"].as_str().unwrap_or("")).collect();
         assert_eq!(dates[0], "Sun, 17 Mar 2030 17:46:40 +0000", "newest first");
-        assert!(rows[0]["comments"].as_str().is_some_and(|c| c.ends_with(":18100/search?q=Future Dated Thing")), "the name as written");
+        assert!(
+            rows[0]["comments"].as_str().is_some_and(|c| c.ends_with(":18100/search?q=Future Dated Thing")),
+            "the name as written"
+        );
         assert!(rows.iter().all(|i| i.get("attr:magneturl").is_none()), "no magnet");
         assert_eq!(step(&doc, "rows", "grab", None)["link"], "", "an empty link");
         let clock = golden(Phase::Clocked);

@@ -32,7 +32,12 @@ fn kept_field(f: &Value) -> Value {
 
 /// What the golden keeps of a schema item.
 fn kept(item: &Value) -> Value {
-    let fields: Map<String, Value> = item["fields"].as_array().expect("fields").iter().map(|f| (f["name"].as_str().expect("field name").to_string(), kept_field(f))).collect();
+    let fields: Map<String, Value> = item["fields"]
+        .as_array()
+        .expect("fields")
+        .iter()
+        .map(|f| (f["name"].as_str().expect("field name").to_string(), kept_field(f)))
+        .collect();
     json!({
         "implementation": item["implementation"], "name": item["name"], "definitionName": item["definitionName"],
         "protocol": item["protocol"], "priority": item["priority"], "redirect": item["redirect"], "fields": fields,
@@ -51,7 +56,8 @@ pub fn run() -> bool {
     }
     let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
-    let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema =
+        api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let items: Vec<Value> = schema.iter().map(kept).collect();
     let cardigann = items.iter().filter(|i| i["implementation"] == "Cardigann").count();
     println!("{} schema items, {cardigann} of {} definitions", items.len(), sources.len());
@@ -68,9 +74,9 @@ pub fn run() -> bool {
 mod tests {
     use std::sync::Arc;
 
-    use hyper::body::Bytes;
     use dredgr_server::api::{self, Snapshot, State, System};
     use http_body_util::{BodyExt, Full};
+    use hyper::body::Bytes;
     use serde_json::Value;
 
     use crate::rig;
@@ -87,7 +93,10 @@ mod tests {
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
             system,
         });
-        let req = hyper::Request::builder().uri("/dredgr/v1/definitions").header("host", "localhost:9696").header("X-Api-Key", "k");
+        let req = hyper::Request::builder()
+            .uri("/dredgr/v1/definitions")
+            .header("host", "localhost:9696")
+            .header("X-Api-Key", "k");
         let answer = api::handle(state, req.body(Full::new(Bytes::new())).expect("request")).await;
         assert_eq!(answer.status().as_u16(), 200);
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
@@ -98,11 +107,20 @@ mod tests {
     /// default as a bool, a select's as the label of its default option (a multi-select's as the
     /// labels of its defaults, in Prowlarr's order of them), the rest as text.
     fn offered(s: &Value, theirs: &Value) -> Value {
-        let label = |v: &str| s["options"].as_array().expect("options").iter().find(|o| o["value"] == v).map_or(Value::Null, |o| o["label"].clone());
+        let label = |v: &str| {
+            s["options"]
+                .as_array()
+                .expect("options")
+                .iter()
+                .find(|o| o["value"] == v)
+                .map_or(Value::Null, |o| o["label"].clone())
+        };
         let default = s["default"].as_str();
         match s["type"].as_str().expect("type") {
             "checkbox" => Value::Bool(default == Some("true")),
-            "number" => default.and_then(|d| serde_json::from_str::<serde_json::Number>(d).ok()).map_or(Value::Null, Value::Number),
+            "number" => default
+                .and_then(|d| serde_json::from_str::<serde_json::Number>(d).ok())
+                .map_or(Value::Null, Value::Number),
             "select" => default.map_or(Value::Null, label),
             "multi-select" => {
                 let mut labels: Vec<Value> = default.map(|d| d.split(',').map(label).collect()).unwrap_or_default();
@@ -117,7 +135,11 @@ mod tests {
     /// Items of Prowlarr's schema dredgr does not offer (implementation, then a definition's
     /// file name or the item's name), and why. Each must still be missing: one built is compared
     /// from then on, and leaves this list.
-    const NOT_OFFERED: &[(&str, &str, &str)] = &[("Cardigann", "hqmusic", "its search query has an `if` without `else`: refused at load (EXPLAINED `if-without-else`)")];
+    const NOT_OFFERED: &[(&str, &str, &str)] = &[(
+        "Cardigann",
+        "hqmusic",
+        "its search query has an `if` without `else`: refused at load (EXPLAINED `if-without-else`)",
+    )];
 
     /// The info variants: dredgr's `/definitions` gives their type and no text; its GUI words each
     /// for dredgr (`gui/screens/indexer-form.js`), where Prowlarr's text names Prowlarr
@@ -133,9 +155,14 @@ mod tests {
     async fn definition_defaults_as_prowlarr() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/schema/schema.json"));
-        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare schema`", path.display()))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare schema`", path.display())),
+        )
+        .expect("json");
         let base = rig::root().join("vendor/indexers/definitions");
-        let ours = definitions(dredgr_server::catalogue::Catalogue::new(vec![base.join("v12"), base.join("v11")])).await;
+        let ours =
+            definitions(dredgr_server::catalogue::Catalogue::new(vec![base.join("v12"), base.join("v11")])).await;
         let mut wrong: Vec<String> = Vec::new();
         let (mut items, mut settings) = (0, 0);
         for item in golden["items"].as_array().expect("items") {
@@ -149,20 +176,35 @@ mod tests {
             let def = match implementation {
                 "Cardigann" => ours.iter().find(|d| d["kind"] == "definition" && d["id"] == item["definitionName"]),
                 "Newznab" | "Torznab" => {
-                    assert_eq!((&f["baseSettings.queryLimit"], &f["baseSettings.grabLimit"], unit), (&Value::Null, &Value::Null, "day"), "{}", item["name"]);
+                    assert_eq!(
+                        (&f["baseSettings.queryLimit"], &f["baseSettings.grabLimit"], unit),
+                        (&Value::Null, &Value::Null, "day"),
+                        "{}",
+                        item["name"]
+                    );
                     continue;
                 }
                 _ => {
-                    let of: Vec<&dredgr_native::Spec> = dredgr_native::TRACKERS.iter().copied().filter(|s| s.implementation == implementation).collect();
+                    let of: Vec<&dredgr_native::Spec> = dredgr_native::TRACKERS
+                        .iter()
+                        .copied()
+                        .filter(|s| s.implementation == implementation)
+                        .collect();
                     // By name where one implementation serves several sites (SpeedApp's); the
                     // only one otherwise, whatever dredgr names it (RevolutionTT's).
-                    let spec = of.iter().find(|s| item["name"] == s.name).or_else(|| of.first().filter(|_| of.len() == 1));
+                    let spec =
+                        of.iter().find(|s| item["name"] == s.name).or_else(|| of.first().filter(|_| of.len() == 1));
                     spec.and_then(|s| ours.iter().find(|d| d["kind"] == "native" && d["id"] == s.id))
                 }
             };
             // Every add starts at priority 25 and, but for Newznab's, without redirect: dredgr's
             // add defaults too (`IndexerInput`).
-            assert_eq!((&item["priority"], &item["redirect"]), (&Value::from(25), &Value::Bool(false)), "{}", item["name"]);
+            assert_eq!(
+                (&item["priority"], &item["redirect"]),
+                (&Value::from(25), &Value::Bool(false)),
+                "{}",
+                item["name"]
+            );
             let key = if implementation == "Cardigann" { &item["definitionName"] } else { &item["name"] };
             let missing = NOT_OFFERED.iter().any(|(i, n, _)| implementation == *i && key == *n);
             match def {
@@ -176,11 +218,16 @@ mod tests {
             let id = def["id"].as_str().expect("id");
             let limits = (&def["queryLimit"], &def["grabLimit"], def["limitsUnit"].as_str().expect("limitsUnit"));
             if limits != (&f["baseSettings.queryLimit"], &f["baseSettings.grabLimit"], unit) {
-                wrong.push(format!("{id}: limits {limits:?}, Prowlarr's {} {} {unit}", f["baseSettings.queryLimit"], f["baseSettings.grabLimit"]));
+                wrong.push(format!(
+                    "{id}: limits {limits:?}, Prowlarr's {} {} {unit}",
+                    f["baseSettings.queryLimit"], f["baseSettings.grabLimit"]
+                ));
             }
             for s in def["settings"].as_array().expect("settings") {
                 let name = s["name"].as_str().expect("name");
-                let Some((_, theirs)) = f.as_object().expect("fields").iter().find(|(n, _)| n.eq_ignore_ascii_case(name)) else {
+                let Some((_, theirs)) =
+                    f.as_object().expect("fields").iter().find(|(n, _)| n.eq_ignore_ascii_case(name))
+                else {
                     wrong.push(format!("{id}: {name} is not a field of Prowlarr's"));
                     continue;
                 };
@@ -206,7 +253,12 @@ mod tests {
                 }
             }
         }
-        assert!(wrong.is_empty(), "{} differences ({items} definitions, {settings} settings):\n{}", wrong.len(), wrong.join("\n"));
+        assert!(
+            wrong.is_empty(),
+            "{} differences ({items} definitions, {settings} settings):\n{}",
+            wrong.len(),
+            wrong.join("\n")
+        );
         assert!(items > 600 && settings > 3000, "{items} definitions, {settings} settings");
     }
 }

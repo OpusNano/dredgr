@@ -82,7 +82,12 @@ impl Schema for Events {
     const CONTENT_TYPE: &'static str = "text/event-stream";
 
     fn schema(c: &mut Components) -> serde_json::Value {
-        for data in [<Ready as Schema>::schema, <Changed as Schema>::schema, <AppSynced as Schema>::schema, <LogEntry as Schema>::schema] {
+        for data in [
+            <Ready as Schema>::schema,
+            <Changed as Schema>::schema,
+            <AppSynced as Schema>::schema,
+            <LogEntry as Schema>::schema,
+        ] {
             data(c);
         }
         serde_json::json!({
@@ -95,7 +100,9 @@ impl Schema for Events {
 pub(super) async fn events(call: Call) -> Result<Events, Problem> {
     let log = match call.query.get("log") {
         None => None,
-        Some(v) => Some(Level::from_word(v).ok_or_else(|| Problem::new(StatusCode::BAD_REQUEST, format!("log: {v:?} is not error, warn, info or debug.")))?),
+        Some(v) => Some(Level::from_word(v).ok_or_else(|| {
+            Problem::new(StatusCode::BAD_REQUEST, format!("log: {v:?} is not error, warn, info or debug."))
+        })?),
     };
     Ok(Events { watch: call.state.system.events().watch(), log: log.map(|l| (crate::log::tail(), l)) })
 }

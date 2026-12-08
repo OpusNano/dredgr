@@ -39,7 +39,24 @@ pub enum Name {
 }
 
 impl Name {
-    pub const ALL: [Name; 16] = [Name::DeadlineSeconds, Name::CertificateValidation, Name::Listen, Name::UrlBase, Name::GlobalProxy, Name::DefinitionsUrl, Name::HistoryDays, Name::LogLevel, Name::BackupFolder, Name::BackupIntervalDays, Name::BackupRetentionDays, Name::AuthenticationMethod, Name::AuthenticationRequired, Name::AllowedHosts, Name::TrustCgnatIpAddresses, Name::OfferBlocklistedDefinitions];
+    pub const ALL: [Name; 16] = [
+        Name::DeadlineSeconds,
+        Name::CertificateValidation,
+        Name::Listen,
+        Name::UrlBase,
+        Name::GlobalProxy,
+        Name::DefinitionsUrl,
+        Name::HistoryDays,
+        Name::LogLevel,
+        Name::BackupFolder,
+        Name::BackupIntervalDays,
+        Name::BackupRetentionDays,
+        Name::AuthenticationMethod,
+        Name::AuthenticationRequired,
+        Name::AllowedHosts,
+        Name::TrustCgnatIpAddresses,
+        Name::OfferBlocklistedDefinitions,
+    ];
 
     /// The name in the API and the store.
     pub fn key(self) -> &'static str {
@@ -229,7 +246,24 @@ pub struct Values {
 
 impl Default for Values {
     fn default() -> Values {
-        Values { deadline_s: 95, certificate_validation: Validation::Enabled, listen: SocketAddr::from(([127, 0, 0, 1], 9696)), url_base: String::new(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.to_string(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, authentication_method: crate::auth::Method::None, authentication_required: crate::auth::Required::Enabled, allowed_hosts: Vec::new(), trust_cgnat_ip_addresses: false, offer_blocklisted_definitions: false }
+        Values {
+            deadline_s: 95,
+            certificate_validation: Validation::Enabled,
+            listen: SocketAddr::from(([127, 0, 0, 1], 9696)),
+            url_base: String::new(),
+            global_proxy: None,
+            definitions_url: crate::upstream::DEFAULT_URL.to_string(),
+            history_days: 30,
+            log_level: crate::log::Level::Info,
+            backup_folder: String::new(),
+            backup_interval_days: 7,
+            backup_retention_days: 28,
+            authentication_method: crate::auth::Method::None,
+            authentication_required: crate::auth::Required::Enabled,
+            allowed_hosts: Vec::new(),
+            trust_cgnat_ip_addresses: false,
+            offer_blocklisted_definitions: false,
+        }
     }
 }
 
@@ -246,17 +280,22 @@ impl Values {
                 self.deadline_s = s;
             }
             Name::CertificateValidation => {
-                self.certificate_validation = serde_json::from_value(serde_json::Value::String(text.to_string())).map_err(|_| format!("{text:?} is not enabled, disabledForLocalAddresses or disabled"))?;
+                self.certificate_validation = serde_json::from_value(serde_json::Value::String(text.to_string()))
+                    .map_err(|_| format!("{text:?} is not enabled, disabledForLocalAddresses or disabled"))?;
             }
             Name::Listen => {
-                let a: SocketAddr = text.parse().map_err(|_| format!("{text:?} is not an address and port (127.0.0.1:9696, [::]:9696)"))?;
+                let a: SocketAddr = text
+                    .parse()
+                    .map_err(|_| format!("{text:?} is not an address and port (127.0.0.1:9696, [::]:9696)"))?;
                 if a.port() == 0 {
                     return Err("port 0 would be a different port at every start, unknown to the apps".into());
                 }
                 self.listen = a;
             }
             Name::UrlBase => self.url_base = url_base(text)?,
-            Name::GlobalProxy => self.global_proxy = if text.is_empty() { None } else { Some(crate::proxy::Global::from_text(text)?) },
+            Name::GlobalProxy => {
+                self.global_proxy = if text.is_empty() { None } else { Some(crate::proxy::Global::from_text(text)?) }
+            }
             Name::DefinitionsUrl => self.definitions_url = definitions_url(text)?,
             Name::HistoryDays => {
                 let d: u32 = text.parse().map_err(|_| format!("{text:?} is not a whole number of days"))?;
@@ -265,7 +304,10 @@ impl Values {
                 }
                 self.history_days = d;
             }
-            Name::LogLevel => self.log_level = crate::log::Level::from_word(text).ok_or_else(|| format!("{text:?} is not error, warn, info or debug"))?,
+            Name::LogLevel => {
+                self.log_level = crate::log::Level::from_word(text)
+                    .ok_or_else(|| format!("{text:?} is not error, warn, info or debug"))?
+            }
             Name::BackupFolder => {
                 if text.chars().any(char::is_control) {
                     return Err(format!("{text:?} holds a control character"));
@@ -275,7 +317,9 @@ impl Values {
             Name::BackupIntervalDays => self.backup_interval_days = days_in(text, BACKUP_INTERVAL_DAYS)?,
             Name::BackupRetentionDays => self.backup_retention_days = days_in(text, BACKUP_RETENTION_DAYS)?,
             Name::AuthenticationMethod => self.authentication_method = word(text, "none, forms or external")?,
-            Name::AuthenticationRequired => self.authentication_required = word(text, "enabled or disabledForLocalAddresses")?,
+            Name::AuthenticationRequired => {
+                self.authentication_required = word(text, "enabled or disabledForLocalAddresses")?
+            }
             Name::AllowedHosts => self.allowed_hosts = allowed_hosts(text)?,
             Name::TrustCgnatIpAddresses => self.trust_cgnat_ip_addresses = boolean(text)?,
             Name::OfferBlocklistedDefinitions => self.offer_blocklisted_definitions = boolean(text)?,
@@ -307,7 +351,11 @@ impl Values {
 
     /// The folder scheduled backups go to, for the data directory `data_dir`.
     pub fn backup_dir(&self, data_dir: &std::path::Path) -> std::path::PathBuf {
-        if self.backup_folder.is_empty() { data_dir.join(crate::backup::scheduled::FOLDER) } else { data_dir.join(&self.backup_folder) }
+        if self.backup_folder.is_empty() {
+            data_dir.join(crate::backup::scheduled::FOLDER)
+        } else {
+            data_dir.join(&self.backup_folder)
+        }
     }
 
     pub fn deadline(&self) -> std::time::Duration {
@@ -330,7 +378,11 @@ fn allowed_hosts(text: &str) -> Result<Vec<String>, String> {
     let mut hosts: Vec<String> = Vec::new();
     for h in text.split(',').map(str::trim).filter(|h| !h.is_empty()) {
         let h = h.to_ascii_lowercase();
-        if h.len() > 253 || !h.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.') || h.starts_with('.') || h.contains("..") {
+        if h.len() > 253
+            || !h.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
+            || h.starts_with('.')
+            || h.contains("..")
+        {
             return Err(format!("{h:?} is not a host name (letters, digits, - and ., no port)"));
         }
         if !hosts.contains(&h) {
@@ -379,7 +431,10 @@ fn boolean(text: &str) -> Result<bool, String> {
 fn definitions_url(text: &str) -> Result<String, String> {
     let mut out: Vec<&str> = Vec::new();
     for url in text.split_ascii_whitespace() {
-        let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).ok_or_else(|| format!("{url:?} is not an http or https URL (empty: no download)"))?;
+        let rest = url
+            .strip_prefix("https://")
+            .or_else(|| url.strip_prefix("http://"))
+            .ok_or_else(|| format!("{url:?} is not an http or https URL (empty: no download)"))?;
         if rest.is_empty() || rest.starts_with(['/', '?', '#']) || url.bytes().any(|b| b < b' ' || b == 0x7f) {
             return Err(format!("{url:?} has no host, or holds a control character"));
         }
@@ -473,10 +528,47 @@ mod tests {
         let file = vec![(Name::DeadlineSeconds, "30".to_string(), Source::File)];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("certificateValidation", "disabled")]);
         let s = Settings::resolve(&file, &stored).expect("resolves");
-        assert_eq!(s.values, Values { deadline_s: 30, certificate_validation: Validation::Disabled, listen: "127.0.0.1:9696".parse().unwrap(), url_base: "/x".into(), global_proxy: None, definitions_url: crate::upstream::DEFAULT_URL.into(), history_days: 30, log_level: crate::log::Level::Info, backup_folder: String::new(), backup_interval_days: 7, backup_retention_days: 28, ..Values::default() });
+        assert_eq!(
+            s.values,
+            Values {
+                deadline_s: 30,
+                certificate_validation: Validation::Disabled,
+                listen: "127.0.0.1:9696".parse().unwrap(),
+                url_base: "/x".into(),
+                global_proxy: None,
+                definitions_url: crate::upstream::DEFAULT_URL.into(),
+                history_days: 30,
+                log_level: crate::log::Level::Info,
+                backup_folder: String::new(),
+                backup_interval_days: 7,
+                backup_retention_days: 28,
+                ..Values::default()
+            }
+        );
         let sources: Vec<Source> = Name::ALL.iter().map(|&n| s.source(n)).collect();
-        assert_eq!(sources, [Source::File, Source::Api, Source::Default, Source::Api, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default, Source::Default]);
-        let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")])).expect("a stored value the file overrides is not read");
+        assert_eq!(
+            sources,
+            [
+                Source::File,
+                Source::Api,
+                Source::Default,
+                Source::Api,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default,
+                Source::Default
+            ]
+        );
+        let s = Settings::resolve(&file, &texts(&[("deadlineSeconds", "nonsense")]))
+            .expect("a stored value the file overrides is not read");
         assert_eq!(s.values.deadline_s, 30);
         let mut s = Settings::resolve(&[], &[]).expect("defaults");
         assert_eq!(s, Settings::default());
@@ -499,12 +591,24 @@ mod tests {
             (Name::UrlBase, "/a.b/c-d~_e//", "/a.b/c-d~_e"),
             (Name::UrlBase, "/", ""),
             (Name::UrlBase, "", ""),
-            (Name::GlobalProxy, r#"{"kind":"http","host":"proxy.lan","port":3128}"#, r#"{"kind":"http","host":"proxy.lan","port":3128,"bypass":[],"bypass_local":true}"#),
-            (Name::GlobalProxy, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#, r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#),
+            (
+                Name::GlobalProxy,
+                r#"{"kind":"http","host":"proxy.lan","port":3128}"#,
+                r#"{"kind":"http","host":"proxy.lan","port":3128,"bypass":[],"bypass_local":true}"#,
+            ),
+            (
+                Name::GlobalProxy,
+                r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#,
+                r#"{"kind":"socks5","host":"::1","port":1080,"username":"u","password":"p","bypass":["*.example.org","192.168.1.*"],"bypass_local":false}"#,
+            ),
             (Name::GlobalProxy, "", ""),
             (Name::LogLevel, "warn", "warn"),
             (Name::LogLevel, "Trace", "debug"),
-            (Name::DefinitionsUrl, "https://indexers.prowlarr.com/master/12/package.zip", "https://indexers.prowlarr.com/master/12/package.zip"),
+            (
+                Name::DefinitionsUrl,
+                "https://indexers.prowlarr.com/master/12/package.zip",
+                "https://indexers.prowlarr.com/master/12/package.zip",
+            ),
             (Name::DefinitionsUrl, "http://127.0.0.1:8080/defs.zip?x=1", "http://127.0.0.1:8080/defs.zip?x=1"),
             (Name::DefinitionsUrl, "", ""),
             (Name::DefinitionsUrl, " \n", ""),
@@ -604,10 +708,17 @@ mod tests {
         let flag = Settings::resolve(&[(Name::HistoryDays, "-1".into(), Source::Flag)], &[]).unwrap_err();
         assert!(flag.starts_with("--history-days: \"-1\" is not a whole number of days"), "{flag}");
         let stored = Settings::resolve(&[], &texts(&[("listen", "nowhere")])).unwrap_err();
-        assert!(stored.starts_with("the store's setting listen: ") && stored.ends_with("set listen in the config file (or DREDGR_LISTEN or --listen), which wins over the store"), "{stored}");
+        assert!(
+            stored.starts_with("the store's setting listen: ")
+                && stored.ends_with(
+                    "set listen in the config file (or DREDGR_LISTEN or --listen), which wins over the store"
+                ),
+            "{stored}"
+        );
         let unknown = Settings::resolve(&[], &texts(&[("color", "red")])).unwrap_err();
         assert!(unknown.contains("\"color\""), "{unknown}");
-        let basic = Settings::resolve(&[(Name::AuthenticationMethod, "basic".into(), Source::Environment)], &[]).unwrap_err();
+        let basic =
+            Settings::resolve(&[(Name::AuthenticationMethod, "basic".into(), Source::Environment)], &[]).unwrap_err();
         assert!(basic.starts_with("DREDGR_AUTHENTICATION_METHOD: basic is no longer supported"), "{basic}");
         let other = Values::default().set(Name::AuthenticationMethod, "Forms").unwrap_err();
         assert_eq!(other, "\"Forms\" is not none, forms or external");
@@ -630,13 +741,26 @@ mod tests {
         ];
         let stored = texts(&[("deadlineSeconds", "60"), ("urlBase", "/x"), ("historyDays", "5")]);
         let s = Settings::resolve(&given, &stored).expect("resolves");
-        assert_eq!((s.values.deadline_s, s.values.listen.to_string(), s.values.url_base.as_str(), s.values.history_days), (10, "0.0.0.0:9696".to_string(), "/env", 5));
-        let sources: Vec<Source> = [Name::DeadlineSeconds, Name::Listen, Name::UrlBase, Name::HistoryDays, Name::LogLevel].iter().map(|&n| s.source(n)).collect();
+        assert_eq!(
+            (s.values.deadline_s, s.values.listen.to_string(), s.values.url_base.as_str(), s.values.history_days),
+            (10, "0.0.0.0:9696".to_string(), "/env", 5)
+        );
+        let sources: Vec<Source> =
+            [Name::DeadlineSeconds, Name::Listen, Name::UrlBase, Name::HistoryDays, Name::LogLevel]
+                .iter()
+                .map(|&n| s.source(n))
+                .collect();
         assert_eq!(sources, [Source::Flag, Source::File, Source::Environment, Source::Api, Source::Default]);
         assert_eq!(sources.iter().map(|s| s.fixed()).collect::<Vec<_>>(), [true, true, true, false, false]);
-        let bad_file = vec![(Name::DeadlineSeconds, "0".to_string(), Source::File), (Name::DeadlineSeconds, "10".to_string(), Source::Flag)];
+        let bad_file = vec![
+            (Name::DeadlineSeconds, "0".to_string(), Source::File),
+            (Name::DeadlineSeconds, "10".to_string(), Source::Flag),
+        ];
         assert!(Settings::resolve(&bad_file, &[]).unwrap_err().starts_with("the config file's deadline_s"));
-        assert_eq!((Name::GlobalProxy.env_key(), Name::GlobalProxy.flag()), ("DREDGR_GLOBAL_PROXY".to_string(), "--global-proxy".to_string()));
+        assert_eq!(
+            (Name::GlobalProxy.env_key(), Name::GlobalProxy.flag()),
+            ("DREDGR_GLOBAL_PROXY".to_string(), "--global-proxy".to_string())
+        );
     }
 
     /// The users' guide (`docs/user/configuration.md`) has a row for every setting with
@@ -647,7 +771,10 @@ mod tests {
         let guide = include_str!("../../../docs/user/configuration.md");
         let defaults = Values::default();
         for name in Name::ALL {
-            let row = guide.lines().find(|l| l.starts_with('|') && l.contains(&format!("| `{}` |", name.file_key()))).unwrap_or_else(|| panic!("no row for {}", name.file_key()));
+            let row = guide
+                .lines()
+                .find(|l| l.starts_with('|') && l.contains(&format!("| `{}` |", name.file_key())))
+                .unwrap_or_else(|| panic!("no row for {}", name.file_key()));
             for text in [name.env_key(), name.flag(), name.key().to_string()] {
                 assert!(row.contains(&format!("| `{text}` |")), "{}'s row lacks {text}: {row}", name.file_key());
             }

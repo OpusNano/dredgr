@@ -12,13 +12,31 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "knaben", implementation: "Knaben", groups, clocked, request_headers: &[], preset: None, api_host: true };
+pub const TRACKER: Tracker = Tracker {
+    name: "knaben",
+    implementation: "Knaben",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: true,
+};
 
 const JSON: &str = "application/json";
 const HTML: &str = "text/html; charset=utf-8";
 
 #[allow(clippy::too_many_arguments)]
-fn hit(id: u32, title: &str, cats: &[u64], bytes: u64, seeders: u32, peers: u32, date: &str, link: bool, magnet: bool) -> Value {
+fn hit(
+    id: u32,
+    title: &str,
+    cats: &[u64],
+    bytes: u64,
+    seeders: u32,
+    peers: u32,
+    date: &str,
+    link: bool,
+    magnet: bool,
+) -> Value {
     let hash = format!("{:040X}", u64::from(id) * 0x9E37_79B9);
     let dn = title.replace(' ', "+");
     json!({
@@ -46,9 +64,39 @@ fn hit(id: u32, title: &str, cats: &[u64], bytes: u64, seeders: u32, peers: u32,
 /// date without its offset), an album (file only, a fraction and another offset).
 pub(super) fn hits() -> Vec<Value> {
     vec![
-        hit(1, "Sousou no Frieren S01E28 1080p WEB H264-GRP", &[2_001_000], 1_446_036_224, 50, 7, "2024-03-22T17:01:23+00:00", true, true),
-        hit(2, "Dune Part Two 2024 2160p UHD BluRay x265-GRP", &[3_003_000], 21_474_836_480, 120, 30, "2024-05-12T10:00:00", false, true),
-        hit(3, "Some Artist - Some Album (2023) [FLAC]", &[1_002_000], 412_000_000, 3, 0, "2024-01-02T03:04:05.123+02:00", true, false),
+        hit(
+            1,
+            "Sousou no Frieren S01E28 1080p WEB H264-GRP",
+            &[2_001_000],
+            1_446_036_224,
+            50,
+            7,
+            "2024-03-22T17:01:23+00:00",
+            true,
+            true,
+        ),
+        hit(
+            2,
+            "Dune Part Two 2024 2160p UHD BluRay x265-GRP",
+            &[3_003_000],
+            21_474_836_480,
+            120,
+            30,
+            "2024-05-12T10:00:00",
+            false,
+            true,
+        ),
+        hit(
+            3,
+            "Some Artist - Some Album (2023) [FLAC]",
+            &[1_002_000],
+            412_000_000,
+            3,
+            0,
+            "2024-01-02T03:04:05.123+02:00",
+            true,
+            false,
+        ),
     ]
 }
 
@@ -56,11 +104,41 @@ pub(super) fn hits() -> Vec<Value> {
 fn all() -> Vec<Value> {
     let mut v = hits();
     v.push(hit(4, "Dead Torrent 2020 720p", &[3_001_000], 700_000_000, 0, 4, "2024-02-02T02:02:02+00:00", true, true));
-    v.push(hit(5, "[Group] Some Anime - 05 (1080p)", &[6_001_000], 1_400_000_000, 9, 1, "2024-03-01T00:00:00+00:00", false, true));
+    v.push(hit(
+        5,
+        "[Group] Some Anime - 05 (1080p)",
+        &[6_001_000],
+        1_400_000_000,
+        9,
+        1,
+        "2024-03-01T00:00:00+00:00",
+        false,
+        true,
+    ));
     v.push(hit(6, "Unknown Category Thing", &[99], 1_000, 2, 2, "2024-03-02T00:00:00+00:00", false, true));
-    v.push(hit(7, "Two Categories Show S02 1080p", &[2_000_000, 6_000_000], 9_000_000_000, 11, 3, "2024-03-03T00:00:00+00:00", true, true));
+    v.push(hit(
+        7,
+        "Two Categories Show S02 1080p",
+        &[2_000_000, 6_000_000],
+        9_000_000_000,
+        11,
+        3,
+        "2024-03-03T00:00:00+00:00",
+        true,
+        true,
+    ));
     v.push(hit(8, "Adult Video 2024", &[5_001_000], 2_000_000_000, 5, 5, "2024-03-04T00:00:00+00:00", false, true));
-    v.push(hit(9, "Some Ebook Collection EPUB", &[9_001_000], 50_000_000, 4, 0, "2024-03-05T00:00:00+00:00", true, true));
+    v.push(hit(
+        9,
+        "Some Ebook Collection EPUB",
+        &[9_001_000],
+        50_000_000,
+        4,
+        0,
+        "2024-03-05T00:00:00+00:00",
+        true,
+        true,
+    ));
     v.push(hit(10, "Some Game PS2 PAL", &[7_003_000], 4_000_000_000, 1, 0, "2024-03-06T00:00:00+00:00", true, true));
     v.push(hit(11, "No Categories Hit", &[], 1_000, 1, 0, "2024-03-07T00:00:00+00:00", false, true));
     v
@@ -76,7 +154,8 @@ fn api_route(status: u16, content_type: &str, body: &str) -> Vec<Value> {
 
 fn site_with(api: Vec<Value>) -> Value {
     let mut routes = api;
-    routes.push(json!({"method": "GET", "path": "", "status": 200, "content_type": JSON, "body": "{\"status\":\"ok\"}"}));
+    routes
+        .push(json!({"method": "GET", "path": "", "status": 200, "content_type": JSON, "body": "{\"status\":\"ok\"}"}));
     for id in 1..=12 {
         routes.push(json!({"method": "GET", "path": format!("dl/{id}.torrent"), "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
     }
@@ -90,7 +169,8 @@ fn site(hits: &[Value]) -> Value {
 /// Hits of the shapes Prowlarr is expected to read without failing, one answer: titles,
 /// links, magnets, hashes, counts that are kept or dropped.
 fn shapes() -> Vec<Value> {
-    let base = |id: u32, title: &str| hit(id, title, &[2_001_000], 1_000_000, 5, 2, "2024-04-01T12:00:00+00:00", true, true);
+    let base =
+        |id: u32, title: &str| hit(id, title, &[2_001_000], 1_000_000, 5, 2, "2024-04-01T12:00:00+00:00", true, true);
     let mut v = Vec::new();
     let mut h = base(1, "Link Null Magnet Set");
     h["link"] = Value::Null;
@@ -261,13 +341,32 @@ fn groups() -> Vec<Group> {
         Group {
             name: "shapes",
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site(&shapes()) }, search("shapes", &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site(&shapes()) },
+                search("shapes", &[("t", "search")]),
+            ],
         },
-        Group { name: "add-empty", settings: plain(), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] },
+        Group {
+            name: "add-empty",
+            settings: plain(),
+            steps: vec![
+                Step::Site { site: site(&[]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
+        },
         Group {
             name: "add-dead",
             settings: plain(),
-            steps: vec![Step::Site { site: site(&all()[3..4]) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&all()[3..4]) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
         },
     ];
     let one = || body(&hits()[..1]);
@@ -279,8 +378,18 @@ fn groups() -> Vec<Group> {
         ("e500", api_route(500, HTML, "<html>Server Error</html>")),
         ("e503", api_route(503, HTML, "<html>Service unavailable</html>")),
         ("e204", api_route(204, JSON, "")),
-        ("redirect-away", vec![json!({"method": "POST", "path": "v1", "status": 302, "content_type": HTML, "headers": [["Location", "{API}moved"]], "body": ""})]),
-        ("redirect-307", vec![json!({"method": "POST", "path": "v1", "status": 307, "content_type": HTML, "headers": [["Location", "{API}moved"]], "body": ""})]),
+        (
+            "redirect-away",
+            vec![
+                json!({"method": "POST", "path": "v1", "status": 302, "content_type": HTML, "headers": [["Location", "{API}moved"]], "body": ""}),
+            ],
+        ),
+        (
+            "redirect-307",
+            vec![
+                json!({"method": "POST", "path": "v1", "status": 307, "content_type": HTML, "headers": [["Location", "{API}moved"]], "body": ""}),
+            ],
+        ),
         ("json-as-html", api_route(200, HTML, &one())),
         ("json-charset", api_route(200, "application/json; charset=utf-8", &one())),
         ("text-plain", api_route(200, "text/plain", &one())),
@@ -295,10 +404,13 @@ fn groups() -> Vec<Group> {
         ("array-body", api_route(200, JSON, &format!("[{}]", hits()[0]))),
         ("html", api_route(200, JSON, "<!DOCTYPE html><html><body>Just a moment...</body></html>")),
         ("truncated", api_route(200, JSON, &one()[..120])),
-        ("trailing-comma", api_route(200, JSON, &{
-            let b = one();
-            format!("{},}}", &b[..b.len() - 1])
-        })),
+        (
+            "trailing-comma",
+            api_route(200, JSON, &{
+                let b = one();
+                format!("{},}}", &b[..b.len() - 1])
+            }),
+        ),
         ("comment", api_route(200, JSON, &format!("/* hits */{}", one()))),
         ("bom", api_route(200, JSON, &format!("\u{feff}{}", one()))),
     ];
@@ -389,12 +501,18 @@ fn groups() -> Vec<Group> {
         let mut answer = body(&e);
         if case == "key-twice" {
             // A key written twice (System.Text.Json keeps the last).
-            answer = answer.replacen("\"title\":\"Twice First\"", "\"title\":\"Twice First\",\"title\":\"Twice Last\"", 1);
+            answer =
+                answer.replacen("\"title\":\"Twice First\"", "\"title\":\"Twice First\",\"title\":\"Twice Last\"", 1);
         }
         g.push(Group {
             name: case,
             settings: plain(),
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_with(api_route(200, JSON, &answer)) }, search(case, &[("t", "search")])],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                Step::Site { site: site_with(api_route(200, JSON, &answer)) },
+                search(case, &[("t", "search")]),
+            ],
         });
     }
     g
@@ -452,19 +570,48 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native knaben`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native knaben`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn requests(s: &Value) -> Vec<(String, String, Value)> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| (u["method"].as_str().unwrap_or("").to_string(), u["uri"].as_str().unwrap_or("").to_string(), u["body"].as_str().and_then(|b| serde_json::from_str(b).ok()).unwrap_or(Value::Null))).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| {
+                (
+                    u["method"].as_str().unwrap_or("").to_string(),
+                    u["uri"].as_str().unwrap_or("").to_string(),
+                    u["body"].as_str().and_then(|b| serde_json::from_str(b).ok()).unwrap_or(Value::Null),
+                )
+            })
+            .collect()
     }
 
     /// Every search a POST to the fixed API: the term cleaned and trimmed with TV's episode,
@@ -473,17 +620,37 @@ mod tests {
     #[test]
     fn knaben_asks_as_prowlarr() {
         let doc = golden(Phase::Cases);
-        for (g, case, query) in [("modes-a", "spaces", "lead  and   trail"), ("modes-tv", "tv-season-ep", "Some Show S02E05"), ("modes-tv", "tv-daily", "Some Show 2024.11.05"), ("modes-tv", "tv-season-only", "S03")] {
+        for (g, case, query) in [
+            ("modes-a", "spaces", "lead  and   trail"),
+            ("modes-tv", "tv-season-ep", "Some Show S02E05"),
+            ("modes-tv", "tv-daily", "Some Show 2024.11.05"),
+            ("modes-tv", "tv-season-only", "S03"),
+        ] {
             let r = requests(step(&doc, g, "search", Some(case)));
-            assert_eq!((r.len(), r[0].0.as_str(), r[0].1.as_str(), r[0].2["query"].as_str()), (1, "POST", "/v1", Some(query)), "{g} {case}");
+            assert_eq!(
+                (r.len(), r[0].0.as_str(), r[0].1.as_str(), r[0].2["query"].as_str()),
+                (1, "POST", "/v1", Some(query)),
+                "{g} {case}"
+            );
         }
         let cats = |case: &str| requests(step(&doc, "cats", "search", Some(case)))[0].2["categories"].clone();
         assert_eq!(cats("console-ps3"), serde_json::json!([7_002_000, 7_003_000, 7_004_000]));
         assert_eq!(cats("custom"), serde_json::json!([2_002_000]));
-        for (g, case) in [("cats", "unknown"), ("modes-c", "movie-year"), ("modes-c", "music-artist"), ("modes-tv", "tv-imdb"), ("paging", "offset")] {
+        for (g, case) in [
+            ("cats", "unknown"),
+            ("modes-c", "movie-year"),
+            ("modes-c", "music-artist"),
+            ("modes-tv", "tv-imdb"),
+            ("paging", "offset"),
+        ] {
             assert!(requests(step(&doc, g, "search", Some(case))).is_empty(), "{g} {case}: not asked");
         }
-        let follow = |g: &str| requests(step(&doc, g, "search", Some("keyword"))).into_iter().map(|(m, u, _)| format!("{m} {u}")).collect::<Vec<_>>();
+        let follow = |g: &str| {
+            requests(step(&doc, g, "search", Some("keyword")))
+                .into_iter()
+                .map(|(m, u, _)| format!("{m} {u}"))
+                .collect::<Vec<_>>()
+        };
         assert_eq!(follow("redirect-away"), ["POST /v1", "GET /moved"]);
         assert_eq!(follow("redirect-307"), ["POST /v1", "POST /moved"]);
     }
@@ -495,7 +662,17 @@ mod tests {
     #[test]
     fn knaben_fails_as_observed() {
         let doc = golden(Phase::Cases);
-        for (g, status, asked) in [("e500", 429, 3), ("e204", 429, 1), ("json-upper", 429, 1), ("json-charset", 200, 1), ("null-body", 200, 1), ("hits-null", 200, 1), ("trailing-comma", 200, 1), ("comment", 429, 1), ("hit-null", 429, 1)] {
+        for (g, status, asked) in [
+            ("e500", 429, 3),
+            ("e204", 429, 1),
+            ("json-upper", 429, 1),
+            ("json-charset", 200, 1),
+            ("null-body", 200, 1),
+            ("hits-null", 200, 1),
+            ("trailing-comma", 200, 1),
+            ("comment", 429, 1),
+            ("hit-null", 429, 1),
+        ] {
             let s = step(&doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), requests(s).len()), (Some(status), asked), "{g}");
         }
@@ -507,7 +684,11 @@ mod tests {
         }
         let n = |g: &str| step(&doc, g, "search", Some(g))["items"].as_array().map_or(0, Vec::len);
         assert_eq!((n("seeders-missing"), n("title-null"), n("date-day"), n("key-twice")), (2, 2, 3, 3));
-        assert_eq!(step(&doc, "shapes", "search", None)["items"].as_array().map(Vec::len), Some(18), "23 hits: no seeders, no title, no category (twice), a GUID twice dropped");
+        assert_eq!(
+            step(&doc, "shapes", "search", None)["items"].as_array().map(Vec::len),
+            Some(18),
+            "23 hits: no seeders, no title, no category (twice), a GUID twice dropped"
+        );
         let clock = golden(Phase::Clocked);
         assert_eq!(step(&clock, "c-503", "search", Some("limited"))["upstream"].as_array().map(Vec::len), Some(3));
     }

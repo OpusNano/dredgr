@@ -135,7 +135,27 @@ pub struct Entry {
 /// sync asks with no term and no ids; Prowlarr's history has a kind of its own for it).
 pub fn event_of(q: &Query) -> Event {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|s| s.trim().is_empty());
-    let fields = [&q.q, &q.season, &q.ep, &q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid, &q.year, &q.genre, &q.album, &q.artist, &q.label, &q.track, &q.author, &q.title, &q.publisher];
+    let fields = [
+        &q.q,
+        &q.season,
+        &q.ep,
+        &q.imdbid,
+        &q.tvdbid,
+        &q.tmdbid,
+        &q.rid,
+        &q.tvmazeid,
+        &q.traktid,
+        &q.doubanid,
+        &q.year,
+        &q.genre,
+        &q.album,
+        &q.artist,
+        &q.label,
+        &q.track,
+        &q.author,
+        &q.title,
+        &q.publisher,
+    ];
     if fields.into_iter().all(blank) { Event::Rss } else { Event::Query }
 }
 
@@ -204,7 +224,14 @@ pub fn push_query_text(q: &Query, out: &mut String) {
             put(name, v);
         }
     }
-    let numbers = [("limit", q.limit.map(u64::from)), ("offset", q.offset.map(u64::from)), ("minage", q.minage.map(u64::from)), ("maxage", q.maxage.map(u64::from)), ("minsize", q.minsize), ("maxsize", q.maxsize)];
+    let numbers = [
+        ("limit", q.limit.map(u64::from)),
+        ("offset", q.offset.map(u64::from)),
+        ("minage", q.minage.map(u64::from)),
+        ("maxage", q.maxage.map(u64::from)),
+        ("minsize", q.minsize),
+        ("maxsize", q.maxsize),
+    ];
     for (name, v) in numbers {
         if let Some(v) = v {
             let _ = write!(out, "&{name}={v}");
@@ -260,7 +287,10 @@ mod tests {
         q.tvdbid = Some("73244".into());
         q.limit = Some(100);
         q.offset = Some(0);
-        assert_eq!(query_text(&q), "t=tvsearch&q=The+Office+%26+Co&cat=5000,5030&tvdbid=73244&season=1&ep=2&limit=100&offset=0");
+        assert_eq!(
+            query_text(&q),
+            "t=tvsearch&q=The+Office+%26+Co&cat=5000,5030&tvdbid=73244&season=1&ep=2&limit=100&offset=0"
+        );
         assert_eq!(query_text(&query(SearchType::Movie)), "t=movie");
     }
 
@@ -269,15 +299,26 @@ mod tests {
         let mut body = "<html><title>Login</title>".to_string().into_bytes();
         body.resize(GLIMPSE_BYTES - 1, b' ');
         body.extend_from_slice("é and more".as_bytes());
-        let resp = dredgr_engine::search::Response { status: 200, headers: vec![("Content-Type".into(), "text/html".into())], body };
+        let resp = dredgr_engine::search::Response {
+            status: 200,
+            headers: vec![("Content-Type".into(), "text/html".into())],
+            body,
+        };
         let mut g = Glimpse { head: vec![1, 2, 3], ..Glimpse::default() };
         g.take(&resp);
-        assert_eq!((g.status, g.content_type.as_str(), g.bytes, g.head.len()), (200, "text/html", resp.body.len() as u64, GLIMPSE_BYTES));
+        assert_eq!(
+            (g.status, g.content_type.as_str(), g.bytes, g.head.len()),
+            (200, "text/html", resp.body.len() as u64, GLIMPSE_BYTES)
+        );
         let text = g.text();
         assert!(text.starts_with("<html><title>Login</title>"));
         assert_eq!(text.len(), GLIMPSE_BYTES - 1, "the cut é dropped, not replaced");
         let resp = dredgr_engine::search::Response { status: 500, headers: Vec::new(), body: vec![b'a', 0xff, b'b'] };
         g.take(&resp);
-        assert_eq!((g.text(), g.content_type.as_str()), ("a\u{fffd}b".to_string(), ""), "a whole body that is not UTF-8 kept, invalid bytes replaced");
+        assert_eq!(
+            (g.text(), g.content_type.as_str()),
+            ("a\u{fffd}b".to_string(), ""),
+            "a whole body that is not UTF-8 kept, invalid bytes replaced"
+        );
     }
 }

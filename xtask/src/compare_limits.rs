@@ -80,7 +80,10 @@ fn next_half_past_noon(now: i64) -> i64 {
 /// The site's requests in the mock's log: (method, URI, status).
 fn upstream() -> Vec<Value> {
     let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter().filter(|e| e["site"] == SITE).map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]})).collect()
+    log.into_iter()
+        .filter(|e| e["site"] == SITE)
+        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
+        .collect()
 }
 
 fn short(s: &str) -> String {
@@ -89,9 +92,12 @@ fn short(s: &str) -> String {
 
 /// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
 pub(crate) fn site_config(base: &str, failing: bool) -> Value {
-    let mut routes = vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
+    let mut routes =
+        vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
     for n in FILES {
-        routes.push(json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}));
+        routes.push(
+            json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}),
+        );
     }
     let fallback = if failing { answer(500, "text/plain", "broken") } else { answer(200, RSS, &site_page(base)) };
     json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": fallback})
@@ -114,7 +120,8 @@ impl Run {
 
     fn get(&self, path: &str) -> http::Reply {
         let sep = if path.contains('?') { '&' } else { '?' };
-        http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={}", self.key)), 120).unwrap_or_else(|e| panic!("{path}: {e}"))
+        http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={}", self.key)), 120)
+            .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
     fn push(&mut self, mut step: Value) {
@@ -138,7 +145,12 @@ impl Run {
         if items.is_empty() {
             answer["body"] = json!(short(&scrub_key(&r.body, &self.key)));
         }
-        println!("--- {label} (+{at} s): {} {} items, {} upstream", r.status, items.len(), answer["upstream"].as_array().map_or(0, Vec::len));
+        println!(
+            "--- {label} (+{at} s): {} {} items, {} upstream",
+            r.status,
+            items.len(),
+            answer["upstream"].as_array().map_or(0, Vec::len)
+        );
         self.push(json!({"step": label, "at": at, "done": done, "path": path, "answer": answer}));
         item_links(&r.body)
     }
@@ -151,7 +163,11 @@ impl Run {
         let done = self.at();
         std::thread::sleep(SETTLE);
         let location = r.header("location").map(|l| l.replace(&self.base, "{SITE}/"));
-        let body = if r.status == 200 && r.body == TORRENT { "the torrent file".to_string() } else { short(&scrub_key(&r.body, &self.key)) };
+        let body = if r.status == 200 && r.body == TORRENT {
+            "the torrent file".to_string()
+        } else {
+            short(&scrub_key(&r.body, &self.key))
+        };
         let grab = json!({"status": r.status, "headers": kept_headers(&r), "location": location, "body": body, "upstream": upstream()});
         println!("--- {label} (+{at} s): {} {}", r.status, location.as_deref().unwrap_or(""));
         let path = link.split_once("9696").map_or(link, |(_, p)| p).replace(&self.key, "{APIKEY}");
@@ -174,7 +190,8 @@ impl Run {
     fn put(&mut self, label: &str, change: impl FnOnce(&mut Value)) {
         mock("DELETE", "/__mock/log", None);
         change(&mut self.item);
-        let r = api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&self.item.to_string()));
+        let r =
+            api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&self.item.to_string()));
         assert!(r.status == 202 || r.status == 200, "{label}: {} {:.600}", r.status, r.body);
         self.item = r.json();
         std::thread::sleep(SETTLE);
@@ -194,7 +211,14 @@ impl Run {
         change(&mut item);
         let r = api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&item.to_string()));
         assert_eq!(r.status, 400, "{label}: {} {:.600}", r.status, r.body);
-        let errors: Vec<Value> = r.json().as_array().cloned().unwrap_or_default().into_iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect();
+        let errors: Vec<Value> = r
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]}))
+            .collect();
         println!("--- {label}: {errors:?}");
         self.push(json!({"step": label, "status": r.status, "errors": errors}));
     }
@@ -203,8 +227,22 @@ impl Run {
     fn health(&mut self, label: &str) {
         api(&self.key, "POST", "/api/v1/command", Some(&json!({"name": "CheckHealth"}).to_string()));
         std::thread::sleep(SETTLE);
-        let health: Vec<Value> = api(&self.key, "GET", "/api/v1/health", None).json().as_array().cloned().unwrap_or_default().into_iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect();
-        let status: Vec<Value> = api(&self.key, "GET", "/api/v1/indexerstatus", None).json().as_array().cloned().unwrap_or_default().into_iter().map(|s| json!({"indexerId": s["indexerId"], "disabledTill": s["disabledTill"].is_string()})).collect();
+        let health: Vec<Value> = api(&self.key, "GET", "/api/v1/health", None)
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]}))
+            .collect();
+        let status: Vec<Value> = api(&self.key, "GET", "/api/v1/indexerstatus", None)
+            .json()
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|s| json!({"indexerId": s["indexerId"], "disabledTill": s["disabledTill"].is_string()}))
+            .collect();
         println!("--- {label}: health {health:?}; status {status:?}");
         self.push(json!({"step": label, "health": health, "indexer_status": status}));
     }
@@ -248,7 +286,10 @@ impl Run {
 }
 
 fn field(item: &Value, name: &str) -> Value {
-    item["fields"].as_array().and_then(|f| f.iter().find(|f| f["name"] == name)).map_or(Value::Null, |f| f["value"].clone())
+    item["fields"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["name"] == name))
+        .map_or(Value::Null, |f| f["value"].clone())
 }
 
 pub fn run() -> bool {
@@ -303,7 +344,12 @@ pub fn run() -> bool {
     run.feed("paging at the query limit", &format!("/{id}/api?t=search&q=one&offset=100"));
     run.feed("newznab path at the query limit", &format!("/api/v1/indexer/{id}/newznab?t=search&q=six"));
     run.call("indexer test at the query limit", "POST", "/api/v1/indexer/test?forceTest=true", Some(&run.item.clone()));
-    run.call("aggregate search at the query limit", "GET", &format!("/api/v1/search?query=seven&indexerIds={id}&type=search&limit=100&offset=0"), None);
+    run.call(
+        "aggregate search at the query limit",
+        "GET",
+        &format!("/api/v1/search?query=seven&indexerIds={id}&type=search&limit=100&offset=0"),
+        None,
+    );
     run.health("health at the query limit");
     run.history("history at the query limit");
 
@@ -387,7 +433,12 @@ pub fn run() -> bool {
     run.site("site up again", false);
     run.advance("+52 h 20 min", 52 * 3600 + 20 * 60);
     run.feed("search after the failed one", &q("after"));
-    let probes = [("rss", format!("/{id}/api?t=search")), ("tvsearch", format!("/{id}/api?t=tvsearch&q=tv")), ("paging", format!("/{id}/api?t=search&q=page&offset=100")), ("newznab path", format!("/api/v1/indexer/{id}/newznab?t=search&q=nz"))];
+    let probes = [
+        ("rss", format!("/{id}/api?t=search")),
+        ("tvsearch", format!("/{id}/api?t=tvsearch&q=tv")),
+        ("paging", format!("/{id}/api?t=search&q=page&offset=100")),
+        ("newznab path", format!("/api/v1/indexer/{id}/newznab?t=search&q=nz")),
+    ];
     for (n, (kind, path)) in probes.iter().enumerate() {
         let h = 54 + 2 * n as i64;
         run.advance(&format!("+{h} h"), h * 3600);
@@ -404,7 +455,8 @@ pub fn run() -> bool {
         "clock": "stepped", "t0_local": "12:30", "utc_offset_s": zone,
         "query_limit": QUERY_LIMIT, "grab_limit": GRAB_LIMIT, "steps": run.steps,
     });
-    std::fs::write(dir.join("limits.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    std::fs::write(dir.join("limits.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
     println!("\nreal time {} s; Prowlarr's answers are in {}", real.elapsed().as_secs(), dir.display());
     true
 }
@@ -428,7 +480,11 @@ mod tests {
     fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/limits/limits.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display())),
+        )
+        .expect("json")
     }
 
     /// Requests counted against one limit: when each was let through.
@@ -452,7 +508,10 @@ mod tests {
     }
 
     fn message(kind: &str, limit: u64, window: i64) -> String {
-        format!("<error code=\"429\" description=\"User configurable Indexer {kind} Limit of {limit} in last {} hour(s) reached.\" />", window / 3600)
+        format!(
+            "<error code=\"429\" description=\"User configurable Indexer {kind} Limit of {limit} in last {} hour(s) reached.\" />",
+            window / 3600
+        )
     }
 
     /// Every answer of the recording as the rule predicts it: which requests are refused (all of
@@ -483,21 +542,45 @@ mod tests {
                 continue;
             }
             if let Some(events) = step["history"].as_array() {
-                let counted = |e: &&Value| e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss";
-                assert_eq!(events.iter().filter(counted).count(), queries.at.len() + grabs.at.len(), "{label}: history");
+                let counted = |e: &&Value| {
+                    e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss"
+                };
+                assert_eq!(
+                    events.iter().filter(counted).count(),
+                    queries.at.len() + grabs.at.len(),
+                    "{label}: history"
+                );
                 continue;
             }
             let check = |answer: &Value, kind: &str, limit: Option<u64>, refused: Option<i64>| {
-                let retry = answer["headers"].as_array().and_then(|h| h.iter().find(|h| h[0] == "retry-after")).and_then(|h| h[1].as_str()).map(|r| r.parse::<i64>().expect("seconds"));
+                let retry = answer["headers"]
+                    .as_array()
+                    .and_then(|h| h.iter().find(|h| h[0] == "retry-after"))
+                    .and_then(|h| h[1].as_str())
+                    .map(|r| r.parse::<i64>().expect("seconds"));
                 let body = answer["body"].as_str().unwrap_or("");
                 match refused {
                     Some(left) => {
                         assert_eq!(answer["status"], 429, "{label}");
                         assert!(body.ends_with(&message(kind, limit.expect("a limit"), window)), "{label}: {body}");
                         let retry = retry.expect("Retry-After");
-                        assert!((-2..=2).contains(&(retry - left)), "{label}: Retry-After {retry}, the rule says {left}");
-                        assert_eq!(answer["upstream"].as_array().map_or(0, Vec::len), 0, "{label}: the site is not asked");
-                        assert_eq!(answer["headers"].as_array().and_then(|h| h.iter().find(|h| h[0] == "content-type")).map(|h| h[1].clone()), Some("application/rss+xml".into()), "{label}");
+                        assert!(
+                            (-2..=2).contains(&(retry - left)),
+                            "{label}: Retry-After {retry}, the rule says {left}"
+                        );
+                        assert_eq!(
+                            answer["upstream"].as_array().map_or(0, Vec::len),
+                            0,
+                            "{label}: the site is not asked"
+                        );
+                        assert_eq!(
+                            answer["headers"]
+                                .as_array()
+                                .and_then(|h| h.iter().find(|h| h[0] == "content-type"))
+                                .map(|h| h[1].clone()),
+                            Some("application/rss+xml".into()),
+                            "{label}"
+                        );
                     }
                     None => assert!(!body.contains("User configurable"), "{label}: refused, the rule lets it through"),
                 }
@@ -514,10 +597,18 @@ mod tests {
                 let path = step["path"].as_str().expect("path");
                 let refused = queries.refused(now, query_limit, window);
                 if path.starts_with("/api/v1/indexer/test") {
-                    assert_eq!((answer["status"].as_u64(), answer["body"].as_str()), (Some(200), Some("{}")), "{label}: the test is never refused");
+                    assert_eq!(
+                        (answer["status"].as_u64(), answer["body"].as_str()),
+                        (Some(200), Some("{}")),
+                        "{label}: the test is never refused"
+                    );
                 } else if path.starts_with("/api/v1/search") {
                     assert!(refused.is_some(), "{label}: recorded at the limit only");
-                    assert_eq!((answer["status"].as_u64(), answer["body"].as_str()), (Some(200), Some("[]")), "{label}: left out without a word");
+                    assert_eq!(
+                        (answer["status"].as_u64(), answer["body"].as_str()),
+                        (Some(200), Some("[]")),
+                        "{label}: left out without a word"
+                    );
                 } else {
                     check(answer, "Query", query_limit, refused);
                     if refused.is_none() && !path.contains("t=caps") {
@@ -526,7 +617,10 @@ mod tests {
                 }
                 checked += 1;
             } else if let Some(health) = step["health"].as_array() {
-                assert!(health.is_empty() && step["indexer_status"].as_array().is_some_and(Vec::is_empty), "{label}: no health issue, no back-off");
+                assert!(
+                    health.is_empty() && step["indexer_status"].as_array().is_some_and(Vec::is_empty),
+                    "{label}: no health issue, no back-off"
+                );
             }
         }
         assert_eq!(checked, 49, "requests in the recording");
@@ -556,7 +650,11 @@ mod replay {
     fn golden() -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/limits/limits.json"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display())),
+        )
+        .expect("json")
     }
 
     /// What dredgr does on purpose otherwise than Prowlarr here: none.
@@ -583,7 +681,12 @@ mod replay {
             assert_eq!(got.body, their_body, "{label}");
             assert!((retry - their_retry).abs() <= 2, "{label}: Retry-After {retry}, Prowlarr's {their_retry}");
         } else {
-            assert!(their_body.contains("Indexer is disabled till ") && got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "), "{label}: {}", got.body);
+            assert!(
+                their_body.contains("Indexer is disabled till ")
+                    && got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "),
+                "{label}: {}",
+                got.body
+            );
             assert_eq!(retry, their_retry, "{label}: the back-off's Retry-After");
         }
     }
@@ -602,27 +705,51 @@ mod replay {
         let base = format!("http://{addr}/site/tzlim/");
         *site.base.lock().unwrap() = base.clone();
         let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let options = IndexerOptions { query_limit: Some(QUERY_LIMIT as u32), grab_limit: Some(GRAB_LIMIT as u32), limits_unit: LimitsUnit::Hour, ..IndexerOptions::default() };
-        let mut cfg = IndexerConfig { id: 1, name: "tzlim".into(), definition: None, torznab: Some(generic), native: None, newznab: None, base_url: format!("http://{addr}/site/tzlim"), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
+        let options = IndexerOptions {
+            query_limit: Some(QUERY_LIMIT as u32),
+            grab_limit: Some(GRAB_LIMIT as u32),
+            limits_unit: LimitsUnit::Hour,
+            ..IndexerOptions::default()
+        };
+        let mut cfg = IndexerConfig {
+            id: 1,
+            name: "tzlim".into(),
+            definition: None,
+            torznab: Some(generic),
+            native: None,
+            newznab: None,
+            base_url: format!("http://{addr}/site/tzlim"),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options,
+            source: Default::default(),
+        };
 
         let dir = std::env::temp_dir().join(format!("dredgr-xtask-limits-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("dir");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let file = vec![cfg.clone()];
-        store.call(move |c| {
-            dredgr_server::store::indexers::sync_file(c, &file).expect("sync");
-            Ok(())
-        })
-        .await
-        .expect("store");
+        store
+            .call(move |c| {
+                dredgr_server::store::indexers::sync_file(c, &file).expect("sync");
+                Ok(())
+            })
+            .await
+            .expect("store");
         let saver = dredgr_server::store::Saver::new(store.clone());
-        let built = |cfg: &IndexerConfig, uses| Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, uses));
+        let built = |cfg: &IndexerConfig, uses| {
+            Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, uses))
+        };
         let s = Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
             deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: [(1, built(&cfg, None))].into_iter().collect() }),
+            config: dredgr_server::store::Current::new(Snapshot {
+                indexers: [(1, built(&cfg, None))].into_iter().collect(),
+            }),
             hosts: Default::default(),
             zone: dredgr_server::tz::LocalZone::utc(),
             links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
@@ -642,7 +769,8 @@ mod replay {
         // As the API's change does (`native::indexers::build`).
         let change = |cfg: &IndexerConfig| {
             let old = s.indexer(1).expect("indexer");
-            let ix = Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, None).continuing(&old));
+            let ix =
+                Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, None).continuing(&old));
             s.config.replace(Snapshot { indexers: [(1, ix)].into_iter().collect() });
         };
         // The uses of the day before `at` (seconds after T0).
@@ -704,27 +832,44 @@ mod replay {
                 _ => {}
             }
             if let Some(events) = step["history"].as_array() {
-                let theirs_counted = events.iter().filter(|e| (e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss") && e["at"].as_i64().is_some_and(|t| t > at - KEPT_S)).count();
+                let theirs_counted = events
+                    .iter()
+                    .filter(|e| {
+                        (e["event"] == "releaseGrabbed" || e["event"] == "indexerQuery" || e["event"] == "indexerRss")
+                            && e["at"].as_i64().is_some_and(|t| t > at - KEPT_S)
+                    })
+                    .count();
                 assert_eq!(counted(at), theirs_counted, "{label}: counted as Prowlarr's events of the last day");
                 continue;
             }
             if step.get("health").is_some() {
                 let got = ask(&s, "/dredgr/v1/health/checks?apikey=k").await;
                 assert_eq!((got.status, got.body.as_str()), (200, "[]"), "{label}: no health issue at a limit");
-                assert!(s.indexer(1).expect("indexer").status(s.now_ms()).disabled_until.is_none(), "{label}: no back-off");
+                assert!(
+                    s.indexer(1).expect("indexer").status(s.now_ms()).disabled_until.is_none(),
+                    "{label}: no back-off"
+                );
                 continue;
             }
             if let Some(grab) = step.get("grab") {
                 let their_link = step["link"].as_str().expect("link");
                 let file = their_link.split("&file=").nth(1).map(dredgr_server::api::form_decode).expect("file");
-                let ours = links.iter().find(|(title, _)| *title == file).map(|(_, l)| l.clone()).unwrap_or_else(|| panic!("{label}: no release {file}"));
+                let ours = links
+                    .iter()
+                    .find(|(title, _)| *title == file)
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_else(|| panic!("{label}: no release {file}"));
                 let before = counted(at);
                 let got = ask(&s, ours.strip_prefix("http://localhost:9696").expect("dredgr's link")).await;
                 same_answer(label, &got, grab);
                 assert_eq!(got.location.as_deref(), grab["location"].as_str(), "{label}");
                 assert_eq!(asked(&site), theirs(&grab["upstream"]), "{label}: the site's requests");
                 let let_through = grab["status"] != 429;
-                assert_eq!(counted(at.max(step["done"].as_i64().expect("done"))), before + usize::from(let_through), "{label}: counted when let through");
+                assert_eq!(
+                    counted(at.max(step["done"].as_i64().expect("done"))),
+                    before + usize::from(let_through),
+                    "{label}: counted when let through"
+                );
                 checked += 1;
                 continue;
             }
@@ -733,7 +878,10 @@ mod replay {
             let before = counted(at);
             if path.starts_with("/api/v1/indexer/test") {
                 let ix = s.indexer(1).expect("indexer");
-                assert!(ix.test(&s, tokio::time::Instant::now() + std::time::Duration::from_secs(10)).await.is_ok(), "{label}: the test is never refused");
+                assert!(
+                    ix.test(&s, tokio::time::Instant::now() + std::time::Duration::from_secs(10)).await.is_ok(),
+                    "{label}: the test is never refused"
+                );
                 assert_eq!(counted(at), before, "{label}: not counted");
                 let (ours, their) = (asked(&site), theirs(&answer["upstream"]));
                 if ours != their {
@@ -745,11 +893,21 @@ mod replay {
             if path.starts_with("/api/v1/search") {
                 // EXPLAINED prowlarr-api-search: where Prowlarr leaves the indexer at its limit
                 // out of the aggregate search without a word, dredgr's 400 says why.
-                assert_eq!((answer["status"].as_u64(), answer["body"].as_str()), (Some(200), Some("[]")), "{label}: Prowlarr's answer");
+                assert_eq!(
+                    (answer["status"].as_u64(), answer["body"].as_str()),
+                    (Some(200), Some("[]")),
+                    "{label}: Prowlarr's answer"
+                );
                 let got = ask(&s, &format!("{path}&apikey=k")).await;
                 assert_eq!(got.status, 400, "{label}: {}", got.body);
-                let why = serde_json::from_str::<Value>(&got.body).expect("JSON")["description"].as_str().map(str::to_string);
-                assert!(why.as_deref().is_some_and(|d| d.contains(": User configurable Indexer Query Limit of ") && d.ends_with(" reached.")), "{label}: {why:?}");
+                let why =
+                    serde_json::from_str::<Value>(&got.body).expect("JSON")["description"].as_str().map(str::to_string);
+                assert!(
+                    why.as_deref().is_some_and(
+                        |d| d.contains(": User configurable Indexer Query Limit of ") && d.ends_with(" reached.")
+                    ),
+                    "{label}: {why:?}"
+                );
                 assert_eq!(asked(&site), theirs(&answer["upstream"]), "{label}: the site is not asked");
                 assert_eq!(counted(at), before, "{label}: not counted");
                 checked += 1;
@@ -758,7 +916,8 @@ mod replay {
             // A finished search is shared with an identical one for the hosts' spacing:
             // Prowlarr asked the site again, so the replay waits as the recording did.
             if !paths_seen.insert(path.to_string()) {
-                tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100)).await;
+                tokio::time::sleep(dredgr_server::transport::HOST_SPACING + std::time::Duration::from_millis(100))
+                    .await;
             }
             let got = ask(&s, &format!("{path}&apikey=k")).await;
             same_answer(label, &got, answer);
@@ -767,14 +926,23 @@ mod replay {
                 found.insert(format!("{label}: requests: prowlarr {their:?} | dredgr {ours:?}"));
             }
             if got.status == 200 {
-                assert_eq!(feed_items(&got.body).len() as u64, answer["items"].as_u64().expect("items"), "{label}: items");
+                assert_eq!(
+                    feed_items(&got.body).len() as u64,
+                    answer["items"].as_u64().expect("items"),
+                    "{label}: items"
+                );
                 if links.is_empty() {
                     let titles = feed_items(&got.body).into_iter().map(|i| i.get("title").cloned().unwrap_or_default());
                     links = titles.zip(item_links(&got.body)).filter_map(|(t, l)| Some((t, l?))).collect();
                 }
             }
-            let let_through = !answer["body"].as_str().is_some_and(|b| b.contains("User configurable")) && !path.contains("t=caps");
-            assert_eq!(counted(at.max(step["done"].as_i64().expect("done"))), before + usize::from(let_through), "{label}: counted when let through");
+            let let_through =
+                !answer["body"].as_str().is_some_and(|b| b.contains("User configurable")) && !path.contains("t=caps");
+            assert_eq!(
+                counted(at.max(step["done"].as_i64().expect("done"))),
+                before + usize::from(let_through),
+                "{label}: counted when let through"
+            );
             checked += 1;
         }
         assert_eq!(checked, 49, "requests in the recording");

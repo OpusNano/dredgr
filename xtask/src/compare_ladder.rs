@@ -66,37 +66,18 @@ pub(crate) fn unix(s: &str) -> Option<i64> {
 
 pub(crate) fn status_of(key: &str, id: u64) -> Value {
     let all = api(key, "GET", "/api/v1/indexerstatus", None).json();
-    all.as_array()
-        .and_then(|a| {
-            a.iter()
-                .find(|s| s["indexerId"].as_u64() == Some(id))
-                .cloned()
-        })
-        .unwrap_or(Value::Null)
+    all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(id)).cloned()).unwrap_or(Value::Null)
 }
 
 /// The site's requests since `since` in the mock's log: (seq after the last, entries).
 pub(crate) fn upstream(site: &str, since: u64) -> (u64, Vec<Value>) {
-    let log = mock(
-        "GET",
-        &format!("/__mock/log?site={site}&since={since}"),
-        None,
-    )
-    .json()
-    .as_array()
-    .cloned()
-    .unwrap_or_default();
-    let next = log
-        .iter()
-        .filter_map(|e| e["seq"].as_u64())
-        .max()
-        .map_or(since, |s| s + 1);
-    (
-        next,
-        log.into_iter()
-            .map(|e| json!({"uri": e["uri"], "status": e["status"], "recv_us": e["recv_us"]}))
-            .collect(),
-    )
+    let log = mock("GET", &format!("/__mock/log?site={site}&since={since}"), None)
+        .json()
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let next = log.iter().filter_map(|e| e["seq"].as_u64()).max().map_or(since, |s| s + 1);
+    (next, log.into_iter().map(|e| json!({"uri": e["uri"], "status": e["status"], "recv_us": e["recv_us"]})).collect())
 }
 
 struct Run<'a> {
@@ -193,16 +174,8 @@ impl Run<'_> {
         let site = lane.site;
         let (next, between) = upstream(site, lane.since);
         lane.since = next;
-        let cfg = if matches!(step, Step::Work) {
-            ok_site
-        } else {
-            failing_site
-        };
-        let r = mock(
-            "PUT",
-            &format!("/__mock/sites/{site}"),
-            Some(&cfg.to_string()),
-        );
+        let cfg = if matches!(step, Step::Work) { ok_site } else { failing_site };
+        let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
         assert_eq!(r.status, 200, "mock rejected the site change: {}", r.body);
         let q = format!("{site} {n}");
         let sent = self.now();
@@ -226,18 +199,13 @@ impl Run<'_> {
         let status = status_of(self.key, lane.id);
         let (next, up) = upstream(site, lane.since);
         lane.since = next;
-        let backoff = match (
-            status["disabledTill"].as_str().and_then(unix),
-            status["mostRecentFailure"].as_str().and_then(unix),
-        ) {
-            (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
-            _ => Value::Null,
-        };
-        println!(
-            "[{:>6} s] {site}: {step:?} -> {} ; back-off {backoff} ; status {status}",
-            self.secs(),
-            r.status
-        );
+        let backoff =
+            match (status["disabledTill"].as_str().and_then(unix), status["mostRecentFailure"].as_str().and_then(unix))
+            {
+                (Some(till), Some(last)) if till > sent - 1 => json!(till - last),
+                _ => Value::Null,
+            };
+        println!("[{:>6} s] {site}: {step:?} -> {} ; back-off {backoff} ; status {status}", self.secs(), r.status);
         lane.out.push(json!({
             "step": format!("{step:?}").to_lowercase(),
             // After the step; `sent_secs` when it was sent.
@@ -288,36 +256,15 @@ fn plan(mode: Mode) -> (&'static str, Vec<(&'static str, Vec<Step>)>) {
         Mode::Ladder => (
             "ladder",
             vec![
-                (
-                    "laddera",
-                    vec![
-                        Fail,
-                        Fail,
-                        Fail,
-                        Work,
-                        Fail,
-                        Until(17 * 60),
-                        Fail,
-                        Fail,
-                        Fail,
-                        Work,
-                        Fail,
-                    ],
-                ),
-                (
-                    "ladderb",
-                    vec![Until(16 * 60), Fail, Fail, Test, Fail, Fail],
-                ),
+                ("laddera", vec![Fail, Fail, Fail, Work, Fail, Until(17 * 60), Fail, Fail, Fail, Work, Fail]),
+                ("ladderb", vec![Until(16 * 60), Fail, Fail, Test, Fail, Fail]),
             ],
         ),
         // Ten failures from the first step reach a rung of 24 h and more if the ladder has one;
         // then a success and two failures: how far a success steps a long back-off down.
         Mode::Long => (
             "ladder-long",
-            vec![(
-                "ladderlong",
-                [vec![Until(16 * 60)], vec![Fail; 10], vec![Work, Fail, Fail]].concat(),
-            )],
+            vec![("ladderlong", [vec![Until(16 * 60)], vec![Fail; 10], vec![Work, Fail, Fail]].concat())],
         ),
     }
 }
@@ -353,11 +300,7 @@ pub fn run() -> bool {
     let ok_site = fixed_mock(caps, None, &answer(200, RSS, &page("tz-small.xml")));
     let failing_site = fixed_mock(caps, None, &answer(500, "text/plain", "broken"));
     for (site, _) in &plan {
-        let r = mock(
-            "PUT",
-            &format!("/__mock/sites/{site}"),
-            Some(&ok_site.to_string()),
-        );
+        let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&ok_site.to_string()));
         assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
     }
 
@@ -369,21 +312,13 @@ pub fn run() -> bool {
     eprintln!("Prowlarr {} is up{}", prowlarr.version, if stepped { " on the stepped clock" } else { "" });
     let key = prowlarr.key.clone();
 
-    let schema = api(&key, "GET", "/api/v1/indexer/schema", None)
-        .json()
-        .as_array()
-        .cloned()
-        .expect("schema array");
+    let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let mut ids = Vec::new();
     for (site, _) in &plan {
         let url = format!("http://127.0.7.1:{}/site/{site}", rig::MOCK_PORT);
         let item = crate::compare_newznab::generic_item(&schema, "Torznab", site, &url, None, None);
         let r = api(&key, "POST", "/api/v1/indexer", Some(&item.to_string()));
-        assert_eq!(
-            r.status, 201,
-            "adding {site} failed: {} {:.600}",
-            r.status, r.body
-        );
+        assert_eq!(r.status, 201, "adding {site} failed: {} {:.600}", r.status, r.body);
         ids.push(r.json()["id"].as_u64().expect("id"));
     }
 
@@ -407,11 +342,7 @@ pub fn run() -> bool {
         doc["clock_offset_s"] = json!(clock.offset());
         println!("\nreal time {} s, Prowlarr's clock moved {} s ahead", real_start.elapsed().as_secs(), clock.offset());
     }
-    std::fs::write(
-        dir.join(&file),
-        serde_json::to_string_pretty(&doc).expect("json") + "\n",
-    )
-    .expect("write golden");
+    std::fs::write(dir.join(&file), serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.join(&file).display());
     true
 }
@@ -437,7 +368,11 @@ pub(crate) mod replay {
     fn golden(name: &str) -> Value {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/{name}"));
-        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare ladder`", path.display()))).expect("json")
+        serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare ladder`", path.display())),
+        )
+        .expect("json")
     }
 
     /// Every indexer of a recording through a fresh dredgr indexer: (label, Prowlarr's back-off,
@@ -447,11 +382,33 @@ pub(crate) mod replay {
         let g = golden(name);
         let mut out = Vec::new();
         for (site, rec) in g.as_object().expect("object").iter().filter(|(_, v)| v["steps"].is_array()) {
-            let cfg = IndexerConfig { id: 1, name: site.clone(), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+            let cfg = IndexerConfig {
+                id: 1,
+                name: site.clone(),
+                definition: None,
+                torznab: Some(Default::default()),
+                native: None,
+                newznab: None,
+                base_url: "http://127.0.0.1:9/".into(),
+                settings: Vec::new(),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            };
             let ix = Indexer::new(cfg);
             for (n, step) in rec["steps"].as_array().expect("steps").iter().enumerate() {
                 let t = START + step["secs_since_prowlarr_start"].as_i64().expect("secs");
-                let failed = Err(Failure { message: "500".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false });
+                let failed = Err(Failure {
+                    message: "500".into(),
+                    upstream_429: None,
+                    unsupported: false,
+                    local: false,
+                    status: None,
+                    no_backoff: false,
+                    login_rejected: false,
+                });
                 let what = step["step"].as_str().expect("step");
                 match what {
                     "fail" => ix.record(&failed, UnixMs::from_s(t)),
@@ -469,7 +426,13 @@ pub(crate) mod replay {
     #[test]
     fn the_ladder_as_prowlarr_climbs_it() {
         let _grace = GRACE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        for name in ["ladder.json", "ladder-grace.json", "ladder-stepped.json", "ladder-grace-stepped.json", "ladder-long-stepped.json"] {
+        for name in [
+            "ladder.json",
+            "ladder-grace.json",
+            "ladder-stepped.json",
+            "ladder-grace-stepped.json",
+            "ladder-long-stepped.json",
+        ] {
             let steps = replay(name);
             assert!(steps.len() >= 10, "{name}: {} steps", steps.len());
             for (label, theirs, ours) in steps {
@@ -490,7 +453,18 @@ pub(crate) mod replay {
             .filter(|(_, v)| v["steps"].is_array())
             .map(|(site, rec)| {
                 let steps = rec["steps"].as_array().expect("steps").iter();
-                (site.clone(), steps.map(|s| (s["step"].as_str().expect("step").to_string(), s["answer_status"].as_i64().expect("status"), s["backoff_s"].as_i64())).collect())
+                (
+                    site.clone(),
+                    steps
+                        .map(|s| {
+                            (
+                                s["step"].as_str().expect("step").to_string(),
+                                s["answer_status"].as_i64().expect("status"),
+                                s["backoff_s"].as_i64(),
+                            )
+                        })
+                        .collect(),
+                )
             })
             .collect()
     }
@@ -499,7 +473,9 @@ pub(crate) mod replay {
     /// equal those made in real time rung for rung, the window after start included.
     #[test]
     fn the_stepped_clock_records_the_ladder_as_real_time_does() {
-        for (real, stepped) in [("ladder.json", "ladder-stepped.json"), ("ladder-grace.json", "ladder-grace-stepped.json")] {
+        for (real, stepped) in
+            [("ladder.json", "ladder-stepped.json"), ("ladder-grace.json", "ladder-grace-stepped.json")]
+        {
             assert_eq!(golden(real)["clock"], "real", "{real} is the real-time recording");
             assert_eq!(golden(stepped)["clock"], "stepped", "{stepped}");
             assert_eq!(rungs(stepped), rungs(real), "{stepped} against {real}");

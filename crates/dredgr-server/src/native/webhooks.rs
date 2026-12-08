@@ -134,7 +134,9 @@ pub(crate) fn configure(input: WebhookInput, current: Option<&stored::Webhook>) 
     let username = input.username.unwrap_or_default();
     let password = input.password.or_else(|| current.map(|c| c.password.clone())).unwrap_or_default();
     if username.contains(':') || username.chars().chain(password.chars()).any(char::is_control) {
-        return Err(bad("username, password: Basic credentials take no `:` in the user name (RFC 7617) and no control characters."));
+        return Err(bad(
+            "username, password: Basic credentials take no `:` in the user name (RFC 7617) and no control characters.",
+        ));
     }
     Ok(stored::Webhook {
         id: current.map_or(0, |c| c.id),
@@ -162,7 +164,9 @@ fn url_problem(url: &str) -> Option<&'static str> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Some("holds a space or a control character");
     }
-    let Some((scheme, rest)) = url.split_once("://") else { return Some("is not an absolute http:// or https:// address") };
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return Some("is not an absolute http:// or https:// address");
+    };
     if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
         return Some("is not an http:// or https:// address");
     }
@@ -188,7 +192,12 @@ enum Op {
 async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
-        _ => return Err(Problem::new(StatusCode::SERVICE_UNAVAILABLE, "The store has stopped: webhooks can be neither read nor changed. dredgr's log says why; restart dredgr.")),
+        _ => {
+            return Err(Problem::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The store has stopped: webhooks can be neither read nor changed. dredgr's log says why; restart dredgr.",
+            ));
+        }
     };
     let found = store
         .call(move |c| {
@@ -196,26 +205,45 @@ async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
                 Op::All => stored::all(c).map_err(Error::from),
                 Op::One(id) => stored::get(c, id).map(|w| w.into_iter().collect()).map_err(Error::from),
                 Op::Save(w, change) => stored::save(c, &w, change).map(|w| w.into_iter().collect()),
-                Op::Delete(id) => stored::delete(c, id).map(|gone| if gone { vec![stored::Webhook { id, ..empty() }] } else { Vec::new() }).map_err(Error::from),
+                Op::Delete(id) => stored::delete(c, id)
+                    .map(|gone| if gone { vec![stored::Webhook { id, ..empty() }] } else { Vec::new() })
+                    .map_err(Error::from),
             })
         })
         .await
         .map_err(failed)?;
     match found {
         Ok(w) => Ok(w),
-        Err(Error::NameTaken(other)) => Err(Problem::new(StatusCode::CONFLICT, format!("name: webhook {other} has this name."))),
+        Err(Error::NameTaken(other)) => {
+            Err(Problem::new(StatusCode::CONFLICT, format!("name: webhook {other} has this name.")))
+        }
         Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
         Err(e) => Err(failed(e)),
     }
 }
 
 fn empty() -> stored::Webhook {
-    stored::Webhook { id: 0, name: String::new(), url: String::new(), put: false, username: String::new(), password: String::new(), on_health_issue: false, include_health_warnings: false, on_health_restored: false, on_grab: false, tags: Vec::new() }
+    stored::Webhook {
+        id: 0,
+        name: String::new(),
+        url: String::new(),
+        put: false,
+        username: String::new(),
+        password: String::new(),
+        on_health_issue: false,
+        include_health_warnings: false,
+        on_health_restored: false,
+        on_grab: false,
+        tags: Vec::new(),
+    }
 }
 
 fn failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "webhooks in the store: {e}");
-    Problem::new(StatusCode::INTERNAL_SERVER_ERROR, "The store refused the work; dredgr's log says why. Nothing was changed.")
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the work; dredgr's log says why. Nothing was changed.",
+    )
 }
 
 fn id_of(call: &Call) -> Result<u32, Problem> {
@@ -258,18 +286,37 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
     let was = if change { Some(current(&call).await?) } else { None };
     let w = configure(input, was.as_ref())?;
     if !force && let Err(why) = crate::webhook::send(&call.state, &w, &crate::webhook::test_body()).await {
-        crate::log!(Warn, "webhook {} not {} through the API: its test failed: {why}", w.name, if change { "changed" } else { "added" });
-        return Err(Problem::typed(ProblemType::TestFailed, format!("The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."), why));
+        crate::log!(
+            Warn,
+            "webhook {} not {} through the API: its test failed: {why}",
+            w.name,
+            if change { "changed" } else { "added" }
+        );
+        return Err(Problem::typed(
+            ProblemType::TestFailed,
+            format!(
+                "The webhook's test failed, so it was not saved: {why}. Correct it, or send the request again with ?forceSave=true to save it as it is."
+            ),
+            why,
+        ));
     }
     let id = w.id;
-    let target_changed = was.as_ref().is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
+    let target_changed = was
+        .as_ref()
+        .is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
     let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing(id))?;
     if !force {
         crate::webhook::record(&call.state, saved.id, &Ok(()));
     } else if target_changed {
         crate::webhook::forget(&call.state, saved.id);
     }
-    crate::log!(Info, "webhook {} ({}) {} through the API", saved.id, saved.name, if change { "changed" } else { "added" });
+    crate::log!(
+        Info,
+        "webhook {} ({}) {} through the API",
+        saved.id,
+        saved.name,
+        if change { "changed" } else { "added" }
+    );
     Ok(shown(saved, &crate::webhook::seen(&call.state)))
 }
 
@@ -285,6 +332,12 @@ pub(super) async fn test_webhook(call: Call) -> Result<WebhookTest, Problem> {
     let w = current(&call).await?;
     let outcome = crate::webhook::send(&call.state, &w, &crate::webhook::test_body()).await;
     crate::webhook::record(&call.state, w.id, &outcome);
-    crate::log!(Info, "webhook {} ({}) tested through the API: {}", w.id, w.name, if outcome.is_ok() { "works" } else { "does not work" });
+    crate::log!(
+        Info,
+        "webhook {} ({}) tested through the API: {}",
+        w.id,
+        w.name,
+        if outcome.is_ok() { "works" } else { "does not work" }
+    );
     Ok(WebhookTest { ok: outcome.is_ok(), reason: outcome.err() })
 }

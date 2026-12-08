@@ -76,13 +76,22 @@ fn ask(method: &str, path: &str, xhr: &[&str]) -> Value {
     let mut s = std::net::TcpStream::connect(("127.0.0.1", rig::PROWLARR_PORT)).expect("connect to Prowlarr");
     s.set_read_timeout(Some(std::time::Duration::from_secs(20))).expect("timeout");
     let xhr: String = xhr.iter().map(|v| format!("X-Requested-With: {v}\r\n")).collect();
-    write!(s, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAccept: */*\r\n{xhr}Connection: close\r\n\r\n", rig::PROWLARR_PORT).expect("send");
+    write!(
+        s,
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAccept: */*\r\n{xhr}Connection: close\r\n\r\n",
+        rig::PROWLARR_PORT
+    )
+    .expect("send");
     let mut raw = Vec::new();
     s.read_to_end(&mut raw).expect("read the answer");
     let split = raw.windows(4).position(|w| w == b"\r\n\r\n").expect("a header block");
     let head = String::from_utf8_lossy(&raw[..split]).into_owned();
     let mut body = raw[split + 4..].to_vec();
-    let header = |name: &str| head.lines().skip(1).find_map(|l| l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()));
+    let header = |name: &str| {
+        head.lines().skip(1).find_map(|l| {
+            l.split_once(':').filter(|(k, _)| k.trim().eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string())
+        })
+    };
     if header("transfer-encoding").is_some_and(|v| v.eq_ignore_ascii_case("chunked")) {
         body = dechunk(&body);
     }
@@ -93,7 +102,8 @@ fn ask(method: &str, path: &str, xhr: &[&str]) -> Value {
 fn dechunk(mut b: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     while let Some(eol) = b.windows(2).position(|w| w == b"\r\n") {
-        let size = usize::from_str_radix(String::from_utf8_lossy(&b[..eol]).split(';').next().unwrap_or("").trim(), 16).unwrap_or(0);
+        let size = usize::from_str_radix(String::from_utf8_lossy(&b[..eol]).split(';').next().unwrap_or("").trim(), 16)
+            .unwrap_or(0);
         if size == 0 {
             break;
         }
@@ -234,7 +244,11 @@ mod replay {
     async fn prowlarrs_bare_indexer_paths_as_recorded() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/api/barepaths.json"));
-        let golden: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare barepaths`", path.display()))).expect("json");
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare barepaths`", path.display())),
+        )
+        .expect("json");
         let id = golden["indexer"].as_u64().expect("indexer");
         let (mut compared, mut xhr_compared, mut background) = (0, 0, 0);
         for mode in golden["modes"].as_array().expect("modes") {
@@ -259,12 +273,20 @@ mod replay {
                 if method == "HEAD" {
                     assert_eq!(want["status"], 401, "{mode_name}: Prowlarr's HEAD {p} as recorded");
                     let get = ask(&s, "GET", &format!("{base}{p}")).await;
-                    assert_eq!((&got["status"], &got["location"], &got["type"]), (&get["status"], &get["location"], &get["type"]), "{mode_name}: HEAD {base}{p} as GET");
+                    assert_eq!(
+                        (&got["status"], &got["location"], &got["type"]),
+                        (&get["status"], &get["location"], &get["type"]),
+                        "{mode_name}: HEAD {base}{p} as GET"
+                    );
                     assert_eq!(got["body"], "empty", "{mode_name}: HEAD {base}{p}");
                     continue;
                 }
                 if p.ends_with('/') && want["status"] == 200 {
-                    assert_eq!((got["status"].as_u64(), got["location"].as_str()), (Some(302), Some(format!("{base}/").as_str())), "{mode_name}: GET {base}{p}");
+                    assert_eq!(
+                        (got["status"].as_u64(), got["location"].as_str()),
+                        (Some(302), Some(format!("{base}/").as_str())),
+                        "{mode_name}: GET {base}{p}"
+                    );
                     continue;
                 }
                 assert_eq!(got, want, "{mode_name}: GET {base}{p}");
@@ -272,7 +294,8 @@ mod replay {
             }
             for a in mode["xhr"].as_array().expect("xhr") {
                 let (probe, p) = (a["probe"].as_str().expect("probe"), a["path"].as_str().expect("path"));
-                let headers: Vec<&str> = a["headers"].as_array().expect("headers").iter().map(|h| h.as_str().expect("header")).collect();
+                let headers: Vec<&str> =
+                    a["headers"].as_array().expect("headers").iter().map(|h| h.as_str().expect("header")).collect();
                 let mut want = a["answer"].clone();
                 if let Some(l) = want["location"].as_str() {
                     want["location"] = Value::from(l.strip_prefix("http://127.0.0.1:9696").expect("a rig URL"));
@@ -280,7 +303,11 @@ mod replay {
                 let got = ask_with(&s, "GET", &format!("{base}{p}"), &headers).await;
                 let mode_name = mode["mode"].as_str().unwrap_or("");
                 if p.split('?').next().is_some_and(|p| p.ends_with('/')) && want["status"] == 200 {
-                    assert_eq!((got["status"].as_u64(), got["location"].as_str()), (Some(302), Some(format!("{base}/").as_str())), "{mode_name} {probe}: GET {base}{p}");
+                    assert_eq!(
+                        (got["status"].as_u64(), got["location"].as_str()),
+                        (Some(302), Some(format!("{base}/").as_str())),
+                        "{mode_name} {probe}: GET {base}{p}"
+                    );
                     continue;
                 }
                 assert_eq!(got, want, "{mode_name} {probe}: GET {base}{p}");
@@ -288,7 +315,11 @@ mod replay {
                 background += usize::from(want["status"] == 401);
             }
             // The feed's routes as before: `/<id>/api` and `/<id>/download` are never the GUI.
-            for p in [format!("{base}/{id}/api?t=caps&apikey=k"), format!("{base}/{id}/api?t=caps"), format!("{base}/{id}/download?link=x&apikey=k")] {
+            for p in [
+                format!("{base}/{id}/api?t=caps&apikey=k"),
+                format!("{base}/{id}/api?t=caps"),
+                format!("{base}/{id}/download?link=x&apikey=k"),
+            ] {
                 let got = ask(&s, "GET", &p).await;
                 assert_ne!(got["type"], "text/html", "{p}: {got}");
                 assert_ne!(got["status"], 302, "{p}: {got}");
@@ -298,6 +329,10 @@ mod replay {
         assert_eq!(compared, 2 * 5 + 2 * 3, "answers compared");
         // Signed out: both paths of every probe; local: `/<id>` only (`/<id>/` declared).
         assert_eq!(xhr_compared, (2 * 2 + 2) * super::XHR.len(), "background-request probes compared");
-        assert_eq!(background, 2 * 2 * 5, "answered 401: header, query, query-lower-key, query-encoded-key, header-and-other-query");
+        assert_eq!(
+            background,
+            2 * 2 * 5,
+            "answered 401: header, query, query-lower-key, query-encoded-key, header-and-other-query"
+        );
     }
 }

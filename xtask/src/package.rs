@@ -60,7 +60,8 @@ pub const GLIBC_FLOOR: (u32, u32) = (2, 34);
 
 /// The shared libraries the binary may need: the C library's own, present on every glibc system
 /// (the loader's name is the processor's).
-const ALLOWED_NEEDED: [&str; 6] = ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "ld-linux-armhf.so.3"];
+const ALLOWED_NEEDED: [&str; 6] =
+    ["libc.so.6", "libm.so.6", "libgcc_s.so.1", "ld-linux-x86-64.so.2", "ld-linux-aarch64.so.1", "ld-linux-armhf.so.3"];
 
 /// The processor the binary is built for, from its ELF header and ARM attributes (`readelf -h
 /// -A`: `Machine:`, and for 32-bit ARM the flags and `Tag_CPU_arch`).
@@ -83,11 +84,17 @@ impl Arch {
             "AArch64" => Ok(Arch::Aarch64),
             "ARM" => {
                 if !field("Flags:").is_some_and(|f| f.contains("hard-float ABI")) {
-                    return Err("a 32-bit ARM binary without hard-float calls (armel), which dredgr is not packaged for".into());
+                    return Err(
+                        "a 32-bit ARM binary without hard-float calls (armel), which dredgr is not packaged for".into(),
+                    );
                 }
                 match (field("Tag_CPU_arch:"), field("Tag_CPU_arch_profile:")) {
                     (Some("v7"), Some("Application")) => Ok(Arch::Armv7),
-                    (arch, profile) => Err(format!("a 32-bit ARM binary for {} ({}), not ARMv7-A", arch.unwrap_or("no stated processor"), profile.unwrap_or("no profile"))),
+                    (arch, profile) => Err(format!(
+                        "a 32-bit ARM binary for {} ({}), not ARMv7-A",
+                        arch.unwrap_or("no stated processor"),
+                        profile.unwrap_or("no profile")
+                    )),
                 }
             }
             other => Err(format!("a binary for {other}, which dredgr is not packaged for")),
@@ -183,7 +190,12 @@ pub const USER_DOCS: [&str; 5] = ["README.md", "install.md", "switching.md", "co
 /// The targets `cargo xt package <target>` builds itself: the plain release
 /// build, not the profile-guided one, whose training runs the server on this machine's
 /// processor; the C compiler and linker for each come from `.cargo/config.toml`.
-const CROSS: [&str; 4] = ["aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl", "armv7-unknown-linux-gnueabihf", "armv7-unknown-linux-musleabihf"];
+const CROSS: [&str; 4] = [
+    "aarch64-unknown-linux-gnu",
+    "aarch64-unknown-linux-musl",
+    "armv7-unknown-linux-gnueabihf",
+    "armv7-unknown-linux-musleabihf",
+];
 
 pub fn run(args: &[String]) -> bool {
     if args.first().map(String::as_str) == Some("smoke") {
@@ -193,14 +205,18 @@ pub fn run(args: &[String]) -> bool {
     let bin = match args.first().map(String::as_str) {
         Some(target) if CROSS.contains(&target) || target == windows::TARGET || macos::TARGETS.contains(&target) => {
             if macos::TARGETS.contains(&target) && !cfg!(target_os = "macos") {
-                eprintln!("package: {target} links and packs on a Mac only (Apple's SDK, dsymutil): the release's macos jobs");
+                eprintln!(
+                    "package: {target} links and packs on a Mac only (Apple's SDK, dsymutil): the release's macos jobs"
+                );
                 return false;
             }
             if !committed(&root) {
                 return false;
             }
             let mut build = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
-            build.args(["build", "--release", "--package", "dredgr-server", "--bin", "dredgr", "--target", target]).current_dir(&root);
+            build
+                .args(["build", "--release", "--package", "dredgr-server", "--bin", "dredgr", "--target", target])
+                .current_dir(&root);
             if macos::TARGETS.contains(&target) {
                 // The object files kept: `dsymutil` reads the line tables from them.
                 build.env("CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO", "unpacked");
@@ -241,7 +257,12 @@ pub fn run(args: &[String]) -> bool {
 /// A clean tree, its commit set as `DREDGR_COMMIT` for the build to come (`option_env!` puts
 /// it into `dredgr --version`, and the package is named after it).
 fn committed(root: &Path) -> bool {
-    let dirty = Command::new("git").args(["status", "--porcelain"]).current_dir(root).output().map(|o| !o.stdout.is_empty()).unwrap_or(true);
+    let dirty = Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(root)
+        .output()
+        .map(|o| !o.stdout.is_empty())
+        .unwrap_or(true);
     if dirty {
         eprintln!("package: the tree has changes; commit first (the package is named after the commit)");
         return false;
@@ -282,7 +303,8 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
-        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;
+        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc))
+            .map_err(|e| format!("docs/user/{doc}: {e}"))?;
     }
 
     let (link, mut lines) = check(arch, &shipped, &debug, &version_line)?;
@@ -290,7 +312,13 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
         return Err("could not bring the rig namespace up".into());
     }
-    if !Command::new(root.join("rig/in.sh")).arg(exe).args(["package", "smoke"]).arg(&shipped).status().is_ok_and(|s| s.success()) {
+    if !Command::new(root.join("rig/in.sh"))
+        .arg(exe)
+        .args(["package", "smoke"])
+        .arg(&shipped)
+        .status()
+        .is_ok_and(|s| s.success())
+    {
         return Err("the packaged binary's start in the rig failed (above)".into());
     }
     lines.push("started in the rig: /ping, the API key asked, the version logged, stopped on SIGTERM".into());
@@ -350,7 +378,9 @@ fn sums(out: &Path, label: &str) -> Result<(), String> {
 /// The archives in `out` of the release `label` (`dredgr-<label>-<system>[.debug].tar.gz`, or
 /// `.zip` for Windows), sorted: another commit's are left out of its `SHA256SUMS`.
 fn same_release(out: &Path, label: &str) -> Result<Vec<String>, String> {
-    let names = std::fs::read_dir(out).map_err(|e| format!("{}: {e}", out.display()))?.filter_map(|e| e.ok()?.file_name().into_string().ok());
+    let names = std::fs::read_dir(out)
+        .map_err(|e| format!("{}: {e}", out.display()))?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok());
     Ok(of_release(names, label))
 }
 
@@ -358,7 +388,8 @@ fn of_release(names: impl Iterator<Item = String>, label: &str) -> Vec<String> {
     let prefix = format!("dredgr-{label}-");
     let mut found: Vec<String> = names
         .filter(|n| {
-            let rest = n.strip_prefix(&prefix).and_then(|r| r.strip_suffix(".tar.gz").or_else(|| r.strip_suffix(".zip")));
+            let rest =
+                n.strip_prefix(&prefix).and_then(|r| r.strip_suffix(".tar.gz").or_else(|| r.strip_suffix(".zip")));
             rest.is_some_and(|system| SYSTEMS.contains(&system.strip_suffix(".debug").unwrap_or(system)))
         })
         .collect();
@@ -373,7 +404,10 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
     let names = section_names(&sections);
     // `.debug_gdb_scripts` is loaded (Rust's request for its gdb printers, a few bytes), so
     // strip keeps it; it holds no debug information.
-    if let Some(bad) = names.iter().find(|n| (n.starts_with(".debug_") && *n != ".debug_gdb_scripts") || *n == ".symtab" || *n == ".strtab") {
+    if let Some(bad) = names
+        .iter()
+        .find(|n| (n.starts_with(".debug_") && *n != ".debug_gdb_scripts") || *n == ".symtab" || *n == ".strtab")
+    {
         return Err(format!("the binary is not stripped: it has {bad}"));
     }
     if !names.iter().any(|n| n == ".gnu_debuglink") {
@@ -390,7 +424,8 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
         }
     }
     let id = build_id(&output(Command::new("readelf").arg("-n").arg(shipped))?).ok_or("the binary has no build id")?;
-    let debug_id = build_id(&output(Command::new("readelf").arg("-n").arg(debug))?).ok_or("the debug file has no build id")?;
+    let debug_id =
+        build_id(&output(Command::new("readelf").arg("-n").arg(debug))?).ok_or("the debug file has no build id")?;
     if id != debug_id {
         return Err(format!("build ids differ: binary {id}, debug file {debug_id}"));
     }
@@ -422,7 +457,10 @@ fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result
             let syms = output(Command::new("readelf").args(["--dyn-syms", "-W"]).arg(shipped))?;
             let newest = newest_glibc(&syms).ok_or("no glibc symbol versions found")?;
             if newest > GLIBC_FLOOR {
-                return Err(format!("the binary needs GLIBC_{}.{}, newer than the floor {}.{}", newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1));
+                return Err(format!(
+                    "the binary needs GLIBC_{}.{}, newer than the floor {}.{}",
+                    newest.0, newest.1, GLIBC_FLOOR.0, GLIBC_FLOOR.1
+                ));
             }
             lines.push(format!("needs {} only; glibc {}.{} or later", needed.join(", "), newest.0, newest.1));
         }
@@ -453,7 +491,10 @@ fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, Str
         return Err(format!("the binary needs {} but has no interpreter to load it", needed.join(", ")));
     }
     if bytes.windows(7).any(|w| w == b"libnss_") {
-        return Err("a static glibc build (it loads the system's name-service modules); build for <arch>-unknown-linux-musl".into());
+        return Err(
+            "a static glibc build (it loads the system's name-service modules); build for <arch>-unknown-linux-musl"
+                .into(),
+        );
     }
     Ok(Link::Musl)
 }
@@ -507,7 +548,8 @@ fn smoke(bin: &Path) -> bool {
         problems.push("no /ping answer in 20 s".to_string());
     } else {
         let without = crate::http::get(&format!("{base}/dredgr/v1/settings"), 5).map(|r| r.status);
-        let with = crate::http::request("GET", &format!("{base}/dredgr/v1/settings"), &[("X-Api-Key", key)], None, 5).map(|r| r.status);
+        let with = crate::http::request("GET", &format!("{base}/dredgr/v1/settings"), &[("X-Api-Key", key)], None, 5)
+            .map(|r| r.status);
         if without != Ok(401) {
             problems.push(format!("/dredgr/v1/settings without the key: {without:?}, not 401"));
         }
@@ -533,7 +575,10 @@ fn smoke(bin: &Path) -> bool {
         problems.push(format!("SIGTERM: exit {code:?}, not 0"));
     }
     let text = std::fs::read_to_string(&log).unwrap_or_default();
-    let version = launcher(bin).and_then(|mut c| c.arg("--version").output().map_err(|e| e.to_string())).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let version = launcher(bin)
+        .and_then(|mut c| c.arg("--version").output().map_err(|e| e.to_string()))
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
     if !text.contains(&format!("{version}: listening on {listen}")) {
         problems.push(format!("the log does not say \"{version}: listening on {listen}\""));
     }
@@ -580,7 +625,11 @@ fn build_id(readelf: &str) -> Option<String> {
 
 /// The `(NEEDED)` libraries from `readelf -d`.
 fn needed(readelf: &str) -> Vec<String> {
-    readelf.lines().filter(|l| l.contains("(NEEDED)")).filter_map(|l| Some(l.split_once("[")?.1.split_once(']')?.0.to_string())).collect()
+    readelf
+        .lines()
+        .filter(|l| l.contains("(NEEDED)"))
+        .filter_map(|l| Some(l.split_once("[")?.1.split_once(']')?.0.to_string()))
+        .collect()
 }
 
 /// The newest `GLIBC_x.y` among the symbol versions named in `readelf --dyn-syms`.
@@ -602,7 +651,11 @@ fn mkdir(p: &Path) -> Result<(), String> {
 
 fn run_tool(cmd: &mut Command) -> Result<(), String> {
     let out = cmd.output().map_err(|e| format!("{:?}: {e}", cmd.get_program()))?;
-    if out.status.success() { Ok(()) } else { Err(format!("{:?} failed: {}", cmd.get_program(), String::from_utf8_lossy(&out.stderr).trim())) }
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!("{:?} failed: {}", cmd.get_program(), String::from_utf8_lossy(&out.stderr).trim()))
+    }
 }
 
 fn output(cmd: &mut Command) -> Result<String, String> {
@@ -620,7 +673,14 @@ fn tar(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
     let tarball = to.with_extension("");
     run_tool(
         Command::new(if cfg!(target_os = "macos") { "gtar" } else { "tar" })
-            .args(["--sort=name", "--owner=0", "--group=0", "--numeric-owner", "--mode=u+rwX,go+rX,go-w", "--format=gnu"])
+            .args([
+                "--sort=name",
+                "--owner=0",
+                "--group=0",
+                "--numeric-owner",
+                "--mode=u+rwX,go+rX,go-w",
+                "--format=gnu",
+            ])
             .arg(format!("--mtime=@{mtime}"))
             .arg("-C")
             .arg(dir)
@@ -644,7 +704,10 @@ mod tests {
     #[test]
     fn the_user_docs_are_the_folder() {
         let folder = rig::root().join("docs/user");
-        let mut found: Vec<String> = std::fs::read_dir(&folder).expect("docs/user").map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect();
+        let mut found: Vec<String> = std::fs::read_dir(&folder)
+            .expect("docs/user")
+            .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
         found.sort();
         let mut listed: Vec<String> = USER_DOCS.iter().map(|d| d.to_string()).collect();
         listed.sort();
@@ -685,7 +748,11 @@ mod tests {
         assert_eq!(needed(dynamic), ["libgcc_s.so.1", "libc.so.6"]);
         let syms = "     1: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memcpy@GLIBC_2.14 (2)\n     2: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __libc_start_main@GLIBC_2.34 (3)\n     3: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND free@GLIBC_2.2.5 (4)\n";
         assert_eq!(newest_glibc(syms), Some((2, 34)));
-        assert!(newest_glibc("     4: 0 FUNC GLOBAL DEFAULT UND __isoc23_strtol@GLIBC_2.38 (5)\n").is_some_and(|v| v > GLIBC_FLOOR), "a newer symbol is refused");
+        assert!(
+            newest_glibc("     4: 0 FUNC GLOBAL DEFAULT UND __isoc23_strtol@GLIBC_2.38 (5)\n")
+                .is_some_and(|v| v > GLIBC_FLOOR),
+            "a newer symbol is refused"
+        );
         assert_eq!(newest_glibc("no versions"), None);
     }
 
@@ -697,11 +764,23 @@ mod tests {
         let libc = vec!["libc.so.6".to_string()];
         assert_eq!(link_kind(dynamic, &libc, b"..."), Ok(Link::Glibc));
         assert_eq!(link_kind(fixed, &[], b"\0musl's own resolver\0"), Ok(Link::Musl));
-        assert!(link_kind(fixed, &[], b"\0libnss_files.so.2\0").is_err_and(|e| e.contains("static glibc")), "static glibc refused");
+        assert!(
+            link_kind(fixed, &[], b"\0libnss_files.so.2\0").is_err_and(|e| e.contains("static glibc")),
+            "static glibc refused"
+        );
         assert!(link_kind(fixed, &libc, b"").is_err(), "libraries without an interpreter refused");
-        assert_eq!((triple(Arch::X86_64, Link::Glibc), triple(Arch::X86_64, Link::Musl)), ("x86_64-linux-gnu".to_string(), "x86_64-linux-musl".to_string()));
-        assert_eq!((triple(Arch::Aarch64, Link::Glibc), triple(Arch::Aarch64, Link::Musl)), ("aarch64-linux-gnu".to_string(), "aarch64-linux-musl".to_string()));
-        assert_eq!((triple(Arch::Armv7, Link::Glibc), triple(Arch::Armv7, Link::Musl)), ("armv7-linux-gnueabihf".to_string(), "armv7-linux-musleabihf".to_string()));
+        assert_eq!(
+            (triple(Arch::X86_64, Link::Glibc), triple(Arch::X86_64, Link::Musl)),
+            ("x86_64-linux-gnu".to_string(), "x86_64-linux-musl".to_string())
+        );
+        assert_eq!(
+            (triple(Arch::Aarch64, Link::Glibc), triple(Arch::Aarch64, Link::Musl)),
+            ("aarch64-linux-gnu".to_string(), "aarch64-linux-musl".to_string())
+        );
+        assert_eq!(
+            (triple(Arch::Armv7, Link::Glibc), triple(Arch::Armv7, Link::Musl)),
+            ("armv7-linux-gnueabihf".to_string(), "armv7-linux-musleabihf".to_string())
+        );
     }
 
     /// One `SHA256SUMS` for every system's package of a release, none of another commit's.
@@ -738,20 +817,39 @@ mod tests {
                 "dredgr-0.1.0-4c196789-x86_64-windows.zip",
             ]
         );
-        assert_eq!(of_release(names.iter().map(|n| n.to_string()), "0.1.0"), Vec::<String>::new(), "a build without a commit is labelled by its version alone");
+        assert_eq!(
+            of_release(names.iter().map(|n| n.to_string()), "0.1.0"),
+            Vec::<String>::new(),
+            "a build without a commit is labelled by its version alone"
+        );
     }
 
     /// The processor from `readelf -h -A`: the three dredgr is built for, anything else refused;
     /// 32-bit ARM only as ARMv7-A with hard-float calls (as `readelf` 2.45 prints an armv7 build).
     #[test]
     fn the_processor_is_read_from_the_elf_header() {
-        let header = |m: &str| format!("ELF Header:\n  Class:                             ELF64\n  Type:                              DYN (Position-Independent Executable file)\n  Machine:                           {m}\n  Version:                           0x1\n");
+        let header = |m: &str| {
+            format!(
+                "ELF Header:\n  Class:                             ELF64\n  Type:                              DYN (Position-Independent Executable file)\n  Machine:                           {m}\n  Version:                           0x1\n"
+            )
+        };
         assert_eq!(Arch::read(&header("Advanced Micro Devices X86-64")), Ok(Arch::X86_64));
         assert_eq!(Arch::read(&header("AArch64")), Ok(Arch::Aarch64));
-        let arm = |flags: &str, cpu: &str| format!("{}  Flags:                             {flags}\nAttribute Section: aeabi\nFile Attributes\n  Tag_CPU_name: \"7-A\"\n  Tag_CPU_arch: {cpu}\n  Tag_CPU_arch_profile: Application\n  Tag_ABI_VFP_args: VFP registers\n", header("ARM"));
+        let arm = |flags: &str, cpu: &str| {
+            format!(
+                "{}  Flags:                             {flags}\nAttribute Section: aeabi\nFile Attributes\n  Tag_CPU_name: \"7-A\"\n  Tag_CPU_arch: {cpu}\n  Tag_CPU_arch_profile: Application\n  Tag_ABI_VFP_args: VFP registers\n",
+                header("ARM")
+            )
+        };
         assert_eq!(Arch::read(&arm("0x5000400, Version5 EABI, hard-float ABI", "v7")), Ok(Arch::Armv7));
-        assert!(Arch::read(&arm("0x5000200, Version5 EABI, soft-float ABI", "v7")).is_err_and(|e| e.contains("armel")), "soft-float refused");
-        assert!(Arch::read(&arm("0x5000400, Version5 EABI, hard-float ABI", "v6KZ")).is_err_and(|e| e.contains("v6KZ")), "ARMv6 refused");
+        assert!(
+            Arch::read(&arm("0x5000200, Version5 EABI, soft-float ABI", "v7")).is_err_and(|e| e.contains("armel")),
+            "soft-float refused"
+        );
+        assert!(
+            Arch::read(&arm("0x5000400, Version5 EABI, hard-float ABI", "v6KZ")).is_err_and(|e| e.contains("v6KZ")),
+            "ARMv6 refused"
+        );
         assert!(Arch::read(&header("ARM")).is_err(), "32-bit ARM without its flags refused");
         assert!(Arch::read(&header("RISC-V")).is_err_and(|e| e.contains("RISC-V")));
         assert!(Arch::read("not an ELF header").is_err());

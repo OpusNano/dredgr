@@ -244,7 +244,13 @@ impl Offsets {
     fn read(query: &str) -> Result<Self, String> {
         let mut out = Self::default();
         for item in words(query, "offset") {
-            let whole = |v: &str| v.parse::<u32>().map_err(|_| format!("offset: {item:?} is not a whole number from 0, nor an indexer's id, a colon and one (`3:100`)."));
+            let whole = |v: &str| {
+                v.parse::<u32>().map_err(|_| {
+                    format!(
+                        "offset: {item:?} is not a whole number from 0, nor an indexer's id, a colon and one (`3:100`)."
+                    )
+                })
+            };
             match item.split_once(':') {
                 None if out.all.is_some() => return Err("offset: more than one number for every indexer.".into()),
                 None => out.all = Some(whole(&item)?),
@@ -296,7 +302,13 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     if let Some(&(id, _)) = offsets.each.iter().find(|(id, _)| !indexers.iter().any(|ix| ix.id == *id)) {
         return Err(bad(format!("offset: indexer {id} is not one this search asks.")));
     }
-    let events = call.headers.get_all(ACCEPT).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(',')).any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
+    let events = call
+        .headers
+        .get_all(ACCEPT)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .any(|t| t.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("text/event-stream"));
     let host = call.headers.get(HOST).and_then(|v| v.to_str().ok()).unwrap_or("localhost");
     let link_root = format!("http://{host}{}", call.state.url_base).into();
     let source = crate::history::source_of(call.headers.get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()));
@@ -306,7 +318,10 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
 /// Every value of the query parameter `name` (any letter case), given once with the values
 /// separated by commas or once per value (as Prowlarr's search page sends `indexerIds`).
 pub(super) fn numbers<T: std::str::FromStr>(query: &str, name: &str) -> Result<Vec<T>, String> {
-    words(query, name).into_iter().map(|item| item.parse().map_err(|_| format!("{name}: {item:?} is not a number."))).collect()
+    words(query, name)
+        .into_iter()
+        .map(|item| item.parse().map_err(|_| format!("{name}: {item:?} is not a number.")))
+        .collect()
 }
 
 /// [`numbers`]' values as they are.
@@ -330,7 +345,9 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     let mut missing = Vec::new();
     for &id in ids {
         match id {
-            -1 | -2 => out.extend(all.iter().filter(|ix| ix.cfg.options.enable && ix.is_usenet() == (id == -1)).cloned()),
+            -1 | -2 => {
+                out.extend(all.iter().filter(|ix| ix.cfg.options.enable && ix.is_usenet() == (id == -1)).cloned())
+            }
             _ => match u32::try_from(id).ok().and_then(|id| all.iter().find(|ix| ix.id == id)) {
                 Some(ix) => out.push(Arc::clone(ix)),
                 None => missing.push(id.to_string()),
@@ -388,7 +405,13 @@ impl Search {
         let deadline = Instant::now() + self.state.deadline.get();
         let mut parts = tokio::task::JoinSet::new();
         if self.events {
-            let start = SearchStart { indexers: self.indexers.iter().map(|ix| SearchStartIndexer { id: ix.id, name: ix.name.clone() }).collect() };
+            let start = SearchStart {
+                indexers: self
+                    .indexers
+                    .iter()
+                    .map(|ix| SearchStartIndexer { id: ix.id, name: ix.name.clone() })
+                    .collect(),
+            };
             if tx.send(Bytes::from(framed(b"start", &serde_json::to_vec(&start).unwrap_or_default()))).await.is_err() {
                 return;
             }
@@ -474,7 +497,17 @@ pub(crate) struct Part {
 
 /// Search `ix` in a task of its own, its part to `parts`.
 #[allow(clippy::too_many_arguments, reason = "the search's values, moved one by one into the task")]
-pub(crate) fn spawn(parts: &mut tokio::task::JoinSet<Part>, state: &Arc<State>, ix: Arc<Indexer>, query: Query, link_root: &Arc<str>, source: &str, started: std::time::Instant, deadline: Instant, write: Writer) {
+pub(crate) fn spawn(
+    parts: &mut tokio::task::JoinSet<Part>,
+    state: &Arc<State>,
+    ix: Arc<Indexer>,
+    query: Query,
+    link_root: &Arc<str>,
+    source: &str,
+    started: std::time::Instant,
+    deadline: Instant,
+    write: Writer,
+) {
     let (state, link_root, source) = (Arc::clone(state), Arc::clone(link_root), source.to_string());
     parts.spawn(async move { one(&state, &ix, &query, &link_root, source, started, deadline, write).await });
 }
@@ -598,9 +631,31 @@ pub(crate) fn json_str(out: &mut Vec<u8>, v: &str) {
 
 /// One indexer's part, by the deadline, its releases written by `write`.
 #[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
-async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Part {
-    let mut part = Part { id: ix.id, name: ix.name.clone(), usenet: ix.is_usenet(), status: SearchStatus::Ok, message: None, retry_after_seconds: None, elapsed_ms: 0, next_offset: None, count: 0, releases: Vec::new() };
-    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline, write)).await {
+async fn one(
+    state: &Arc<State>,
+    ix: &Arc<Indexer>,
+    query: &Query,
+    link_root: &str,
+    source: String,
+    started: std::time::Instant,
+    deadline: Instant,
+    write: Writer,
+) -> Part {
+    let mut part = Part {
+        id: ix.id,
+        name: ix.name.clone(),
+        usenet: ix.is_usenet(),
+        status: SearchStatus::Ok,
+        message: None,
+        retry_after_seconds: None,
+        elapsed_ms: 0,
+        next_offset: None,
+        count: 0,
+        releases: Vec::new(),
+    };
+    match tokio::time::timeout_at(deadline, searched(state, ix, query, link_root, source, started, deadline, write))
+        .await
+    {
         Ok(Ok((releases, n, by))) => {
             let full = match (by, query.limit.filter(|&l| l > 0)) {
                 (Paging::No, _) => false,
@@ -611,7 +666,9 @@ async fn one(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &s
             part.next_offset = full.then(|| query.offset.unwrap_or(0).saturating_add(n));
             (part.count, part.releases) = (n, releases);
         }
-        Ok(Err((status, message, retry))) => (part.status, part.message, part.retry_after_seconds) = (status, Some(message), retry),
+        Ok(Err((status, message, retry))) => {
+            (part.status, part.message, part.retry_after_seconds) = (status, Some(message), retry)
+        }
         Err(_) => {
             part.status = SearchStatus::TimedOut;
             part.message = Some(format!("No answer within the deadline ({} s).", state.deadline.get().as_secs()));
@@ -638,7 +695,16 @@ enum Paging {
 /// the indexer does not page; the search shared with identical ones; counted as a query when let
 /// through.
 #[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
-async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_root: &str, source: String, started: std::time::Instant, deadline: Instant, write: Writer) -> Result<(Vec<u8>, u32, Paging), Skipped> {
+async fn searched(
+    state: &Arc<State>,
+    ix: &Arc<Indexer>,
+    query: &Query,
+    link_root: &str,
+    source: String,
+    started: std::time::Instant,
+    deadline: Instant,
+    write: Writer,
+) -> Result<(Vec<u8>, u32, Paging), Skipped> {
     if !ix.cfg.options.enable {
         return Err((SearchStatus::Disabled, "The indexer is switched off.".into(), None));
     }
@@ -663,7 +729,9 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
             }
         }
     } else {
-        ix.ready().await.map_err(|e| (SearchStatus::Failed, format!("dredgr cannot load this indexer's definition: {}", ix.redact(&e)), None))?
+        ix.ready().await.map_err(|e| {
+            (SearchStatus::Failed, format!("dredgr cannot load this indexer's definition: {}", ix.redact(&e)), None)
+        })?
     };
     let (pages, key) = crate::api::search_key(ix, generic, query);
     let by = match (pages, generic) {
@@ -684,7 +752,13 @@ async fn searched(state: &Arc<State>, ix: &Arc<Indexer>, query: &Query, link_roo
     match &searched.result {
         Ok(found) => {
             let base = format!("{link_root}/{}/download", ix.id);
-            let mut links = crate::links::FeedLinks::plain(&state.links, &base, ix.id, &ready.sitelink, ix.cfg.options.prefer_magnet_url);
+            let mut links = crate::links::FeedLinks::plain(
+                &state.links,
+                &base,
+                ix.id,
+                &ready.sitelink,
+                ix.cfg.options.prefer_magnet_url,
+            );
             let (mut out, mut link, mut n) = (Vec::new(), String::new(), 0u32);
             let now_ms = state.now_ms().0;
             for r in found.iter() {
@@ -888,12 +962,26 @@ pub(crate) fn samples() -> dredgr_engine::release::Releases {
     for r in [
         full.clone(),
         Release::default(),
-        Release { title: "magnet only".into(), magnet: full.magnet.clone(), published: Timestamp(-86_400), ..Release::default() },
-        Release { title: "Native".into(), download: text("/dl/2"), seeders: Some(2), tags: tags::FREELEECH, ..Release::default() },
+        Release {
+            title: "magnet only".into(),
+            magnet: full.magnet.clone(),
+            published: Timestamp(-86_400),
+            ..Release::default()
+        },
+        Release {
+            title: "Native".into(),
+            download: text("/dl/2"),
+            seeders: Some(2),
+            tags: tags::FREELEECH,
+            ..Release::default()
+        },
     ] {
         all.push(&r);
     }
-    all.push_with_peers(&Release { title: "peers".into(), download: text("/dl/3"), seeders: Some(4), ..Release::default() }, Some(10));
+    all.push_with_peers(
+        &Release { title: "peers".into(), download: text("/dl/3"), seeders: Some(4), ..Release::default() },
+        Some(10),
+    );
     all
 }
 
@@ -947,11 +1035,16 @@ mod tests {
                     };
                     tokio::time::sleep(delay).await;
                     let body = if status == 200 {
-                        format!(r#"{{"data":[{{"category_id":1,"name":"{title}","id":7,"info_hash":"0123456789abcdef0123456789abcdef01234567","size":1000,"seeders":5,"leechers":1,"completed":2,"created_unix":1763000000,"freeleech":1}}]}}"#)
+                        format!(
+                            r#"{{"data":[{{"category_id":1,"name":"{title}","id":7,"info_hash":"0123456789abcdef0123456789abcdef01234567","size":1000,"seeders":5,"leechers":1,"completed":2,"created_unix":1763000000,"freeleech":1}}]}}"#
+                        )
                     } else {
                         "{}".to_string()
                     };
-                    let head = format!("HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                    let head = format!(
+                        "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
                     let _ = s.write_all(format!("{head}{body}").as_bytes()).await;
                 });
             }
@@ -960,9 +1053,24 @@ mod tests {
     }
 
     fn indexer(id: u32, base: &str, enable: bool) -> IndexerConfig {
-        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"));
+        let definition =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"));
         let options = crate::config::IndexerOptions { enable, ..Default::default() };
-        IndexerConfig { id, name: format!("ix{id}"), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base.into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() }
+        IndexerConfig {
+            id,
+            name: format!("ix{id}"),
+            definition: Some(definition),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: base.into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options,
+            source: Default::default(),
+        }
     }
 
     fn state(indexers: Vec<IndexerConfig>, deadline: Duration) -> Arc<State> {
@@ -970,7 +1078,9 @@ mod tests {
             api_key: "k".into(),
             url_base: "/b".into(),
             deadline: deadline.into(),
-            config: Current::new(Snapshot { indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c)))).collect::<HashMap<_, _>>() }),
+            config: Current::new(Snapshot {
+                indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::new(c)))).collect::<HashMap<_, _>>(),
+            }),
             hosts: HostQueue::default(),
             zone: LocalZone::utc(),
             links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
@@ -980,12 +1090,17 @@ mod tests {
 
     /// The search's answer: status, content type, and each piece with when it came.
     async fn ask(state: &Arc<State>, query: &str, events: bool) -> (StatusCode, String, Vec<(Duration, String)>) {
-        let mut req = hyper::Request::builder().uri(format!("/b/dredgr/v1/search?{query}")).header("host", "localhost:9696").header("x-api-key", "k");
+        let mut req = hyper::Request::builder()
+            .uri(format!("/b/dredgr/v1/search?{query}"))
+            .header("host", "localhost:9696")
+            .header("x-api-key", "k");
         if events {
             req = req.header("accept", "text/event-stream");
         }
         let started = std::time::Instant::now();
-        let r = crate::api::handle(Arc::clone(state), req.body(http_body_util::Empty::<Bytes>::new()).expect("request")).await;
+        let r =
+            crate::api::handle(Arc::clone(state), req.body(http_body_util::Empty::<Bytes>::new()).expect("request"))
+                .await;
         let status = r.status();
         let ct = r.headers().get(CONTENT_TYPE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default();
         let mut body = r.into_body();
@@ -1024,7 +1139,10 @@ mod tests {
         let fast = site(Some(Duration::ZERO), 200, "Fast One").await;
         let slow = site(Some(Duration::from_millis(500)), 200, "Slow One").await;
         let hung = site(None, 200, "").await;
-        let s = state(vec![indexer(1, &fast.base, true), indexer(2, &slow.base, true), indexer(3, &hung.base, true)], Duration::from_millis(1500));
+        let s = state(
+            vec![indexer(1, &fast.base, true), indexer(2, &slow.base, true), indexer(3, &hung.base, true)],
+            Duration::from_millis(1500),
+        );
         for ix in [1, 2, 3] {
             s.indexer(ix).expect("indexer").ready().await.expect("definition");
         }
@@ -1032,20 +1150,48 @@ mod tests {
         assert_eq!((status, ct.as_str()), (StatusCode::OK, "text/event-stream"));
         let mut ev = events(&pieces);
         let (start, data, when) = ev.remove(0);
-        assert_eq!((start.as_str(), data), ("start", serde_json::json!({ "indexers": [{ "id": 1, "name": "ix1" }, { "id": 2, "name": "ix2" }, { "id": 3, "name": "ix3" }] })), "who is searched first");
+        assert_eq!(
+            (start.as_str(), data),
+            (
+                "start",
+                serde_json::json!({ "indexers": [{ "id": 1, "name": "ix1" }, { "id": 2, "name": "ix2" }, { "id": 3, "name": "ix3" }] })
+            ),
+            "who is searched first"
+        );
         assert!(when < Duration::from_millis(300), "the start after {when:?}");
-        let names: Vec<(&str, Option<u64>, &str)> = ev.iter().map(|(n, d, _)| (n.as_str(), d["id"].as_u64(), d["status"].as_str().unwrap_or(""))).collect();
-        assert_eq!(names, [("indexer", Some(1), "ok"), ("indexer", Some(2), "ok"), ("indexer", Some(3), "timedOut"), ("end", None, "")]);
+        let names: Vec<(&str, Option<u64>, &str)> =
+            ev.iter().map(|(n, d, _)| (n.as_str(), d["id"].as_u64(), d["status"].as_str().unwrap_or(""))).collect();
+        assert_eq!(
+            names,
+            [
+                ("indexer", Some(1), "ok"),
+                ("indexer", Some(2), "ok"),
+                ("indexer", Some(3), "timedOut"),
+                ("end", None, "")
+            ]
+        );
         let at = |i: usize| ev[i].2;
         assert!(at(0) < Duration::from_millis(300), "the fast part after {:?}", at(0));
-        assert!(at(1) >= Duration::from_millis(500) && at(1) < Duration::from_millis(1200), "the slow part after {:?}", at(1));
-        assert!(at(2) >= Duration::from_millis(1400) && at(2) < Duration::from_millis(2500), "the hung part after {:?}", at(2));
+        assert!(
+            at(1) >= Duration::from_millis(500) && at(1) < Duration::from_millis(1200),
+            "the slow part after {:?}",
+            at(1)
+        );
+        assert!(
+            at(2) >= Duration::from_millis(1400) && at(2) < Duration::from_millis(2500),
+            "the hung part after {:?}",
+            at(2)
+        );
         assert_eq!(ev[0].1["releases"][0]["title"], "Fast One");
         assert_eq!(ev[1].1["releases"][0]["title"], "Slow One");
         assert_eq!(ev[2].1["releases"], Value::Array(Vec::new()));
         assert!(ev[2].1["message"].as_str().is_some_and(|m| m.contains("deadline")), "{}", ev[2].1);
         assert_eq!(ev[3].1, serde_json::json!({ "indexers": 3, "releases": 2 }));
-        assert_eq!([fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)], [1, 1, 1], "every site asked once, the hung one too");
+        assert_eq!(
+            [fast.hits.load(SeqCst), slow.hits.load(SeqCst), hung.hits.load(SeqCst)],
+            [1, 1, 1],
+            "every site asked once, the hung one too"
+        );
     }
 
     /// A release written straight from the engine's row is, byte for byte, the
@@ -1055,7 +1201,8 @@ mod tests {
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let all = samples();
         for usenet in [false, true] {
-            let mut links = crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
+            let mut links =
+                crate::links::FeedLinks::plain(&key, "http://h:1/7/download", 7, "https://site.example/", false);
             let mut written = Vec::new();
             for (i, r) in all.iter().enumerate() {
                 let want = serde_json::to_string(&release(&r, &mut links, usenet)).expect("json");
@@ -1071,9 +1218,33 @@ mod tests {
             }
             let releases: Vec<SearchRelease> = all.iter().map(|r| release(&r, &mut links, usenet)).collect();
             let count = releases.len() as u32;
-            for (status, message, retry, next) in [(SearchStatus::Ok, None, None, Some(5)), (SearchStatus::Failed, Some("a \"bad\" site"), Some(60), None)] {
-                let want = SearchIndexer { id: 7, name: "Ix \u{2028}".into(), protocol: if usenet { SearchProtocol::Usenet } else { SearchProtocol::Torrent }, status, message: message.map(str::to_string), retry_after_seconds: retry, elapsed_ms: 12, next_offset: next, releases: releases.clone() };
-                let part = Part { id: 7, name: want.name.clone(), usenet, status, message: want.message.clone(), retry_after_seconds: retry, elapsed_ms: 12, next_offset: next, count, releases: written.clone() };
+            for (status, message, retry, next) in [
+                (SearchStatus::Ok, None, None, Some(5)),
+                (SearchStatus::Failed, Some("a \"bad\" site"), Some(60), None),
+            ] {
+                let want = SearchIndexer {
+                    id: 7,
+                    name: "Ix \u{2028}".into(),
+                    protocol: if usenet { SearchProtocol::Usenet } else { SearchProtocol::Torrent },
+                    status,
+                    message: message.map(str::to_string),
+                    retry_after_seconds: retry,
+                    elapsed_ms: 12,
+                    next_offset: next,
+                    releases: releases.clone(),
+                };
+                let part = Part {
+                    id: 7,
+                    name: want.name.clone(),
+                    usenet,
+                    status,
+                    message: want.message.clone(),
+                    retry_after_seconds: retry,
+                    elapsed_ms: 12,
+                    next_offset: next,
+                    count,
+                    releases: written.clone(),
+                };
                 let mut got = Vec::new();
                 write_part(&part, &mut got);
                 assert_eq!(String::from_utf8(got).expect("UTF-8"), serde_json::to_string(&want).expect("json"));
@@ -1090,20 +1261,37 @@ mod tests {
         assert_eq!((status, ct.as_str()), (StatusCode::OK, "application/json"));
         let got = whole(&pieces);
         let doc = crate::native::document("");
-        crate::native::tests::assert_valid(&doc, &serde_json::json!({ "$ref": "#/components/schemas/SearchAnswer" }), &got, "answer");
+        crate::native::tests::assert_valid(
+            &doc,
+            &serde_json::json!({ "$ref": "#/components/schemas/SearchAnswer" }),
+            &got,
+            "answer",
+        );
         let r = &got["indexers"][0]["releases"][0];
         assert_eq!(r["title"], "Row & One");
-        assert_eq!((r["size"].as_i64(), r["seeders"].as_u64(), r["leechers"].as_u64(), r["grabs"].as_u64()), (Some(1000), Some(5), Some(1), Some(2)));
+        assert_eq!(
+            (r["size"].as_i64(), r["seeders"].as_u64(), r["leechers"].as_u64(), r["grabs"].as_u64()),
+            (Some(1000), Some(5), Some(1), Some(2))
+        );
         assert_eq!(r["categories"], serde_json::json!([2000, 100001]));
         assert_eq!(r["publishDate"], "2025-11-13T02:13:20Z");
         assert_eq!(r["indexerFlags"], serde_json::json!(["freeleech"]));
         assert_eq!(r["infoUrl"], format!("{}details/7", fast.base));
         assert_eq!(r["guid"], format!("{}download/7.torrent", fast.base));
         let link = r["downloadUrl"].as_str().expect("link");
-        let token = link.strip_prefix("http://localhost:9696/b/4/download?link=").expect("dredgr's link").split('&').next().expect("token");
+        let token = link
+            .strip_prefix("http://localhost:9696/b/4/download?link=")
+            .expect("dredgr's link")
+            .split('&')
+            .next()
+            .expect("token");
         assert!(link.ends_with("&file=Row+%26+One"), "{link}");
         assert!(matches!(s.links.open(4, token), Some(SiteLink::AfterBase(l)) if l == "download/7.torrent"));
-        let req = hyper::Request::builder().uri("/b/4/api?t=search&q=row&apikey=k").header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let req = hyper::Request::builder()
+            .uri("/b/4/api?t=search&q=row&apikey=k")
+            .header("host", "localhost:9696")
+            .body(http_body_util::Empty::<Bytes>::new())
+            .expect("request");
         let feed = crate::api::handle(Arc::clone(&s), req).await.into_body().collect().await.expect("feed").to_bytes();
         let feed = String::from_utf8(feed.to_vec()).expect("UTF-8");
         assert!(feed.contains(&format!("<link>{}</link>", link.replace('&', "&amp;"))), "{feed}");
@@ -1119,9 +1307,23 @@ mod tests {
         let good = site(Some(Duration::ZERO), 200, "Good").await;
         let bad = site(Some(Duration::ZERO), 500, "").await;
         let off = site(Some(Duration::ZERO), 200, "Off").await;
-        let s = state(vec![indexer(1, &good.base, true), indexer(2, &bad.base, true), indexer(3, &off.base, false)], Duration::from_secs(5));
+        let s = state(
+            vec![indexer(1, &good.base, true), indexer(2, &bad.base, true), indexer(3, &off.base, false)],
+            Duration::from_secs(5),
+        );
         let status_of = |got: &Value| -> Vec<(u64, String, Option<u64>)> {
-            let mut v: Vec<_> = got["indexers"].as_array().expect("indexers").iter().map(|p| (p["id"].as_u64().expect("id"), p["status"].as_str().expect("status").to_string(), p["retryAfterSeconds"].as_u64())).collect();
+            let mut v: Vec<_> = got["indexers"]
+                .as_array()
+                .expect("indexers")
+                .iter()
+                .map(|p| {
+                    (
+                        p["id"].as_u64().expect("id"),
+                        p["status"].as_str().expect("status").to_string(),
+                        p["retryAfterSeconds"].as_u64(),
+                    )
+                })
+                .collect();
             v.sort();
             v
         };
@@ -1135,10 +1337,21 @@ mod tests {
         let bad_hits = bad.hits.load(SeqCst);
         let (_, _, pieces) = ask(&s, "query=y&indexerIds=1,2&indexerIds=3", false).await;
         let second = status_of(&whole(&pieces));
-        assert_eq!(second.iter().map(|(id, st, _)| (*id, st.as_str())).collect::<Vec<_>>(), [(1, "ok"), (2, "backoff"), (3, "disabled")]);
-        assert_eq!([good.hits.load(SeqCst), bad.hits.load(SeqCst), off.hits.load(SeqCst)], [2, bad_hits, 0], "the indexer in back-off and the one switched off not asked");
+        assert_eq!(
+            second.iter().map(|(id, st, _)| (*id, st.as_str())).collect::<Vec<_>>(),
+            [(1, "ok"), (2, "backoff"), (3, "disabled")]
+        );
+        assert_eq!(
+            [good.hits.load(SeqCst), bad.hits.load(SeqCst), off.hits.load(SeqCst)],
+            [2, bad_hits, 0],
+            "the indexer in back-off and the one switched off not asked"
+        );
         let (_, _, pieces) = ask(&s, "query=z&indexerIds=-2", false).await;
-        assert_eq!(status_of(&whole(&pieces)).iter().map(|(id, _, _)| *id).collect::<Vec<_>>(), [1, 2], "-2: every torrent indexer switched on");
+        assert_eq!(
+            status_of(&whole(&pieces)).iter().map(|(id, _, _)| *id).collect::<Vec<_>>(),
+            [1, 2],
+            "-2: every torrent indexer switched on"
+        );
         let (_, _, pieces) = ask(&s, "query=z&indexerIds=-1", false).await;
         assert_eq!(whole(&pieces), serde_json::json!({ "indexers": [] }));
     }
@@ -1178,8 +1391,12 @@ mod tests {
         let first = String::from_utf8_lossy(&first).to_ascii_lowercase();
         assert!(took < Duration::from_millis(600), "the first event after {took:?}");
         assert!(first.contains("transfer-encoding: chunked\r\n") && !first.contains("content-length"), "{first}");
-        let start = first.find("event: start\ndata: {\"indexers\":[{\"id\":1,\"name\":\"ix1\"},{\"id\":2,\"name\":\"ix2\"}]}\n\n");
-        assert!(start.is_some_and(|at| first.find("event: indexer\ndata: {\"id\":1,").is_some_and(|part| at < part)), "{first}");
+        let start = first
+            .find("event: start\ndata: {\"indexers\":[{\"id\":1,\"name\":\"ix1\"},{\"id\":2,\"name\":\"ix2\"}]}\n\n");
+        assert!(
+            start.is_some_and(|at| first.find("event: indexer\ndata: {\"id\":1,").is_some_and(|part| at < part)),
+            "{first}"
+        );
         let mut rest = String::new();
         c.read_to_string(&mut rest).await.expect("read");
         assert!(rest.contains("\"id\":2,") && rest.contains("event: end\n"), "{rest}");
@@ -1207,7 +1424,11 @@ mod tests {
                         }
                     }
                     let target = String::from_utf8_lossy(&buf).split(' ').nth(1).unwrap_or("").to_string();
-                    let number = |name: &str| target.split(['?', '&']).find_map(|kv| kv.strip_prefix(name)?.strip_prefix('=')?.parse::<u32>().ok());
+                    let number = |name: &str| {
+                        target
+                            .split(['?', '&'])
+                            .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('=')?.parse::<u32>().ok())
+                    };
                     let body = if target.contains("t=caps") {
                         "<caps><searching><search available=\"yes\" supportedParams=\"q\"/></searching><categories><category id=\"2000\" name=\"Movies\"/></categories></caps>".to_string()
                     } else {
@@ -1217,7 +1438,10 @@ mod tests {
                         let items: String = (from..to).map(|i| format!("<item><title>R{i}</title><guid>g{i}</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://x/{i}.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>2000</category></item>")).collect();
                         format!("<rss version=\"2.0\"><channel>{items}</channel></rss>")
                     };
-                    let head = format!("HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                    let head = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
                     let _ = s.write_all(format!("{head}{body}").as_bytes()).await;
                 });
             }
@@ -1239,11 +1463,27 @@ mod tests {
         let (base_a, asked_a) = torznab(130, 50).await;
         let (base_b, asked_b) = torznab(30, 25).await;
         let plain = site(Some(Duration::ZERO), 200, "Plain").await;
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
-        let spaced = [torznab_indexer(1, &base_a), torznab_indexer(2, &base_b), indexer(3, &plain.base, true)].map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits))));
-        let s = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from(spaced) }), ..Arc::try_unwrap(state(Vec::new(), Duration::from_secs(5))).ok().expect("state") });
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
+        let spaced = [torznab_indexer(1, &base_a), torznab_indexer(2, &base_b), indexer(3, &plain.base, true)]
+            .map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits))));
+        let s = Arc::new(State {
+            config: Current::new(Snapshot { indexers: HashMap::from(spaced) }),
+            ..Arc::try_unwrap(state(Vec::new(), Duration::from_secs(5))).ok().expect("state")
+        });
         let parts = |pieces: &[(Duration, String)]| {
-            let mut out: Vec<(u64, usize, Value)> = whole(pieces)["indexers"].as_array().expect("parts").iter().map(|p| (p["id"].as_u64().expect("id"), p["releases"].as_array().expect("releases").len(), p["nextOffset"].clone())).collect();
+            let mut out: Vec<(u64, usize, Value)> = whole(pieces)["indexers"]
+                .as_array()
+                .expect("parts")
+                .iter()
+                .map(|p| {
+                    (
+                        p["id"].as_u64().expect("id"),
+                        p["releases"].as_array().expect("releases").len(),
+                        p["nextOffset"].clone(),
+                    )
+                })
+                .collect();
             out.sort_by_key(|p| p.0);
             out
         };
@@ -1251,18 +1491,42 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(parts(&pieces), [(1, 50, Value::from(50)), (2, 25, Value::from(25)), (3, 1, Value::Null)]);
         let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:50,2:25", false).await;
-        assert_eq!(parts(&pieces), [(1, 50, Value::from(100)), (2, 5, Value::from(30))], "each indexer from where its part said");
+        assert_eq!(
+            parts(&pieces),
+            [(1, 50, Value::from(100)), (2, 5, Value::from(30))],
+            "each indexer from where its part said"
+        );
         let (_, _, pieces) = ask(&s, "query=x&indexerIds=1,2&offset=1:100,2:30", false).await;
         assert_eq!(parts(&pieces), [(1, 30, Value::from(130)), (2, 0, Value::Null)], "the last page says no more");
-        let offsets = |asked: &std::sync::Mutex<Vec<String>>| asked.lock().expect("lock").iter().map(|t| t.split('&').find(|kv| kv.starts_with("offset=")).unwrap_or("").to_string()).collect::<Vec<_>>();
+        let offsets = |asked: &std::sync::Mutex<Vec<String>>| {
+            asked
+                .lock()
+                .expect("lock")
+                .iter()
+                .map(|t| t.split('&').find(|kv| kv.starts_with("offset=")).unwrap_or("").to_string())
+                .collect::<Vec<_>>()
+        };
         assert_eq!(offsets(&asked_a), ["", "offset=50", "offset=100"]);
         assert_eq!(offsets(&asked_b), ["", "offset=25", "offset=30"]);
         let (_, _, pieces) = ask(&s, "query=x&limit=20&offset=110", false).await;
-        assert_eq!(parts(&pieces), [(1, 20, Value::from(130)), (2, 0, Value::Null), (3, 0, Value::Null)], "a full page is `limit` releases");
+        assert_eq!(
+            parts(&pieces),
+            [(1, 20, Value::from(130)), (2, 0, Value::Null), (3, 0, Value::Null)],
+            "a full page is `limit` releases"
+        );
         let (_, _, pieces) = ask(&s, "query=x&limit=40&offset=3:0,100", false).await;
-        assert_eq!(parts(&pieces), [(1, 30, Value::Null), (2, 0, Value::Null), (3, 1, Value::Null)], "fewer than `limit` is the last page");
+        assert_eq!(
+            parts(&pieces),
+            [(1, 30, Value::Null), (2, 0, Value::Null), (3, 1, Value::Null)],
+            "fewer than `limit` is the last page"
+        );
         assert_eq!(plain.hits.load(SeqCst), 2, "the plain indexer asked at offset 0 only; its next page not sent");
-        for (query, says) in [("indexerIds=1&offset=2:5", "indexer 2 is not one"), ("offset=1:5,1:6", "more than once"), ("offset=5,6", "more than one number"), ("offset=1:x", "\"1:x\"")] {
+        for (query, says) in [
+            ("indexerIds=1&offset=2:5", "indexer 2 is not one"),
+            ("offset=1:5,1:6", "more than once"),
+            ("offset=5,6", "more than one number"),
+            ("offset=1:x", "\"1:x\""),
+        ] {
             let (status, _, pieces) = ask(&s, query, false).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
             let detail = whole(&pieces)["detail"].as_str().expect("detail").to_string();
@@ -1275,7 +1539,15 @@ mod tests {
     async fn bad_parameters_are_refused() {
         let good = site(Some(Duration::ZERO), 200, "Good").await;
         let s = state(vec![indexer(1, &good.base, true)], Duration::from_secs(5));
-        for (query, names) in [("q=x", "q"), ("type=tv", "type"), ("indexerIds=1,x", "indexerIds"), ("indexerIds=5", "5"), ("categories=a", "categories"), ("limit=-1", "limit"), ("offset=x", "offset")] {
+        for (query, names) in [
+            ("q=x", "q"),
+            ("type=tv", "type"),
+            ("indexerIds=1,x", "indexerIds"),
+            ("indexerIds=5", "5"),
+            ("categories=a", "categories"),
+            ("limit=-1", "limit"),
+            ("offset=x", "offset"),
+        ] {
             let (status, ct, pieces) = ask(&s, query, false).await;
             assert_eq!((status, ct.as_str()), (StatusCode::BAD_REQUEST, "application/problem+json"), "{query}");
             let detail = whole(&pieces)["detail"].as_str().expect("detail").to_string();

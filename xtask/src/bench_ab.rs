@@ -99,7 +99,12 @@ pub fn run(args: &[String]) -> bool {
         (None, Some(sb)) => format!("A's release build, B's profile-guided build trained on {sb}"),
         _ => "release builds".to_string(),
     };
-    eprintln!("bench --ab: A {rev_a} ({}), B {rev_b} ({}), {kind}, rows `{rows}`, {rounds} rounds A,B; output in {}", &a[..12], &b[..12], out.display());
+    eprintln!(
+        "bench --ab: A {rev_a} ({}), B {rev_b} ({}), {kind}, rows `{rows}`, {rounds} rounds A,B; output in {}",
+        &a[..12],
+        &b[..12],
+        out.display()
+    );
     let started = Instant::now();
     let me = std::env::current_exe().expect("own path");
     for round in 1..=rounds {
@@ -120,7 +125,11 @@ pub fn run(args: &[String]) -> bool {
                 eprintln!("bench --ab: round {round} {side} failed; see {}", log.display());
                 return false;
             }
-            eprintln!("  round {round}/{rounds} {side}: {} rows, {:.0} s", read_rows(&rows_file).len(), t.elapsed().as_secs_f64());
+            eprintln!(
+                "  round {round}/{rounds} {side}: {} rows, {:.0} s",
+                read_rows(&rows_file).len(),
+                t.elapsed().as_secs_f64()
+            );
         }
     }
     let table = compare(&out, rounds);
@@ -149,7 +158,11 @@ pub fn run(args: &[String]) -> bool {
 
 /// The full commit a revision names.
 fn commit_of(rev: &str) -> Option<String> {
-    let out = Command::new("git").args(["rev-parse", "--verify", "--quiet", &format!("{rev}^{{commit}}")]).current_dir(rig::root()).output().ok()?;
+    let out = Command::new("git")
+        .args(["rev-parse", "--verify", "--quiet", &format!("{rev}^{{commit}}")])
+        .current_dir(rig::root())
+        .output()
+        .ok()?;
     let commit = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if !out.status.success() || commit.len() < 12 {
         eprintln!("bench --ab: `{rev}` names no commit");
@@ -202,7 +215,10 @@ fn build(rev: &str, commit: &str, set: Option<&str>) -> bool {
         // Its path comes from the worktree's key: a toolchain file there naming another
         // toolchain than the checkout's would put it elsewhere.
         if built.as_deref() != Some(bin.as_path()) {
-            eprintln!("bench --ab: the profile-guided build of {rev} failed, or landed elsewhere than {} ({built:?})", bin.display());
+            eprintln!(
+                "bench --ab: the profile-guided build of {rev} failed, or landed elsewhere than {} ({built:?})",
+                bin.display()
+            );
             return false;
         }
         eprintln!("bench --ab: built {rev} in {:.0} min", t.elapsed().as_secs_f64() / 60.0);
@@ -280,7 +296,9 @@ impl std::fmt::Display for Verdict {
         match self {
             Verdict::TooFew => write!(f, "too few rounds for a verdict"),
             Verdict::NoDifference => write!(f, "no measurable difference"),
-            Verdict::Differs(pct) => write!(f, "B {} by {:.1}%", if *pct > 0.0 { "higher" } else { "lower" }, pct.abs()),
+            Verdict::Differs(pct) => {
+                write!(f, "B {} by {:.1}%", if *pct > 0.0 { "higher" } else { "lower" }, pct.abs())
+            }
         }
     }
 }
@@ -292,7 +310,8 @@ fn compare(out: &Path, rounds: usize) -> Vec<Value> {
     for round in 1..=rounds {
         for (i, side) in ["A", "B"].iter().enumerate() {
             for r in read_rows(&out.join(format!("{round}-{side}.jsonl"))) {
-                let key = (r["id"].as_str().unwrap_or("").to_string(), r["scenario"].as_str().unwrap_or("").to_string());
+                let key =
+                    (r["id"].as_str().unwrap_or("").to_string(), r["scenario"].as_str().unwrap_or("").to_string());
                 if !by.contains_key(&key) {
                     order.push(key.clone());
                 }
@@ -374,7 +393,10 @@ fn print(table: &[Value]) -> String {
     }
     out += "ok/err/kB: per round, the measuring client's requests answered (median), errors (all rounds) and the answers' kB (median)\n";
     if busy > 0 {
-        out += &format!("!! {busy} row measurements had processes outside the rig above {} cores: not evidence\n", crate::stats::OTHERS_WARN_CORES);
+        out += &format!(
+            "!! {busy} row measurements had processes outside the rig above {} cores: not evidence\n",
+            crate::stats::OTHERS_WARN_CORES
+        );
     }
     out
 }
@@ -394,9 +416,21 @@ mod tests {
     /// change against A; a single round gives no range to judge by.
     #[test]
     fn the_verdict_weighs_the_gap_against_the_rounds_spread() {
-        assert_eq!(verdict(&[9.8, 10.0, 10.3], &[10.3, 10.4, 10.5]), Verdict::NoDifference, "medians 10 and 10.4 within A's span of 0.5");
-        assert_eq!(verdict(&[10.0, 10.0, 10.0], &[9.0, 11.0, 12.0]), Verdict::NoDifference, "B's spread alone covers the gap");
-        assert_eq!(verdict(&[10.0, 11.0], &[11.5, 11.5]), Verdict::NoDifference, "a gap exactly the range is inside it");
+        assert_eq!(
+            verdict(&[9.8, 10.0, 10.3], &[10.3, 10.4, 10.5]),
+            Verdict::NoDifference,
+            "medians 10 and 10.4 within A's span of 0.5"
+        );
+        assert_eq!(
+            verdict(&[10.0, 10.0, 10.0], &[9.0, 11.0, 12.0]),
+            Verdict::NoDifference,
+            "B's spread alone covers the gap"
+        );
+        assert_eq!(
+            verdict(&[10.0, 11.0], &[11.5, 11.5]),
+            Verdict::NoDifference,
+            "a gap exactly the range is inside it"
+        );
         assert!(
             matches!(verdict(&[9.8, 10.0, 10.2], &[11.9, 12.0, 12.1]), Verdict::Differs(p) if (p - 20.0).abs() < 1e-9),
             "medians 10 and 12, ranges 0.4 and 0.2: B 20% higher"
@@ -418,14 +452,28 @@ mod tests {
             .to_string()
         };
         for (round, a, b) in [(1, 10.0, 20.0), (2, 11.0, 21.0)] {
-            std::fs::write(dir.join(format!("{round}-A.jsonl")), format!("{}\n{}\n", row("B1", a, 500, 0), row("D1", 1.0, 50, 1))).expect("write");
-            std::fs::write(dir.join(format!("{round}-B.jsonl")), format!("{}\n{}\n", row("B1", b, 500, 0), row("D1", 1.0, 50, 0))).expect("write");
+            std::fs::write(
+                dir.join(format!("{round}-A.jsonl")),
+                format!("{}\n{}\n", row("B1", a, 500, 0), row("D1", 1.0, 50, 1)),
+            )
+            .expect("write");
+            std::fs::write(
+                dir.join(format!("{round}-B.jsonl")),
+                format!("{}\n{}\n", row("B1", b, 500, 0), row("D1", 1.0, 50, 0)),
+            )
+            .expect("write");
         }
         let t = compare(&dir, 2);
         assert_eq!(t.len(), 2);
-        assert_eq!((t[0]["id"].as_str(), t[0]["a"]["median"].as_f64(), t[0]["b"]["max"].as_f64()), (Some("B1"), Some(10.5), Some(21.0)));
+        assert_eq!(
+            (t[0]["id"].as_str(), t[0]["a"]["median"].as_f64(), t[0]["b"]["max"].as_f64()),
+            (Some("B1"), Some(10.5), Some(21.0))
+        );
         assert_eq!(t[0]["verdict"], "B higher by 95.2%");
-        assert_eq!((t[1]["a"]["errors"].as_u64(), t[1]["b"]["errors"].as_u64(), t[1]["a"]["answered_per_round"].as_f64()), (Some(2), Some(0), Some(50.0)));
+        assert_eq!(
+            (t[1]["a"]["errors"].as_u64(), t[1]["b"]["errors"].as_u64(), t[1]["a"]["answered_per_round"].as_f64()),
+            (Some(2), Some(0), Some(50.0))
+        );
         assert_eq!(t[1]["verdict"], "no measurable difference");
         let text = print(&t);
         assert!(text.contains("500/0/500") && text.contains("50/2/50"), "{text}");

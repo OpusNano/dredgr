@@ -6,8 +6,8 @@
 //! handed to the sink as slices of the input wherever it is not changed, so a run of text costs
 //! one scan and no copy. Parse errors are not reported: nothing in dredgr uses them.
 
-use super::entities;
 pub use super::Span;
+use super::entities;
 
 /// Tokenizer states a tree builder (or a test) can switch to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,7 +57,9 @@ impl Tag<'_> {
 
     /// The attributes, in source order, duplicates removed, read from the sink's storage.
     pub fn attrs<'s>(&self, text: &'s str, spans: &'s [[Span; 2]]) -> impl Iterator<Item = (&'s str, &'s str)> + 's {
-        spans[self.first as usize..(self.first + self.count) as usize].iter().map(|&[n, v]| (&text[n.range()], &text[v.range()]))
+        spans[self.first as usize..(self.first + self.count) as usize]
+            .iter()
+            .map(|&[n, v]| (&text[n.range()], &text[v.range()]))
     }
 
     fn clear(&mut self) {
@@ -109,7 +111,10 @@ impl Attrs<'_> {
     fn push_name_and_value(&mut self, s: &str, name_len: usize, value_at: usize) {
         let at = self.text.len() as u32;
         self.text.push_str(s);
-        *self.last() = [Span { start: at, len: name_len as u32 }, Span { start: at + value_at as u32, len: (s.len() - value_at) as u32 }];
+        *self.last() = [
+            Span { start: at, len: name_len as u32 },
+            Span { start: at + value_at as u32, len: (s.len() - value_at) as u32 },
+        ];
     }
 
     #[inline]
@@ -206,8 +211,6 @@ pub fn preprocess(text: &str) -> std::borrow::Cow<'_, str> {
 }
 
 const REPLACEMENT: &str = "\u{FFFD}";
-
-
 
 /// Append a name with ASCII upper case lowered; `upper` says whether it has any (from
 /// [`scan_name`]).
@@ -812,7 +815,8 @@ impl<'a> Tokenizer<'a> {
                     }
                 },
                 S::TagName => {
-                    let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0) || b.is_ascii_uppercase());
+                    let i =
+                        scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | 0) || b.is_ascii_uppercase());
                     self.tag.buf.push_str(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
@@ -915,7 +919,11 @@ impl<'a> Tokenizer<'a> {
                     if self.peek() == Some(b'-') {
                         self.pos += 1;
                         sink.text("-");
-                        self.state = if self.state == S::ScriptEscapeStart { S::ScriptEscapeStartDash } else { S::ScriptEscapedDashDash };
+                        self.state = if self.state == S::ScriptEscapeStart {
+                            S::ScriptEscapeStartDash
+                        } else {
+                            S::ScriptEscapedDashDash
+                        };
                     } else {
                         self.state = S::ScriptData;
                     }
@@ -991,7 +999,11 @@ impl<'a> Tokenizer<'a> {
                 },
                 S::ScriptDoubleEscapeStart | S::ScriptDoubleEscapeEnd => {
                     let start = self.state == S::ScriptDoubleEscapeStart;
-                    let (yes, no) = if start { (S::ScriptDoubleEscaped, S::ScriptEscaped) } else { (S::ScriptEscaped, S::ScriptDoubleEscaped) };
+                    let (yes, no) = if start {
+                        (S::ScriptDoubleEscaped, S::ScriptEscaped)
+                    } else {
+                        (S::ScriptEscaped, S::ScriptDoubleEscaped)
+                    };
                     match self.peek() {
                         Some(b) if is_ws(b) || b == b'/' || b == b'>' => {
                             self.pos += 1;
@@ -1089,7 +1101,9 @@ impl<'a> Tokenizer<'a> {
                     }
                 }
                 S::AttrName => {
-                    let i = scan(bytes, self.pos, |b| is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0) || b.is_ascii_uppercase());
+                    let i = scan(bytes, self.pos, |b| {
+                        is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0) || b.is_ascii_uppercase()
+                    });
                     sink.attrs().push_name(&input[self.pos..i]);
                     self.pos = i;
                     match self.peek() {
@@ -1567,9 +1581,16 @@ impl<'a> Tokenizer<'a> {
                         }
                     }
                 }
-                S::DoctypePublicIdDouble | S::DoctypePublicIdSingle | S::DoctypeSystemIdDouble | S::DoctypeSystemIdSingle => {
+                S::DoctypePublicIdDouble
+                | S::DoctypePublicIdSingle
+                | S::DoctypeSystemIdDouble
+                | S::DoctypeSystemIdSingle => {
                     let public = matches!(self.state, S::DoctypePublicIdDouble | S::DoctypePublicIdSingle);
-                    let q = if matches!(self.state, S::DoctypePublicIdDouble | S::DoctypeSystemIdDouble) { b'"' } else { b'\'' };
+                    let q = if matches!(self.state, S::DoctypePublicIdDouble | S::DoctypeSystemIdDouble) {
+                        b'"'
+                    } else {
+                        b'\''
+                    };
                     match self.peek() {
                         Some(b) if b == q => {
                             self.pos += 1;
@@ -1843,8 +1864,9 @@ pub(crate) fn eq_short(a: &[u8], b: &[u8]) -> bool {
 /// state").
 fn numeric_value(n: u32) -> char {
     const C1: [u32; 32] = [
-        0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D, 0x017D, 0x8F, 0x90, 0x2018,
-        0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178,
+        0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D,
+        0x017D, 0x8F, 0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A,
+        0x0153, 0x9D, 0x017E, 0x0178,
     ];
     match n {
         0 => '\u{FFFD}',

@@ -26,10 +26,21 @@
 use serde_json::{Value, json};
 
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
-use super::greatposterwall::{AJAX, COOKIE, FILES, LOGIN, NO_TOKENS, SESSION, SESSION2, USER, answer, creds, login_ok, login_wrong, search_route, site_full};
+use super::greatposterwall::{
+    AJAX, COOKIE, FILES, LOGIN, NO_TOKENS, SESSION, SESSION2, USER, answer, creds, login_ok, login_wrong, search_route,
+    site_full,
+};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "dicmusic", implementation: "DICMusic", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "dicmusic",
+    implementation: "DICMusic",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 /// What sets apart the trackers on the Gazelle base read by its own `GazelleParser`
 /// (DICMusic, BrokenStones): their category names in the rows, a `cookie` setting, the
@@ -52,7 +63,15 @@ pub(super) struct Site {
 }
 
 /// DICMusic: categories `1` Music (Audio) and `2` Applications (PC).
-const SITE: Site = Site { first: "Music", other_case: "music", named: ["Applications"; 3], singles: ["Music", "Applications", "Music", "Music"], single_case: ("s-cat-apps", "applications"), cookie: true, cats };
+const SITE: Site = Site {
+    first: "Music",
+    other_case: "music",
+    named: ["Applications"; 3],
+    singles: ["Music", "Applications", "Music", "Music"],
+    single_case: ("s-cat-apps", "applications"),
+    cookie: true,
+    cats,
+};
 
 fn groups() -> Vec<Group> {
     table(&SITE)
@@ -115,7 +134,8 @@ pub(super) fn groups_full(s: &Site) -> Vec<Value> {
         torrent(s, 9206, "DVD", "FLAC", "Lossless", "2026-11-05 15:00:00"),
         torrent(s, 9207, "Blu-Ray", "FLAC", "24bit Lossless", "2026-11-05 16:00:00"),
     ];
-    let mut c = vec![torrent(s, 9301, "", "", "", "2026-11-03 15:00:00"), torrent(s, 9302, "", "", "", "2026-11-04 16:00:00")];
+    let mut c =
+        vec![torrent(s, 9301, "", "", "", "2026-11-03 15:00:00"), torrent(s, 9302, "", "", "", "2026-11-04 16:00:00")];
     a[0]["hasCue"] = json!(true);
     // The base's parser does not read `releaseName`.
     a[2]["releaseName"] = json!("Some.Artist-Some.Album-2024-FLAC");
@@ -203,7 +223,16 @@ pub(super) fn few(s: &Site) -> Vec<Value> {
 pub(super) fn many(s: &Site, n: u32) -> Vec<Value> {
     (0..n)
         .map(|i| {
-            let t = |k: u32| torrent(s, 10_000 + i * 2 + k, "WEB", "FLAC", "Lossless", &format!("2026-11-{:02} {:02}:{:02}:00", 1 + i / 60, (i % 60) / 3, (i * 2 + k) % 60));
+            let t = |k: u32| {
+                torrent(
+                    s,
+                    10_000 + i * 2 + k,
+                    "WEB",
+                    "FLAC",
+                    "Lossless",
+                    &format!("2026-11-{:02} {:02}:{:02}:00", 1 + i / 60, (i % 60) / 3, (i * 2 + k) % 60),
+                )
+            };
             group(1000 + i, "Many Artist", &format!("Many Album {i}"), 2024, vec![t(0), t(1)])
         })
         .collect()
@@ -250,7 +279,17 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 search("music-artist", &[("t", "music"), ("artist", "Some Artist")]),
                 search("music-album", &[("t", "music"), ("album", "Some Album")]),
                 search("music-label", &[("t", "music"), ("label", "Some Label")]),
-                search("music-all", &[("t", "music"), ("q", "Live"), ("artist", "Some & Artist"), ("album", "Some.Album"), ("label", "Lab el"), ("year", "2024")]),
+                search(
+                    "music-all",
+                    &[
+                        ("t", "music"),
+                        ("q", "Live"),
+                        ("artist", "Some & Artist"),
+                        ("album", "Some.Album"),
+                        ("label", "Lab el"),
+                        ("year", "2024"),
+                    ],
+                ),
                 search("music-va", &[("t", "music"), ("artist", "VA"), ("album", "Some Album")]),
                 search("music-year", &[("t", "music"), ("year", "2024")]),
             ],
@@ -371,9 +410,24 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 steps: vec![
                     Step::Site { site: site_cookie(&few(s)) },
                     Step::Add { force: false },
-                    Step::Site { site: site_full(login_ok(), COOKIE_SESSION, search_route(200, "application/json", r#"{"status":"failure","error":"bad credentials"}"#), None) },
+                    Step::Site {
+                        site: site_full(
+                            login_ok(),
+                            COOKIE_SESSION,
+                            search_route(200, "application/json", r#"{"status":"failure","error":"bad credentials"}"#),
+                            None,
+                        ),
+                    },
                     search("bad-creds", &[("t", "search"), ("q", "Some Album")]),
-                    Step::Site { site: site_cookie(&[group(990, "Some Artist", "wrong-creds", 2024, vec![torrent(s, 9901, "WEB", "FLAC", "Lossless", "2026-11-10 12:00:00")])]) },
+                    Step::Site {
+                        site: site_cookie(&[group(
+                            990,
+                            "Some Artist",
+                            "wrong-creds",
+                            2024,
+                            vec![torrent(s, 9901, "WEB", "FLAC", "Lossless", "2026-11-10 12:00:00")],
+                        )]),
+                    },
                     search("wrong-creds", &[("t", "search"), ("q", "Some Album")]),
                 ],
             },
@@ -382,12 +436,21 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
                 // whose session is the login's; saved anyway, its search still not logging in.
                 name: "cookie-and-creds",
                 settings: creds(&[("cookie", json!(COOKIE))]),
-                steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])],
+                steps: vec![
+                    Step::Site { site: site(&few(s)) },
+                    Step::Add { force: false },
+                    Step::ForceIfRefused,
+                    search("rss", &[("t", "search")]),
+                ],
             },
             Group {
                 name: "cookie-spaces",
                 settings: vec![("cookie", json!(" session=dredgr-session-fake-0009 ;  other=x ; "))],
-                steps: vec![Step::Site { site: site_cookie(&few(s)) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+                steps: vec![
+                    Step::Site { site: site_cookie(&few(s)) },
+                    Step::Add { force: false },
+                    search("rss", &[("t", "search")]),
+                ],
             },
         ]);
     }
@@ -469,8 +532,19 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
     ]);
     // The same two signs of an ended session on a search after a first one (whose login the
     // add's lost session costs): whether each alone logs in and asks again.
-    let wrong = || answer(&[group(990, "Some Artist", "wrong-creds", 2024, vec![torrent(s, 9901, "WEB", "FLAC", "Lossless", "2026-11-10 12:00:00")])]);
-    for (name, body) in [("bad-creds-warm", r#"{"status":"failure","error":"bad credentials"}"#.to_string()), ("wrong-creds-warm", wrong())] {
+    let wrong = || {
+        answer(&[group(
+            990,
+            "Some Artist",
+            "wrong-creds",
+            2024,
+            vec![torrent(s, 9901, "WEB", "FLAC", "Lossless", "2026-11-10 12:00:00")],
+        )])
+    };
+    for (name, body) in [
+        ("bad-creds-warm", r#"{"status":"failure","error":"bad credentials"}"#.to_string()),
+        ("wrong-creds-warm", wrong()),
+    ] {
         g.push(Group {
             name,
             settings: creds(&[]),
@@ -495,7 +569,12 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         g.push(Group {
             name,
             settings: creds(&[("useFreeleechToken", json!(1))]),
-            steps: vec![Step::Site { site: tokens_refused(&groups_full(s), refusal) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Grab { item: 1 }],
+            steps: vec![
+                Step::Site { site: tokens_refused(&groups_full(s), refusal) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Grab { item: 1 },
+            ],
         });
     }
     for (name, settings, force) in [
@@ -511,14 +590,40 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         g.push(Group { name, settings, steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force }] });
     }
     let logins: [(&'static str, Value); 5] = [
-        ("login-500", json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
-        ("login-403", json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
-        ("login-429", json!({"method": "POST", "path": LOGIN, "status": 429, "content_type": "text/html", "body": "<html>Slow down</html>"})),
-        ("login-json", json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "application/json", "body": r#"{"status":"failure","error":"bad credentials"}"#})),
-        ("login-banned", json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "text/html", "body": "<html>You are banned from logging in for a few hours.</html>"})),
+        (
+            "login-500",
+            json!({"method": "POST", "path": LOGIN, "status": 500, "content_type": "text/html", "body": "<html>Error</html>"}),
+        ),
+        (
+            "login-403",
+            json!({"method": "POST", "path": LOGIN, "status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"}),
+        ),
+        (
+            "login-429",
+            json!({"method": "POST", "path": LOGIN, "status": 429, "content_type": "text/html", "body": "<html>Slow down</html>"}),
+        ),
+        (
+            "login-json",
+            json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "application/json", "body": r#"{"status":"failure","error":"bad credentials"}"#}),
+        ),
+        (
+            "login-banned",
+            json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "text/html", "body": "<html>You are banned from logging in for a few hours.</html>"}),
+        ),
     ];
     for (name, login) in logins {
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, "application/json", &answer(&few(s))), None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site {
+                    site: site_full(login, SESSION, search_route(200, "application/json", &answer(&few(s))), None),
+                },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
+        });
     }
     // A file answered otherwise; a search after it: whether the grab backed the indexer off.
     let files: [(&'static str, Value); 8] = [
@@ -527,9 +632,18 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         ("grab-500", json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("grab-html", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>login</html>"})),
         ("grab-bad", json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT})),
-        ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""})),
-        ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
-        ("grab-login", json!({"status": 302, "content_type": "text/html", "headers": [["Location", "login.php"]], "body": ""})),
+        (
+            "grab-magnet",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""}),
+        ),
+        (
+            "grab-redirect",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""}),
+        ),
+        (
+            "grab-login",
+            json!({"status": 302, "content_type": "text/html", "headers": [["Location", "login.php"]], "body": ""}),
+        ),
     ];
     for (name, route) in files {
         let mut r = route.clone();
@@ -540,7 +654,19 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         if name == "grab-redirect" {
             file["routes"].as_array_mut().expect("routes").push(json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: file }, Step::Grab { item: 0 }, Step::Site { site: site(&few(s)) }, search("after", &[("t", "search"), ("q", "Some Album")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site(&few(s)) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Site { site: file },
+                Step::Grab { item: 0 },
+                Step::Site { site: site(&few(s)) },
+                search("after", &[("t", "search"), ("q", "Some Album")]),
+            ],
+        });
     }
     // A search answered otherwise, after an add on a working site; a search after it: whether
     // the failure backed the indexer off (and, for a login redirect, whether it logs in again).
@@ -570,7 +696,10 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         ("results-null", ok(r#"{"status":"success","response":{"results":null}}"#.into())),
         ("results-missing", ok(r#"{"status":"success","response":{"currentPage":1,"pages":0}}"#.into())),
         ("results-empty", ok(r#"{"status":"success","response":{"results":[]}}"#.into())),
-        ("pages-text", ok(format!(r#"{{"status":"success","response":{{"currentPage":"1","pages":"x","results":[{}]}}}}"#, one()))),
+        (
+            "pages-text",
+            ok(format!(r#"{{"status":"success","response":{{"currentPage":"1","pages":"x","results":[{}]}}}}"#, one())),
+        ),
         ("object", ok("{}".into())),
         ("list", ok("[]".into())),
         ("empty-body", ok(String::new())),
@@ -658,13 +787,25 @@ pub(super) fn table(s: &Site) -> Vec<Group> {
         let mut gs = few(s);
         let t = &mut gs[0]["torrents"][0];
         if value == "__missing__" && case == "missing" {
-            for k in ["seeders", "leechers", "size", "snatches", "fileCount", "format", "encoding", "media", "isFreeleech", "canUseToken"] {
+            for k in [
+                "seeders",
+                "leechers",
+                "size",
+                "snatches",
+                "fileCount",
+                "format",
+                "encoding",
+                "media",
+                "isFreeleech",
+                "canUseToken",
+            ] {
                 t.as_object_mut().expect("torrent").remove(k);
             }
         } else if value == "__missing__" {
             t.as_object_mut().expect("torrent").remove(field);
         } else if value == "__upper__" {
-            let upper: serde_json::Map<String, Value> = t.as_object().expect("torrent").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect();
+            let upper: serde_json::Map<String, Value> =
+                t.as_object().expect("torrent").iter().map(|(k, v)| (k.to_uppercase(), v.clone())).collect();
             *t = Value::Object(upper);
         } else {
             t[field] = value;
@@ -763,7 +904,12 @@ fn variant_group(s: &Site, case: &'static str, gs: &[Value]) -> Group {
     Group {
         name: case,
         settings: creds(&[]),
-        steps: vec![Step::Site { site: site(&few(s)) }, Step::Add { force: false }, Step::Site { site: site(gs) }, search(case, &[("t", "search")])],
+        steps: vec![
+            Step::Site { site: site(&few(s)) },
+            Step::Add { force: false },
+            Step::Site { site: site(gs) },
+            search(case, &[("t", "search")]),
+        ],
     }
 }
 
@@ -799,9 +945,15 @@ pub(super) fn clock(s: &Site) -> Vec<Group> {
         group("c-401", failing(401, "application/json", r#"{"status":"failure","error":"bad credentials"}"#, None)),
         group("c-403", failing(403, "text/html", "<html>Forbidden</html>", None)),
         group("c-429", failing(429, "application/json", r#"{"status":"failure","error":"rate limit exceeded"}"#, None)),
-        group("c-429-after", failing(429, "application/json", r#"{"status":"failure","error":"rate limit exceeded"}"#, Some("120"))),
+        group(
+            "c-429-after",
+            failing(429, "application/json", r#"{"status":"failure","error":"rate limit exceeded"}"#, Some("120")),
+        ),
         group("c-503", failing(503, "application/json", r#"{"status":"failure","error":"down"}"#, None)),
-        group("c-login-wrong", site_full(login_wrong(), SESSION2, search_route(200, "application/json", &answer(&few(s))), None)),
+        group(
+            "c-login-wrong",
+            site_full(login_wrong(), SESSION2, search_route(200, "application/json", &answer(&few(s))), None),
+        ),
     ]
 }
 
@@ -819,18 +971,32 @@ pub(super) mod tests {
 
     /// A tracker's golden of `phase`, its digest the model's.
     pub(in super::super) fn golden(t: &Tracker, phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(t)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(t)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
         assert_eq!(doc["digest"], digest(t, phase).as_str(), "the model changed: `cargo xt compare native {}`", t.name);
         doc
     }
 
     fn group<'a>(doc: &'a Value, g: &str) -> &'a Value {
-        doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"))
+        doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"))
     }
 
     pub(in super::super) fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        group(doc, g)["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        group(doc, g)["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
@@ -841,11 +1007,32 @@ pub(super) mod tests {
     pub(in super::super) type Ask = (String, String);
 
     pub(in super::super) fn upstream(s: &Value) -> Vec<Ask> {
-        s["upstream"].as_array().map(|u| u.iter().map(|x| (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())).collect()).unwrap_or_default()
+        s["upstream"]
+            .as_array()
+            .map(|u| {
+                u.iter()
+                    .map(|x| {
+                        (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn cookies(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().map_or(&[][..], Vec::as_slice).iter().map(|u| u["headers"].as_array().and_then(|h| h.iter().find(|p| p[0] == "cookie")).and_then(|p| p[1].as_str()).unwrap_or("").to_string()).collect()
+        s["upstream"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(|u| {
+                u["headers"]
+                    .as_array()
+                    .and_then(|h| h.iter().find(|p| p[0] == "cookie"))
+                    .and_then(|p| p[1].as_str())
+                    .unwrap_or("")
+                    .to_string()
+            })
+            .collect()
     }
 
     pub(in super::super) fn items(s: &Value) -> &[Value] {
@@ -853,11 +1040,17 @@ pub(super) mod tests {
     }
 
     pub(in super::super) fn item(s: &Value, id: i64) -> &Value {
-        items(s).iter().find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}")))).unwrap_or_else(|| panic!("no torrent {id}"))
+        items(s)
+            .iter()
+            .find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}"))))
+            .unwrap_or_else(|| panic!("no torrent {id}"))
     }
 
     fn order(s: &Value) -> Vec<i64> {
-        items(s).iter().map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(0)).collect()
+        items(s)
+            .iter()
+            .map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(0))
+            .collect()
     }
 
     /// The browse request with `q` after the base's parameters, alone.
@@ -894,15 +1087,34 @@ pub(super) mod tests {
         for (g, case, expected) in want {
             assert_eq!(upstream(step(doc, g, "search", Some(case))), expected, "{g} {case}");
         }
-        assert_eq!(step(doc, "modes-a", "search", Some("rss"))["upstream"][1]["body"], format!("username={USER}&password={PASS}&keeplogged=1"));
-        assert_eq!(step(doc, "creds-escape", "add", None)["upstream"][1]["body"], "username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1");
+        assert_eq!(
+            step(doc, "modes-a", "search", Some("rss"))["upstream"][1]["body"],
+            format!("username={USER}&password={PASS}&keeplogged=1")
+        );
+        assert_eq!(
+            step(doc, "creds-escape", "add", None)["upstream"][1]["body"],
+            "username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1"
+        );
         assert_eq!(upstream(step(doc, "login", "search", Some("second"))), one("&searchstr=Some+Album"));
         for (g, case) in [("login", "renewed"), ("bad-creds-warm", "keyword"), ("wrong-creds-warm", "keyword")] {
             assert_eq!(upstream(step(doc, g, "search", Some(case))), relogged("&searchstr=Some+Album"), "{g}");
         }
         let file = |q: &str| vec![("GET".to_string(), format!("/{FILES}?action=download&{q}"))];
-        let grabs = |g: &str| all(doc, g, "grab").into_iter().map(|s| (s["status"].as_u64().unwrap_or(0), upstream(s))).collect::<Vec<_>>();
-        assert_eq!(grabs("token-preferred"), [(200, file("id=9102")), (200, file("id=9101&usetoken=1")), (200, file("id=9507")), (500, file("id=9101&usetoken=1"))]);
+        let grabs = |g: &str| {
+            all(doc, g, "grab")
+                .into_iter()
+                .map(|s| (s["status"].as_u64().unwrap_or(0), upstream(s)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            grabs("token-preferred"),
+            [
+                (200, file("id=9102")),
+                (200, file("id=9101&usetoken=1")),
+                (200, file("id=9507")),
+                (500, file("id=9101&usetoken=1"))
+            ]
+        );
         assert_eq!(grabs("token-required"), [(200, file("id=9101&usetoken=1")), (500, file("id=9101&usetoken=1"))]);
         for g in ["token-enough", "token-large", "token-here", "token-broken"] {
             assert_eq!(grabs(g), [(500, file("id=9101&usetoken=1"))], "{g}");
@@ -922,7 +1134,11 @@ pub(super) mod tests {
         let want: Vec<(&str, &str, Vec<Ask>)> = vec![
             ("modes-b", "music-artist", one("&artistname=Some+Artist")),
             ("modes-b", "music-label", one("&recordlabel=Some+Label")),
-            ("modes-b", "music-all", one("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el")),
+            (
+                "modes-b",
+                "music-all",
+                one("&searchstr=Live&artistname=Some+%26+Artist&groupname=Some.Album&recordlabel=Lab+el"),
+            ),
             ("modes-b", "music-va", one("&groupname=Some+Album")),
             ("modes-b", "music-year", one("")),
             ("cats-a", "audio-mp3", vec![]),
@@ -937,14 +1153,34 @@ pub(super) mod tests {
             assert_eq!(upstream(step(&doc, g, "search", Some(case))), expected, "{g} {case}");
         }
         assert_eq!(upstream(step(&doc, "cats-a", "search", Some("audio"))), relogged("&filter_cat[1]=1"));
-        for (g, kind, case) in [("cookie", "add", None), ("cookie", "search", Some("rss")), ("cookie", "grab", None), ("cookie-spaces", "search", Some("rss")), ("cookie-and-creds", "add", None)] {
+        for (g, kind, case) in [
+            ("cookie", "add", None),
+            ("cookie", "search", Some("rss")),
+            ("cookie", "grab", None),
+            ("cookie-spaces", "search", Some("rss")),
+            ("cookie-and-creds", "add", None),
+        ] {
             let s = step(&doc, g, kind, case);
-            assert_eq!(cookies(s), ["session=dredgr-session-fake-0009; other=x"], "{g} {kind}: a cookie setting sent as given, spaces too");
+            assert_eq!(
+                cookies(s),
+                ["session=dredgr-session-fake-0009; other=x"],
+                "{g} {kind}: a cookie setting sent as given, spaces too"
+            );
             assert!(upstream(s).iter().all(|(m, _)| m == "GET"), "{g} {kind}: no login");
         }
-        assert_eq!((step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(), upstream(step(&doc, "cookie", "search", Some("ended"))).len()), (Some(429), 1));
+        assert_eq!(
+            (
+                step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(),
+                upstream(step(&doc, "cookie", "search", Some("ended"))).len()
+            ),
+            (Some(429), 1)
+        );
         for case in ["bad-creds", "wrong-creds"] {
-            assert_eq!(upstream(step(&doc, "cookie-bad-creds", "search", Some(case))), one("&searchstr=Some+Album"), "{case}");
+            assert_eq!(
+                upstream(step(&doc, "cookie-bad-creds", "search", Some(case))),
+                one("&searchstr=Some+Album"),
+                "{case}"
+            );
         }
     }
 
@@ -958,8 +1194,15 @@ pub(super) mod tests {
     /// Tokens required leave out what can use none and is not free.
     pub(in super::super) fn common_rows(doc: &Value) {
         let rss = step(doc, "rows", "search", Some("rss"));
-        assert_eq!(order(rss), [9102, 9101, 9104, 9105, 9106, 9207, 9206, 9204, 9203, 9202, 9201, 9302, 9301, 9103, 9507, 9506, 9505, 9501, 9502, 9503]);
-        let titles: Vec<&str> = [9101, 9201, 9204, 9301, 9501].iter().map(|&id| item(rss, id)["title"].as_str().unwrap_or("")).collect();
+        assert_eq!(
+            order(rss),
+            [
+                9102, 9101, 9104, 9105, 9106, 9207, 9206, 9204, 9203, 9202, 9201, 9302, 9301, 9103, 9507, 9506, 9505,
+                9501, 9502, 9503
+            ]
+        );
+        let titles: Vec<&str> =
+            [9101, 9201, 9204, 9301, 9501].iter().map(|&id| item(rss, id)["title"].as_str().unwrap_or("")).collect();
         assert_eq!(
             titles,
             [
@@ -970,14 +1213,48 @@ pub(super) mod tests {
                 "Single Album & Co",
             ]
         );
-        assert_eq!((item(rss, 9101)["pubDate"].as_str(), item(rss, 9501)["pubDate"].as_str()), (Some("Tue, 10 Nov 2026 12:34:56 +0000"), Some("Tue, 11 Nov 2025 22:26:40 +0000")));
-        let base = item(rss, 9101)["guid"].as_str().and_then(|g| g.split("torrents.php").next()).unwrap_or("").to_string();
-        let covers: Vec<Option<&str>> = [9101, 9201, 9301, 9501, 9507].iter().map(|&id| item(rss, id)["attr:coverurl"].as_str()).collect();
-        assert_eq!(covers, [Some("https://img.test/cover/901.jpg"), Some(format!("{base}static/covers/902.jpg").as_str()), None, None, Some("https://img.test/cover/957.jpg")]);
-        let factors: Vec<(&str, &str)> = [9101, 9102, 9103, 9104, 9105, 9203, 9506].iter().map(|&id| (item(rss, id)["attr:downloadvolumefactor"].as_str().unwrap_or(""), item(rss, id)["attr:uploadvolumefactor"].as_str().unwrap_or(""))).collect();
+        assert_eq!(
+            (item(rss, 9101)["pubDate"].as_str(), item(rss, 9501)["pubDate"].as_str()),
+            (Some("Tue, 10 Nov 2026 12:34:56 +0000"), Some("Tue, 11 Nov 2025 22:26:40 +0000"))
+        );
+        let base =
+            item(rss, 9101)["guid"].as_str().and_then(|g| g.split("torrents.php").next()).unwrap_or("").to_string();
+        let covers: Vec<Option<&str>> =
+            [9101, 9201, 9301, 9501, 9507].iter().map(|&id| item(rss, id)["attr:coverurl"].as_str()).collect();
+        assert_eq!(
+            covers,
+            [
+                Some("https://img.test/cover/901.jpg"),
+                Some(format!("{base}static/covers/902.jpg").as_str()),
+                None,
+                None,
+                Some("https://img.test/cover/957.jpg")
+            ]
+        );
+        let factors: Vec<(&str, &str)> = [9101, 9102, 9103, 9104, 9105, 9203, 9506]
+            .iter()
+            .map(|&id| {
+                (
+                    item(rss, id)["attr:downloadvolumefactor"].as_str().unwrap_or(""),
+                    item(rss, id)["attr:uploadvolumefactor"].as_str().unwrap_or(""),
+                )
+            })
+            .collect();
         assert_eq!(factors, [("1", "1"), ("0", "1"), ("0", "0"), ("0", "1"), ("1", "1"), ("0", "1"), ("0", "0")]);
-        assert_eq!(order(step(doc, "token-required", "search", Some("rss"))), [9102, 9101, 9104, 9105, 9207, 9206, 9204, 9203, 9202, 9201, 9301, 9103, 9506, 9505, 9501, 9502, 9503]);
-        for (g, case, n) in [("paging", "rss", 80), ("paging", "limit-big", 80), ("paging", "limit-small", 80), ("filter", "none", 20), ("cat-empty", "cat-empty", 5), ("cat-number", "cat-number", 5), ("s-name-null", "s-name-null", 0), ("torrents-empty", "torrents-empty", 0)] {
+        assert_eq!(
+            order(step(doc, "token-required", "search", Some("rss"))),
+            [9102, 9101, 9104, 9105, 9207, 9206, 9204, 9203, 9202, 9201, 9301, 9103, 9506, 9505, 9501, 9502, 9503]
+        );
+        for (g, case, n) in [
+            ("paging", "rss", 80),
+            ("paging", "limit-big", 80),
+            ("paging", "limit-small", 80),
+            ("filter", "none", 20),
+            ("cat-empty", "cat-empty", 5),
+            ("cat-number", "cat-number", 5),
+            ("s-name-null", "s-name-null", 0),
+            ("torrents-empty", "torrents-empty", 0),
+        ] {
             assert_eq!(items(step(doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
         let one = |g: &str, id: i64| item(step(doc, g, "search", Some(g)), id).clone();
@@ -999,20 +1276,44 @@ pub(super) mod tests {
             assert_eq!(title(g), t, "{g}");
         }
         assert_eq!(one("s-name-entities", 9501)["title"], "A's &amp; B\u{a0}C");
-        for (g, date) in [("time-iso", "Tue, 10 Nov 2026 12:34:56 +0000"), ("time-z", "Tue, 10 Nov 2026 12:34:56 +0000"), ("time-offset", "Tue, 10 Nov 2026 11:34:56 +0000"), ("time-date", "Tue, 10 Nov 2026 00:00:00 +0000"), ("time-fraction", "Tue, 10 Nov 2026 12:34:56 +0000")] {
+        for (g, date) in [
+            ("time-iso", "Tue, 10 Nov 2026 12:34:56 +0000"),
+            ("time-z", "Tue, 10 Nov 2026 12:34:56 +0000"),
+            ("time-offset", "Tue, 10 Nov 2026 11:34:56 +0000"),
+            ("time-date", "Tue, 10 Nov 2026 00:00:00 +0000"),
+            ("time-fraction", "Tue, 10 Nov 2026 12:34:56 +0000"),
+        ] {
             assert_eq!(one(g, 9101)["pubDate"], date, "{g}");
         }
-        for (g, date) in [("s-gt-spaced", "Tue, 11 Nov 2025 22:26:40 +0000"), ("s-gt-neg", "Wed, 31 Dec 1969 23:59:55 +0000"), ("s-gt-date", "Tue, 10 Nov 2026 12:00:00 +0100")] {
+        for (g, date) in [
+            ("s-gt-spaced", "Tue, 11 Nov 2025 22:26:40 +0000"),
+            ("s-gt-neg", "Wed, 31 Dec 1969 23:59:55 +0000"),
+            ("s-gt-date", "Tue, 10 Nov 2026 12:00:00 +0100"),
+        ] {
             assert_eq!(one(g, 9501)["pubDate"], date, "{g}");
         }
         let cover = |g: &str| one(g, 9101)["attr:coverurl"].as_str().unwrap_or("").to_string();
-        let at = |g: &str| item(step(doc, g, "search", Some(g)), 9101)["guid"].as_str().and_then(|u| u.split("torrents.php").next()).unwrap_or("").to_string();
+        let at = |g: &str| {
+            item(step(doc, g, "search", Some(g)), 9101)["guid"]
+                .as_str()
+                .and_then(|u| u.split("torrents.php").next())
+                .unwrap_or("")
+                .to_string()
+        };
         assert_eq!(one("cover-null", 9101)["attr:coverurl"], Value::Null);
-        for (g, rest) in [("cover-relative", "static/covers/901.jpg"), ("cover-rooted", "static/covers/901.jpg"), ("cover-upper", "HTTPS://img.test/cover/901.jpg"), ("cover-number", "7")] {
+        for (g, rest) in [
+            ("cover-relative", "static/covers/901.jpg"),
+            ("cover-rooted", "static/covers/901.jpg"),
+            ("cover-upper", "HTTPS://img.test/cover/901.jpg"),
+            ("cover-number", "7"),
+        ] {
             assert_eq!(cover(g), format!("{}{rest}", at(g)), "{g}");
         }
         assert_eq!(cover("cover-query"), "https://img.test/cover.php?id=901&s=2");
-        assert_eq!((one("seed-neg", 9101)["attr:seeders"].as_str(), one("seed-neg", 9101)["attr:peers"].as_str()), (Some("-3"), Some("1")));
+        assert_eq!(
+            (one("seed-neg", 9101)["attr:seeders"].as_str(), one("seed-neg", 9101)["attr:peers"].as_str()),
+            (Some("-3"), Some("1"))
+        );
         assert_eq!(one("leech-sum", 9101)["attr:peers"], "-2147483631");
         assert_eq!(one("size-neg", 9101)["size"], "-5");
         assert!(one("gid-float", 9101)["guid"].as_str().is_some_and(|g| g.ends_with("?id=901.5&torrentid=9101")));
@@ -1026,9 +1327,26 @@ pub(super) mod tests {
         let doc = golden(&super::TRACKER, Phase::Cases);
         common_rows(&doc);
         let rss = step(&doc, "rows", "search", Some("rss"));
-        let cats: Vec<&str> = [9202, 9203, 9204, 9206, 9207, 9302, 9502, 9503].iter().map(|&id| item(rss, id)["category"].as_str().unwrap_or("")).collect();
-        assert_eq!(cats, ["3000,100001", "3000,100001", "4000,100002", "3000,100001", "3000,100001", "4000,100002", "4000,100002", "3000,100001"]);
-        for (g, case, n) in [("cats-a", "audio", 16), ("cats-a", "pc", 4), ("cats-a", "both", 20), ("cat-audio", "cat-audio", 5)] {
+        let cats: Vec<&str> = [9202, 9203, 9204, 9206, 9207, 9302, 9502, 9503]
+            .iter()
+            .map(|&id| item(rss, id)["category"].as_str().unwrap_or(""))
+            .collect();
+        assert_eq!(
+            cats,
+            [
+                "3000,100001",
+                "3000,100001",
+                "4000,100002",
+                "3000,100001",
+                "3000,100001",
+                "4000,100002",
+                "4000,100002",
+                "3000,100001"
+            ]
+        );
+        for (g, case, n) in
+            [("cats-a", "audio", 16), ("cats-a", "pc", 4), ("cats-a", "both", 20), ("cat-audio", "cat-audio", 5)]
+        {
             assert_eq!(items(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
         }
     }
@@ -1042,36 +1360,131 @@ pub(super) mod tests {
     /// session refuses the add, `forceSave` too; so do the adds of `adds` (no credentials) and
     /// the forced adds of `forced`.
     pub(in super::super) fn common_fails(doc: &Value, clock: &Value, adds: &[&str], forced: &[&str]) {
-        for g in ["e400", "e401", "e403", "e429", "e500", "redirect-login", "redirect-other", "html", "notjson", "response-list", "results-null", "results-missing", "list", "empty-body", "text-plain", "no-type"] {
-            assert_eq!((step(doc, g, "search", Some("keyword"))["status"].as_u64(), step(doc, g, "search", Some("after"))["status"].as_u64()), (Some(429), Some(429)), "{g}");
+        for g in [
+            "e400",
+            "e401",
+            "e403",
+            "e429",
+            "e500",
+            "redirect-login",
+            "redirect-other",
+            "html",
+            "notjson",
+            "response-list",
+            "results-null",
+            "results-missing",
+            "list",
+            "empty-body",
+            "text-plain",
+            "no-type",
+        ] {
+            assert_eq!(
+                (
+                    step(doc, g, "search", Some("keyword"))["status"].as_u64(),
+                    step(doc, g, "search", Some("after"))["status"].as_u64()
+                ),
+                (Some(429), Some(429)),
+                "{g}"
+            );
         }
-        assert_eq!((step(doc, "bom", "search", Some("keyword"))["status"].as_u64(), step(doc, "bom", "search", Some("after"))["status"].as_u64()), (Some(200), Some(200)), "bom: skipped on 3.1");
-        for g in ["failure", "bad-creds-200", "failure-rows", "status-upper", "status-missing", "response-null", "results-empty", "object"] {
+        assert_eq!(
+            (
+                step(doc, "bom", "search", Some("keyword"))["status"].as_u64(),
+                step(doc, "bom", "search", Some("after"))["status"].as_u64()
+            ),
+            (Some(200), Some(200)),
+            "bom: skipped on 3.1"
+        );
+        for g in [
+            "failure",
+            "bad-creds-200",
+            "failure-rows",
+            "status-upper",
+            "status-missing",
+            "response-null",
+            "results-empty",
+            "object",
+        ] {
             let s = step(doc, g, "search", Some("keyword"));
             assert_eq!((s["status"].as_u64(), items(s).len()), (Some(200), 0), "{g}");
         }
         for g in ["trailing-comma", "comment", "charset", "pages-text"] {
             assert_eq!(items(step(doc, g, "search", Some("keyword"))).len(), 6, "{g}");
         }
-        for case in ["id-big", "time-text", "time-number", "time-zero", "size-float", "size-null", "seed-null", "seed-float", "leech-big", "flag-text", "missing", "gid-null", "max-text", "tags-text", "torrents-null", "s-gt-null", "s-gt-text", "s-gt-ago", "s-gt-big", "s-gt-fraction", "s-gt-empty", "s-size-null", "s-seed-text"] {
+        for case in [
+            "id-big",
+            "time-text",
+            "time-number",
+            "time-zero",
+            "size-float",
+            "size-null",
+            "seed-null",
+            "seed-float",
+            "leech-big",
+            "flag-text",
+            "missing",
+            "gid-null",
+            "max-text",
+            "tags-text",
+            "torrents-null",
+            "s-gt-null",
+            "s-gt-text",
+            "s-gt-ago",
+            "s-gt-big",
+            "s-gt-fraction",
+            "s-gt-empty",
+            "s-size-null",
+            "s-seed-text",
+        ] {
             assert_eq!(step(doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (g, status, after) in [("grab-403", 500, 429), ("grab-404", 410, 200), ("grab-500", 500, 429), ("grab-html", 500, 429), ("grab-bad", 500, 429), ("grab-magnet", 301, 200), ("grab-redirect", 200, 200), ("grab-login", 500, 429)] {
-            assert_eq!((step(doc, g, "grab", None)["status"].as_u64(), step(doc, g, "search", Some("after"))["status"].as_u64()), (Some(status), Some(after)), "{g}");
+        for (g, status, after) in [
+            ("grab-403", 500, 429),
+            ("grab-404", 410, 200),
+            ("grab-500", 500, 429),
+            ("grab-html", 500, 429),
+            ("grab-bad", 500, 429),
+            ("grab-magnet", 301, 200),
+            ("grab-redirect", 200, 200),
+            ("grab-login", 500, 429),
+        ] {
+            assert_eq!(
+                (
+                    step(doc, g, "grab", None)["status"].as_u64(),
+                    step(doc, g, "search", Some("after"))["status"].as_u64()
+                ),
+                (Some(status), Some(after)),
+                "{g}"
+            );
         }
         for g in adds {
-            assert_eq!((step(doc, g, "add", None)["status"].as_u64(), upstream(step(doc, g, "add", None)).len()), (Some(400), 0), "{g}");
+            assert_eq!(
+                (step(doc, g, "add", None)["status"].as_u64(), upstream(step(doc, g, "add", None)).len()),
+                (Some(400), 0),
+                "{g}"
+            );
         }
         for g in forced {
             assert_eq!(step(doc, g, "force", None)["status"], 400, "{g}");
         }
         assert_eq!(step(doc, "login-wrong-force", "add", None)["status"], 400);
-        for (g, backoff, asks) in [("c-401", 60, 3), ("c-403", 60, 1), ("c-429", 3600, 1), ("c-429-after", 300, 1), ("c-503", 60, 3), ("c-login-wrong", 60, 3)] {
+        for (g, backoff, asks) in [
+            ("c-401", 60, 3),
+            ("c-403", 60, 1),
+            ("c-429", 3600, 1),
+            ("c-429-after", 300, 1),
+            ("c-503", 60, 3),
+            ("c-login-wrong", 60, 3),
+        ] {
             let s = step(clock, g, "search", Some("limited"));
             assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), upstream(s).len()), (Some(backoff), asks), "{g}");
         }
         for (g, asks) in [("c-401", 3), ("c-403", 3), ("c-429", 1), ("c-503", 1)] {
-            assert_eq!(upstream(step(clock, g, "search", Some("after"))).len(), asks, "{g}: a failure the parser sees (401, 403) drops the session");
+            assert_eq!(
+                upstream(step(clock, g, "search", Some("after"))).len(),
+                asks,
+                "{g}: a failure the parser sees (401, 403) drops the session"
+            );
         }
     }
 
@@ -1081,6 +1494,11 @@ pub(super) mod tests {
     fn dicmusic_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let clock = golden(&super::TRACKER, Phase::Clocked);
-        common_fails(&doc, &clock, &["add-none", "add-user-only", "add-blank", "add-cookie-blank", "add-none-force"], &["login-500", "login-403", "login-429", "login-json", "login-banned", "cookie-and-creds"]);
+        common_fails(
+            &doc,
+            &clock,
+            &["add-none", "add-user-only", "add-blank", "add-cookie-blank", "add-none-force"],
+            &["login-500", "login-403", "login-429", "login-json", "login-banned", "cookie-and-creds"],
+        );
     }
 }

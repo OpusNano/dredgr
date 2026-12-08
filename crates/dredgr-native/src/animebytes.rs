@@ -39,12 +39,54 @@ use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, k
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "passkey", label: "Passkey", kind: SettingKind::Password, help: "Site Passkey", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech torrents only", required: false, default: "false" },
-    Setting { name: "excludeRaw", label: "Exclude RAW", kind: SettingKind::Checkbox, help: "Exclude RAW torrents from results", required: false, default: "false" },
-    Setting { name: "excludeHentai", label: "Exclude Hentai", kind: SettingKind::Checkbox, help: "Exclude Hentai torrents from results", required: false, default: "false" },
-    Setting { name: "searchByYear", label: "Search By Year", kind: SettingKind::Checkbox, help: "Send a year at the end of the term as a parameter of its own", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "passkey",
+        label: "Passkey",
+        kind: SettingKind::Password,
+        help: "Site Passkey",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech torrents only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "excludeRaw",
+        label: "Exclude RAW",
+        kind: SettingKind::Checkbox,
+        help: "Exclude RAW torrents from results",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "excludeHentai",
+        label: "Exclude Hentai",
+        kind: SettingKind::Checkbox,
+        help: "Exclude Hentai torrents from results",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "searchByYear",
+        label: "Search By Year",
+        kind: SettingKind::Checkbox,
+        help: "Send a year at the end of the term as a parameter of its own",
+        required: false,
+        default: "false",
+    },
     Setting {
         name: "enableSonarrCompatibility",
         label: "Enable Sonarr Compatibility",
@@ -53,10 +95,38 @@ const SETTINGS: &[Setting] = &[
         required: false,
         default: "true",
     },
-    Setting { name: "useFilenameForSingleEpisodes", label: "Use Filenames for Single Episodes", kind: SettingKind::Checkbox, help: "Add a release named by the file of a single-file torrent", required: false, default: "true" },
-    Setting { name: "addJapaneseTitle", label: "Add Japanese title as a synonym", kind: SettingKind::Checkbox, help: "Add releases under the Japanese title (kanji, hiragana, katakana)", required: false, default: "true" },
-    Setting { name: "addRomajiTitle", label: "Add Romaji title as a synonym", kind: SettingKind::Checkbox, help: "Add releases under the Romaji title (\"Shingeki no Kyojin\" with Attack on Titan)", required: false, default: "true" },
-    Setting { name: "addAlternativeTitle", label: "Add alternative title as a synonym", kind: SettingKind::Checkbox, help: "Add releases under the alternative titles (\"AoT\" with Attack on Titan)", required: false, default: "true" },
+    Setting {
+        name: "useFilenameForSingleEpisodes",
+        label: "Use Filenames for Single Episodes",
+        kind: SettingKind::Checkbox,
+        help: "Add a release named by the file of a single-file torrent",
+        required: false,
+        default: "true",
+    },
+    Setting {
+        name: "addJapaneseTitle",
+        label: "Add Japanese title as a synonym",
+        kind: SettingKind::Checkbox,
+        help: "Add releases under the Japanese title (kanji, hiragana, katakana)",
+        required: false,
+        default: "true",
+    },
+    Setting {
+        name: "addRomajiTitle",
+        label: "Add Romaji title as a synonym",
+        kind: SettingKind::Checkbox,
+        help: "Add releases under the Romaji title (\"Shingeki no Kyojin\" with Attack on Titan)",
+        required: false,
+        default: "true",
+    },
+    Setting {
+        name: "addAlternativeTitle",
+        label: "Add alternative title as a synonym",
+        kind: SettingKind::Checkbox,
+        help: "Add releases under the alternative titles (\"AoT\" with Attack on Titan)",
+        required: false,
+        default: "true",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -139,7 +209,16 @@ pub struct AnimeBytes {
 
 impl AnimeBytes {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> AnimeBytes {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -212,7 +291,9 @@ impl AnimeBytes {
             }
         }
         let mut cats = self.caps.map.tracker_categories(&q.categories);
-        if q.kind == SearchType::Tv && q.season.as_deref().and_then(|s| s.trim().parse::<i32>().ok()).is_some_and(|s| s > 0) {
+        if q.kind == SearchType::Tv
+            && q.season.as_deref().and_then(|s| s.trim().parse::<i32>().ok()).is_some_and(|s| s > 0)
+        {
             cats.retain(|c| !SPECIALS.contains(&c.as_str()));
         }
         for c in &cats {
@@ -235,7 +316,17 @@ impl AnimeBytes {
     /// The settings that change what an answer's releases are, with the address: the key an
     /// answer is kept under (Prowlarr's: the address and a digest of the settings).
     fn keep_key(&self, url: &str) -> String {
-        let flags = [self.freeleech_only, self.exclude_raw, self.exclude_hentai, self.search_by_year, self.sonarr, self.filenames, self.japanese, self.romaji, self.alternative];
+        let flags = [
+            self.freeleech_only,
+            self.exclude_raw,
+            self.exclude_hentai,
+            self.search_by_year,
+            self.sonarr,
+            self.filenames,
+            self.japanese,
+            self.romaji,
+            self.alternative,
+        ];
         let mut key = String::with_capacity(url.len() + 10);
         key.push_str(url);
         key.push('\n');
@@ -261,7 +352,8 @@ impl AnimeBytes {
 fn clean_term(term: &str) -> String {
     static PATTERNS: std::sync::OnceLock<[Regex; 4]> = std::sync::OnceLock::new();
     let p = PATTERNS.get_or_init(|| {
-        [r"\W(\dx)?\d?\d$", r"\W(S\d\d?E)?\d?\d$", r"\W\d+$", r"(?i)\bThe Movie$"].map(|x| Regex::new(x).expect("the term's patterns compile"))
+        [r"\W(\dx)?\d?\d$", r"\W(S\d\d?E)?\d?\d$", r"\W\d+$", r"(?i)\bThe Movie$"]
+            .map(|x| Regex::new(x).expect("the term's patterns compile"))
     });
     let mut t = term.to_string();
     for (i, re) in p.iter().enumerate() {
@@ -291,7 +383,9 @@ fn year_of(term: &str) -> Option<i32> {
 fn is_rss(q: &Query) -> bool {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|v| v.trim().is_empty());
     let ids = [&q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid];
-    blank(&q.q) && ids.iter().all(|v| blank(v)) && (q.kind != SearchType::Music || (blank(&q.artist) && blank(&q.album) && blank(&q.year)))
+    blank(&q.q)
+        && ids.iter().all(|v| blank(v))
+        && (q.kind != SearchType::Music || (blank(&q.artist) && blank(&q.album) && blank(&q.year)))
 }
 
 /// A release as an answer gives it, before the search's own trimming.
@@ -398,7 +492,12 @@ impl SearchRun<'_> {
             State::Ask => {
                 self.state = State::Wait;
                 let headers = vec![("Accept".into(), "application/json".into())];
-                Step::Request(Request { method: Method::Get, url: self.url.clone().unwrap_or_default(), headers, body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone().unwrap_or_default(),
+                    headers,
+                    body: None,
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("AnimeBytes: stepped while an answer is owed"),
@@ -408,7 +507,8 @@ impl SearchRun<'_> {
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "AnimeBytes: an answer nobody asked for");
         self.state = State::Done;
-        if let (300..=399, Some(location)) = (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+        if let (300..=399, Some(location)) =
+            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
@@ -441,9 +541,12 @@ impl SearchRun<'_> {
 fn read(t: &AnimeBytes, resp: &Response) -> Result<Read, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !crate::names_json(content_type) {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
-    let answer: Answer = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
+    let answer: Answer =
+        serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
     if let Some(error) = answer.error.filter(|e| !e.trim().is_empty()) {
         return Err(SearchError::Response(format!("Unexpected response from indexer request: {error}")));
     }
@@ -503,7 +606,14 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
             titles.push(Some(x.to_string()));
         }
     };
-    let synonym = |name: &str| g.synonyms.iter().flatten().find(|(k, _)| k == name).and_then(|(_, v)| v.as_deref()).filter(|v| !v.trim().is_empty());
+    let synonym = |name: &str| {
+        g.synonyms
+            .iter()
+            .flatten()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.as_deref())
+            .filter(|v| !v.trim().is_empty())
+    };
     if t.japanese
         && let Some(j) = synonym("Japanese")
     {
@@ -546,7 +656,9 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
             }
             let published = upload_time(tor.upload.as_deref())?;
             let details = format!("{}torrent/{}/group", t.base, tor.id);
-            let decoded = html_decode(tor.property.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Property` is null".into()))?);
+            let decoded = html_decode(
+                tor.property.as_deref().ok_or_else(|| SearchError::Row("a torrent's `Property` is null".into()))?,
+            );
             let mut props: Vec<String> = Vec::new();
             for p in split_properties(&decoded) {
                 if !contains_ignore_case(p, "Freeleech") && !props.iter().any(|x| x == p) {
@@ -610,7 +722,11 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
             if let Some(c) = categories_of(category, group_name, &props) {
                 categories = Some(c);
             }
-            let release_group = match props.iter().rev().find(|p| ["Softsubs", "Hardsubs", "RAW", "Translated"].iter().any(|s| starts_with_ignore_case(p, s)) && p.contains('(') && p.contains(')')) {
+            let release_group = match props.iter().rev().find(|p| {
+                ["Softsubs", "Hardsubs", "RAW", "Translated"].iter().any(|s| starts_with_ignore_case(p, s))
+                    && p.contains('(')
+                    && p.contains(')')
+            }) {
                 Some(p) => {
                     let (open, close) = (p.find('(').unwrap_or(0), p.find(')').unwrap_or(0));
                     if close <= open {
@@ -653,8 +769,13 @@ fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows
             let peers = u64::try_from(i64::from(tor.seeders) + i64::from(tor.leechers)).unwrap_or(0);
             let valid = categories.as_ref().is_some_and(|c| !c.is_empty());
             if t.filenames {
-                let files = tor.files.as_ref().ok_or_else(|| SearchError::Row("a torrent's `FileList` is null".into()))?;
-                let kept: Vec<&Option<String>> = if files.len() > 1 { files.iter().filter(|f| !f.as_deref().is_some_and(excluded_extension)).collect() } else { files.iter().collect() };
+                let files =
+                    tor.files.as_ref().ok_or_else(|| SearchError::Row("a torrent's `FileList` is null".into()))?;
+                let kept: Vec<&Option<String>> = if files.len() > 1 {
+                    files.iter().filter(|f| !f.as_deref().is_some_and(excluded_extension)).collect()
+                } else {
+                    files.iter().collect()
+                };
                 if let [only] = kept[..] {
                     let name = only.as_deref().ok_or_else(|| SearchError::Row("a file without its name".into()))?;
                     let guid = format!("{details}?nh={}", name_digest(name));
@@ -708,7 +829,8 @@ fn categories_of(category: &str, group_name: &str, props: &[String]) -> Option<V
     if matches!(group_name, "Movie" | "Live Action Movie") {
         out = Some(vec![2000]);
     }
-    if matches!(category, "Manga" | "Oneshot" | "Anthology" | "Manhwa" | "Manhua" | "Light Novel" | "Novel" | "Artbook") {
+    if matches!(category, "Manga" | "Oneshot" | "Anthology" | "Manhwa" | "Manhua" | "Light Novel" | "Novel" | "Artbook")
+    {
         out = Some(vec![7030]);
     }
     if matches!(category, "Game" | "Visual Novel") {
@@ -724,7 +846,20 @@ fn categories_of(category: &str, group_name: &str, props: &[String]) -> Option<V
             out = Some(vec![4050]);
         }
     }
-    if matches!(category, "Single" | "EP" | "Album" | "Compilation" | "Soundtrack" | "Remix CD" | "PV" | "Live Album" | "Image CD" | "Drama CD" | "Vocal CD") {
+    if matches!(
+        category,
+        "Single"
+            | "EP"
+            | "Album"
+            | "Compilation"
+            | "Soundtrack"
+            | "Remix CD"
+            | "PV"
+            | "Live Album"
+            | "Image CD"
+            | "Drama CD"
+            | "Vocal CD"
+    ) {
         out = Some(if props.iter().any(|p| p.contains("Lossless")) {
             vec![3000, 3040]
         } else if props.iter().any(|p| p.contains("MP3")) {
@@ -760,7 +895,12 @@ fn split_properties(text: &str) -> impl Iterator<Item = &str> {
 /// any case (`rows`: `[AVC]` for an M2TS disc's `H.264`).
 fn disc_codec(p: &str) -> String {
     static CODECS: std::sync::OnceLock<[(Regex, &str); 2]> = std::sync::OnceLock::new();
-    let codecs = CODECS.get_or_init(|| [(Regex::new(r"(?i)\b(H\.?265)\b").expect("compiles"), "HEVC"), (Regex::new(r"(?i)\b(H\.?264)\b").expect("compiles"), "AVC")]);
+    let codecs = CODECS.get_or_init(|| {
+        [
+            (Regex::new(r"(?i)\b(H\.?265)\b").expect("compiles"), "HEVC"),
+            (Regex::new(r"(?i)\b(H\.?264)\b").expect("compiles"), "AVC"),
+        ]
+    });
     let mut out = p.to_string();
     for (re, name) in codecs {
         if let Ok(c) = re.replace_all(&out, &Replacement::new(name, re)) {
@@ -791,7 +931,10 @@ fn files_any(tor: &Torrent, f: impl Fn(&str) -> bool) -> Result<bool, SearchErro
 /// The extensions a torrent's other files have that make a single video file: subtitles, fonts,
 /// images, checksums (`files-one-sub`: `.ASS` and `.md5` too).
 fn excluded_extension(name: &str) -> bool {
-    const EXCLUDED: &[&str] = &[".mka", ".mds", ".md5", ".nfo", ".sfv", ".ass", ".mks", ".srt", ".ssa", ".sup", ".jpeg", ".jpg", ".png", ".otf", ".ttf"];
+    const EXCLUDED: &[&str] = &[
+        ".mka", ".mds", ".md5", ".nfo", ".sfv", ".ass", ".mks", ".srt", ".ssa", ".sup", ".jpeg", ".jpg", ".png",
+        ".otf", ".ttf",
+    ];
     let file = name.rsplit('/').next().unwrap_or(name);
     file.rfind('.').map(|i| &file[i..]).is_some_and(|ext| EXCLUDED.iter().any(|e| e.eq_ignore_ascii_case(ext)))
 }
@@ -811,7 +954,8 @@ fn first_number<'t>(text: &'t str, word: &str) -> Option<&'t str> {
 /// A number as Prowlarr coerces one: beyond 32 bits it fails the torrent (Prowlarr: the search)
 /// (`edition-season-big`).
 fn coerce_int(digits: &str) -> Result<i32, SearchError> {
-    let ascii: String = digits.chars().map(|c| c.to_digit(10).and_then(|d| char::from_digit(d, 10)).unwrap_or(c)).collect();
+    let ascii: String =
+        digits.chars().map(|c| c.to_digit(10).and_then(|d| char::from_digit(d, 10)).unwrap_or(c)).collect();
     ascii.parse().map_err(|_| SearchError::Row(format!("the number {digits:?} is beyond 32 bits")))
 }
 
@@ -821,7 +965,12 @@ fn coerce_int(digits: &str) -> Result<i32, SearchError> {
 fn season_of_titles(titles: &[Option<String>]) -> Result<Option<i32>, SearchError> {
     static PATTERNS: std::sync::OnceLock<[Regex; 3]> = std::sync::OnceLock::new();
     let [advanced, roman, number] = PATTERNS.get_or_init(|| {
-        [r"(?i)\b(?:(\d+)(?:st|nd|rd|th) Season|Season (\d+))\b", r"(I{2,})$", r"\b(?<!(Part|No\.)[- ._])(?<!\d[/])(?<!\#)(?:S)?(?<season>[2-9])$"].map(|p| Regex::new(p).expect("the season patterns compile"))
+        [
+            r"(?i)\b(?:(\d+)(?:st|nd|rd|th) Season|Season (\d+))\b",
+            r"(I{2,})$",
+            r"\b(?<!(Part|No\.)[- ._])(?<!\d[/])(?<!\#)(?:S)?(?<season>[2-9])$",
+        ]
+        .map(|p| Regex::new(p).expect("the season patterns compile"))
     });
     for title in titles {
         let title = title.as_deref().ok_or_else(|| SearchError::Row("a group without its name".into()))?;
@@ -852,7 +1001,8 @@ fn seed_time(size: i64) -> u64 {
 fn is_absolute(link: &str) -> bool {
     let Some((scheme, _)) = link.split_once(':') else { return false };
     let mut chars = scheme.chars();
-    chars.next().is_some_and(|c| c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
 }
 
 /// An upload time as Prowlarr reads it: exactly `yyyy-MM-dd HH:mm:ss`, in UTC (`upload-*`: a `T`,
@@ -1005,7 +1155,10 @@ impl Row for Torrent {
             "filecount" => t.file_count = w.take(int32(a.next_value()?)),
             "filelist" => {
                 // A file of the wrong kind is the torrent's.
-                let files = a.next_value::<NestedList<File>>()?.0.and_then(|l| l.map(|l| l.into_iter().map(|f| f.map(|f| f.0).map_err(Kind)).collect()).transpose());
+                let files = a
+                    .next_value::<NestedList<File>>()?
+                    .0
+                    .and_then(|l| l.map(|l| l.into_iter().map(|f| f.map(|f| f.0).map_err(Kind)).collect()).transpose());
                 t.files = w.take(files);
             }
             "uploadtime" => t.upload = w.take(text(a.next_value()?)),
@@ -1158,27 +1311,60 @@ mod tests {
         ] {
             assert_eq!(clean_term(term), want, "{term:?}");
         }
-        assert_eq!((year_of("Year Film 2019"), year_of("2019"), year_of("Year Film 1899"), year_of("Year 2019 Film")), (Some(2019), Some(2019), None, None));
+        assert_eq!(
+            (year_of("Year Film 2019"), year_of("2019"), year_of("Year Film 1899"), year_of("Year 2019 Film")),
+            (Some(2019), Some(2019), None, None)
+        );
     }
 
     /// The queries (golden `modes-*`, `cats-*`, `exclude-hentai`, `creds-wide`).
     #[test]
     fn queries_are_prowlarrs() {
         let t = ab(&[("excludeHentai", "true")]);
-        let base = format!("https://animebytes.tv/scrape.php?username=me&torrent_pass={}&sort=grouptime&way=desc", "k".repeat(32));
-        let q = |kind, text: &str, cats: Vec<u32>, season: Option<&str>| Query { kind, q: Some(text.into()), categories: cats, season: season.map(str::to_string), ..Query::default() };
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", vec![5070], Some("2"))).unwrap(), format!("{base}&type=anime&searchstr=Some+Show&limit=50&anime[tv_series]=1&anime[ona]=1&hentai=0"));
-        assert_eq!(t.search_url(&q(SearchType::Music, "", vec![], None)).unwrap(), format!("{base}&type=music&searchstr=&limit=20"));
-        let music = Query { kind: SearchType::Music, artist: Some("VA".into()), album: Some("Some Album".into()), year: Some("0".into()), ..Query::default() };
-        assert_eq!(t.search_url(&music).unwrap(), format!("{base}&type=music&searchstr=&limit=20&groupname=Some+Album"));
-        assert_eq!(t.search_url(&Query { kind: SearchType::Movie, imdbid: Some("tt1".into()), ..Query::default() }), None);
+        let base = format!(
+            "https://animebytes.tv/scrape.php?username=me&torrent_pass={}&sort=grouptime&way=desc",
+            "k".repeat(32)
+        );
+        let q = |kind, text: &str, cats: Vec<u32>, season: Option<&str>| Query {
+            kind,
+            q: Some(text.into()),
+            categories: cats,
+            season: season.map(str::to_string),
+            ..Query::default()
+        };
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", vec![5070], Some("2"))).unwrap(),
+            format!("{base}&type=anime&searchstr=Some+Show&limit=50&anime[tv_series]=1&anime[ona]=1&hentai=0")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Music, "", vec![], None)).unwrap(),
+            format!("{base}&type=music&searchstr=&limit=20")
+        );
+        let music = Query {
+            kind: SearchType::Music,
+            artist: Some("VA".into()),
+            album: Some("Some Album".into()),
+            year: Some("0".into()),
+            ..Query::default()
+        };
+        assert_eq!(
+            t.search_url(&music).unwrap(),
+            format!("{base}&type=music&searchstr=&limit=20&groupname=Some+Album")
+        );
+        assert_eq!(
+            t.search_url(&Query { kind: SearchType::Movie, imdbid: Some("tt1".into()), ..Query::default() }),
+            None
+        );
     }
 
     #[test]
     fn seasons_are_read_from_titles_as_observed() {
         let s = |titles: &[&str]| season_of_titles(&titles.iter().map(|t| Some(t.to_string())).collect::<Vec<_>>());
         assert_eq!(s(&["Some Show", "Some Show 3rd Season", "Some Show III"]), Ok(Some(3)));
-        assert_eq!(s(&["Some Show", "Some Show Part 2", "Some Show No. 3", "Some Show 1/2", "Some Show #4", "Some Show S5"]), Ok(Some(5)));
+        assert_eq!(
+            s(&["Some Show", "Some Show Part 2", "Some Show No. 3", "Some Show 1/2", "Some Show #4", "Some Show S5"]),
+            Ok(Some(5))
+        );
         assert_eq!(s(&["Some Show", "Some Show II", "Some Show Season 12"]), Ok(Some(2)));
         assert_eq!(s(&["Some Show", "SS", "Some Show Second"]), Ok(None));
         assert!(s(&["Season 99999999999"]).is_err());
@@ -1186,7 +1372,10 @@ mod tests {
 
     #[test]
     fn properties_split_as_dotnet() {
-        assert_eq!(split_properties("Blu-ray & DVD | MKV / 1080p |  | Softsubs (A&B)").collect::<Vec<_>>(), ["Blu-ray & DVD", "MKV", "1080p", "Softsubs (A&B)"]);
+        assert_eq!(
+            split_properties("Blu-ray & DVD | MKV / 1080p |  | Softsubs (A&B)").collect::<Vec<_>>(),
+            ["Blu-ray & DVD", "MKV", "1080p", "Softsubs (A&B)"]
+        );
         assert_eq!(disc_codec("h265"), "HEVC");
         assert_eq!(disc_codec("H.264 10-bit"), "AVC 10-bit");
         assert_eq!(disc_codec("xH264"), "xH264");
@@ -1195,7 +1384,13 @@ mod tests {
     #[test]
     fn upload_times_are_read_exactly() {
         assert_eq!(upload_time(Some("2026-11-10 12:34:56")), Ok(Timestamp(1_794_314_096)));
-        for bad in ["2026-11-10T12:34:56", "2026-11-10 12:34", " 2026-11-10 12:34:56", "2026-11-10 12:34:56Z", "2026-02-30 00:00:00"] {
+        for bad in [
+            "2026-11-10T12:34:56",
+            "2026-11-10 12:34",
+            " 2026-11-10 12:34:56",
+            "2026-11-10 12:34:56Z",
+            "2026-02-30 00:00:00",
+        ] {
             assert!(upload_time(Some(bad)).is_err(), "{bad}");
         }
     }
@@ -1222,24 +1417,50 @@ mod tests {
         // Without the season read from the titles, a nameless group fails at its title, after
         // its single file's item.
         let t = ab(&[("enableSonarrCompatibility", "false")]);
-        let torrent = |id: u32, extra: &str| format!(r#"{{"ID":{id},"RawDownMultiplier":1,"RawUpMultiplier":1,"Link":"https://animebytes.tv/torrent/{id}/download/k","Property":"Blu-ray | MKV | h264 | 1080p","Snatched":1,"Seeders":2,"Leechers":3,"Size":10,"FileCount":1,"FileList":[{{"filename":"Show {id}.mkv","size":10}}],"UploadTime":"2026-11-10 12:34:56"{extra}}}"#);
-        let group = |name: &str, torrents: &str| format!(r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":{name},"FullName":null,"Year":2020,"Torrents":{torrents}}}"#);
-        let answer = |groups: &[String]| Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: format!(r#"{{"Matches":{},"Groups":[{}]}}"#, groups.len(), groups.join(",")).into_bytes() };
-        let torrents_of = |r: &Read| r.items.iter().map(|i| i.release.guid.as_deref().and_then(|g| g.split('/').nth(4)).unwrap_or("").to_string()).collect::<Vec<_>>();
+        let torrent = |id: u32, extra: &str| {
+            format!(
+                r#"{{"ID":{id},"RawDownMultiplier":1,"RawUpMultiplier":1,"Link":"https://animebytes.tv/torrent/{id}/download/k","Property":"Blu-ray | MKV | h264 | 1080p","Snatched":1,"Seeders":2,"Leechers":3,"Size":10,"FileCount":1,"FileList":[{{"filename":"Show {id}.mkv","size":10}}],"UploadTime":"2026-11-10 12:34:56"{extra}}}"#
+            )
+        };
+        let group = |name: &str, torrents: &str| {
+            format!(
+                r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":{name},"FullName":null,"Year":2020,"Torrents":{torrents}}}"#
+            )
+        };
+        let answer = |groups: &[String]| Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: format!(r#"{{"Matches":{},"Groups":[{}]}}"#, groups.len(), groups.join(",")).into_bytes(),
+        };
+        let torrents_of = |r: &Read| {
+            r.items
+                .iter()
+                .map(|i| i.release.guid.as_deref().and_then(|g| g.split('/').nth(4)).unwrap_or("").to_string())
+                .collect::<Vec<_>>()
+        };
         // The nameless group's torrent gave its file's item before its title failed.
         let good = group(r#""Show""#, &format!("[{},{}]", torrent(2, ""), torrent(3, r#","UploadTime":null"#)));
-        let read_ok = read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, ""))), good.clone()])).expect("read");
+        let read_ok =
+            read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, ""))), good.clone()])).expect("read");
         assert_eq!(torrents_of(&read_ok), ["2", "2"]);
         assert_eq!(read_ok.unread, Some(Unread { rows: 2, first: "row 0: a group without its name".into() }));
         let read_ok = read(&t, &answer(&[group(r#""Other""#, "null"), good])).expect("read");
-        assert_eq!((torrents_of(&read_ok).len(), read_ok.unread.map(|u| u.first)), (2, Some("row 0: a group's `Torrents` is null".into())));
-        assert!(matches!(read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, "")))])), Err(SearchError::Row(m)) if m == "a group without its name"));
+        assert_eq!(
+            (torrents_of(&read_ok).len(), read_ok.unread.map(|u| u.first)),
+            (2, Some("row 0: a group's `Torrents` is null".into()))
+        );
+        assert!(
+            matches!(read(&t, &answer(&[group("null", &format!("[{}]", torrent(1, "")))])), Err(SearchError::Row(m)) if m == "a group without its name")
+        );
 
         let q = Query { kind: SearchType::Search, q: Some("Left Out Kept".into()), ..Query::default() };
         let clock = Clock { now: Timestamp(1_800_000_000), zone: &dredgr_engine::date::UTC };
         let mut run = t.search(&q, clock);
         assert!(matches!(run.step(), Step::Request(_)));
-        run.feed(answer(&[group("null", &format!("[{}]", torrent(1, ""))), group(r#""Show""#, &format!("[{}]", torrent(2, "")))]));
+        run.feed(answer(&[
+            group("null", &format!("[{}]", torrent(1, ""))),
+            group(r#""Show""#, &format!("[{}]", torrent(2, ""))),
+        ]));
         let Step::Done(Ok(first)) = run.step() else { panic!("read") };
         let Step::Done(Ok(kept)) = t.search(&q, clock).step() else { panic!("kept") };
         assert_eq!((first.releases.len(), first.unread.as_ref().map(|u| u.rows)), (2, Some(1)));
@@ -1270,7 +1491,11 @@ mod tests {
         // A group with a value of the wrong kind is left out with each of its torrents, the next
         // group read; one not an object, or whose torrents are no list, counts as one.
         let two = format!("[{},{}]", torrent(1, ""), torrent(3, ""));
-        let bad_group = |field: &str| format!(r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":"Bad","Year":2020,{field},"Torrents":{two}}}"#);
+        let bad_group = |field: &str| {
+            format!(
+                r#"{{"ID":1,"CategoryName":"Anime","GroupName":"TV Series","SeriesName":"Bad","Year":2020,{field},"Torrents":{two}}}"#
+            )
+        };
         for (field, why) in [
             (r#""Year":"abc""#, "`Year`"),
             (r#""Year":2020.5"#, "`Year`"),
@@ -1286,15 +1511,27 @@ mod tests {
             assert_eq!((torrents_of(&r), u.rows), (vec!["2".to_string(), "2".into()], 2), "{field}");
             assert!(u.first.starts_with("row 0: ") && u.first.contains(why), "{field}: {}", u.first);
         }
-        for (g, why) in [("7".to_string(), "a group is not an object, a number"), (group(r#""Bad""#, r#"{"a":1}"#), "a list of torrents is not a list, an object")] {
+        for (g, why) in [
+            ("7".to_string(), "a group is not an object, a number"),
+            (group(r#""Bad""#, r#"{"a":1}"#), "a list of torrents is not a list, an object"),
+        ] {
             let r = read(&t, &answer(&[g, show(&format!("[{}]", torrent(2, "")))])).expect(why);
-            assert_eq!((torrents_of(&r).len(), r.unread.map(|u| (u.rows, u.first))), (2, Some((1, format!("row 0: {why}")))));
+            assert_eq!(
+                (torrents_of(&r).len(), r.unread.map(|u| (u.rows, u.first))),
+                (2, Some((1, format!("row 0: {why}"))))
+            );
         }
         // Every torrent left out still fails the search; the answer's own shape, and broken
         // JSON, fail it whole.
         assert!(matches!(read(&t, &answer(&[bad_group(r#""Year":"abc""#)])), Err(SearchError::Row(_))));
-        let raw = |body: &str| Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() };
-        for body in [r#"{"Matches":1,"Groups":{}}"#, r#"{"Matches":"one","Groups":[]}"#, r#"{"Matches":1,"Groups":[{"Year":"#] {
+        let raw = |body: &str| Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        };
+        for body in
+            [r#"{"Matches":1,"Groups":{}}"#, r#"{"Matches":"one","Groups":[]}"#, r#"{"Matches":1,"Groups":[{"Year":"#]
+        {
             assert!(matches!(read(&t, &raw(body)), Err(SearchError::Response(_))), "{body}");
         }
     }

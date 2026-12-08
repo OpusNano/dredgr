@@ -34,8 +34,22 @@ use crate::xspeeds::{GrabRun, session_get};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
     Setting { name: "pin", label: "Pin", kind: SettingKind::Password, help: "Site Pin", required: true, default: "" },
 ];
 
@@ -50,7 +64,14 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "pretome-not-a-results-page", "pretome-links", "libble-no-login-on-failure"],
+    declared: &[
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "pretome-not-a-results-page",
+        "pretome-links",
+        "libble-no-login-on-failure",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -142,7 +163,8 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// What every logged-in page holds (the menu's logout link).
 const LOGGED_IN: &[u8] = b"logout.php";
 /// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str = "PreToMe answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+const NOT_RESULTS: &str =
+    "PreToMe answered the search right after logging in with a page that is neither logged in nor a list of torrents";
 /// What the login says without a reason on the page (Prowlarr's words).
 const UNKNOWN: &str = "Unknown error message, please report.";
 
@@ -158,7 +180,16 @@ pub struct PreToMe {
 impl PreToMe {
     /// The three settings required (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> PreToMe {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
@@ -168,7 +199,13 @@ impl PreToMe {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        PreToMe { base, username: get("username").to_string(), password: get("password").to_string(), pin: get("pin").to_string(), caps }
+        PreToMe {
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            pin: get("pin").to_string(),
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -196,7 +233,9 @@ impl PreToMe {
             None => {
                 let words = term::sanitized(q.q.as_deref().unwrap_or(""));
                 let term = match q.kind {
-                    SearchType::Tv => format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)).trim().to_string(),
+                    SearchType::Tv => {
+                        format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)).trim().to_string()
+                    }
                     _ => words.trim().to_string(),
                 };
                 push_pair(&mut query, "search", &term);
@@ -239,7 +278,13 @@ impl PreToMe {
     fn login_request(&self, session: &Session) -> Request {
         let latin1 = dredgr_engine::encoding::lookup("iso-8859-1").expect("ISO-8859-1 is known");
         let mut body = String::new();
-        for (k, v) in [("username", self.username.as_str()), ("password", self.password.as_str()), ("login_pin", self.pin.as_str()), ("returnto", "%2F"), ("login", "Login")] {
+        for (k, v) in [
+            ("username", self.username.as_str()),
+            ("password", self.password.as_str()),
+            ("login_pin", self.pin.as_str()),
+            ("returnto", "%2F"),
+            ("login", "Login"),
+        ] {
             if !body.is_empty() {
                 body.push('&');
             }
@@ -261,7 +306,18 @@ impl PreToMe {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, at: String::new(), hops: 0, logged_in: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            at: String::new(),
+            hops: 0,
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -275,7 +331,10 @@ fn has(body: &[u8], needle: &[u8]) -> bool {
 
 /// The redirect's target, resolved against `from`.
 fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| dredgr_engine::release::resolve_url(from, l))
+    resp.header("location")
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -326,12 +385,15 @@ impl SearchRun<'_> {
             }
             State::Search => {
                 self.state = State::SearchWait;
-                let mut req = session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
+                let mut req =
+                    session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
                 req.headers.push(("Accept".into(), "text/html".into()));
                 Step::Request(req)
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginPageWait | State::LoginWait | State::SearchWait => panic!("PreToMe: stepped while an answer is owed"),
+            State::LoginPageWait | State::LoginWait | State::SearchWait => {
+                panic!("PreToMe: stepped while an answer is owed")
+            }
         }
     }
 
@@ -352,12 +414,15 @@ impl SearchRun<'_> {
     fn read_login(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
         if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
+            let from =
+                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
             let Some(to) = location(&from, &resp) else {
                 return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
             };
             if self.hops >= MAX_REDIRECTS {
-                return self.fail_login(SearchError::Login(LoginError::Redirects(format!("PreToMe redirected more than {MAX_REDIRECTS} times"))));
+                return self.fail_login(SearchError::Login(LoginError::Redirects(format!(
+                    "PreToMe redirected more than {MAX_REDIRECTS} times"
+                ))));
             }
             self.hops += 1;
             self.at = to;
@@ -450,7 +515,10 @@ fn decode(body: &[u8]) -> Cow<'_, str> {
 /// none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
-    selectors().error.select_first(&doc, DOCUMENT).map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
 }
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
@@ -518,7 +586,8 @@ fn count(text: &str) -> Result<u64, SearchError> {
 /// `>` and no-break spaces escaped, elements with their attributes (`"`, `&`, `<`, `>` and
 /// no-break spaces escaped: AngleSharp 1.8.6 and later), void elements without an end tag.
 fn inner_html(doc: &Document, id: NodeId, out: &mut String) {
-    const VOID: &[&str] = &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
+    const VOID: &[&str] =
+        &["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"];
     for child in doc.children(id) {
         match doc.kind(child) {
             Kind::Text(text) => {
@@ -579,7 +648,13 @@ fn age(doc: &Document, cell: NodeId) -> String {
     net_trim(&html).to_string()
 }
 
-fn torrent(t: &PreToMe, doc: &Document, row: NodeId, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &PreToMe,
+    doc: &Document,
+    row: NodeId,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));
     let text = |s: &Selector, what: &str| s.select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| missing(what));
@@ -591,23 +666,34 @@ fn torrent(t: &PreToMe, doc: &Document, row: NodeId, clock: &Clock<'_>, requeste
         return Err(missing("title"));
     }
     let href = doc.attr(details, "href").unwrap_or("");
-    let file = sel.download.select_first(doc, row).and_then(|a| doc.attr(a, "href")).ok_or_else(|| missing("download link"))?;
+    let file = sel
+        .download
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .ok_or_else(|| missing("download link"))?;
     let files = count(&text(&sel.files, "files")?)?;
-    let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?)).map_err(|e| SearchError::Row(e.to_string()))?;
+    let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?))
+        .map_err(|e| SearchError::Row(e.to_string()))?;
     let grabs = count(&text(&sel.grabs, "snatches")?)?;
     let seeders = count(&text(&sel.seeders, "seeders")?)?;
     let leechers = count(&text(&sel.leechers, "leechers")?)?;
     // The category link's query after its last `?`, matched against the site's in any case
     // (observed `cat-upper`, `cat-two-marks`); none, or one the mapping lacks, is no category,
     // the row not asked for (`cat-none`, `cat-absolute`, `cat-encoded`: Prowlarr the same).
-    let category = sel.category.select_first(doc, row).and_then(|a| doc.attr(a, "href")).and_then(|h| h.rsplit_once('?')).map_or("", |(_, q)| q);
+    let category = sel
+        .category
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .and_then(|h| h.rsplit_once('?'))
+        .map_or("", |(_, q)| q);
     let categories = categories(category);
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
     let cell = sel.date.select_first(doc, row).ok_or_else(|| missing("date"))?;
     let age = age(doc, cell);
-    let published = dredgr_engine::date::timeago(&age, clock).map_err(|_| SearchError::Row(format!("an age that cannot be read: {age:?}")))?;
+    let published = dredgr_engine::date::timeago(&age, clock)
+        .map_err(|_| SearchError::Row(format!("an age that cannot be read: {age:?}")))?;
     // Links read against the site's address, as a browser on the page reads them (EXPLAINED
     // `pretome-links`; Prowlarr puts the site's address before them as they are).
     let details = dredgr_engine::release::resolve_url(&t.base, net_trim(href));
@@ -636,7 +722,11 @@ fn torrent(t: &PreToMe, doc: &Document, row: NodeId, clock: &Clock<'_>, requeste
 
 /// A site category's standard and custom categories, its query matched in any case.
 fn categories(query: &str) -> Vec<u32> {
-    CATEGORIES.iter().filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(query)).flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)]).collect()
+    CATEGORIES
+        .iter()
+        .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(query))
+        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
+        .collect()
 }
 
 #[cfg(test)]
@@ -678,11 +768,23 @@ mod tests {
         let s = |kind, text: &str, imdb: &str, cats: Vec<u32>| t.search_url(&q(kind, text, imdb, cats));
         assert_eq!(s(SearchType::Search, "", "", vec![]), at("&tags=&tf=all"));
         assert_eq!(s(SearchType::Search, " -._ ", "", vec![]), at("-._&tags=&tf=all"));
-        assert_eq!(s(SearchType::Search, "Café & co +1 a’b–c 100% 日本", "", vec![]), at("Caf%C3%A9++co+%2B1+a%27b-c+100%25+%E6%97%A5%E6%9C%AC&tags=&tf=all"));
-        assert_eq!(s(SearchType::Movie, "Some Film", "tt0111161", vec![2040]), at("tt0111161&sd=1&cat[]=19&tags=x264%2C720p%2CBluRay%2C1080p%2Cx265&tf=any"));
+        assert_eq!(
+            s(SearchType::Search, "Café & co +1 a’b–c 100% 日本", "", vec![]),
+            at("Caf%C3%A9++co+%2B1+a%27b-c+100%25+%E6%97%A5%E6%9C%AC&tags=&tf=all")
+        );
+        assert_eq!(
+            s(SearchType::Movie, "Some Film", "tt0111161", vec![2040]),
+            at("tt0111161&sd=1&cat[]=19&tags=x264%2C720p%2CBluRay%2C1080p%2Cx265&tf=any")
+        );
         assert_eq!(s(SearchType::Search, "", "", vec![5000]), at("&cat[]=52&cat[]=7"));
-        assert_eq!(s(SearchType::Search, "", "", vec![5040]), at("&cat[]=7&tags=x264%2C720p%2CHDTV%2CBluRay%2C1080p%2Cx265&tf=any"));
-        assert_eq!(s(SearchType::Search, "", "", vec![2045, 5045]), at("&cat[]=19&cat[]=7&tags=2160p%2CDolbyVision&tf=any"));
+        assert_eq!(
+            s(SearchType::Search, "", "", vec![5040]),
+            at("&cat[]=7&tags=x264%2C720p%2CHDTV%2CBluRay%2C1080p%2Cx265&tf=any")
+        );
+        assert_eq!(
+            s(SearchType::Search, "", "", vec![2045, 5045]),
+            at("&cat[]=19&cat[]=7&tags=2160p%2CDolbyVision&tf=any")
+        );
         assert_eq!(s(SearchType::Search, "", "", vec![custom_id("cat[]=7")]), at("&cat[]=7&tags=&tf=all"));
         assert_eq!(s(SearchType::Search, "", "", vec![3010, 9999]), at("&cat[]=6&tags=MP3%2CV2%2C320kbps&tf=any"));
         assert_eq!(s(SearchType::Search, "", "", vec![100_099]), None);
@@ -692,13 +794,18 @@ mod tests {
     /// values as in text (golden `date-span-lt`).
     #[test]
     fn the_age_is_the_cells_inside_as_html() {
-        let doc = Document::parse("<table><tr><td><span title=\"a<b>c &amp; d\">5&nbsp;hours</span><br>ago <i>1 < 2</i></td></tr></table>");
-        let cell = dredgr_engine::css::Selector::new("td").unwrap().select_first(&doc, doc.root_element().unwrap()).unwrap();
+        let doc = Document::parse(
+            "<table><tr><td><span title=\"a<b>c &amp; d\">5&nbsp;hours</span><br>ago <i>1 < 2</i></td></tr></table>",
+        );
+        let cell =
+            dredgr_engine::css::Selector::new("td").unwrap().select_first(&doc, doc.root_element().unwrap()).unwrap();
         assert_eq!(age(&doc, cell), "<span title=\"a&lt;b&gt;c &amp; d\">5&nbsp;hours</span> ago <i>1 &lt; 2</i>");
     }
 
     fn row(cat: &str, name: &str, date: &str) -> String {
-        format!("<tr class=\"browse\"><td><a href=\"browse.php?{cat}\">c</a></td><td>{name}</td><td><a href=\"download.php?id=1\">DL</a></td><td>3</td><td>0</td><td>{date}</td><td>1</td><td>8.74 GB</td><td>40</td><td>12</td><td> 3 </td></tr>")
+        format!(
+            "<tr class=\"browse\"><td><a href=\"browse.php?{cat}\">c</a></td><td>{name}</td><td><a href=\"download.php?id=1\">DL</a></td><td>3</td><td>0</td><td>{date}</td><td>1</td><td>8.74 GB</td><td>40</td><td>12</td><td> 3 </td></tr>"
+        )
     }
 
     fn page(rows: &str) -> String {
@@ -722,14 +829,37 @@ mod tests {
         .concat();
         let out = read(&ptm("u", "p", "1"), &Document::parse(&page(&rows)), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), [" Some Film 2020 1080p ", "Upper", "Two Marks"]);
-        assert_eq!((r[0].published, r[0].categories.clone(), r[0].size, r[0].files), (Timestamp(NOW.0 - 10_800), vec![2040, custom_id("cat[]=19&tags=1080p")], Some(9_384_503_541), Some(3)));
-        assert_eq!((r[0].details.as_deref(), r[0].download.as_deref()), (Some("https://pretome.info/details.php?id=1"), Some("https://pretome.info/download.php?id=1")));
-        assert_eq!((r[0].grabs, r[0].seeders, r[0].leechers, r[0].download_volume_factor, r[0].upload_volume_factor), (Some(40), Some(12), Some(3), Some(0.0), Some(1.0)));
+        assert_eq!(
+            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
+            [" Some Film 2020 1080p ", "Upper", "Two Marks"]
+        );
+        assert_eq!(
+            (r[0].published, r[0].categories.clone(), r[0].size, r[0].files),
+            (Timestamp(NOW.0 - 10_800), vec![2040, custom_id("cat[]=19&tags=1080p")], Some(9_384_503_541), Some(3))
+        );
+        assert_eq!(
+            (r[0].details.as_deref(), r[0].download.as_deref()),
+            (Some("https://pretome.info/details.php?id=1"), Some("https://pretome.info/download.php?id=1"))
+        );
+        assert_eq!(
+            (r[0].grabs, r[0].seeders, r[0].leechers, r[0].download_volume_factor, r[0].upload_volume_factor),
+            (Some(40), Some(12), Some(3), Some(0.0), Some(1.0))
+        );
         assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time), (Some(0.75), Some(216_000)));
-        assert_eq!((r[1].published, r[1].categories.clone()), (Timestamp(NOW.0 - 172_800), vec![5040, custom_id("cat[]=7&tags=x264")]));
-        assert_eq!((r[2].published, r[2].categories.clone()), (NOW, vec![7020, custom_id("cat[]=27")]), "an empty age is now, as Prowlarr's");
-        assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(3), "the row without a title, the unreadable age, the row without details");
+        assert_eq!(
+            (r[1].published, r[1].categories.clone()),
+            (Timestamp(NOW.0 - 172_800), vec![5040, custom_id("cat[]=7&tags=x264")])
+        );
+        assert_eq!(
+            (r[2].published, r[2].categories.clone()),
+            (NOW, vec![7020, custom_id("cat[]=27")]),
+            "an empty age is now, as Prowlarr's"
+        );
+        assert_eq!(
+            out.unread.as_ref().map(|u| u.rows),
+            Some(3),
+            "the row without a title, the unreadable age, the row without details"
+        );
         let tv = read(&ptm("u", "p", "1"), &Document::parse(&page(&rows)), &clock, &[5000]).expect("read");
         assert_eq!(tv.releases.iter().map(|x| x.to_owned().title).collect::<Vec<_>>(), ["Upper"]);
     }
@@ -754,11 +884,19 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::PreToMe(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(), req.body.clone().unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::PreToMe(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                    req.body.clone().unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -772,17 +910,47 @@ mod tests {
         let t = ptm(" a&b ", "p é", "12 3");
         let rows = page(&format!("<table><tbody>{ROWS}</tbody></table>"));
         let mut s = Session::new();
-        let answers = vec![with_cookie(html(200, "<form>"), "PHPSESSID=pre-1"), moved("index.php", "uid=s-1"), html(200, "<a href=\"logout.php\">x</a>"), html(200, &rows)];
+        let answers = vec![
+            with_cookie(html(200, "<form>"), "PHPSESSID=pre-1"),
+            moved("index.php", "uid=s-1"),
+            html(200, "<a href=\"logout.php\">x</a>"),
+            html(200, &rows),
+        ];
         let (sent, out) = search(&t, &mut s, answers);
         assert_eq!(sent[0], (Method::Get, "login.php".into(), String::new(), String::new()));
-        assert_eq!(sent[1], (Method::Post, "takelogin.php".into(), "PHPSESSID=pre-1".into(), "username=+a%26b+&password=p+%E9&login_pin=12+3&returnto=%252F&login=Login".into()));
-        assert_eq!((sent[2].1.as_str(), sent[3].1.as_str(), sent[3].2.as_str(), out), ("index.php", "browse.php", "PHPSESSID=pre-1; uid=s-1", Ok(1)));
-        let (sent, out) = search(&t, &mut s, vec![moved("login.php", "x=1"), html(200, ""), moved("index.php", "uid=s-2"), html(200, "logout.php"), html(200, &rows)]);
+        assert_eq!(
+            sent[1],
+            (
+                Method::Post,
+                "takelogin.php".into(),
+                "PHPSESSID=pre-1".into(),
+                "username=+a%26b+&password=p+%E9&login_pin=12+3&returnto=%252F&login=Login".into()
+            )
+        );
+        assert_eq!(
+            (sent[2].1.as_str(), sent[3].1.as_str(), sent[3].2.as_str(), out),
+            ("index.php", "browse.php", "PHPSESSID=pre-1; uid=s-1", Ok(1))
+        );
+        let (sent, out) = search(
+            &t,
+            &mut s,
+            vec![
+                moved("login.php", "x=1"),
+                html(200, ""),
+                moved("index.php", "uid=s-2"),
+                html(200, "logout.php"),
+                html(200, &rows),
+            ],
+        );
         assert_eq!((sent.len(), sent[1].1.as_str(), out), (5, "login.php", Ok(1)));
         let refused = |answer: Response| search(&t, &mut Session::new(), vec![html(200, ""), answer]).1;
-        let wrong = "<table class=\"body_table\"><tr><td><font color=\"red\" size=\"2\"> Invalid PIN </font></td></tr></table>";
+        let wrong =
+            "<table class=\"body_table\"><tr><td><font color=\"red\" size=\"2\"> Invalid PIN </font></td></tr></table>";
         assert_eq!(refused(html(200, wrong)), Err(SearchError::Login(LoginError::Rejected("Invalid PIN".into()))));
-        assert_eq!(refused(html(200, "<font color=\"red\">x</font>")), Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into()))));
+        assert_eq!(
+            refused(html(200, "<font color=\"red\">x</font>")),
+            Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into())))
+        );
         assert_eq!(refused(html(500, "logout.php")), Err(SearchError::Login(LoginError::Status(500))));
         assert_eq!(error_text(""), UNKNOWN);
     }
@@ -795,10 +963,22 @@ mod tests {
         let t = ptm("u", "p-fake", "1");
         let held = || Session::from_cookies(vec![("uid".into(), "s-1".into())]);
         let login = |last: Response| vec![html(403, "Forbidden"), html(200, ""), html(200, "logout.php"), last];
-        assert_eq!(search(&t, &mut held(), login(html(403, "Forbidden"))).1, Err(SearchError::Response(NOT_RESULTS.into())));
-        assert_eq!(search(&t, &mut held(), login(moved("login.php", "x=1"))).1, Err(SearchError::Response(NOT_RESULTS.into())));
-        assert_eq!(search(&t, &mut held(), login(html(200, &format!("<table><tbody>{ROWS}</tbody></table>")))).1, Ok(1));
+        assert_eq!(
+            search(&t, &mut held(), login(html(403, "Forbidden"))).1,
+            Err(SearchError::Response(NOT_RESULTS.into()))
+        );
+        assert_eq!(
+            search(&t, &mut held(), login(moved("login.php", "x=1"))).1,
+            Err(SearchError::Response(NOT_RESULTS.into()))
+        );
+        assert_eq!(
+            search(&t, &mut held(), login(html(200, &format!("<table><tbody>{ROWS}</tbody></table>")))).1,
+            Ok(1)
+        );
         assert_eq!(search(&t, &mut held(), vec![html(200, "<a href=\"logout.php\">x</a> Nothing found")]).1, Ok(0));
-        assert_eq!(search(&t, &mut held(), vec![html(503, "Down")]), (vec![(Method::Get, "browse.php".into(), "uid=s-1".into(), String::new())], Err(SearchError::Status(503))));
+        assert_eq!(
+            search(&t, &mut held(), vec![html(503, "Down")]),
+            (vec![(Method::Get, "browse.php".into(), "uid=s-1".into(), String::new())], Err(SearchError::Status(503)))
+        );
     }
 }

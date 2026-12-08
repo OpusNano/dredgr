@@ -177,7 +177,11 @@ async fn read_until_nul<S: AsyncRead + Unpin>(s: &mut S) -> std::io::Result<Stri
 }
 
 /// A SOCKS4 or 4a request; the target host when granted.
-async fn socks4(s: &mut tokio::net::TcpStream, cfg: &ProxyConfig, e: &mut ProxyEntry) -> std::io::Result<Option<String>> {
+async fn socks4(
+    s: &mut tokio::net::TcpStream,
+    cfg: &ProxyConfig,
+    e: &mut ProxyEntry,
+) -> std::io::Result<Option<String>> {
     let mut head = [0u8; 8];
     s.read_exact(&mut head).await?;
     let port = u16::from_be_bytes([head[2], head[3]]);
@@ -208,7 +212,11 @@ async fn socks4(s: &mut tokio::net::TcpStream, cfg: &ProxyConfig, e: &mut ProxyE
 }
 
 /// A SOCKS5 greeting, sub-negotiation and request; the target host when granted.
-async fn socks5(s: &mut tokio::net::TcpStream, cfg: &ProxyConfig, e: &mut ProxyEntry) -> std::io::Result<Option<String>> {
+async fn socks5(
+    s: &mut tokio::net::TcpStream,
+    cfg: &ProxyConfig,
+    e: &mut ProxyEntry,
+) -> std::io::Result<Option<String>> {
     let mut head = [0u8; 2];
     s.read_exact(&mut head).await?;
     let mut methods = vec![0u8; usize::from(head[1])];
@@ -231,7 +239,8 @@ async fn socks5(s: &mut tokio::net::TcpStream, cfg: &ProxyConfig, e: &mut ProxyE
         let mut pass = vec![0u8; usize::from(plen)];
         s.read_exact(&mut pass).await?;
         let (user, pass) = (String::from_utf8_lossy(&user).into_owned(), String::from_utf8_lossy(&pass).into_owned());
-        let ok = ver == 1 && cfg.username.as_deref() == Some(user.as_str()) && cfg.password.as_deref().unwrap_or("") == pass;
+        let ok =
+            ver == 1 && cfg.username.as_deref() == Some(user.as_str()) && cfg.password.as_deref().unwrap_or("") == pass;
         e.username = Some(user);
         e.password = Some(pass);
         s.write_all(&[1, if ok { 0 } else { 1 }]).await?;
@@ -333,17 +342,22 @@ async fn http_proxy(state: Arc<State>, stream: tokio::net::TcpStream, proxy: Str
                 conn,
                 recv_us: now_us(),
             };
-            if let Some((user, pass)) = req.headers().get("proxy-authorization").and_then(|v| v.to_str().ok()).and_then(basic) {
+            if let Some((user, pass)) =
+                req.headers().get("proxy-authorization").and_then(|v| v.to_str().ok()).and_then(basic)
+            {
                 e.username = Some(user);
                 e.password = Some(pass);
             }
             if let Some(user) = &cfg.username
-                && (e.username.as_ref() != Some(user) || e.password.as_deref().unwrap_or("") != cfg.password.as_deref().unwrap_or(""))
+                && (e.username.as_ref() != Some(user)
+                    || e.password.as_deref().unwrap_or("") != cfg.password.as_deref().unwrap_or(""))
             {
                 e.outcome = if e.username.is_some() { "auth refused" } else { "auth required" }.into();
                 state.push_proxy(e);
-                let mut resp = respond(StatusCode::PROXY_AUTHENTICATION_REQUIRED, "text/plain", "proxy authentication required");
-                resp.headers_mut().insert("proxy-authenticate", HeaderValue::from_static("Basic realm=\"dredgr-mock\""));
+                let mut resp =
+                    respond(StatusCode::PROXY_AUTHENTICATION_REQUIRED, "text/plain", "proxy authentication required");
+                resp.headers_mut()
+                    .insert("proxy-authenticate", HeaderValue::from_static("Basic realm=\"dredgr-mock\""));
                 return Ok::<MockResponse, std::io::Error>(resp);
             }
             if cfg.fault.as_deref() == Some("refuse") {
@@ -352,7 +366,9 @@ async fn http_proxy(state: Arc<State>, stream: tokio::net::TcpStream, proxy: Str
                 return Ok(respond(StatusCode::BAD_GATEWAY, "text/plain", "proxy: connection refused"));
             }
             if connect {
-                let Some(host) = req.uri().authority().map(|a| a.host().trim_start_matches('[').trim_end_matches(']').to_string()) else {
+                let Some(host) =
+                    req.uri().authority().map(|a| a.host().trim_start_matches('[').trim_end_matches(']').to_string())
+                else {
                     e.outcome = "CONNECT without host:port".into();
                     state.push_proxy(e);
                     return Ok(respond(StatusCode::BAD_REQUEST, "text/plain", "CONNECT needs host:port"));
@@ -372,7 +388,10 @@ async fn http_proxy(state: Arc<State>, stream: tokio::net::TcpStream, proxy: Str
             crate::handle(state, conn, conn_req, false, Some(via), req).await
         }
     });
-    let _ = hyper::server::conn::http1::Builder::new().serve_connection(hyper_util::rt::TokioIo::new(stream), service).with_upgrades().await;
+    let _ = hyper::server::conn::http1::Builder::new()
+        .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
+        .with_upgrades()
+        .await;
 }
 
 /// `Basic <base64(user:pass)>` decoded.
@@ -450,7 +469,10 @@ mod tests {
 
     async fn mock_with_site() -> (Arc<State>, std::net::SocketAddr) {
         let state = Arc::new(State::default());
-        state.sites.lock().unwrap().insert("j1".into(), serde_json::from_value(serde_json::json!({"kind": "json", "total": 1})).expect("site"));
+        state.sites.lock().unwrap().insert(
+            "j1".into(),
+            serde_json::from_value(serde_json::json!({"kind": "json", "total": 1})).expect("site"),
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");
         let s = state.clone();
@@ -475,7 +497,10 @@ mod tests {
     #[tokio::test]
     async fn socks5_with_credentials_reaches_a_site() {
         let (state, addr) = mock_with_site().await;
-        state.proxies.lock().unwrap().insert("127.0.0.1".into(), ProxyConfig { username: Some("u".into()), password: Some("p".into()), fault: None });
+        state.proxies.lock().unwrap().insert(
+            "127.0.0.1".into(),
+            ProxyConfig { username: Some("u".into()), password: Some("p".into()), fault: None },
+        );
         let mut s = tokio::net::TcpStream::connect(addr).await.expect("connect");
         s.write_all(&[5, 2, 0, 2]).await.expect("greeting");
         let mut r = [0u8; 2];
@@ -494,7 +519,10 @@ mod tests {
         s.write_all(b"GET /site/j1/ HTTP/1.1\r\nHost: site.test\r\nConnection: close\r\n\r\n").await.expect("get");
         assert!(answer(&mut s).await.starts_with("HTTP/1.1 200"));
         let p = state.proxy_log.lock().unwrap().back().cloned().expect("logged");
-        assert_eq!((p.kind.as_str(), p.target.as_str(), p.username.as_deref(), p.outcome.as_str(), p.tls), ("socks5", "name site.test:80", Some("u"), "ok", Some(false)));
+        assert_eq!(
+            (p.kind.as_str(), p.target.as_str(), p.username.as_deref(), p.outcome.as_str(), p.tls),
+            ("socks5", "name site.test:80", Some("u"), "ok", Some(false))
+        );
         assert_eq!(state.log.lock().unwrap().back().and_then(|e| e.via.clone()).as_deref(), Some("127.0.0.1"));
     }
 
@@ -502,23 +530,35 @@ mod tests {
     #[tokio::test]
     async fn socks4_wrong_user_is_rejected() {
         let (state, addr) = mock_with_site().await;
-        state.proxies.lock().unwrap().insert("127.0.0.1".into(), ProxyConfig { username: Some("u".into()), password: None, fault: None });
+        state
+            .proxies
+            .lock()
+            .unwrap()
+            .insert("127.0.0.1".into(), ProxyConfig { username: Some("u".into()), password: None, fault: None });
         let mut s = tokio::net::TcpStream::connect(addr).await.expect("connect");
         s.write_all(&[4, 1, 0, 80, 127, 0, 0, 1, b'x', 0]).await.expect("request");
         let mut rep = [0u8; 8];
         s.read_exact(&mut rep).await.expect("reply");
         assert_eq!(rep[1], 0x5b);
         let p = state.proxy_log.lock().unwrap().back().cloned().expect("logged");
-        assert_eq!((p.kind.as_str(), p.target.as_str(), p.outcome.as_str()), ("socks4", "127.0.0.1:80", "auth refused"));
+        assert_eq!(
+            (p.kind.as_str(), p.target.as_str(), p.outcome.as_str()),
+            ("socks4", "127.0.0.1:80", "auth refused")
+        );
     }
 
     /// An HTTP proxy with credentials: 407 without them, the page with them (absolute form).
     #[tokio::test]
     async fn http_proxy_asks_for_credentials() {
         let (state, addr) = mock_with_site().await;
-        state.proxies.lock().unwrap().insert("127.0.0.1".into(), ProxyConfig { username: Some("u".into()), password: Some("p".into()), fault: None });
+        state.proxies.lock().unwrap().insert(
+            "127.0.0.1".into(),
+            ProxyConfig { username: Some("u".into()), password: Some("p".into()), fault: None },
+        );
         let mut s = tokio::net::TcpStream::connect(addr).await.expect("connect");
-        s.write_all(b"GET http://site.test/site/j1/ HTTP/1.1\r\nHost: site.test\r\nConnection: close\r\n\r\n").await.expect("get");
+        s.write_all(b"GET http://site.test/site/j1/ HTTP/1.1\r\nHost: site.test\r\nConnection: close\r\n\r\n")
+            .await
+            .expect("get");
         let a = answer(&mut s).await;
         assert!(a.starts_with("HTTP/1.1 407") && a.to_ascii_lowercase().contains("proxy-authenticate: basic"), "{a}");
         let mut s = tokio::net::TcpStream::connect(addr).await.expect("connect");

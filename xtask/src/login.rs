@@ -12,7 +12,10 @@ use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::{LoginError, Session};
-use dredgr_engine::search::{CompiledDefinition, Config, Grabbed, Method, Query, Request, Response, SearchError, SearchType, Step as RunStep, run_blocking};
+use dredgr_engine::search::{
+    CompiledDefinition, Config, Grabbed, Method, Query, Request, Response, SearchError, SearchType, Step as RunStep,
+    run_blocking,
+};
 use serde_json::{Value, json};
 
 use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, logged_body, mock};
@@ -184,7 +187,12 @@ fn relogin(name: &'static str, answer: Value) -> Scenario {
         def: "dredgrloginpost",
         settings: vec![("username", "alice"), ("password", "pa ss&word")],
         site: with_logged_out(cookie_site("sid=good1", takelogin_ok()), answer.clone()),
-        steps: vec![Step::Add, Step::Search("x"), Step::Site(with_logged_out(cookie_site("sid=good2", takelogin_ok()), answer)), Step::Search("after")],
+        steps: vec![
+            Step::Add,
+            Step::Search("x"),
+            Step::Site(with_logged_out(cookie_site("sid=good2", takelogin_ok()), answer)),
+            Step::Search("after"),
+        ],
     }
 }
 
@@ -244,7 +252,14 @@ fn grab_relogin(name: &'static str, json: bool, answer: Value, takelogin: Value)
         def: if json { "dredgrloginpost" } else { "dredgrloginhtml" },
         settings: vec![("username", "alice"), ("password", "pa ss&word")],
         site: site("sid=good1", takelogin_ok()),
-        steps: vec![Step::Add, Step::Search("x"), Step::Grab, Step::Site(site("sid=good2", takelogin)), Step::Grab, Step::Grab],
+        steps: vec![
+            Step::Add,
+            Step::Search("x"),
+            Step::Grab,
+            Step::Site(site("sid=good2", takelogin)),
+            Step::Grab,
+            Step::Grab,
+        ],
     }
 }
 
@@ -257,26 +272,44 @@ fn grab_answered(name: &'static str, routes: Vec<Value>) -> Scenario {
         let path = r["path"].as_str().expect("path").to_string();
         site = with_route(site, &path, r);
     }
-    Scenario { name, def: "dredgrloginhtml", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps: vec![Step::Add, Step::Search("x"), Step::Grab] }
+    Scenario {
+        name,
+        def: "dredgrloginhtml",
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site,
+        steps: vec![Step::Add, Step::Search("x"), Step::Grab],
+    }
 }
 
 /// A torrent file as the mock's start-of-file check takes it.
 const SMALL_TORRENT: &str = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
 /// A Torznab error document, as Torznab sites answer a bad API key.
-const TORZNAB_AUTH_ERROR: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
+const TORZNAB_AUTH_ERROR: &str =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
 
 /// `dredgrloginhtml` with a session whose search page is `page` (for the query `query` only,
 /// when given; the mock's own pages with rows and a logout link otherwise): the first search
 /// logs in (no session yet), the second is asked with a good session and shows whether `page`
 /// itself makes Prowlarr log in again.
 fn html_session_page(name: &'static str, page: &str, query: Option<&str>) -> Scenario {
-    let mut site = with_route(cookie_site("sid=good1", takelogin_ok()), "browse.php", json!({"method": "GET", "path": "browse.php", "query": query, "needs_session": true, "body": page}));
+    let mut site = with_route(
+        cookie_site("sid=good1", takelogin_ok()),
+        "browse.php",
+        json!({"method": "GET", "path": "browse.php", "query": query, "needs_session": true, "body": page}),
+    );
     site["kind"] = json!("html");
-    Scenario { name, def: "dredgrloginhtml", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps: vec![Step::Add, Step::Search("x"), Step::Search("again")] }
+    Scenario {
+        name,
+        def: "dredgrloginhtml",
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site,
+        steps: vec![Step::Add, Step::Search("x"), Step::Search("again")],
+    }
 }
 
-const EMPTY_RESULTS: &str = "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
+const EMPTY_RESULTS: &str =
+    "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
 
 /// `text` written in a legacy encoding, one character per byte, as the mock's `body_latin1`
 /// takes it: the engine's decoder (its tables measured through Prowlarr) inverted. Pages
@@ -288,7 +321,10 @@ fn in_encoding(name: &str, text: &str) -> String {
             if c.is_ascii() {
                 return c;
             }
-            (0x80..=0xFFu8).find(|&b| e.decode(&[b]).starts_with(c)).map(char::from).unwrap_or_else(|| panic!("{c:?} is not in {name}"))
+            (0x80..=0xFFu8)
+                .find(|&b| e.decode(&[b]).starts_with(c))
+                .map(char::from)
+                .unwrap_or_else(|| panic!("{c:?} is not in {name}"))
         })
         .collect()
 }
@@ -354,9 +390,7 @@ const PL_ERROR: &str = "<html><body><div class=\"error\">Błąd logowania: złe 
 /// A site in a legacy encoding in [`cookie_site`]'s shape, every page written in the
 /// encoding and sent as `content_type`, and `browse.php` (the HTML search path) with rows.
 fn enc_site(p: &EncPages, content_type: &str, cookie: &str, takelogin: Value, browse: &str) -> Value {
-    let page = |path: &str, body: &str, needs_session: bool| {
-        json!({"method": "GET", "path": path, "needs_session": needs_session, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true})
-    };
+    let page = |path: &str, body: &str, needs_session: bool| json!({"method": "GET", "path": path, "needs_session": needs_session, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true});
     let mut login = page("login.php", p.landing, false);
     login["headers"] = json!([["Set-Cookie", "pre=1; path=/"]]);
     json!({
@@ -378,9 +412,27 @@ const CT_8859_2: &str = "text/html; charset=iso-8859-2";
 
 pub(crate) fn scenarios() -> Vec<Scenario> {
     use Step::*;
-    let post = |name, site, steps| Scenario { name, def: "dredgrloginpost", settings: vec![("username", "alice"), ("password", "pa ss&word")], site, steps };
-    let enc_form = |name, site, steps| Scenario { name, def: "dredgrloginenc", settings: vec![("username", "Иван"), ("password", "пароль Üß€ ½ 日 😀 &+")], site, steps };
-    let enc_post = |name, site, steps| Scenario { name, def: "dredgrloginencpost", settings: vec![("username", "Łukasz Ёж"), ("password", "zażółć ½ € é 😀")], site, steps };
+    let post = |name, site, steps| Scenario {
+        name,
+        def: "dredgrloginpost",
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site,
+        steps,
+    };
+    let enc_form = |name, site, steps| Scenario {
+        name,
+        def: "dredgrloginenc",
+        settings: vec![("username", "Иван"), ("password", "пароль Üß€ ½ 日 😀 &+")],
+        site,
+        steps,
+    };
+    let enc_post = |name, site, steps| Scenario {
+        name,
+        def: "dredgrloginencpost",
+        settings: vec![("username", "Łukasz Ёж"), ("password", "zażółć ½ € é 😀")],
+        site,
+        steps,
+    };
     vec![
         post("post-ok", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout"), Search("again")]),
         post(
@@ -749,15 +801,32 @@ fn dl_sel(name: &'static str, first: &'static str, body: &str) -> Scenario {
     let mut details = dl_route(Some("GET"), "sub/details.php", 200, "text/html; charset=utf-8", &dl_page(body));
     details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
     let routes = vec![details, dl_torrent("get.php"), dl_torrent("sub/get.php"), dl_torrent("sub/download.php")];
-    Scenario { name, def: "dredgrdlsel", settings: vec![("first", first)], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
+    Scenario {
+        name,
+        def: "dredgrdlsel",
+        settings: vec![("first", first)],
+        site: dl_site(routes),
+        steps: vec![Step::Add, Step::Search(""), Step::Grab],
+    }
 }
 
 /// `dredgrdlsel` whose first link (`sub/get.php`) answers `route` and whose second is the file:
 /// what Prowlarr's check of a selected link accepts.
 fn dl_sel_test(name: &'static str, route: Value) -> Scenario {
     let html = "text/html; charset=utf-8";
-    let routes = vec![dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(&format!("{DL_PRIMARY}{DL_SECOND}"))), route, dl_torrent("sub/files/a.torrent"), dl_torrent("sub/download.php")];
-    Scenario { name, def: "dredgrdlsel", settings: vec![("first", "primary")], site: dl_site(routes), steps: vec![Step::Add, Step::Search(""), Step::Grab] }
+    let routes = vec![
+        dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(&format!("{DL_PRIMARY}{DL_SECOND}"))),
+        route,
+        dl_torrent("sub/files/a.torrent"),
+        dl_torrent("sub/download.php"),
+    ];
+    Scenario {
+        name,
+        def: "dredgrdlsel",
+        settings: vec![("first", "primary")],
+        site: dl_site(routes),
+        steps: vec![Step::Add, Step::Search(""), Step::Grab],
+    }
 }
 
 /// `dredgrdllogin`: a login site whose `before` (`thanks.php`), details page and file
@@ -775,7 +844,13 @@ fn dl_login(name: &'static str, steps: Vec<Step>, logged_out: Option<Value>) -> 
         let mut thanks = dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>");
         thanks["needs_session"] = json!(true);
         thanks["headers"] = json!([["Set-Cookie", "thx=1; path=/"]]);
-        let mut details = dl_route(Some("GET"), "details.php", 200, html, &dl_page("<a class=\"primary\" href=\"get.php?id=1\">Get</a>"));
+        let mut details = dl_route(
+            Some("GET"),
+            "details.php",
+            200,
+            html,
+            &dl_page("<a class=\"primary\" href=\"get.php?id=1\">Get</a>"),
+        );
         details["needs_session"] = json!(true);
         details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
         let mut file = dl_torrent("get.php");
@@ -786,8 +861,17 @@ fn dl_login(name: &'static str, steps: Vec<Step>, logged_out: Option<Value>) -> 
         }
         s
     };
-    let steps = steps.into_iter().map(|st| if matches!(&st, Step::Site(v) if v.is_null()) { Step::Site(site("sid=good2")) } else { st }).collect();
-    Scenario { name, def: "dredgrdllogin", settings: vec![("username", "alice"), ("password", "pa ss&word")], site: site("sid=good1"), steps }
+    let steps = steps
+        .into_iter()
+        .map(|st| if matches!(&st, Step::Site(v) if v.is_null()) { Step::Site(site("sid=good2")) } else { st })
+        .collect();
+    Scenario {
+        name,
+        def: "dredgrdllogin",
+        settings: vec![("username", "alice"), ("password", "pa ss&word")],
+        site: site("sid=good1"),
+        steps,
+    }
 }
 
 /// The download-block probes: what Prowlarr sends a site and answers the app when a
@@ -801,7 +885,16 @@ fn dl_scenarios() -> Vec<Scenario> {
         name,
         def: "dredgrdlbefore",
         settings: vec![],
-        site: dl_site(vec![dl_route(Some("GET"), "sub/details.php", 200, html, &before_page), thanks.clone(), { let mut t = thanks; t["path"] = json!("sub/thanks.php"); t }, dl_torrent("sub/download.php")]),
+        site: dl_site(vec![
+            dl_route(Some("GET"), "sub/details.php", 200, html, &before_page),
+            thanks.clone(),
+            {
+                let mut t = thanks;
+                t["path"] = json!("sub/thanks.php");
+                t
+            },
+            dl_torrent("sub/download.php"),
+        ]),
         steps: steps(),
     };
     let hash = |name: &'static str, body: String| Scenario {
@@ -839,15 +932,42 @@ fn dl_scenarios() -> Vec<Scenario> {
         dl_sel_test("dl-sel-test404", dl_route(Some("GET"), "sub/get.php", 404, "text/plain", "no such torrent")),
         dl_sel_test("dl-sel-testtext", dl_route(Some("GET"), "sub/get.php", 200, "text/plain", "hello")),
         dl_sel_test("dl-sel-testoctet", dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", "hello")),
-        dl_sel_test("dl-sel-testoctettorrent", dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", SMALL_TORRENT)),
-        dl_sel_test("dl-sel-testhtmltorrent", dl_route(Some("GET"), "sub/get.php", 200, "text/html; charset=utf-8", SMALL_TORRENT)),
-        dl_sel_test("dl-sel-testtorrentbad", dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "hello")),
-        dl_sel_test("dl-sel-testbencode", dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "d3:fooi1ee")),
-        dl_sel_test("dl-sel-testredirect", json!({"method": "GET", "path": "sub/get.php", "status": 302, "headers": [["Location", "files/a.torrent"]]})),
+        dl_sel_test(
+            "dl-sel-testoctettorrent",
+            dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", SMALL_TORRENT),
+        ),
+        dl_sel_test(
+            "dl-sel-testhtmltorrent",
+            dl_route(Some("GET"), "sub/get.php", 200, "text/html; charset=utf-8", SMALL_TORRENT),
+        ),
+        dl_sel_test(
+            "dl-sel-testtorrentbad",
+            dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "hello"),
+        ),
+        dl_sel_test(
+            "dl-sel-testbencode",
+            dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "d3:fooi1ee"),
+        ),
+        dl_sel_test(
+            "dl-sel-testredirect",
+            json!({"method": "GET", "path": "sub/get.php", "status": 302, "headers": [["Location", "files/a.torrent"]]}),
+        ),
         Scenario { name: "dl-post", def: "dredgrdlpost", settings: vec![], site: dl_site(vec![]), steps: steps() },
         before("dl-before", dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>")),
-        before("dl-before-usebefore", dl_route(Some("POST"), "thanks.php", 200, html, "<html><body><a class=\"fromthanks\" href=\"download.php?id=2\">Yours</a></body></html>")),
-        before("dl-before-302", json!({"method": "POST", "path": "thanks.php", "status": 302, "headers": [["Location", "sub/details.php?id=1&hit=1&thanked=1"]]})),
+        before(
+            "dl-before-usebefore",
+            dl_route(
+                Some("POST"),
+                "thanks.php",
+                200,
+                html,
+                "<html><body><a class=\"fromthanks\" href=\"download.php?id=2\">Yours</a></body></html>",
+            ),
+        ),
+        before(
+            "dl-before-302",
+            json!({"method": "POST", "path": "thanks.php", "status": 302, "headers": [["Location", "sub/details.php?id=1&hit=1&thanked=1"]]}),
+        ),
         before("dl-before-500", dl_route(Some("POST"), "thanks.php", 500, "text/plain", "oops")),
         Scenario {
             name: "dl-beforeget",
@@ -863,10 +983,21 @@ fn dl_scenarios() -> Vec<Scenario> {
             site: dl_site(vec![dl_route(Some("GET"), "ajax.php", 200, "application/json", "{\"ok\":true}")]),
             steps: steps(),
         },
-        Scenario { name: "dl-beforeget-abs", def: "dredgrdlbeforeget", settings: vec![("abs", "true"), ("missing", "false")], site: dl_site(vec![]), steps: steps() },
+        Scenario {
+            name: "dl-beforeget-abs",
+            def: "dredgrdlbeforeget",
+            settings: vec![("abs", "true"), ("missing", "false")],
+            site: dl_site(vec![]),
+            steps: steps(),
+        },
         hash("dl-hash", dl_page(&format!("{DL_TITLE}{DL_HASH}"))),
         hash("dl-hash-chars", dl_page(&format!("<h1 class=\"t\">A+B (x) !*'~.-_ é日 #%25 ü,;=$@[]</h1>{DL_HASH}"))),
-        hash("dl-hash-lower", dl_page(&format!("{DL_TITLE}<a href=\"magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01\">m</a>"))),
+        hash(
+            "dl-hash-lower",
+            dl_page(&format!(
+                "{DL_TITLE}<a href=\"magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01\">m</a>"
+            )),
+        ),
         hash("dl-hash-notitle", dl_page(DL_HASH)),
         hash("dl-hash-nohash", dl_page(DL_TITLE)),
         Scenario {
@@ -878,13 +1009,23 @@ fn dl_scenarios() -> Vec<Scenario> {
         },
         dl_login("dl-login", vec![Add, Search("x"), Grab, Search("again"), Grab], None),
         dl_login("dl-login-away-302", vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab], None),
-        dl_login("dl-login-away-200", vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab], Some(json!({"status": 200, "body": LOGIN_FORM}))),
+        dl_login(
+            "dl-login-away-200",
+            vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab],
+            Some(json!({"status": 200, "body": LOGIN_FORM})),
+        ),
         Scenario {
             name: "dl-hashbefore",
             def: "dredgrdlhashbefore",
             settings: vec![],
             site: dl_site(vec![
-                dl_route(Some("GET"), "api/json_info", 200, "application/json", "[{\"name\": \"Json Name: Two\", \"hash\": \"fedcba9876543210fedcba9876543210fedcba98\"}]"),
+                dl_route(
+                    Some("GET"),
+                    "api/json_info",
+                    200,
+                    "application/json",
+                    "[{\"name\": \"Json Name: Two\", \"hash\": \"fedcba9876543210fedcba9876543210fedcba98\"}]",
+                ),
                 dl_route(Some("GET"), "info/1", 200, html, &dl_page("<p>info</p>")),
             ]),
             steps: steps(),
@@ -917,7 +1058,13 @@ const CAP_FORM_SEL: &str = "<html><body><form id=\"loginform\" action=\"takelogi
 
 /// A `dredgrlogincaptcha` scenario on [`cap_site`] with this login form (steps to be set).
 fn cap(name: &'static str, form: &str) -> Scenario {
-    Scenario { name, def: "dredgrlogincaptcha", settings: vec![("username", "bob"), ("password", "s3cret")], site: cap_site("sid=good1", form, takelogin_ok()), steps: Vec::new() }
+    Scenario {
+        name,
+        def: "dredgrlogincaptcha",
+        settings: vec![("username", "bob"), ("password", "s3cret")],
+        site: cap_site("sid=good1", form, takelogin_ok()),
+        steps: Vec::new(),
+    }
 }
 
 /// [`cookie_site`] whose login page is `form`, with its captcha image (which sets a cookie of its
@@ -925,7 +1072,11 @@ fn cap(name: &'static str, form: &str) -> Scenario {
 fn cap_site(cookie: &str, form: &str, takelogin: Value) -> Value {
     let gif: String = CAP_GIF.iter().map(|&b| char::from(b)).collect();
     let img = |path: &str| json!({"method": "GET", "path": path, "content_type": "image/gif", "body": gif, "body_latin1": true, "headers": [["Set-Cookie", "capsess=c7; path=/"]]});
-    let mut s = with_route(cookie_site(cookie, takelogin), "login.php", json!({"method": "GET", "path": "login.php", "body": form, "headers": [["Set-Cookie", "pre=1; path=/"]]}));
+    let mut s = with_route(
+        cookie_site(cookie, takelogin),
+        "login.php",
+        json!({"method": "GET", "path": "login.php", "body": form, "headers": [["Set-Cookie", "pre=1; path=/"]]}),
+    );
     s["routes"].as_array_mut().expect("routes").extend([img("captcha.php"), img("cap/S9.gif")]);
     s
 }
@@ -969,9 +1120,21 @@ fn sel_page(keep: &str, extra: &str, outside: &str) -> String {
 /// and after the session ends.
 fn sel(name: &'static str, page: String, takelogin: Value, full: bool) -> Scenario {
     use Step::*;
-    let site = |cookie: &str| with_route(html_cookie_site(cookie, takelogin.clone()), "login.php", json!({"method": "GET", "path": "login.php", "body": page, "headers": [["Set-Cookie", "pre=1; path=/"]]}));
+    let site = |cookie: &str| {
+        with_route(
+            html_cookie_site(cookie, takelogin.clone()),
+            "login.php",
+            json!({"method": "GET", "path": "login.php", "body": page, "headers": [["Set-Cookie", "pre=1; path=/"]]}),
+        )
+    };
     let steps = if full { vec![Add, Search("x"), Site(site("sid=good2")), Search("after logout")] } else { vec![Add] };
-    Scenario { name, def: "dredgrloginsel", settings: vec![("username", "bob"), ("password", "s3cret")], site: site("sid=good1"), steps }
+    Scenario {
+        name,
+        def: "dredgrloginsel",
+        settings: vec![("username", "bob"), ("password", "s3cret")],
+        site: site("sid=good1"),
+        steps,
+    }
 }
 
 /// [`cookie_site`] with an HTML search path.
@@ -989,10 +1152,13 @@ fn site_name(s: &Scenario) -> String {
 /// same whichever scenarios run.
 fn site_urls() -> std::collections::BTreeMap<String, String> {
     let all = scenarios();
-    crate::corpus::hosts_in("127.5", all.iter().map(|s| s.name)).into_iter().map(|(name, host)| {
-        let url = format!("http://{host}:{}/site/{}/", rig::MOCK_PORT, name.replace('-', ""));
-        (name, url)
-    }).collect()
+    crate::corpus::hosts_in("127.5", all.iter().map(|s| s.name))
+        .into_iter()
+        .map(|(name, host)| {
+            let url = format!("http://{host}:{}/site/{}/", rig::MOCK_PORT, name.replace('-', ""));
+            (name, url)
+        })
+        .collect()
 }
 
 /// The name of the scenario's own copy of its definition in Prowlarr. Every scenario gets one:
@@ -1038,7 +1204,9 @@ fn resource(schema: &[Value], s: &Scenario, url: &str) -> Value {
     let mut item = schema
         .iter()
         .find(|x| x["definitionName"] == def)
-        .unwrap_or_else(|| panic!("{def} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)"))
+        .unwrap_or_else(|| {
+            panic!("{def} is not in Prowlarr's schema: Prowlarr did not load it (see .rig/run/prowlarr.log)")
+        })
         .clone();
     item["enable"] = json!(true);
     item["appProfileId"] = json!(1);
@@ -1065,7 +1233,12 @@ fn upstream(site: &str, since: u64) -> Vec<Value> {
         .map(|e| {
             let headers: Vec<Value> = e["headers"]
                 .as_array()
-                .map(|h| h.iter().filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "user-agent" | "host"))).cloned().collect())
+                .map(|h| {
+                    h.iter()
+                        .filter(|kv| !matches!(kv[0].as_str(), Some("traceparent" | "user-agent" | "host")))
+                        .cloned()
+                        .collect()
+                })
                 .unwrap_or_default();
             json!({"method": e["method"], "uri": e["uri"], "headers": headers, "body": logged_body(&e, "body"),
                 "status": e["status"], "resp_headers": e["resp_headers"], "resp_body": logged_body(&e, "resp_body")})
@@ -1091,7 +1264,10 @@ pub fn run() -> bool {
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let only: Vec<String> = std::env::args().skip(2).collect();
-    let scenarios: Vec<Scenario> = scenarios().into_iter().filter(|s| only.is_empty() || only.iter().any(|o| s.name.starts_with(o.as_str()))).collect();
+    let scenarios: Vec<Scenario> = scenarios()
+        .into_iter()
+        .filter(|s| only.is_empty() || only.iter().any(|o| s.name.starts_with(o.as_str())))
+        .collect();
     let all_urls = site_urls();
     let urls: Vec<String> = scenarios.iter().map(|s| all_urls[s.name].clone()).collect();
     for s in &scenarios {
@@ -1105,7 +1281,8 @@ pub fn run() -> bool {
     }
     let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
-    let schema = api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema =
+        api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
 
     let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
     if only.is_empty() {
@@ -1119,17 +1296,33 @@ pub fn run() -> bool {
     let out = std::io::stdout();
     crate::corpus_search::par_map(&pairs, threads, |&(s, url)| {
         let (golden, text) = record(s, url, &schema, &prowlarr.key, &version);
-        std::fs::write(golden_dir.join(format!("{}.json", s.name)), serde_json::to_string_pretty(&golden).expect("json") + "\n").expect("write golden");
+        std::fs::write(
+            golden_dir.join(format!("{}.json", s.name)),
+            serde_json::to_string_pretty(&golden).expect("json") + "\n",
+        )
+        .expect("write golden");
         use std::io::Write;
         let _ = out.lock().write_all(text.as_bytes());
     });
-    println!("\n{} scenarios in {:.0} s ({threads} at once); Prowlarr's answers are in {}", scenarios.len(), started.elapsed().as_secs_f64(), golden_dir.display());
+    println!(
+        "\n{} scenarios in {:.0} s ({threads} at once); Prowlarr's answers are in {}",
+        scenarios.len(),
+        started.elapsed().as_secs_f64(),
+        golden_dir.display()
+    );
 
     let mut differences = 0;
     for s in &scenarios {
-        let g: Value = serde_json::from_str(&std::fs::read_to_string(golden_dir.join(format!("{}.json", s.name))).expect("golden")).expect("json");
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(golden_dir.join(format!("{}.json", s.name))).expect("golden"),
+        )
+        .expect("json");
         let diffs = replay(&g);
-        println!("dredgr on {}: {}", s.name, if diffs.is_empty() { "same".to_string() } else { format!("{} difference(s)", diffs.len()) });
+        println!(
+            "dredgr on {}: {}",
+            s.name,
+            if diffs.is_empty() { "same".to_string() } else { format!("{} difference(s)", diffs.len()) }
+        );
         for d in &diffs {
             println!("    {d}");
         }
@@ -1164,7 +1357,10 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
                     id = v["id"].as_u64();
                     item = v;
                 }
-                ("add".to_string(), json!({"status": r.status, "body": if r.status == 201 { json!("") } else { json!(short(&r.body)) }}))
+                (
+                    "add".to_string(),
+                    json!({"status": r.status, "body": if r.status == 201 { json!("") } else { json!(short(&r.body)) }}),
+                )
             }
             Step::Search(q) => {
                 let Some(id) = id else { continue };
@@ -1202,8 +1398,10 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
                 ("captcha".to_string(), json!({"status": r.status, "body": body}))
             }
             Step::Answer(answer) => {
-                let field = item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["type"] == "cardigannCaptcha");
-                let field = field.unwrap_or_else(|| panic!("{}: no cardigannCaptcha field in Prowlarr's schema", s.def));
+                let field =
+                    item["fields"].as_array_mut().expect("fields").iter_mut().find(|f| f["type"] == "cardigannCaptcha");
+                let field =
+                    field.unwrap_or_else(|| panic!("{}: no cardigannCaptcha field in Prowlarr's schema", s.def));
                 field["value"] = json!(answer);
                 (format!("answer {answer:?}"), json!({"field": field["name"]}))
             }
@@ -1212,8 +1410,21 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
         let up = upstream(&site, since);
         let _ = writeln!(text, "--- {label}: {answer}");
         for e in &up {
-            let hs: Vec<String> = e["headers"].as_array().unwrap().iter().map(|kv| format!("{}: {}", kv[0].as_str().unwrap(), kv[1].as_str().unwrap())).collect();
-            let _ = writeln!(text, "    {} {} -> {}  body={}\n      {}", e["method"].as_str().unwrap(), e["uri"].as_str().unwrap(), e["status"], e["body"], hs.join(" | "));
+            let hs: Vec<String> = e["headers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|kv| format!("{}: {}", kv[0].as_str().unwrap(), kv[1].as_str().unwrap()))
+                .collect();
+            let _ = writeln!(
+                text,
+                "    {} {} -> {}  body={}\n      {}",
+                e["method"].as_str().unwrap(),
+                e["uri"].as_str().unwrap(),
+                e["status"],
+                e["body"],
+                hs.join(" | ")
+            );
         }
         steps_out.push(json!({"step": label, "answer": answer, "upstream": up}));
     }
@@ -1227,7 +1438,8 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
         "steps": steps_out,
     });
     // The settings form Prowlarr offers for a captcha definition, as its schema has it.
-    let captcha_fields: Vec<Value> = item_fields_of(schema, &def_installed).into_iter().filter(|f| f["type"] == "cardigannCaptcha").collect();
+    let captcha_fields: Vec<Value> =
+        item_fields_of(schema, &def_installed).into_iter().filter(|f| f["type"] == "cardigannCaptcha").collect();
     if !captcha_fields.is_empty() {
         golden["captcha_fields"] = json!(captcha_fields);
     }
@@ -1236,7 +1448,11 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
 
 /// The download links of a feed (`<enclosure url="...">`), unescaped.
 pub(crate) fn enclosures(body: &str) -> Vec<String> {
-    body.split("<enclosure url=\"").skip(1).filter_map(|s| s.split('"').next()).map(|l| l.replace("&amp;", "&")).collect()
+    body.split("<enclosure url=\"")
+        .skip(1)
+        .filter_map(|s| s.split('"').next())
+        .map(|l| l.replace("&amp;", "&"))
+        .collect()
 }
 
 /// What a grab answered, as kept in a golden: whether it is the torrent file (the mock's start
@@ -1254,7 +1470,8 @@ pub(crate) fn grab_answer(r: &http::Reply, body: &[u8]) -> Value {
 }
 
 /// Headers the transport sets (or the mock's client adds); not compared.
-const TRANSPORT_HEADERS: &[&str] = &["connection", "accept-encoding", "content-type", "content-length", "host", "user-agent", "traceparent"];
+const TRANSPORT_HEADERS: &[&str] =
+    &["connection", "accept-encoding", "content-type", "content-length", "host", "user-agent", "traceparent"];
 
 /// Run a recorded scenario through dredgr's engine, answering each request with the answer the
 /// mock gave Prowlarr's request at the same position, and list the differences: requests
@@ -1290,7 +1507,17 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
             continue;
         }
         if what == "grab" {
-            replay_grab(&label, &compiled, &config, clock, &mut indexer_session, link.as_deref(), &upstream, answer, &mut diffs);
+            replay_grab(
+                &label,
+                &compiled,
+                &config,
+                clock,
+                &mut indexer_session,
+                link.as_deref(),
+                &upstream,
+                answer,
+                &mut diffs,
+            );
             continue;
         }
         let q = match what {
@@ -1308,14 +1535,23 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         }
         let query = Query { kind: SearchType::Search, q: (!q.is_empty()).then_some(q), ..Query::default() };
         let mut sent = 0usize;
-        let run = if what == "captcha" { compiled.captcha(&config, session, clock) } else { compiled.search(&config, session, &query, clock) };
+        let run = if what == "captcha" {
+            compiled.captcha(&config, session, clock)
+        } else {
+            compiled.search(&config, session, &query, clock)
+        };
         let outcome = run_blocking(run, |req| send_as_recorded(&label, &upstream, &mut sent, &mut diffs, req));
         if what == "captcha" {
             // Prowlarr's answer: the image as base64 with its type, or `{}` for a page without one.
             let theirs = &answer["body"]["captchaRequest"];
-            let ours = session.captcha().map(|c| json!({"type": "image", "contentType": c.content_type, "imageData": base64(&c.data)}));
+            let ours = session
+                .captcha()
+                .map(|c| json!({"type": "image", "contentType": c.content_type, "imageData": base64(&c.data)}));
             if outcome.is_err() || ours.as_ref().unwrap_or(&Value::Null) != theirs {
-                diffs.push(format!("{label}: captcha: prowlarr {theirs} | dredgr {ours:?} ({:?})", outcome.as_ref().err()));
+                diffs.push(format!(
+                    "{label}: captcha: prowlarr {theirs} | dredgr {ours:?} ({:?})",
+                    outcome.as_ref().err()
+                ));
             }
         }
         if let Some(p) = session.take_pending() {
@@ -1323,10 +1559,12 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         }
         // A login the site answered with an error status ends dredgr's search there; Prowlarr
         // asks the page again and fails then (`post-500`; EXPLAINED `login-error-status`).
-        let stopped_at_login = matches!(&outcome, Err(SearchError::Login(LoginError::Status(_)))) && status != 200 && status != 201;
+        let stopped_at_login =
+            matches!(&outcome, Err(SearchError::Login(LoginError::Status(_)))) && status != 200 && status != 201;
         // A 429 to a search request that went with a session ends dredgr's search there, failed;
         // Prowlarr logs in and asks again (EXPLAINED `no-login-on-429`).
-        let stopped_at_429 = matches!(&outcome, Err(SearchError::Status(429))) && sent > 0 && is_429_with_session(&upstream[sent - 1]);
+        let stopped_at_429 =
+            matches!(&outcome, Err(SearchError::Status(429))) && sent > 0 && is_429_with_session(&upstream[sent - 1]);
         if sent < upstream.len() && !stopped_at_login && !stopped_at_429 {
             diffs.push(format!("{label}: Prowlarr sent {} request(s), dredgr {sent}", upstream.len()));
         }
@@ -1344,9 +1582,13 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
         let their_captcha = answer["body"].as_str().is_some_and(|b| b.contains("Found captcha during automatic login"));
         let our_captcha = matches!(&outcome, Err(SearchError::Login(LoginError::Captcha)));
         if matches!(what, "add" | "test") && their_captcha != our_captcha {
-            diffs.push(format!("{label}: stopped at a captcha: prowlarr {their_captcha}, dredgr {our_captcha} ({:?})", outcome.as_ref().err()));
+            diffs.push(format!(
+                "{label}: stopped at a captcha: prowlarr {their_captcha}, dredgr {our_captcha} ({:?})",
+                outcome.as_ref().err()
+            ));
         }
-        let no_results_rule = matches!(what, "add" | "test") && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
+        let no_results_rule = matches!(what, "add" | "test")
+            && answer["body"].as_str().is_some_and(|b| b.contains("no results were returned"));
         if what.starts_with("search ")
             && let Ok(o) = &outcome
         {
@@ -1362,7 +1604,11 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
                 }
             }
             (Ok(o), false) if no_results_rule && o.releases.is_empty() => {}
-            (Ok(o), false) => diffs.push(format!("{label}: Prowlarr failed ({status} {}), dredgr found {} releases", short(&answer.to_string()), o.releases.len())),
+            (Ok(o), false) => diffs.push(format!(
+                "{label}: Prowlarr failed ({status} {}), dredgr found {} releases",
+                short(&answer.to_string()),
+                o.releases.len()
+            )),
             (Err(_), true) if stopped_at_429 => {}
             (Err(e), true) => diffs.push(format!("{label}: Prowlarr succeeded, dredgr failed: {e}")),
             (Err(_), false) => {}
@@ -1382,7 +1628,10 @@ pub(crate) fn replay(g: &Value) -> Vec<String> {
 
 /// Whether a recorded upstream request carried a `Cookie` and was answered 429.
 fn is_429_with_session(req: &Value) -> bool {
-    req["status"].as_u64() == Some(429) && req["headers"].as_array().is_some_and(|h| h.iter().any(|kv| kv[0].as_str().is_some_and(|k| k.eq_ignore_ascii_case("cookie"))))
+    req["status"].as_u64() == Some(429)
+        && req["headers"]
+            .as_array()
+            .is_some_and(|h| h.iter().any(|kv| kv[0].as_str().is_some_and(|k| k.eq_ignore_ascii_case("cookie"))))
 }
 
 /// A grab step: dredgr's engine fetches `link` with the indexer's session, answered as Prowlarr
@@ -1390,7 +1639,17 @@ fn is_429_with_session(req: &Value) -> bool {
 /// the replay stops at that login: the requests up to it and the decision are compared, the rest
 /// has no recording. A grab Prowlarr answered from its back-off, unasked, is skipped.
 #[allow(clippy::too_many_arguments, reason = "one recorded step's parts, as each replay holds them apart")]
-pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &Config, clock: Clock<'_>, session: &mut Session, link: Option<&str>, upstream: &[Value], answer: &Value, diffs: &mut Vec<String>) {
+pub(crate) fn replay_grab(
+    label: &str,
+    compiled: &CompiledDefinition,
+    config: &Config,
+    clock: Clock<'_>,
+    session: &mut Session,
+    link: Option<&str>,
+    upstream: &[Value],
+    answer: &Value,
+    diffs: &mut Vec<String>,
+) {
     if upstream.is_empty() && answer["status"] == 429 {
         return;
     }
@@ -1420,7 +1679,9 @@ pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &C
                     // (`dl-beforeget-abs`; EXPLAINED `download-before-query`).
                     let theirs_uri = uri.replacen("/thanks&", "/thanks", 1);
                     let method = if req.method == Method::Post { "POST" } else { "GET" };
-                    if let Some(j) = upstream[sent.min(upstream.len())..].iter().position(|p| (p["uri"] == uri.as_str() || p["uri"] == theirs_uri.as_str()) && p["method"] == method) {
+                    if let Some(j) = upstream[sent.min(upstream.len())..].iter().position(|p| {
+                        (p["uri"] == uri.as_str() || p["uri"] == theirs_uri.as_str()) && p["method"] == method
+                    }) {
                         sent += j;
                     }
                     let mut req = req;
@@ -1458,36 +1719,67 @@ pub(crate) fn replay_grab(label: &str, compiled: &CompiledDefinition, config: &C
     if their_magnet != our_magnet {
         diffs.push(format!("{label}: magnet: prowlarr {their_magnet:?} | dredgr {our_magnet:?}"));
     }
-    let ours = matches!(&outcome, Ok(o) if matches!(&o.grabbed, Some(Grabbed::File(r)) if r.body.starts_with(b"d8:announce")));
+    let ours =
+        matches!(&outcome, Ok(o) if matches!(&o.grabbed, Some(Grabbed::File(r)) if r.body.starts_with(b"d8:announce")));
     if ours != theirs {
-        diffs.push(format!("{label}: Prowlarr {} the file, dredgr {}", if theirs { "got" } else { "did not get" }, if ours { "did".to_string() } else { format!("did not ({outcome:?})") }));
+        diffs.push(format!(
+            "{label}: Prowlarr {} the file, dredgr {}",
+            if theirs { "got" } else { "did not get" },
+            if ours { "did".to_string() } else { format!("did not ({outcome:?})") }
+        ));
     }
 }
 
 /// Answer one of dredgr's requests with the answer the mock gave Prowlarr's request at the same
 /// position, noting where the two requests differ (method, URI, body, cookies, referer,
 /// definition headers).
-fn send_as_recorded(label: &str, upstream: &[Value], sent: &mut usize, diffs: &mut Vec<String>, req: &Request) -> Response {
+fn send_as_recorded(
+    label: &str,
+    upstream: &[Value],
+    sent: &mut usize,
+    diffs: &mut Vec<String>,
+    req: &Request,
+) -> Response {
     let k = *sent;
     *sent += 1;
     let Some(p) = upstream.get(k) else {
-        diffs.push(format!("{label}: dredgr sent request {} that Prowlarr did not: {:?} {}", k + 1, req.method, req.url));
+        diffs.push(format!(
+            "{label}: dredgr sent request {} that Prowlarr did not: {:?} {}",
+            k + 1,
+            req.method,
+            req.url
+        ));
         return Response { status: 599, headers: Vec::new(), body: Vec::new() };
     };
     let d_uri = req.url.splitn(4, '/').nth(3).map(|rest| format!("/{rest}")).unwrap_or_default();
     let d_method = if req.method == Method::Post { "POST" } else { "GET" };
     if p["uri"].as_str() != Some(d_uri.as_str()) || p["method"].as_str() != Some(d_method) {
-        diffs.push(format!("{label}: request {}: prowlarr {} {} | dredgr {d_method} {d_uri}", k + 1, p["method"], p["uri"]));
+        diffs.push(format!(
+            "{label}: request {}: prowlarr {} {} | dredgr {d_method} {d_uri}",
+            k + 1,
+            p["method"],
+            p["uri"]
+        ));
     }
     if p["body"] != golden_body(&names_unescaped(req.body.as_deref().unwrap_or(""))) {
         diffs.push(format!("{label}: request {} body: prowlarr {:?} | dredgr {:?}", k + 1, p["body"], req.body));
     }
     let p_headers: Vec<(String, String)> = p["headers"]
         .as_array()
-        .map(|h| h.iter().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string()))).collect())
+        .map(|h| {
+            h.iter()
+                .filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string())))
+                .collect()
+        })
         .unwrap_or_default();
-    let d_headers: Vec<(String, String)> = req.headers.iter().map(|(k, v)| (k.to_ascii_lowercase(), v.clone())).collect();
-    let mut names: Vec<&str> = p_headers.iter().chain(&d_headers).map(|(k, _)| k.as_str()).filter(|k| !TRANSPORT_HEADERS.contains(k)).collect();
+    let d_headers: Vec<(String, String)> =
+        req.headers.iter().map(|(k, v)| (k.to_ascii_lowercase(), v.clone())).collect();
+    let mut names: Vec<&str> = p_headers
+        .iter()
+        .chain(&d_headers)
+        .map(|(k, _)| k.as_str())
+        .filter(|k| !TRANSPORT_HEADERS.contains(k))
+        .collect();
     names.sort_unstable();
     names.dedup();
     for h in names {
@@ -1524,7 +1816,9 @@ pub(crate) fn base64(data: &[u8]) -> String {
     const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for chunk in data.chunks(3) {
-        let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
+        let n = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
         for i in 0..4 {
             out.push(if i <= chunk.len() { char::from(A[(n >> (18 - 6 * i)) as usize & 63]) } else { '=' });
         }
@@ -1549,7 +1843,10 @@ fn names_unescaped(body: &str) -> Vec<u8> {
         let bytes = name.as_bytes();
         let mut i = 0;
         while i < bytes.len() {
-            let byte = (bytes[i] == b'%').then(|| name.get(i + 1..i + 3)).flatten().and_then(|h| u8::from_str_radix(h, 16).ok());
+            let byte = (bytes[i] == b'%')
+                .then(|| name.get(i + 1..i + 3))
+                .flatten()
+                .and_then(|h| u8::from_str_radix(h, 16).ok());
             match byte {
                 Some(b) if matches!(b, b'%' | b'&' | b'+' | b'=') || b >= 0x80 => {
                     out.push(b);
@@ -1589,7 +1886,10 @@ mod tests {
 
     #[test]
     fn names_unescaped_undoes_only_the_declared_escapes() {
-        assert_eq!(names_unescaped("a b%26c%2Bd%3De%2541=1%26&%EF%EE=%41&x%41=1&solo"), b"a b&c+d=e%41=1%26&\xEF\xEE=%41&x%41=1&solo");
+        assert_eq!(
+            names_unescaped("a b%26c%2Bd%3De%2541=1%26&%EF%EE=%41&x%41=1&solo"),
+            b"a b&c+d=e%41=1%26&\xEF\xEE=%41&x%41=1&solo"
+        );
     }
 
     /// Every scenario has a host of its own in `127.5.0.0/16`, recorded in its golden:
@@ -1599,14 +1899,21 @@ mod tests {
     fn every_scenario_has_its_own_host() {
         let urls = site_urls();
         assert_eq!(urls.len(), scenarios().len(), "two scenarios share a name");
-        let hosts: std::collections::HashSet<&str> = urls.values().map(|u| u.split('/').nth(2).expect("host")).collect();
+        let hosts: std::collections::HashSet<&str> =
+            urls.values().map(|u| u.split('/').nth(2).expect("host")).collect();
         assert_eq!(hosts.len(), urls.len(), "two scenarios share a host");
         assert!(hosts.iter().all(|h| h.starts_with("127.5.")), "{hosts:?}");
         let version = rig::pin("PROWLARR_VERSION");
         let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
         for (name, url) in &urls {
-            let g: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.json"))).expect("golden")).expect("json");
-            assert_eq!(g["url"].as_str(), Some(url.as_str()), "{name}: recorded at another address: `cargo xt login {name}`");
+            let g: Value =
+                serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.json"))).expect("golden"))
+                    .expect("json");
+            assert_eq!(
+                g["url"].as_str(),
+                Some(url.as_str()),
+                "{name}: recorded at another address: `cargo xt login {name}`"
+            );
         }
     }
 
@@ -1614,11 +1921,13 @@ mod tests {
     fn recorded_logins_replay_without_differences() {
         let version = rig::pin("PROWLARR_VERSION");
         let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
-        let entries = std::fs::read_dir(&dir).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask login`", dir.display()));
+        let entries =
+            std::fs::read_dir(&dir).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask login`", dir.display()));
         let mut all = Vec::new();
         let mut n = 0;
         for e in entries {
-            let g: Value = serde_json::from_str(&std::fs::read_to_string(e.expect("entry").path()).expect("read")).expect("json");
+            let g: Value =
+                serde_json::from_str(&std::fs::read_to_string(e.expect("entry").path()).expect("read")).expect("json");
             all.extend(replay(&g));
             n += 1;
         }

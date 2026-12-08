@@ -27,71 +27,71 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
-pub mod gazellegames;
-pub mod myanonamouse;
-pub mod headphones;
-pub mod nzbindex;
-pub mod shazbat;
-pub mod torrentscsv;
-pub mod knaben;
-pub mod torrentpotato;
-pub mod toloka;
-pub mod rutracker;
-pub mod anidub;
-pub mod lostfilm;
-pub mod anilibria;
-pub mod audiobookbay;
-pub mod mejortorrent;
-pub mod dontorrent;
-pub mod tamilmv;
-pub mod subsplease;
-pub mod anidex;
-pub mod bakabt;
 pub mod alpharatio;
+pub mod anidex;
+pub mod anidub;
+pub mod anilibria;
 pub mod animebytes;
+pub mod audiobookbay;
 pub mod avistaz;
+pub mod bakabt;
 pub mod beyondhd;
+pub mod bithdtv;
 pub mod brokenstones;
-pub mod desigaane;
 pub mod btn;
+pub mod desigaane;
 pub mod dicmusic;
+pub mod dontorrent;
 pub mod filelist;
 mod gazelle;
+pub mod gazellegames;
 pub mod greatposterwall;
 pub mod hdbits;
 pub mod hdtorrents;
-pub mod speedcd;
-pub mod xspeeds;
-pub mod torrentbytes;
-pub mod revolutiontt;
-pub mod bithdtv;
-pub mod pixelhd;
-pub mod scenehd;
-pub mod speedapp;
-pub mod norbits;
+pub mod headphones;
 pub mod immortalseed;
-pub mod pretome;
-pub mod uniotaku;
-pub mod torrentsyndikat;
 pub mod iptorrents;
-pub mod libble;
 mod kept;
+pub mod knaben;
 mod lenient;
+pub mod libble;
+pub mod lostfilm;
 mod md5;
-mod sha256;
-mod newton;
+pub mod mejortorrent;
 pub mod mteamtp;
+pub mod myanonamouse;
 pub mod nebulance;
+mod newton;
+pub mod norbits;
+pub mod nzbindex;
+pub mod pixelhd;
+pub mod pretome;
 pub mod ptp;
 pub mod redacted;
-pub mod simurg;
-pub mod torrentnetwork;
+pub mod revolutiontt;
+pub mod rutracker;
+pub mod scenehd;
 pub mod secretcinema;
+mod sha256;
 mod shape;
+pub mod shazbat;
+pub mod simurg;
+pub mod speedapp;
+pub mod speedcd;
 mod strict;
+pub mod subsplease;
+pub mod tamilmv;
 pub mod term;
+pub mod toloka;
+pub mod torrentbytes;
 pub mod torrentday;
+pub mod torrentnetwork;
+pub mod torrentpotato;
 pub mod torrentrss;
+pub mod torrentscsv;
+pub mod torrentsyndikat;
+pub mod uniotaku;
+pub mod xspeeds;
 
 /// What kind of value a setting takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -177,7 +177,8 @@ pub struct Spec {
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
-pub const JACKETT_ONLY: &[&str] = &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm", "tamilmv"];
+pub const JACKETT_ONLY: &[&str] =
+    &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm", "tamilmv"];
 
 /// Every native tracker.
 pub const TRACKERS: &[&Spec] = &[
@@ -267,16 +268,32 @@ pub type SessionValues = Vec<(String, String)>;
 /// row keeping no cookies; the SpeedApp family its token in `apiKey` (observed `native/speedapp.json`
 /// group `kept`). The setting's name, and the session from its value (`None` when
 /// empty); `None` for the others, which keep none there.
-pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Option<(&'static str, Option<SessionValues>)> {
+pub fn stored_session(
+    implementation: &str,
+    stored: &serde_json::Value,
+) -> Option<(&'static str, Option<SessionValues>)> {
     // GazelleGames keeps the passkey its add's test asked for there.
     if implementation == gazellegames::SPEC.implementation {
-        return Some((gazellegames::STORED_PASSKEY, gazellegames::session_of(stored.get(gazellegames::STORED_PASSKEY).and_then(serde_json::Value::as_str).unwrap_or(""))));
+        return Some((
+            gazellegames::STORED_PASSKEY,
+            gazellegames::session_of(
+                stored.get(gazellegames::STORED_PASSKEY).and_then(serde_json::Value::as_str).unwrap_or(""),
+            ),
+        ));
     }
     if speedapp::MEMBERS.iter().any(|m| m.spec.implementation == implementation) {
-        return Some((speedapp::STORED_TOKEN, speedapp::session_of(stored.get(speedapp::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or(""))));
+        return Some((
+            speedapp::STORED_TOKEN,
+            speedapp::session_of(stored.get(speedapp::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or("")),
+        ));
     }
     let family = avistaz::MEMBERS.iter().any(|m| m.spec.implementation == implementation);
-    family.then(|| (avistaz::STORED_TOKEN, avistaz::session_of(stored.get(avistaz::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or(""))))
+    family.then(|| {
+        (
+            avistaz::STORED_TOKEN,
+            avistaz::session_of(stored.get(avistaz::STORED_TOKEN).and_then(serde_json::Value::as_str).unwrap_or("")),
+        )
+    })
 }
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
@@ -284,14 +301,29 @@ pub fn stored_session(implementation: &str, stored: &serde_json::Value) -> Optio
 /// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same): an import takes
 /// them as it takes a definition's.
 pub fn session_is_cookies(id: &str) -> bool {
-    id == myanonamouse::SPEC.id ||
-    id == shazbat::SPEC.id ||
-    id == toloka::SPEC.id ||
-    id == rutracker::SPEC.id ||
-    id == anidub::SPEC.id ||
-    id == lostfilm::SPEC.id ||
-    id == bakabt::SPEC.id ||
-    id == greatposterwall::SPEC.id || id == secretcinema::SPEC.id || id == dicmusic::SPEC.id || id == brokenstones::SPEC.id || id == desigaane::SPEC.id || id == libble::SPEC.id || id == hdtorrents::SPEC.id || id == speedcd::SPEC.id || id == xspeeds::SPEC.id || id == torrentbytes::SPEC.id || id == revolutiontt::SPEC.id || id == norbits::SPEC.id || id == alpharatio::SPEC.id || id == immortalseed::SPEC.id || id == pretome::SPEC.id || id == uniotaku::SPEC.id
+    id == myanonamouse::SPEC.id
+        || id == shazbat::SPEC.id
+        || id == toloka::SPEC.id
+        || id == rutracker::SPEC.id
+        || id == anidub::SPEC.id
+        || id == lostfilm::SPEC.id
+        || id == bakabt::SPEC.id
+        || id == greatposterwall::SPEC.id
+        || id == secretcinema::SPEC.id
+        || id == dicmusic::SPEC.id
+        || id == brokenstones::SPEC.id
+        || id == desigaane::SPEC.id
+        || id == libble::SPEC.id
+        || id == hdtorrents::SPEC.id
+        || id == speedcd::SPEC.id
+        || id == xspeeds::SPEC.id
+        || id == torrentbytes::SPEC.id
+        || id == revolutiontt::SPEC.id
+        || id == norbits::SPEC.id
+        || id == alpharatio::SPEC.id
+        || id == immortalseed::SPEC.id
+        || id == pretome::SPEC.id
+        || id == uniotaku::SPEC.id
 }
 
 /// A configured native tracker: its settings read and checked, its caps built.
@@ -377,29 +409,51 @@ impl Native {
     /// `false`). Refused: an unknown tracker, a base URL that is not absolute, a setting the
     /// tracker does not have, a required one missing or empty.
     pub fn new(id: &str, base_url: &str, settings: &[(String, String)]) -> Result<Native, String> {
-        let spec = spec(id).ok_or_else(|| format!("no native tracker {id} (known: {})", TRACKERS.iter().map(|s| s.id).collect::<Vec<_>>().join(", ")))?;
+        let spec = spec(id).ok_or_else(|| {
+            format!("no native tracker {id} (known: {})", TRACKERS.iter().map(|s| s.id).collect::<Vec<_>>().join(", "))
+        })?;
         if let Some((k, _)) = settings.iter().find(|(k, _)| !spec.settings.iter().any(|s| s.name == k)) {
             return Err(format!("{}: no setting {k}", spec.name));
         }
-        if let Some((k, v)) = settings.iter().find(|(k, v)| spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Checkbox) && v != "true" && v != "false") {
+        if let Some((k, v)) = settings.iter().find(|(k, v)| {
+            spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Checkbox) && v != "true" && v != "false"
+        }) {
             return Err(format!("{}: setting {k} is a checkbox: true or false, not {v:?}", spec.name));
         }
         for (k, v) in settings {
             if let Some(SettingKind::MultiSelect(options)) = spec.settings.iter().find(|s| s.name == k).map(|s| s.kind)
                 && !multi_values(v).all(|x| options.iter().any(|(o, _)| *o == x))
             {
-                return Err(format!("{}: setting {k} takes options among {} joined by commas, not {v:?}", spec.name, options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")));
+                return Err(format!(
+                    "{}: setting {k} takes options among {} joined by commas, not {v:?}",
+                    spec.name,
+                    options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")
+                ));
             }
-            if spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Number) && !v.trim().is_empty() && v.trim().parse::<f64>().is_err() {
+            if spec.settings.iter().any(|s| s.name == k && s.kind == SettingKind::Number)
+                && !v.trim().is_empty()
+                && v.trim().parse::<f64>().is_err()
+            {
                 return Err(format!("{}: setting {k} is a number, not {v:?}", spec.name));
             }
             if let Some(SettingKind::Select(options)) = spec.settings.iter().find(|s| s.name == k).map(|s| s.kind)
                 && !options.iter().any(|(o, _)| o == v)
             {
-                return Err(format!("{}: setting {k} takes one of {}, not {v:?}", spec.name, options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")));
+                return Err(format!(
+                    "{}: setting {k} takes one of {}, not {v:?}",
+                    spec.name,
+                    options.iter().map(|(o, _)| *o).collect::<Vec<_>>().join(", ")
+                ));
             }
         }
-        let missing: Vec<&str> = spec.settings.iter().filter(|s| s.required && settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty())).map(|s| s.name).collect();
+        let missing: Vec<&str> = spec
+            .settings
+            .iter()
+            .filter(|s| {
+                s.required && settings.iter().find(|(k, _)| k == s.name).is_none_or(|(_, v)| v.trim().is_empty())
+            })
+            .map(|s| s.name)
+            .collect();
         match missing[..] {
             [] => {}
             [one] => return Err(format!("{}: setting {one} is required", spec.name)),
@@ -408,7 +462,9 @@ impl Native {
         let wrong: Vec<String> = spec
             .lengths
             .iter()
-            .filter_map(|&(name, lens)| settings.iter().find(|(k, _)| k == name).map(|(_, v)| (name, lens, v.encode_utf16().count())))
+            .filter_map(|&(name, lens)| {
+                settings.iter().find(|(k, _)| k == name).map(|(_, v)| (name, lens, v.encode_utf16().count()))
+            })
             .filter(|&(_, lens, got)| !lens.contains(&got))
             .map(|(name, lens, got)| format!("setting {name} must be {} characters long, not {got}", one_of(lens)))
             .collect();
@@ -420,7 +476,11 @@ impl Native {
             // The feed's full URL, asked as written: trimmed, trailing slashes dropped
             // (Prowlarr's request); one with spaces inside is not a URL (Prowlarr refuses it).
             let feed = base_url.trim().trim_end_matches('/');
-            let ok = feed.strip_prefix("http://").or_else(|| feed.strip_prefix("https://")).is_some_and(|rest| !rest.starts_with('/') && !rest.is_empty()) && !feed.contains(char::is_whitespace);
+            let ok = feed
+                .strip_prefix("http://")
+                .or_else(|| feed.strip_prefix("https://"))
+                .is_some_and(|rest| !rest.starts_with('/') && !rest.is_empty())
+                && !feed.contains(char::is_whitespace);
             if !ok {
                 return Err(format!("base URL {feed} is not an absolute http or https URL"));
             }
@@ -432,7 +492,11 @@ impl Native {
         if spec.id == torrentpotato::SPEC.id {
             // The provider's API URL, asked as written (trimmed; Prowlarr's request).
             let api = base_url.trim();
-            let ok = api.strip_prefix("http://").or_else(|| api.strip_prefix("https://")).is_some_and(|rest| !rest.starts_with('/') && !rest.is_empty()) && !api.contains(char::is_whitespace);
+            let ok = api
+                .strip_prefix("http://")
+                .or_else(|| api.strip_prefix("https://"))
+                .is_some_and(|rest| !rest.starts_with('/') && !rest.is_empty())
+                && !api.contains(char::is_whitespace);
             if !ok {
                 return Err(format!("base URL {api} is not an absolute http or https URL"));
             }
@@ -442,7 +506,10 @@ impl Native {
         if !base.ends_with('/') {
             base.push('/');
         }
-        let scheme_ok = base.strip_prefix("http://").or_else(|| base.strip_prefix("https://")).is_some_and(|rest| !rest.starts_with('/') && rest.len() > 1);
+        let scheme_ok = base
+            .strip_prefix("http://")
+            .or_else(|| base.strip_prefix("https://"))
+            .is_some_and(|rest| !rest.starts_with('/') && rest.len() > 1);
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
@@ -535,22 +602,28 @@ impl Native {
             return mteamtp::MTeamTp::new(base, get).map(Native::MTeamTp);
         }
         if spec.id == greatposterwall::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == secretcinema::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == dicmusic::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == brokenstones::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == desigaane::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == alpharatio::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, base, get).map(Native::GreatPosterWall);
+            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, base, get)
+                .map(Native::GreatPosterWall);
         }
         if spec.id == libble::SPEC.id {
             return Ok(Native::Libble(libble::Libble::new(base, get)));
@@ -976,7 +1049,6 @@ impl Native {
             Native::Uniotaku(t) => NativeRun(Inner::Uniotaku(t.search(session, query, clock))),
         }
     }
-
 
     /// Whether the tracker's login can meet a captcha it shows for the user to answer
     /// ([`Native::captcha`]).
@@ -1433,7 +1505,14 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) | Inner::DonTorrent(..) | Inner::DonTorrentGrab(..) | Inner::TamilMv(..) => false,
+            Inner::Anilibria(..)
+            | Inner::AudioBookBay(..)
+            | Inner::AudioBookBayGrab(..)
+            | Inner::MejorTorrent(..)
+            | Inner::MejorTorrentGrab(..)
+            | Inner::DonTorrent(..)
+            | Inner::DonTorrentGrab(..)
+            | Inner::TamilMv(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.login_due(),
@@ -1456,7 +1535,42 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.login_due(),
             Inner::PreToMe(r) => r.login_due(),
             Inner::Uniotaku(r) => r.login_due(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) | Inner::Simurg(..) | Inner::SimurgGrab(..) => false,
+            Inner::Ptp(..)
+            | Inner::PtpGrab(..)
+            | Inner::Btn(..)
+            | Inner::HdBits(..)
+            | Inner::BeyondHd(..)
+            | Inner::FileList(..)
+            | Inner::IpTorrents(..)
+            | Inner::IpTorrentsGrab(..)
+            | Inner::TorrentDay(..)
+            | Inner::TorrentDayGrab(..)
+            | Inner::BitHdtv(..)
+            | Inner::BitHdtvGrab(..)
+            | Inner::PixelHd(..)
+            | Inner::PixelHdGrab(..)
+            | Inner::SceneHd(..)
+            | Inner::TorrentSyndikat(..)
+            | Inner::AnimeBytes(..)
+            | Inner::TorrentRss(..)
+            | Inner::TorrentRssGrab(..)
+            | Inner::Nebulance(..)
+            | Inner::MTeamTp(..)
+            | Inner::MTeamTpGrab(..)
+            | Inner::LibbleGrab(..)
+            | Inner::HdTorrentsGrab(..)
+            | Inner::SpeedCdGrab(..)
+            | Inner::XSpeedsGrab(..)
+            | Inner::TorrentBytesGrab(..)
+            | Inner::RevolutionTtGrab(..)
+            | Inner::NorBitsGrab(..)
+            | Inner::ImmortalSeedGrab(..)
+            | Inner::PreToMeGrab(..)
+            | Inner::UniotakuGrab(..)
+            | Inner::Redacted(..)
+            | Inner::RedactedGrab(..)
+            | Inner::Simurg(..)
+            | Inner::SimurgGrab(..) => false,
         }
     }
     fn logging_in(&self) -> bool {
@@ -1477,7 +1591,14 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => false,
             Inner::RuTrackerGrab(..) => false,
             Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) | Inner::DonTorrent(..) | Inner::DonTorrentGrab(..) | Inner::TamilMv(..) => false,
+            Inner::Anilibria(..)
+            | Inner::AudioBookBay(..)
+            | Inner::AudioBookBayGrab(..)
+            | Inner::MejorTorrent(..)
+            | Inner::MejorTorrentGrab(..)
+            | Inner::DonTorrent(..)
+            | Inner::DonTorrentGrab(..)
+            | Inner::TamilMv(..) => false,
             Inner::SubsPlease(..) => false,
             Inner::Anidex(..) => false,
             Inner::BakaBt(r) => r.logging_in(),
@@ -1500,7 +1621,42 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.logging_in(),
             Inner::PreToMe(r) => r.logging_in(),
             Inner::Uniotaku(r) => r.logging_in(),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) | Inner::Simurg(..) | Inner::SimurgGrab(..) => false,
+            Inner::Ptp(..)
+            | Inner::PtpGrab(..)
+            | Inner::Btn(..)
+            | Inner::HdBits(..)
+            | Inner::BeyondHd(..)
+            | Inner::FileList(..)
+            | Inner::IpTorrents(..)
+            | Inner::IpTorrentsGrab(..)
+            | Inner::TorrentDay(..)
+            | Inner::TorrentDayGrab(..)
+            | Inner::BitHdtv(..)
+            | Inner::BitHdtvGrab(..)
+            | Inner::PixelHd(..)
+            | Inner::PixelHdGrab(..)
+            | Inner::SceneHd(..)
+            | Inner::TorrentSyndikat(..)
+            | Inner::AnimeBytes(..)
+            | Inner::TorrentRss(..)
+            | Inner::TorrentRssGrab(..)
+            | Inner::Nebulance(..)
+            | Inner::MTeamTp(..)
+            | Inner::MTeamTpGrab(..)
+            | Inner::LibbleGrab(..)
+            | Inner::HdTorrentsGrab(..)
+            | Inner::SpeedCdGrab(..)
+            | Inner::XSpeedsGrab(..)
+            | Inner::TorrentBytesGrab(..)
+            | Inner::RevolutionTtGrab(..)
+            | Inner::NorBitsGrab(..)
+            | Inner::ImmortalSeedGrab(..)
+            | Inner::PreToMeGrab(..)
+            | Inner::UniotakuGrab(..)
+            | Inner::Redacted(..)
+            | Inner::RedactedGrab(..)
+            | Inner::Simurg(..)
+            | Inner::SimurgGrab(..) => false,
         }
     }
     fn adopt_session(&mut self, session: Session) {
@@ -1521,7 +1677,14 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
             Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Anilibria(..) | Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) | Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) | Inner::DonTorrent(..) | Inner::DonTorrentGrab(..) | Inner::TamilMv(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Anilibria(..)
+            | Inner::AudioBookBay(..)
+            | Inner::AudioBookBayGrab(..)
+            | Inner::MejorTorrent(..)
+            | Inner::MejorTorrentGrab(..)
+            | Inner::DonTorrent(..)
+            | Inner::DonTorrentGrab(..)
+            | Inner::TamilMv(..) => panic!("{}: no login to adopt", self.name()),
             Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
             Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
             Inner::BakaBt(r) => r.adopt_session(session),
@@ -1544,7 +1707,42 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.adopt_session(session),
             Inner::PreToMe(r) => r.adopt_session(session),
             Inner::Uniotaku(r) => r.adopt_session(session),
-            Inner::Ptp(..) | Inner::PtpGrab(..) | Inner::Btn(..) | Inner::HdBits(..) | Inner::BeyondHd(..) | Inner::FileList(..) | Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) | Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) | Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) | Inner::PixelHd(..) | Inner::PixelHdGrab(..) | Inner::SceneHd(..) | Inner::TorrentSyndikat(..) | Inner::AnimeBytes(..) | Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) | Inner::Nebulance(..) | Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) | Inner::LibbleGrab(..) | Inner::HdTorrentsGrab(..) | Inner::SpeedCdGrab(..) | Inner::XSpeedsGrab(..) | Inner::TorrentBytesGrab(..) | Inner::RevolutionTtGrab(..) | Inner::NorBitsGrab(..) | Inner::ImmortalSeedGrab(..) | Inner::PreToMeGrab(..) | Inner::UniotakuGrab(..) | Inner::Redacted(..) | Inner::RedactedGrab(..) | Inner::Simurg(..) | Inner::SimurgGrab(..) => panic!("{}: no login to adopt", self.name()),
+            Inner::Ptp(..)
+            | Inner::PtpGrab(..)
+            | Inner::Btn(..)
+            | Inner::HdBits(..)
+            | Inner::BeyondHd(..)
+            | Inner::FileList(..)
+            | Inner::IpTorrents(..)
+            | Inner::IpTorrentsGrab(..)
+            | Inner::TorrentDay(..)
+            | Inner::TorrentDayGrab(..)
+            | Inner::BitHdtv(..)
+            | Inner::BitHdtvGrab(..)
+            | Inner::PixelHd(..)
+            | Inner::PixelHdGrab(..)
+            | Inner::SceneHd(..)
+            | Inner::TorrentSyndikat(..)
+            | Inner::AnimeBytes(..)
+            | Inner::TorrentRss(..)
+            | Inner::TorrentRssGrab(..)
+            | Inner::Nebulance(..)
+            | Inner::MTeamTp(..)
+            | Inner::MTeamTpGrab(..)
+            | Inner::LibbleGrab(..)
+            | Inner::HdTorrentsGrab(..)
+            | Inner::SpeedCdGrab(..)
+            | Inner::XSpeedsGrab(..)
+            | Inner::TorrentBytesGrab(..)
+            | Inner::RevolutionTtGrab(..)
+            | Inner::NorBitsGrab(..)
+            | Inner::ImmortalSeedGrab(..)
+            | Inner::PreToMeGrab(..)
+            | Inner::UniotakuGrab(..)
+            | Inner::Redacted(..)
+            | Inner::RedactedGrab(..)
+            | Inner::Simurg(..)
+            | Inner::SimurgGrab(..) => panic!("{}: no login to adopt", self.name()),
         }
     }
     fn session(&self) -> &Session {
@@ -1567,7 +1765,14 @@ impl Run for NativeRun<'_> {
             Inner::TolokaGrab(r) => r.session(),
             Inner::RuTrackerGrab(r) => r.session(),
             Inner::AnidubGrab(r) => r.session(),
-            Inner::Anilibria(_, s) | Inner::AudioBookBay(_, s) | Inner::AudioBookBayGrab(_, s) | Inner::MejorTorrent(_, s) | Inner::MejorTorrentGrab(_, s) | Inner::DonTorrent(_, s) | Inner::DonTorrentGrab(_, s) | Inner::TamilMv(_, s) => s,
+            Inner::Anilibria(_, s)
+            | Inner::AudioBookBay(_, s)
+            | Inner::AudioBookBayGrab(_, s)
+            | Inner::MejorTorrent(_, s)
+            | Inner::MejorTorrentGrab(_, s)
+            | Inner::DonTorrent(_, s)
+            | Inner::DonTorrentGrab(_, s)
+            | Inner::TamilMv(_, s) => s,
             Inner::SubsPlease(_, s) => s,
             Inner::Anidex(_, s) => s,
             Inner::BakaBt(r) => r.session(),
@@ -1600,7 +1805,32 @@ impl Run for NativeRun<'_> {
             Inner::PreToMeGrab(r) => r.session(),
             Inner::Uniotaku(r) => r.session(),
             Inner::UniotakuGrab(r) => r.session(),
-            Inner::Ptp(_, s) | Inner::PtpGrab(_, s) | Inner::Btn(_, s) | Inner::HdBits(_, s) | Inner::BeyondHd(_, s) | Inner::FileList(_, s) | Inner::IpTorrents(_, s) | Inner::IpTorrentsGrab(_, s) | Inner::TorrentDay(_, s) | Inner::TorrentDayGrab(_, s) | Inner::BitHdtv(_, s) | Inner::BitHdtvGrab(_, s) | Inner::PixelHd(_, s) | Inner::PixelHdGrab(_, s) | Inner::SceneHd(_, s) | Inner::TorrentSyndikat(_, s) | Inner::AnimeBytes(_, s) | Inner::TorrentRss(_, s) | Inner::TorrentRssGrab(_, s) | Inner::Nebulance(_, s) | Inner::MTeamTp(_, s) | Inner::MTeamTpGrab(_, s) | Inner::Redacted(_, s) | Inner::RedactedGrab(_, s) | Inner::Simurg(_, s) | Inner::SimurgGrab(_, s) => s,
+            Inner::Ptp(_, s)
+            | Inner::PtpGrab(_, s)
+            | Inner::Btn(_, s)
+            | Inner::HdBits(_, s)
+            | Inner::BeyondHd(_, s)
+            | Inner::FileList(_, s)
+            | Inner::IpTorrents(_, s)
+            | Inner::IpTorrentsGrab(_, s)
+            | Inner::TorrentDay(_, s)
+            | Inner::TorrentDayGrab(_, s)
+            | Inner::BitHdtv(_, s)
+            | Inner::BitHdtvGrab(_, s)
+            | Inner::PixelHd(_, s)
+            | Inner::PixelHdGrab(_, s)
+            | Inner::SceneHd(_, s)
+            | Inner::TorrentSyndikat(_, s)
+            | Inner::AnimeBytes(_, s)
+            | Inner::TorrentRss(_, s)
+            | Inner::TorrentRssGrab(_, s)
+            | Inner::Nebulance(_, s)
+            | Inner::MTeamTp(_, s)
+            | Inner::MTeamTpGrab(_, s)
+            | Inner::Redacted(_, s)
+            | Inner::RedactedGrab(_, s)
+            | Inner::Simurg(_, s)
+            | Inner::SimurgGrab(_, s) => s,
         }
     }
     fn failed(&self) -> bool {
@@ -1665,7 +1895,10 @@ impl Rows {
 }
 
 /// Run a search to the end with a function that answers requests (tests).
-pub fn run_blocking(mut run: impl Run, mut send: impl FnMut(&dredgr_engine::search::Request) -> Response) -> Result<dredgr_engine::search::Outcome, dredgr_engine::search::SearchError> {
+pub fn run_blocking(
+    mut run: impl Run,
+    mut send: impl FnMut(&dredgr_engine::search::Request) -> Response,
+) -> Result<dredgr_engine::search::Outcome, dredgr_engine::search::SearchError> {
     loop {
         match run.step() {
             Step::Request(req) => {
@@ -1709,10 +1942,19 @@ mod tests {
 
     #[test]
     fn json_is_named_in_any_case() {
-        for ct in ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/plain, APPLICATION/JSON"] {
+        for ct in
+            ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/plain, APPLICATION/JSON"]
+        {
             assert!(names_json(ct), "{ct}");
         }
-        for ct in ["", "text/plain", "application/problem+json", "text/html; charset=utf-8", "application/jso", "application/xml"] {
+        for ct in [
+            "",
+            "text/plain",
+            "application/problem+json",
+            "text/html; charset=utf-8",
+            "application/jso",
+            "application/xml",
+        ] {
             assert!(!names_json(ct), "{ct}");
         }
         assert!(names_type("Text/HTML; charset=utf-8", "text/html") && !names_type("text/plain", "text/html"));
@@ -1728,7 +1970,10 @@ mod tests {
         assert_eq!(rows.count(bad("a torrent without its date")).expect("left out"), None);
         assert_eq!(rows.count(Ok(8)).expect("read"), Some(8));
         assert_eq!(rows.count(bad("second")).expect("left out"), None);
-        assert_eq!(rows.finish().expect("some read"), Some(Unread { rows: 2, first: "row 1: a torrent without its date".into() }));
+        assert_eq!(
+            rows.finish().expect("some read"),
+            Some(Unread { rows: 2, first: "row 1: a torrent without its date".into() })
+        );
 
         let mut rows = Rows::default();
         rows.count(bad("first")).expect("left out");

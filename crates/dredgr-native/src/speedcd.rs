@@ -35,10 +35,38 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech torrents only", required: false, default: "false" },
-    Setting { name: "excludeArchives", label: "Exclude Archives", kind: SettingKind::Checkbox, help: "Exclude torrents containing RAR files from results", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech torrents only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "excludeArchives",
+        label: "Exclude Archives",
+        kind: SettingKind::Checkbox,
+        help: "Exclude torrents containing RAR files from results",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -52,7 +80,13 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "speedcd-not-a-results-page", "speedcd-no-download-link"],
+    declared: &[
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "speedcd-not-a-results-page",
+        "speedcd-no-download-link",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
@@ -108,7 +142,8 @@ const LOGGED_IN: &[u8] = b"/browse.php";
 /// What comes before the token in the first step's answer (its HTML escaped in JSON).
 const TOKEN_BEFORE: &str = "name=\\\"a\\\" value=\\\"";
 /// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str = "Speed.CD answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+const NOT_RESULTS: &str =
+    "Speed.CD answered the search right after logging in with a page that is neither logged in nor a list of torrents";
 const NO_TOKEN: &str = "Error parsing the login form";
 const CAPTCHA: &str = "Captcha required due to a failed login attempt. Login via a browser to whitelist your IP and then reconfigure Prowlarr.";
 /// What the login says when the page names no reason.
@@ -128,7 +163,16 @@ impl SpeedCd {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> SpeedCd {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
@@ -138,7 +182,14 @@ impl SpeedCd {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        SpeedCd { base, username: get("username").to_string(), password: get("password").to_string(), freeleech: get("freeleechOnly") == "true", no_rar: get("excludeArchives") == "true", caps }
+        SpeedCd {
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            freeleech: get("freeleechOnly") == "true",
+            no_rar: get("excludeArchives") == "true",
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -175,7 +226,9 @@ impl SpeedCd {
                 }
                 id
             }
-            (SearchType::Tv, None) => format!("{} {}", words, crate::avistaz::episode_term(q, false)).trim().to_string(),
+            (SearchType::Tv, None) => {
+                format!("{} {}", words, crate::avistaz::episode_term(q, false)).trim().to_string()
+            }
             _ => words.trim().to_string(),
         };
         let mut url = format!("{}/browse/", self.root());
@@ -232,7 +285,19 @@ impl SpeedCd {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, at: String::new(), hops: 0, token: String::new(), logged_in: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            at: String::new(),
+            hops: 0,
+            token: String::new(),
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -241,7 +306,11 @@ impl SpeedCd {
 
     /// Whether `url` is on the site (its cookies go there only).
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 
@@ -272,7 +341,10 @@ fn token(body: &str) -> Option<&str> {
 
 /// The redirect's target, resolved against `from`.
 fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| dredgr_engine::release::resolve_url(from, l))
+    resp.header("location")
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -320,17 +392,24 @@ impl SearchRun<'_> {
             }
             State::Login => {
                 self.state = State::LoginWait;
-                Step::Request(if follow { self.t.get(&self.at, self.session) } else { self.t.login_request(&self.token, self.session) })
+                Step::Request(if follow {
+                    self.t.get(&self.at, self.session)
+                } else {
+                    self.t.login_request(&self.token, self.session)
+                })
             }
             State::Search => {
                 self.state = State::SearchWait;
-                let url = if follow { self.at.as_str() } else { self.url.as_deref().expect("a search with an address") };
+                let url =
+                    if follow { self.at.as_str() } else { self.url.as_deref().expect("a search with an address") };
                 let mut req = self.t.get(url, self.session);
                 req.headers.push(("Accept".into(), "text/html".into()));
                 Step::Request(req)
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::ApiWait | State::LoginWait | State::SearchWait => panic!("Speed.CD: stepped while an answer is owed"),
+            State::ApiWait | State::LoginWait | State::SearchWait => {
+                panic!("Speed.CD: stepped while an answer is owed")
+            }
         }
     }
 
@@ -338,11 +417,19 @@ impl SearchRun<'_> {
     /// too many, the error.
     fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
         let Some(to) = location(&from, resp) else {
-            return Err(if login { SearchError::Login(LoginError::Status(resp.status)) } else { SearchError::Status(resp.status) });
+            return Err(if login {
+                SearchError::Login(LoginError::Status(resp.status))
+            } else {
+                SearchError::Status(resp.status)
+            });
         };
         if self.hops >= MAX_REDIRECTS {
             let why = format!("Speed.CD redirected more than {MAX_REDIRECTS} times");
-            return Err(if login { SearchError::Login(LoginError::Redirects(why)) } else { SearchError::Redirects(why) });
+            return Err(if login {
+                SearchError::Login(LoginError::Redirects(why))
+            } else {
+                SearchError::Redirects(why)
+            });
         }
         self.hops += 1;
         self.at = to;
@@ -362,7 +449,11 @@ impl SearchRun<'_> {
     fn read_api(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
         if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() { format!("{}/checkpoint/API", self.t.root()) } else { std::mem::take(&mut self.at) };
+            let from = if self.at.is_empty() {
+                format!("{}/checkpoint/API", self.t.root())
+            } else {
+                std::mem::take(&mut self.at)
+            };
             match self.redirect(from, &resp, true) {
                 // A redirected step is asked again where it leads (a GET), as Prowlarr's client does.
                 Ok(()) => self.state = State::ApiFollow,
@@ -387,7 +478,11 @@ impl SearchRun<'_> {
     fn read_login(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
         if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() { format!("{}/checkpoint/", self.t.root()) } else { std::mem::take(&mut self.at) };
+            let from = if self.at.is_empty() {
+                format!("{}/checkpoint/", self.t.root())
+            } else {
+                std::mem::take(&mut self.at)
+            };
             match self.redirect(from, &resp, true) {
                 Ok(()) => self.state = State::Login,
                 Err(e) => self.fail_login(e),
@@ -427,7 +522,9 @@ impl SearchRun<'_> {
             // Right after a login, a page neither logged in nor holding the results fails
             // (EXPLAINED `speedcd-not-a-results-page`; Prowlarr: no releases). 4xx pages are read
             // (`e400`, `e404`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, b"boxContent") => Err(SearchError::Response(NOT_RESULTS.into())),
+            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, b"boxContent") => {
+                Err(SearchError::Response(NOT_RESULTS.into()))
+            }
             _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
         };
         self.finish(read);
@@ -475,7 +572,12 @@ fn error_text(page: &str) -> String {
         return CAPTCHA.into();
     }
     let doc = Document::parse(page);
-    selectors().error.select_first(&doc, DOCUMENT).map(|h| doc.text(h).trim().to_string()).filter(|t| !t.is_empty()).unwrap_or_else(|| UNKNOWN.to_string())
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map(|h| doc.text(h).trim().to_string())
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
 struct Selectors {
@@ -521,7 +623,10 @@ fn clean_title(text: &str) -> String {
     while let Some(at) = rest.find('[') {
         out.push_str(&rest[..at]);
         let after = &rest[at..];
-        let skip = ["[request]", "[req]"].into_iter().find(|tag| after.get(..tag.len()).is_some_and(|t| t.eq_ignore_ascii_case(tag))).map_or(1, str::len);
+        let skip = ["[request]", "[req]"]
+            .into_iter()
+            .find(|tag| after.get(..tag.len()).is_some_and(|t| t.eq_ignore_ascii_case(tag)))
+            .map_or(1, str::len);
         if skip == 1 {
             out.push('[');
         }
@@ -556,13 +661,21 @@ fn count(text: &str) -> Result<u64, SearchError> {
     dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
-fn torrent(t: &SpeedCd, doc: &Document, row: NodeId, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &SpeedCd,
+    doc: &Document,
+    row: NodeId,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));
     let main = sel.title.select_first(doc, row).ok_or_else(|| missing("title link"))?;
     let date = sel.date.select_first(doc, row).and_then(|d| doc.attr(d, "title")).ok_or_else(|| missing("date"))?;
     let date = date.replace(" at", "");
-    let published = date_format().parse(&date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published = date_format()
+        .parse(&date, clock)
+        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let cell = |i: usize| sel.cells[i].select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| missing("counts"));
     let size = dredgr_engine::release::parse_size(&cell(0)?).map_err(|e| SearchError::Row(e.to_string()))?;
     let grabs = count(&cell(1)?)?;
@@ -570,13 +683,21 @@ fn torrent(t: &SpeedCd, doc: &Document, row: NodeId, clock: &Clock<'_>, requeste
     let leechers = count(&cell(3)?)?;
     // A row without its download link is left out (Prowlarr links the site's root: EXPLAINED
     // `speedcd-no-download-link`).
-    let file = sel.download.select_first(doc, row).and_then(|a| doc.attr(a, "href")).ok_or_else(|| missing("download link"))?;
+    let file = sel
+        .download
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .ok_or_else(|| missing("download link"))?;
     let title = clean_title(&doc.text(main));
     // A blank title is no release (Prowlarr drops it).
     if title.is_empty() {
         return Ok(None);
     }
-    let category = sel.category.select_first(doc, row).and_then(|a| doc.attr(a, "href")).map_or("", |h| h.rsplit('/').next().unwrap_or(""));
+    let category = sel
+        .category
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .map_or("", |h| h.rsplit('/').next().unwrap_or(""));
     let categories = t.caps.map.release_categories(category);
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
@@ -632,7 +753,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -685,7 +808,15 @@ mod tests {
 
     fn q(kind: SearchType, text: &str, imdb: &str, season: &str, ep: &str, categories: Vec<u32>) -> Query {
         let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind, q: some(text), imdbid: some(imdb), season: some(season), ep: some(ep), categories, ..Query::default() }
+        Query {
+            kind,
+            q: some(text),
+            imdbid: some(imdb),
+            season: some(season),
+            ep: some(ep),
+            categories,
+            ..Query::default()
+        }
     }
 
     /// The requests as Prowlarr's (golden `native/speedcd.json`, `modes-*`, `cats-*`, `paging`,
@@ -696,30 +827,65 @@ mod tests {
         let t = scd("", "");
         let at = |rest: &str| Some(format!("{BASE}browse/{rest}"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![])), at(""));
-        assert_eq!(t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", "", "", vec![])), at("q/lead++and+++trail"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本 x*y!", "", "", "", vec![])), at("q/Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC+xy"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some Film (2020) [x] a/b @c +d 50%", "", "", "", vec![])), at("q/Some+Film+(2020)+%5Bx%5D+a%2Fb+%40c+%2Bd+50%25"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "", "2026", "11/28", vec![])), at("q/Some+Show+2026.11.28"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "tt0111161", "1", "", vec![])), at("deep/q/tt0111161+S01*"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", "", "", vec![])),
+            at("q/lead++and+++trail")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100% 日本 x*y!", "", "", "", vec![])),
+            at("q/Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC+xy")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some Film (2020) [x] a/b @c +d 50%", "", "", "", vec![])),
+            at("q/Some+Film+(2020)+%5Bx%5D+a%2Fb+%40c+%2Bd+50%25")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "", "2026", "11/28", vec![])),
+            at("q/Some+Show+2026.11.28")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "tt0111161", "1", "", vec![])),
+            at("deep/q/tt0111161+S01*")
+        );
         assert_eq!(t.search_url(&q(SearchType::Tv, "", "tt0111161", "2", "3", vec![])), at("deep/q/tt0111161+S02E03"));
         assert_eq!(t.search_url(&q(SearchType::Tv, "", "tt0111161", "0", "", vec![])), at("deep/q/tt0111161"));
         assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "111161", "", "", vec![])), at("deep/q/tt0111161"));
-        assert_eq!(t.search_url(&q(SearchType::Movie, "  Some.Film (2020)  ", "", "", "", vec![])), at("q/Some.Film+(2020)"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "  Some.Film (2020)  ", "", "", "", vec![])),
+            at("q/Some.Film+(2020)")
+        );
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![2000])), at("1/42/32/43/47/28/48/40/56"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![3000, 2040])), at("43/26/3/44/29"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![100_003, 2040])), at("43/3"));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![6000])), None);
-        let paged = |offset, limit| Query { offset: Some(offset), limit: Some(limit), ..q(SearchType::Search, "", "", "", "", vec![]) };
-        assert_eq!((t.search_url(&paged(50, 50)), t.search_url(&paged(75, 50)), t.search_url(&paged(0, 50))), (at("p/2"), at("p/2"), at("")));
+        let paged = |offset, limit| Query {
+            offset: Some(offset),
+            limit: Some(limit),
+            ..q(SearchType::Search, "", "", "", "", vec![])
+        };
+        assert_eq!(
+            (t.search_url(&paged(50, 50)), t.search_url(&paged(75, 50)), t.search_url(&paged(0, 50))),
+            (at("p/2"), at("p/2"), at(""))
+        );
         let all = scd("true", "true");
-        assert_eq!(all.search_url(&Query { offset: Some(100), limit: Some(50), ..q(SearchType::Movie, "", "tt0111161", "", "", vec![2040, 2000]) }), at("1/42/32/43/47/28/48/40/56/freeleech/norar/deep/q/tt0111161/p/3"));
+        assert_eq!(
+            all.search_url(&Query {
+                offset: Some(100),
+                limit: Some(50),
+                ..q(SearchType::Movie, "", "tt0111161", "", "", vec![2040, 2000])
+            }),
+            at("1/42/32/43/47/28/48/40/56/freeleech/norar/deep/q/tt0111161/p/3")
+        );
     }
 
     /// The token as Prowlarr's pattern takes it: escaped quotes around it, its escapes kept, none
     /// when empty or not escaped (golden `api-*`).
     #[test]
     fn the_token_is_prowlarrs() {
-        assert_eq!(token(r#"{"html":"<input type=\"hidden\" name=\"a\" value=\"t-1\"><x name=\"a\" value=\"t-2\">"}"#), Some("t-1"));
+        assert_eq!(
+            token(r#"{"html":"<input type=\"hidden\" name=\"a\" value=\"t-1\"><x name=\"a\" value=\"t-2\">"}"#),
+            Some("t-1")
+        );
         assert_eq!(token(r#"{"html":"<input name=\"a\" value=\"dredgr\/x+y=0\">"}"#), Some(r"dredgr\/x+y=0"));
         assert_eq!(token(r#"{"html":"<input name=\"a\" value=\"\"> <input name=\"a\" value=\"t-3\">"}"#), Some("t-3"));
         assert_eq!(token(r#"<input name="a" value="t-1">"#), None);
@@ -728,12 +894,21 @@ mod tests {
     }
 
     fn row(cat: &str, title: &str, date: &str, tags: &str, download: &str, counts: &str) -> String {
-        let date = if date.is_empty() { String::new() } else { format!("<span class=\"elapsedDate\" title=\"{date}\">x</span>") };
-        format!("<tr><td><a href=\"{cat}\"><img></a></td><td><div><a href=\"/t/{id}\">{title}</a></div><div>{date}{tags}</div></td><td></td><td>{download}</td><td>0</td><td>1,234.56 MB</td>{counts}</tr>", id = title.len())
+        let date = if date.is_empty() {
+            String::new()
+        } else {
+            format!("<span class=\"elapsedDate\" title=\"{date}\">x</span>")
+        };
+        format!(
+            "<tr><td><a href=\"{cat}\"><img></a></td><td><div><a href=\"/t/{id}\">{title}</a></div><div>{date}{tags}</div></td><td></td><td>{download}</td><td>0</td><td>1,234.56 MB</td>{counts}</tr>",
+            id = title.len()
+        )
     }
 
     fn page(rows: &str) -> String {
-        format!("<html><body><a href=\"/browse.php\">Browse</a><div class=\"boxContent\"><table><thead><tr><th>Type</th></tr></thead><tbody>{rows}</tbody></table></div></body></html>")
+        format!(
+            "<html><body><a href=\"/browse.php\">Browse</a><div class=\"boxContent\"><table><thead><tr><th>Type</th></tr></thead><tbody>{rows}</tbody></table></div></body></html>"
+        )
     }
 
     const DL: &str = "<a href=\"/download/1/x.torrent\"><i></i></a>";
@@ -751,7 +926,14 @@ mod tests {
         let rows = [
             row("/browse/49", "[REQ] Some Show S01E02 ", DATE, "<span>[Freeleech]</span>", DL, COUNTS),
             row("/browse/43/", "Slash Category", DATE, "", DL, COUNTS),
-            row("/browse/43", "Lower Free", "Monday, November 2, 2026 at 12:05am", "<span>[freeleech]</span> [Freeleech]", DL, COUNTS),
+            row(
+                "/browse/43",
+                "Lower Free",
+                "Monday, November 2, 2026 at 12:05am",
+                "<span>[freeleech]</span> [Freeleech]",
+                DL,
+                COUNTS,
+            ),
             row("/browse/43", "No Download", DATE, "", "<a href=\"/dl/1\">x</a>", COUNTS),
             row("/browse/43", "Bad Weekday", "Monday, November 22, 2026 at 4:12PM", "", DL, COUNTS),
             row("/browse/43", "No Date", "", "", DL, COUNTS),
@@ -763,10 +945,19 @@ mod tests {
         let out = read(&scd("", ""), &page(&rows), &clock, &[]).expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!(r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(), ["Some Show S01E02", "Lower Free"]);
-        assert_eq!((r[0].published, r[0].categories.clone(), r[0].size), (Timestamp(1_795_363_920), vec![5040, 100_049], Some(1_294_529_986)));
+        assert_eq!(
+            (r[0].published, r[0].categories.clone(), r[0].size),
+            (Timestamp(1_795_363_920), vec![5040, 100_049], Some(1_294_529_986))
+        );
         assert_eq!((r[1].published, r[1].download_volume_factor), (Timestamp(1_793_577_900), Some(1.0)));
-        assert_eq!((r[0].details.as_deref(), r[0].download.as_deref(), r[0].download_volume_factor), (Some("https://speed.cd/t/23"), Some("https://speed.cd/download/1/x.torrent"), Some(0.0)));
-        assert_eq!((r[0].grabs, r[0].seeders, r[0].leechers, r[0].minimum_seed_time), (Some(12_345), Some(7), Some(2), Some(259_200)));
+        assert_eq!(
+            (r[0].details.as_deref(), r[0].download.as_deref(), r[0].download_volume_factor),
+            (Some("https://speed.cd/t/23"), Some("https://speed.cd/download/1/x.torrent"), Some(0.0))
+        );
+        assert_eq!(
+            (r[0].grabs, r[0].seeders, r[0].leechers, r[0].minimum_seed_time),
+            (Some(12_345), Some(7), Some(2), Some(259_200))
+        );
         assert_eq!(out.unread.as_ref().map(|u| u.rows), Some(4));
     }
 
@@ -780,7 +971,11 @@ mod tests {
     }
 
     fn welcome(cookie: &str) -> Response {
-        Response { status: 200, headers: vec![("Set-Cookie".into(), format!("{cookie}; path=/"))], body: b"<a href=\"/browse.php\">Browse</a> Welcome back".to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("Set-Cookie".into(), format!("{cookie}; path=/"))],
+            body: b"<a href=\"/browse.php\">Browse</a> Welcome back".to_vec(),
+        }
     }
 
     /// A request as sent: its method, path, cookie and body.
@@ -792,11 +987,19 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::SpeedCd(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(), req.body.clone().unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::SpeedCd(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                    req.body.clone().unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -812,19 +1015,39 @@ mod tests {
         assert_eq!(sent[0], (Method::Post, "checkpoint/API".into(), String::new(), "username=u".into()));
         assert_eq!(sent[1], (Method::Post, "checkpoint/".into(), "pre=p-1".into(), "pwd=p-fake&a=t-1".into()));
         assert_eq!((sent[2].1.as_str(), sent[2].2.as_str(), out), ("browse/q/x", "pre=p-1; PHPSESSID=s-1", Ok(1)));
-        let (sent, out) = search(&mut s, vec![html(200, "<form>login</form>"), api(""), welcome("PHPSESSID=s-2"), html(200, &rows)]);
+        let (sent, out) =
+            search(&mut s, vec![html(200, "<form>login</form>"), api(""), welcome("PHPSESSID=s-2"), html(200, &rows)]);
         assert_eq!((sent.len(), sent[1].2.as_str(), sent[3].2.as_str(), out), (4, "", "PHPSESSID=s-2", Ok(1)));
-        let moved = Response { status: 302, headers: vec![("Location".into(), "/index.php".into()), ("Set-Cookie".into(), "PHPSESSID=s-3; path=/".into())], body: Vec::new() };
-        let (sent, out) = search(&mut Session::new(), vec![api(""), moved, html(200, "<a href=\"/browse.php\">B</a>"), html(200, &rows)]);
-        assert_eq!((sent[2].0, sent[2].1.as_str(), sent[2].2.as_str(), out), (Method::Get, "index.php", "PHPSESSID=s-3", Ok(1)));
+        let moved = Response {
+            status: 302,
+            headers: vec![
+                ("Location".into(), "/index.php".into()),
+                ("Set-Cookie".into(), "PHPSESSID=s-3; path=/".into()),
+            ],
+            body: Vec::new(),
+        };
+        let (sent, out) = search(
+            &mut Session::new(),
+            vec![api(""), moved, html(200, "<a href=\"/browse.php\">B</a>"), html(200, &rows)],
+        );
+        assert_eq!(
+            (sent[2].0, sent[2].1.as_str(), sent[2].2.as_str(), out),
+            (Method::Get, "index.php", "PHPSESSID=s-3", Ok(1))
+        );
         let refused = |second: Response| search(&mut Session::new(), vec![api(""), second]).1;
         let rejected = |why: &str| Err(SearchError::Login(LoginError::Rejected(why.into())));
         assert_eq!(refused(html(200, "<h5> Incorrect password </h5><h5>2</h5>")), rejected("Incorrect password"));
         assert_eq!(refused(html(200, "<h5>x</h5> Wrong Captcha!")), rejected(CAPTCHA));
         assert_eq!(refused(html(200, "<h5> </h5>")), rejected(UNKNOWN));
-        assert_eq!(refused(html(500, "<a href=\"/browse.php\">B</a>")), Err(SearchError::Login(LoginError::Status(500))));
+        assert_eq!(
+            refused(html(500, "<a href=\"/browse.php\">B</a>")),
+            Err(SearchError::Login(LoginError::Status(500)))
+        );
         assert_eq!(search(&mut Session::new(), vec![html(200, "<form>")]).1, rejected(NO_TOKEN));
-        assert_eq!(search(&mut Session::new(), vec![html(403, "x")]).1, Err(SearchError::Login(LoginError::Status(403))));
+        assert_eq!(
+            search(&mut Session::new(), vec![html(403, "x")]).1,
+            Err(SearchError::Login(LoginError::Status(403)))
+        );
     }
 
     /// A page without `/browse.php` or the results right after a login fails (EXPLAINED
@@ -835,13 +1058,23 @@ mod tests {
     fn pages_that_are_not_answers_fail() {
         let held = || Session::from_cookies(vec![("PHPSESSID".into(), "s-1".into())]);
         let login = |last: Response| vec![html(403, "Forbidden"), api(""), welcome("PHPSESSID=s-2"), last];
-        assert_eq!(search(&mut held(), login(html(403, "Forbidden"))).1, Err(SearchError::Response(NOT_RESULTS.into())));
-        let bare = page(&row("/browse/43", "A", DATE, "", DL, COUNTS)).replace("<a href=\"/browse.php\">Browse</a>", "");
+        assert_eq!(
+            search(&mut held(), login(html(403, "Forbidden"))).1,
+            Err(SearchError::Response(NOT_RESULTS.into()))
+        );
+        let bare =
+            page(&row("/browse/43", "A", DATE, "", DL, COUNTS)).replace("<a href=\"/browse.php\">Browse</a>", "");
         assert_eq!(search(&mut held(), login(html(200, &bare))).1, Ok(1));
         assert_eq!(search(&mut held(), vec![html(200, "<a href=\"/browse.php\">B</a> Nothing found")]).1, Ok(0));
         let moved = Response { status: 302, headers: vec![("Location".into(), "/index.php".into())], body: Vec::new() };
         let (sent, out) = search(&mut held(), vec![moved, html(200, "<a href=\"/browse.php\">B</a>")]);
         assert_eq!((sent[1].1.as_str(), sent[1].2.as_str(), out), ("index.php", "PHPSESSID=s-1", Ok(0)));
-        assert_eq!(search(&mut held(), vec![html(503, "Down")]), (vec![(Method::Get, "browse/q/x".into(), "PHPSESSID=s-1".into(), String::new())], Err(SearchError::Status(503))));
+        assert_eq!(
+            search(&mut held(), vec![html(503, "Down")]),
+            (
+                vec![(Method::Get, "browse/q/x".into(), "PHPSESSID=s-1".into(), String::new())],
+                Err(SearchError::Status(503))
+            )
+        );
     }
 }

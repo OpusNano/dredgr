@@ -21,7 +21,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::baseline::{log_mark, mock_log_since, set_site};
 use crate::http::{self, Reply};
@@ -48,8 +48,14 @@ pub(crate) fn sites() -> Vec<Site> {
 }
 
 pub(crate) fn api(base: &str, key: &str, method: &str, path: &str, body: Option<&str>) -> Reply {
-    http::request(method, &format!("{base}{path}"), &[("X-Api-Key", key), ("Content-Type", "application/json")], body, 120)
-        .unwrap_or_else(|e| panic!("{method} {base}{path}: {e}"))
+    http::request(
+        method,
+        &format!("{base}{path}"),
+        &[("X-Api-Key", key), ("Content-Type", "application/json")],
+        body,
+        120,
+    )
+    .unwrap_or_else(|e| panic!("{method} {base}{path}: {e}"))
 }
 
 pub(crate) fn start_dredgr(sites: &[Site]) -> Sut {
@@ -92,7 +98,15 @@ pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut
     std::fs::create_dir_all(&defs).expect("custom definitions dir");
     // Each bench definition with one link per site of its kind (Prowlarr's base URL setting
     // must be one of them).
-    let mut files: Vec<(String, String)> = ["json", "html"].iter().map(|kind| (format!("dredgrbench{kind}"), sites.iter().filter(|s| s.kind == *kind).map(|s| format!("  - {}\n", s.url)).collect())).collect();
+    let mut files: Vec<(String, String)> = ["json", "html"]
+        .iter()
+        .map(|kind| {
+            (
+                format!("dredgrbench{kind}"),
+                sites.iter().filter(|s| s.kind == *kind).map(|s| format!("  - {}\n", s.url)).collect(),
+            )
+        })
+        .collect();
     files.extend(extra.iter().map(|(def, url)| (def.to_string(), format!("  - {url}\n"))));
     for (def, links) in files {
         if links.is_empty() {
@@ -100,16 +114,24 @@ pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut
         }
         let name = format!("{def}.yml");
         let template = std::fs::read_to_string(rig::root().join("rig/defs").join(&name)).expect("rig definition");
-        let text: String = template.lines().map(|l| if l.starts_with("  - http://127.0.0.1:") { links.clone() } else { format!("{l}\n") }).collect();
+        let text: String = template
+            .lines()
+            .map(|l| if l.starts_with("  - http://127.0.0.1:") { links.clone() } else { format!("{l}\n") })
+            .collect();
         assert!(text.contains(&links), "{name}: no link line to replace");
         std::fs::write(defs.join(&name), text).expect("write definition");
     }
     let sut: Sut = rig::start_prowlarr_at(&data).into();
     let base = rig::prowlarr_url("");
-    let schema = api(&base, &sut.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let schema =
+        api(&base, &sut.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     for s in sites {
         let def = format!("dredgrbench{}", s.kind);
-        let mut item = schema.iter().find(|i| i["definitionName"] == def.as_str()).unwrap_or_else(|| panic!("{def} not in Prowlarr's schema")).clone();
+        let mut item = schema
+            .iter()
+            .find(|i| i["definitionName"] == def.as_str())
+            .unwrap_or_else(|| panic!("{def} not in Prowlarr's schema"))
+            .clone();
         item["enable"] = json!(true);
         item["appProfileId"] = json!(1);
         item["priority"] = json!(25);
@@ -138,7 +160,8 @@ pub(crate) struct Added {
 /// Add a Torznab indexer to the app, pointing at this manager's indexer for the site. The app
 /// runs its Test on add; a 201 means it passed.
 pub(crate) fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, categories: Option<&[u32]>) -> Added {
-    let mut item = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema").clone();
+    let mut item =
+        schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema").clone();
     let label = if categories.is_some() { "" } else { " default-cats" };
     item["name"] = json!(format!("{} {}{label}", manager.name, s.kind));
     item["enableRss"] = json!(true);
@@ -209,7 +232,11 @@ pub(crate) fn app_log(app: &Arr, from: LogMark) -> String {
         return read(&path, from.len);
     }
     let rolled = path.with_file_name(format!("{}.debug.0.txt", app.name));
-    let older = if std::fs::metadata(&rolled).is_ok_and(|m| m.ino() == from.ino) { read(&rolled, from.len) } else { String::new() };
+    let older = if std::fs::metadata(&rolled).is_ok_and(|m| m.ino() == from.ino) {
+        read(&rolled, from.len)
+    } else {
+        String::new()
+    };
     older + &read(&path, 0)
 }
 
@@ -227,12 +254,20 @@ pub(crate) fn app_log_len(app: &Arr) -> LogMark {
 /// serves `/api/v3/indexerstatus` (both answer 404).
 pub(crate) fn indexer_failures(app: &Arr) -> Vec<String> {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags};
-    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY).expect("the app's database");
+    let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .expect("the app's database");
     let mut q = db.prepare("SELECT ProviderId, EscalationLevel, DisabledTill FROM IndexerStatus WHERE EscalationLevel > 0 OR DisabledTill IS NOT NULL").expect("IndexerStatus");
-    q.query_map([], |r| Ok(format!("indexer {}: escalation {}, disabled till {:?}", r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<String>>(2)?)))
-        .expect("IndexerStatus rows")
-        .collect::<Result<_, _>>()
-        .expect("IndexerStatus row")
+    q.query_map([], |r| {
+        Ok(format!(
+            "indexer {}: escalation {}, disabled till {:?}",
+            r.get::<_, i64>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, Option<String>>(2)?
+        ))
+    })
+    .expect("IndexerStatus rows")
+    .collect::<Result<_, _>>()
+    .expect("IndexerStatus row")
 }
 
 pub(crate) struct Sync {
@@ -290,7 +325,10 @@ pub(crate) fn add_blackhole(app: &Arr, folder: &Path) {
 
 /// The mock's release id in a release's details link (`.../details/7` or `details.php?id=7`).
 pub(crate) fn release_id(info_url: &str) -> Option<u64> {
-    let tail = info_url.rsplit_once("details/").map(|(_, t)| t).or_else(|| info_url.rsplit_once("details.php?id=").map(|(_, t)| t))?;
+    let tail = info_url
+        .rsplit_once("details/")
+        .map(|(_, t)| t)
+        .or_else(|| info_url.rsplit_once("details.php?id=").map(|(_, t)| t))?;
     tail.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
 }
 
@@ -309,11 +347,22 @@ pub(crate) struct Grabbed {
 pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder: &Path) -> Vec<Grabbed> {
     let (target, query) = if app.name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
     let started = Instant::now();
-    let r = http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120)
-        .unwrap_or_else(|e| panic!("{} search through {}: {e}", app.name, m.name));
+    let r = http::request(
+        "GET",
+        &app.url(&format!("/api/v3/release?{target}={query}")),
+        &[("X-Api-Key", &app.key)],
+        None,
+        120,
+    )
+    .unwrap_or_else(|e| panic!("{} search through {}: {e}", app.name, m.name));
     assert_eq!(r.status, 200, "{} search through {}: {} {:.300}", app.name, m.name, r.status, r.body);
     let releases = r.json().as_array().cloned().unwrap_or_default();
-    eprintln!("  search ({target}={query}) through {}: {} releases in {:.1} ms", m.name, releases.len(), started.elapsed().as_secs_f64() * 1e3);
+    eprintln!(
+        "  search ({target}={query}) through {}: {} releases in {:.1} ms",
+        m.name,
+        releases.len(),
+        started.elapsed().as_secs_f64() * 1e3
+    );
     let mut out = Vec::new();
     for (s, &app_id) in sites.iter().zip(app_ids) {
         // Sonarr: the release of the searched episode (the others are other series'); Radarr: none
@@ -321,7 +370,9 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
         let pick = releases
             .iter()
             .filter(|r| r["indexerId"].as_u64() == Some(app_id))
-            .filter(|r| app.name != "sonarr" || r["title"].as_str().is_some_and(|t| t.starts_with("Mock.Release.0002.S01E02.")))
+            .filter(|r| {
+                app.name != "sonarr" || r["title"].as_str().is_some_and(|t| t.starts_with("Mock.Release.0002.S01E02."))
+            })
             .min_by_key(|r| r["title"].as_str().unwrap_or("").to_string());
         let Some(pick) = pick else {
             eprintln!("  grab {:8} {:4}: FAILED, no release to grab from the app's indexer {app_id}", m.name, s.kind);
@@ -329,7 +380,8 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
             continue;
         };
         let title = pick["title"].as_str().unwrap_or("");
-        let id = pick["infoUrl"].as_str().and_then(release_id).unwrap_or_else(|| panic!("no release id in {pick:.300}"));
+        let id =
+            pick["infoUrl"].as_str().and_then(release_id).unwrap_or_else(|| panic!("no release id in {pick:.300}"));
         let rest = if s.kind == "json" { format!("download/{id}.torrent") } else { format!("download.php?id={id}") };
         for e in std::fs::read_dir(folder).expect("blackhole folder") {
             std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
@@ -340,14 +392,22 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
         let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&body.to_string()));
         let took = started.elapsed();
         let hits = mock_log_since(mark);
-        let files: Vec<PathBuf> = std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
-        let (status, want) = http::get_bytes(&format!("{}{rest}", s.url), 10).map(|(r, b)| (r.status, b)).unwrap_or_else(|e| panic!("the mock's torrent: {e}"));
+        let files: Vec<PathBuf> =
+            std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
+        let (status, want) = http::get_bytes(&format!("{}{rest}", s.url), 10)
+            .map(|(r, b)| (r.status, b))
+            .unwrap_or_else(|e| panic!("the mock's torrent: {e}"));
         assert_eq!(status, 200, "the mock's torrent {}{rest}", s.url);
         let mut problems = Vec::new();
         if r.status != 200 {
             problems.push(format!("the app answered {} {:.300}", r.status, r.body));
         }
-        let asked: Vec<String> = hits.iter().map(|e| format!("{} {} -> {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])).collect();
+        let asked: Vec<String> = hits
+            .iter()
+            .map(|e| {
+                format!("{} {} -> {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?"), e["status"])
+            })
+            .collect();
         let due = format!("{} /site/{}/{rest} -> 200", s.name, s.name);
         if asked != [due.clone()] {
             problems.push(format!("the mock saw {asked:?}, due [{due}]"));
@@ -356,7 +416,11 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
             [f] => {
                 let bytes = std::fs::read(f).expect("grabbed file");
                 if bytes != want {
-                    problems.push(format!("the file ({} bytes) is not the mock's torrent ({} bytes)", bytes.len(), want.len()));
+                    problems.push(format!(
+                        "the file ({} bytes) is not the mock's torrent ({} bytes)",
+                        bytes.len(),
+                        want.len()
+                    ));
                 }
                 if bytes.len() != GRAB_BYTES {
                     problems.push(format!("{} bytes, the site serves {GRAB_BYTES}", bytes.len()));
@@ -368,7 +432,9 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
                 None
             }
         };
-        let accept = hits.first().and_then(|e| e["headers"].as_array()?.iter().find(|h| h[0] == "accept")?[1].as_str().map(str::to_string));
+        let accept = hits
+            .first()
+            .and_then(|e| e["headers"].as_array()?.iter().find(|h| h[0] == "accept")?[1].as_str().map(str::to_string));
         eprintln!(
             "  grab {:8} {:4} {title} (release {id}): {} in {:.1} ms{}; upstream Accept {}",
             m.name,
@@ -414,13 +480,21 @@ fn magnet_page(url: &str) -> String {
 fn add_magnet_indexer(dredgr: &Sut, prowlarr: &Sut, s: &Site) {
     use crate::compare_newznab::{RSS, answer, page};
     let routes = json!([{"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")}, {"path": "dl/2.torrent", "content_type": "application/x-bittorrent", "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee"}]);
-    set_site(&s.name, json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &magnet_page(&s.url))}));
+    set_site(
+        &s.name,
+        json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": answer(200, RSS, &magnet_page(&s.url))}),
+    );
     let body = json!({"name": s.name, "kind": "torznab", "baseUrl": s.url, "torrent": {"preferMagnetUrl": true}});
     let r = api(&dredgr.base, &dredgr.key, "POST", "/dredgr/v1/indexers?forceSave=true", Some(&body.to_string()));
     assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(s.id)), "dredgr: adding {}: {:.400}", s.name, r.body);
     let base = rig::prowlarr_url("");
-    let schema = api(&base, &prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let mut item = crate::compare_newznab::generic_item(&schema, "Torznab", &s.name, s.url.trim_end_matches('/'), None, None);
+    let schema = api(&base, &prowlarr.key, "GET", "/api/v1/indexer/schema", None)
+        .json()
+        .as_array()
+        .cloned()
+        .expect("schema array");
+    let mut item =
+        crate::compare_newznab::generic_item(&schema, "Torznab", &s.name, s.url.trim_end_matches('/'), None, None);
     crate::compare_sync::set_field(&mut item, "torrentBaseSettings.preferMagnetUrl", json!(true));
     let r = api(&base, &prowlarr.key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
     assert_eq!((r.status, r.json()["id"].as_u64()), (201, Some(s.id)), "Prowlarr: adding {}: {:.400}", s.name, r.body);
@@ -438,7 +512,14 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
     let app_id = a.id.expect("the app's id");
     let (target, query) = if app.name == "sonarr" { ("episodeId", 2) } else { ("movieId", 1) };
     std::thread::sleep(Duration::from_millis(2100));
-    let r = http::request("GET", &app.url(&format!("/api/v3/release?{target}={query}")), &[("X-Api-Key", &app.key)], None, 120).unwrap_or_else(|e| panic!("{} search: {e}", app.name));
+    let r = http::request(
+        "GET",
+        &app.url(&format!("/api/v3/release?{target}={query}")),
+        &[("X-Api-Key", &app.key)],
+        None,
+        120,
+    )
+    .unwrap_or_else(|e| panic!("{} search: {e}", app.name));
     let pick = r.json().as_array().and_then(|l| l.iter().find(|r| r["indexerId"].as_u64() == Some(app_id)).cloned());
     let mut problems = Vec::new();
     if let Some(pick) = pick {
@@ -446,7 +527,13 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
             std::fs::remove_file(e.expect("entry").path()).expect("empty the blackhole folder");
         }
         let mark = log_mark();
-        let r = api(&app.url(""), &app.key, "POST", "/api/v3/release", Some(&json!({"guid": pick["guid"], "indexerId": app_id, target: query}).to_string()));
+        let r = api(
+            &app.url(""),
+            &app.key,
+            "POST",
+            "/api/v3/release",
+            Some(&json!({"guid": pick["guid"], "indexerId": app_id, target: query}).to_string()),
+        );
         if r.status != 200 {
             problems.push(format!("the app answered {} {:.300}", r.status, r.body));
         }
@@ -454,7 +541,8 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
         if !asked.is_empty() {
             problems.push(format!("the site was asked {} time(s)", asked.len()));
         }
-        let files: Vec<PathBuf> = std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
+        let files: Vec<PathBuf> =
+            std::fs::read_dir(folder).expect("blackhole folder").map(|e| e.expect("entry").path()).collect();
         match files.as_slice() {
             [f] if f.extension().is_some_and(|e| e == "magnet") => {
                 let text = std::fs::read_to_string(f).expect("magnet file");
@@ -467,7 +555,15 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
     } else {
         problems.push("no release from the app's indexer for the magnet site".into());
     }
-    eprintln!("  magnet {:8}: {}", m.name, if problems.is_empty() { "the app wrote the magnet; the site was not asked".to_string() } else { format!("FAILED: {}", problems.join("; ")) });
+    eprintln!(
+        "  magnet {:8}: {}",
+        m.name,
+        if problems.is_empty() {
+            "the app wrote the magnet; the site was not asked".to_string()
+        } else {
+            format!("FAILED: {}", problems.join("; "))
+        }
+    );
     let r = api(&app.url(""), &app.key, "DELETE", &format!("/api/v3/indexer/{app_id}"), None);
     assert_eq!(r.status, 200, "{}: delete indexer {app_id}: {} {:.200}", app.name, r.status, r.body);
     problems.is_empty()
@@ -486,7 +582,12 @@ pub fn run() -> bool {
     let dredgr = start_dredgr(&sites);
     eprintln!("dredgr {} answered /ping after {:.3} s", dredgr.version, dredgr.ready_after.as_secs_f64());
     let prowlarr = start_prowlarr(&sites);
-    eprintln!("Prowlarr {} up after {:.1} s; {} indexers added", prowlarr.version, prowlarr.ready_after.as_secs_f64(), sites.len());
+    eprintln!(
+        "Prowlarr {} up after {:.1} s; {} indexers added",
+        prowlarr.version,
+        prowlarr.ready_after.as_secs_f64(),
+        sites.len()
+    );
     let magnet = magnet_site();
     add_magnet_indexer(&dredgr, &prowlarr, &magnet);
 
@@ -495,7 +596,11 @@ pub fn run() -> bool {
         eprintln!();
         let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join("arr").join(name));
         add_blackhole(&app, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
-        let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None).json().as_array().cloned().expect("schema array");
+        let schema = api(&app.url(""), &app.key, "GET", "/api/v3/indexer/schema", None)
+            .json()
+            .as_array()
+            .cloned()
+            .expect("schema array");
         let defaults = schema.iter().find(|i| i["implementation"] == "Torznab").and_then(|i| {
             i["fields"].as_array()?.iter().find(|f| f["name"] == "categories").map(|f| f["value"].to_string())
         });
@@ -511,7 +616,8 @@ pub fn run() -> bool {
             for (s, cats) in sites.iter().map(|s| (s, Some(own))).chain(sites.first().map(|s| (s, None))) {
                 let mark = log_mark();
                 let a = add_to_app(&app, &schema, m, s, cats);
-                let hits: Vec<String> = mock_log_since(mark).iter().map(|e| e["uri"].as_str().unwrap_or("").to_string()).collect();
+                let hits: Vec<String> =
+                    mock_log_since(mark).iter().map(|e| e["uri"].as_str().unwrap_or("").to_string()).collect();
                 eprintln!(
                     "  add {:8} {:4}{}: {} in {:6.1} ms{}; site hit {} time(s){}",
                     a.manager,
@@ -550,7 +656,14 @@ pub fn run() -> bool {
             let g = grabs(&app, m, &sites, &ids, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
             ok &= g.len() == sites.len() && g.iter().all(|g| g.ok);
             grabbed.push(g);
-            ok &= magnet_grab(&app, m, &schema, &magnet, own, &rig::run_dir().join("arr").join(format!("{name}-blackhole")));
+            ok &= magnet_grab(
+                &app,
+                m,
+                &schema,
+                &magnet,
+                own,
+                &rig::run_dir().join("arr").join(format!("{name}-blackhole")),
+            );
             let failures = indexer_failures(&app);
             if !failures.is_empty() {
                 eprintln!("  indexer failures recorded by {name}: {failures:?}");
@@ -585,7 +698,9 @@ pub fn run() -> bool {
         "\narr: {}",
         if ok {
             "every Test passed, every RSS sync completed, every grab wrote the mock's torrent (the magnet grab its magnet), dredgr and Prowlarr gave each app the same"
-        } else { "FAILED (see above)" }
+        } else {
+            "FAILED (see above)"
+        }
     );
     ok
 }

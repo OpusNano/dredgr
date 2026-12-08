@@ -256,13 +256,18 @@ pub struct Listed {
 }
 
 fn word<T: Copy>(all: &[T], word: fn(T) -> &'static str, text: &str) -> rusqlite::Result<T> {
-    all.iter().copied().find(|&v| word(v) == text).ok_or_else(|| rusqlite::Error::InvalidColumnType(0, text.to_string(), rusqlite::types::Type::Text))
+    all.iter()
+        .copied()
+        .find(|&v| word(v) == text)
+        .ok_or_else(|| rusqlite::Error::InvalidColumnType(0, text.to_string(), rusqlite::types::Type::Text))
 }
 
 /// The entries `filter` picks, newest first, at most `filter.limit`.
 pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>> {
     let (picks, mut values) = filter.picks();
-    let mut sql = format!("SELECT id, at_ms, indexer, event, route, source, query, successful, results, elapsed_ms, upstream, error, status, content_type, bytes, excerpt FROM history WHERE 1{picks}");
+    let mut sql = format!(
+        "SELECT id, at_ms, indexer, event, route, source, query, successful, results, elapsed_ms, upstream, error, status, content_type, bytes, excerpt FROM history WHERE 1{picks}"
+    );
     if let Some(b) = filter.before {
         sql.push_str(" AND id < ?");
         values.push(b.into());
@@ -286,7 +291,11 @@ pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>>
             successful: r.get(7)?,
             results: r.get(8)?,
             elapsed_ms: r.get(9)?,
-            upstream: word(&[Upstream::Asked, Upstream::Shared, Upstream::NotAsked], Upstream::word, &r.get::<_, String>(10)?)?,
+            upstream: word(
+                &[Upstream::Asked, Upstream::Shared, Upstream::NotAsked],
+                Upstream::word,
+                &r.get::<_, String>(10)?,
+            )?,
             error: r.get(11)?,
             status: r.get(12)?,
             content_type: r.get(13)?,
@@ -312,7 +321,11 @@ pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
     let any = |cmp: &str, id: i64| -> rusqlite::Result<bool> {
         let mut v = values.clone();
         v.push(id.into());
-        conn.query_row(&format!("SELECT EXISTS (SELECT 1 FROM history WHERE 1{picks} AND id {cmp} ?)"), params_from_iter(v), |r| r.get(0))
+        conn.query_row(
+            &format!("SELECT EXISTS (SELECT 1 FROM history WHERE 1{picks} AND id {cmp} ?)"),
+            params_from_iter(v),
+            |r| r.get(0),
+        )
     };
     let (older, newer) = if filter.upward() {
         if more {
@@ -332,7 +345,11 @@ pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
         };
         (more.then(|| entries.last().map(|l| l.id)).flatten(), newer)
     };
-    let total = conn.query_row(&format!("SELECT COUNT(*) FROM history WHERE 1{picks}"), params_from_iter(values.clone()), |r| r.get::<_, i64>(0))? as u64;
+    let total = conn.query_row(
+        &format!("SELECT COUNT(*) FROM history WHERE 1{picks}"),
+        params_from_iter(values.clone()),
+        |r| r.get::<_, i64>(0),
+    )? as u64;
     Ok(Page { entries, older, newer, total })
 }
 
@@ -408,7 +425,9 @@ pub struct Summary {
 /// The entries that ended from `since_ms` (all kept when none) to before `until_ms`, of
 /// `indexers` (every one when empty), summed.
 pub fn summary(conn: &Connection, since_ms: Option<i64>, until_ms: i64, indexers: &[u32]) -> rusqlite::Result<Summary> {
-    let mut sql = String::from("SELECT indexer, source, event, successful, elapsed_ms FROM history WHERE at_ms >= ? AND at_ms < ?");
+    let mut sql = String::from(
+        "SELECT indexer, source, event, successful, elapsed_ms FROM history WHERE at_ms >= ? AND at_ms < ?",
+    );
     let mut values: Vec<rusqlite::types::Value> = vec![since_ms.unwrap_or(i64::MIN).into(), until_ms.into()];
     if !indexers.is_empty() {
         sql.push_str(&format!(" AND indexer IN ({})", vec!["?"; indexers.len()].join(",")));
@@ -418,7 +437,12 @@ pub fn summary(conn: &Connection, since_ms: Option<i64>, until_ms: i64, indexers
     let mut rows = q.query(params_from_iter(values))?;
     let mut out = Summary::default();
     while let Some(r) = rows.next()? {
-        let (indexer, event, successful, elapsed): (u32, Event, bool, u32) = (r.get(0)?, word(&[Event::Query, Event::Rss, Event::Grab], Event::word, r.get_ref(2)?.as_str()?)?, r.get(3)?, r.get(4)?);
+        let (indexer, event, successful, elapsed): (u32, Event, bool, u32) = (
+            r.get(0)?,
+            word(&[Event::Query, Event::Rss, Event::Grab], Event::word, r.get_ref(2)?.as_str()?)?,
+            r.get(3)?,
+            r.get(4)?,
+        );
         let source = r.get_ref(1)?.as_str()?;
         let (all, by_source) = out.indexers.entry(indexer).or_default();
         all.of(event).add(successful, elapsed);
@@ -455,7 +479,21 @@ mod tests {
     }
 
     fn generic(id: u32) -> IndexerConfig {
-        IndexerConfig { id, name: format!("site {id}"), definition: None, torznab: Some(Default::default()), native: None, newznab: None, base_url: "http://x/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: crate::store::apps::DEFAULT_PROFILE, options: Default::default(), source: Default::default() }
+        IndexerConfig {
+            id,
+            name: format!("site {id}"),
+            definition: None,
+            torznab: Some(Default::default()),
+            native: None,
+            newznab: None,
+            base_url: "http://x/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: crate::store::apps::DEFAULT_PROFILE,
+            options: Default::default(),
+            source: Default::default(),
+        }
     }
 
     fn entry(indexer: u32, at_ms: i64) -> Entry {
@@ -465,7 +503,12 @@ mod tests {
             event: Event::Query,
             route: Route::Feed,
             source: "Sonarr".into(),
-            what: What::Query(Box::new(Query { kind: SearchType::Tv, q: Some("show".into()), season: Some("1".into()), ..Query::default() })),
+            what: What::Query(Box::new(Query {
+                kind: SearchType::Tv,
+                q: Some("show".into()),
+                season: Some("1".into()),
+                ..Query::default()
+            })),
             successful: true,
             results: Some(12),
             elapsed_ms: 340,
@@ -498,7 +541,12 @@ mod tests {
         failed.upstream = Upstream::Shared;
         let mut empty = entry(1, 3_000);
         empty.results = Some(0);
-        empty.answer = Some(Box::new(Glimpse { status: 200, content_type: "text/html".into(), bytes: 5_000, head: b"<title>Login</title>".to_vec() }));
+        empty.answer = Some(Box::new(Glimpse {
+            status: 200,
+            content_type: "text/html".into(),
+            bytes: 5_000,
+            head: b"<title>Login</title>".to_vec(),
+        }));
         let mut grab = entry(1, 4_000);
         grab.event = Event::Grab;
         grab.what = What::Title("Show.S01E01.1080p".into());
@@ -509,13 +557,32 @@ mod tests {
         rt.block_on(saver.flush());
         let all = |f: Filter| rt.block_on(store.call(move |c| list(c, &f))).expect("list");
         let got = all(Filter { limit: 10, ..Filter::default() });
-        assert_eq!(got.iter().map(|l| (l.indexer, l.at_ms)).collect::<Vec<_>>(), [(1, 4_000), (1, 3_000), (2, 2_000), (1, 1_000)], "newest first, indexer 9's skipped");
         assert_eq!(
-            (got[3].event, got[3].route, got[3].source.as_str(), got[3].query.as_str(), got[3].successful, got[3].results, got[3].elapsed_ms, got[3].upstream),
+            got.iter().map(|l| (l.indexer, l.at_ms)).collect::<Vec<_>>(),
+            [(1, 4_000), (1, 3_000), (2, 2_000), (1, 1_000)],
+            "newest first, indexer 9's skipped"
+        );
+        assert_eq!(
+            (
+                got[3].event,
+                got[3].route,
+                got[3].source.as_str(),
+                got[3].query.as_str(),
+                got[3].successful,
+                got[3].results,
+                got[3].elapsed_ms,
+                got[3].upstream
+            ),
             (Event::Query, Route::Feed, "Sonarr", "t=tvsearch&q=show&season=1", true, Some(12), 340, Upstream::Asked)
         );
-        assert_eq!((got[2].successful, got[2].error.as_deref(), got[2].status, got[2].upstream, got[2].excerpt.as_deref()), (false, Some("the site answered 503"), Some(503), Upstream::Shared, None));
-        assert_eq!((got[1].results, got[1].status, got[1].content_type.as_deref(), got[1].bytes, got[1].excerpt.as_deref()), (Some(0), Some(200), Some("text/html"), Some(5_000), Some("<title>Login</title>")));
+        assert_eq!(
+            (got[2].successful, got[2].error.as_deref(), got[2].status, got[2].upstream, got[2].excerpt.as_deref()),
+            (false, Some("the site answered 503"), Some(503), Upstream::Shared, None)
+        );
+        assert_eq!(
+            (got[1].results, got[1].status, got[1].content_type.as_deref(), got[1].bytes, got[1].excerpt.as_deref()),
+            (Some(0), Some(200), Some("text/html"), Some(5_000), Some("<title>Login</title>"))
+        );
         assert_eq!((got[0].event, got[0].query.as_str(), got[0].results), (Event::Grab, "Show.S01E01.1080p", None));
         let ids = |f: Filter| all(f).iter().map(|l| l.at_ms).collect::<Vec<_>>();
         assert_eq!(ids(Filter { indexers: vec![2], limit: 10, ..Filter::default() }), [2_000]);
@@ -523,7 +590,11 @@ mod tests {
         assert_eq!(ids(Filter { successful: Some(false), limit: 10, ..Filter::default() }), [2_000]);
         assert_eq!(ids(Filter { since_ms: Some(3_000), limit: 10, ..Filter::default() }), [4_000, 3_000]);
         let first = all(Filter { limit: 2, ..Filter::default() });
-        assert_eq!(ids(Filter { before: Some(first[1].id), limit: 2, ..Filter::default() }), [2_000, 1_000], "the next page");
+        assert_eq!(
+            ids(Filter { before: Some(first[1].id), limit: 2, ..Filter::default() }),
+            [2_000, 1_000],
+            "the next page"
+        );
         let pages = |f: Filter| {
             let p = rt.block_on(store.call(move |c| page(c, &f))).expect("page");
             (p.entries.iter().map(|l| l.at_ms).collect::<Vec<_>>(), p.older, p.newer, p.total)
@@ -531,20 +602,48 @@ mod tests {
         let id = |at: i64| got.iter().find(|l| l.at_ms == at).expect("entry").id;
         let f = |before: Option<i64>, after: Option<i64>| Filter { before, after, limit: 2, ..Filter::default() };
         assert_eq!(pages(f(None, None)), (vec![4_000, 3_000], Some(id(3_000)), None, 4), "the newest");
-        assert_eq!(pages(f(Some(id(3_000)), None)), (vec![2_000, 1_000], None, Some(id(2_000)), 4), "a full last page has no older");
-        assert_eq!(pages(f(None, Some(id(1_000)))), (vec![3_000, 2_000], Some(id(2_000)), Some(id(3_000)), 4), "up from the oldest: the two just after it");
+        assert_eq!(
+            pages(f(Some(id(3_000)), None)),
+            (vec![2_000, 1_000], None, Some(id(2_000)), 4),
+            "a full last page has no older"
+        );
+        assert_eq!(
+            pages(f(None, Some(id(1_000)))),
+            (vec![3_000, 2_000], Some(id(2_000)), Some(id(3_000)), 4),
+            "up from the oldest: the two just after it"
+        );
         assert_eq!(pages(f(None, Some(id(2_000)))), (vec![4_000, 3_000], Some(id(3_000)), None, 4), "up to the newest");
-        assert_eq!(pages(f(None, Some(id(4_000)))), (vec![], Some(id(4_000) + 1), None, 4), "nothing newer: older leads to the newest");
-        assert_eq!(pages(f(Some(id(1_000)), None)), (vec![], None, Some(id(1_000) - 1), 4), "nothing older: newer leads to the oldest");
-        assert_eq!(pages(Filter { indexers: vec![1], ..f(Some(id(3_000)), None) }), (vec![1_000], None, Some(id(1_000)), 3), "filtered: the indexer's count");
+        assert_eq!(
+            pages(f(None, Some(id(4_000)))),
+            (vec![], Some(id(4_000) + 1), None, 4),
+            "nothing newer: older leads to the newest"
+        );
+        assert_eq!(
+            pages(f(Some(id(1_000)), None)),
+            (vec![], None, Some(id(1_000) - 1), 4),
+            "nothing older: newer leads to the oldest"
+        );
+        assert_eq!(
+            pages(Filter { indexers: vec![1], ..f(Some(id(3_000)), None) }),
+            (vec![1_000], None, Some(id(1_000)), 3),
+            "filtered: the indexer's count"
+        );
         assert_eq!(pages(Filter { sources: vec!["Sonarr".into()], ..f(None, None) }).3, 4);
-        assert_eq!(pages(Filter { sources: vec!["Radarr".into(), String::new()], ..f(None, None) }), (vec![], None, None, 0), "another app, or none");
+        assert_eq!(
+            pages(Filter { sources: vec!["Radarr".into(), String::new()], ..f(None, None) }),
+            (vec![], None, None, 0),
+            "another app, or none"
+        );
         prune_old(&store, 0, 1_000 + 86_400_000);
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }).len(), 4, "0 days: none pruned");
         prune_old(&store, 1, 2_000 + 86_400_000);
         assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000, 2_000], "older than a day");
         rt.block_on(store.call(|c| c.execute("DELETE FROM indexer WHERE id = 2", []))).expect("delete");
-        assert_eq!(ids(Filter { limit: 10, ..Filter::default() }), [4_000, 3_000], "a deleted indexer's entries go with it");
+        assert_eq!(
+            ids(Filter { limit: 10, ..Filter::default() }),
+            [4_000, 3_000],
+            "a deleted indexer's entries go with it"
+        );
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -579,7 +678,11 @@ mod tests {
         for (i, b) in seen.iter().enumerate().skip(2) {
             assert_eq!(*b, seen[i % 2], "batch {i} in the buffers of batch {}: {seen:?}", i % 2);
         }
-        let n: i64 = rt.block_on(store.call(|c| c.query_row("SELECT count(*) FROM history WHERE error LIKE 'the site answered %'", [], |r| r.get(0)))).expect("count");
+        let n: i64 = rt
+            .block_on(store.call(|c| {
+                c.query_row("SELECT count(*) FROM history WHERE error LIKE 'the site answered %'", [], |r| r.get(0))
+            }))
+            .expect("count");
         assert_eq!(n, 600);
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
@@ -616,7 +719,13 @@ mod tests {
             Ok(())
         }))
         .expect("indexers");
-        let e = |indexer: u32, at_ms: i64, source: &str, event: Event, successful: bool, elapsed_ms: u32| Entry { source: source.into(), event, successful, elapsed_ms, ..entry(indexer, at_ms) };
+        let e = |indexer: u32, at_ms: i64, source: &str, event: Event, successful: bool, elapsed_ms: u32| Entry {
+            source: source.into(),
+            event,
+            successful,
+            elapsed_ms,
+            ..entry(indexer, at_ms)
+        };
         let entries = [
             e(1, 1_000, "Sonarr", Event::Query, true, 100),
             e(1, 2_000, "Sonarr", Event::Query, false, 30_000),
@@ -629,16 +738,33 @@ mod tests {
         let mut packed = Packed::default();
         entries.iter().for_each(|e| packed.push(e));
         rt.block_on(store.call(move |c| write(c, &packed))).expect("write");
-        let sum = |since: Option<i64>, until: i64, ids: Vec<u32>| rt.block_on(store.call(move |c| summary(c, since, until, &ids))).expect("summary");
+        let sum = |since: Option<i64>, until: i64, ids: Vec<u32>| {
+            rt.block_on(store.call(move |c| summary(c, since, until, &ids))).expect("summary")
+        };
         let mut s = sum(None, 9_000, Vec::new());
         assert_eq!(s.indexers.keys().copied().collect::<Vec<_>>(), [1, 2]);
         let (one, by_source) = s.indexers.get_mut(&1).expect("indexer 1");
-        assert_eq!((one.query.count, one.query.failed, one.query.average_ms(), one.query.p95_ms()), (3, 1, Some(200), Some(300)), "the one at 9,000 is not before until");
+        assert_eq!(
+            (one.query.count, one.query.failed, one.query.average_ms(), one.query.p95_ms()),
+            (3, 1, Some(200), Some(300)),
+            "the one at 9,000 is not before until"
+        );
         assert_eq!((one.rss.count, one.grab.count), (1, 0));
         assert_eq!(by_source.keys().map(String::as_str).collect::<Vec<_>>(), ["Radarr", "Sonarr"]);
-        assert_eq!((by_source["Sonarr"].query.count, by_source["Sonarr"].query.failed, by_source["Sonarr"].rss.count, by_source["Radarr"].query.count), (2, 1, 1, 1));
+        assert_eq!(
+            (
+                by_source["Sonarr"].query.count,
+                by_source["Sonarr"].query.failed,
+                by_source["Sonarr"].rss.count,
+                by_source["Radarr"].query.count
+            ),
+            (2, 1, 1, 1)
+        );
         assert_eq!(s.sources.keys().map(String::as_str).collect::<Vec<_>>(), ["", "Radarr", "Sonarr"]);
-        assert_eq!((s.sources["Sonarr"].query.count, s.sources["Sonarr"].grab.count, s.sources[""].query.count), (2, 1, 1));
+        assert_eq!(
+            (s.sources["Sonarr"].query.count, s.sources["Sonarr"].grab.count, s.sources[""].query.count),
+            (2, 1, 1)
+        );
         let s = sum(Some(4_000), 10_000, vec![1]);
         assert_eq!(s.indexers.keys().copied().collect::<Vec<_>>(), [1]);
         assert_eq!((s.indexers[&1].0.query.count, s.indexers[&1].0.rss.count), (1, 1));

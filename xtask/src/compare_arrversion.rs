@@ -25,10 +25,67 @@ use crate::rig;
 /// last release before `/api/v3`, releases of each major version since, and each side of every
 /// boundary Prowlarr's test draws (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4).
 const VERSIONS: [(&str, &[&str]); 4] = [
-    ("sonarr", &["2.0.0.5344", "3.0.0.4204", "3.0.4.994", "3.0.4.99999", "3.0.5.0", "3.0.5.1144", "3.0.6.1342", "3.0.10.1567", "4.0.0.0"]),
-    ("radarr", &["0.2.0.1504", "3.0.0.4235", "3.1.0.99999", "3.1.1.0", "3.2.2.5080", "3.9.0.0", "4.0.0.5831", "4.0.3.99999", "4.0.4.0", "4.0.4.5922", "5.0.0.0"]),
-    ("lidarr", &["0.2.0.371", "0.8.1.2135", "1.0.0.2255", "1.0.1.99999", "1.0.2.0", "1.0.2.2592", "1.4.5.3639", "2.0.0.0", "2.13.3.4711", "3.0.0.0", "3.1.6-release.5079", "not-a-version"]),
-    ("whisparr", &["0.1.0.0", "1.0.0.0", "2.0.0.0", "2.0.0.168", "2.2.0-release.231", "3.0.0.0", "3.0.0.1000", "4.0.0.0", "not-a-version"]),
+    (
+        "sonarr",
+        &[
+            "2.0.0.5344",
+            "3.0.0.4204",
+            "3.0.4.994",
+            "3.0.4.99999",
+            "3.0.5.0",
+            "3.0.5.1144",
+            "3.0.6.1342",
+            "3.0.10.1567",
+            "4.0.0.0",
+        ],
+    ),
+    (
+        "radarr",
+        &[
+            "0.2.0.1504",
+            "3.0.0.4235",
+            "3.1.0.99999",
+            "3.1.1.0",
+            "3.2.2.5080",
+            "3.9.0.0",
+            "4.0.0.5831",
+            "4.0.3.99999",
+            "4.0.4.0",
+            "4.0.4.5922",
+            "5.0.0.0",
+        ],
+    ),
+    (
+        "lidarr",
+        &[
+            "0.2.0.371",
+            "0.8.1.2135",
+            "1.0.0.2255",
+            "1.0.1.99999",
+            "1.0.2.0",
+            "1.0.2.2592",
+            "1.4.5.3639",
+            "2.0.0.0",
+            "2.13.3.4711",
+            "3.0.0.0",
+            "3.1.6-release.5079",
+            "not-a-version",
+        ],
+    ),
+    (
+        "whisparr",
+        &[
+            "0.1.0.0",
+            "1.0.0.0",
+            "2.0.0.0",
+            "2.0.0.168",
+            "2.2.0-release.231",
+            "3.0.0.0",
+            "3.0.0.1000",
+            "4.0.0.0",
+            "not-a-version",
+        ],
+    ),
 ];
 
 /// The version Sonarr says for the recorded add: the last v3 release.
@@ -61,7 +118,12 @@ pub fn run() -> bool {
 
     let log: Log = Arc::default();
     let mut apps = Vec::new();
-    for (name, implementation, port, upstream) in [("sonarr", "Sonarr", 18989, 8989), ("radarr", "Radarr", 17878, 7878), ("lidarr", "Lidarr", 18686, 8686), ("whisparr", "Whisparr", 16969, 6969)] {
+    for (name, implementation, port, upstream) in [
+        ("sonarr", "Sonarr", 18989, 8989),
+        ("radarr", "Radarr", 17878, 7878),
+        ("lidarr", "Lidarr", 18686, 8686),
+        ("whisparr", "Whisparr", 16969, 6969),
+    ] {
         let version: Version = Arc::new(Mutex::new(None));
         Proxy::start_as(name, port, upstream, Arc::clone(&log), Arc::clone(&version));
         let arr = rig::start_arr(name, &rig::run_dir().join(format!("arrversion/{name}")), true);
@@ -70,11 +132,18 @@ pub fn run() -> bool {
     }
     for app in &mut apps {
         let r = api(&app.arr.url(""), &app.arr.key, "GET", &format!("{}/system/status", app.arr.api()), None);
-        app.header = r.header("X-Application-Version").unwrap_or_else(|| panic!("{} answers without X-Application-Version", app.name)).to_string();
+        app.header = r
+            .header("X-Application-Version")
+            .unwrap_or_else(|| panic!("{} answers without X-Application-Version", app.name))
+            .to_string();
         eprintln!("{} says it is {}", app.implementation, app.header);
     }
     let item = |app: &App| -> Value {
-        let mut item = app_schema.as_array().and_then(|a| a.iter().find(|i| i["implementation"] == app.implementation)).expect("app in Prowlarr's schema").clone();
+        let mut item = app_schema
+            .as_array()
+            .and_then(|a| a.iter().find(|i| i["implementation"] == app.implementation))
+            .expect("app in Prowlarr's schema")
+            .clone();
         item["name"] = json!(app.implementation);
         item["syncLevel"] = json!("fullSync");
         for f in item["fields"].as_array_mut().expect("fields") {
@@ -90,7 +159,8 @@ pub fn run() -> bool {
     };
     let sent_since = |from: usize| -> Vec<Value> { log.lock().expect("log")[from..].to_vec() };
     let reply = |status: u16, body: &str| -> Value {
-        let body: Value = serde_json::from_str(body).unwrap_or_else(|_| json!(body.chars().take(500).collect::<String>()));
+        let body: Value =
+            serde_json::from_str(body).unwrap_or_else(|_| json!(body.chars().take(500).collect::<String>()));
         // A refusal's reasons (validation failures) or message; an application by its id.
         let answer = match &body {
             Value::Array(a) => Value::Array(a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"], "isWarning": e["isWarning"]})).collect()),
@@ -110,7 +180,17 @@ pub fn run() -> bool {
             let shown = said.clone().unwrap_or_else(|| app.header.clone());
             let outcome = reply(r.status, &r.body);
             eprintln!("{} {shown}: test {} {}", app.implementation, r.status, outcome["answer"]);
-            let sent: Vec<Value> = sent_since(from).iter().map(|s| json!(format!("{} {} -> {}", s["method"].as_str().unwrap_or(""), s["path"].as_str().unwrap_or(""), s["status"]))).collect();
+            let sent: Vec<Value> = sent_since(from)
+                .iter()
+                .map(|s| {
+                    json!(format!(
+                        "{} {} -> {}",
+                        s["method"].as_str().unwrap_or(""),
+                        s["path"].as_str().unwrap_or(""),
+                        s["status"]
+                    ))
+                })
+                .collect();
             tests.push(json!({"app": app.name, "version": shown, "test": outcome, "sent_to_app": sent}));
         }
     }
@@ -124,9 +204,27 @@ pub fn run() -> bool {
         let outcome = reply(r.status, &r.body);
         settle(&key, &log);
         let sent = sent_since(from);
-        eprintln!("Sonarr {said}: POST {path} {} ; {} request(s) to Sonarr: {}", r.status, sent.len(), sent.iter().map(|s| format!("{} {} -> {}", s["method"].as_str().unwrap_or(""), s["path"].as_str().unwrap_or(""), s["status"])).collect::<Vec<_>>().join("; "));
+        eprintln!(
+            "Sonarr {said}: POST {path} {} ; {} request(s) to Sonarr: {}",
+            r.status,
+            sent.len(),
+            sent.iter()
+                .map(|s| format!(
+                    "{} {} -> {}",
+                    s["method"].as_str().unwrap_or(""),
+                    s["path"].as_str().unwrap_or(""),
+                    s["status"]
+                ))
+                .collect::<Vec<_>>()
+                .join("; ")
+        );
         let health = api(&base, &key, "GET", "/api/v1/health", None).json();
-        let health: Vec<Value> = health.as_array().map(|a| a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()).unwrap_or_default();
+        let health: Vec<Value> = health
+            .as_array()
+            .map(|a| {
+                a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()
+            })
+            .unwrap_or_default();
         adds.push(json!({"version": said, "path": path, "add": outcome, "sent_to_app": sent, "health": health}));
         if let Some(id) = serde_json::from_str::<Value>(&r.body).ok().and_then(|v| v["id"].as_u64()) {
             let d = api(&base, &key, "DELETE", &format!("/api/v1/applications/{id}"), None);
@@ -140,7 +238,11 @@ pub fn run() -> bool {
         }
     };
     add(SONARR_V3, "/api/v1/applications");
-    let refused = tests.iter().find(|t| t["app"] == "sonarr" && t["test"]["status"].as_u64() != Some(200)).and_then(|t| t["version"].as_str()).map(str::to_string);
+    let refused = tests
+        .iter()
+        .find(|t| t["app"] == "sonarr" && t["test"]["status"].as_u64() != Some(200))
+        .and_then(|t| t["version"].as_str())
+        .map(str::to_string);
     if let Some(v) = refused.as_deref() {
         add(v, "/api/v1/applications?forceSave=true");
     }

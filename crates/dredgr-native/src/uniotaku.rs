@@ -37,9 +37,30 @@ use crate::xspeeds::session_get;
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search Freeleech torrents only", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search Freeleech torrents only",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -53,7 +74,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-force-save", "rows-left-out", "uniotaku-session-ended", "uniotaku-no-name", "uniotaku-out-of-range", "uniotaku-magnet"],
+    declared: &[
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "uniotaku-session-ended",
+        "uniotaku-no-name",
+        "uniotaku-out-of-range",
+        "uniotaku-magnet",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -92,7 +121,8 @@ const DEFAULT_CATEGORY: &str = "Anime";
 /// What the login says when the page names no reason (Prowlarr's words).
 const UNKNOWN: &str = "Unknown error message, please report.";
 /// What a search says of an answer that is not the site's JSON right after a login.
-const NOT_RESULTS: &str = "UniOtaku answered the search right after logging in with something that is not its list of torrents";
+const NOT_RESULTS: &str =
+    "UniOtaku answered the search right after logging in with something that is not its list of torrents";
 
 #[derive(Debug)]
 pub struct Uniotaku {
@@ -107,7 +137,16 @@ impl Uniotaku {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Uniotaku {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
@@ -117,7 +156,13 @@ impl Uniotaku {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        Uniotaku { base, username: get("username").to_string(), password: get("password").to_string(), freeleech: get("freeleechOnly") == "true", caps }
+        Uniotaku {
+            base,
+            username: get("username").to_string(),
+            password: get("password").to_string(),
+            freeleech: get("freeleechOnly") == "true",
+            caps,
+        }
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -156,7 +201,10 @@ impl Uniotaku {
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
         push_pair(&mut body, "manter", "1");
-        let headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into()), ("Referer".into(), self.base.clone())];
+        let headers = vec![
+            ("Content-Type".into(), "application/x-www-form-urlencoded".into()),
+            ("Referer".into(), self.base.clone()),
+        ];
         Request { method: Method::Post, url: format!("{}account-login.php", self.base), headers, body: Some(body) }
     }
 
@@ -167,11 +215,30 @@ impl Uniotaku {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, logged_in: false, at: String::new(), hops: 0, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            logged_in: false,
+            at: String::new(),
+            hops: 0,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { base: &self.base, session, url: link.to_string(), details: true, hops: 0, waiting: false, result: None }
+        GrabRun {
+            base: &self.base,
+            session,
+            url: link.to_string(),
+            details: true,
+            hops: 0,
+            waiting: false,
+            result: None,
+        }
     }
 }
 
@@ -257,7 +324,11 @@ impl SearchRun<'_> {
             }
             State::Search => {
                 self.state = State::SearchWait;
-                let url = if self.at.is_empty() { self.url.as_deref().expect("a search with an address") } else { self.at.as_str() };
+                let url = if self.at.is_empty() {
+                    self.url.as_deref().expect("a search with an address")
+                } else {
+                    self.at.as_str()
+                };
                 let mut req = session_get(&self.t.base, url, self.session);
                 req.headers.push(("Accept".into(), "text/html".into()));
                 Step::Request(req)
@@ -302,7 +373,8 @@ impl SearchRun<'_> {
         // in this search the session ended, log in and ask once more (EXPLAINED
         // `uniotaku-session-ended`); after one it is followed and what it leads to read, as
         // Prowlarr's client does (observed `redirect-login`, `redirect-other`, `refresh-login`).
-        if resp.status != 429 && resp.status < 500
+        if resp.status != 429
+            && resp.status < 500
             && let Some(to) = next_page(&from, &resp)
         {
             if !self.logged_in {
@@ -310,7 +382,9 @@ impl SearchRun<'_> {
                 return;
             }
             if self.hops >= MAX_REDIRECTS {
-                return self.finish(Err(SearchError::Redirects(format!("UniOtaku redirected the search more than {MAX_REDIRECTS} times"))));
+                return self.finish(Err(SearchError::Redirects(format!(
+                    "UniOtaku redirected the search more than {MAX_REDIRECTS} times"
+                ))));
             }
             self.hops += 1;
             self.at = to;
@@ -369,7 +443,12 @@ impl SearchRun<'_> {
 /// The login page's reason, trimmed, or Prowlarr's words for none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
-    selectors().error.select_first(&doc, DOCUMENT).map(|e| net_trim(&doc.text(e)).to_string()).filter(|e| !e.is_empty()).unwrap_or_else(|| UNKNOWN.to_string())
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map(|e| net_trim(&doc.text(e)).to_string())
+        .filter(|e| !e.is_empty())
+        .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
@@ -426,11 +505,16 @@ fn read(t: &Uniotaku, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Resu
     let body = String::from_utf8_lossy(body);
     let text = crate::torrentday::relaxed(&body);
     let fixed = crate::strict::without_trailing_commas(text.as_bytes());
-    let doc = shape::from_slice::<Obj<Page>>(fixed.as_deref().unwrap_or(text.as_bytes())).map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
+    let doc = shape::from_slice::<Obj<Page>>(fixed.as_deref().unwrap_or(text.as_bytes()))
+        .map_err(|e| SearchError::Response(format!("not the site's JSON: {e}")))?;
     let rows = match doc {
         Obj::Is(Page { data: Some(List::Items(rows)) }) => rows,
-        Obj::Is(Page { data: Some(List::Other(_)) }) => return Err(SearchError::Response("the answer's `data` is not a list".into())),
-        Obj::Is(Page { data: Some(List::Null) | None }) => return Err(SearchError::Response("the answer has no `data`".into())),
+        Obj::Is(Page { data: Some(List::Other(_)) }) => {
+            return Err(SearchError::Response("the answer's `data` is not a list".into()));
+        }
+        Obj::Is(Page { data: Some(List::Null) | None }) => {
+            return Err(SearchError::Response("the answer has no `data`".into()));
+        }
         Obj::Other(_) => return Err(SearchError::Response("the answer is not an object".into())),
     };
     let mut releases = Releases::default();
@@ -461,7 +545,11 @@ fn html<'r>(row: &'r [Field<'_>], i: usize, what: &str) -> Result<&'r str, Searc
 
 /// `Value<int>`, within 32 bits; below 0 written as 0 (EXPLAINED `uniotaku-out-of-range`).
 fn count(row: &[Field<'_>], i: usize, what: &str) -> Result<u64, SearchError> {
-    let n = crate::scenehd::whole(Some(row.get(i).ok_or_else(|| SearchError::Row(format!("a row without its {what}")))?), what, |n| i32::try_from(n).is_ok())?;
+    let n = crate::scenehd::whole(
+        Some(row.get(i).ok_or_else(|| SearchError::Row(format!("a row without its {what}")))?),
+        what,
+        |n| i32::try_from(n).is_ok(),
+    )?;
     Ok(n.max(0) as u64)
 }
 
@@ -476,7 +564,12 @@ fn size(row: &[Field<'_>]) -> Result<i64, SearchError> {
     dredgr_engine::release::parse_size(&text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
-fn torrent(t: &Uniotaku, row: &List<Field<'_>>, published: Timestamp, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &Uniotaku,
+    row: &List<Field<'_>>,
+    published: Timestamp,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let List::Items(row) = row else {
         return Err(SearchError::Row("a row that is not a list".into()));
     };
@@ -499,7 +592,11 @@ fn torrent(t: &Uniotaku, row: &List<Field<'_>>, published: Timestamp, requested:
     }
     let details = format!("{}{}", t.base, cell.attr(link, "href").unwrap_or(""));
     let category_cell = Document::parse(html(row, 1, "category")?);
-    let name = sel.category.select_first(&category_cell, DOCUMENT).and_then(|i| category_cell.attr(i, "alt")).map_or(DEFAULT_CATEGORY, net_trim);
+    let name = sel
+        .category
+        .select_first(&category_cell, DOCUMENT)
+        .and_then(|i| category_cell.attr(i, "alt"))
+        .map_or(DEFAULT_CATEGORY, net_trim);
     let categories = categories(name);
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
@@ -540,7 +637,11 @@ fn cell_text(doc: &Document, id: dredgr_engine::html::NodeId) -> String {
 
 /// A site category's standard and custom categories, found by its name in any case.
 fn categories(name: &str) -> Vec<u32> {
-    CATEGORIES.iter().filter(|(.., desc)| desc.to_lowercase() == name.to_lowercase()).flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)]).collect()
+    CATEGORIES
+        .iter()
+        .filter(|(.., desc)| desc.to_lowercase() == name.to_lowercase())
+        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
+        .collect()
 }
 
 /// A UniOtaku grab: the details page with the session's cookies, then the file at its download
@@ -586,7 +687,9 @@ impl GrabRun<'_> {
                             self.url = format!("{}{}", self.base, net_trim(href));
                             None
                         }
-                        None => Some(Err(SearchError::NoLink(format!("no download link on the details page {}", self.url)))),
+                        None => {
+                            Some(Err(SearchError::NoLink(format!("no download link on the details page {}", self.url))))
+                        }
                     }
                 }
                 // The details page's failure is the release's, not the site's: no back-off
@@ -597,7 +700,9 @@ impl GrabRun<'_> {
         }
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -658,11 +763,33 @@ mod tests {
     #[test]
     fn requests_are_prowlarrs() {
         let t = uo("false");
-        let at = |cat: &str, term: &str| Some(format!("{BASE}torrents_.php?categoria={cat}&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]={term}&search[regex]=false"));
+        let at = |cat: &str, term: &str| {
+            Some(format!(
+                "{BASE}torrents_.php?categoria={cat}&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]={term}&search[regex]=false"
+            ))
+        };
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", vec![])), at("0", ""));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some.Anime.2020", "", "", vec![])), at("0", "%25Some%25Anime%252020%25"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", "", vec![])), at("0", "%25lead%25and%25trail%25"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "Some Anime (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w", "", "", vec![])), at("0", "%25Some%25Anime%252020%25%5Bx%5D%25a%25b%25c%25d%25ef%25gh%251%252%25q%25r%25s%25t%2Fu%25v%25w%25"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "Some.Anime.2020", "", "", vec![])),
+            at("0", "%25Some%25Anime%252020%25")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "  lead  and   trail  ", "", "", vec![])),
+            at("0", "%25lead%25and%25trail%25")
+        );
+        assert_eq!(
+            t.search_url(&q(
+                SearchType::Search,
+                "Some Anime (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w",
+                "",
+                "",
+                vec![]
+            )),
+            at(
+                "0",
+                "%25Some%25Anime%252020%25%5Bx%5D%25a%25b%25c%25d%25ef%25gh%251%252%25q%25r%25s%25t%2Fu%25v%25w%25"
+            )
+        );
         assert_eq!(t.search_url(&q(SearchType::Search, " -._ ", "", "", vec![])), at("0", "%25%25%25"));
         assert_eq!(t.search_url(&q(SearchType::Tv, "Some Anime", "1", "2", vec![])), at("0", "%25Some%25Anime%25"));
         assert_eq!(t.search_url(&q(SearchType::Tv, "", "1", "", vec![])), at("0", ""));
@@ -672,7 +799,9 @@ mod tests {
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", vec![100_047, 2000])), at("47", ""));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", vec![100_028, 100_048])), at("0", ""));
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", vec![2040])), None);
-        assert!(uo("true").search_url(&q(SearchType::Search, "", "", "", vec![])).expect("asked").contains("&status=1&"));
+        assert!(
+            uo("true").search_url(&q(SearchType::Search, "", "", "", vec![])).expect("asked").contains("&status=1&")
+        );
         assert_eq!((wildcards(""), wildcards("a"), wildcards("a -b")), (String::new(), "%a%".into(), "%a%b%".into()));
     }
 
@@ -686,7 +815,8 @@ mod tests {
 
     fn read_rows(rows: &[String], requested: &[u32]) -> Result<Vec<dredgr_engine::release::Release>, SearchError> {
         let body = format!("{{\"draw\":0,\"data\":[{}]}}", rows.join(","));
-        read(&uo("false"), body.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, requested).map(|o| o.releases.iter().map(|r| r.to_owned()).collect())
+        read(&uo("false"), body.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, requested)
+            .map(|o| o.releases.iter().map(|r| r.to_owned()).collect())
     }
 
     /// Rows (observed `rows` and the variant groups): the details link's text, the group after
@@ -699,8 +829,20 @@ mod tests {
         let grp = "<a href=\"teams-view.php?id=7\"> Sub Grp </a>";
         let img = |alt: &str| format!("<img src=\"c.png\" alt=\"{alt}\">");
         let rows = [
-            row(&format!("{} <img src=\"images/free.gif\">", link(1, " Some  Anime - 01 ")), &img("ANIME COMPLETO"), ["\"12\"", "\" 3 \"", "40"], "\"1,5 GB\"", grp),
-            row(&format!("{} <img src=\"images/silverdownload.gif\">", link(2, "Film")), "", ["true", "12.5", "\"-2\""], "1234567", ""),
+            row(
+                &format!("{} <img src=\"images/free.gif\">", link(1, " Some  Anime - 01 ")),
+                &img("ANIME COMPLETO"),
+                ["\"12\"", "\" 3 \"", "40"],
+                "\"1,5 GB\"",
+                grp,
+            ),
+            row(
+                &format!("{} <img src=\"images/silverdownload.gif\">", link(2, "Film")),
+                "",
+                ["true", "12.5", "\"-2\""],
+                "1234567",
+                "",
+            ),
             row(&link(3, "Unknown"), &img("Música"), ["1", "1", "1"], "\"1 GB\"", ""),
             row(&link(4, "Bad Count"), "", ["\"1,234\"", "1", "1"], "\"1 GB\"", ""),
             row("<b>No Link</b>", "", ["1", "1", "1"], "\"1 GB\"", grp),
@@ -711,18 +853,40 @@ mod tests {
         let r = read_rows(&rows, &[]).expect("rows");
         let titles: Vec<&str> = r.iter().map(|x| x.title.as_str()).collect();
         assert_eq!(titles, ["Some  Anime - 01 [Sub Grp]", "Film", "Negative"]);
-        assert_eq!((r[0].categories.as_slice(), r[1].categories.as_slice()), (&[5070, 100_052][..], &[5070, 100_028][..]));
-        assert_eq!((r[0].download_volume_factor, r[1].download_volume_factor, r[2].download_volume_factor), (Some(0.0), Some(0.5), Some(1.0)));
-        assert_eq!((r[0].size, r[0].seeders, r[0].leechers, r[0].grabs), (Some(1_610_612_736), Some(12), Some(3), Some(40)));
+        assert_eq!(
+            (r[0].categories.as_slice(), r[1].categories.as_slice()),
+            (&[5070, 100_052][..], &[5070, 100_028][..])
+        );
+        assert_eq!(
+            (r[0].download_volume_factor, r[1].download_volume_factor, r[2].download_volume_factor),
+            (Some(0.0), Some(0.5), Some(1.0))
+        );
+        assert_eq!(
+            (r[0].size, r[0].seeders, r[0].leechers, r[0].grabs),
+            (Some(1_610_612_736), Some(12), Some(3), Some(40))
+        );
         assert_eq!((r[1].size, r[1].seeders, r[1].leechers, r[1].grabs), (Some(1_234_567), Some(1), Some(12), Some(0)));
         assert_eq!((r[2].seeders, r[2].leechers), (Some(0), Some(5)));
         assert_eq!(r[0].details.as_deref(), Some("https://tracker.uniotaku.com/torrents-details.php?id=1"));
-        assert_eq!((r[0].download.as_deref(), r[0].minimum_ratio, r[0].upload_volume_factor), (r[0].details.as_deref(), Some(0.7), Some(1.0)));
-        assert_eq!((r[0].published, r[1].published, r[2].published), (Timestamp(NOW.0 - 60), Timestamp(NOW.0 - 120), Timestamp(NOW.0 - 480)));
+        assert_eq!(
+            (r[0].download.as_deref(), r[0].minimum_ratio, r[0].upload_volume_factor),
+            (r[0].details.as_deref(), Some(0.7), Some(1.0))
+        );
+        assert_eq!(
+            (r[0].published, r[1].published, r[2].published),
+            (Timestamp(NOW.0 - 60), Timestamp(NOW.0 - 120), Timestamp(NOW.0 - 480))
+        );
         assert_eq!(read_rows(&rows, &[2000]).expect("rows").len(), 0);
         assert!(matches!(read_rows(&rows[3..5], &[]), Err(SearchError::Row(_))));
-        for bad in ["", "[]", "null", "{\"data\":null}", "{\"data\":{}}", "{\"error\":\"x\"}", "\u{feff}{\"data\":[]}"] {
-            assert!(matches!(read(&uo("false"), bad.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, &[]), Err(SearchError::Response(_))), "{bad:?}");
+        for bad in ["", "[]", "null", "{\"data\":null}", "{\"data\":{}}", "{\"error\":\"x\"}", "\u{feff}{\"data\":[]}"]
+        {
+            assert!(
+                matches!(
+                    read(&uo("false"), bad.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, &[]),
+                    Err(SearchError::Response(_))
+                ),
+                "{bad:?}"
+            );
         }
         for good in ["/* c */ {\"data\":[]}", "{\"data\":[],}", "{\"data\":null,\"data\":[]}"] {
             assert!(read(&uo("false"), good.as_bytes(), &Clock { now: NOW, zone: &LOCAL }, &[]).is_ok(), "{good:?}");
@@ -730,7 +894,11 @@ mod tests {
     }
 
     fn answer(status: u16, headers: &[(&str, &str)], body: &str) -> Response {
-        Response { status, headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), body: body.as_bytes().to_vec() }
+        Response {
+            status,
+            headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     /// A request as sent: its method, path and query, cookie and body.
@@ -740,15 +908,24 @@ mod tests {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::Uniotaku(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(), req.body.clone().unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::Uniotaku(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                    req.body.clone().unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
-    const ROWS: &str = "{\"data\":[[\"<a href=\\\"torrents-details.php?id=1\\\">A</a>\",\"\",\"\",\"1\",\"1\",\"1\",\"1 GB\",\"\"]]}";
+    const ROWS: &str =
+        "{\"data\":[[\"<a href=\\\"torrents-details.php?id=1\\\">A</a>\",\"\",\"\",\"1\",\"1\",\"1\",\"1 GB\",\"\"]]}";
 
     /// The login (golden `login`, `login-200`, `login-*`, `creds-escape`): the form, the session
     /// its answer's `uid` and `pass` cookies; a search redirected (or sent on by `Refresh`), or
@@ -757,16 +934,44 @@ mod tests {
     #[test]
     fn sessions_end_and_log_in_again() {
         let t = uo("false");
-        let ok = || answer(302, &[("Set-Cookie", "uid=7; path=/"), ("Set-Cookie", "pass=s-1; path=/"), ("Location", "index.php")], "");
+        let ok = || {
+            answer(
+                302,
+                &[("Set-Cookie", "uid=7; path=/"), ("Set-Cookie", "pass=s-1; path=/"), ("Location", "index.php")],
+                "",
+            )
+        };
         let mut s = Session::new();
         let (sent, out) = search(&t, &mut s, vec![ok(), answer(200, &[], ROWS)]);
-        assert_eq!(sent[0], (Method::Post, "account-login.php".into(), String::new(), "username=+a%26b+&password=p+%C3%A9-fake&manter=1".into()));
+        assert_eq!(
+            sent[0],
+            (
+                Method::Post,
+                "account-login.php".into(),
+                String::new(),
+                "username=+a%26b+&password=p+%C3%A9-fake&manter=1".into()
+            )
+        );
         assert_eq!((sent[1].1.as_str(), sent[1].2.as_str(), out), ("torrents_.php", "uid=7; pass=s-1", Ok(1)));
         assert_eq!(search(&t, &mut s, vec![answer(200, &[], ROWS)]).0.len(), 1);
         let moved = || answer(302, &[("Location", "account-login.php?returnto=%2F")], "");
         let (sent, out) = search(&t, &mut s, vec![moved(), ok(), answer(200, &[], ROWS)]);
-        assert_eq!((sent.iter().map(|x| (x.0, x.1.as_str())).collect::<Vec<_>>(), out), (vec![(Method::Get, "torrents_.php"), (Method::Post, "account-login.php"), (Method::Get, "torrents_.php")], Ok(1)));
-        let (sent, out) = search(&t, &mut s, vec![answer(200, &[("Refresh", "0; url=account-login.php")], ""), ok(), answer(200, &[], ROWS)]);
+        assert_eq!(
+            (sent.iter().map(|x| (x.0, x.1.as_str())).collect::<Vec<_>>(), out),
+            (
+                vec![
+                    (Method::Get, "torrents_.php"),
+                    (Method::Post, "account-login.php"),
+                    (Method::Get, "torrents_.php")
+                ],
+                Ok(1)
+            )
+        );
+        let (sent, out) = search(
+            &t,
+            &mut s,
+            vec![answer(200, &[("Refresh", "0; url=account-login.php")], ""), ok(), answer(200, &[], ROWS)],
+        );
         assert_eq!((sent.len(), sent[1].0, out), (3, Method::Post, Ok(1)));
         let (sent, out) = search(&t, &mut s, vec![answer(200, &[], "<form>"), ok(), answer(200, &[], ROWS)]);
         assert_eq!((sent.len(), out), (3, Ok(1)));
@@ -775,9 +980,18 @@ mod tests {
         assert!(matches!(out, Err(SearchError::Response(ref why)) if why.starts_with(NOT_RESULTS)), "{out:?}");
         let refused = |answer: Response| search(&t, &mut Session::new(), vec![answer]).1;
         let wrong = "<div class=\"login-content\"><span class=\"text-red\"> Senha incorreta </span></div>";
-        assert_eq!(refused(answer(200, &[], wrong)), Err(SearchError::Login(LoginError::Rejected("Senha incorreta".into()))));
-        assert_eq!(refused(answer(302, &[("Set-Cookie", "uid=7"), ("Location", "index.php")], "")), Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into()))));
-        assert_eq!(refused(answer(500, &[("Set-Cookie", "uid=7"), ("Set-Cookie", "pass=s-1")], "")), Err(SearchError::Login(LoginError::Status(500))));
+        assert_eq!(
+            refused(answer(200, &[], wrong)),
+            Err(SearchError::Login(LoginError::Rejected("Senha incorreta".into())))
+        );
+        assert_eq!(
+            refused(answer(302, &[("Set-Cookie", "uid=7"), ("Location", "index.php")], "")),
+            Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into())))
+        );
+        assert_eq!(
+            refused(answer(500, &[("Set-Cookie", "uid=7"), ("Set-Cookie", "pass=s-1")], "")),
+            Err(SearchError::Login(LoginError::Status(500)))
+        );
         let held = || Session::from_cookies(vec![("uid".into(), "7".into()), ("pass".into(), "s-1".into())]);
         assert_eq!(search(&t, &mut held(), vec![answer(503, &[], "")]).1, Err(SearchError::Status(503)));
         assert_eq!(search(&t, &mut held(), vec![answer(404, &[], ROWS)]).1, Ok(1));
@@ -793,18 +1007,42 @@ mod tests {
             let mut s = Session::from_cookies(vec![("pass".into(), "s-1".into())]);
             let mut sent = Vec::new();
             let mut left = answers.into_iter();
-            let out = run_blocking(NativeRun(Inner::UniotakuGrab(t.grab(&mut s, &format!("{BASE}torrents-details.php?id=1")))), |req| {
-                sent.push(req.url.clone());
-                left.next().expect("an answer for every request")
-            });
+            let out = run_blocking(
+                NativeRun(Inner::UniotakuGrab(t.grab(&mut s, &format!("{BASE}torrents-details.php?id=1")))),
+                |req| {
+                    sent.push(req.url.clone());
+                    left.next().expect("an answer for every request")
+                },
+            );
             (sent, out.map(|o| matches!(o.grabbed, Some(Grabbed::File(_)))))
         };
         let page = |link: &str| answer(200, &[], &format!("<html><a href=\"x.php\">x</a>{link}</html>"));
-        let (sent, out) = grab(vec![page("<a href=\"download.php?id=1&amp;name=a.torrent\">DL</a><a href=\"download.php?id=2\">b</a>"), answer(302, &[("Location", "files/a.torrent")], ""), answer(200, &[], "d4:infoe")]);
-        assert_eq!((sent, out), (vec![format!("{BASE}torrents-details.php?id=1"), format!("{BASE}download.php?id=1&name=a.torrent"), format!("{BASE}files/a.torrent")], Ok(true)));
-        for (first, why) in [(page("<a href=\" download.php?id=1\">DL</a>"), "no download link"), (answer(404, &[], ""), "answered 404"), (answer(302, &[("Location", "account-login.php")], ""), "answered 302")] {
+        let (sent, out) = grab(vec![
+            page("<a href=\"download.php?id=1&amp;name=a.torrent\">DL</a><a href=\"download.php?id=2\">b</a>"),
+            answer(302, &[("Location", "files/a.torrent")], ""),
+            answer(200, &[], "d4:infoe"),
+        ]);
+        assert_eq!(
+            (sent, out),
+            (
+                vec![
+                    format!("{BASE}torrents-details.php?id=1"),
+                    format!("{BASE}download.php?id=1&name=a.torrent"),
+                    format!("{BASE}files/a.torrent")
+                ],
+                Ok(true)
+            )
+        );
+        for (first, why) in [
+            (page("<a href=\" download.php?id=1\">DL</a>"), "no download link"),
+            (answer(404, &[], ""), "answered 404"),
+            (answer(302, &[("Location", "account-login.php")], ""), "answered 302"),
+        ] {
             let (sent, out) = grab(vec![first]);
-            assert!(sent.len() == 1 && matches!(out, Err(SearchError::NoLink(ref w)) if w.contains(why)), "{why}: {out:?}");
+            assert!(
+                sent.len() == 1 && matches!(out, Err(SearchError::NoLink(ref w)) if w.contains(why)),
+                "{why}: {out:?}"
+            );
         }
     }
 }

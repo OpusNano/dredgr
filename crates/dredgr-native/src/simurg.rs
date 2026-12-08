@@ -52,11 +52,32 @@ pub const SPEC: Spec = Spec {
     legacy: &[],
     privacy: Privacy::Private,
     settings: &[
-        Setting { name: "apikey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in Settings => Access Settings)", required: true, default: "" },
-        Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens when Available", kind: SettingKind::Checkbox, help: "Spend a freeleech token on each grab of a torrent that is not free already", required: false, default: "false" },
+        Setting {
+            name: "apikey",
+            label: "API Key",
+            kind: SettingKind::Password,
+            help: "API Key from the Site (Found in Settings => Access Settings)",
+            required: true,
+            default: "",
+        },
+        Setting {
+            name: "useFreeleechToken",
+            label: "Use Freeleech Tokens when Available",
+            kind: SettingKind::Checkbox,
+            help: "Spend a freeleech token on each grab of a torrent that is not free already",
+            required: false,
+            default: "false",
+        },
     ],
     compared_with: "0.25.103",
-    declared: &["native-add-empty", "rows-left-out", "simurg-unknown-category", "simurg-format-category", "simurg-token-free", "simurg-key-length"],
+    declared: &[
+        "native-add-empty",
+        "rows-left-out",
+        "simurg-unknown-category",
+        "simurg-format-category",
+        "simurg-token-free",
+        "simurg-key-length",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -78,13 +99,28 @@ const MAX_REDIRECTS: u32 = 4;
 const BOOKS: u32 = 7000;
 
 /// What a file asked with a token says when the token cannot be spent (Jackett's four).
-const NO_TOKEN: [&str; 4] = ["You do not have any freeleech tokens left.", "You do not have enough freeleech tokens", "This torrent is too large.", "You cannot use tokens here"];
+const NO_TOKEN: [&str; 4] = [
+    "You do not have any freeleech tokens left.",
+    "You do not have enough freeleech tokens",
+    "This torrent is too large.",
+    "You cannot use tokens here",
+];
 
 /// The site's categories: its id, the standard category, its name.
-const CATEGORIES: &[(&str, u32, &str)] = &[("3", 7020, "E-Books"), ("4", 3030, "Audiobooks"), ("7", 7030, "Comics"), ("8", 7010, "Magazines")];
+const CATEGORIES: &[(&str, u32, &str)] =
+    &[("3", 7020, "E-Books"), ("4", 3030, "Audiobooks"), ("7", 7030, "Comics"), ("8", 7010, "Magazines")];
 
 /// A torrent's format and the site's category it says, where the row names none it knows.
-const FORMATS: &[(&str, &str)] = &[("PDF", "3"), ("MOBI", "3"), ("EPUB", "3"), ("AZW3", "3"), ("CBR", "7"), ("CBZ", "7"), ("MP3", "4"), ("M4B", "4")];
+const FORMATS: &[(&str, &str)] = &[
+    ("PDF", "3"),
+    ("MOBI", "3"),
+    ("EPUB", "3"),
+    ("AZW3", "3"),
+    ("CBR", "7"),
+    ("CBZ", "7"),
+    ("MP3", "4"),
+    ("M4B", "4"),
+];
 
 /// The site's ratio rule (Jackett's: the most its sliding rule asks, 3 days' seeding).
 const MINIMUM_RATIO: f64 = 0.6;
@@ -106,10 +142,26 @@ impl Simurg {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<Simurg, String> {
         let key = get("apikey").trim().to_string();
         if !key.is_ascii() {
-            return Err("Simurg: setting apikey has characters outside ASCII, which a request header cannot carry".into());
+            return Err(
+                "Simurg: setting apikey has characters outside ASCII, which a request header cannot carry".into()
+            );
         }
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
-        let caps = Caps { limits: Some((PAGE, PAGE)), search: Mode { params: vec!["q"] }, map: CategoryMap { mappings }, ..Caps::default() };
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.into()),
+                default: false,
+            })
+            .collect();
+        let caps = Caps {
+            limits: Some((PAGE, PAGE)),
+            search: Mode { params: vec!["q"] },
+            map: CategoryMap { mappings },
+            ..Caps::default()
+        };
         let auth = format!("token {key}");
         Ok(Simurg { base, key, auth, tokens: get("useFreeleechToken") == "true", caps })
     }
@@ -147,7 +199,15 @@ impl Simurg {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let rss = query.q.as_deref().is_none_or(|q| q.trim().is_empty());
-        SearchRun { t: self, url: self.search_url(query), waiting: false, result: None, categories: query.categories.clone(), rss, clock }
+        SearchRun {
+            t: self,
+            url: self.search_url(query),
+            waiting: false,
+            result: None,
+            categories: query.categories.clone(),
+            rss,
+            clock,
+        }
     }
 
     pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
@@ -167,7 +227,11 @@ impl Simurg {
     }
 
     fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| u.split_once("://").map(|(s, rest)| (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase()));
+        let origin = |u: &str| {
+            u.split_once("://").map(|(s, rest)| {
+                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
+            })
+        };
         origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 }
@@ -215,7 +279,8 @@ impl SearchRun<'_> {
 
 /// A search's answer read: its rows newest first, ties in the site's order.
 fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
-    let answer: Value = serde_json::from_slice(body).map_err(|e| SearchError::Response(format!("Simurg's answer is not JSON as expected: {e}")))?;
+    let answer: Value = serde_json::from_slice(body)
+        .map_err(|e| SearchError::Response(format!("Simurg's answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("Simurg's answer cannot be read: {why}"));
     let answer = answer.as_object().ok_or_else(|| not_read("it is not an object"))?;
     // A refusal says why (a bad key: `{"status": "failure", "error": "bad credentials"}`).
@@ -223,11 +288,19 @@ fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>
         None | Some(Value::Null) => {}
         Some(Value::String(s)) if s == "success" => {}
         Some(other) => {
-            let why = answer.get("error").and_then(Value::as_str).filter(|e| !e.trim().is_empty()).map_or_else(|| format!("status {other}"), str::to_string);
+            let why = answer
+                .get("error")
+                .and_then(Value::as_str)
+                .filter(|e| !e.trim().is_empty())
+                .map_or_else(|| format!("status {other}"), str::to_string);
             return Err(SearchError::Response(format!("Simurg refused the search: {why}")));
         }
     }
-    let groups = answer.get("response").and_then(|r| r.get("results")).and_then(Value::as_array).ok_or_else(|| not_read("`response.results` is not a list"))?;
+    let groups = answer
+        .get("response")
+        .and_then(|r| r.get("results"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| not_read("`response.results` is not a list"))?;
     let mut rows = Rows::default();
     let mut page: Vec<(i64, Release, u64)> = Vec::new();
     for g in groups {
@@ -238,7 +311,10 @@ fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>
         match g.get("torrents").and_then(Value::as_array) {
             Some(ts) => {
                 for tr in ts {
-                    let r = tr.as_object().ok_or_else(|| SearchError::Row("a torrent that is not an object".into())).and_then(|tr| row(t, g, tr, requested, clock));
+                    let r = tr
+                        .as_object()
+                        .ok_or_else(|| SearchError::Row("a torrent that is not an object".into()))
+                        .and_then(|tr| row(t, g, tr, requested, clock));
                     if let Some(Some(x)) = rows.count(r)? {
                         page.push(x);
                     }
@@ -302,14 +378,21 @@ fn flag(o: &Map<String, Value>, k: &str) -> bool {
 /// `groupTime` (seconds since 1970, or a date); none without either.
 fn date(tr: &Map<String, Value>, g: &Map<String, Value>, clock: &Clock<'_>) -> Result<Option<Timestamp>, String> {
     if let Some(time) = text(tr, "time") {
-        return term::date(&time, &Clock { now: clock.now, zone: &UTC }).map(Some).ok_or_else(|| format!("a torrent's time {time:?} is not a date"));
+        return term::date(&time, &Clock { now: clock.now, zone: &UTC })
+            .map(Some)
+            .ok_or_else(|| format!("a torrent's time {time:?} is not a date"));
     }
     let Some(time) = text(g, "groupTime") else { return Ok(None) };
     let digits = time.trim();
     if let Ok(seconds) = digits.parse::<i64>() {
-        return crate::redacted::in_years(seconds).map(Some).ok_or_else(|| format!("a group's time {time:?} is out of range"));
+        return crate::redacted::in_years(seconds)
+            .map(Some)
+            .ok_or_else(|| format!("a group's time {time:?} is out of range"));
     }
-    dredgr_engine::date::parse_loose(&time, &Clock { now: clock.now, zone: &UTC }).or_else(|_| dredgr_engine::date::fuzzytime(&time, clock)).map(Some).map_err(|_| format!("a group's time {time:?} is not a time"))
+    dredgr_engine::date::parse_loose(&time, &Clock { now: clock.now, zone: &UTC })
+        .or_else(|_| dredgr_engine::date::fuzzytime(&time, clock))
+        .map(Some)
+        .map_err(|_| format!("a group's time {time:?} is not a time"))
 }
 
 /// The title: the group's artist, name, year and release type, then the torrent's details.
@@ -342,7 +425,8 @@ fn title(tr: &Map<String, Value>, g: &Map<String, Value>) -> String {
     add(text(tr, "subbing").filter(|s| s != "---"));
     if flag(tr, "remastered") {
         let year = text(tr, "remasterYear").filter(|y| y.trim() != "0");
-        let remaster = format!("{} {}", year.as_deref().unwrap_or(""), text(tr, "remasterTitle").as_deref().unwrap_or(""));
+        let remaster =
+            format!("{} {}", year.as_deref().unwrap_or(""), text(tr, "remasterTitle").as_deref().unwrap_or(""));
         add(Some(remaster.trim().to_string().into()).filter(|r: &std::borrow::Cow<'_, str>| !r.is_empty()));
     }
     if !details.is_empty() {
@@ -373,7 +457,13 @@ fn categories(t: &Simurg, tr: &Map<String, Value>, g: &Map<String, Value>) -> Ve
 
 /// One row (a torrent `tr` of group `g`, or a group that is its own torrent): its date key, the
 /// release and its peers; none when the requested categories leave it out or it has no name.
-fn row(t: &Simurg, g: &Map<String, Value>, tr: &Map<String, Value>, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn row(
+    t: &Simurg,
+    g: &Map<String, Value>,
+    tr: &Map<String, Value>,
+    requested: &[u32],
+    clock: &Clock<'_>,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let r = SearchError::Row;
     let id = number(tr, "torrentId").map_err(r)?;
     let size = number(tr, "size").map_err(r)?;
@@ -392,9 +482,22 @@ fn row(t: &Simurg, g: &Map<String, Value>, tr: &Map<String, Value>, requested: &
     // `canUseToken` missing: the site did not say no.
     let token = tr.get("canUseToken").is_none_or(|_| flag(tr, "canUseToken"));
     let details = format!("{}torrents.php?torrentid={id}", t.base);
-    let download = format!("{}ajax.php?action=download{}&id={id}", t.base, if t.tokens && token && !free && !neutral { "&usetoken=1" } else { "" });
-    let poster = text(g, "cover").map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).map(|c| if c.starts_with("http") { c } else { format!("{}{}", t.base, c.trim_start_matches('/')) });
-    let genre = g.get("tags").and_then(Value::as_array).map(|tags| tags.iter().filter_map(Value::as_str).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(", ")).filter(|s| !s.is_empty());
+    let download = format!(
+        "{}ajax.php?action=download{}&id={id}",
+        t.base,
+        if t.tokens && token && !free && !neutral { "&usetoken=1" } else { "" }
+    );
+    let poster = text(g, "cover")
+        .map(|c| c.trim().to_string())
+        .filter(|c| !c.is_empty())
+        .map(|c| if c.starts_with("http") { c } else { format!("{}{}", t.base, c.trim_start_matches('/')) });
+    let genre = g
+        .get("tags")
+        .and_then(Value::as_array)
+        .map(|tags| {
+            tags.iter().filter_map(Value::as_str).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>().join(", ")
+        })
+        .filter(|s| !s.is_empty());
     let release = Release {
         title,
         guid: Some(details.clone()),
@@ -449,7 +552,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -476,7 +581,10 @@ impl GrabRun<'_> {
     /// The site's page saying a token cannot be spent, for a link asking to spend one: not
     /// starting as a torrent does, one of the site's four messages.
     fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again || resp.body.first().is_none_or(|&b| b == b'd') || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1")) {
+        if self.asked_again
+            || resp.body.first().is_none_or(|&b| b == b'd')
+            || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1"))
+        {
             return false;
         }
         let page = String::from_utf8_lossy(&resp.body);
@@ -513,8 +621,14 @@ mod tests {
     #[test]
     fn asks_the_term_and_categories() {
         let t = simurg(false);
-        assert_eq!(t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune%20Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1");
-        assert_eq!(t.search_url(&query(None, &[])).unwrap(), "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc");
+        assert_eq!(
+            t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(),
+            "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune%20Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1"
+        );
+        assert_eq!(
+            t.search_url(&query(None, &[])).unwrap(),
+            "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc"
+        );
         assert_eq!(t.search_url(&query(Some("x"), &[2000])), None, "a category the site lacks asks nothing");
         let req = t.request(&t.search_url(&query(None, &[])).unwrap(), true);
         assert!(req.headers.contains(&("Authorization".into(), "token key-1".into())));
@@ -536,15 +650,31 @@ mod tests {
         let out = read(&simurg(true), body.to_string().as_bytes(), &[], false, &clock()).unwrap();
         let rs: Vec<Release> = out.releases.iter().map(|r| r.to_owned()).collect();
         let titles: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(titles, ["Frank Herbert - Dune & More [1965] M4B", "Frank Herbert - Dune & More [1965] EPUB", "Frank Herbert - Dune & More [1965] TXT", "A Magazine PDF"], "newest first; the group's time for a torrent without one; the unreadable one left out");
+        assert_eq!(
+            titles,
+            [
+                "Frank Herbert - Dune & More [1965] M4B",
+                "Frank Herbert - Dune & More [1965] EPUB",
+                "Frank Herbert - Dune & More [1965] TXT",
+                "A Magazine PDF"
+            ],
+            "newest first; the group's time for a torrent without one; the unreadable one left out"
+        );
         assert_eq!(rs[1].categories, [7020, custom_id("3")]);
         assert_eq!(rs[0].categories, [3030, custom_id("4")], "the group's category where the torrent names none");
         assert_eq!(rs[3].categories, [7010, custom_id("8")]);
         assert_eq!(rs[0].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&usetoken=1&id=12"));
-        assert_eq!(rs[1].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&id=11"), "free already: no token spent");
+        assert_eq!(
+            rs[1].download.as_deref(),
+            Some("https://simurg.test/ajax.php?action=download&id=11"),
+            "free already: no token spent"
+        );
         assert_eq!(rs[1].details.as_deref(), Some("https://simurg.test/torrents.php?torrentid=11"));
         assert_eq!(rs[1].poster.as_deref(), Some("https://simurg.test/static/c.jpg"));
-        assert_eq!((rs[1].download_volume_factor, rs[3].upload_volume_factor, rs[2].seeders), (Some(0.0), Some(0.0), Some(0)));
+        assert_eq!(
+            (rs[1].download_volume_factor, rs[3].upload_volume_factor, rs[2].seeders),
+            (Some(0.0), Some(0.0), Some(0))
+        );
         assert_eq!(rs[0].size, Some(2000));
         assert!(out.unread.is_some());
     }

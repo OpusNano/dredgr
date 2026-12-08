@@ -116,7 +116,10 @@ pub fn profile(label: &str, f: impl FnOnce()) {
     // SAFETY: as above; sampling has stopped and no handler runs before the samples are read.
     let samples: Vec<[usize; DEPTH]> = unsafe {
         if !per_thread {
-            let off = libc::itimerval { it_interval: libc::timeval { tv_sec: 0, tv_usec: 0 }, it_value: libc::timeval { tv_sec: 0, tv_usec: 0 } };
+            let off = libc::itimerval {
+                it_interval: libc::timeval { tv_sec: 0, tv_usec: 0 },
+                it_value: libc::timeval { tv_sec: 0, tv_usec: 0 },
+            };
             libc::setitimer(libc::ITIMER_PROF, &off, std::ptr::null_mut());
         }
         let n = COUNT.load(Ordering::Relaxed).min(MAX_SAMPLES);
@@ -196,7 +199,12 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
         let f: Vec<&str> = l.split_whitespace().collect();
         if f.len() >= 6 && f[1].contains('x') && f[5].starts_with('/') && f[5] != exe {
             let (a, b) = f[0].split_once('-').unwrap_or(("0", "0"));
-            libs.push((usize::from_str_radix(a, 16).unwrap_or(0), usize::from_str_radix(b, 16).unwrap_or(0), usize::from_str_radix(f[2], 16).unwrap_or(0), f[5].to_string()));
+            libs.push((
+                usize::from_str_radix(a, 16).unwrap_or(0),
+                usize::from_str_radix(b, 16).unwrap_or(0),
+                usize::from_str_radix(f[2], 16).unwrap_or(0),
+                f[5].to_string(),
+            ));
         }
     }
     let mut syms: HashMap<String, Vec<(usize, String)>> = HashMap::new();
@@ -204,9 +212,20 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
         if syms.contains_key(path) {
             continue;
         }
-        let out = std::process::Command::new("nm").args(["-D", "--defined-only", path]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
-        let mut v: Vec<(usize, String)> =
-            out.lines().filter_map(|l| { let mut it = l.split_whitespace(); let a = usize::from_str_radix(it.next()?, 16).ok()?; let _t = it.next()?; Some((a, it.next()?.to_string())) }).collect();
+        let out = std::process::Command::new("nm")
+            .args(["-D", "--defined-only", path])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
+        let mut v: Vec<(usize, String)> = out
+            .lines()
+            .filter_map(|l| {
+                let mut it = l.split_whitespace();
+                let a = usize::from_str_radix(it.next()?, 16).ok()?;
+                let _t = it.next()?;
+                Some((a, it.next()?.to_string()))
+            })
+            .collect();
         v.sort();
         syms.insert(path.clone(), v);
     }
@@ -215,7 +234,8 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
         // File offset equals the virtual address in these libraries' text segments.
         let rel = a - start + off;
         let short = path.rsplit('/').next().unwrap_or(path);
-        let sym = syms.get(path).and_then(|v| v.iter().rev().find(|(sa, _)| *sa <= rel)).map_or("?", |(_, n)| n.as_str());
+        let sym =
+            syms.get(path).and_then(|v| v.iter().rev().find(|(sa, _)| *sa <= rel)).map_or("?", |(_, n)| n.as_str());
         Some(format!("{sym} [{short}]"))
     };
     let frames = |s: &[usize; DEPTH]| -> Vec<String> {
@@ -253,7 +273,21 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
         }
         if f.first().is_some_and(|t| t.ends_with("(lib)")) {
             // The nearest frames in dredgr's own code that led into the library.
-            let ours: Vec<&str> = f.iter().filter(|x| x.contains(".rs:") && !x.contains("alloc/") && !x.contains("core/") && !x.contains("vec/") && !x.contains("raw_vec") && !x.contains("string.rs") && !x.contains("alloc.rs") && !x.contains("boxed.rs")).take(2).map(String::as_str).collect();
+            let ours: Vec<&str> = f
+                .iter()
+                .filter(|x| {
+                    x.contains(".rs:")
+                        && !x.contains("alloc/")
+                        && !x.contains("core/")
+                        && !x.contains("vec/")
+                        && !x.contains("raw_vec")
+                        && !x.contains("string.rs")
+                        && !x.contains("alloc.rs")
+                        && !x.contains("boxed.rs")
+                })
+                .take(2)
+                .map(String::as_str)
+                .collect();
             let sym = f[0].split(" [").next().unwrap_or("");
             *lib_callers.entry(format!("{sym} <- {}", ours.join(" < "))).or_default() += 1;
         }
@@ -268,12 +302,20 @@ fn report(label: &str, samples: &[[usize; DEPTH]]) {
     }
     let n = samples.len().max(1) as f64;
     if let Some(name) = &focus {
-        println!("\n(focus on {name}: {focused} of {} samples, {:.1}%; percentages below are of all samples)", samples.len(), focused as f64 * 100.0 / n);
+        println!(
+            "\n(focus on {name}: {focused} of {} samples, {:.1}%; percentages below are of all samples)",
+            samples.len(),
+            focused as f64 * 100.0 / n
+        );
     }
     let top = |m: &HashMap<String, usize>, k: usize| {
         let mut v: Vec<_> = m.iter().collect();
         v.sort_by(|a, b| b.1.cmp(a.1));
-        v.into_iter().take(k).map(|(name, c)| format!("{:>6.1}%  {name}", *c as f64 * 100.0 / n)).collect::<Vec<_>>().join("\n")
+        v.into_iter()
+            .take(k)
+            .map(|(name, c)| format!("{:>6.1}%  {name}", *c as f64 * 100.0 / n))
+            .collect::<Vec<_>>()
+            .join("\n")
     };
     println!("\n== profile: {label}: {} samples (1 per ms of CPU)", samples.len());
     println!("-- self time by function (innermost frame, inlined frames resolved):\n{}", top(&self_fn, 30));

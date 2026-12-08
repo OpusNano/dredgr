@@ -53,7 +53,8 @@ pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpList
     // next, succeeds and keeps it (Winsock's `listen`).
     #[cfg(windows)]
     {
-        let raw = std::os::windows::io::AsRawSocket::as_raw_socket(&socket) as windows_sys::Win32::Networking::WinSock::SOCKET;
+        let raw = std::os::windows::io::AsRawSocket::as_raw_socket(&socket)
+            as windows_sys::Win32::Networking::WinSock::SOCKET;
         // SAFETY: `raw` is the socket just bound, owned by `socket` for the whole call.
         if unsafe { windows_sys::Win32::Networking::WinSock::listen(raw, -(LISTEN_BACKLOG as i32)) } != 0 {
             return Err(std::io::Error::last_os_error());
@@ -84,10 +85,16 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
         async move {
             let _busy = crate::alloc::Busy::begin();
             // The path only: a query string can hold the API key.
-            let seen = crate::log::enabled(crate::log::Level::Debug).then(|| (req.method().clone(), req.uri().path().to_string(), std::time::Instant::now()));
+            let seen = crate::log::enabled(crate::log::Level::Debug)
+                .then(|| (req.method().clone(), req.uri().path().to_string(), std::time::Instant::now()));
             let answer = handle_from(state, req, peer).await;
             if let Some((method, path, t0)) = seen {
-                crate::log!(Debug, "{method} {path}: {} in {:.1} ms", answer.status().as_u16(), t0.elapsed().as_secs_f64() * 1000.0);
+                crate::log!(
+                    Debug,
+                    "{method} {path}: {} in {:.1} ms",
+                    answer.status().as_u16(),
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
             }
             Ok::<_, std::convert::Infallible>(answer)
         }
@@ -306,9 +313,14 @@ impl hyper::body::Body for Reply {
     type Data = Bytes;
     type Error = std::convert::Infallible;
 
-    fn poll_frame(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, Self::Error>>> {
+    fn poll_frame(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, Self::Error>>> {
         match self.get_mut() {
-            Reply::Whole(body) | Reply::Signalling(body, _) => std::task::Poll::Ready(body.take().map(|b| Ok(hyper::body::Frame::data(b)))),
+            Reply::Whole(body) | Reply::Signalling(body, _) => {
+                std::task::Poll::Ready(body.take().map(|b| Ok(hyper::body::Frame::data(b))))
+            }
             Reply::Pieces(rx) => rx.poll_recv(cx).map(|piece| piece.map(|b| Ok(hyper::body::Frame::data(b)))),
         }
     }
@@ -319,7 +331,9 @@ impl hyper::body::Body for Reply {
 
     fn size_hint(&self) -> hyper::body::SizeHint {
         match self {
-            Reply::Whole(body) | Reply::Signalling(body, _) => hyper::body::SizeHint::with_exact(body.as_ref().map_or(0, |b| b.len() as u64)),
+            Reply::Whole(body) | Reply::Signalling(body, _) => {
+                hyper::body::SizeHint::with_exact(body.as_ref().map_or(0, |b| b.len() as u64))
+            }
             Reply::Pieces(_) => hyper::body::SizeHint::default(),
         }
     }
@@ -350,7 +364,11 @@ fn refused_numbers(p: &HashMap<String, String>) -> Option<Answer> {
     for name in ["season", "tvdbid", "tmdbid"] {
         let Some(value) = p.get(name).filter(|v| !v.is_empty()) else { continue };
         if value.trim().parse::<i32>().is_err() {
-            let _ = write!(errors, "{}\n    \"{name}\": [\n      \"The value '{value}' is not valid for {name}.\"\n    ]", if errors.is_empty() { "" } else { "," });
+            let _ = write!(
+                errors,
+                "{}\n    \"{name}\": [\n      \"The value '{value}' is not valid for {name}.\"\n    ]",
+                if errors.is_empty() { "" } else { "," }
+            );
         }
     }
     if errors.is_empty() {
@@ -381,7 +399,10 @@ fn imdb_id_reads(value: &str) -> bool {
 
 /// Prowlarr's answer for an indexer in back-off.
 fn disabled(state: &State, left: u64, until: i64) -> Answer {
-    let text = format!("Indexer is disabled till {} due to recent failures.", torznab::short_local(dredgr_engine::date::Timestamp(until), &state.zone));
+    let text = format!(
+        "Indexer is disabled till {} due to recent failures.",
+        torznab::short_local(dredgr_engine::date::Timestamp(until), &state.zone)
+    );
     let mut r = error_doc(StatusCode::TOO_MANY_REQUESTS, 429, &text);
     r.headers_mut().insert(RETRY_AFTER, HeaderValue::from(left.max(1)));
     r
@@ -432,7 +453,8 @@ pub fn form_decode(s: &str) -> String {
 /// value of a repeated name wins.
 pub fn params(query: Option<&str>) -> HashMap<String, String> {
     let query = query.unwrap_or("");
-    let mut out = HashMap::with_capacity(if query.is_empty() { 0 } else { query.bytes().filter(|&b| b == b'&').count() + 1 });
+    let mut out =
+        HashMap::with_capacity(if query.is_empty() { 0 } else { query.bytes().filter(|&b| b == b'&').count() + 1 });
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
         let mut k = form_decode(k);
@@ -546,7 +568,14 @@ pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 /// answer's head, reading the body); `engine` the definition's steps; `feed` writing the
 /// answer; `total` the handler from start to answer, before hyper writes it. A search shared
 /// with another request says `shared` and reports the times of the run it shared.
-fn server_timing(pre: Duration, s: &crate::indexer::SearchTimes, back: Duration, feed: Duration, total: Duration, led: bool) -> HeaderValue {
+fn server_timing(
+    pre: Duration,
+    s: &crate::indexer::SearchTimes,
+    back: Duration,
+    feed: Duration,
+    total: Duration,
+    led: bool,
+) -> HeaderValue {
     use std::fmt::Write as _;
     let ms = |d: Duration| d.as_secs_f64() * 1000.0;
     let mut v = String::with_capacity(160);
@@ -583,7 +612,9 @@ where
 
 /// `route`'s answer boxed behind `dyn`: its state stays out of the request's future, which hyper
 /// keeps per request, and its code is not inlined into [`handle_from`].
-fn off_the_search_path<'a>(route: impl std::future::Future<Output = Answer> + Send + 'a) -> std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + 'a>> {
+fn off_the_search_path<'a>(
+    route: impl std::future::Future<Output = Answer> + Send + 'a,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + 'a>> {
     Box::pin(route)
 }
 
@@ -622,14 +653,22 @@ where
             let path = path.to_string();
             return off_the_search_path(crate::prowlarr_api::handle(state, req, &path)).await;
         }
-        _ => return crate::gui::serve(&req, &state.url_base, path, || crate::native::sign_in_needed(&state, req.headers(), peer)),
+        _ => {
+            return crate::gui::serve(&req, &state.url_base, path, || {
+                crate::native::sign_in_needed(&state, req.headers(), peer)
+            });
+        }
     };
     let p = params(req.uri().query());
     let Ok(id) = id.parse::<u32>() else { return answer(StatusCode::NOT_FOUND, None, "") };
     if route == "download" {
         let keyed = authorized(&state, &p, &req);
         let agent = req.headers().get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok());
-        let who = Grabber { source: crate::history::source_of(agent), event_source: crate::webhook::grab_source(agent), peer };
+        let who = Grabber {
+            source: crate::history::source_of(agent),
+            event_source: crate::webhook::grab_source(agent),
+            peer,
+        };
         return Box::pin(download(&state, id, &p, keyed, who, t0)).await;
     }
     if !authorized(&state, &p, &req) {
@@ -642,7 +681,11 @@ where
         return refused;
     }
     let Some(ix) = state.indexer(id) else {
-        return answer(StatusCode::NOT_FOUND, Some("application/json"), format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"));
+        return answer(
+            StatusCode::NOT_FOUND,
+            Some("application/json"),
+            format!("{{\"message\":\"Indexer with ID {id} does not exist\"}}"),
+        );
     };
     let kind = match p.get("t").map(String::as_str) {
         None | Some("") => return error_doc(StatusCode::BAD_REQUEST, 200, "Missing parameter (t)"),
@@ -654,7 +697,9 @@ where
         Some("book") => Some(SearchType::Book),
         Some(other) => return error_doc(StatusCode::BAD_REQUEST, 202, &format!("No such function ({other})")),
     };
-    if matches!(kind, Some(SearchType::Tv | SearchType::Movie)) && p.get("imdbid").is_some_and(|v| !v.is_empty() && !imdb_id_reads(v)) {
+    if matches!(kind, Some(SearchType::Tv | SearchType::Movie))
+        && p.get("imdbid").is_some_and(|v| !v.is_empty() && !imdb_id_reads(v))
+    {
         return error_doc(StatusCode::BAD_REQUEST, 201, "Incorrect parameter (imdbid)");
     }
     if !ix.cfg.options.enable {
@@ -682,7 +727,16 @@ where
                     && !f.unsupported
                 {
                     ix.count(Use::Query, state.now());
-                    remember_query(&state, &ix, Route::Feed, user_agent(&req), t0, query_from(&p, kind), Upstream::Asked, Err(&f));
+                    remember_query(
+                        &state,
+                        &ix,
+                        Route::Feed,
+                        user_agent(&req),
+                        t0,
+                        query_from(&p, kind),
+                        Upstream::Asked,
+                        Err(&f),
+                    );
                 }
                 return failure_answer(&state, &ix, &f);
             }
@@ -690,7 +744,9 @@ where
     } else {
         match ix.ready().await {
             Ok(r) => r,
-            Err(e) => return error_doc(StatusCode::OK, 900, &format!("dredgr cannot load this indexer's definition: {e}")),
+            Err(e) => {
+                return error_doc(StatusCode::OK, 900, &format!("dredgr cannot load this indexer's definition: {e}"));
+            }
         }
     };
     let Some(kind) = kind else {
@@ -704,7 +760,13 @@ where
     let mut body = String::new();
     let (pages, key) = search_key(&ix, generic, &query);
     if !pages && query.offset.is_some_and(|o| o > 0) {
-        torznab::write_feed(&mut body, &indexer, &dredgr_engine::release::Releases::default(), &mut |_, _| {}, &state.zone);
+        torznab::write_feed(
+            &mut body,
+            &indexer,
+            &dredgr_engine::release::Releases::default(),
+            &mut |_, _| {},
+            &state.zone,
+        );
         // Counted as a query let through (assumed: Prowlarr's paging of a Generic site counted).
         ix.count(Use::Query, state.now());
         remember_query(&state, &ix, Route::Feed, user_agent(&req), t0, query, Upstream::NotAsked, Ok((0, None)));
@@ -724,7 +786,8 @@ where
     let back = t_back.saturating_duration_since(searched.done);
     let mut r = feed_answer(&state, id, &ix, &ready, &indexer, &link_base, body, &searched);
     let end = std::time::Instant::now();
-    r.headers_mut().insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
+    r.headers_mut()
+        .insert("server-timing", server_timing(t_pre - t0, &searched.times, back, end - t_back, end - t0, led));
     r
 }
 
@@ -742,7 +805,16 @@ pub(crate) fn elapsed_ms(started: std::time::Instant) -> u32 {
 /// `led`: whether this request's search asked the site (else it shared another's).
 #[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
-pub(crate) fn remember_search(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, led: bool, searched: &Searched) {
+pub(crate) fn remember_search(
+    state: &State,
+    ix: &Indexer,
+    route: Route,
+    source: String,
+    started: std::time::Instant,
+    query: Query,
+    led: bool,
+    searched: &Searched,
+) {
     let upstream = if led { Upstream::Asked } else { Upstream::Shared };
     let result = searched.result.as_ref().map(|r| (r.len(), searched.answer.as_deref()));
     remember_query(state, ix, route, source, started, query, upstream, result);
@@ -752,14 +824,28 @@ pub(crate) fn remember_search(state: &State, ix: &Indexer, route: Route, source:
 /// answer when there are none, or its failure.
 #[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
-pub(crate) fn remember_query(state: &State, ix: &Indexer, route: Route, source: String, started: std::time::Instant, query: Query, upstream: Upstream, result: Result<(usize, Option<&crate::history::Glimpse>), &crate::indexer::Failure>) {
+pub(crate) fn remember_query(
+    state: &State,
+    ix: &Indexer,
+    route: Route,
+    source: String,
+    started: std::time::Instant,
+    query: Query,
+    upstream: Upstream,
+    result: Result<(usize, Option<&crate::history::Glimpse>), &crate::indexer::Failure>,
+) {
     let (successful, results, error, status, answer) = match result {
         Ok((n, glimpse)) => {
             // The excerpt without the indexer's secrets (a page may echo a passkey).
             let answer = glimpse.map(|g| {
                 let text = g.text();
                 let head = ix.redact(&text).into_owned().into_bytes();
-                Box::new(crate::history::Glimpse { status: g.status, content_type: g.content_type.clone(), bytes: g.bytes, head })
+                Box::new(crate::history::Glimpse {
+                    status: g.status,
+                    content_type: g.content_type.clone(),
+                    bytes: g.bytes,
+                    head,
+                })
             });
             (true, Some(n.min(u32::MAX as usize) as u32), None, None, answer)
         }
@@ -792,8 +878,16 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
     match p.get("t").map(String::as_str) {
         None | Some("") => return error_doc(StatusCode::BAD_REQUEST, 200, "Missing parameter (t)"),
         Some("caps") => torznab::write_test_caps(&mut body),
-        Some("search" | "tvsearch" | "movie" | "music" | "book") => torznab::write_test_feed(&mut body, dredgr_engine::date::Timestamp(state.now()), &state.zone),
-        Some(_) => return answer(StatusCode::NOT_FOUND, Some("application/json"), "{\"message\":\"Indexer with ID 0 does not exist\"}".to_string()),
+        Some("search" | "tvsearch" | "movie" | "music" | "book") => {
+            torznab::write_test_feed(&mut body, dredgr_engine::date::Timestamp(state.now()), &state.zone)
+        }
+        Some(_) => {
+            return answer(
+                StatusCode::NOT_FOUND,
+                Some("application/json"),
+                "{\"message\":\"Indexer with ID 0 does not exist\"}".to_string(),
+            );
+        }
     }
     answer(StatusCode::OK, Some(RSS), body)
 }
@@ -803,10 +897,25 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
 /// below that large, sparsely used frame.
 #[allow(clippy::too_many_arguments, reason = "the indexer's and the search's parts, lent apart")]
 #[inline(never)]
-fn feed_answer(state: &State, id: u32, ix: &Indexer, ready: &Ready, indexer: &torznab::FeedIndexer, link_base: &str, mut body: String, searched: &Searched) -> Answer {
+fn feed_answer(
+    state: &State,
+    id: u32,
+    ix: &Indexer,
+    ready: &Ready,
+    indexer: &torznab::FeedIndexer,
+    link_base: &str,
+    mut body: String,
+    searched: &Searched,
+) -> Answer {
     match &searched.result {
         Ok(releases) => {
-            let mut links = crate::links::FeedLinks::new(&state.links, link_base, id, &ready.sitelink, ix.cfg.options.prefer_magnet_url);
+            let mut links = crate::links::FeedLinks::new(
+                &state.links,
+                link_base,
+                id,
+                &ready.sitelink,
+                ix.cfg.options.prefer_magnet_url,
+            );
             torznab::write_feed(&mut body, indexer, releases, &mut |r, l| links.write(r, l), &state.zone);
             answer(StatusCode::OK, Some(RSS), body)
         }
@@ -833,9 +942,19 @@ fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> A
 /// (`crate::links`). A link Prowlarr minted, which an app still holds after the switch, is
 /// opened with Prowlarr's key when the request carries the API key (`keyed`), as Prowlarr's
 /// route takes it. A failed grab is answered by [`grab_failed`]'s rule.
-async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keyed: bool, who: Grabber, started: std::time::Instant) -> Answer {
+async fn download(
+    state: &Arc<State>,
+    id: u32,
+    p: &HashMap<String, String>,
+    keyed: bool,
+    who: Grabber,
+    started: std::time::Instant,
+) -> Answer {
     let Some(ix) = state.indexer(id) else { return answer(StatusCode::NOT_FOUND, None, "") };
-    let Some(link) = p.get("link").and_then(|t| state.links.open(id, t).or_else(|| if keyed { prowlarrs_link(state, t) } else { None })) else {
+    let Some(link) = p
+        .get("link")
+        .and_then(|t| state.links.open(id, t).or_else(|| if keyed { prowlarrs_link(state, t) } else { None }))
+    else {
         return answer(StatusCode::NOT_FOUND, None, "");
     };
     // Its own link (the token checked first), but the indexer is switched off: not even a
@@ -849,8 +968,16 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
     let (mut answer, counted) = grab(state, &ix, link).await;
     // The file named for a browser that saves it (the GUI's Download): the release's title, as
     // Prowlarr names it (observed in every recorded grab); the apps name it themselves.
-    let file = answer.headers().get(CONTENT_TYPE).is_some_and(|ct| ct == "application/x-bittorrent" || ct == "application/x-nzb");
-    if file && let Some(v) = p.get("file").filter(|f| !f.is_empty()).and_then(|f| disposition(f, if ix.is_usenet() { ".nzb" } else { ".torrent" })) {
+    let file = answer
+        .headers()
+        .get(CONTENT_TYPE)
+        .is_some_and(|ct| ct == "application/x-bittorrent" || ct == "application/x-nzb");
+    if file
+        && let Some(v) = p
+            .get("file")
+            .filter(|f| !f.is_empty())
+            .and_then(|f| disposition(f, if ix.is_usenet() { ".nzb" } else { ".torrent" }))
+    {
         answer.headers_mut().insert(hyper::header::CONTENT_DISPOSITION, v);
     }
     // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
@@ -860,7 +987,17 @@ async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>, keye
         ix.count(Use::Grab, state.now());
         let (error, status) = c.failure.map_or((None, None), |(m, s)| (Some(m), s));
         let title = p.get("file").cloned().unwrap_or_default();
-        crate::webhook::grabbed(state, crate::webhook::Grab { indexer: id, indexer_name: ix.name.clone(), indexer_tags: ix.cfg.tags.clone(), title: title.clone(), source: who.event_source, peer: who.peer });
+        crate::webhook::grabbed(
+            state,
+            crate::webhook::Grab {
+                indexer: id,
+                indexer_name: ix.name.clone(),
+                indexer_tags: ix.cfg.tags.clone(),
+                title: title.clone(),
+                source: who.event_source,
+                peer: who.peer,
+            },
+        );
         ix.remember(crate::history::Entry {
             at_ms: state.now_ms().0,
             indexer: id,
@@ -982,11 +1119,24 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
     });
     ix.record_grab(got.as_ref().map(|_| ()), state.now_ms());
     match got {
-        Ok(Grabbed::File(resp)) => (answer(StatusCode::OK, Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }), resp.body), GRAB_OK),
+        Ok(Grabbed::File(resp)) => (
+            answer(
+                StatusCode::OK,
+                Some(if usenet { "application/x-nzb" } else { "application/x-bittorrent" }),
+                resp.body,
+            ),
+            GRAB_OK,
+        ),
         Ok(Grabbed::Magnet(magnet)) => (redirect(&magnet), GRAB_OK),
         Err(f) => {
             let (answer, counted) = grab_failed(state, ix, &f);
-            (answer, counted.then(|| GrabCount { upstream: Upstream::Asked, failure: Some((ix.redact(&f.message).into_owned(), f.status)) }))
+            (
+                answer,
+                counted.then(|| GrabCount {
+                    upstream: Upstream::Asked,
+                    failure: Some((ix.redact(&f.message).into_owned(), f.status)),
+                }),
+            )
         }
     }
 }
@@ -995,7 +1145,8 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
 #[cold]
 fn not_a_torrent(resp: &dredgr_engine::search::Response) -> crate::indexer::Failure {
     let ct = resp.header("content-type").unwrap_or("none");
-    let what = if resp.body.is_empty() { "an empty answer".to_string() } else { format!("{} bytes of {ct}", resp.body.len()) };
+    let what =
+        if resp.body.is_empty() { "an empty answer".to_string() } else { format!("{} bytes of {ct}", resp.body.len()) };
     crate::indexer::Failure::new(format!("the site's answer is not a torrent file ({what}, HTTP {})", resp.status))
 }
 
@@ -1067,7 +1218,15 @@ mod tests {
     /// service's.
     async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
         let keyed = p.get("apikey").is_some_and(|k| *k == state.api_key);
-        super::download(state, id, p, keyed, super::Grabber { source: String::new(), event_source: String::new(), peer: None }, std::time::Instant::now()).await
+        super::download(
+            state,
+            id,
+            p,
+            keyed,
+            super::Grabber { source: String::new(), event_source: String::new(), peer: None },
+            std::time::Instant::now(),
+        )
+        .await
     }
     use crate::indexer::unix_now;
 
@@ -1076,7 +1235,21 @@ mod tests {
     /// it can be smaller than it.
     #[test]
     fn a_grab_stays_out_of_a_requests_future() {
-        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: None, torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        let state = state_of(Indexer::new(crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: None,
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        }));
         let req = Request::builder().uri("/1/download").body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let request = std::mem::size_of_val(&handle_from(state.clone(), req, None));
         let who = Grabber { source: String::new(), event_source: String::new(), peer: None };
@@ -1133,15 +1306,27 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
         assert_eq!(v["title"], "One or more validation errors occurred.");
         assert_eq!(v["status"], 400);
-        assert_eq!(v["errors"], serde_json::json!({"season": ["The value 'one' is not valid for season."], "tvdbid": ["The value 'x1' is not valid for tvdbid."]}));
-        assert!(v["traceId"].as_str().is_some_and(|t| t.len() == 55 && t.starts_with("00-") && t.ends_with("-00")), "{body}");
+        assert_eq!(
+            v["errors"],
+            serde_json::json!({"season": ["The value 'one' is not valid for season."], "tvdbid": ["The value 'x1' is not valid for tvdbid."]})
+        );
+        assert!(
+            v["traceId"].as_str().is_some_and(|t| t.len() == 55 && t.starts_with("00-") && t.ends_with("-00")),
+            "{body}"
+        );
         let (_, other) = refusal("t=movie&tmdbid=12x").expect("refused");
         assert_ne!(serde_json::from_str::<serde_json::Value>(&other).expect("JSON")["traceId"], v["traceId"]);
     }
 
     #[test]
     fn numbers_empty_values_and_other_parameters_are_not_refused() {
-        for q in ["t=tvsearch&season=2&tvdbid=71663&tmdbid=278", "t=tvsearch&season=&tvdbid=", "t=tvsearch&season=-1", "t=movie&imdbid=abc&year=abc&ep=x", "t=tvsearch&tvdbid=99999999999"] {
+        for q in [
+            "t=tvsearch&season=2&tvdbid=71663&tmdbid=278",
+            "t=tvsearch&season=&tvdbid=",
+            "t=tvsearch&season=-1",
+            "t=movie&imdbid=abc&year=abc&ep=x",
+            "t=tvsearch&tvdbid=99999999999",
+        ] {
             assert_eq!(refusal(q).is_some(), q.ends_with("99999999999"), "{q}");
         }
     }
@@ -1178,18 +1363,33 @@ mod tests {
         let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
         let addr = listener.local_addr().expect("addr");
         #[cfg(not(target_vendor = "apple"))]
-        let somaxconn: usize = std::fs::read_to_string("/proc/sys/net/core/somaxconn").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(4096);
+        let somaxconn: usize = std::fs::read_to_string("/proc/sys/net/core/somaxconn")
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(4096);
         // macOS's cap (128 by default), which `listen` takes silently.
         #[cfg(target_vendor = "apple")]
         let somaxconn: usize = {
             let (mut v, mut len) = (0 as libc::c_int, std::mem::size_of::<libc::c_int>());
             // SAFETY: `v` and `len` live across the call, which writes at most `len` bytes to `v`.
-            let rc = unsafe { libc::sysctlbyname(c"kern.ipc.somaxconn".as_ptr(), (&raw mut v).cast(), &mut len, std::ptr::null_mut(), 0) };
+            let rc = unsafe {
+                libc::sysctlbyname(
+                    c"kern.ipc.somaxconn".as_ptr(),
+                    (&raw mut v).cast(),
+                    &mut len,
+                    std::ptr::null_mut(),
+                    0,
+                )
+            };
             if rc == 0 { usize::try_from(v).unwrap_or(128) } else { 128 }
         };
         let n = 300.min(somaxconn);
         let clients = tokio::task::spawn_blocking(move || {
-            let threads: Vec<_> = (0..n).map(|_| std::thread::spawn(move || std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)))).collect();
+            let threads: Vec<_> = (0..n)
+                .map(|_| {
+                    std::thread::spawn(move || std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)))
+                })
+                .collect();
             threads.into_iter().map(|t| t.join().expect("thread")).collect::<Vec<_>>()
         })
         .await
@@ -1208,7 +1408,10 @@ mod tests {
         state.indexer(1).expect("indexer").ready().await.expect("definition");
         state.deadline.set(Duration::from_millis(400));
         let started = std::time::Instant::now();
-        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(http_body_util::Full::new(Bytes::new())).expect("request");
+        let req = Request::builder()
+            .uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k")
+            .body(http_body_util::Full::new(Bytes::new()))
+            .expect("request");
         let answer = super::handle(Arc::clone(&state), req).await;
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(350) && took < Duration::from_secs(5), "answered after {took:?}");
@@ -1221,16 +1424,25 @@ mod tests {
     #[tokio::test]
     async fn an_indexers_request_timeout_cuts_a_hung_site() {
         let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let state = timed_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_secs(60), Some(1));
+        let state =
+            timed_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_secs(60), Some(1));
         state.indexer(1).expect("indexer").ready().await.expect("definition");
         let started = std::time::Instant::now();
-        let req = Request::builder().uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k").body(http_body_util::Full::new(Bytes::new())).expect("request");
+        let req = Request::builder()
+            .uri("/api/v1/indexer/1/newznab?t=search&q=x&apikey=k")
+            .body(http_body_util::Full::new(Bytes::new()))
+            .expect("request");
         let answer = super::handle(Arc::clone(&state), req).await;
         let took = started.elapsed();
         assert!(took >= Duration::from_millis(950) && took < Duration::from_secs(5), "answered after {took:?}");
         assert_ne!(answer.status(), StatusCode::OK, "a hung site is a failure");
-        let why = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.map(|(_, why)| why);
-        assert_eq!(why.as_deref(), Some("the site did not answer within this indexer's limit of 1 s"), "the fixed limit, not the deadline or a learned one");
+        let why =
+            state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.map(|(_, why)| why);
+        assert_eq!(
+            why.as_deref(),
+            Some("the site did not answer within this indexer's limit of 1 s"),
+            "the fixed limit, not the deadline or a learned one"
+        );
         drop(hung);
     }
 
@@ -1267,9 +1479,16 @@ mod tests {
         let mut idle = connect().await.expect("connect");
         idle.write_all(b"GET /ping HTTP/1.1\r\nHost: x\r\n\r\n").await.expect("write");
         let mut slow = connect().await.expect("connect");
-        slow.write_all(b"GET /api/v1/indexer/1/newznab?t=search&q=x&apikey=k HTTP/1.1\r\nHost: x\r\n\r\n").await.expect("write");
+        slow.write_all(b"GET /api/v1/indexer/1/newznab?t=search&q=x&apikey=k HTTP/1.1\r\nHost: x\r\n\r\n")
+            .await
+            .expect("write");
         let from = Instant::now();
-        let (silent, partial, idle, slow) = tokio::join!(until_closed(silent, from), until_closed(partial, from), until_closed(idle, from), until_closed(slow, from));
+        let (silent, partial, idle, slow) = tokio::join!(
+            until_closed(silent, from),
+            until_closed(partial, from),
+            until_closed(idle, from),
+            until_closed(slow, from)
+        );
         for (what, after) in [("silent", silent.1), ("partial head", partial.1), ("kept alive", idle.1)] {
             assert!(after >= LIMIT - Duration::from_millis(50) && after < LIMIT * 3, "{what}: closed after {after:?}");
         }
@@ -1304,8 +1523,23 @@ mod tests {
             s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 21\r\n\r\nd4:infod6:lengthi1eee").await.expect("write");
             std::future::pending::<()>().await;
         });
-        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 3, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: new_base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let definition =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
+        let cfg = crate::config::IndexerConfig {
+            id: 3,
+            name: "x".into(),
+            definition: Some(definition),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: new_base,
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
         let state = Arc::new(State {
             api_key: "k".into(),
@@ -1363,18 +1597,35 @@ mod tests {
         let prowlarr = ProwlarrLinks::new(KEY).expect("key");
         let link = prowlarr.seal([3; 16], &format!("{base}download.php?id=5"));
         let ask = |apikey: Option<&str>, link: &str| {
-            let mut p = HashMap::from([("link".to_string(), link.to_string()), ("file".to_string(), "Some.Release.1080p".to_string())]);
+            let mut p = HashMap::from([
+                ("link".to_string(), link.to_string()),
+                ("file".to_string(), "Some.Release.1080p".to_string()),
+            ]);
             if let Some(k) = apikey {
                 p.insert("apikey".into(), k.into());
             }
             p
         };
-        assert_eq!(download(&state, 1, &ask(Some("k"), &link)).await.status(), StatusCode::NOT_FOUND, "no key imported");
+        assert_eq!(
+            download(&state, 1, &ask(Some("k"), &link)).await.status(),
+            StatusCode::NOT_FOUND,
+            "no key imported"
+        );
         *state.system.prowlarr_links.write().expect("lock") = ProwlarrLinks::new(KEY);
         assert_eq!(download(&state, 1, &ask(None, &link)).await.status(), StatusCode::NOT_FOUND, "without the API key");
-        assert_eq!(download(&state, 1, &ask(Some("other"), &link)).await.status(), StatusCode::NOT_FOUND, "another API key");
-        let another = ProwlarrLinks::new("1123456789abcdef0123456789abcdef").expect("key").seal([3; 16], &format!("{base}download.php?id=5"));
-        assert_eq!(download(&state, 1, &ask(Some("k"), &another)).await.status(), StatusCode::NOT_FOUND, "another key's link");
+        assert_eq!(
+            download(&state, 1, &ask(Some("other"), &link)).await.status(),
+            StatusCode::NOT_FOUND,
+            "another API key"
+        );
+        let another = ProwlarrLinks::new("1123456789abcdef0123456789abcdef")
+            .expect("key")
+            .seal([3; 16], &format!("{base}download.php?id=5"));
+        assert_eq!(
+            download(&state, 1, &ask(Some("k"), &another)).await.status(),
+            StatusCode::NOT_FOUND,
+            "another key's link"
+        );
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 0, "the site not asked");
 
         let r = download(&state, 1, &ask(Some("k"), &link)).await;
@@ -1383,9 +1634,16 @@ mod tests {
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
         let magnet = "magnet:?xt=urn:btih:a&dn=b";
         let r = download(&state, 1, &ask(Some("k"), &prowlarr.seal([9; 16], magnet))).await;
-        assert_eq!((r.status(), r.headers().get(LOCATION).map(|v| v.to_str().expect("text").to_string())), (StatusCode::MOVED_PERMANENTLY, Some(magnet.to_string())));
+        assert_eq!(
+            (r.status(), r.headers().get(LOCATION).map(|v| v.to_str().expect("text").to_string())),
+            (StatusCode::MOVED_PERMANENTLY, Some(magnet.to_string()))
+        );
         let own = state.links.seal(1, &base, "magnet:?xt=urn:btih:c");
-        assert_eq!(download(&state, 1, &ask(None, &own)).await.status(), StatusCode::MOVED_PERMANENTLY, "dredgr's own tokens still need no API key");
+        assert_eq!(
+            download(&state, 1, &ask(None, &own)).await.status(),
+            StatusCode::MOVED_PERMANENTLY,
+            "dredgr's own tokens still need no API key"
+        );
     }
 
     /// A local site answering every request with `answer` on kept-alive connections; counts
@@ -1428,8 +1686,23 @@ mod tests {
 
     /// [`one_indexer`] with a fixed request timeout of `timeout_s` seconds.
     fn timed_indexer(base: String, deadline: Duration, timeout_s: Option<u64>) -> Arc<State> {
-        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: timeout_s, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let definition =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: Some(definition),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: base,
+            settings: Vec::new(),
+            request_timeout_s: timeout_s,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         Arc::new(State {
             api_key: "k".into(),
             url_base: String::new(),
@@ -1450,35 +1723,106 @@ mod tests {
         use http_body_util::BodyExt as _;
         let dir = std::env::temp_dir().join(format!("dredgr-redact-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
+            .expect("definition");
         let settings = "settings:\n  - {name: username, type: text, label: User}\n  - {name: password, type: password, label: Password}\n  - {name: passkey, type: text, label: Passkey}\n  - {name: pin, type: text, label: PIN}\n  - {name: sort, type: select, label: Sort, default: seeders, options: {seeders: Seeders, size: Size}}\n  - {name: freeleech, type: checkbox, label: Freeleech, default: false}\n";
         let path = dir.join("redact.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-        let cfg = crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "alice.b"), ("password", "s3cr3t pw&x"), ("passkey", "0123abcd"), ("pin", "42"), ("sort", "seeders"), ("freeleech", "true")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: Some(path),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: set(&[
+                ("username", "alice.b"),
+                ("password", "s3cr3t pw&x"),
+                ("passkey", "0123abcd"),
+                ("pin", "42"),
+                ("sort", "seeders"),
+                ("freeleech", "true"),
+            ]),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
         for v in ["alice.b", "s3cr3t pw&x", "0123abcd"] {
             assert!(ready.secrets.iter().any(|s| s == v), "{v} is a secret");
         }
-        assert!(!ready.secrets.iter().any(|s| ["seeders", "true", "42"].contains(&s.as_str())), "select, checkbox and short values are not");
+        assert!(
+            !ready.secrets.iter().any(|s| ["seeders", "true", "42"].contains(&s.as_str())),
+            "select, checkbox and short values are not"
+        );
         let state = one_indexer("http://127.0.0.1:9/".into(), Duration::from_secs(1));
         let message = "redirects: to http://site/dl.php?passkey=0123abcd&pw=s3cr3t%20pw%26x for alice.b (s3cr3t pw&x), sort seeders, true, pin 42";
-        let f = crate::indexer::Failure { message: message.into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false };
-        let body = String::from_utf8(failure_answer(&state, &ix, &f).into_body().collect().await.expect("body").to_bytes().to_vec()).expect("utf-8");
+        let f = crate::indexer::Failure {
+            message: message.into(),
+            upstream_429: None,
+            unsupported: false,
+            local: false,
+            status: None,
+            no_backoff: false,
+            login_rejected: false,
+        };
+        let body = String::from_utf8(
+            failure_answer(&state, &ix, &f).into_body().collect().await.expect("body").to_bytes().to_vec(),
+        )
+        .expect("utf-8");
         for secret in ["0123abcd", "s3cr3t", "alice.b", "%20pw%26x"] {
             assert!(!body.contains(secret), "{secret} in {body}");
         }
         assert!(body.contains("passkey=&lt;redacted&gt;&amp;pw=&lt;redacted&gt; for &lt;redacted&gt; (&lt;redacted&gt;), sort seeders, true, pin 42"), "{body}");
 
-        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("k/y+1".into()), additional_parameters: None };
-        let ix = Indexer::new(crate::config::IndexerConfig { id: 2, name: "tz".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
-        assert_eq!(ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"), "GET /api?t=caps&apikey=<redacted> (<redacted>)");
+        let tz = crate::config::TorznabConfig {
+            api_path: "/api".into(),
+            api_key: Some("k/y+1".into()),
+            additional_parameters: None,
+        };
+        let ix = Indexer::new(crate::config::IndexerConfig {
+            id: 2,
+            name: "tz".into(),
+            definition: None,
+            torznab: Some(tz),
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        });
+        assert_eq!(
+            ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"),
+            "GET /api?t=caps&apikey=<redacted> (<redacted>)"
+        );
         assert!(matches!(ix.redact("nothing here"), std::borrow::Cow::Borrowed(_)));
 
         let bare = dir.join("bare.yml");
         std::fs::write(&bare, def.replace("settings: []\n", "")).expect("write");
-        let cfg = crate::config::IndexerConfig { id: 3, name: "bare".into(), definition: Some(bare), torznab: None, native: None, newznab: None, base_url: "http://127.0.0.1:9/".into(), settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 3,
+            name: "bare".into(),
+            definition: Some(bare),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: "http://127.0.0.1:9/".into(),
+            settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let ix = Indexer::new(cfg);
         ix.ready().await.expect("compiles");
         assert_eq!(ix.redact("bob.c hunter22 x-other-1"), "<redacted> <redacted> <redacted>");
@@ -1491,16 +1835,32 @@ mod tests {
     /// held against it (the API refuses such an indexer). Chosen, it searches.
     #[tokio::test]
     async fn an_unchosen_select_fails_the_indexer_unsent() {
-        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let (base, count) =
+            fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
         let dir = std::env::temp_dir().join(format!("dredgr-unchosen-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
+            .expect("definition");
         let settings = "settings:\n  - {name: sort, type: select, label: Sort, default: t, options: {time: Time, size: Size}}\n  - {name: cats, type: multi-select, label: Cats, defaults: [a], options: {a: A, b: B}}\n";
         let path = dir.join("unchosen.yml");
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let state_with = |settings: &[(&str, &str)]| {
             let settings = settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-            state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path.clone()), torznab: None, native: None, newznab: None, base_url: base.clone(), settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }))
+            state_of(Indexer::new(crate::config::IndexerConfig {
+                id: 1,
+                name: "x".into(),
+                definition: Some(path.clone()),
+                torznab: None,
+                native: None,
+                newznab: None,
+                base_url: base.clone(),
+                settings,
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            }))
         };
         let state = state_with(&[]);
         let why = "setting \"sort\" must be set: the definition's default \"t\" is not one of its options (\"time\", \"size\")";
@@ -1511,13 +1871,28 @@ mod tests {
         }
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 0, "requests that reached the site");
         assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off");
-        std::fs::write(&path, def.replace("settings: []\n", &settings.replace("default: t,", "default: time,").replace("defaults: [a]", "defaults: [a, c]"))).expect("write");
+        std::fs::write(
+            &path,
+            def.replace(
+                "settings: []\n",
+                &settings.replace("default: t,", "default: time,").replace("defaults: [a]", "defaults: [a, c]"),
+            ),
+        )
+        .expect("write");
         let (_, body) = get(&state_with(&[]), "/1/api?t=search&q=x&apikey=k").await;
-        let why = "setting \"cats\" must be set: the definition's default \"a,c\" is not one of its options (\"a\", \"b\")";
-        assert!(body.contains(&why.replace('"', "&quot;")), "a multi-select's defaults that are not all options must be chosen too: {body}");
+        let why =
+            "setting \"cats\" must be set: the definition's default \"a,c\" is not one of its options (\"a\", \"b\")";
+        assert!(
+            body.contains(&why.replace('"', "&quot;")),
+            "a multi-select's defaults that are not all options must be chosen too: {body}"
+        );
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let (status, body) = get(&state_with(&[("sort", "size")]), "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(status, StatusCode::OK, "any value given counts as chosen (the API checks values; a refresh may change options)");
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "any value given counts as chosen (the API checks values; a refresh may change options)"
+        );
         assert!(!body.contains("error"), "{body}");
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "the chosen indexer searched");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1532,18 +1907,38 @@ mod tests {
         let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 65\r\n\r\n<html><body><div class=\"error\">Search is down</div></body></html>").await;
         let dir = std::env::temp_dir().join(format!("dredgr-sitesays-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")).expect("definition");
+        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
+            .expect("definition");
         assert_eq!(def.matches("\n  rows:\n").count(), 1);
         let path = dir.join("sitesays.yml");
-        std::fs::write(&path, def.replace("\n  rows:\n", "\n  error:\n    - selector: div.error\n  rows:\n")).expect("write");
-        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(path), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        std::fs::write(&path, def.replace("\n  rows:\n", "\n  error:\n    - selector: div.error\n  rows:\n"))
+            .expect("write");
+        let state = state_of(Indexer::new(crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: Some(path),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: base,
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        }));
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
         assert!(body.contains("disabled till"), "{body}");
         let ix = state.indexer(1).expect("indexer");
         assert!(ix.disabled(crate::indexer::UnixMs::now()).is_some(), "backed off");
-        assert!(ix.status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why == "the site says: Search is down"));
+        assert!(
+            ix.status(crate::indexer::UnixMs::now())
+                .last_failure
+                .is_some_and(|(_, why)| why == "the site says: Search is down")
+        );
         let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "not sent");
@@ -1555,15 +1950,46 @@ mod tests {
     /// whole search). A page of only such rows fails as before.
     #[tokio::test]
     async fn a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds() {
-        let row = |id: u32, date: &str| format!("<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">M</a></td><td><a href=\"details.php?id={id}\" title=\"Release {id}\">R</a></td><td><a href=\"download.php?id={id}\">d</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"{date}\">x</span></td><td class=\"size\">1 GB</td><td class=\"snatched\">1</td><td class=\"seeders\">2</td><td class=\"leechers\">3</td></tr>");
+        let row = |id: u32, date: &str| {
+            format!(
+                "<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">M</a></td><td><a href=\"details.php?id={id}\" title=\"Release {id}\">R</a></td><td><a href=\"download.php?id={id}\">d</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"{date}\">x</span></td><td class=\"size\">1 GB</td><td class=\"snatched\">1</td><td class=\"seeders\">2</td><td class=\"leechers\">3</td></tr>"
+            )
+        };
         let site = |rows: String| -> &'static [u8] {
             let body = format!("<html><body><table id=\"torrents\"><tbody>{rows}</tbody></table></body></html>");
-            Box::leak(format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len()).into_bytes().into_boxed_slice())
+            Box::leak(
+                format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len())
+                    .into_bytes()
+                    .into_boxed_slice(),
+            )
         };
-        let def = Some(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")));
-        let indexer = |base: String| Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: def.clone(), torznab: None, native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() });
+        let def =
+            Some(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")));
+        let indexer = |base: String| {
+            Indexer::new(crate::config::IndexerConfig {
+                id: 1,
+                name: "x".into(),
+                definition: def.clone(),
+                torznab: None,
+                native: None,
+                newznab: None,
+                base_url: base,
+                settings: Vec::new(),
+                request_timeout_s: None,
+                tags: Vec::new(),
+                sync_profile: 1,
+                options: Default::default(),
+                source: Default::default(),
+            })
+        };
 
-        let (base, count) = fixed_site(site(format!("{}{}{}", row(1, "2024-11-05 10:00:00"), row(2, "last tuesday"), row(3, "2024-11-04 10:00:00")))).await;
+        let (base, count) = fixed_site(site(format!(
+            "{}{}{}",
+            row(1, "2024-11-05 10:00:00"),
+            row(2, "last tuesday"),
+            row(3, "2024-11-04 10:00:00")
+        )))
+        .await;
         let state = state_of(indexer(base));
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
@@ -1577,18 +2003,30 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{health}");
         assert!(health.contains("\"indexersLeavingRowsOut\"") && health.contains("\"indexers\":[1]"), "{health}");
 
-        let (base, _) = fixed_site(site(format!("{}{}", row(1, "2024-11-05 10:00:00"), row(3, "2024-11-04 10:00:00")))).await;
+        let (base, _) =
+            fixed_site(site(format!("{}{}", row(1, "2024-11-05 10:00:00"), row(3, "2024-11-04 10:00:00")))).await;
         let state_ok = state_of(indexer(base));
         state_ok.indexer(1).expect("indexer").left_out.store(true, std::sync::atomic::Ordering::Relaxed);
         let (_, body) = get(&state_ok, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(body.matches("<item>").count(), 2, "{body}");
-        assert!(!get(&state_ok, "/dredgr/v1/health/checks?apikey=k").await.1.contains("indexersLeavingRowsOut"), "a search that reads every row clears it");
+        assert!(
+            !get(&state_ok, "/dredgr/v1/health/checks?apikey=k").await.1.contains("indexersLeavingRowsOut"),
+            "a search that reads every row clears it"
+        );
 
         let (base, _) = fixed_site(site(row(2, "last tuesday"))).await;
         let state = state_of(indexer(base));
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_ne!(status, StatusCode::OK, "{body}");
-        assert!(state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why.starts_with("row: row 0: ")), "{body}");
+        assert!(
+            state
+                .indexer(1)
+                .expect("indexer")
+                .status(crate::indexer::UnixMs::now())
+                .last_failure
+                .is_some_and(|(_, why)| why.starts_with("row: row 0: ")),
+            "{body}"
+        );
     }
 
     /// An app pages a feed as Sonarr's `HttpIndexerBase` does: the next page (`offset` plus
@@ -1599,7 +2037,11 @@ mod tests {
     async fn a_site_without_paging_answers_every_release_past_limit() {
         let rows: String = (1..=3).map(|id| format!("<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">M</a></td><td><a href=\"details.php?id={id}\" title=\"Release {id}\">R</a></td><td><a href=\"download.php?id={id}\">d</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-11-05 10:00:00\">x</span></td><td class=\"size\">1 GB</td><td class=\"snatched\">1</td><td class=\"seeders\">2</td><td class=\"leechers\">3</td></tr>")).collect();
         let body = format!("<html><body><table id=\"torrents\"><tbody>{rows}</tbody></table></body></html>");
-        let answer = Box::leak(format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len()).into_bytes().into_boxed_slice());
+        let answer = Box::leak(
+            format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{body}", body.len())
+                .into_bytes()
+                .into_boxed_slice(),
+        );
         let (base, count) = fixed_site(answer).await;
         let state = one_indexer(base, Duration::from_secs(10));
         let (status, first) = get(&state, "/1/api?t=search&q=x&offset=0&limit=2&apikey=k").await;
@@ -1619,20 +2061,29 @@ mod tests {
     /// the site. Prowlarr sends all of them.
     #[tokio::test]
     async fn searches_queued_behind_a_429_are_not_sent() {
-        let (base, count) = fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
+        let (base, count) =
+            fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
         let state = one_indexer(base, Duration::from_secs(60));
         let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
         let started = std::time::Instant::now();
         let deadline = Instant::now() + state.deadline.get();
-        let searches: Vec<_> = (0..5).map(|i| ix.search(&state, search_for(&format!("q{i}")), flight_key(&search_for(&format!("q{i}"))), deadline)).collect();
+        let searches: Vec<_> = (0..5)
+            .map(|i| {
+                ix.search(&state, search_for(&format!("q{i}")), flight_key(&search_for(&format!("q{i}"))), deadline)
+            })
+            .collect();
         let done = futures_join_all(searches).await;
         let took = started.elapsed();
         assert!(took < Duration::from_secs(1), "the queued searches waited for their turns: {took:?}");
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
-        let (led, rest): (Vec<_>, Vec<_>) = done.iter().partition(|(s, _)| s.result.as_ref().is_err_and(|f| f.upstream_429.is_some()));
+        let (led, rest): (Vec<_>, Vec<_>) =
+            done.iter().partition(|(s, _)| s.result.as_ref().is_err_and(|f| f.upstream_429.is_some()));
         assert_eq!(led.len(), 1);
-        assert!(rest.iter().all(|(s, _)| s.result.as_ref().is_err_and(|f| f.local)), "the others end as dredgr's own, unsent");
+        assert!(
+            rest.iter().all(|(s, _)| s.result.as_ref().is_err_and(|f| f.local)),
+            "the others end as dredgr's own, unsent"
+        );
         let (left, _) = ix.disabled(crate::indexer::UnixMs::now()).expect("in back-off");
         assert!((298..=300).contains(&left), "back-off left: {left} s");
     }
@@ -1642,10 +2093,26 @@ mod tests {
     /// `Retry-After`, as a site without a login does.
     #[tokio::test]
     async fn a_429_to_a_logged_in_search_backs_off_without_a_login() {
-        let (base, count) = fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
-        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincookie.yml"));
+        let (base, count) =
+            fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
+        let definition =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincookie.yml"));
         let settings = vec![("cookie".to_string(), "sid=s1".to_string())];
-        let state = state_of(Indexer::new(crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }));
+        let state = state_of(Indexer::new(crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: Some(definition),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: base,
+            settings,
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        }));
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
@@ -1659,7 +2126,8 @@ mod tests {
     /// kept until the indexer's next search.
     #[tokio::test]
     async fn the_sweep_forgets_finished_searches() {
-        let (base, _) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let (base, _) =
+            fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
         let state = one_indexer(base, Duration::from_secs(60));
         let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
@@ -1680,7 +2148,8 @@ mod tests {
     /// is not held against the site: no back-off.
     #[tokio::test]
     async fn a_search_without_a_turn_before_its_deadline_is_no_site_failure() {
-        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
+        let (base, count) =
+            fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 13\r\n\r\n<html></html>").await;
         let state = one_indexer(base, Duration::from_secs(1));
         let ix = state.indexer(1).expect("indexer");
         ix.ready().await.expect("definition");
@@ -1735,7 +2204,14 @@ mod tests {
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
                             let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                            let length = head
+                                .lines()
+                                .find_map(|l| {
+                                    l.to_ascii_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .and_then(|v| v.trim().parse::<usize>().ok())
+                                })
+                                .unwrap_or(0);
                             if buf.len() < end + 4 + length {
                                 break;
                             }
@@ -1743,21 +2219,33 @@ mod tests {
                             let line = head.lines().next().unwrap_or_default().to_string();
                             let current = site.session.load(SeqCst);
                             let cookie = format!("sid={current}");
-                            let has_session = current != 0 && head.lines().any(|l| l.to_ascii_lowercase().starts_with("cookie:") && l.split([':', ';']).any(|c| c.trim() == cookie));
+                            let has_session = current != 0
+                                && head.lines().any(|l| {
+                                    l.to_ascii_lowercase().starts_with("cookie:")
+                                        && l.split([':', ';']).any(|c| c.trim() == cookie)
+                                });
                             let answer = if line.starts_with("POST /takelogin.php") {
                                 site.logins.fetch_add(1, SeqCst);
                                 if site.refuse.load(SeqCst) {
                                     let page = "<html><body><div class=\"error\">Wrong password</div></body></html>";
-                                    format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}", page.len())
+                                    format!(
+                                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
+                                        page.len()
+                                    )
                                 } else {
                                     let n = site.session.fetch_add(1, SeqCst) + 1;
-                                    format!("HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n")
+                                    format!(
+                                        "HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n"
+                                    )
                                 }
                             } else if line.starts_with("GET /download.php") {
                                 site.grabs.fetch_add(1, SeqCst);
                                 if has_session {
                                     let file = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
-                                    format!("HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: {}\r\n\r\n{file}", file.len())
+                                    format!(
+                                        "HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: {}\r\n\r\n{file}",
+                                        file.len()
+                                    )
                                 } else {
                                     "HTTP/1.1 302 Found\r\nlocation: login.php?returnto=%2Fdownload.php\r\ncontent-length: 0\r\n\r\n".to_string()
                                 }
@@ -1766,13 +2254,19 @@ mod tests {
                             } else if line.starts_with("GET /browse.php") {
                                 site.searches.fetch_add(1, SeqCst);
                                 if has_session {
-                                    format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{ROW}", ROW.len())
+                                    format!(
+                                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{ROW}",
+                                        ROW.len()
+                                    )
                                 } else {
                                     "HTTP/1.1 302 Found\r\nlocation: login.php\r\ncontent-length: 0\r\n\r\n".to_string()
                                 }
                             } else {
                                 let page = "<html><body><a href=\"logout.php\">Logout</a></body></html>";
-                                format!("HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}", page.len())
+                                format!(
+                                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
+                                    page.len()
+                                )
                             };
                             if s.write_all(answer.as_bytes()).await.is_err() {
                                 return;
@@ -1795,13 +2289,29 @@ mod tests {
     }
 
     fn login_config(base: String, password: &str) -> crate::config::IndexerConfig {
-        let definition = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
+        let definition =
+            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
         let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), password.to_string())];
-        crate::config::IndexerConfig { id: 1, name: "x".into(), definition: Some(definition), torznab: None, native: None, newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() }
+        crate::config::IndexerConfig {
+            id: 1,
+            name: "x".into(),
+            definition: Some(definition),
+            torznab: None,
+            native: None,
+            newznab: None,
+            base_url: base,
+            settings,
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        }
     }
 
     fn login_indexer_with(cfg: crate::config::IndexerConfig) -> Indexer {
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         Indexer::with_limits(cfg, limits)
     }
 
@@ -1851,7 +2361,11 @@ mod tests {
         let (store, saver, state, _) = start(login_config(base.clone(), "p")).await;
         let done = burst(&state, 1, "a").await;
         assert!(done[0].0.result.is_ok());
-        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 2), "turned away, one login, asked again");
+        assert_eq!(
+            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+            (1, 2),
+            "turned away, one login, asked again"
+        );
         saver.flush().await;
         store.close().await;
 
@@ -1859,7 +2373,11 @@ mod tests {
         assert_eq!(dropped, 0);
         let done = burst(&state, 1, "b").await;
         assert!(done[0].0.result.is_ok());
-        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 3), "the saved session is sent: no login");
+        assert_eq!(
+            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+            (1, 3),
+            "the saved session is sent: no login"
+        );
         saver.flush().await;
         store.close().await;
 
@@ -1871,7 +2389,15 @@ mod tests {
         let digest = sessions::credentials(&state.indexer(1).expect("indexer").cfg).expect("digest");
         let mut stored = None;
         for _ in 0..200 {
-            stored = store.call(|c| c.query_row("SELECT credentials, cookies FROM session WHERE indexer = 1", [], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))).optional()).await.expect("read");
+            stored = store
+                .call(|c| {
+                    c.query_row("SELECT credentials, cookies FROM session WHERE indexer = 1", [], |r| {
+                        Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))
+                    })
+                    .optional()
+                })
+                .await
+                .expect("read");
             if stored.as_ref().is_some_and(|(_, k)| k.contains("\"2\"")) {
                 break;
             }
@@ -1887,7 +2413,19 @@ mod tests {
     async fn burst(state: &Arc<State>, n: usize, tag: &str) -> Vec<(Arc<crate::indexer::Searched>, bool)> {
         let ix = state.indexer(1).expect("indexer");
         let deadline = Instant::now() + state.deadline.get();
-        futures_join_all((0..n).map(|i| ix.search(state, search_for(&format!("{tag}{i}")), flight_key(&search_for(&format!("{tag}{i}"))), deadline)).collect()).await
+        futures_join_all(
+            (0..n)
+                .map(|i| {
+                    ix.search(
+                        state,
+                        search_for(&format!("{tag}{i}")),
+                        flight_key(&search_for(&format!("{tag}{i}"))),
+                        deadline,
+                    )
+                })
+                .collect(),
+        )
+        .await
     }
 
     /// A session ended in a burst: searches that find the session
@@ -1912,7 +2450,10 @@ mod tests {
         let _ = burst(&state, 1, "c").await;
         let logins = site.logins.load(SeqCst);
         let done = burst(&state, 3, "d").await;
-        assert!(done.iter().all(|(s, _)| s.result.is_ok()), "one search logs in again; with that session valid, searches need no login");
+        assert!(
+            done.iter().all(|(s, _)| s.result.is_ok()),
+            "one search logs in again; with that session valid, searches need no login"
+        );
         assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
     }
 
@@ -1937,7 +2478,14 @@ mod tests {
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
                             let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok())).unwrap_or(0);
+                            let length = head
+                                .lines()
+                                .find_map(|l| {
+                                    l.to_ascii_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .and_then(|v| v.trim().parse::<usize>().ok())
+                                })
+                                .unwrap_or(0);
                             if buf.len() < end + 4 + length {
                                 break;
                             }
@@ -1952,11 +2500,18 @@ mod tests {
                                 (200, format!("{{\"token\":\"t{n}\"}}"))
                             } else if line.starts_with("GET /api/v1/jackett/torrents?") {
                                 site.searches.fetch_add(1, SeqCst);
-                                if has_token { (200, ROWS.to_string()) } else { (401, r#"{"message":"Unauthenticated."}"#.to_string()) }
+                                if has_token {
+                                    (200, ROWS.to_string())
+                                } else {
+                                    (401, r#"{"message":"Unauthenticated."}"#.to_string())
+                                }
                             } else {
                                 (404, String::new())
                             };
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            let answer = format!(
+                                "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                                body.len()
+                            );
                             if s.write_all(answer.as_bytes()).await.is_err() {
                                 return;
                             }
@@ -1980,22 +2535,61 @@ mod tests {
     async fn native_searches_share_one_login() {
         use std::sync::atomic::Ordering::SeqCst;
         let (base, site) = avistaz_site().await;
-        let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), "p".to_string()), ("pid".to_string(), " x ".to_string())];
-        let cfg = crate::config::IndexerConfig { id: 1, name: "az".into(), definition: None, torznab: None, native: Some("avistaz".into()), newznab: None, base_url: base, settings, request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), tracker_spacing: false, ..crate::transport::Limits::default() };
+        let settings = vec![
+            ("username".to_string(), "u".to_string()),
+            ("password".to_string(), "p".to_string()),
+            ("pid".to_string(), " x ".to_string()),
+        ];
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "az".into(),
+            definition: None,
+            torznab: None,
+            native: Some("avistaz".into()),
+            newznab: None,
+            base_url: base,
+            settings,
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
+        let limits = crate::transport::Limits {
+            spacing: Duration::from_millis(20),
+            tracker_spacing: false,
+            ..crate::transport::Limits::default()
+        };
         let state = login_state(Indexer::with_limits(cfg, limits));
         let ready = state.indexer(1).expect("indexer").ready().await.expect("native");
-        assert!(ready.caps.contains("<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />"), "{}", ready.caps);
+        assert!(
+            ready.caps.contains("<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />"),
+            "{}",
+            ready.caps
+        );
         let done = burst(&state, 5, "a").await;
         assert!(done.iter().all(|(s, _)| s.result.as_ref().is_ok_and(|r| r.len() == 1)));
-        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 5), "one login first, no search without the token");
+        assert_eq!(
+            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+            (1, 5),
+            "one login first, no search without the token"
+        );
         site.session.fetch_add(100, SeqCst);
         let done = burst(&state, 5, "b").await;
         assert!(done.iter().all(|(s, _)| s.result.is_ok()));
-        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (2, 15), "each turned away once, one login between them");
+        assert_eq!(
+            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+            (2, 15),
+            "each turned away once, one login between them"
+        );
         let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
         assert_eq!(status, StatusCode::OK);
-        assert!(feed.contains("<torznab:attr name=\"subs\" value=\"English\" />") && feed.contains("<category>2040</category>") && feed.contains("<torznab:attr name=\"minimumseedtime\" value=\"266400\" />"), "{feed}");
+        assert!(
+            feed.contains("<torznab:attr name=\"subs\" value=\"English\" />")
+                && feed.contains("<category>2040</category>")
+                && feed.contains("<torznab:attr name=\"minimumseedtime\" value=\"266400\" />"),
+            "{feed}"
+        );
     }
 
     /// An Anilibria site: a term's search finds `releases` releases (ids 1 to n), each with one
@@ -2015,20 +2609,30 @@ mod tests {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let line = String::from_utf8_lossy(&buf[..end]).lines().next().unwrap_or_default().to_string();
+                            let line =
+                                String::from_utf8_lossy(&buf[..end]).lines().next().unwrap_or_default().to_string();
                             buf.drain(..end + 4);
                             let path = line.split(' ').nth(1).unwrap_or_default().to_string();
                             asked.lock().expect("asked").push((Instant::now(), path.clone()));
                             let body = if path.starts_with("/api/v1/app/search/releases?") {
-                                serde_json::Value::from((1..=releases).map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>()).to_string()
-                            } else if let Some(id) = path.strip_prefix("/api/v1/anime/torrents/release/").and_then(|id| id.parse::<u64>().ok()) {
+                                serde_json::Value::from(
+                                    (1..=releases).map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>(),
+                                )
+                                .to_string()
+                            } else if let Some(id) = path
+                                .strip_prefix("/api/v1/anime/torrents/release/")
+                                .and_then(|id| id.parse::<u64>().ok())
+                            {
                                 serde_json::json!([{"id": id, "hash": format!("{id:040x}"), "size": 1000 + id, "label": format!("Show {id} - AniLiberty.TOP [WEBRip 1080p][HEVC][1-12]"), "seeders": 5, "leechers": 2, "completed_times": 9,
                                     "updated_at": "2026-10-16T04:50:14+00:00", "created_at": "2026-07-09T18:27:17+00:00",
                                     "release": {"id": id, "type": {"value": "TV"}, "name": {"main": "Шоу", "english": format!("Show {id}")}, "alias": "show", "year": 2026, "poster": {"src": "/p.jpg"}}}]).to_string()
                             } else {
                                 String::from("[]")
                             };
-                            let answer = format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            let answer = format!(
+                                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                                body.len()
+                            );
                             if s.write_all(answer.as_bytes()).await.is_err() {
                                 return;
                             }
@@ -2050,9 +2654,24 @@ mod tests {
     #[tokio::test]
     async fn anilibria_asks_a_searchs_releases_together() {
         let (base, asked) = anilibria_site(20).await;
-        let cfg = crate::config::IndexerConfig { id: 1, name: "al".into(), definition: None, torznab: None, native: Some("anilibria".into()), newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "al".into(),
+            definition: None,
+            torznab: None,
+            native: Some("anilibria".into()),
+            newznab: None,
+            base_url: base,
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let gap = Duration::from_millis(100);
-        let limits = crate::transport::Limits { spacing: gap, tracker_spacing: false, ..crate::transport::Limits::default() };
+        let limits =
+            crate::transport::Limits { spacing: gap, tracker_spacing: false, ..crate::transport::Limits::default() };
         let state = login_state(Indexer::with_limits(cfg, limits));
         state.indexer(1).expect("indexer").ready().await.expect("native");
         let (status, feed) = get(&state, "/1/api?t=search&q=show&apikey=k").await;
@@ -2103,8 +2722,16 @@ mod tests {
         assert!(done[0].0.result.is_ok(), "the session the grab got is the indexer's: a search needs no login");
         assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 1));
         site.session.fetch_add(100, SeqCst);
-        let (g1, g2, g3, searches) = tokio::join!(ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), ix.grab(&state, &ready, &link, deadline), burst(&state, 2, "b"));
-        assert!([g1, g2, g3].iter().all(is_file), "the site ends the session; three grabs and two searches at once share one login");
+        let (g1, g2, g3, searches) = tokio::join!(
+            ix.grab(&state, &ready, &link, deadline),
+            ix.grab(&state, &ready, &link, deadline),
+            ix.grab(&state, &ready, &link, deadline),
+            burst(&state, 2, "b")
+        );
+        assert!(
+            [g1, g2, g3].iter().all(is_file),
+            "the site ends the session; three grabs and two searches at once share one login"
+        );
         assert!(searches.iter().all(|(s, _)| s.result.is_ok()));
         assert_eq!(site.logins.load(SeqCst), 2, "one login for the five");
         let gone = ix.grab(&state, &ready, &format!("{base}gone.php?id=9"), deadline).await;
@@ -2113,7 +2740,11 @@ mod tests {
         let magnet = ix.grab(&state, &ready, &format!("{base}magnet.php?id=3"), deadline).await;
         assert!(matches!(&magnet, Ok(Grabbed::Magnet(m)) if m.starts_with("magnet:?xt=urn:btih:0123")), "{magnet:?}");
         let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
-        assert_eq!(status, StatusCode::OK, "through the API, with the link of a feed: the site ended the session again");
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "through the API, with the link of a feed: the site ended the session again"
+        );
         site.session.fetch_add(100, SeqCst);
         let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
@@ -2123,10 +2754,18 @@ mod tests {
         site.refuse.store(true, SeqCst);
         site.session.fetch_add(100, SeqCst);
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::INTERNAL_SERVER_ERROR, "a refused login: the grab fails after one login, with the reason");
+        assert_eq!(
+            r.status(),
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "a refused login: the grab fails after one login, with the reason"
+        );
         assert_eq!(site.logins.load(SeqCst), 4);
         let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS, "the failure put the indexer into back-off: the next grab is refused without the site");
+        assert_eq!(
+            r.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "the failure put the indexer into back-off: the next grab is refused without the site"
+        );
         assert!(r.headers().contains_key(RETRY_AFTER));
         assert_eq!(site.logins.load(SeqCst), 4);
     }
@@ -2151,17 +2790,28 @@ mod tests {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            let target =
+                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
                             buf.drain(..end + 4);
                             let (status, body) = if target.contains("t=caps") {
                                 counts[0].fetch_add(1, SeqCst);
                                 (caps_status, "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
                             } else if target.starts_with("/tz/api?") && usenet {
                                 counts[1].fetch_add(1, SeqCst);
-                                (200, format!("<rss version=\"2.0\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"5000\"/><newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/><newznab:attr name=\"seeders\" value=\"9\"/></item></channel></rss>"))
+                                (
+                                    200,
+                                    format!(
+                                        "<rss version=\"2.0\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"5000\"/><newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/><newznab:attr name=\"seeders\" value=\"9\"/></item></channel></rss>"
+                                    ),
+                                )
                             } else if target.starts_with("/tz/api?") {
                                 counts[1].fetch_add(1, SeqCst);
-                                (200, format!("<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"))
+                                (
+                                    200,
+                                    format!(
+                                        "<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
+                                    ),
+                                )
                             } else if target == "/tz/download/1.torrent" {
                                 counts[2].fetch_add(1, SeqCst);
                                 (200, "d4:infod6:lengthi1eee".to_string())
@@ -2194,7 +2844,17 @@ mod tests {
     #[tokio::test]
     async fn the_test_action_and_the_backoff() {
         use crate::indexer::{Failure, LADDER};
-        let failed = || Err(Failure { message: "site failed".into(), upstream_429: None, unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false });
+        let failed = || {
+            Err(Failure {
+                message: "site failed".into(),
+                upstream_429: None,
+                unsupported: false,
+                local: false,
+                status: None,
+                no_backoff: false,
+                login_rejected: false,
+            })
+        };
         let left = |ix: &Indexer| ix.disabled(crate::indexer::UnixMs::now()).map(|(left, _)| left);
         let (base, counts) = torznab_site(200, false).await;
         let state = torznab_indexer(base, false);
@@ -2206,20 +2866,36 @@ mod tests {
         assert!(ix.test(&state, deadline).await.is_ok_and(|r| r.len() == 1), "sent in back-off, and works");
         assert_eq!(left(&ix), None, "a test that works ends the back-off");
         let status = ix.status(crate::indexer::UnixMs::now());
-        assert_eq!((status.failing_since, status.last_failure.map(|(_, why)| why)), (None, Some("site failed".into())), "no longer failing, the last failure kept");
+        assert_eq!(
+            (status.failing_since, status.last_failure.map(|(_, why)| why)),
+            (None, Some("site failed".into())),
+            "no longer failing, the last failure kept"
+        );
         assert_eq!(counts[1].load(std::sync::atomic::Ordering::SeqCst), 1, "one search sent");
         ix.record(&failed(), crate::indexer::UnixMs::now());
-        assert!(left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]), "stepped down once, so the next failure is the second step again");
+        assert!(
+            left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]),
+            "stepped down once, so the next failure is the second step again"
+        );
 
         // A site that refuses connections: each failing test climbs one step, sent in back-off
         // or not (Prowlarr: 300 s, then 900 s for a test in that back-off).
         let cfg = crate::config::IndexerConfig { base_url: "http://127.0.0.1:9/tz".into(), ..ix.cfg.clone() };
-        let refused = Arc::new(Indexer::with_limits(cfg, crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() }));
+        let refused = Arc::new(Indexer::with_limits(
+            cfg,
+            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() },
+        ));
         for round in 0..3 {
             assert!(refused.test(&state, deadline).await.is_err(), "round {round}");
             let step = LADDER[round + 1];
             assert!(left(&refused).is_some_and(|l| l > step - 5 && l <= step), "round {round}: {:?}", left(&refused));
-            assert!(refused.status(crate::indexer::UnixMs::now()).last_failure.is_some_and(|(_, why)| why.contains("127.0.0.1:9")), "round {round}: the failing test's reason");
+            assert!(
+                refused
+                    .status(crate::indexer::UnixMs::now())
+                    .last_failure
+                    .is_some_and(|(_, why)| why.contains("127.0.0.1:9")),
+                "round {round}: the failing test's reason"
+            );
         }
     }
 
@@ -2249,14 +2925,28 @@ mod tests {
                 let saver = Saver::new(store.clone());
                 let cfg = stored.into_iter().next().expect("indexer");
                 let ix = Indexer::new(cfg).saving(&saver, None, statuses.remove(&1), None);
-                let state = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }), ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state") });
+                let state = Arc::new(State {
+                    config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
+                    ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state")
+                });
                 (store, saver, state)
             }
         };
         let (store, saver, state) = start().await;
         let ix = state.indexer(1).expect("indexer");
         let now = unix_now();
-        ix.record(&Err(Failure { message: "HTTP 429".into(), upstream_429: Some(Some(3600)), unsupported: false, local: false, status: None, no_backoff: false, login_rejected: false }), crate::indexer::UnixMs::from_s(now));
+        ix.record(
+            &Err(Failure {
+                message: "HTTP 429".into(),
+                upstream_429: Some(Some(3600)),
+                unsupported: false,
+                local: false,
+                status: None,
+                no_backoff: false,
+                login_rejected: false,
+            }),
+            crate::indexer::UnixMs::from_s(now),
+        );
         let before = ix.status(crate::indexer::UnixMs::from_s(now));
         assert!(before.disabled_until.is_some());
         drop((ix, state));
@@ -2269,7 +2959,10 @@ mod tests {
         let (code, _) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(code, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
         assert_eq!(counts[1].load(SeqCst), 0, "the site was not asked");
-        assert!(ix.test(&state, Instant::now() + Duration::from_secs(10)).await.is_ok(), "the test action ends it; that is saved without a flush (the save queues its own write)");
+        assert!(
+            ix.test(&state, Instant::now() + Duration::from_secs(10)).await.is_ok(),
+            "the test action ends it; that is saved without a flush (the save queues its own write)"
+        );
         let mut row = None;
         for _ in 0..200 {
             row = store.call(|c| status::load(c)).await.expect("load").remove(&1);
@@ -2295,10 +2988,29 @@ mod tests {
         torznab_indexer_with(base, usenet, spacing, Default::default())
     }
 
-    fn torznab_indexer_with(base: String, usenet: bool, spacing: Duration, options: crate::config::IndexerOptions) -> Arc<State> {
+    fn torznab_indexer_with(
+        base: String,
+        usenet: bool,
+        spacing: Duration,
+        options: crate::config::IndexerOptions,
+    ) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab, native: None, newznab, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options, source: Default::default() };
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "tz".into(),
+            definition: None,
+            torznab,
+            native: None,
+            newznab,
+            base_url: base,
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options,
+            source: Default::default(),
+        };
         let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
         state_of(Indexer::with_limits(cfg, limits))
     }
@@ -2326,7 +3038,12 @@ mod tests {
     }
 
     /// [`get_with`] from the client address `peer`.
-    async fn get_from(state: &Arc<State>, uri: &str, headers: &[(&str, &str)], peer: Option<std::net::IpAddr>) -> (StatusCode, String) {
+    async fn get_from(
+        state: &Arc<State>,
+        uri: &str,
+        headers: &[(&str, &str)],
+        peer: Option<std::net::IpAddr>,
+    ) -> (StatusCode, String) {
         use http_body_util::BodyExt as _;
         let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
         for (k, v) in headers {
@@ -2346,35 +3063,64 @@ mod tests {
         use crate::proxy::{Kind, Proxy, testing};
         use std::sync::atomic::Ordering::SeqCst;
         let (base, counts) = torznab_site(200, false).await;
-        let (port, log, _) = testing::start(testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false }).await;
-        let proxy = Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: "pu".into(), password: "pp".into() };
+        let (port, log, _) =
+            testing::start(testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false })
+                .await;
+        let proxy =
+            Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: "pu".into(), password: "pp".into() };
         let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         let state = state_of(Indexer::with_limits(cfg.clone(), limits).through(Some(proxy)));
         let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(status, StatusCode::OK, "{feed}");
         let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        assert_eq!(download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(), StatusCode::OK);
+        assert_eq!(
+            download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(),
+            StatusCode::OK
+        );
         let seen = log.lock().expect("log").clone();
         let site = base.trim_start_matches("http://");
         assert_eq!(seen.len(), 3, "{seen:?}");
-        assert!(seen[0].starts_with(&format!("http GET http://{site}/api?t=caps")) && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")), "{seen:?}");
+        assert!(
+            seen[0].starts_with(&format!("http GET http://{site}/api?t=caps"))
+                && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")),
+            "{seen:?}"
+        );
         assert!(seen.iter().all(|l| l.ends_with(" Basic cHU6cHA=")), "{seen:?}");
         assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1));
 
         let (port, log, _) = testing::start(testing::Rules { refuse: true, ..Default::default() }).await;
-        let proxy = Proxy { kind: Kind::Socks5, host: "127.0.0.3".into(), port, username: String::new(), password: String::new() };
+        let proxy = Proxy {
+            kind: Kind::Socks5,
+            host: "127.0.0.3".into(),
+            port,
+            username: String::new(),
+            password: String::new(),
+        };
         let state = state_of(Indexer::with_limits(cfg, limits).through(Some(proxy)));
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         // Prowlarr's answer to the first failing search too.
-        assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
+        assert!(
+            status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"),
+            "{status}: {body}"
+        );
         let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
         assert!(failed.disabled_until.is_some(), "backed off");
-        assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains("the socks5 proxy 127.0.0.3:") && why.contains("refused the connection")), "{failed:?}");
+        assert!(
+            failed.last_failure.as_ref().is_some_and(
+                |(_, why)| why.contains("the socks5 proxy 127.0.0.3:") && why.contains("refused the connection")
+            ),
+            "{failed:?}"
+        );
         let (again, body) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
         assert_eq!(again, StatusCode::TOO_MANY_REQUESTS, "{body}");
         assert_eq!(log.lock().expect("log").len(), 1, "the proxy asked once: {:?}", log.lock().expect("log"));
-        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1), "the site never reached through the refusing proxy");
+        assert_eq!(
+            (counts[0].load(SeqCst), counts[1].load(SeqCst)),
+            (1, 1),
+            "the site never reached through the refusing proxy"
+        );
     }
 
     /// The global proxy as `compare proxy` recorded Prowlarr's: it
@@ -2388,19 +3134,40 @@ mod tests {
         let (base, _) = torznab_site(200, false).await;
         let site = base.trim_start_matches("http://").to_string();
         let (port, log, _) = testing::start(testing::Rules::default()).await;
-        let global = |port: u16, bypass: &[&str], bypass_local: bool| Global { proxy: Arc::new(Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: String::new(), password: String::new() }), bypass: bypass.iter().map(|b| b.to_string()).collect(), bypass_local };
+        let global = |port: u16, bypass: &[&str], bypass_local: bool| Global {
+            proxy: Arc::new(Proxy {
+                kind: Kind::Http,
+                host: "127.0.0.3".into(),
+                port,
+                username: String::new(),
+                password: String::new(),
+            }),
+            bypass: bypass.iter().map(|b| b.to_string()).collect(),
+            bypass_local,
+        };
         let shared = Shared::from(Some(global(port, &[], false)));
         let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         let state = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()));
         let (status, feed) = get(&state, "/1/api?t=search&q=a&apikey=k").await;
         assert_eq!(status, StatusCode::OK, "{feed}");
         let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        assert_eq!(download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(), StatusCode::OK);
+        assert_eq!(
+            download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(),
+            StatusCode::OK
+        );
         let seen = log.lock().expect("log").clone();
         assert_eq!(seen.len(), 3, "caps, search and grab through it: {seen:?}");
-        assert!(seen[0].starts_with(&format!("http GET http://{site}/api?t=caps")) && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")), "{seen:?}");
-        for (i, g) in [global(port, &["127.0.0.*"], false), global(port, &["*.0.0.1"], false), global(port, &[], true)].into_iter().enumerate() {
+        assert!(
+            seen[0].starts_with(&format!("http GET http://{site}/api?t=caps"))
+                && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")),
+            "{seen:?}"
+        );
+        for (i, g) in [global(port, &["127.0.0.*"], false), global(port, &["*.0.0.1"], false), global(port, &[], true)]
+            .into_iter()
+            .enumerate()
+        {
             shared.set(Some(g.clone()));
             let (status, feed) = get(&state, &format!("/1/api?t=search&q=by{i}&apikey=k")).await;
             assert_eq!(status, StatusCode::OK, "{g:?}: {feed}");
@@ -2410,19 +3177,42 @@ mod tests {
         assert_eq!(get(&state, "/1/api?t=search&q=b&apikey=k").await.0, StatusCode::OK);
         assert_eq!(log.lock().expect("log").len(), 4, "not bypassed: through the proxy");
         let (own_port, own_log, _) = testing::start(testing::Rules::default()).await;
-        let own = Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port: own_port, username: String::new(), password: String::new() };
+        let own = Proxy {
+            kind: Kind::Http,
+            host: "127.0.0.3".into(),
+            port: own_port,
+            username: String::new(),
+            password: String::new(),
+        };
         let owned = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()).through(Some(own)));
-        assert_eq!(get(&owned, "/1/api?t=search&q=c&apikey=k").await.0, StatusCode::OK, "the indexer's own proxy wins over the global one");
-        assert_eq!((log.lock().expect("log").len(), own_log.lock().expect("log").len()), (4, 2), "caps and search through its own");
+        assert_eq!(
+            get(&owned, "/1/api?t=search&q=c&apikey=k").await.0,
+            StatusCode::OK,
+            "the indexer's own proxy wins over the global one"
+        );
+        assert_eq!(
+            (log.lock().expect("log").len(), own_log.lock().expect("log").len()),
+            (4, 2),
+            "caps and search through its own"
+        );
         shared.set(None);
         assert_eq!(get(&state, "/1/api?t=search&q=d&apikey=k").await.0, StatusCode::OK, "off: straight");
         assert_eq!(log.lock().expect("log").len(), 4);
         let closed = crate::REFUSING_PORT;
         shared.set(Some(global(closed, &[], false)));
         let (status, body) = get(&state, "/1/api?t=search&q=e&apikey=k").await;
-        assert!(status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"), "{status}: {body}");
+        assert!(
+            status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"),
+            "{status}: {body}"
+        );
         let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
-        assert!(failed.last_failure.as_ref().is_some_and(|(_, why)| why.contains(&format!("cannot connect to the http proxy 127.0.0.3:{closed}"))), "{failed:?}");
+        assert!(
+            failed
+                .last_failure
+                .as_ref()
+                .is_some_and(|(_, why)| why.contains(&format!("cannot connect to the http proxy 127.0.0.3:{closed}"))),
+            "{failed:?}"
+        );
     }
 
     /// The GUI's login never touches the feeds: with the method `forms`, a user
@@ -2436,24 +3226,66 @@ mod tests {
         {
             let mut s = forms.system.settings.lock().expect("settings");
             s.set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
-            s.set(crate::settings::Name::AuthenticationRequired, "enabled", crate::settings::Source::Api).expect("enabled");
+            s.set(crate::settings::Name::AuthenticationRequired, "enabled", crate::settings::Source::Api)
+                .expect("enabled");
         }
         let hash = crate::auth::Hash::new("pw").expect("hash");
         forms.system.auth.set(Some(crate::auth::User { username: "me".into(), hash: Arc::new(hash) }));
         let opened = forms.system.auth.logins.open(forms.now(), false).expect("session");
         let cookie = format!("{}={}", crate::auth::logins::COOKIE, opened.cookie);
-        for uri in ["/ping", "/1/api?t=caps&apikey=k", "/api/v1/indexer/1/newznab?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer?apikey=k", "/api/v1/indexer", "/1/download?link=x&apikey=k", "/1/download?link=x"] {
+        for uri in [
+            "/ping",
+            "/1/api?t=caps&apikey=k",
+            "/api/v1/indexer/1/newznab?t=caps&apikey=k",
+            "/1/api?t=caps",
+            "/1/api?t=search&q=x",
+            "/api/v1/indexer?apikey=k",
+            "/api/v1/indexer",
+            "/1/download?link=x&apikey=k",
+            "/1/download?link=x",
+        ] {
             assert_eq!(get(&forms, uri).await, get(&plain, uri).await, "{uri}");
-            assert_eq!(get_with(&forms, uri, &[("cookie", &cookie)]).await, get(&plain, uri).await, "{uri} with a login's cookie");
+            assert_eq!(
+                get_with(&forms, uri, &[("cookie", &cookie)]).await,
+                get(&plain, uri).await,
+                "{uri} with a login's cookie"
+            );
         }
-        assert_eq!(get_with(&forms, "/dredgr/v1/indexers", &[("cookie", &cookie)]).await.0, StatusCode::OK, "the cookie is good for the GUI's API");
-        forms.system.settings.lock().expect("settings").set(crate::settings::Name::AuthenticationRequired, "disabledForLocalAddresses", crate::settings::Source::Api).expect("local");
+        assert_eq!(
+            get_with(&forms, "/dredgr/v1/indexers", &[("cookie", &cookie)]).await.0,
+            StatusCode::OK,
+            "the cookie is good for the GUI's API"
+        );
+        forms
+            .system
+            .settings
+            .lock()
+            .expect("settings")
+            .set(
+                crate::settings::Name::AuthenticationRequired,
+                "disabledForLocalAddresses",
+                crate::settings::Source::Api,
+            )
+            .expect("local");
         let loopback = Some(std::net::IpAddr::from([127, 0, 0, 1]));
-        for uri in ["/ping", "/1/api?t=caps&apikey=k", "/1/api?t=caps", "/1/api?t=search&q=x", "/api/v1/indexer", "/api/v1/indexer?apikey=k", "/1/download?link=x"] {
+        for uri in [
+            "/ping",
+            "/1/api?t=caps&apikey=k",
+            "/1/api?t=caps",
+            "/1/api?t=search&q=x",
+            "/api/v1/indexer",
+            "/api/v1/indexer?apikey=k",
+            "/1/download?link=x",
+        ] {
             assert_eq!(get_from(&forms, uri, &[], loopback).await, get(&plain, uri).await, "{uri} from loopback");
         }
-        assert_eq!(get_from(&forms, "/dredgr/v1/indexers", &[], loopback).await.0, StatusCode::OK, "local is good for the GUI's API");
-        let (plain_search, forms_search) = (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
+        assert_eq!(
+            get_from(&forms, "/dredgr/v1/indexers", &[], loopback).await.0,
+            StatusCode::OK,
+            "local is good for the GUI's API"
+        );
+        let (plain_search, forms_search) =
+            (get(&plain, "/1/api?t=search&q=x&apikey=k").await, get(&forms, "/1/api?t=search&q=x&apikey=k").await);
         assert_eq!((forms_search.0, plain_search.0), (StatusCode::OK, StatusCode::OK));
         assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);
     }
@@ -2467,18 +3299,42 @@ mod tests {
         let mut s = torznab_indexer("http://127.0.0.1:9/".into(), false);
         Arc::get_mut(&mut s).expect("one owner").url_base = "/dredgr".into();
         assert_eq!(get(&s, "/dredgr/api/v1/tag").await, (StatusCode::UNAUTHORIZED, String::new()));
-        assert_eq!(get(&s, "/dredgr/api/v1/system/status?apikey=wrong").await, (StatusCode::UNAUTHORIZED, String::new()));
+        assert_eq!(
+            get(&s, "/dredgr/api/v1/system/status?apikey=wrong").await,
+            (StatusCode::UNAUTHORIZED, String::new())
+        );
         let (status, body) = get(&s, "/dredgr/api/v1/system/status/?apikey=k").await;
         let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
-        assert_eq!((status, v["urlBase"].as_str(), v["appName"].as_str()), (StatusCode::OK, Some("/dredgr"), Some("dredgr")), "{body}");
+        assert_eq!(
+            (status, v["urlBase"].as_str(), v["appName"].as_str()),
+            (StatusCode::OK, Some("/dredgr"), Some("dredgr")),
+            "{body}"
+        );
         let (status, body) = get_with(&s, "/dredgr/api/v1/tag", &[("x-api-key", "k")]).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
-        assert!(body.contains("/api/v1/tag") && body.contains("GET /api/v1/system/status") && body.contains("/dredgr/dredgr/v1"), "{body}");
+        assert!(
+            body.contains("/api/v1/tag")
+                && body.contains("GET /api/v1/system/status")
+                && body.contains("/dredgr/dredgr/v1"),
+            "{body}"
+        );
         assert_eq!(get(&s, "/api/v1/system/status?apikey=k").await.0, StatusCode::NOT_FOUND, "outside the URL base");
         let (status, body) = get(&s, "/dredgr/api/v1/indexer/1/newznab?apikey=k").await;
-        assert!(status == StatusCode::BAD_REQUEST && body.contains("Missing parameter (t)"), "the feed: {status} {body}");
-        for (method, uri, want) in [("HEAD", "/dredgr/api", StatusCode::OK), ("HEAD", "/dredgr/ping", StatusCode::OK), ("POST", "/dredgr/api/v1/system/status", StatusCode::METHOD_NOT_ALLOWED)] {
-            let req = Request::builder().method(method).uri(uri).header("x-api-key", "k").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        assert!(
+            status == StatusCode::BAD_REQUEST && body.contains("Missing parameter (t)"),
+            "the feed: {status} {body}"
+        );
+        for (method, uri, want) in [
+            ("HEAD", "/dredgr/api", StatusCode::OK),
+            ("HEAD", "/dredgr/ping", StatusCode::OK),
+            ("POST", "/dredgr/api/v1/system/status", StatusCode::METHOD_NOT_ALLOWED),
+        ] {
+            let req = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("x-api-key", "k")
+                .body(http_body_util::Empty::<Bytes>::new())
+                .expect("request");
             let r = handle(Arc::clone(&s), req).await;
             assert_eq!(r.status(), want, "{method} {uri}");
             if want == StatusCode::METHOD_NOT_ALLOWED {
@@ -2495,16 +3351,33 @@ mod tests {
     async fn prowlarrs_testall_reports_a_failing_indexer() {
         use http_body_util::BodyExt as _;
         let s = torznab_indexer("http://127.0.0.1:9/".into(), false);
-        let req = Request::builder().method("POST").uri("/api/v1/indexer/testall").header("x-api-key", "k").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let req = Request::builder()
+            .method("POST")
+            .uri("/api/v1/indexer/testall")
+            .header("x-api-key", "k")
+            .body(http_body_util::Empty::<Bytes>::new())
+            .expect("request");
         let r = handle(Arc::clone(&s), req).await;
         let status = r.status();
-        let body: serde_json::Value = serde_json::from_slice(&r.into_body().collect().await.expect("body").to_bytes()).expect("JSON");
-        assert_eq!((status, body.as_array().map(Vec::len), &body[0]["isValid"]), (StatusCode::BAD_REQUEST, Some(1), &serde_json::json!(false)), "{body}");
+        let body: serde_json::Value =
+            serde_json::from_slice(&r.into_body().collect().await.expect("body").to_bytes()).expect("JSON");
+        assert_eq!(
+            (status, body.as_array().map(Vec::len), &body[0]["isValid"]),
+            (StatusCode::BAD_REQUEST, Some(1), &serde_json::json!(false)),
+            "{body}"
+        );
         let failure = &body[0]["validationFailures"][0];
-        assert!(failure["errorMessage"].as_str().is_some_and(|m| !m.is_empty()) && failure["severity"] == "error", "{body}");
+        assert!(
+            failure["errorMessage"].as_str().is_some_and(|m| !m.is_empty()) && failure["severity"] == "error",
+            "{body}"
+        );
         let (status, text) = get(&s, "/api/v1/indexerstatus?apikey=k").await;
         let v: serde_json::Value = serde_json::from_str(&text).expect("JSON");
-        assert_eq!((status, &v[0]["indexerId"], v[0]["initialFailure"].is_string()), (StatusCode::OK, &body[0]["id"], true), "{text}");
+        assert_eq!(
+            (status, &v[0]["indexerId"], v[0]["initialFailure"].is_string()),
+            (StatusCode::OK, &body[0]["id"], true),
+            "{text}"
+        );
     }
 
     /// A Generic Torznab indexer: its caps are fetched once, when first needed; the same
@@ -2518,8 +3391,15 @@ mod tests {
         let state = torznab_indexer(base, false);
         let (status, caps) = get(&state, "/1/api?t=caps&apikey=k").await;
         assert_eq!(status, StatusCode::OK);
-        assert!(caps.contains("<category id=\"5000\" name=\"TV\" />") && caps.contains("<category id=\"105000\" name=\"TV\" />"), "{caps}");
-        let (first, second) = tokio::join!(get(&state, "/1/api?t=search&q=x&offset=0&limit=100&apikey=k"), get(&state, "/1/api?t=search&q=x&offset=100&limit=100&apikey=k"));
+        assert!(
+            caps.contains("<category id=\"5000\" name=\"TV\" />")
+                && caps.contains("<category id=\"105000\" name=\"TV\" />"),
+            "{caps}"
+        );
+        let (first, second) = tokio::join!(
+            get(&state, "/1/api?t=search&q=x&offset=0&limit=100&apikey=k"),
+            get(&state, "/1/api?t=search&q=x&offset=100&limit=100&apikey=k")
+        );
         assert_eq!((first.0, second.0), (StatusCode::OK, StatusCode::OK));
         assert_eq!(counts[1].load(SeqCst), 2, "one request per page");
         assert!(second.1.contains("<title>Show S01E01</title>"), "the second page is the site's: {}", second.1);
@@ -2530,8 +3410,17 @@ mod tests {
         assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
         assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION), None, "no file name without `file`");
         assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string()), ("file".to_string(), "Show S01E01".to_string())])).await;
-        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()), Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"), "with the feed's `file` (the title), the file is named for a browser");
+        let r = download(
+            &state,
+            1,
+            &HashMap::from([("link".to_string(), token.to_string()), ("file".to_string(), "Show S01E01".to_string())]),
+        )
+        .await;
+        assert_eq!(
+            r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()),
+            Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"),
+            "with the feed's `file` (the title), the file is named for a browser"
+        );
     }
 
     /// A grab's file name as Prowlarr writes it (every value recorded by `cargo xt compare`:
@@ -2540,10 +3429,30 @@ mod tests {
     #[test]
     fn a_grab_is_named_as_prowlarr_names_it() {
         let named = |t: &str| disposition(t, ".torrent").and_then(|v| v.to_str().ok().map(str::to_string));
-        assert_eq!(named("Some.Show.S01E01.720p.HDTV.x264-GRP").as_deref(), Some("attachment; filename=Some.Show.S01E01.720p.HDTV.x264-GRP.torrent; filename*=UTF-8''Some.Show.S01E01.720p.HDTV.x264-GRP.torrent"));
-        assert_eq!(named("Caf\u{e9} & <Sp\u{e9}cial> \"Quoted\"\u{a0}S01E01").as_deref(), Some("attachment; filename=\"Caf_ & <Sp_cial> \\\"Quoted\\\"_S01E01.torrent\"; filename*=UTF-8''Caf%C3%A9%20&%20%3CSp%C3%A9cial%3E%20%22Quoted%22%C2%A0S01E01.torrent"));
-        assert_eq!(named("Some Book: Part 2 by Author One, Author Two [ENG]").as_deref(), Some("attachment; filename=\"Some Book: Part 2 by Author One, Author Two [ENG].torrent\"; filename*=UTF-8''Some%20Book%3A%20Part%202%20by%20Author%20One%2C%20Author%20Two%20%5BENG%5D.torrent"));
-        assert_eq!(named("\u{414}\u{44e}\u{43d}\u{430} / Dune (2021)").as_deref(), Some("attachment; filename=\"____ / Dune (2021).torrent\"; filename*=UTF-8''%D0%94%D1%8E%D0%BD%D0%B0%20%2F%20Dune%20%282021%29.torrent"));
+        assert_eq!(
+            named("Some.Show.S01E01.720p.HDTV.x264-GRP").as_deref(),
+            Some(
+                "attachment; filename=Some.Show.S01E01.720p.HDTV.x264-GRP.torrent; filename*=UTF-8''Some.Show.S01E01.720p.HDTV.x264-GRP.torrent"
+            )
+        );
+        assert_eq!(
+            named("Caf\u{e9} & <Sp\u{e9}cial> \"Quoted\"\u{a0}S01E01").as_deref(),
+            Some(
+                "attachment; filename=\"Caf_ & <Sp_cial> \\\"Quoted\\\"_S01E01.torrent\"; filename*=UTF-8''Caf%C3%A9%20&%20%3CSp%C3%A9cial%3E%20%22Quoted%22%C2%A0S01E01.torrent"
+            )
+        );
+        assert_eq!(
+            named("Some Book: Part 2 by Author One, Author Two [ENG]").as_deref(),
+            Some(
+                "attachment; filename=\"Some Book: Part 2 by Author One, Author Two [ENG].torrent\"; filename*=UTF-8''Some%20Book%3A%20Part%202%20by%20Author%20One%2C%20Author%20Two%20%5BENG%5D.torrent"
+            )
+        );
+        assert_eq!(
+            named("\u{414}\u{44e}\u{43d}\u{430} / Dune (2021)").as_deref(),
+            Some(
+                "attachment; filename=\"____ / Dune (2021).torrent\"; filename*=UTF-8''%D0%94%D1%8E%D0%BD%D0%B0%20%2F%20Dune%20%282021%29.torrent"
+            )
+        );
     }
 
     /// `maxage`: the server drops releases published longer ago than that many days, for
@@ -2592,12 +3501,19 @@ mod tests {
                     let mut chunk = [0u8; 4096];
                     loop {
                         while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target = String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
+                            let target =
+                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
                             buf.drain(..end + 4);
                             let (status, ctype, body) = if target.contains("t=caps") {
                                 (200, "text/xml", "<caps><searching><search available=\"yes\"/><tv-search available=\"yes\" supportedParams=\"q,season,ep\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
                             } else if target.contains("q=found") {
-                                (200, "application/rss+xml", format!("<rss version=\"2.0\"><channel><item><title>Show S01E02</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"))
+                                (
+                                    200,
+                                    "application/rss+xml",
+                                    format!(
+                                        "<rss version=\"2.0\"><channel><item><title>Show S01E02</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
+                                    ),
+                                )
                             } else if target.contains("q=fail") {
                                 (503, "text/plain", "down".to_string())
                             } else if target.starts_with("/tz/api?") {
@@ -2607,7 +3523,10 @@ mod tests {
                             } else {
                                 (404, "text/plain", String::new())
                             };
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+                            let answer = format!(
+                                "HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\ncontent-length: {}\r\n\r\n{body}",
+                                body.len()
+                            );
                             if s.write_all(answer.as_bytes()).await.is_err() {
                                 return;
                             }
@@ -2620,15 +3539,39 @@ mod tests {
                 });
             }
         });
-        let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: Some("site-KEY-123".into()), ..Default::default() };
-        let cfg = crate::config::IndexerConfig { id: 1, name: "tz".into(), definition: None, torznab: Some(tz), native: None, newznab: None, base_url: base, settings: Vec::new(), request_timeout_s: None, tags: Vec::new(), sync_profile: 1, options: Default::default(), source: Default::default() };
+        let tz = crate::config::TorznabConfig {
+            api_path: "/api".into(),
+            api_key: Some("site-KEY-123".into()),
+            ..Default::default()
+        };
+        let cfg = crate::config::IndexerConfig {
+            id: 1,
+            name: "tz".into(),
+            definition: None,
+            torznab: Some(tz),
+            native: None,
+            newznab: None,
+            base_url: base,
+            settings: Vec::new(),
+            request_timeout_s: None,
+            tags: Vec::new(),
+            sync_profile: 1,
+            options: Default::default(),
+            source: Default::default(),
+        };
         let store = Store::open(&dir).expect("open");
         let stored = store.call(move |c| Ok(sync_file(c, &[cfg]).expect("sync").0)).await.expect("store");
         let saver = Saver::new(store.clone());
-        let limits = crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
-        let ix = Indexer::with_limits(stored.into_iter().next().expect("indexer"), limits).saving(&saver, None, None, None);
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(5), ..crate::transport::Limits::default() };
+        let ix =
+            Indexer::with_limits(stored.into_iter().next().expect("indexer"), limits).saving(&saver, None, None, None);
         let system = System { store: Some(store.clone()), saver: Some(Arc::clone(&saver)), ..System::default() };
-        let state = Arc::new(State { config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }), system, ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state") });
+        let state = Arc::new(State {
+            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
+            system,
+            ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state")
+        });
         let ask = |uri: &str, agent: Option<&str>| {
             let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
             if let Some(a) = agent {
@@ -2639,65 +3582,168 @@ mod tests {
             async move {
                 let r = handle(state, req).await;
                 let status = r.status();
-                (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
+                (
+                    status,
+                    String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"),
+                )
             }
         };
 
         assert_eq!(ask("/1/api?t=caps&apikey=k", Some("Sonarr/4")).await.0, StatusCode::OK);
-        let (status, found) = ask("/1/api?t=tvsearch&q=found&season=1&ep=2&cat=5000&apikey=k", Some("Sonarr/4.0.9.2244 (ubuntu 24.04)")).await;
+        let (status, found) =
+            ask("/1/api?t=tvsearch&q=found&season=1&ep=2&cat=5000&apikey=k", Some("Sonarr/4.0.9.2244 (ubuntu 24.04)"))
+                .await;
         assert_eq!(status, StatusCode::OK, "{found}");
-        assert_eq!(ask("/api/v1/indexer/1/newznab?t=search&cat=5000&apikey=k", Some("Radarr/5.2")).await.0, StatusCode::OK);
-        let link = found.split("<link>").nth(1).and_then(|l| l.split("</link>").next()).expect("link").replace("&amp;", "&");
+        assert_eq!(
+            ask("/api/v1/indexer/1/newznab?t=search&cat=5000&apikey=k", Some("Radarr/5.2")).await.0,
+            StatusCode::OK
+        );
+        let link =
+            found.split("<link>").nth(1).and_then(|l| l.split("</link>").next()).expect("link").replace("&amp;", "&");
         let grab = link.split_once("localhost:9696").expect("ours").1.to_string();
         assert_eq!(ask(&grab, Some("Sonarr/4")).await.0, StatusCode::OK);
-        assert_eq!(ask("/1/download?link=nothing&file=x", None).await.0, StatusCode::NOT_FOUND, "a grab with a token of no link: refused, not counted");
-        let (a, b) = tokio::join!(ask("/1/api?t=search&q=found&apikey=k", None), ask("/1/api?t=search&q=found&apikey=k", None));
-        assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK), "two identical searches at once: the site asked once, for both");
+        assert_eq!(
+            ask("/1/download?link=nothing&file=x", None).await.0,
+            StatusCode::NOT_FOUND,
+            "a grab with a token of no link: refused, not counted"
+        );
+        let (a, b) =
+            tokio::join!(ask("/1/api?t=search&q=found&apikey=k", None), ask("/1/api?t=search&q=found&apikey=k", None));
+        assert_eq!(
+            (a.0, b.0),
+            (StatusCode::OK, StatusCode::OK),
+            "two identical searches at once: the site asked once, for both"
+        );
         let (status, part) = ask("/dredgr/v1/search?query=found%20again&apikey=k", Some("curl/8.5.0")).await;
         assert_eq!(status, StatusCode::OK, "{part}");
         // A failure puts the indexer in back-off: Prowlarr's 429 at once.
         assert_eq!(ask("/1/api?t=search&q=fail&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS);
-        assert_eq!(ask("/1/api?t=search&q=found&apikey=k", None).await.0, StatusCode::TOO_MANY_REQUESTS, "in back-off now: refused, not counted");
+        assert_eq!(
+            ask("/1/api?t=search&q=found&apikey=k", None).await.0,
+            StatusCode::TOO_MANY_REQUESTS,
+            "in back-off now: refused, not counted"
+        );
 
         let (status, page) = ask("/dredgr/v1/history?apikey=k", None).await;
         assert_eq!(status, StatusCode::OK, "{page}");
         let page: serde_json::Value = serde_json::from_str(&page).expect("JSON");
         let mut entries = page["entries"].as_array().expect("entries").clone();
-        let mut pair: Vec<String> = entries.drain(2..4).map(|e| format!("{} {} {}", e["query"], e["upstream"], e["results"])).collect();
+        let mut pair: Vec<String> =
+            entries.drain(2..4).map(|e| format!("{} {} {}", e["query"], e["upstream"], e["results"])).collect();
         pair.sort();
-        assert_eq!(pair, ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"], "the shared pair: which of the two asked the site is the race's");
-        let row = |e: &serde_json::Value| (e["event"].clone(), e["route"].clone(), e["source"].clone(), e["query"].clone(), e["successful"].clone(), e["results"].clone(), e["upstream"].clone(), e["error"].clone(), e["status"].clone());
+        assert_eq!(
+            pair,
+            ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"],
+            "the shared pair: which of the two asked the site is the race's"
+        );
+        let row = |e: &serde_json::Value| {
+            (
+                e["event"].clone(),
+                e["route"].clone(),
+                e["source"].clone(),
+                e["query"].clone(),
+                e["successful"].clone(),
+                e["results"].clone(),
+                e["upstream"].clone(),
+                e["error"].clone(),
+                e["status"].clone(),
+            )
+        };
         assert_eq!(
             entries.iter().map(row).collect::<Vec<_>>(),
             vec![
-                (json!("query"), json!("feed"), json!(""), json!("t=search&q=fail"), json!(false), json!(null), json!("asked"), json!("site answered HTTP 503"), json!(503)),
-                (json!("query"), json!("search"), json!("curl"), json!("t=search&q=found+again"), json!(true), json!(1), json!("asked"), json!(null), json!(null)),
-                (json!("grab"), json!("feed"), json!("Sonarr"), json!("Show S01E02"), json!(true), json!(null), json!("asked"), json!(null), json!(null)),
-                (json!("rss"), json!("feed"), json!("Radarr"), json!("t=search&cat=5000"), json!(true), json!(0), json!("asked"), json!(null), json!(null)),
-                (json!("query"), json!("feed"), json!("Sonarr"), json!("t=tvsearch&q=found&cat=5000&season=1&ep=2"), json!(true), json!(1), json!("asked"), json!(null), json!(null)),
+                (
+                    json!("query"),
+                    json!("feed"),
+                    json!(""),
+                    json!("t=search&q=fail"),
+                    json!(false),
+                    json!(null),
+                    json!("asked"),
+                    json!("site answered HTTP 503"),
+                    json!(503)
+                ),
+                (
+                    json!("query"),
+                    json!("search"),
+                    json!("curl"),
+                    json!("t=search&q=found+again"),
+                    json!(true),
+                    json!(1),
+                    json!("asked"),
+                    json!(null),
+                    json!(null)
+                ),
+                (
+                    json!("grab"),
+                    json!("feed"),
+                    json!("Sonarr"),
+                    json!("Show S01E02"),
+                    json!(true),
+                    json!(null),
+                    json!("asked"),
+                    json!(null),
+                    json!(null)
+                ),
+                (
+                    json!("rss"),
+                    json!("feed"),
+                    json!("Radarr"),
+                    json!("t=search&cat=5000"),
+                    json!(true),
+                    json!(0),
+                    json!("asked"),
+                    json!(null),
+                    json!(null)
+                ),
+                (
+                    json!("query"),
+                    json!("feed"),
+                    json!("Sonarr"),
+                    json!("t=tvsearch&q=found&cat=5000&season=1&ep=2"),
+                    json!(true),
+                    json!(1),
+                    json!("asked"),
+                    json!(null),
+                    json!(null)
+                ),
             ],
             "{page}"
         );
-        assert_eq!((page["next"].clone(), page["prev"].clone(), page["total"].clone()), (json!(null), json!(null), json!(7)));
+        assert_eq!(
+            (page["next"].clone(), page["prev"].clone(), page["total"].clone()),
+            (json!(null), json!(null), json!(7))
+        );
         assert_eq!(
             entries[3]["answer"],
             json!({ "status": 200, "contentType": "application/rss+xml; charset=utf-8", "bytes": 80, "excerpt": "<rss version=\"2.0\"><channel><title>none for <redacted></title></channel></rss>" }),
             "the empty answer, its key left out"
         );
-        assert!(entries.iter().enumerate().all(|(i, e)| i == 3 || e["answer"].is_null()), "only the empty answer's is kept");
-        let ids: Vec<i64> = page["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect();
+        assert!(
+            entries.iter().enumerate().all(|(i, e)| i == 3 || e["answer"].is_null()),
+            "only the empty answer's is kept"
+        );
+        let ids: Vec<i64> =
+            page["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect();
         assert!(ids.windows(2).all(|w| w[0] > w[1]), "newest first: {ids:?}");
 
         let ids_of = |page: &str| -> (Vec<i64>, serde_json::Value) {
             let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
-            (v["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect(), v["next"].clone())
+            (
+                v["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect(),
+                v["next"].clone(),
+            )
         };
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&events=grab,rss", None).await.1).0, [ids[4], ids[5]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&successful=false", None).await.1).0, [ids[0]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&indexerIds=2", None).await.1).0, Vec::<i64>::new());
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=Radarr", None).await.1).0, [ids[5]]);
         assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=curl,Radarr", None).await.1).0, [ids[1], ids[5]]);
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=radarr", None).await.1).0, Vec::<i64>::new(), "by case, as given");
+        assert_eq!(
+            ids_of(&ask("/dredgr/v1/history?apikey=k&source=radarr", None).await.1).0,
+            Vec::<i64>::new(),
+            "by case, as given"
+        );
         assert!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=", None).await.1).0.contains(&ids[0]), "no User-Agent");
         let paged = |page: &str| -> (Vec<i64>, serde_json::Value, serde_json::Value, serde_json::Value) {
             let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
@@ -2705,39 +3751,119 @@ mod tests {
         };
         let at = |q: String| async move { paged(&ask(&format!("/dredgr/v1/history?apikey=k&{q}"), None).await.1) };
         assert_eq!(at("limit=4".into()).await, (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)));
-        assert_eq!(at(format!("limit=4&before={}", ids[3])).await, (ids[4..].to_vec(), json!(null), json!(ids[4]), json!(7)), "the last page, not full");
-        assert_eq!(at(format!("limit=4&after={}", ids[4])).await, (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)), "back to the newest");
-        assert_eq!(at(format!("limit=2&after={}", ids[6])).await, (ids[4..6].to_vec(), json!(ids[5]), json!(ids[4]), json!(7)), "the two just after it");
-        assert_eq!(at(format!("limit=4&before={}&source=Sonarr", ids[3])).await, (vec![ids[4], ids[6]], json!(null), json!(null), json!(2)), "nothing newer of Sonarr's");
-        for bad in ["events=search", "limit=0", "limit=1001", "before=x", "after=x", "before=9&after=1", "successful=yes", "indexerIds=a"] {
-            assert_eq!(ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
+        assert_eq!(
+            at(format!("limit=4&before={}", ids[3])).await,
+            (ids[4..].to_vec(), json!(null), json!(ids[4]), json!(7)),
+            "the last page, not full"
+        );
+        assert_eq!(
+            at(format!("limit=4&after={}", ids[4])).await,
+            (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)),
+            "back to the newest"
+        );
+        assert_eq!(
+            at(format!("limit=2&after={}", ids[6])).await,
+            (ids[4..6].to_vec(), json!(ids[5]), json!(ids[4]), json!(7)),
+            "the two just after it"
+        );
+        assert_eq!(
+            at(format!("limit=4&before={}&source=Sonarr", ids[3])).await,
+            (vec![ids[4], ids[6]], json!(null), json!(null), json!(2)),
+            "nothing newer of Sonarr's"
+        );
+        for bad in [
+            "events=search",
+            "limit=0",
+            "limit=1001",
+            "before=x",
+            "after=x",
+            "before=9&after=1",
+            "successful=yes",
+            "indexerIds=a",
+        ] {
+            assert_eq!(
+                ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0,
+                StatusCode::BAD_REQUEST,
+                "{bad}"
+            );
         }
 
         let (status, stats) = ask("/dredgr/v1/stats?apikey=k", None).await;
         assert_eq!(status, StatusCode::OK, "{stats}");
         let stats: serde_json::Value = serde_json::from_str(&stats).expect("JSON");
-        let counts = |e: &serde_json::Value| (e["count"].as_u64().expect("count"), e["failed"].as_u64().expect("failed"), e["averageMs"].is_u64(), e["p95Ms"].is_u64());
+        let counts = |e: &serde_json::Value| {
+            (
+                e["count"].as_u64().expect("count"),
+                e["failed"].as_u64().expect("failed"),
+                e["averageMs"].is_u64(),
+                e["p95Ms"].is_u64(),
+            )
+        };
         let ix = &stats["indexers"][0];
-        assert_eq!((stats["indexers"].as_array().map(Vec::len), ix["indexerId"].clone(), ix["name"].clone(), stats["since"].clone()), (Some(1), json!(1), json!("tz"), json!(null)), "{stats}");
-        assert_eq!((counts(&ix["queries"]), counts(&ix["rss"]), counts(&ix["grabs"])), ((5, 1, true, true), (1, 0, true, true), (1, 0, true, true)));
+        assert_eq!(
+            (
+                stats["indexers"].as_array().map(Vec::len),
+                ix["indexerId"].clone(),
+                ix["name"].clone(),
+                stats["since"].clone()
+            ),
+            (Some(1), json!(1), json!("tz"), json!(null)),
+            "{stats}"
+        );
+        assert_eq!(
+            (counts(&ix["queries"]), counts(&ix["rss"]), counts(&ix["grabs"])),
+            ((5, 1, true, true), (1, 0, true, true), (1, 0, true, true))
+        );
         type Counts = (u64, u64, bool, bool);
         let by_source = |list: &serde_json::Value| -> Vec<(String, Counts, u64, u64)> {
-            list.as_array().expect("sources").iter().map(|s| (s["source"].as_str().expect("source").to_string(), counts(&s["queries"]), s["rss"]["count"].as_u64().expect("rss"), s["grabs"]["count"].as_u64().expect("grabs"))).collect()
+            list.as_array()
+                .expect("sources")
+                .iter()
+                .map(|s| {
+                    (
+                        s["source"].as_str().expect("source").to_string(),
+                        counts(&s["queries"]),
+                        s["rss"]["count"].as_u64().expect("rss"),
+                        s["grabs"]["count"].as_u64().expect("grabs"),
+                    )
+                })
+                .collect()
         };
-        let want = vec![("".to_string(), (3, 1, true, true), 0, 0), ("Radarr".into(), (0, 0, false, false), 1, 0), ("Sonarr".into(), (1, 0, true, true), 0, 1), ("curl".into(), (1, 0, true, true), 0, 0)];
+        let want = vec![
+            ("".to_string(), (3, 1, true, true), 0, 0),
+            ("Radarr".into(), (0, 0, false, false), 1, 0),
+            ("Sonarr".into(), (1, 0, true, true), 0, 1),
+            ("curl".into(), (1, 0, true, true), 0, 0),
+        ];
         assert_eq!(by_source(&ix["sources"]), want, "{stats}");
         assert_eq!(by_source(&stats["sources"]), want, "one indexer: the same over all");
-        let (status, early) = ask("/dredgr/v1/stats?apikey=k&since=1970-01-01T00:00:00Z&until=1970-01-02T00:00:00%2B01:00", None).await;
+        let (status, early) =
+            ask("/dredgr/v1/stats?apikey=k&since=1970-01-01T00:00:00Z&until=1970-01-02T00:00:00%2B01:00", None).await;
         assert_eq!(status, StatusCode::OK, "{early}");
         let early: serde_json::Value = serde_json::from_str(&early).expect("JSON");
-        assert_eq!((early["since"].clone(), early["until"].clone(), early["indexers"].clone(), early["sources"].clone()), (json!("1970-01-01T00:00:00Z"), json!("1970-01-01T23:00:00Z"), json!([]), json!([])));
+        assert_eq!(
+            (early["since"].clone(), early["until"].clone(), early["indexers"].clone(), early["sources"].clone()),
+            (json!("1970-01-01T00:00:00Z"), json!("1970-01-01T23:00:00Z"), json!([]), json!([]))
+        );
         for bad in ["since=yesterday", "until=2026-11-18", "since=2100-01-01T00:00:00Z", "indexerIds=x"] {
-            assert_eq!(ask(&format!("/dredgr/v1/stats?apikey=k&{bad}"), None).await.0, StatusCode::BAD_REQUEST, "{bad}");
+            assert_eq!(
+                ask(&format!("/dredgr/v1/stats?apikey=k&{bad}"), None).await.0,
+                StatusCode::BAD_REQUEST,
+                "{bad}"
+            );
         }
 
-        let req = Request::builder().uri("/dredgr/v1/metrics?apikey=k").header("host", "localhost:9696").body(http_body_util::Empty::<Bytes>::new()).expect("request");
+        let req = Request::builder()
+            .uri("/dredgr/v1/metrics?apikey=k")
+            .header("host", "localhost:9696")
+            .body(http_body_util::Empty::<Bytes>::new())
+            .expect("request");
         let r = handle(Arc::clone(&state), req).await;
-        assert_eq!((r.status(), r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())), (StatusCode::OK, Some("text/plain; version=0.0.4; charset=utf-8")), "counted for the metrics endpoint, the back-off read at the scrape");
+        assert_eq!(
+            (r.status(), r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok())),
+            (StatusCode::OK, Some("text/plain; version=0.0.4; charset=utf-8")),
+            "counted for the metrics endpoint, the back-off read at the scrape"
+        );
         let text = String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
         for line in [
             "dredgr_indexer_info{indexer=\"1\",name=\"tz\"} 1",
@@ -2751,9 +3877,13 @@ mod tests {
         ] {
             assert!(text.lines().any(|l| l == line), "missing {line:?} in\n{text}");
         }
-        let backoff = text.lines().find_map(|l| l.strip_prefix("dredgr_indexer_backoff_seconds{indexer=\"1\"} ")).and_then(|v| v.parse::<u64>().ok());
+        let backoff = text
+            .lines()
+            .find_map(|l| l.strip_prefix("dredgr_indexer_backoff_seconds{indexer=\"1\"} "))
+            .and_then(|v| v.parse::<u64>().ok());
         assert!(backoff.is_some_and(|s| s > 0), "in back-off: {backoff:?}");
-        let cache = text.lines().find_map(|l| l.strip_prefix("dredgr_store_cache_bytes ")).and_then(|v| v.parse::<u64>().ok());
+        let cache =
+            text.lines().find_map(|l| l.strip_prefix("dredgr_store_cache_bytes ")).and_then(|v| v.parse::<u64>().ok());
         assert!(cache.is_some_and(|b| b > 4096), "the store's cache: {cache:?}");
         assert_eq!(ask("/dredgr/v1/metrics", None).await.0, StatusCode::UNAUTHORIZED, "the key is needed");
         store.close().await;
@@ -2776,7 +3906,11 @@ mod tests {
         assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.torrent").as_str());
         assert_eq!(r.headers().get(CONTENT_TYPE), None);
         assert_eq!(counts[2].load(SeqCst), 0, "the site is not asked");
-        assert_eq!(download(&state, 1, &link).await.status(), StatusCode::TOO_MANY_REQUESTS, "counted against the grab limit");
+        assert_eq!(
+            download(&state, 1, &link).await.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "counted against the grab limit"
+        );
     }
 
     /// A `Location` carries every link: bytes a header cannot hold as text are percent-encoded,
@@ -2803,7 +3937,11 @@ mod tests {
         let t1 = std::time::Instant::now();
         let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
         assert_eq!(status, StatusCode::OK);
-        assert!(t0.elapsed() >= spacing && t1.elapsed() >= spacing / 2, "the next search keeps the spacing: {:?}", t0.elapsed());
+        assert!(
+            t0.elapsed() >= spacing && t1.elapsed() >= spacing / 2,
+            "the next search keeps the spacing: {:?}",
+            t0.elapsed()
+        );
     }
 
     /// A Generic Newznab indexer: its feed is Newznab's (namespace, `newznab:attr`, nzb
@@ -2816,8 +3954,16 @@ mod tests {
         let state = torznab_indexer(base.clone(), true);
         let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(status, StatusCode::OK, "{feed}");
-        assert!(feed.contains("xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">") && !feed.contains("torznab"), "{feed}");
-        assert!(feed.contains("length=\"5\" type=\"application/x-nzb\" />") && feed.contains("<newznab:attr name=\"category\" value=\"5000\" />"), "{feed}");
+        assert!(
+            feed.contains("xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">")
+                && !feed.contains("torznab"),
+            "{feed}"
+        );
+        assert!(
+            feed.contains("length=\"5\" type=\"application/x-nzb\" />")
+                && feed.contains("<newznab:attr name=\"category\" value=\"5000\" />"),
+            "{feed}"
+        );
         assert!(feed.contains("<pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>"), "{feed}");
         for torrent_only in ["seeders", "peers", "infohash", "volumefactor", "\"tag\""] {
             assert!(!feed.contains(torrent_only), "{torrent_only}: {feed}");
@@ -2827,7 +3973,11 @@ mod tests {
         // A Usenet grab always redirects to the site's nzb (Prowlarr's).
         assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
         assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.nzb").as_str());
-        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)), (1, 1, 0), "caps, search; the nzb not fetched");
+        assert_eq!(
+            (counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)),
+            (1, 1, 0),
+            "caps, search; the nzb not fetched"
+        );
     }
 
     /// A caps fetch that fails is a site failure: back-off (Prowlarr's 429 answer), nothing sent
@@ -2864,7 +4014,11 @@ mod tests {
         assert_eq!(form_decode("a+b%26c%3d"), "a b&c=");
         assert_eq!(form_decode("%C3%A9%"), "é%");
         assert_eq!(form_decode("01/15"), "01/15");
-        assert_eq!(form_decode("a%FFb%C3"), "a\u{FFFD}b\u{FFFD}", "bytes that are not UTF-8 become U+FFFD, the rest kept (taken without a copy)");
+        assert_eq!(
+            form_decode("a%FFb%C3"),
+            "a\u{FFFD}b\u{FFFD}",
+            "bytes that are not UTF-8 become U+FFFD, the rest kept (taken without a copy)"
+        );
         let p = params(Some("T=tvsearch&q=The+Show&ep=01%2F15&q=second&flag&%51=x&AP%49KEY=k"));
         assert_eq!(p["t"], "tvsearch");
         assert_eq!(p["q"], "The Show");

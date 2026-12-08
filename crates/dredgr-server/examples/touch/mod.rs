@@ -67,7 +67,14 @@ pub fn map_slice<T: Copy>(n: usize) -> &'static mut [T] {
     // SAFETY: a fresh private anonymous mapping, zero-filled, used only through this slice; zero
     // bytes are a valid `usize`, `u32` and `Op`, the only types it is used for.
     unsafe {
-        let p = libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_POPULATE, -1, 0);
+        let p = libc::mmap(
+            std::ptr::null_mut(),
+            len,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_POPULATE,
+            -1,
+            0,
+        );
         assert!(p != libc::MAP_FAILED, "mmap");
         std::slice::from_raw_parts_mut(p.cast::<T>(), n)
     }
@@ -91,7 +98,8 @@ pub fn mappings(maps: &str, exe: &str) -> Vec<Mapping> {
     for line in maps.lines() {
         let mut f = line.split_whitespace();
         let (Some(range), Some(perms)) = (f.next(), f.next()) else { continue };
-        if !perms.starts_with('r') || line.ends_with("[vsyscall]") || line.contains("[vvar") || line.contains("[vdso]") {
+        if !perms.starts_with('r') || line.ends_with("[vsyscall]") || line.contains("[vvar") || line.contains("[vdso]")
+        {
             continue;
         }
         let Some((a, b)) = range.split_once('-') else { continue };

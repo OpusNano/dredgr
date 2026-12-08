@@ -17,6 +17,7 @@
 //!   authors', silver or bronze image the download factor; in the page's order.
 //! - Grab: the list's `download.php?id=<n>` with the session.
 
+#[rustfmt::skip]
 mod categories;
 
 use std::time::Duration;
@@ -36,10 +37,38 @@ use crate::rutracker::{apply, move_first_tags, net_trim, query_argument, redirec
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search Freeleech torrents only", required: false, default: "false" },
-    Setting { name: "stripCyrillicLetters", label: "Strip Cyrillic Letters", kind: SettingKind::Checkbox, help: "", required: false, default: "true" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search Freeleech torrents only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "stripCyrillicLetters",
+        label: "Strip Cyrillic Letters",
+        kind: SettingKind::Checkbox,
+        help: "",
+        required: false,
+        default: "true",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -53,7 +82,15 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "toloka-failing-list-no-login", "toloka-fuzzy-dates"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "toloka-failing-list-no-login",
+        "toloka-fuzzy-dates",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -82,7 +119,16 @@ pub struct Toloka {
 
 impl Toloka {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Toloka {
-        let mappings = categories::CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = categories::CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -109,7 +155,14 @@ impl Toloka {
     /// and its custom one, as Prowlarr's `MapTrackerCatToNewznab` gives them (observed `rows`:
     /// 137, mapped twice, is `2070,100137,5000,100137`; Cardigann's mapping gives each once).
     fn forum_categories(&self, forum: &str) -> Vec<u32> {
-        self.caps.map.mappings.iter().filter(|m| m.tracker == forum).flat_map(|m| [Some(m.standard), m.custom]).flatten().collect()
+        self.caps
+            .map
+            .mappings
+            .iter()
+            .filter(|m| m.tracker == forum)
+            .flat_map(|m| [Some(m.standard), m.custom])
+            .flatten()
+            .collect()
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
@@ -176,11 +229,21 @@ impl Toloka {
     /// The login form, in UTF-8, without cookies.
     fn login_request(&self) -> Request {
         let mut body = String::new();
-        for (k, v) in [("username", self.username.as_str()), ("password", self.password.as_str()), ("autologin", "on"), ("ssl", "on"), ("redirect", ""), ("login", "Вхід")] {
+        for (k, v) in [
+            ("username", self.username.as_str()),
+            ("password", self.password.as_str()),
+            ("autologin", "on"),
+            ("ssl", "on"),
+            ("redirect", ""),
+            ("login", "Вхід"),
+        ] {
             push_pair(&mut body, k, v);
         }
         let url = format!("{}login.php", self.base);
-        let headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()), ("Referer".to_string(), url.clone())];
+        let headers = vec![
+            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
+            ("Referer".to_string(), url.clone()),
+        ];
         Request { method: Method::Post, url, headers, body: Some(body) }
     }
 }
@@ -258,7 +321,9 @@ impl SearchRun<'_> {
                 self.login.absorb(&resp.headers);
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}")))));
+                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
+                            "more than {MAX_REDIRECTS}"
+                        )))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -280,7 +345,9 @@ impl SearchRun<'_> {
                 // A redirect is followed (observed `to-elsewhere-logged`: the page it lands on read).
                 if let Some(to) = redirect(&self.url, &resp) {
                     if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Redirects(format!("the site redirected the search more than {MAX_REDIRECTS} times"))));
+                        return self.finish(Err(SearchError::Redirects(format!(
+                            "the site redirected the search more than {MAX_REDIRECTS} times"
+                        ))));
                     }
                     self.hops += 1;
                     self.url = to;
@@ -423,11 +490,19 @@ fn read(t: &Toloka, text: &str, clock: &Clock<'_>, tally: &mut Rows, out: &mut V
 
 /// A count as Prowlarr's `CoerceInt` reads it.
 fn count(text: &str, what: &str) -> Result<i64, SearchError> {
-    dredgr_engine::release::parse_count(text).map(|n| n as i64).map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
+    dredgr_engine::release::parse_count(text)
+        .map(|n| n as i64)
+        .map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
 }
 
 /// A row's release and its peers.
-fn row_release(t: &Toloka, doc: &Document, row: NodeId, dl: &str, clock: &Clock<'_>) -> Result<(Release, u64), SearchError> {
+fn row_release(
+    t: &Toloka,
+    doc: &Document,
+    row: NodeId,
+    dl: &str,
+    clock: &Clock<'_>,
+) -> Result<(Release, u64), SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
     let link = sel.title.select_first(doc, row);
@@ -435,19 +510,35 @@ fn row_release(t: &Toloka, doc: &Document, row: NodeId, dl: &str, clock: &Clock<
     let title = link.map(|a| net_trim(&doc.text(a)).to_string()).unwrap_or_default();
     // A row whose forum cannot be read is not read (Prowlarr fails the search: `forum-no-link`,
     // `forum-no-href`, `forum-no-f`).
-    let forum = sel.forum.select_first(doc, row).and_then(|a| doc.attr(a, "href")).and_then(|href| query_argument(href, "f")).ok_or_else(|| bad("a row without its forum (f=)"))?;
+    let forum = sel
+        .forum
+        .select_first(doc, row)
+        .and_then(|a| doc.attr(a, "href"))
+        .and_then(|href| query_argument(href, "f"))
+        .ok_or_else(|| bad("a row without its forum (f=)"))?;
     let categories = t.forum_categories(&forum);
-    let seeders = sel.seeders.select_first(doc, row).map(|b| doc.text(b)).ok_or_else(|| bad("a row whose seeders are not in a b"))?;
+    let seeders = sel
+        .seeders
+        .select_first(doc, row)
+        .map(|b| doc.text(b))
+        .ok_or_else(|| bad("a row whose seeders are not in a b"))?;
     let seeders = count(&seeders, "seeders")?;
-    let leechers = sel.leechers.select_first(doc, row).map(|b| doc.text(b)).ok_or_else(|| bad("a row whose leechers are not in a b"))?;
+    let leechers = sel
+        .leechers
+        .select_first(doc, row)
+        .map(|b| doc.text(b))
+        .ok_or_else(|| bad("a row whose leechers are not in a b"))?;
     let leechers = count(net_trim(&leechers), "leechers")?;
     let size = sel.size.select_first(doc, row).map(|n| doc.text(n)).ok_or_else(|| bad("a row without its size"))?;
-    let size = dredgr_engine::release::parse_size(net_trim(&size)).map_err(|e| SearchError::Row(format!("the size {size:?}: {e}")))?;
+    let size = dredgr_engine::release::parse_size(net_trim(&size))
+        .map_err(|e| SearchError::Row(format!("the size {size:?}: {e}")))?;
     let grabs = sel.grabs.select_first(doc, row).map(|n| doc.text(n)).ok_or_else(|| bad("a row without its grabs"))?;
     let grabs = count(&grabs, "grabs")?;
     let date = sel.date.select_first(doc, row).map(|n| net_trim(&doc.text(n)).to_string()).unwrap_or_default();
-    let published = dredgr_engine::date::fuzzytime(&date, clock).map_err(|_| bad(&format!("the date {date:?} cannot be read")))?;
-    let title_parsed = parse_title(&title, &categories, t.strip_cyrillic).map_err(|e| SearchError::Row(format!("the title {title:?}: {e}")))?;
+    let published =
+        dredgr_engine::date::fuzzytime(&date, clock).map_err(|_| bad(&format!("the date {date:?} cannot be read")))?;
+    let title_parsed = parse_title(&title, &categories, t.strip_cyrillic)
+        .map_err(|e| SearchError::Row(format!("the title {title:?}: {e}")))?;
     let factor = if sel.gold.select_first(doc, row).is_some() {
         0.0
     } else if sel.silver.select_first(doc, row).is_some() {
@@ -587,7 +678,9 @@ impl GrabRun<'_> {
         self.waiting = false;
         self.result = Some(match resp.status {
             300..=399 => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
                     self.result = Some(Err(SearchError::Status(resp.status)));
                     return;
                 };
@@ -627,8 +720,18 @@ mod tests {
     #[test]
     fn titles_are_prowlarrs() {
         let cases: &[(&str, &[u32], bool, &str)] = &[
-            ("Пуститися берега / Breaking Bad (Сезон 1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng", &[5000], true, "Breaking Bad (S1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng"),
-            ("Пуститися берега / Breaking Bad (Сезон 1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng", &[5000], false, "Пуститися берега / Breaking Bad (S1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng"),
+            (
+                "Пуститися берега / Breaking Bad (Сезон 1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng",
+                &[5000],
+                true,
+                "Breaking Bad (S1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng",
+            ),
+            (
+                "Пуститися берега / Breaking Bad (Сезон 1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng",
+                &[5000],
+                false,
+                "Пуститися берега / Breaking Bad (S1-5) (2008-2013) BDRip 1080p Ukr/Eng | Sub Eng",
+            ),
             ("Наруто / Naruto (Сезон 1, Епізод 12) [2002] [Ukr]", &[5070], true, "Naruto (S1E12) [2002] [Ukr]"),
             ("Фільм — Movie – Part (2019) WEB-DL", &[2000], true, "Movie - Part (2019) WEB-DL"),
             ("Тіні забутих предків (1964) DVDRip", &[2000], true, "DVDRip (1964)"),
@@ -648,7 +751,13 @@ mod tests {
     /// The search's address as Prowlarr sent it (golden `freeleech`, `cats`; `modes-*`).
     #[test]
     fn searches_are_prowlarrs() {
-        let q = |kind, term: &str, season: Option<&str>, cats: Vec<u32>| Query { kind, q: Some(term.into()), season: season.map(str::to_string), categories: cats, ..Query::default() };
+        let q = |kind, term: &str, season: Option<&str>, cats: Vec<u32>| Query {
+            kind,
+            q: Some(term.into()),
+            season: season.map(str::to_string),
+            categories: cats,
+            ..Query::default()
+        };
         let url = tl(&[("freeleechOnly", "true")]).search_url(&q(SearchType::Search, "x", None, vec![2000])).unwrap();
         assert!(url.starts_with("https://toloka.to/tracker.php?o=1&s=2&nm=x&sds=1&f[]=117&f[]=84&f[]=42&"), "{url}");
         let url = tl(&[]).search_url(&q(SearchType::Search, "Re—Zero – Starting", None, vec![])).unwrap();

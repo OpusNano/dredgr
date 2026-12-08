@@ -63,25 +63,34 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         return r;
     }
     let route = path.strip_prefix("/api").unwrap_or(path).trim_end_matches('/');
-    let found: Vec<(&str, &str, Option<&str>)> = ROUTES.iter().filter_map(|(m, r)| fits(r, route).map(|id| (*m, *r, id))).collect();
+    let found: Vec<(&str, &str, Option<&str>)> =
+        ROUTES.iter().filter_map(|(m, r)| fits(r, route).map(|id| (*m, *r, id))).collect();
     let at: Vec<&str> = found.iter().map(|f| f.0).collect();
     if at.is_empty() {
         let served: Vec<String> = ROUTES.iter().map(|(m, r)| format!("{m} /api{r}")).collect();
-        let message = format!("dredgr does not serve /api{route}. Of Prowlarr's API it serves {}; its own API is under {}/dredgr/v1 (openapi.json lists it).", served.join(", "), state.url_base);
+        let message = format!(
+            "dredgr does not serve /api{route}. Of Prowlarr's API it serves {}; its own API is under {}/dredgr/v1 (openapi.json lists it).",
+            served.join(", "),
+            state.url_base
+        );
         return reply(StatusCode::NOT_FOUND, &json!({ "message": message }));
     }
     // HEAD is GET without the body, which hyper leaves out of the answer.
     let method = if req.method() == Method::HEAD { Method::GET } else { req.method().clone() };
     if !at.contains(&method.as_str()) {
         let allow = at.join(", ");
-        let mut r = reply(StatusCode::METHOD_NOT_ALLOWED, &json!({ "message": format!("/api{route} answers {allow}, not {}: dredgr does not serve Prowlarr's editing routes; its own API is under {}/dredgr/v1 (openapi.json lists it).", req.method(), state.url_base) }));
+        let mut r = reply(
+            StatusCode::METHOD_NOT_ALLOWED,
+            &json!({ "message": format!("/api{route} answers {allow}, not {}: dredgr does not serve Prowlarr's editing routes; its own API is under {}/dredgr/v1 (openapi.json lists it).", req.method(), state.url_base) }),
+        );
         if let Ok(v) = HeaderValue::from_str(&allow) {
             r.headers_mut().insert(ALLOW, v);
         }
         return r;
     }
     let gzip = crate::gui::accepts_gzip(req.headers());
-    let (pattern, id) = found.iter().find(|f| f.0 == method.as_str()).map(|f| (f.1, f.2.unwrap_or_default())).unwrap_or_default();
+    let (pattern, id) =
+        found.iter().find(|f| f.0 == method.as_str()).map(|f| (f.1, f.2.unwrap_or_default())).unwrap_or_default();
     let answer = match pattern {
         "" => reply(StatusCode::OK, &json!({ "current": "v1", "deprecated": [] })),
         "/v1/system/status" => reply(StatusCode::OK, &system_status(&state)),
@@ -90,20 +99,30 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
         "/v1/indexer/testall" => match indexers::test_all(Arc::clone(&state)).await {
             // As Prowlarr: 400 when one did not pass, with every result.
             Ok((results, all_ok)) => reply(if all_ok { StatusCode::OK } else { StatusCode::BAD_REQUEST }, &results),
-            Err(p) => reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail })),
+            Err(p) => reply(
+                StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                &json!({ "message": p.detail }),
+            ),
         },
         "/v1/health" => match stats::health(&state).await {
             Ok(issues) => reply(StatusCode::OK, &issues),
-            Err(p) => reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail })),
+            Err(p) => reply(
+                StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                &json!({ "message": p.detail }),
+            ),
         },
         "/v1/indexerstats" => match stats::indexer_stats(&state, req.uri().query()).await {
             Ok(s) => reply(StatusCode::OK, &s),
-            Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
+            Err((status, body)) => {
+                reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body)
+            }
         },
         "/v1/search" if method == Method::POST => reply(StatusCode::INTERNAL_SERVER_ERROR, &search::grab_refused()),
         "/v1/search" => match search::search(&state, req.uri().query(), req.headers()).await {
             Ok(releases) => written(StatusCode::OK, releases),
-            Err((status, body)) => reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body),
+            Err((status, body)) => {
+                reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body)
+            }
         },
         "/v1/system/backup" => backups::list(&state).await,
         "/v1/system/backup/{id}" => backups::delete(&state, id).await,
@@ -206,11 +225,16 @@ fn system_status(state: &State) -> SystemResource {
 /// The distribution's id and version from `/etc/os-release` (`ubuntu`, `26.04`), as Prowlarr
 /// names them; elsewhere the operating system's name, its version left empty.
 fn os_release() -> (String, String) {
-    let text = std::fs::read_to_string("/etc/os-release").or_else(|_| std::fs::read_to_string("/usr/lib/os-release")).unwrap_or_default();
-    let field = |name: &str| text.lines().find_map(|l| l.strip_prefix(name)?.strip_prefix('=')).map(|v| v.trim().trim_matches('"').to_string());
+    let text = std::fs::read_to_string("/etc/os-release")
+        .or_else(|_| std::fs::read_to_string("/usr/lib/os-release"))
+        .unwrap_or_default();
+    let field = |name: &str| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(name)?.strip_prefix('='))
+            .map(|v| v.trim().trim_matches('"').to_string())
+    };
     match field("ID") {
         Some(id) if !id.is_empty() => (id, field("VERSION_ID").unwrap_or_default()),
         _ => (std::env::consts::OS.into(), String::new()),
     }
 }
-

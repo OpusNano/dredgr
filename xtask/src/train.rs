@@ -44,7 +44,14 @@ struct Site {
 const QUERIES: &[&[(&str, &str)]] = &[
     &[("t", "search")],
     &[("t", "search"), ("q", "mock show")],
-    &[("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("ep", "2"), ("imdbid", "tt0944947"), ("tvdbid", "121361")],
+    &[
+        ("t", "tvsearch"),
+        ("q", "The Show"),
+        ("season", "1"),
+        ("ep", "2"),
+        ("imdbid", "tt0944947"),
+        ("tvdbid", "121361"),
+    ],
     &[("t", "tvsearch"), ("q", "The Show"), ("season", "3")],
     &[("t", "search"), ("q", "Amélie 2001")],
     &[("t", "movie"), ("imdbid", "0133093"), ("tmdbid", "603"), ("year", "1999")],
@@ -63,7 +70,10 @@ fn sites() -> Vec<Site> {
     // with their settings varied.
     for (def, kind) in [("dredgrtrainhtml", "html"), ("dredgrtrainjson", "json")] {
         for (k, total) in [100, 100, 100, 100, 100, 50, 20, 3].into_iter().enumerate() {
-            let mut settings = vec![("sort", ["created_at", "seeders", "size"][k % 3].to_string()), ("type", ["desc", "asc"][k % 2].to_string())];
+            let mut settings = vec![
+                ("sort", ["created_at", "seeders", "size"][k % 3].to_string()),
+                ("type", ["desc", "asc"][k % 2].to_string()),
+            ];
             if k == 2 {
                 settings.push(("freeleech", "true".into()));
             }
@@ -80,13 +90,33 @@ fn sites() -> Vec<Site> {
             });
         }
     }
-    out.push(Site { def: "dredgrprobejson", name: "trainprobejson".into(), site: json!({"kind": "json", "total": 12}), settings: vec![("mode", "main".into())], items: None, downloads: false });
+    out.push(Site {
+        def: "dredgrprobejson",
+        name: "trainprobejson".into(),
+        site: json!({"kind": "json", "total": 12}),
+        settings: vec![("mode", "main".into())],
+        items: None,
+        downloads: false,
+    });
     for def in ["dredgrfeedfull", "dredgrfeedmagnet", "dredgrfeedbare"] {
-        out.push(Site { def, name: format!("train{}", def.trim_start_matches("dredgr")), site: json!({"kind": "json", "total": 12}), settings: Vec::new(), items: None, downloads: false });
+        out.push(Site {
+            def,
+            name: format!("train{}", def.trim_start_matches("dredgr")),
+            site: json!({"kind": "json", "total": 12}),
+            settings: Vec::new(),
+            items: None,
+            downloads: false,
+        });
     }
-    for (def, mode) in [("dredgrprobehtml", "main"), ("dredgrprobeafter", "even"), ("dredgrprobedh", "plain"), ("dredgrprobedh", "both")] {
+    for (def, mode) in [
+        ("dredgrprobehtml", "main"),
+        ("dredgrprobeafter", "even"),
+        ("dredgrprobedh", "plain"),
+        ("dredgrprobedh", "both"),
+    ] {
         let short = def.trim_start_matches("dredgr");
-        let page = std::fs::read_to_string(rig::root().join(format!("rig/pages/{short}-{mode}.html"))).expect("probe page");
+        let page =
+            std::fs::read_to_string(rig::root().join(format!("rig/pages/{short}-{mode}.html"))).expect("probe page");
         out.push(Site {
             def,
             name: format!("train{short}{mode}"),
@@ -161,8 +191,13 @@ pub fn shapes() {
                     s.spawn(move || {
                         if fetch_round && site.downloads {
                             let link = link.expect("a link from an earlier round");
-                            let (status, len) = http::get_len(&link, 30).unwrap_or_else(|e| panic!("download from {}: {e}", site.name));
-                            assert!(status == 200 && len > 100, "download from {}: status {status}, {len} bytes", site.name);
+                            let (status, len) =
+                                http::get_len(&link, 30).unwrap_or_else(|e| panic!("download from {}: {e}", site.name));
+                            assert!(
+                                status == 200 && len > 100,
+                                "download from {}: status {status}, {len} bytes",
+                                site.name
+                            );
                             return (1, None);
                         }
                         let r = http::get(&url, 30).unwrap_or_else(|e| panic!("search on {}: {e}", site.name));
@@ -178,7 +213,12 @@ pub fn shapes() {
                         {
                             assert_eq!(items, want, "items from {} for {query:?}", site.name);
                         }
-                        let link = r.body.split("<link>").nth(1).and_then(|l| l.split("</link>").next()).map(|l| l.replace("&amp;", "&"));
+                        let link = r
+                            .body
+                            .split("<link>")
+                            .nth(1)
+                            .and_then(|l| l.split("</link>").next())
+                            .map(|l| l.replace("&amp;", "&"));
                         (0, link)
                     })
                 })
@@ -196,7 +236,11 @@ pub fn shapes() {
             }
         }
     }
-    eprintln!("training shapes: {searches} searches and {downloads} downloads on {} indexers in {:.0} s", sites.len(), start.elapsed().as_secs_f64());
+    eprintln!(
+        "training shapes: {searches} searches and {downloads} downloads on {} indexers in {:.0} s",
+        sites.len(),
+        start.elapsed().as_secs_f64()
+    );
     // Dropping `sut` stops dredgr with SIGTERM; it exits through `exit`, which writes the profile.
 }
 
@@ -252,7 +296,8 @@ pub fn corpus() -> bool {
     rig::ensure_contained();
     let part = std::env::var("TRAIN_CORPUS").unwrap_or_else(|_| "all".into());
     let pages = corpus_pages(&part);
-    let sources: std::collections::HashMap<String, crate::corpus::Source> = crate::corpus::sources().into_iter().map(|s| (s.id.clone(), s)).collect();
+    let sources: std::collections::HashMap<String, crate::corpus::Source> =
+        crate::corpus::sources().into_iter().map(|s| (s.id.clone(), s)).collect();
     let _mock = rig::start_mock();
     let dir = rig::run_dir().join("train-corpus");
     let _ = std::fs::remove_dir_all(&dir);
@@ -319,7 +364,11 @@ pub fn corpus() -> bool {
                         break;
                     }
                     let own = round == 0 || query_shaped[n];
-                    let params = if own { crate::corpus_search::pairs(&p.case["params"]) } else { QUERIES[round - 1].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() };
+                    let params = if own {
+                        crate::corpus_search::pairs(&p.case["params"])
+                    } else {
+                        QUERIES[round - 1].iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+                    };
                     let pairs: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
                     let url = format!("{}/{}/api?{}&apikey={}", sut.base, n + 1, encode(&pairs), sut.key);
                     let failed = match http::get(&url, 60) {
@@ -342,8 +391,17 @@ pub fn corpus() -> bool {
     let cpu = rig::cpu_us(sut.proc.pid()) - cpu_before;
     let searches = searches.into_inner();
     let failures = failures.into_inner().unwrap();
-    eprintln!("training corpus ({part}): {searches} searches on {} indexers in {:.0} s, {} failed", pages.len(), start.elapsed().as_secs_f64(), failures.len());
-    eprintln!("training corpus ({part}): server CPU {:.0} ms over the searches, {:.1} us a search", cpu as f64 / 1e3, cpu as f64 / searches.max(1) as f64);
+    eprintln!(
+        "training corpus ({part}): {searches} searches on {} indexers in {:.0} s, {} failed",
+        pages.len(),
+        start.elapsed().as_secs_f64(),
+        failures.len()
+    );
+    eprintln!(
+        "training corpus ({part}): server CPU {:.0} ms over the searches, {:.1} us a search",
+        cpu as f64 / 1e3,
+        cpu as f64 / searches.max(1) as f64
+    );
     for f in &failures {
         eprintln!("  {f}");
     }

@@ -17,7 +17,15 @@ use serde_json::{Value, json};
 use super::avistaz::{TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "anilibria", implementation: "Anilibria", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "anilibria",
+    implementation: "Anilibria",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 const API: &str = "api/v1/";
 
@@ -85,7 +93,9 @@ impl Data {
 
 /// The RSS feed of `torrents` as the site writes it (its comment and white space kept).
 fn rss(torrents: &[Value]) -> String {
-    let mut x = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n <!-- Should be this (with ?) for valid RSS -->\n\n<rss version=\"2.0\">\n    <channel>\n        <title>AniLiberty</title>\n        <description>Новые эпизоды на AniLiberty</description>\n        <language>ru</language>\n");
+    let mut x = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n <!-- Should be this (with ?) for valid RSS -->\n\n<rss version=\"2.0\">\n    <channel>\n        <title>AniLiberty</title>\n        <description>Новые эпизоды на AniLiberty</description>\n        <language>ru</language>\n",
+    );
     for t in torrents {
         let r = &t["release"];
         x.push_str(&format!(
@@ -114,19 +124,44 @@ type Override = (String, u16, &'static str, String);
 fn site_of(data: &Data, overrides: Vec<Override>) -> Value {
     const JSON: &str = "application/json";
     let latest = data.latest();
-    let mut routes: Vec<Value> = overrides.into_iter().map(|(p, s, ct, b)| route(format!("{API}{p}"), None, s, ct, b)).collect();
+    let mut routes: Vec<Value> =
+        overrides.into_iter().map(|(p, s, ct, b)| route(format!("{API}{p}"), None, s, ct, b)).collect();
     let list = json!({"data": latest, "meta": {"pagination": {"total": latest.len(), "count": latest.len(), "per_page": 50, "current_page": 1, "total_pages": 1, "links": {}}}});
     routes.push(route(format!("{API}anime/torrents"), Some("limit=50"), 200, JSON, list.to_string()));
-    routes.push(route(format!("{API}anime/torrents/rss"), Some("limit=1"), 200, "application/xml", rss(&latest[..latest.len().min(1)])));
-    routes.push(route(format!("{API}anime/torrents/rss"), Some("limit=15"), 200, "application/xml", rss(&latest[..latest.len().min(15)])));
+    routes.push(route(
+        format!("{API}anime/torrents/rss"),
+        Some("limit=1"),
+        200,
+        "application/xml",
+        rss(&latest[..latest.len().min(1)]),
+    ));
+    routes.push(route(
+        format!("{API}anime/torrents/rss"),
+        Some("limit=15"),
+        200,
+        "application/xml",
+        rss(&latest[..latest.len().min(15)]),
+    ));
     let found: Vec<&Value> = data.releases.iter().map(|(r, _)| r).collect();
     routes.push(route(format!("{API}app/search/releases"), None, 200, JSON, json!(found).to_string()));
     for (r, torrents) in &data.releases {
-        routes.push(route(format!("{API}anime/torrents/release/{}", r["id"]), None, 200, JSON, json!(torrents).to_string()));
+        routes.push(route(
+            format!("{API}anime/torrents/release/{}", r["id"]),
+            None,
+            200,
+            JSON,
+            json!(torrents).to_string(),
+        ));
     }
     for t in &latest {
         routes.push(route(format!("{API}anime/torrents/{}", t["id"]), None, 200, JSON, t.to_string()));
-        routes.push(route(format!("{API}anime/torrents/{}/file", t["hash"].as_str().unwrap_or("")), None, 200, "application/x-bittorrent", TORRENT.to_string()));
+        routes.push(route(
+            format!("{API}anime/torrents/{}/file", t["hash"].as_str().unwrap_or("")),
+            None,
+            200,
+            "application/x-bittorrent",
+            TORRENT.to_string(),
+        ));
     }
     let missing = json!({"message": "The route could not be found."}).to_string();
     json!({"kind": "json", "total": 0, "routes": routes, "fallback": {"status": 404, "content_type": JSON, "body": missing}})
@@ -141,17 +176,58 @@ const NOV_2026: u64 = 1_795_000_000;
 /// Three releases on which Jackett's reading and dredgr's agree: a TV series with two torrents,
 /// an ONA, a dorama.
 fn clean() -> Data {
-    let frieren = release(9001, "TV", "Провожающая в последний путь Фрирен", Some("Sousou no Frieren"), "sousou-no-frieren", 2023);
-    let explorer = release(9002, "ONA", "Магический★исследователь", Some("Magical\u{2605}Explorer"), "magical-explorer", 2024);
+    let frieren = release(
+        9001,
+        "TV",
+        "Провожающая в последний путь Фрирен",
+        Some("Sousou no Frieren"),
+        "sousou-no-frieren",
+        2023,
+    );
+    let explorer =
+        release(9002, "ONA", "Магический★исследователь", Some("Magical\u{2605}Explorer"), "magical-explorer", 2024);
     let dorama = release(9003, "DORAMA", "Какая-то дорама", Some("Some Dorama"), "some-dorama", 2025);
     Data {
         releases: vec![
-            (frieren.clone(), vec![
-                torrent(101, &frieren, "Sousou no Frieren - AniLiberty.TOP [WEBRip 1080p][HEVC][1-28]", 40_535_930_212, NOV_2026),
-                torrent(102, &frieren, "Sousou no Frieren - AniLiberty.TOP [WEBRip 720p][AVC][1-28]", 18_000_000_000, NOV_2026 - 3_600),
-            ]),
-            (explorer.clone(), vec![torrent(103, &explorer, "Magical\u{2605}Explorer - AniLiberty.TOP [WEB-DL 1080p][AVC][1-2]", 2_100_000_000, NOV_2026 - 7_200)]),
-            (dorama.clone(), vec![torrent(104, &dorama, "Some Dorama - AniLiberty.TOP [WEB-DL 720p][AVC][5]", 900_000_000, NOV_2026 - 10_800)]),
+            (
+                frieren.clone(),
+                vec![
+                    torrent(
+                        101,
+                        &frieren,
+                        "Sousou no Frieren - AniLiberty.TOP [WEBRip 1080p][HEVC][1-28]",
+                        40_535_930_212,
+                        NOV_2026,
+                    ),
+                    torrent(
+                        102,
+                        &frieren,
+                        "Sousou no Frieren - AniLiberty.TOP [WEBRip 720p][AVC][1-28]",
+                        18_000_000_000,
+                        NOV_2026 - 3_600,
+                    ),
+                ],
+            ),
+            (
+                explorer.clone(),
+                vec![torrent(
+                    103,
+                    &explorer,
+                    "Magical\u{2605}Explorer - AniLiberty.TOP [WEB-DL 1080p][AVC][1-2]",
+                    2_100_000_000,
+                    NOV_2026 - 7_200,
+                )],
+            ),
+            (
+                dorama.clone(),
+                vec![torrent(
+                    104,
+                    &dorama,
+                    "Some Dorama - AniLiberty.TOP [WEB-DL 720p][AVC][5]",
+                    900_000_000,
+                    NOV_2026 - 10_800,
+                )],
+            ),
         ],
     }
 }
@@ -164,7 +240,11 @@ fn one(kind: &str, english: Option<&str>, label: &str) -> Data {
 
 /// The settings of every group: each title setting set, so neither side's defaults count.
 fn titles(english: bool, season: bool, russian: bool) -> Vec<(&'static str, Value)> {
-    vec![("englishTitleOnly", json!(english)), ("addSeasonToTitle", json!(season)), ("addRussianToTitle", json!(russian))]
+    vec![
+        ("englishTitleOnly", json!(english)),
+        ("addSeasonToTitle", json!(season)),
+        ("addRussianToTitle", json!(russian)),
+    ]
 }
 
 fn defaults() -> Vec<(&'static str, Value)> {
@@ -233,19 +313,101 @@ fn groups() -> Vec<Group> {
         variant("titles-season", titles(false, true, false), site(&clean()), vec![latest()]),
         variant("titles-russian", titles(true, true, true), site(&clean()), vec![latest()]),
         variant("rows", defaults(), site(&clean()), vec![latest(), Step::Grab { item: 0 }, Step::Grab { item: 3 }]),
-        variant("season", defaults(), site(&one("TV", Some("Sousou no Frieren 2nd Season"), "Sousou no Frieren 2nd Season - AniLiberty.TOP [WEBRip 1080p][HEVC][1-10]")), vec![latest()]),
-        variant("no-episodes", defaults(), site(&one("MOVIE", Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]")), vec![latest()]),
-        variant("no-english", defaults(), site(&one("TV", None, "Russkoe Nazvanie - AniLiberty.TOP [WEBRip 1080p][AVC][1-12]")), vec![latest()]),
-        variant("unknown-type", defaults(), site(&one("CLIP", Some("Some Clip"), "Some Clip - AniLiberty.TOP [WEBRip 1080p][AVC][1]")), vec![latest()]),
-        turned("release-404", site_of(&clean(), vec![("anime/torrents/release/9002".into(), 404, "application/json", r#"{"message":"No query results for model [App\\Modules\\Anime\\Releases\\Models\\Release] 9002"}"#.into())]), vec![keyword()]),
-        turned("release-500", site_of(&clean(), vec![("anime/torrents/release/9002".into(), 500, "application/json", r#"{"message":"Server Error"}"#.into())]), vec![keyword()]),
-        turned("row-bad", site_of(&clean(), vec![("anime/torrents/release/9001".into(), 200, "application/json", row_bad())]), vec![keyword()]),
-        turned("search-500", site_of(&clean(), vec![("app/search/releases".into(), 500, "application/json", r#"{"message":"Server Error"}"#.into())]), vec![keyword()]),
-        turned("search-html", site_of(&clean(), vec![("app/search/releases".into(), 200, html, "<html><body>Checking your browser</body></html>".into())]), vec![keyword()]),
-        turned("search-none", site_of(&clean(), vec![("app/search/releases".into(), 200, "application/json", "[]".into())]), vec![keyword()]),
+        variant(
+            "season",
+            defaults(),
+            site(&one(
+                "TV",
+                Some("Sousou no Frieren 2nd Season"),
+                "Sousou no Frieren 2nd Season - AniLiberty.TOP [WEBRip 1080p][HEVC][1-10]",
+            )),
+            vec![latest()],
+        ),
+        variant(
+            "no-episodes",
+            defaults(),
+            site(&one("MOVIE", Some("Shaman King"), "Shaman King (2021) - AniLiberty.TOP [WEB-Rip 1080p]")),
+            vec![latest()],
+        ),
+        variant(
+            "no-english",
+            defaults(),
+            site(&one("TV", None, "Russkoe Nazvanie - AniLiberty.TOP [WEBRip 1080p][AVC][1-12]")),
+            vec![latest()],
+        ),
+        variant(
+            "unknown-type",
+            defaults(),
+            site(&one("CLIP", Some("Some Clip"), "Some Clip - AniLiberty.TOP [WEBRip 1080p][AVC][1]")),
+            vec![latest()],
+        ),
+        turned(
+            "release-404",
+            site_of(
+                &clean(),
+                vec![(
+                    "anime/torrents/release/9002".into(),
+                    404,
+                    "application/json",
+                    r#"{"message":"No query results for model [App\\Modules\\Anime\\Releases\\Models\\Release] 9002"}"#
+                        .into(),
+                )],
+            ),
+            vec![keyword()],
+        ),
+        turned(
+            "release-500",
+            site_of(
+                &clean(),
+                vec![(
+                    "anime/torrents/release/9002".into(),
+                    500,
+                    "application/json",
+                    r#"{"message":"Server Error"}"#.into(),
+                )],
+            ),
+            vec![keyword()],
+        ),
+        turned(
+            "row-bad",
+            site_of(&clean(), vec![("anime/torrents/release/9001".into(), 200, "application/json", row_bad())]),
+            vec![keyword()],
+        ),
+        turned(
+            "search-500",
+            site_of(
+                &clean(),
+                vec![("app/search/releases".into(), 500, "application/json", r#"{"message":"Server Error"}"#.into())],
+            ),
+            vec![keyword()],
+        ),
+        turned(
+            "search-html",
+            site_of(
+                &clean(),
+                vec![(
+                    "app/search/releases".into(),
+                    200,
+                    html,
+                    "<html><body>Checking your browser</body></html>".into(),
+                )],
+            ),
+            vec![keyword()],
+        ),
+        turned(
+            "search-none",
+            site_of(&clean(), vec![("app/search/releases".into(), 200, "application/json", "[]".into())]),
+            vec![keyword()],
+        ),
         turned(
             "latest-503",
-            site_of(&clean(), vec![("anime/torrents".into(), 503, html, "<html><body>Maintenance</body></html>".into()), ("anime/torrents/rss".into(), 503, html, "<html><body>Maintenance</body></html>".into())]),
+            site_of(
+                &clean(),
+                vec![
+                    ("anime/torrents".into(), 503, html, "<html><body>Maintenance</body></html>".into()),
+                    ("anime/torrents/rss".into(), 503, html, "<html><body>Maintenance</body></html>".into()),
+                ],
+            ),
             vec![latest()],
         ),
         variant("add-empty", defaults(), site(&Data { releases: Vec::new() }), Vec::new()),

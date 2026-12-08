@@ -42,8 +42,22 @@ use crate::strict::{List, Nested, Row, Strict, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "apiKey", label: "API Key", kind: SettingKind::Password, help: "API Key from the Site (Found in User Control Panel => Laboratory)", required: true, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
+    Setting {
+        name: "apiKey",
+        label: "API Key",
+        kind: SettingKind::Password,
+        help: "API Key from the Site (Found in User Control Panel => Laboratory)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -67,7 +81,8 @@ pub const SPEC: Spec = Spec {
 pub const SPACING: Duration = Duration::from_secs(5);
 
 /// The browser agent every request carries (Prowlarr's, observed: searches, tokens, files).
-pub const AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.35";
+pub const AGENT: &str =
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.35";
 
 /// What the caps offer, and the page always asked.
 const PAGE: u32 = 100;
@@ -145,7 +160,16 @@ impl MTeamTp {
     /// characters outside ASCII (Prowlarr's client refuses to send such a header, so the site is
     /// never asked; observed `key-wide`, refused even with `forceSave`).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<MTeamTp, String> {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -156,10 +180,18 @@ impl MTeamTp {
             map: CategoryMap { mappings },
             ..Caps::default()
         };
-        let api = api_of(&base).ok_or_else(|| format!("{}: the API's address is made from the base URL past its first dot, and {base} has none", SPEC.name))?;
+        let api = api_of(&base).ok_or_else(|| {
+            format!(
+                "{}: the API's address is made from the base URL past its first dot, and {base} has none",
+                SPEC.name
+            )
+        })?;
         let key = get("apiKey").trim_matches([' ', '\t']).to_string();
         if !key.is_ascii() {
-            return Err(format!("{}: setting apiKey has characters outside ASCII, which a request header cannot carry", SPEC.name));
+            return Err(format!(
+                "{}: setting apiKey has characters outside ASCII, which a request header cannot carry",
+                SPEC.name
+            ));
         }
         Ok(MTeamTp { base, api, key, freeleech: get("freeleechOnly") == "true", caps })
     }
@@ -170,7 +202,11 @@ impl MTeamTp {
 
     /// The headers of a search (`json`: with its body's type) and of a token request.
     fn headers(&self, json: bool) -> Vec<(String, String)> {
-        let mut h = vec![("Accept".to_string(), "application/json".to_string()), ("x-api-key".into(), self.key.clone()), ("User-Agent".into(), AGENT.into())];
+        let mut h = vec![
+            ("Accept".to_string(), "application/json".to_string()),
+            ("x-api-key".into(), self.key.clone()),
+            ("User-Agent".into(), AGENT.into()),
+        ];
         if json {
             h.push(("Content-Type".into(), "application/json".into()));
         }
@@ -192,7 +228,8 @@ impl MTeamTp {
         };
         let mapped = self.caps.map.tracker_categories(&q.categories);
         let adult_ids: Vec<&str> = CATEGORIES[ADULT_FROM..].iter().map(|c| c.0).collect();
-        let (adult, normal): (Vec<String>, Vec<String>) = mapped.iter().cloned().partition(|c| adult_ids.contains(&c.as_str()));
+        let (adult, normal): (Vec<String>, Vec<String>) =
+            mapped.iter().cloned().partition(|c| adult_ids.contains(&c.as_str()));
         let mut out = Vec::new();
         if mapped.is_empty() || !normal.is_empty() {
             out.push(self.body("normal", &normal, keyword.trim(), imdb.as_deref()));
@@ -240,7 +277,18 @@ impl MTeamTp {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'_>) -> SearchRun<'a> {
         let bodies = self.bodies(query);
-        SearchRun { t: self, bodies, next: 0, asked: 0, waiting: false, releases: Releases::default(), rows: Rows::default(), error: None, categories: query.categories.clone(), now: clock.now }
+        SearchRun {
+            t: self,
+            bodies,
+            next: 0,
+            asked: 0,
+            waiting: false,
+            releases: Releases::default(),
+            rows: Rows::default(),
+            error: None,
+            categories: query.categories.clone(),
+            now: clock.now,
+        }
     }
 
     pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
@@ -272,7 +320,12 @@ impl SearchRun<'_> {
         {
             self.waiting = true;
             self.asked += 1;
-            return Step::Request(Request { method: Method::Post, url: self.t.search_url(), headers: self.t.headers(true), body: Some(body.clone()) });
+            return Step::Request(Request {
+                method: Method::Post,
+                url: self.t.search_url(),
+                headers: self.t.headers(true),
+                body: Some(body.clone()),
+            });
         }
         if let Some(e) = self.error.take() {
             return Step::Done(Err(e));
@@ -305,17 +358,29 @@ impl SearchRun<'_> {
 /// One answer's torrents added to `releases`, newest first (a stable order: the site's for one
 /// date; observed `rows`). Prowlarr's checks first: the type must name JSON, in any case
 /// (`charset` and `type-upper` read; `type-problem`, `no-type` refused).
-fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &mut Rows, releases: &mut Releases) -> Result<(), SearchError> {
+fn read(
+    t: &MTeamTp,
+    resp: &Response,
+    requested: &[u32],
+    now: Timestamp,
+    rows: &mut Rows,
+    releases: &mut Releases,
+) -> Result<(), SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !crate::names_json(content_type) {
-        return Err(SearchError::Response(format!("Unexpected response header {content_type} from indexer request, expected application/json")));
+        return Err(SearchError::Response(format!(
+            "Unexpected response header {content_type} from indexer request, expected application/json"
+        )));
     }
-    let answer: Answer = crate::strict::from_slice_trailing(&resp.body).map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
+    let answer: Answer = crate::strict::from_slice_trailing(&resp.body)
+        .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
     let Some(torrents) = answer.torrents else {
         // No torrents: a failure when the site says so (observed `message-error`; `SUCCESS` in
         // any case, a blank or no message is none: `message-success-lower`, `message-spaces`).
         if let Some(m) = answer.message.filter(|m| !m.trim().is_empty() && m.to_uppercase() != "SUCCESS") {
-            return Err(SearchError::Response(format!("Invalid response received from M-Team. Response from API: {m}")));
+            return Err(SearchError::Response(format!(
+                "Invalid response received from M-Team. Response from API: {m}"
+            )));
         }
         return Ok(());
     };
@@ -336,7 +401,12 @@ fn read(t: &MTeamTp, resp: &Response, requested: &[u32], now: Timestamp, rows: &
 /// A torrent's date key, release and peers; none when it is dropped (no known category, a blank
 /// name, the requested categories). A torrent Prowlarr cannot convert ([`SearchError::Row`]) is
 /// left out, the others kept (Prowlarr fails the search on it).
-fn torrent(t: &MTeamTp, r: Result<Torrent, String>, requested: &[u32], now: Timestamp) -> Result<Option<(i64, Release, u64)>, SearchError> {
+fn torrent(
+    t: &MTeamTp,
+    r: Result<Torrent, String>,
+    requested: &[u32],
+    now: Timestamp,
+) -> Result<Option<(i64, Release, u64)>, SearchError> {
     let r = r.map_err(SearchError::Row)?;
     // .NET's `int.Parse` and `long.Parse` of the text (spaces around and a sign allowed).
     let unread = |v: &Option<String>, what: &str| {
@@ -405,7 +475,9 @@ fn china_date(text: &str) -> Option<Timestamp> {
     if b.len() != 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b' ' || b[13] != b':' || b[16] != b':' {
         return None;
     }
-    let num = |from: usize, to: usize| -> Option<u32> { b[from..to].iter().all(u8::is_ascii_digit).then(|| text[from..to].parse().ok())? };
+    let num = |from: usize, to: usize| -> Option<u32> {
+        b[from..to].iter().all(u8::is_ascii_digit).then(|| text[from..to].parse().ok())?
+    };
     let (y, mo, d, h, mi, s) = (num(0, 4)?, num(5, 7)?, num(8, 10)?, num(11, 13)?, num(14, 16)?, num(17, 19)?);
     let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
     let days_in = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -442,11 +514,21 @@ impl GrabRun<'_> {
         match self.stage {
             Stage::Token => {
                 self.waiting = true;
-                Step::Request(Request { method: Method::Post, url: self.url.clone(), headers: self.t.headers(false), body: None })
+                Step::Request(Request {
+                    method: Method::Post,
+                    url: self.url.clone(),
+                    headers: self.t.headers(false),
+                    body: None,
+                })
             }
             Stage::File => {
                 self.waiting = true;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: vec![("User-Agent".into(), AGENT.into())], body: None })
+                Step::Request(Request {
+                    method: Method::Get,
+                    url: self.url.clone(),
+                    headers: vec![("User-Agent".into(), AGENT.into())],
+                    body: None,
+                })
             }
             Stage::Done => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
@@ -468,7 +550,9 @@ impl GrabRun<'_> {
             },
             Stage::File => match resp.status {
                 300..=399 => {
-                    let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string) else {
+                    let Some(location) =
+                        resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                    else {
                         self.result = Some(Err(SearchError::Status(resp.status)));
                         return;
                     };
@@ -477,7 +561,9 @@ impl GrabRun<'_> {
                     if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                         Ok(Grabbed::Magnet(location))
                     } else if self.hops >= MAX_GRAB_REDIRECTS {
-                        Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_GRAB_REDIRECTS} times")))
+                        Err(SearchError::Redirects(format!(
+                            "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
+                        )))
                     } else {
                         self.hops += 1;
                         self.url = dredgr_engine::release::resolve_url(&self.url, &location);
@@ -504,13 +590,19 @@ impl GrabRun<'_> {
             429 => return Err(SearchError::Status(429)),
             s => return Err(SearchError::NoLink(format!("M-Team answered the download token request with HTTP {s}"))),
         }
-        let token: Token = crate::strict::from_slice_trailing(&resp.body).map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
-        let address = token.0.filter(|d| !d.trim().is_empty()).ok_or_else(|| SearchError::Response(format!("Unable to find download link for: {}", self.url)))?;
+        let token: Token = crate::strict::from_slice_trailing(&resp.body)
+            .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
+        let address = token
+            .0
+            .filter(|d| !d.trim().is_empty())
+            .ok_or_else(|| SearchError::Response(format!("Unable to find download link for: {}", self.url)))?;
         let address = address.trim();
         if address.len() > 7 && address[..7].eq_ignore_ascii_case("magnet:") {
             return Ok(Some(address.to_string()));
         }
-        let web = address.split_once("://").is_some_and(|(scheme, rest)| (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && !rest.is_empty());
+        let web = address.split_once("://").is_some_and(|(scheme, rest)| {
+            (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && !rest.is_empty()
+        });
         if !web {
             return Err(SearchError::NoLink(format!("M-Team's download token names no absolute address: {address:?}")));
         }
@@ -710,9 +802,15 @@ mod tests {
 
     /// The body's fields between `categories` and `pageNumber`, one per line as written.
     fn body(mode: &str, cats: &[&str], fields: &[(&str, &str)]) -> String {
-        let cats = if cats.is_empty() { "[]".to_string() } else { format!("[\n{}\n  ]", cats.iter().map(|c| format!("    \"{c}\"")).collect::<Vec<_>>().join(",\n")) };
+        let cats = if cats.is_empty() {
+            "[]".to_string()
+        } else {
+            format!("[\n{}\n  ]", cats.iter().map(|c| format!("    \"{c}\"")).collect::<Vec<_>>().join(",\n"))
+        };
         let fields: String = fields.iter().map(|(k, v)| format!(",\n  \"{k}\": \"{v}\"")).collect();
-        format!("{{\n  \"mode\": \"{mode}\",\n  \"categories\": {cats}{fields},\n  \"pageNumber\": 1,\n  \"pageSize\": 100\n}}")
+        format!(
+            "{{\n  \"mode\": \"{mode}\",\n  \"categories\": {cats}{fields},\n  \"pageNumber\": 1,\n  \"pageSize\": 100\n}}"
+        )
     }
 
     /// The bodies Prowlarr sent (golden `native/mteamtp.json`, `modes-*`, `cats-*`, `freeleech`).
@@ -726,30 +824,62 @@ mod tests {
     #[test]
     fn the_requests_are_prowlarrs_but_movie_searches_ask_adult_too() {
         let t = mt(false);
-        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query { season: season.map(Into::into), ep: ep.map(Into::into), ..q(SearchType::Tv, text) };
-        let adult = ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"];
+        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query {
+            season: season.map(Into::into),
+            ep: ep.map(Into::into),
+            ..q(SearchType::Tv, text)
+        };
+        let adult =
+            ["410", "424", "437", "431", "429", "430", "426", "432", "436", "440", "425", "433", "411", "412", "413"];
         let cases: Vec<(Query, Vec<String>)> = vec![
             (q(SearchType::Search, ""), vec![body("normal", &[], &[])]),
             (q(SearchType::Search, "Some Film"), vec![body("normal", &[], &[("keyword", "Some Film")])]),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"), vec![body("normal", &[], &[("keyword", "Café  co +1 quoted a'b-c 100%")])]),
-            (q(SearchType::Search, "  lead  and   trail  "), vec![body("normal", &[], &[("keyword", "lead  and   trail")])]),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"),
+                vec![body("normal", &[], &[("keyword", "Café  co +1 quoted a'b-c 100%")])],
+            ),
+            (
+                q(SearchType::Search, "  lead  and   trail  "),
+                vec![body("normal", &[], &[("keyword", "lead  and   trail")])],
+            ),
             (q(SearchType::Search, "日本 映画"), vec![body("normal", &[], &[("keyword", "日本 映画")])]),
-            (Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") }, vec![body("normal", &[], &[("imdb", "tt0111161"), ("keyword", "Some Film")])]),
+            (
+                Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") },
+                vec![body("normal", &[], &[("imdb", "tt0111161"), ("keyword", "Some Film")])],
+            ),
             (q(SearchType::Music, "Some Album"), vec![body("normal", &[], &[("keyword", "Some Album")])]),
             (tv("Some Show", Some("1"), Some("2")), vec![body("normal", &[], &[("keyword", "Some Show S01E02")])]),
             (tv("Some Show", Some("1"), None), vec![body("normal", &[], &[("keyword", "Some Show S01")])]),
             (tv("Some Show", None, Some("2")), vec![body("normal", &[], &[("keyword", "Some Show")])]),
             (tv("", Some("3"), None), vec![body("normal", &[], &[("keyword", "S03")])]),
-            (tv("Some Show", Some("2024"), Some("11/05")), vec![body("normal", &[], &[("keyword", "Some Show 2024.11.05")])]),
-            (Query { imdbid: Some("tt0320037".into()), ..tv("", Some("1"), Some("2")) }, vec![body("normal", &[], &[("imdb", "tt0320037"), ("keyword", "S01E02")])]),
+            (
+                tv("Some Show", Some("2024"), Some("11/05")),
+                vec![body("normal", &[], &[("keyword", "Some Show 2024.11.05")])],
+            ),
+            (
+                Query { imdbid: Some("tt0320037".into()), ..tv("", Some("1"), Some("2")) },
+                vec![body("normal", &[], &[("imdb", "tt0320037"), ("keyword", "S01E02")])],
+            ),
             (Query { tvdbid: Some("71998".into()), ..tv("Some Show", None, None) }, vec![]),
             (Query { tmdbid: Some("278".into()), ..q(SearchType::Movie, "") }, vec![]),
-            (Query { categories: vec![2000], ..q(SearchType::Search, "") }, vec![body("normal", &["401", "419", "420", "421", "439", "451"], &[])]),
+            (
+                Query { categories: vec![2000], ..q(SearchType::Search, "") },
+                vec![body("normal", &["401", "419", "420", "421", "439", "451"], &[])],
+            ),
             (Query { categories: vec![6000], ..q(SearchType::Search, "") }, vec![body("adult", &adult, &[])]),
-            (Query { categories: vec![2040, 6000], ..q(SearchType::Search, "") }, vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])]),
-            (Query { categories: vec![2040, 6000], ..q(SearchType::Movie, "") }, vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])]),
+            (
+                Query { categories: vec![2040, 6000], ..q(SearchType::Search, "") },
+                vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])],
+            ),
+            (
+                Query { categories: vec![2040, 6000], ..q(SearchType::Movie, "") },
+                vec![body("normal", &["419", "439"], &[]), body("adult", &adult, &[])],
+            ),
             (Query { categories: vec![6000], ..q(SearchType::Movie, "") }, vec![body("adult", &adult, &[])]),
-            (Query { categories: vec![6000], imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") }, vec![body("adult", &adult, &[("imdb", "tt0111161"), ("keyword", "Some Film")])]),
+            (
+                Query { categories: vec![6000], imdbid: Some("111161".into()), ..q(SearchType::Movie, "Some Film") },
+                vec![body("adult", &adult, &[("imdb", "tt0111161"), ("keyword", "Some Film")])],
+            ),
             (Query { categories: vec![6000], ..tv("Some Show", Some("1"), None) }, vec![]),
             (Query { categories: vec![5070], ..q(SearchType::Tv, "") }, vec![body("normal", &["405", "453"], &[])]),
             (Query { categories: vec![100_419], ..q(SearchType::Search, "") }, vec![body("normal", &["419"], &[])]),
@@ -758,7 +888,10 @@ mod tests {
         for (query, want) in cases {
             assert_eq!(t.bodies(&query), want, "{query:?}");
         }
-        assert_eq!(mt(true).bodies(&q(SearchType::Movie, "Some Film")), [body("normal", &[], &[("discount", "FREE"), ("keyword", "Some Film")])]);
+        assert_eq!(
+            mt(true).bodies(&q(SearchType::Movie, "Some Film")),
+            [body("normal", &[], &[("discount", "FREE"), ("keyword", "Some Film")])]
+        );
     }
 
     /// The API at another host; the key trimmed in its header; refusals at the add.
@@ -767,19 +900,48 @@ mod tests {
         assert_eq!(api_of("https://kp.m-team.cc/").as_deref(), Some("https://api.m-team.cc/"));
         assert_eq!(api_of("http://tp.m-team.cc:8443/x/").as_deref(), Some("https://api.m-team.cc:8443/x/"));
         assert_eq!(api_of("http://localhost/"), None);
-        let spaced = MTeamTp::new("https://kp.m-team.cc/".into(), |n| if n == "apiKey" { " \tk-1 " } else { "" }).expect("valid");
-        assert_eq!(spaced.headers(true), [("Accept".to_string(), "application/json".to_string()), ("x-api-key".into(), "k-1".into()), ("User-Agent".into(), AGENT.into()), ("Content-Type".into(), "application/json".into())]);
+        let spaced = MTeamTp::new("https://kp.m-team.cc/".into(), |n| if n == "apiKey" { " \tk-1 " } else { "" })
+            .expect("valid");
+        assert_eq!(
+            spaced.headers(true),
+            [
+                ("Accept".to_string(), "application/json".to_string()),
+                ("x-api-key".into(), "k-1".into()),
+                ("User-Agent".into(), AGENT.into()),
+                ("Content-Type".into(), "application/json".into())
+            ]
+        );
         assert_eq!(spaced.search_url(), "https://api.m-team.cc/api/torrent/search");
-        assert!(MTeamTp::new("https://kp.m-team.cc/".into(), |_| "dredgr-apikey-fake-é&=+ 1").is_err_and(|e| e.contains("ASCII")));
+        assert!(
+            MTeamTp::new("https://kp.m-team.cc/".into(), |_| "dredgr-apikey-fake-é&=+ 1")
+                .is_err_and(|e| e.contains("ASCII"))
+        );
         assert!(MTeamTp::new("http://localhost/".into(), |_| KEY).is_err_and(|e| e.contains("first dot")));
-        assert_eq!(crate::Native::new("mteamtp", "https://kp.m-team.cc", &[]).err().as_deref(), Some("M-Team - TP: setting apiKey is required"));
+        assert_eq!(
+            crate::Native::new("mteamtp", "https://kp.m-team.cc", &[]).err().as_deref(),
+            Some("M-Team - TP: setting apiKey is required")
+        );
     }
 
     #[test]
     fn dates_are_read_exactly() {
         assert_eq!(china_date("2026-11-10 12:34:56"), Some(Timestamp(1_794_314_096 - 8 * 3600)));
         assert_eq!(china_date("2024-02-29 00:00:00").map(|t| t.0), Some(1_709_164_800 - 8 * 3600));
-        for bad in ["2026-11-10T12:34:56", "2026-11-10T12:34:56Z", "2026-11-10 12:34:56.789", "2026-11-10", "2026-1-5 1:02:03", " 2026-11-10 12:34:56 ", "yesterday", "2026-11-10 12:34:56 +01:00", "2026-13-10 12:34:56", "2025-02-29 00:00:00", "2026-11-10 24:00:00", "2026-11-10 12:60:00", "２０２６-11-10 12:34:56"] {
+        for bad in [
+            "2026-11-10T12:34:56",
+            "2026-11-10T12:34:56Z",
+            "2026-11-10 12:34:56.789",
+            "2026-11-10",
+            "2026-1-5 1:02:03",
+            " 2026-11-10 12:34:56 ",
+            "yesterday",
+            "2026-11-10 12:34:56 +01:00",
+            "2026-13-10 12:34:56",
+            "2025-02-29 00:00:00",
+            "2026-11-10 24:00:00",
+            "2026-11-10 12:60:00",
+            "２０２６-11-10 12:34:56",
+        ] {
             assert_eq!(china_date(bad), None, "{bad}");
         }
     }
@@ -791,11 +953,19 @@ mod tests {
     }
 
     fn answer(rows: &[String]) -> String {
-        format!(r#"{{"code":"0","message":"SUCCESS","data":{{"pageNumber":"1","total":"{}","data":[{}]}}}}"#, rows.len(), rows.join(","))
+        format!(
+            r#"{{"code":"0","message":"SUCCESS","data":{{"pageNumber":"1","total":"{}","data":[{}]}}}}"#,
+            rows.len(),
+            rows.join(",")
+        )
     }
 
     fn json(body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), "application/json".into())], body: body.as_bytes().to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
+        }
     }
 
     const NOW: Timestamp = Timestamp(1_800_000_000);
@@ -813,33 +983,113 @@ mod tests {
     /// Rows and their conversions (observed `rows` and the variant groups).
     #[test]
     fn rows_are_read_as_prowlarr_reads_them() {
-        let one = |extra: &str| page(&answer(&[torrent(5101, "Some.Film.2024.1080p-GRP", "419", "2026-11-10 12:34:56", extra)])).expect("read").remove(0);
+        let one = |extra: &str| {
+            page(&answer(&[torrent(5101, "Some.Film.2024.1080p-GRP", "419", "2026-11-10 12:34:56", extra)]))
+                .expect("read")
+                .remove(0)
+        };
         let r = one("");
-        assert_eq!((r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()), (Some("https://kp.m-team.cc/detail/5101"), Some("https://kp.m-team.cc/detail/5101"), Some("https://api.m-team.cc/api/torrent/genDlToken?id=5101")));
-        assert_eq!((r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.description.as_deref()), (&[2040, 100_419][..], Some(3), Some(140), Some(25), Some(2_147_483_648), Some("d 5101")));
-        assert_eq!((r.published.0, r.minimum_ratio, r.minimum_seed_time, r.imdb), (1_794_314_096 - 8 * 3600, Some(1.0), Some(172_800), None));
-        for (discount, factors) in [("FREE", (0.0, 1.0)), ("_2X_FREE", (0.0, 2.0)), ("PERCENT_50", (0.5, 1.0)), ("_2X_PERCENT_50", (0.5, 2.0)), ("PERCENT_70", (0.3, 1.0)), ("_2X", (1.0, 1.0)), ("free", (0.0, 1.0)), ("_2x_free", (0.0, 2.0)), ("PERCENT_30", (1.0, 1.0)), ("", (1.0, 1.0)), (" FREE ", (1.0, 1.0))] {
-            let r = one(&format!(r#","status":{{"createdDate":"2026-11-10 12:34:56","discount":"{discount}","timesCompleted":"1","seeders":"2","leechers":"3"}}"#));
-            assert_eq!((r.download_volume_factor, r.upload_volume_factor), (Some(factors.0), Some(factors.1)), "{discount}");
+        assert_eq!(
+            (r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()),
+            (
+                Some("https://kp.m-team.cc/detail/5101"),
+                Some("https://kp.m-team.cc/detail/5101"),
+                Some("https://api.m-team.cc/api/torrent/genDlToken?id=5101")
+            )
+        );
+        assert_eq!(
+            (r.categories.as_slice(), r.files, r.grabs, r.seeders, r.size, r.description.as_deref()),
+            (&[2040, 100_419][..], Some(3), Some(140), Some(25), Some(2_147_483_648), Some("d 5101"))
+        );
+        assert_eq!(
+            (r.published.0, r.minimum_ratio, r.minimum_seed_time, r.imdb),
+            (1_794_314_096 - 8 * 3600, Some(1.0), Some(172_800), None)
+        );
+        for (discount, factors) in [
+            ("FREE", (0.0, 1.0)),
+            ("_2X_FREE", (0.0, 2.0)),
+            ("PERCENT_50", (0.5, 1.0)),
+            ("_2X_PERCENT_50", (0.5, 2.0)),
+            ("PERCENT_70", (0.3, 1.0)),
+            ("_2X", (1.0, 1.0)),
+            ("free", (0.0, 1.0)),
+            ("_2x_free", (0.0, 2.0)),
+            ("PERCENT_30", (1.0, 1.0)),
+            ("", (1.0, 1.0)),
+            (" FREE ", (1.0, 1.0)),
+        ] {
+            let r = one(&format!(
+                r#","status":{{"createdDate":"2026-11-10 12:34:56","discount":"{discount}","timesCompleted":"1","seeders":"2","leechers":"3"}}"#
+            ));
+            assert_eq!(
+                (r.download_volume_factor, r.upload_volume_factor),
+                (Some(factors.0), Some(factors.1)),
+                "{discount}"
+            );
         }
         // Ids, counts and sizes as .NET parses texts; negatives as 0 but the size.
         let ids = |id: &str| one(&format!(r#","id":"{id}""#)).guid;
-        assert_eq!((ids("05101"), ids(" 5101 "), ids("+5101"), ids("-5")), (Some("https://kp.m-team.cc/detail/5101".into()), Some("https://kp.m-team.cc/detail/5101".into()), Some("https://kp.m-team.cc/detail/5101".into()), Some("https://kp.m-team.cc/detail/-5".into())));
-        let neg = one(r#","numfiles":"-1","size":"-5","status":{"createdDate":"","discount":"","timesCompleted":"-1","seeders":"-3","leechers":"4"}"#);
+        assert_eq!(
+            (ids("05101"), ids(" 5101 "), ids("+5101"), ids("-5")),
+            (
+                Some("https://kp.m-team.cc/detail/5101".into()),
+                Some("https://kp.m-team.cc/detail/5101".into()),
+                Some("https://kp.m-team.cc/detail/5101".into()),
+                Some("https://kp.m-team.cc/detail/-5".into())
+            )
+        );
+        let neg = one(
+            r#","numfiles":"-1","size":"-5","status":{"createdDate":"","discount":"","timesCompleted":"-1","seeders":"-3","leechers":"4"}"#,
+        );
         assert_eq!((neg.files, neg.size, neg.grabs, neg.seeders), (Some(0), Some(-5), Some(0), Some(0)));
         assert_eq!(one(r#","size":" 1234 ""#).size, Some(1234));
-        assert_eq!(one(r#","name":"  Spaced\tName\nWith\r\nBreaks\u3000Ideographic\u00a0No-break\u2003Em  ""#).title, "Spaced Name With Breaks Ideographic No-break Em");
+        assert_eq!(
+            one(r#","name":"  Spaced\tName\nWith\r\nBreaks\u3000Ideographic\u00a0No-break\u2003Em  ""#).title,
+            "Spaced Name With Breaks Ideographic No-break Em"
+        );
         assert_eq!(one(r#","name":"Trim\u0085Next""#).title, "Trim Next");
-        assert_eq!((one(r#","smallDescr":null"#).description, one(r#","extra":{"a":[1]}"#).title), (None, "Some.Film.2024.1080p-GRP".into()));
+        assert_eq!(
+            (one(r#","smallDescr":null"#).description, one(r#","extra":{"a":[1]}"#).title),
+            (None, "Some.Film.2024.1080p-GRP".into())
+        );
         // Keys without case; a key twice: the last.
-        assert_eq!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", "").to_uppercase()])).expect("read")[0].grabs, Some(140));
+        assert_eq!(
+            page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", "").to_uppercase()])).expect("read")[0]
+                .grabs,
+            Some(140)
+        );
         assert_eq!(one(r#","name":"Last""#).title, "Last");
         // A value of the wrong kind leaves out its torrent (System.Text.Json fails the
         // answer); a page of only such torrents still fails.
-        for bad in [r#","id":5101"#, r#","name":42"#, r#","smallDescr":5"#, r#","category":419"#, r#","numfiles":3"#, r#","size":1234"#, r#","imdb":7"#, r#","status":"x""#, r#","status":[]"#, r#","status":{"seeders":25}"#, r#","status":{"createdDate":1762770000}"#] {
-            let kept = read_all(&json(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad), torrent(5102, "y", "419", "2026-11-10 12:34:56", "")])), &[]).expect(bad);
+        for bad in [
+            r#","id":5101"#,
+            r#","name":42"#,
+            r#","smallDescr":5"#,
+            r#","category":419"#,
+            r#","numfiles":3"#,
+            r#","size":1234"#,
+            r#","imdb":7"#,
+            r#","status":"x""#,
+            r#","status":[]"#,
+            r#","status":{"seeders":25}"#,
+            r#","status":{"createdDate":1762770000}"#,
+        ] {
+            let kept = read_all(
+                &json(&answer(&[
+                    torrent(5101, "x", "419", "2026-11-10 12:34:56", bad),
+                    torrent(5102, "y", "419", "2026-11-10 12:34:56", ""),
+                ])),
+                &[],
+            )
+            .expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
-            assert!(matches!(page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad)])), Err(SearchError::Row(_))), "{bad}");
+            assert!(
+                matches!(
+                    page(&answer(&[torrent(5101, "x", "419", "2026-11-10 12:34:56", bad)])),
+                    Err(SearchError::Row(_))
+                ),
+                "{bad}"
+            );
         }
     }
 
@@ -858,7 +1108,13 @@ mod tests {
             t(8, " \\t ", "419", "2026-11-12 04:00:00", ""),
             t(9, "No status", "419", "", r#","status":null"#),
             t(10, "Big id", "419", "2026-11-12 04:00:00", r#","id":"3000000000""#),
-            t(11, "No discount", "419", "", r#","status":{"createdDate":"2026-11-12 04:00:00","timesCompleted":"1","seeders":"2","leechers":"3"}"#),
+            t(
+                11,
+                "No discount",
+                "419",
+                "",
+                r#","status":{"createdDate":"2026-11-12 04:00:00","timesCompleted":"1","seeders":"2","leechers":"3"}"#,
+            ),
         ]);
         let got = read_all(&json(&body), &[]).expect("read");
         let titles: Vec<&str> = got.releases.iter().map(|r| r.title()).collect();
@@ -867,10 +1123,23 @@ mod tests {
         assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 8: a torrent without its status".into() }));
         let movies = read_all(&json(&body), &[2040]).expect("read");
         assert_eq!(movies.releases.iter().map(|r| r.title()).collect::<Vec<_>>(), ["Tie A", "Old", "Undated"]);
-        assert!(matches!(read_all(&json(&answer(&[t(1, "x", "419", "", r#","status":null"#)])), &[]), Err(SearchError::Row(_))));
+        assert!(matches!(
+            read_all(&json(&answer(&[t(1, "x", "419", "", r#","status":null"#)])), &[]),
+            Err(SearchError::Row(_))
+        ));
         assert!(matches!(read_all(&json(r#"{"data":{"data":[null]}}"#), &[]), Err(SearchError::Row(_))));
-        let kinds = read_all(&json(&format!(r#"{{"data":{{"data":[null,7,{},"x",[]]}}}}"#, t(1, "Kept", "419", "2026-11-10 12:34:56", ""))), &[]).expect("read");
-        assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() })));
+        let kinds = read_all(
+            &json(&format!(
+                r#"{{"data":{{"data":[null,7,{},"x",[]]}}}}"#,
+                t(1, "Kept", "419", "2026-11-10 12:34:56", "")
+            )),
+            &[],
+        )
+        .expect("read");
+        assert_eq!(
+            (kinds.releases.len(), kinds.unread),
+            (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() }))
+        );
     }
 
     /// The answer's shapes (observed, the failing groups).
@@ -895,12 +1164,33 @@ mod tests {
         ] {
             assert_eq!(count(&json(&body)).expect("read"), n, "{body}");
         }
-        for bad in [r#"{"code":"1","message":"Invalid API key","data":null}"#, r#"{"code":"1","message":7,"data":null}"#, r#"{"code":"1","message":"Bad","data":{"total":"0"}}"#, r#"{"data":[]}"#, r#"{"data":{"data":{"a":{}}}}"#, "[]", "", "{\"code\":\"0\", ", "{\"code\":\"0\", /* c */ \"data\":null}", "\u{feff}{}"] {
+        for bad in [
+            r#"{"code":"1","message":"Invalid API key","data":null}"#,
+            r#"{"code":"1","message":7,"data":null}"#,
+            r#"{"code":"1","message":"Bad","data":{"total":"0"}}"#,
+            r#"{"data":[]}"#,
+            r#"{"data":{"data":{"a":{}}}}"#,
+            "[]",
+            "",
+            "{\"code\":\"0\", ",
+            "{\"code\":\"0\", /* c */ \"data\":null}",
+            "\u{feff}{}",
+        ] {
             assert!(count(&json(bad)).is_err(), "{bad}");
         }
-        let Err(SearchError::Response(m)) = count(&json(r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#)) else { panic!("refused") };
+        let Err(SearchError::Response(m)) =
+            count(&json(r#"{"code":"1","message":"key無效 Invalid API key","data":null}"#))
+        else {
+            panic!("refused")
+        };
         assert_eq!(m, "Invalid response received from M-Team. Response from API: key無效 Invalid API key");
-        let typed = |ct: &str| count(&Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: one.as_bytes().to_vec() });
+        let typed = |ct: &str| {
+            count(&Response {
+                status: 200,
+                headers: vec![("content-type".into(), ct.into())],
+                body: one.as_bytes().to_vec(),
+            })
+        };
         assert_eq!(typed("application/json; charset=utf-8").expect("read"), 1);
         assert_eq!(typed("Application/JSON").expect("read"), 1);
         for ct in ["application/problem+json", "text/plain", "text/html; charset=utf-8", ""] {
@@ -919,20 +1209,39 @@ mod tests {
             let mut asked = Vec::new();
             let mut session = Session::default();
             let mut left = answers.iter();
-            let out = run_blocking(NativeRun(Inner::MTeamTp(t.search(&both, Clock { now: NOW, zone: &FixedZone(0) }), &mut session)), |req| {
-                assert_eq!((req.method, req.url.as_str()), (Method::Post, "https://api.m-team.cc/api/torrent/search"));
-                asked.push(if req.body.as_deref().is_some_and(|b| b.contains("\"adult\"")) { "adult" } else { "normal" });
-                match left.next() {
-                    Some(200) | None => json(&answer(&[torrent(asked.len() as u32, "x", if asked.last() == Some(&"adult") { "410" } else { "419" }, "2026-11-10 12:34:56", "")])),
-                    Some(&s) => Response { status: s, headers: Vec::new(), body: Vec::new() },
-                }
-            });
+            let out = run_blocking(
+                NativeRun(Inner::MTeamTp(t.search(&both, Clock { now: NOW, zone: &FixedZone(0) }), &mut session)),
+                |req| {
+                    assert_eq!(
+                        (req.method, req.url.as_str()),
+                        (Method::Post, "https://api.m-team.cc/api/torrent/search")
+                    );
+                    asked.push(if req.body.as_deref().is_some_and(|b| b.contains("\"adult\"")) {
+                        "adult"
+                    } else {
+                        "normal"
+                    });
+                    match left.next() {
+                        Some(200) | None => json(&answer(&[torrent(
+                            asked.len() as u32,
+                            "x",
+                            if asked.last() == Some(&"adult") { "410" } else { "419" },
+                            "2026-11-10 12:34:56",
+                            "",
+                        )])),
+                        Some(&s) => Response { status: s, headers: Vec::new(), body: Vec::new() },
+                    }
+                },
+            );
             (asked, out.map(|o| o.releases.len()))
         };
         assert_eq!(run(&[200, 200]), (vec!["normal", "adult"], Ok(2)));
         assert_eq!(run(&[500, 503, 200, 200]), (vec!["normal", "normal", "normal", "adult"], Ok(2)));
         assert_eq!(run(&[500, 500, 500]), (vec!["normal"; 3], Err(SearchError::Status(500))));
-        assert_eq!(run(&[200, 500, 500, 500]), (vec!["normal", "adult", "adult", "adult"], Err(SearchError::Status(500))));
+        assert_eq!(
+            run(&[200, 500, 500, 500]),
+            (vec!["normal", "adult", "adult", "adult"], Err(SearchError::Status(500)))
+        );
         assert_eq!(run(&[401]), (vec!["normal"], Err(SearchError::Status(401))));
         assert_eq!(run(&[200, 429]), (vec!["normal", "adult"], Err(SearchError::Status(429))));
     }
@@ -957,25 +1266,65 @@ mod tests {
             (sent, out.map(|o| o.grabbed))
         };
         let token = |data: &str| json(&format!(r#"{{"code":"0","message":"SUCCESS","data":{data}}}"#));
-        let file = Response { status: 200, headers: vec![("content-type".into(), "application/x-bittorrent".into())], body: b"d4:infoe".to_vec() };
+        let file = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
+            body: b"d4:infoe".to_vec(),
+        };
         let (sent, got) = grab(token(r#""https://api.m-team.cc/api/rss/dlv2?sign=s&tid=5101""#), file.clone());
         assert_eq!(sent[0], (Method::Post, link.to_string(), t.headers(false), None));
-        assert_eq!(sent[1], (Method::Get, "https://api.m-team.cc/api/rss/dlv2?sign=s&tid=5101".to_string(), vec![("User-Agent".to_string(), AGENT.to_string())], None));
+        assert_eq!(
+            sent[1],
+            (
+                Method::Get,
+                "https://api.m-team.cc/api/rss/dlv2?sign=s&tid=5101".to_string(),
+                vec![("User-Agent".to_string(), AGENT.to_string())],
+                None
+            )
+        );
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
-        assert!(matches!(grab(json(r#"{"CODE":"0","DATA":"https://x.test/f"}"#), file.clone()).1, Ok(Some(Grabbed::File(_)))));
-        for bad in [Response { status: 200, headers: Vec::new(), body: b"<html>login</html>".to_vec() }, token("null"), token(r#""""#), token(r#""   ""#), token("5101"), token(r#"{"url":"x"}"#)] {
+        assert!(matches!(
+            grab(json(r#"{"CODE":"0","DATA":"https://x.test/f"}"#), file.clone()).1,
+            Ok(Some(Grabbed::File(_)))
+        ));
+        for bad in [
+            Response { status: 200, headers: Vec::new(), body: b"<html>login</html>".to_vec() },
+            token("null"),
+            token(r#""""#),
+            token(r#""   ""#),
+            token("5101"),
+            token(r#"{"url":"x"}"#),
+        ] {
             let (sent, got) = grab(bad, file.clone());
             assert!(sent.len() == 1 && matches!(got, Err(SearchError::Response(_))), "{got:?}");
         }
-        for (bad, why) in [(token(r#""api/rss/dlv2?tid=5101""#), "relative"), (Response { status: 401, headers: Vec::new(), body: Vec::new() }, "401"), (Response { status: 500, headers: Vec::new(), body: Vec::new() }, "500")] {
+        for (bad, why) in [
+            (token(r#""api/rss/dlv2?tid=5101""#), "relative"),
+            (Response { status: 401, headers: Vec::new(), body: Vec::new() }, "401"),
+            (Response { status: 500, headers: Vec::new(), body: Vec::new() }, "500"),
+        ] {
             assert!(matches!(grab(bad, file.clone()).1, Err(SearchError::NoLink(_))), "{why}");
         }
-        assert_eq!(grab(Response { status: 429, headers: Vec::new(), body: Vec::new() }, file.clone()).1.err(), Some(SearchError::Status(429)));
-        let redirect = |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
+        assert_eq!(
+            grab(Response { status: 429, headers: Vec::new(), body: Vec::new() }, file.clone()).1.err(),
+            Some(SearchError::Status(429))
+        );
+        let redirect =
+            |to: &str| Response { status: 302, headers: vec![("location".into(), to.into())], body: Vec::new() };
         let (sent, got) = grab(token(r#""https://api.m-team.cc/f""#), redirect("/moved.torrent"));
         assert_eq!((sent.len(), sent[2].1.as_str()), (3, "https://api.m-team.cc/moved.torrent"));
         assert!(matches!(got, Ok(Some(Grabbed::File(_)))));
-        assert!(matches!(grab(token(r#""https://api.m-team.cc/f""#), redirect("magnet:?xt=urn:btih:00")).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:00"));
-        assert_eq!(grab(token(r#""https://api.m-team.cc/f""#), Response { status: 403, headers: Vec::new(), body: Vec::new() }).1.err(), Some(SearchError::Status(403)));
+        assert!(
+            matches!(grab(token(r#""https://api.m-team.cc/f""#), redirect("magnet:?xt=urn:btih:00")).1, Ok(Some(Grabbed::Magnet(m))) if m == "magnet:?xt=urn:btih:00")
+        );
+        assert_eq!(
+            grab(
+                token(r#""https://api.m-team.cc/f""#),
+                Response { status: 403, headers: Vec::new(), body: Vec::new() }
+            )
+            .1
+            .err(),
+            Some(SearchError::Status(403))
+        );
     }
 }

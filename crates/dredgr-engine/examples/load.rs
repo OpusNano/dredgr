@@ -22,7 +22,12 @@ fn main() {
             }
         };
         let loaded = load(&text);
-        let errors: Vec<String> = loaded.diagnostics.iter().filter(|d| d.severity == Severity::Error).map(|d| format!("line {} ({}): {}", d.line, d.path, d.message)).collect();
+        let errors: Vec<String> = loaded
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+            .map(|d| format!("line {} ({}): {}", d.line, d.path, d.message))
+            .collect();
         if loaded.definition.is_none() || !errors.is_empty() {
             let why = if errors.is_empty() { "not a definition".to_string() } else { errors.join("; ") };
             println!("{name}\t{}", why.replace(['\n', '\t'], " "));

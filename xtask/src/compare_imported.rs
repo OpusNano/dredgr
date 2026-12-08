@@ -53,7 +53,8 @@ const SPACING: Duration = Duration::from_millis(2100);
 
 /// Headers the transport sets, not the indexer: each system's own (dredgr's user agent,
 /// its connection reuse, its decoders' `Accept-Encoding`), or the mock's bookkeeping.
-const TRANSPORT_HEADERS: &[&str] = &["host", "user-agent", "accept-encoding", "connection", "traceparent", "content-length", "accept"];
+const TRANSPORT_HEADERS: &[&str] =
+    &["host", "user-agent", "accept-encoding", "connection", "traceparent", "content-length", "accept"];
 
 /// The backup's proxies as the derived backup points them at the mock's proxies: (Prowlarr's
 /// implementation, the address, the mock's settings for it: the credentials the backup gives).
@@ -112,17 +113,30 @@ fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
 fn derive(recorded: &Path, dir: &Path) -> PathBuf {
     let parts = dir.join("derived");
     std::fs::create_dir_all(&parts).expect("dir");
-    let ok = std::process::Command::new("unzip").arg("-q").arg("-o").arg(recorded).arg("-d").arg(&parts).status().expect("unzip");
+    let ok = std::process::Command::new("unzip")
+        .arg("-q")
+        .arg("-o")
+        .arg(recorded)
+        .arg("-d")
+        .arg(&parts)
+        .status()
+        .expect("unzip");
     assert!(ok.success(), "unzip {}", recorded.display());
-    let db = dredgr_server::store::rusqlite::Connection::open(parts.join("prowlarr.db")).expect("the backup's database");
+    let db =
+        dredgr_server::store::rusqlite::Connection::open(parts.join("prowlarr.db")).expect("the backup's database");
     let port = rig::MOCK_PROXY_PORT;
     for (implementation, addr, _) in PROXIES {
-        let text: String = db.query_row("SELECT Settings FROM IndexerProxies WHERE Implementation = ?1", [implementation], |r| r.get(0)).unwrap_or_else(|e| panic!("the recording's {implementation} proxy: {e}"));
+        let text: String = db
+            .query_row("SELECT Settings FROM IndexerProxies WHERE Implementation = ?1", [implementation], |r| r.get(0))
+            .unwrap_or_else(|e| panic!("the recording's {implementation} proxy: {e}"));
         let mut settings: Value = serde_json::from_str(&text).expect("a proxy's settings");
         settings["host"] = json!(addr);
         settings["port"] = json!(port);
         let n = db
-            .execute("UPDATE IndexerProxies SET Settings = ?1 WHERE Implementation = ?2", (serde_json::to_string_pretty(&settings).expect("json"), implementation))
+            .execute(
+                "UPDATE IndexerProxies SET Settings = ?1 WHERE Implementation = ?2",
+                (serde_json::to_string_pretty(&settings).expect("json"), implementation),
+            )
             .expect("point a proxy at the mock");
         assert_eq!(n, 1, "the recording holds one {implementation} proxy");
     }
@@ -140,14 +154,22 @@ fn derive(recorded: &Path, dir: &Path) -> PathBuf {
         .prepare("SELECT Key, Value FROM Config WHERE Key IN ('proxyenabled', 'proxytype', 'proxybypassfilter') ORDER BY Key")
         .and_then(|mut q| q.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
         .expect("the global proxy");
-    let want = [("proxybypassfilter", "127.0.14.*,localhost"), ("proxyenabled", "True"), ("proxytype", "Socks5")].map(|(k, v)| (k.to_string(), v.to_string()));
+    let want = [("proxybypassfilter", "127.0.14.*,localhost"), ("proxyenabled", "True"), ("proxytype", "Socks5")]
+        .map(|(k, v)| (k.to_string(), v.to_string()));
     assert_eq!(global, want, "the recording's global proxy changed");
     drop(db);
     let config = std::fs::read_to_string(parts.join("config.xml")).expect("config.xml");
     assert!(config.contains("<UrlBase>/prowlarr</UrlBase>"), "the recording's URL base changed");
-    std::fs::write(parts.join("config.xml"), config.replace("<UrlBase>/prowlarr</UrlBase>", "<UrlBase></UrlBase>")).expect("config.xml");
+    std::fs::write(parts.join("config.xml"), config.replace("<UrlBase>/prowlarr</UrlBase>", "<UrlBase></UrlBase>"))
+        .expect("config.xml");
     let zip = dir.join("derived.zip");
-    let ok = std::process::Command::new("zip").arg("-q").arg("-j").arg(&zip).args(["INFO", "config.xml", "prowlarr.db"].map(|f| parts.join(f))).status().expect("zip");
+    let ok = std::process::Command::new("zip")
+        .arg("-q")
+        .arg("-j")
+        .arg(&zip)
+        .args(["INFO", "config.xml", "prowlarr.db"].map(|f| parts.join(f)))
+        .status()
+        .expect("zip");
     assert!(ok.success(), "zip {}", zip.display());
     zip
 }
@@ -164,7 +186,8 @@ fn definition_site(n: usize, compiled: &CompiledDefinition, settings: &[(String,
     let mut cfg = json!({"kind": kind, "total": 0, "host": host, "record": true, "fallback": page.to_mock()});
     if matches!(crate::corpus::login_of(&compiled.definition).as_str(), "get" | "post" | "form") {
         let now = unix_now();
-        let mut extra = corpus_login::site(compiled, &url, settings, page, now, &SystemZone::new()).unwrap_or_else(|e| panic!("{id}: no login site: {e}"));
+        let mut extra = corpus_login::site(compiled, &url, settings, page, now, &SystemZone::new())
+            .unwrap_or_else(|e| panic!("{id}: no login site: {e}"));
         let prefix = format!("site/{id}/");
         for route in extra["routes"].as_array_mut().expect("routes") {
             if let Some(rest) = route["path"].as_str().and_then(|p| p.strip_prefix(&prefix)) {
@@ -185,22 +208,53 @@ fn unix_now() -> i64 {
 /// their backup rows pointing at the real sites), in id order.
 fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
     let generic = crate::compare_sync::generic_sites();
-    let matrix: Vec<(String, Vec<(String, String)>)> =
-        crate::compare::matrix().into_iter().filter(|(n, _)| !matches!(*n, "path-chars" | "enc-keyword")).map(|(n, p)| (n.to_string(), pairs(&p))).collect();
+    let matrix: Vec<(String, Vec<(String, String)>)> = crate::compare::matrix()
+        .into_iter()
+        .filter(|(n, _)| !matches!(*n, "path-chars" | "enc-keyword"))
+        .map(|(n, p)| (n.to_string(), pairs(&p)))
+        .collect();
     plan.indexers
         .iter()
         .filter(|ix| ix.native.is_none())
         .map(|ix| {
             if let Some(file) = &ix.definition {
-                let n = DEFINITIONS.iter().position(|(id, _)| file.file_stem().is_some_and(|s| s == *id)).unwrap_or_else(|| panic!("{}: not a recorded definition", file.display()));
-                let compiled = CompiledDefinition::compile(&std::fs::read_to_string(custom.join(format!("{}.yml", DEFINITIONS[n].0))).expect("definition")).expect("compiles");
+                let n = DEFINITIONS
+                    .iter()
+                    .position(|(id, _)| file.file_stem().is_some_and(|s| s == *id))
+                    .unwrap_or_else(|| panic!("{}: not a recorded definition", file.display()));
+                let compiled = CompiledDefinition::compile(
+                    &std::fs::read_to_string(custom.join(format!("{}.yml", DEFINITIONS[n].0))).expect("definition"),
+                )
+                .expect("compiles");
                 let page = corpus_search::empty_page(&compiled.definition);
                 let cases = corpus_search::cases(&compiled.definition, &compiled.categories);
-                Job { id: ix.id, name: ix.name.clone(), site: DEFINITIONS[n].0.into(), definition: Some(n), settings: ix.settings.clone(), url: ix.base_url.clone(), page, cases }
+                Job {
+                    id: ix.id,
+                    name: ix.name.clone(),
+                    site: DEFINITIONS[n].0.into(),
+                    definition: Some(n),
+                    settings: ix.settings.clone(),
+                    url: ix.base_url.clone(),
+                    page,
+                    cases,
+                }
             } else {
-                let site = generic.iter().find(|g| ix.base_url.contains(&format!("/site/{}/", g.name))).unwrap_or_else(|| panic!("{}: not a recorded site", ix.base_url)).name;
+                let site = generic
+                    .iter()
+                    .find(|g| ix.base_url.contains(&format!("/site/{}/", g.name)))
+                    .unwrap_or_else(|| panic!("{}: not a recorded site", ix.base_url))
+                    .name;
                 let page = Page { content_type: String::new(), body: Vec::new() };
-                Job { id: ix.id, name: ix.name.clone(), site: site.into(), definition: None, settings: Vec::new(), url: ix.base_url.clone(), page, cases: matrix.clone() }
+                Job {
+                    id: ix.id,
+                    name: ix.name.clone(),
+                    site: site.into(),
+                    definition: None,
+                    settings: Vec::new(),
+                    url: ix.base_url.clone(),
+                    page,
+                    cases: matrix.clone(),
+                }
             }
         })
         .collect()
@@ -209,7 +263,8 @@ fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
 /// Caps, then the cases one after the other (stopping at the first failure, after which an
 /// indexer is in back-off on both sides), through the feed at `base`.
 fn ask_all(base: &str, job: &Job) -> Side {
-    let caps = http::get(&format!("{base}/{}/api?t=caps&apikey={KEY}", job.id), 120).unwrap_or_else(|e| panic!("{} caps: {e}", job.name));
+    let caps = http::get(&format!("{base}/{}/api?t=caps&apikey={KEY}", job.id), 120)
+        .unwrap_or_else(|e| panic!("{} caps: {e}", job.name));
     let mut seen = corpus_search::site_log(&job.site).len();
     let mut answers = Vec::new();
     let mut last: Option<Instant> = None;
@@ -219,7 +274,16 @@ fn ask_all(base: &str, job: &Job) -> Side {
         {
             std::thread::sleep(SPACING - t.elapsed());
         }
-        let mut a = corpus_search::ask_at(base, &job.site, u64::from(job.id), KEY, case.clone(), params.clone(), &job.page.body, &mut seen);
+        let mut a = corpus_search::ask_at(
+            base,
+            &job.site,
+            u64::from(job.id),
+            KEY,
+            case.clone(),
+            params.clone(),
+            &job.page.body,
+            &mut seen,
+        );
         last = Some(Instant::now());
         // The answer's requests are the log's last before `seen`, in order.
         let log = corpus_search::site_log(&job.site);
@@ -258,13 +322,31 @@ fn is_caps(entry: &Value) -> bool {
 
 /// The differences between two sides' site requests of one case (caps fetches aside).
 fn diff_upstream(p: &[Value], d: &[Value]) -> Vec<String> {
-    let (p, d): (Vec<&Value>, Vec<&Value>) = (p.iter().filter(|e| !is_caps(e)).collect(), d.iter().filter(|e| !is_caps(e)).collect());
-    let uris = |v: &[&Value]| v.iter().map(|e| format!("{} {}", e["method"].as_str().unwrap_or(""), e["uri"].as_str().unwrap_or(""))).collect::<Vec<_>>().join(" ; ");
+    let (p, d): (Vec<&Value>, Vec<&Value>) =
+        (p.iter().filter(|e| !is_caps(e)).collect(), d.iter().filter(|e| !is_caps(e)).collect());
+    let uris = |v: &[&Value]| {
+        v.iter()
+            .map(|e| format!("{} {}", e["method"].as_str().unwrap_or(""), e["uri"].as_str().unwrap_or("")))
+            .collect::<Vec<_>>()
+            .join(" ; ")
+    };
     if p.len() != d.len() {
-        return vec![format!("Prowlarr sent {} request(s), dredgr {}: prowlarr [{}] dredgr [{}]", p.len(), d.len(), uris(&p), uris(&d))];
+        return vec![format!(
+            "Prowlarr sent {} request(s), dredgr {}: prowlarr [{}] dredgr [{}]",
+            p.len(),
+            d.len(),
+            uris(&p),
+            uris(&d)
+        )];
     }
     let headers = |e: &Value| -> BTreeSet<(String, String)> {
-        e["headers"].as_array().into_iter().flatten().filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string()))).filter(|(k, _)| !TRANSPORT_HEADERS.contains(&k.as_str())).collect()
+        e["headers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|kv| Some((kv[0].as_str()?.to_ascii_lowercase(), kv[1].as_str()?.to_string())))
+            .filter(|(k, _)| !TRANSPORT_HEADERS.contains(&k.as_str()))
+            .collect()
     };
     let mut out = Vec::new();
     for (n, (a, b)) in p.iter().zip(&d).enumerate() {
@@ -275,7 +357,12 @@ fn diff_upstream(p: &[Value], d: &[Value]) -> Vec<String> {
         }
         let (ha, hb) = (headers(a), headers(b));
         if ha != hb {
-            out.push(format!("request {n} ({}): headers only Prowlarr's {:?} | only dredgr's {:?}", a["uri"], ha.difference(&hb).collect::<Vec<_>>(), hb.difference(&ha).collect::<Vec<_>>()));
+            out.push(format!(
+                "request {n} ({}): headers only Prowlarr's {:?} | only dredgr's {:?}",
+                a["uri"],
+                ha.difference(&hb).collect::<Vec<_>>(),
+                hb.difference(&ha).collect::<Vec<_>>()
+            ));
         }
     }
     out
@@ -300,7 +387,10 @@ fn diff(job: &Job, p: &Side, d: &Side, caps_failed: bool) -> Vec<String> {
     } else if p.caps_status != d.caps_status {
         out.push(format!("caps: status prowlarr {} | dredgr {}", p.caps_status, d.caps_status));
     } else if p.caps_status == 200 {
-        let ours = d.caps.replace(&format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE), "<server title=\"Prowlarr\" />");
+        let ours = d.caps.replace(
+            &format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE),
+            "<server title=\"Prowlarr\" />",
+        );
         match crate::corpus::caps_compare(&p.caps, &ours) {
             Ok(None) => {}
             Ok(Some(declared)) => out.push(format!("caps: declared difference: {declared}")),
@@ -311,7 +401,14 @@ fn diff(job: &Job, p: &Side, d: &Side, caps_failed: bool) -> Vec<String> {
         out.push(format!("cases: Prowlarr answered {}, dredgr {}", p.answers.len(), d.answers.len()));
     }
     for (a, b) in p.answers.iter().zip(&d.answers) {
-        let titles = |x: &Answer| -> Option<Vec<String>> { (x.status == 200).then(|| crate::compare::feed_items(&x.body).iter().map(|i| i.get("title").cloned().unwrap_or_default()).collect()) };
+        let titles = |x: &Answer| -> Option<Vec<String>> {
+            (x.status == 200).then(|| {
+                crate::compare::feed_items(&x.body)
+                    .iter()
+                    .map(|i| i.get("title").cloned().unwrap_or_default())
+                    .collect()
+            })
+        };
         let (theirs, mut ours) = (titles(a), titles(b));
         let mut declared = Vec::new();
         if let Some(o) = &mut ours {
@@ -324,7 +421,10 @@ fn diff(job: &Job, p: &Side, d: &Side, caps_failed: bool) -> Vec<String> {
             });
         }
         if theirs != ours {
-            out.push(format!("{}: answer prowlarr {} {:?} | dredgr {} {:?} {:.200}", a.case, a.status, theirs, b.status, ours, b.body));
+            out.push(format!(
+                "{}: answer prowlarr {} {:?} | dredgr {} {:?} {:.200}",
+                a.case, a.status, theirs, b.status, ours, b.body
+            ));
         }
         for why in declared {
             out.push(format!("{}: declared difference: {why}", a.case));
@@ -358,8 +458,15 @@ fn target_host(e: &Value) -> String {
 fn proxy_uses(log: &[Value], from: u64, to: u64, host: &str) -> (BTreeSet<String>, Vec<String>) {
     let mut ok = BTreeSet::new();
     let mut other = Vec::new();
-    for e in log.iter().filter(|e| e["seq"].as_u64().is_some_and(|s| (from..to).contains(&s)) && target_host(e) == host) {
-        let line = format!("{} {} {}:{}", e["proxy"].as_str().unwrap_or(""), e["kind"].as_str().unwrap_or(""), e["username"].as_str().unwrap_or(""), e["password"].as_str().unwrap_or(""));
+    for e in log.iter().filter(|e| e["seq"].as_u64().is_some_and(|s| (from..to).contains(&s)) && target_host(e) == host)
+    {
+        let line = format!(
+            "{} {} {}:{}",
+            e["proxy"].as_str().unwrap_or(""),
+            e["kind"].as_str().unwrap_or(""),
+            e["username"].as_str().unwrap_or(""),
+            e["password"].as_str().unwrap_or("")
+        );
         match e["outcome"].as_str().unwrap_or("") {
             "ok" => {
                 ok.insert(line);
@@ -381,9 +488,16 @@ fn host_of(url: &str) -> String {
 fn check_routes(jobs: &[Job], from: &[usize], to: &[usize]) -> Vec<String> {
     let mut out = Vec::new();
     for (i, j) in jobs.iter().enumerate() {
-        let want = ROUTES.iter().find(|(n, _)| *n == j.name).map(|(_, r)| *r).unwrap_or_else(|| panic!("{}: no route in ROUTES", j.name));
+        let want = ROUTES
+            .iter()
+            .find(|(n, _)| *n == j.name)
+            .map(|(_, r)| *r)
+            .unwrap_or_else(|| panic!("{}: no route in ROUTES", j.name));
         let log = corpus_search::site_log(&j.site);
-        let got: BTreeSet<&str> = log[from[i].min(log.len())..to[i].min(log.len())].iter().map(|e| e["via"].as_str().unwrap_or("direct")).collect();
+        let got: BTreeSet<&str> = log[from[i].min(log.len())..to[i].min(log.len())]
+            .iter()
+            .map(|e| e["via"].as_str().unwrap_or("direct"))
+            .collect();
         if got.iter().copied().ne([want]) {
             out.push(format!("{}: Prowlarr's requests went {got:?}, the derived backup routes them {want}", j.name));
         }
@@ -398,7 +512,13 @@ fn caps_fetches(site: &str, from: usize, to: usize) -> BTreeSet<(String, u64, St
     log[from.min(log.len())..to.min(log.len())]
         .iter()
         .filter(|e| is_caps(e))
-        .filter_map(|e| Some((e["uri"].as_str()?.to_string(), e["status"].as_u64()?, e["via"].as_str().unwrap_or("direct").to_string())))
+        .filter_map(|e| {
+            Some((
+                e["uri"].as_str()?.to_string(),
+                e["status"].as_u64()?,
+                e["via"].as_str().unwrap_or("direct").to_string(),
+            ))
+        })
         .collect()
 }
 
@@ -418,21 +538,37 @@ pub fn run() -> bool {
     let backup = import::read(&zip, &dir.join("scratch.db")).expect("the derived backup reads");
     let catalogue = Catalogue::new(vec![custom.clone()]);
     let planned = plan::plan(&backup, |id| catalogue.find(id), unix_now());
-    let off: Vec<u32> = planned.indexers.iter().filter(|i| !i.options.enable && i.native.is_none()).map(|i| i.id).collect();
+    let off: Vec<u32> =
+        planned.indexers.iter().filter(|i| !i.options.enable && i.native.is_none()).map(|i| i.id).collect();
     assert!(off.is_empty(), "the derived backup's indexers {off:?} are imported switched off");
     let jobs = jobs(&planned, &custom);
-    let not_imported: Vec<String> = backup.indexers.iter().filter(|i| !planned.indexers.iter().any(|p| p.id == i.id)).map(|i| format!("{} {}", i.id, i.name)).collect();
-    eprintln!("indexers compared: {:?}; not imported (reported by the import): {not_imported:?}", jobs.iter().map(|j| (j.id, j.name.as_str())).collect::<Vec<_>>());
+    let not_imported: Vec<String> = backup
+        .indexers
+        .iter()
+        .filter(|i| !planned.indexers.iter().any(|p| p.id == i.id))
+        .map(|i| format!("{} {}", i.id, i.name))
+        .collect();
+    eprintln!(
+        "indexers compared: {:?}; not imported (reported by the import): {not_imported:?}",
+        jobs.iter().map(|j| (j.id, j.name.as_str())).collect::<Vec<_>>()
+    );
 
     recording::generic_sites();
     for j in &jobs {
         if let Some(n) = j.definition {
-            let compiled = CompiledDefinition::compile(&std::fs::read_to_string(custom.join(format!("{}.yml", DEFINITIONS[n].0))).expect("definition")).expect("compiles");
+            let compiled = CompiledDefinition::compile(
+                &std::fs::read_to_string(custom.join(format!("{}.yml", DEFINITIONS[n].0))).expect("definition"),
+            )
+            .expect("compiles");
             definition_site(n, &compiled, &j.settings, &j.page);
         }
     }
     for (_, addr, cfg) in PROXIES.iter().chain([&("global", GLOBAL.0, GLOBAL.1)]) {
-        assert_eq!(crate::compare::mock("PUT", &format!("/__mock/proxies/{addr}"), Some(cfg)).status, 200, "the mock's proxy {addr}");
+        assert_eq!(
+            crate::compare::mock("PUT", &format!("/__mock/proxies/{addr}"), Some(cfg)).status,
+            200,
+            "the mock's proxy {addr}"
+        );
     }
     let sites: Vec<String> = jobs.iter().map(|j| j.site.clone()).collect();
     let marks = || sites.iter().map(|s| corpus_search::site_log(s).len()).collect::<Vec<_>>();
@@ -457,7 +593,10 @@ pub fn run() -> bool {
     let p_between = proxy_mark();
     let wrong = check_routes(&jobs, &before, &between);
     if !wrong.is_empty() {
-        println!("compare imported: Prowlarr did not route the derived backup as expected; nothing compared:\n{}", wrong.join("\n"));
+        println!(
+            "compare imported: Prowlarr did not route the derived backup as expected; nothing compared:\n{}",
+            wrong.join("\n")
+        );
         return false;
     }
 
@@ -465,7 +604,13 @@ pub fn run() -> bool {
     let config = dir.join("dredgr.json");
     let listen = format!("127.0.0.1:{}", rig::DREDGR_PORT);
     std::fs::write(&config, json!({"listen": listen, "api_key": KEY, "data_dir": dir.join("dredgr"), "definitions_url": "", "definitions": [custom]}).to_string()).expect("config");
-    let out = std::process::Command::new(&bin).arg("import").arg(&zip_path).arg("--config").arg(&config).output().expect("dredgr import");
+    let out = std::process::Command::new(&bin)
+        .arg("import")
+        .arg(&zip_path)
+        .arg("--config")
+        .arg(&config)
+        .output()
+        .expect("dredgr import");
     eprintln!("dredgr import:\n{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(out.status.success(), "dredgr import failed");
     let mut dredgr = rig::start_dredgr_at(&bin, &config, "compare-imported-dredgr.log");
@@ -476,7 +621,11 @@ pub fn run() -> bool {
     dredgr.proc.stop();
     let after = marks();
     let p_after = proxy_mark();
-    let plog = crate::compare::mock("GET", &format!("/__mock/proxylog?since={p_before}"), None).json().as_array().cloned().unwrap_or_default();
+    let plog = crate::compare::mock("GET", &format!("/__mock/proxylog?since={p_before}"), None)
+        .json()
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
 
     let mut failed = false;
     let mut docs = Vec::new();
@@ -488,14 +637,21 @@ pub fn run() -> bool {
             diffs.push(format!("caps fetches: prowlarr {pc:?} | dredgr {dc:?}"));
         }
         let host = host_of(&j.url);
-        let ((pu, pother), (du, dother)) = (proxy_uses(&plog, p_before, p_between, &host), proxy_uses(&plog, p_between, p_after, &host));
+        let ((pu, pother), (du, dother)) =
+            (proxy_uses(&plog, p_before, p_between, &host), proxy_uses(&plog, p_between, p_after, &host));
         if pu != du {
             diffs.push(format!("proxies: prowlarr {pu:?} | dredgr {du:?}"));
         }
         diffs.extend(pother.iter().map(|o| format!("proxies: prowlarr's {o}")));
         diffs.extend(dother.iter().map(|o| format!("proxies: dredgr's {o}")));
         let real: Vec<&String> = diffs.iter().filter(|d| !d.contains("declared difference")).collect();
-        println!("{:>2} {:<14} {:>2} cases: {}", j.id, j.name, theirs[i].answers.len(), if real.is_empty() { "equal".to_string() } else { format!("{} difference(s)", real.len()) });
+        println!(
+            "{:>2} {:<14} {:>2} cases: {}",
+            j.id,
+            j.name,
+            theirs[i].answers.len(),
+            if real.is_empty() { "equal".to_string() } else { format!("{} difference(s)", real.len()) }
+        );
         for d in &diffs {
             println!("     {d}");
         }
@@ -508,7 +664,8 @@ pub fn run() -> bool {
         });
         if let Some(n) = j.definition {
             let src = crate::corpus::sources().into_iter().find(|s| s.id == DEFINITIONS[n].0).expect("source");
-            let mut g = corpus_search::golden(&version, &src, &j.url, &j.settings, &j.page, unix_now(), &theirs[i].answers);
+            let mut g =
+                corpus_search::golden(&version, &src, &j.url, &j.settings, &j.page, unix_now(), &theirs[i].answers);
             g["cases_planned"] = json!(j.cases.len());
             doc["search"] = g;
         } else {
@@ -523,9 +680,14 @@ pub fn run() -> bool {
         }
         docs.push(doc);
     }
-    let sign_ins: Vec<Value> = SIGN_INS.iter().zip(&their_logins).map(|((what, _), ok)| json!({"password": what, "signedIn": ok})).collect();
+    let sign_ins: Vec<Value> =
+        SIGN_INS.iter().zip(&their_logins).map(|((what, _), ok)| json!({"password": what, "signedIn": ok})).collect();
     let same = their_logins == our_logins && their_logins == [true, false, true];
-    println!("   sign-in        {} tries: {}", SIGN_INS.len(), if same { "equal".to_string() } else { format!("Prowlarr {their_logins:?} | dredgr {our_logins:?}") });
+    println!(
+        "   sign-in        {} tries: {}",
+        SIGN_INS.len(),
+        if same { "equal".to_string() } else { format!("Prowlarr {their_logins:?} | dredgr {our_logins:?}") }
+    );
     failed |= !same;
     if failed {
         println!("\ncompare imported: dredgr differs from Prowlarr on the imported backup; nothing written");
@@ -540,21 +702,40 @@ pub fn run() -> bool {
     });
     let text = serde_json::to_string_pretty(&doc).expect("json");
     std::fs::write(golden.join("imported.json"), text + "\n").expect("write golden");
-    println!("\ncompare imported: every imported indexer answers as Prowlarr's; written to {}", golden.join("imported.json").display());
+    println!(
+        "\ncompare imported: every imported indexer answers as Prowlarr's; written to {}",
+        golden.join("imported.json").display()
+    );
     true
 }
 
 /// The sign-ins tried on each side, in order (the user is the recording's `riguser`): the
 /// recorded password, a wrong one, the recorded one again (dredgr has rehashed it by then).
-const SIGN_INS: [(&str, &str); 3] = [("the recorded one", recording::PASSWORD), ("a wrong one", "rigpassword2"), ("the recorded one again", recording::PASSWORD)];
+const SIGN_INS: [(&str, &str); 3] = [
+    ("the recorded one", recording::PASSWORD),
+    ("a wrong one", "rigpassword2"),
+    ("the recorded one again", recording::PASSWORD),
+];
 
 /// Whether Prowlarr's sign-in page takes `password`: it answers both with a redirect, to the
 /// sign-in page with `loginFailed` for a wrong one; a good one sets a cookie.
 fn prowlarr_signs_in(password: &str) -> bool {
-    let r = http::request("POST", &rig::prowlarr_url("/login"), &[("Content-Type", "application/x-www-form-urlencoded")], Some(&format!("username=riguser&password={password}")), 30).expect("Prowlarr's sign-in");
+    let r = http::request(
+        "POST",
+        &rig::prowlarr_url("/login"),
+        &[("Content-Type", "application/x-www-form-urlencoded")],
+        Some(&format!("username=riguser&password={password}")),
+        30,
+    )
+    .expect("Prowlarr's sign-in");
     let location = r.header("location").unwrap_or("");
     let ok = r.status / 100 == 3 && !location.contains("loginFailed");
-    assert!(r.status / 100 == 3 && (!ok || r.header("set-cookie").is_some()), "Prowlarr's sign-in: {} {:?}", r.status, r.headers);
+    assert!(
+        r.status / 100 == 3 && (!ok || r.header("set-cookie").is_some()),
+        "Prowlarr's sign-in: {} {:?}",
+        r.status,
+        r.headers
+    );
     ok
 }
 
@@ -562,13 +743,22 @@ fn prowlarr_signs_in(password: &str) -> bool {
 /// cookie then signing the GUI's API in.
 fn dredgr_signs_in(base: &str, password: &str) -> bool {
     let body = json!({"username": "riguser", "password": password, "rememberMe": false}).to_string();
-    let r = http::request("POST", &format!("{base}/dredgr/v1/auth/login"), &[("Content-Type", "application/json")], Some(&body), 30).expect("dredgr's sign-in");
+    let r = http::request(
+        "POST",
+        &format!("{base}/dredgr/v1/auth/login"),
+        &[("Content-Type", "application/json")],
+        Some(&body),
+        30,
+    )
+    .expect("dredgr's sign-in");
     assert!(matches!(r.status, 200 | 401), "dredgr's sign-in: {} {:.300}", r.status, r.body);
     if r.status != 200 {
         return false;
     }
     let cookie = r.header("set-cookie").and_then(|c| c.split(';').next()).expect("the login cookie").to_string();
-    let auth = http::request("GET", &format!("{base}/dredgr/v1/auth"), &[("Cookie", &cookie)], None, 30).expect("GET /auth").json();
+    let auth = http::request("GET", &format!("{base}/dredgr/v1/auth"), &[("Cookie", &cookie)], None, 30)
+        .expect("GET /auth")
+        .json();
     assert_eq!((&auth["signedIn"], &auth["username"]), (&json!(true), &json!("riguser")), "{auth}");
     true
 }
@@ -590,7 +780,11 @@ mod replay {
     fn imported_definitions_search_as_prowlarrs() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/import/imported.json"));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare imported`", path.display()))).expect("json");
+        let doc: Value = serde_json::from_str(
+            &std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare imported`", path.display())),
+        )
+        .expect("json");
         let (_, _, plan, _) = crate::compare_backup::plan_replay::planned();
         let sources = crate::corpus::sources();
         let mut failures = Vec::new();
@@ -598,14 +792,19 @@ mod replay {
         for ix in doc["indexers"].as_array().expect("indexers") {
             let Some(g) = ix.get("search") else { continue };
             let id = ix["id"].as_u64().expect("id") as u32;
-            let planned = plan.indexers.iter().find(|i| i.id == id).unwrap_or_else(|| panic!("indexer {id} is not imported"));
+            let planned =
+                plan.indexers.iter().find(|i| i.id == id).unwrap_or_else(|| panic!("indexer {id} is not imported"));
             let settings: Vec<(String, String)> = crate::corpus_search::pairs(&g["settings"]);
             assert_eq!(planned.settings, settings, "indexer {id}: the import's settings against the run's");
             assert_eq!(planned.base_url, g["url"].as_str().expect("url"), "indexer {id}: base URL");
             let name = g["definition"].as_str().expect("definition");
             let n = DEFINITIONS.iter().position(|(d, _)| *d == name).expect("a recorded definition");
             let src = sources.iter().find(|s| s.id == name).expect("source");
-            assert_eq!(g["sha1"].as_str(), Some(src.sha1.as_str()), "{name} changed upstream: run `cargo xt compare imported` again");
+            assert_eq!(
+                g["sha1"].as_str(),
+                Some(src.sha1.as_str()),
+                "{name} changed upstream: run `cargo xt compare imported` again"
+            );
             let compiled = CompiledDefinition::compile(&definition_text(n, &src.text)).expect("compiles");
             match crate::corpus_search::replay(g, &compiled, &crate::compare::CentralEurope) {
                 Ok(true) => {}
@@ -628,18 +827,31 @@ mod replay {
         let mut proxied = 0;
         for ix in doc["indexers"].as_array().expect("indexers") {
             let name = ix["name"].as_str().expect("name");
-            let want = super::ROUTES.iter().find(|(n, _)| *n == name).map(|(_, r)| *r).unwrap_or_else(|| panic!("{name}: no route"));
+            let want = super::ROUTES
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, r)| *r)
+                .unwrap_or_else(|| panic!("{name}: no route"));
             let cases = ix["search"]["cases"].as_array().or_else(|| ix["cases"].as_array()).expect("cases");
             let caps = ix["capsFetches"].as_array().expect("capsFetches").iter().map(|f| f[2].as_str().expect("via"));
-            let vias: Vec<&str> = cases.iter().flat_map(|c| c["upstream"].as_array().expect("upstream")).map(|e| e["via"].as_str().expect("via")).chain(caps).collect();
+            let vias: Vec<&str> = cases
+                .iter()
+                .flat_map(|c| c["upstream"].as_array().expect("upstream"))
+                .map(|e| e["via"].as_str().expect("via"))
+                .chain(caps)
+                .collect();
             assert!(!vias.is_empty() && vias.iter().all(|v| *v == want), "{name}: {vias:?}, want {want}");
-            let uses: Vec<&str> = ix["proxies"].as_array().expect("proxies").iter().map(|u| u.as_str().expect("use")).collect();
+            let uses: Vec<&str> =
+                ix["proxies"].as_array().expect("proxies").iter().map(|u| u.as_str().expect("use")).collect();
             if want == "direct" {
                 assert!(uses.is_empty(), "{name}: {uses:?}");
                 continue;
             }
             let creds = if want == super::GLOBAL.0 { "globaluser:globalpass1" } else { "proxyuser:proxypass1" };
-            assert!(!uses.is_empty() && uses.iter().all(|u| u.starts_with(&format!("{want}:")) && u.ends_with(creds)), "{name}: {uses:?}");
+            assert!(
+                !uses.is_empty() && uses.iter().all(|u| u.starts_with(&format!("{want}:")) && u.ends_with(creds)),
+                "{name}: {uses:?}"
+            );
             proxied += 1;
         }
         assert_eq!(proxied, 5, "the HTTP proxy, the SOCKS5 proxy and the global proxy carry five indexers");
@@ -652,7 +864,11 @@ mod tests {
 
     #[test]
     fn proxy_log_targets_and_uses() {
-        for (target, host) in [("127.0.16.3:18100", "127.0.16.3"), ("name sonarr.example:443", "sonarr.example"), ("GET http://127.0.16.3:18100/site/x/?q=1", "127.0.16.3")] {
+        for (target, host) in [
+            ("127.0.16.3:18100", "127.0.16.3"),
+            ("name sonarr.example:443", "sonarr.example"),
+            ("GET http://127.0.16.3:18100/site/x/?q=1", "127.0.16.3"),
+        ] {
             assert_eq!(super::target_host(&json!({"target": target})), host);
         }
         let log = [

@@ -22,14 +22,24 @@ use crate::indexer::{Backoff, LADDER, UnixMs};
 /// The stored back-off and status of every indexer that has one, by indexer id. A row that
 /// cannot be read as one (a level past this build's ladder) is read at the ladder's top.
 pub fn load(conn: &Connection) -> rusqlite::Result<HashMap<u32, Backoff>> {
-    let mut q = conn.prepare("SELECT indexer, level, disabled_until_ms, failing_since, last_failure, last_reason FROM indexer_status")?;
+    let mut q = conn.prepare(
+        "SELECT indexer, level, disabled_until_ms, failing_since, last_failure, last_reason FROM indexer_status",
+    )?;
     q.query_map([], |r| {
         let level: i64 = r.get(1)?;
         let last = match (r.get::<_, Option<i64>>(4)?, r.get::<_, Option<String>>(5)?) {
             (Some(at), Some(why)) => Some((at, why)),
             _ => None,
         };
-        Ok((r.get(0)?, Backoff { level: (level.max(0) as usize).min(LADDER.len() - 1), until: r.get::<_, Option<i64>>(2)?.map(UnixMs), failing_since: r.get(3)?, last }))
+        Ok((
+            r.get(0)?,
+            Backoff {
+                level: (level.max(0) as usize).min(LADDER.len() - 1),
+                until: r.get::<_, Option<i64>>(2)?.map(UnixMs),
+                failing_since: r.get(3)?,
+                last,
+            },
+        ))
     })?
     .collect()
 }
@@ -78,7 +88,11 @@ mod tests {
             id,
             name: format!("site {id}"),
             definition: None,
-            torznab: Some(crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None }),
+            torznab: Some(crate::config::TorznabConfig {
+                api_path: "/api".into(),
+                api_key: None,
+                additional_parameters: None,
+            }),
             native: None,
             newznab: None,
             base_url: format!("https://site{id}.example/"),
@@ -100,7 +114,12 @@ mod tests {
     }
 
     fn backoff(level: usize, until: i64) -> Backoff {
-        Backoff { level, until: Some(UnixMs(until * 1000 + 250)), failing_since: Some(until - 60), last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())) }
+        Backoff {
+            level,
+            until: Some(UnixMs(until * 1000 + 250)),
+            failing_since: Some(until - 60),
+            last: Some((until - 60, "HTTP 500 for /api?apikey=<redacted>".into())),
+        }
     }
 
     /// A success: the indexer list told on the first since the start, then on the first in each
@@ -149,7 +168,11 @@ mod tests {
         assert_eq!(loaded.len(), 3);
         assert_eq!(loaded[&1], backoff(2, 2_000), "the newest copy");
         assert_eq!(loaded[&2], backoff(5, 3_600));
-        assert_eq!(loaded[&3], Backoff { last: Some((5, "timed out".into())), ..Backoff::default() }, "the last failure alone is kept");
+        assert_eq!(
+            loaded[&3],
+            Backoff { last: Some((5, "timed out".into())), ..Backoff::default() },
+            "the last failure alone is kept"
+        );
 
         saver.save_status(1, Backoff::default());
         rt().block_on(saver.flush());
@@ -171,7 +194,10 @@ mod tests {
         start(&store, vec![generic(1)]);
         let bad = |sql: &'static str| rt().block_on(store.call(move |c| c.execute(sql, []))).is_err();
         assert!(bad("INSERT INTO indexer_status (indexer, level) VALUES (1, -1)"), "negative level");
-        assert!(bad("INSERT INTO indexer_status (indexer, level, last_failure) VALUES (1, 0, 5)"), "a failure without its reason");
+        assert!(
+            bad("INSERT INTO indexer_status (indexer, level, last_failure) VALUES (1, 0, 5)"),
+            "a failure without its reason"
+        );
         assert!(bad("INSERT INTO indexer_status (indexer, level) VALUES (2, 0)"), "an indexer the store does not hold");
         assert!(bad("INSERT INTO indexer_status (indexer, level, disabled_until_ms) VALUES (1, 0, 'soon')"), "STRICT");
         assert!(!bad("INSERT INTO indexer_status (indexer, level) VALUES (1, 99)"));
@@ -196,7 +222,15 @@ mod tests {
         rt().block_on(old.close());
         let store = Store::open(&d).expect("v13");
         let loaded = rt().block_on(store.call(|c| load(c))).expect("load");
-        assert_eq!(loaded[&1], Backoff { level: 2, until: Some(UnixMs::from_s(5_000)), failing_since: Some(4_700), last: Some((4_700, "down".into())) });
+        assert_eq!(
+            loaded[&1],
+            Backoff {
+                level: 2,
+                until: Some(UnixMs::from_s(5_000)),
+                failing_since: Some(4_700),
+                last: Some((4_700, "down".into()))
+            }
+        );
         assert_eq!(loaded[&2], Backoff { level: 1, until: None, failing_since: None, last: Some((10, "x".into())) });
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);

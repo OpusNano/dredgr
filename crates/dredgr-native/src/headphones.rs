@@ -40,15 +40,41 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-add-empty", "headphones-plus-term", "headphones-401-once", "headphones-astral-title", "headphones-standard-categories", "headphones-stable-guid", "headphones-enclosure-type", "headphones-generic-reader", "headphones-not-rss", "headphones-bom", "headphones-bad-usenetdate"],
+    declared: &[
+        "native-add-empty",
+        "headphones-plus-term",
+        "headphones-401-once",
+        "headphones-astral-title",
+        "headphones-standard-categories",
+        "headphones-stable-guid",
+        "headphones-enclosure-type",
+        "headphones-generic-reader",
+        "headphones-not-rss",
+        "headphones-bom",
+        "headphones-bad-usenetdate",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
 };
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
 /// Headphones' application key, sent as `apikey` by every request: the same for every user
@@ -78,9 +104,24 @@ pub struct Headphones {
 impl Headphones {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Headphones {
         let q = || Mode { params: vec!["q"] };
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard)| Mapping { tracker: tracker.to_string(), standard, custom: None, desc: None, default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: None,
+                desc: None,
+                default: false,
+            })
+            .collect();
         let caps = Caps { search: q(), music: q(), map: CategoryMap { mappings }, ..Caps::default() };
-        let settings = newznab::Settings { protocol: Protocol::Usenet, base_url: base.clone(), api_path: "/api".into(), api_key: Some(APP_KEY.into()), additional: None };
+        let settings = newznab::Settings {
+            protocol: Protocol::Usenet,
+            base_url: base.clone(),
+            api_path: "/api".into(),
+            api_key: Some(APP_KEY.into()),
+            additional: None,
+        };
         let (user, pass) = (get("username").to_string(), get("password").to_string());
         let authorization = basic(&user, &pass);
         Headphones { base, user, pass, authorization, feed: newznab::Indexer { settings, caps } }
@@ -91,7 +132,10 @@ impl Headphones {
     }
 
     pub(crate) fn secrets(&self) -> Vec<&str> {
-        [self.user.as_str(), self.pass.as_str(), self.authorization.as_str()].into_iter().filter(|s| !s.trim().is_empty()).collect()
+        [self.user.as_str(), self.pass.as_str(), self.authorization.as_str()]
+            .into_iter()
+            .filter(|s| !s.trim().is_empty())
+            .collect()
     }
 
     fn with_credentials(&self, mut r: Request) -> Request {
@@ -137,7 +181,12 @@ impl Headphones {
             url.push('=');
             newznab::push_query_encoded(value, &mut url);
         }
-        Some(self.with_credentials(Request { method: Method::Get, url, headers: vec![("Accept".into(), newznab::ACCEPT.into())], body: None }))
+        Some(self.with_credentials(Request {
+            method: Method::Get,
+            url,
+            headers: vec![("Accept".into(), newznab::ACCEPT.into())],
+            body: None,
+        }))
     }
 
     pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
@@ -171,7 +220,8 @@ fn failure(e: FeedError) -> SearchError {
 /// Where a redirect sends `url`, when `resp` is one this request may still follow.
 fn redirected(url: &str, resp: &Response, hops: u32) -> Option<String> {
     let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    ((300..=399).contains(&resp.status) && hops < MAX_REDIRECTS).then(|| dredgr_engine::release::resolve_url(url, location))
+    ((300..=399).contains(&resp.status) && hops < MAX_REDIRECTS)
+        .then(|| dredgr_engine::release::resolve_url(url, location))
 }
 
 pub struct SearchRun<'a> {
@@ -210,13 +260,20 @@ impl SearchRun<'_> {
         // An HTTP error naming XML is read as a feed (observed `e403-xml-feed`: its items
         // answered; `e500-xml-error`: its `<error>` the failure); any other fails on its status.
         let xml = resp.header("content-type").is_some_and(|t| t.contains("xml"));
-        let resp = if resp.status != 200 && xml && !resp.body.is_empty() { Response { status: 200, ..resp } } else { resp };
-        self.result = Some(self.t.feed.read(self.query, &resp, &url, &self.clock).map(|mut releases: Releases| {
-            // A guid twice: the first kept; a blank title left out (observed `shapes`).
-            releases.retain_by_title(|t| !t.trim().is_empty());
-            releases.dedup_by_guid();
-            Outcome { releases, ..Outcome::default() }
-        }).map_err(failure));
+        let resp =
+            if resp.status != 200 && xml && !resp.body.is_empty() { Response { status: 200, ..resp } } else { resp };
+        self.result = Some(
+            self.t
+                .feed
+                .read(self.query, &resp, &url, &self.clock)
+                .map(|mut releases: Releases| {
+                    // A guid twice: the first kept; a blank title left out (observed `shapes`).
+                    releases.retain_by_title(|t| !t.trim().is_empty());
+                    releases.dedup_by_guid();
+                    Outcome { releases, ..Outcome::default() }
+                })
+                .map_err(failure),
+        );
     }
 
     pub fn failed(&self) -> bool {
@@ -253,10 +310,18 @@ mod tests {
     fn searches_are_prowlarrs() {
         let t = hp("u", "p");
         let base = format!("https://indexer.codeshy.com/api?t=search&extended=1&apikey={APP_KEY}&");
-        let with_cat = |cat: &str| format!("https://indexer.codeshy.com/api?t=search&extended=1&cat={cat}&apikey={APP_KEY}&");
+        let with_cat =
+            |cat: &str| format!("https://indexer.codeshy.com/api?t=search&extended=1&cat={cat}&apikey={APP_KEY}&");
         let term = |kind, q: &str| Query { kind, q: Some(q.into()), ..Query::default() };
         assert_eq!(url(&t, &Query::default()), Some(base.clone()), "the latest: the `&` kept");
-        for (q, sent) in [("Some Album", "q=Some+Album"), ("  lead  and   trail  ", "q=lead++and+++trail"), ("AC+DC", "q=AC+DC"), ("Re\u{2014}Zero", "q=Re%E2%80%94Zero"), ("e\u{301}a", "q=e%CC%81a"), ("   ", "")] {
+        for (q, sent) in [
+            ("Some Album", "q=Some+Album"),
+            ("  lead  and   trail  ", "q=lead++and+++trail"),
+            ("AC+DC", "q=AC+DC"),
+            ("Re\u{2014}Zero", "q=Re%E2%80%94Zero"),
+            ("e\u{301}a", "q=e%CC%81a"),
+            ("   ", ""),
+        ] {
             assert_eq!(url(&t, &term(SearchType::Search, q)), Some(format!("{base}{sent}")), "{q}");
         }
         assert_eq!(url(&t, &term(SearchType::Music, "Some Album")), Some(format!("{base}q=Some+Album")));
@@ -274,7 +339,11 @@ mod tests {
         }
         let paged = |limit, offset| url(&t, &Query { q: Some("Album".into()), limit, offset, ..Query::default() });
         assert_eq!(paged(Some(50), Some(100)), Some(format!("{base}q=Album&limit=50&offset=100")));
-        assert_eq!(paged(Some(0), Some(0)), Some(format!("{base}q=Album&offset=0")), "a limit of 0 left out, an offset of 0 sent");
+        assert_eq!(
+            paged(Some(0), Some(0)),
+            Some(format!("{base}q=Album&offset=0")),
+            "a limit of 0 left out, an offset of 0 sent"
+        );
         assert_eq!(url(&t, &Query { offset: Some(200), ..Query::default() }), Some(format!("{base}offset=200")));
     }
 
@@ -283,7 +352,11 @@ mod tests {
     fn credentials_are_basic_as_written() {
         let t = hp(" dredgr user ", "p\u{e4}ss:w\u{20ac}rd \u{65e5}");
         let r = t.search_request(&Query::default()).expect("asked");
-        assert!(r.headers.contains(&("Authorization".into(), "Basic IGRyZWRnciB1c2VyIDpww6Rzczp34oKscmQg5pel".into())), "{:?}", r.headers);
+        assert!(
+            r.headers.contains(&("Authorization".into(), "Basic IGRyZWRnciB1c2VyIDpww6Rzczp34oKscmQg5pel".into())),
+            "{:?}",
+            r.headers
+        );
         assert!(t.secrets().contains(&" dredgr user "));
     }
 
@@ -292,7 +365,9 @@ mod tests {
     }
 
     fn item(guid: &str, title: &str, cat: &str) -> String {
-        format!("<item><title>{title}</title><guid>{guid}</guid><pubDate>Mon, 01 Apr 2024 12:00:00 +0000</pubDate><enclosure url=\"https://indexer.codeshy.com/getnzb/{guid}.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"{cat}\"/></item>")
+        format!(
+            "<item><title>{title}</title><guid>{guid}</guid><pubDate>Mon, 01 Apr 2024 12:00:00 +0000</pubDate><enclosure url=\"https://indexer.codeshy.com/getnzb/{guid}.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"{cat}\"/></item>"
+        )
     }
 
     fn answer(status: u16, content_type: &str, body: Vec<u8>) -> Result<Outcome, SearchError> {
@@ -309,16 +384,35 @@ mod tests {
     /// `shapes`); an HTTP error naming XML read as the feed (`e403-xml-feed`, `e500-xml-error`).
     #[test]
     fn answers_are_read_as_observed() {
-        let body = feed(&[item("a", "First", "3040"), item("b", " ", "3000"), item("a", "Again", "3000"), item("c", "Other", "abc")].concat());
+        let body = feed(
+            &[
+                item("a", "First", "3040"),
+                item("b", " ", "3000"),
+                item("a", "Again", "3000"),
+                item("c", "Other", "abc"),
+            ]
+            .concat(),
+        );
         let got = answer(200, "application/rss+xml", body.clone()).expect("read");
         let titles: Vec<&str> = got.releases.iter().map(|r| r.title()).collect();
         assert_eq!(titles, ["First"]);
         assert_eq!(got.releases.iter().next().map(|r| r.categories().to_vec()), Some(vec![3040]));
-        assert_eq!(answer(403, "application/rss+xml", body.clone()).map(|o| o.releases.len()), Ok(1), "a 403 feed read");
+        assert_eq!(
+            answer(403, "application/rss+xml", body.clone()).map(|o| o.releases.len()),
+            Ok(1),
+            "a 403 feed read"
+        );
         assert!(matches!(answer(403, "text/html", body), Err(SearchError::Status(403))));
-        let error = |code: &str, d: &str| format!("<?xml version=\"1.0\"?><error code=\"{code}\" description=\"{d}\"/>").into_bytes();
-        assert!(matches!(answer(500, "text/xml", error("300", "Internal error")), Err(SearchError::Response(m)) if m.contains("Internal error")));
-        assert!(matches!(answer(200, "text/xml", error("500", "Request limit reached")), Err(SearchError::RequestLimit(429))));
+        let error = |code: &str, d: &str| {
+            format!("<?xml version=\"1.0\"?><error code=\"{code}\" description=\"{d}\"/>").into_bytes()
+        };
+        assert!(
+            matches!(answer(500, "text/xml", error("300", "Internal error")), Err(SearchError::Response(m)) if m.contains("Internal error"))
+        );
+        assert!(matches!(
+            answer(200, "text/xml", error("500", "Request limit reached")),
+            Err(SearchError::RequestLimit(429))
+        ));
         assert!(matches!(answer(204, "application/rss+xml", Vec::new()), Err(SearchError::Status(204))));
     }
 }

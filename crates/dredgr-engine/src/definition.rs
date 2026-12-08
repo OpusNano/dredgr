@@ -55,7 +55,12 @@ impl Tpl {
     }
 
     /// Render into a buffer, appending, with what each action prints written through `print`.
-    pub fn render_printing(&self, ctx: &dyn crate::template::Context, out: &mut String, print: crate::template::Printer) -> Result<(), crate::template::RenderError> {
+    pub fn render_printing(
+        &self,
+        ctx: &dyn crate::template::Context,
+        out: &mut String,
+        print: crate::template::Printer,
+    ) -> Result<(), crate::template::RenderError> {
         match &self.template {
             Some(t) => t.render_printing(ctx, out, print),
             None => {
@@ -66,7 +71,11 @@ impl Tpl {
     }
 
     /// Render into a buffer, appending.
-    pub fn render_into(&self, ctx: &dyn crate::template::Context, out: &mut String) -> Result<(), crate::template::RenderError> {
+    pub fn render_into(
+        &self,
+        ctx: &dyn crate::template::Context,
+        out: &mut String,
+    ) -> Result<(), crate::template::RenderError> {
         match &self.template {
             Some(t) => t.render_into(ctx, out),
             None => {
@@ -531,9 +540,43 @@ pub fn load(yaml_text: &str) -> Loaded {
 }
 
 const FIELD_NAMES: &[&str] = &[
-    "download", "magnet", "infohash", "details", "comments", "title", "description", "category", "categorydesc", "size", "leechers", "seeders", "date",
-    "files", "grabs", "downloadvolumefactor", "uploadvolumefactor", "minimumratio", "minimumseedtime", "imdb", "imdbid", "tmdbid", "rageid", "tvdbid",
-    "tvmazeid", "traktid", "doubanid", "poster", "genre", "year", "author", "booktitle", "publisher", "album", "artist", "label", "track",
+    "download",
+    "magnet",
+    "infohash",
+    "details",
+    "comments",
+    "title",
+    "description",
+    "category",
+    "categorydesc",
+    "size",
+    "leechers",
+    "seeders",
+    "date",
+    "files",
+    "grabs",
+    "downloadvolumefactor",
+    "uploadvolumefactor",
+    "minimumratio",
+    "minimumseedtime",
+    "imdb",
+    "imdbid",
+    "tmdbid",
+    "rageid",
+    "tvdbid",
+    "tvmazeid",
+    "traktid",
+    "doubanid",
+    "poster",
+    "genre",
+    "year",
+    "author",
+    "booktitle",
+    "publisher",
+    "album",
+    "artist",
+    "label",
+    "track",
 ];
 
 #[derive(Default)]
@@ -555,7 +598,12 @@ fn join(path: &str, key: &str) -> String {
 
 impl Loader {
     fn error(&mut self, path: &str, line: usize, message: impl Into<String>) {
-        self.diagnostics.push(Diagnostic { severity: Severity::Error, path: path.to_string(), line, message: message.into() });
+        self.diagnostics.push(Diagnostic {
+            severity: Severity::Error,
+            path: path.to_string(),
+            line,
+            message: message.into(),
+        });
     }
 
     fn reader<'a>(&mut self, node: &'a Node, path: &str) -> Option<Reader<'a>> {
@@ -568,7 +616,9 @@ impl Loader {
                 }
                 Some(Reader { entries, used: vec![false; entries.len()], path: path.to_string(), line: *line })
             }
-            Node::Scalar(s) if s.is_null() => Some(Reader { entries: &[], used: Vec::new(), path: path.to_string(), line: s.line }),
+            Node::Scalar(s) if s.is_null() => {
+                Some(Reader { entries: &[], used: Vec::new(), path: path.to_string(), line: s.line })
+            }
             other => {
                 self.error(path, other.line(), format!("expected a mapping, found {}", other.kind()));
                 None
@@ -773,9 +823,14 @@ impl Loader {
     /// A list of values. A single value where a list is expected is accepted as a list of one.
     fn text_list(&mut self, node: &Node, path: &str) -> Vec<String> {
         match node {
-            Node::Seq(items, _) => {
-                items.iter().enumerate().filter_map(|(i, item)| self.text(item, &format!("{path}[{i}]")).or_else(|| matches!(item, Node::Scalar(_)).then(String::new))).collect()
-            }
+            Node::Seq(items, _) => items
+                .iter()
+                .enumerate()
+                .filter_map(|(i, item)| {
+                    self.text(item, &format!("{path}[{i}]"))
+                        .or_else(|| matches!(item, Node::Scalar(_)).then(String::new))
+                })
+                .collect(),
             Node::Scalar(s) if s.is_null() => Vec::new(),
             Node::Scalar(s) => {
                 self.check_template(&s.text, path, s.line);
@@ -805,7 +860,11 @@ impl Loader {
                     self.check_template(&s.text, &join(path, &key.text), s.line);
                     out.push((key.text.clone(), if s.is_null() { String::new() } else { s.text.clone() }));
                 }
-                other => self.error(&join(path, &key.text), other.line(), format!("expected a value, found {}", other.kind())),
+                other => self.error(
+                    &join(path, &key.text),
+                    other.line(),
+                    format!("expected a value, found {}", other.kind()),
+                ),
             }
         }
         out
@@ -829,7 +888,11 @@ impl Loader {
                     let t = self.make_tpl(&s.text, &join(path, &key.text), s.line);
                     out.push((key.text.clone(), t));
                 }
-                other => self.error(&join(path, &key.text), other.line(), format!("expected a value, found {}", other.kind())),
+                other => self.error(
+                    &join(path, &key.text),
+                    other.line(),
+                    format!("expected a value, found {}", other.kind()),
+                ),
             }
         }
         out
@@ -940,7 +1003,11 @@ impl Loader {
         let mut caps = Caps { categories: self.opt_pairs(&mut r, "categories"), ..Caps::default() };
         for (id, name) in &caps.categories {
             if crate::categories::standard_id(name).is_none() {
-                self.error(&join("caps.categories", id), r.line_of("categories"), format!("`{name}` is not a standard category"));
+                self.error(
+                    &join("caps.categories", id),
+                    r.line_of("categories"),
+                    format!("`{name}` is not a standard category"),
+                );
             }
         }
         for (item, path) in self.items(&mut r, "categorymappings") {
@@ -952,7 +1019,11 @@ impl Loader {
                 default: self.boolean(&mut m, "default", false),
             };
             if !mapping.cat.is_empty() && crate::categories::standard_id(&mapping.cat).is_none() {
-                self.error(&join(&path, "cat"), m.line_of("cat"), format!("`{}` is not a standard category", mapping.cat));
+                self.error(
+                    &join(&path, "cat"),
+                    m.line_of("cat"),
+                    format!("`{}` is not a standard category", mapping.cat),
+                );
             }
             self.finish(m);
             caps.category_mappings.push(mapping);
@@ -1029,8 +1100,16 @@ impl Loader {
                 Ok(compiled) => {
                     let in_rows = r.path == "search.rows";
                     if compiled.is_row_filter() && !in_rows {
-                        self.error(&path, item.line(), format!("`{name}` filters rows and is only allowed in search.rows.filters"));
-                    } else if in_rows && key == "filters" && !compiled.is_row_filter() && !matches!(compiled, crate::filter::Filter::Dump) {
+                        self.error(
+                            &path,
+                            item.line(),
+                            format!("`{name}` filters rows and is only allowed in search.rows.filters"),
+                        );
+                    } else if in_rows
+                        && key == "filters"
+                        && !compiled.is_row_filter()
+                        && !matches!(compiled, crate::filter::Filter::Dump)
+                    {
                         self.error(&path, item.line(), format!("`{name}` is not a row filter; search.rows.filters takes only `andmatch` and the dump filters"));
                     }
                     Some(compiled)
@@ -1047,9 +1126,21 @@ impl Loader {
         let selector = self.opt_sel(r, "selector");
         let attribute = self.opt_text(r, "attribute");
         let optional = self.boolean(r, "optional", false);
-        let more = SelectorMore { default: self.opt_tpl(r, "default"), case: self.opt_tpl_pairs(r, "case"), case_css: Vec::new(), remove: self.opt_sel(r, "remove") };
+        let more = SelectorMore {
+            default: self.opt_tpl(r, "default"),
+            case: self.opt_tpl_pairs(r, "case"),
+            case_css: Vec::new(),
+            remove: self.opt_sel(r, "remove"),
+        };
         let more = (more != SelectorMore::default()).then(|| Box::new(more));
-        Selector { selector, attribute, optional, text: self.opt_tpl(r, "text"), filters: self.filters(r, "filters"), more }
+        Selector {
+            selector,
+            attribute,
+            optional,
+            text: self.opt_tpl(r, "text"),
+            filters: self.filters(r, "filters"),
+            more,
+        }
     }
 
     fn selector(&mut self, node: &Node, path: &str) -> Option<Selector> {
@@ -1114,7 +1205,9 @@ impl Loader {
         };
         match login.method.as_deref() {
             Some("post" | "get" | "form" | "cookie") => {}
-            Some(other) => self.error("login.method", r.line, format!("`{other}` is not one of post, get, form, cookie")),
+            Some(other) => {
+                self.error("login.method", r.line, format!("`{other}` is not one of post, get, form, cookie"))
+            }
             // A login block without a method logs in as `form` does (observed 2026-12-04, `cargo
             // xtask login`, `nomethod-closed`: the login page, then its form's action with the
             // form's fields; upstream on postman).
@@ -1126,19 +1219,22 @@ impl Loader {
             self.compile_css_keys(sel, &path, line);
         }
         if let Some(node) = r.take("captcha")
-            && let Some(mut c) = self.reader(node, "login.captcha") {
-                login.captcha = Some(Captcha {
-                    kind: self.required_text(&mut c, "type"),
-                    selector: self.required_text(&mut c, "selector"),
-                    input: self.required_text(&mut c, "input"),
-                });
-                self.finish(c);
-            }
+            && let Some(mut c) = self.reader(node, "login.captcha")
+        {
+            login.captcha = Some(Captcha {
+                kind: self.required_text(&mut c, "type"),
+                selector: self.required_text(&mut c, "selector"),
+                input: self.required_text(&mut c, "input"),
+            });
+            self.finish(c);
+        }
         if let Some(node) = r.take("test")
-            && let Some(mut t) = self.reader(node, "login.test") {
-                login.test = Some(PageTest { path: self.required_text(&mut t, "path"), selector: self.opt_css(&mut t, "selector") });
-                self.finish(t);
-            }
+            && let Some(mut t) = self.reader(node, "login.test")
+        {
+            login.test =
+                Some(PageTest { path: self.required_text(&mut t, "path"), selector: self.opt_css(&mut t, "selector") });
+            self.finish(t);
+        }
         self.finish(r);
         Some(login)
     }
@@ -1172,7 +1268,11 @@ impl Loader {
                         "html" => ResponseKind::Html,
                         other => {
                             if !other.is_empty() {
-                                self.error(&join(&response_path, "type"), resp.line, format!("`{other}` is not one of json, xml, html"));
+                                self.error(
+                                    &join(&response_path, "type"),
+                                    resp.line,
+                                    format!("`{other}` is not one of json, xml, html"),
+                                );
                             }
                             ResponseKind::Html
                         }
@@ -1204,9 +1304,15 @@ impl Loader {
                         attribute: self.opt_sel(&mut rows, "attribute"),
                         filters: self.filters(&mut rows, "filters"),
                         after: self.number::<u32>(&mut rows, "after", "a whole number of rows"),
-                        date_headers: rows.take("dateheaders").and_then(|n| self.selector(n, "search.rows.dateheaders")),
+                        date_headers: rows
+                            .take("dateheaders")
+                            .and_then(|n| self.selector(n, "search.rows.dateheaders")),
                         multiple: self.boolean(&mut rows, "multiple", false),
-                        missing_attribute_equals_no_results: self.boolean(&mut rows, "missingAttributeEqualsNoResults", false),
+                        missing_attribute_equals_no_results: self.boolean(
+                            &mut rows,
+                            "missingAttributeEqualsNoResults",
+                            false,
+                        ),
                         count: rows.take("count").and_then(|n| self.selector(n, "search.rows.count")),
                     };
                     if search.rows.selector.is_none() {
@@ -1226,11 +1332,16 @@ impl Loader {
                         }
                     }
                     if json {
-                        let (line_s, line_a, line_c) = (rows.line_of("selector"), rows.line_of("attribute"), rows.line_of("count"));
+                        let (line_s, line_a, line_c) =
+                            (rows.line_of("selector"), rows.line_of("attribute"), rows.line_of("count"));
                         let mut rows_sel = search.rows.selector.take();
                         let mut attr = search.rows.attribute.take();
                         let mut count = search.rows.count.as_mut().and_then(|c| c.selector.take());
-                        for (key, sel, line) in [("selector", &mut rows_sel, line_s), ("attribute", &mut attr, line_a), ("count", &mut count, line_c)] {
+                        for (key, sel, line) in [
+                            ("selector", &mut rows_sel, line_s),
+                            ("attribute", &mut attr, line_a),
+                            ("count", &mut count, line_c),
+                        ] {
                             if let Some(sel) = sel {
                                 self.compile_json_selector(sel, &join("search.rows", key), line);
                             }
@@ -1283,7 +1394,9 @@ impl Loader {
     /// variable), or anything starting with an underscore.
     fn check_field_name(&mut self, name: &str, modifiers: &[String], path: &str, line: usize) {
         let ident = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-        let known = FIELD_NAMES.iter().any(|known| name == *known || name.strip_prefix(known).is_some_and(|rest| rest.starts_with('_') && ident(rest)));
+        let known = FIELD_NAMES.iter().any(|known| {
+            name == *known || name.strip_prefix(known).is_some_and(|rest| rest.starts_with('_') && ident(rest))
+        });
         if !(known || (name.starts_with('_') && (name.len() == 1 || ident(name)))) {
             self.error(path, line, "not a known result field and not a working variable (those start with `_` or extend a known name with `_suffix`)");
         }
@@ -1313,32 +1426,40 @@ impl Loader {
 
     fn download(&mut self, node: &Node) -> Option<Download> {
         let mut r = self.reader(node, "download")?;
-        let mut download = Download { method: self.opt_text(&mut r, "method"), headers: self.headers(&mut r, "headers"), ..Download::default() };
+        let mut download = Download {
+            method: self.opt_text(&mut r, "method"),
+            headers: self.headers(&mut r, "headers"),
+            ..Download::default()
+        };
         if let Some(node) = r.take("before")
-            && let Some(mut b) = self.reader(node, "download.before") {
-                download.before = Some(Before {
-                    path: self.opt_tpl(&mut b, "path"),
-                    path_selector: b.take("pathselector").and_then(|n| self.download_selector(n, "download.before.pathselector")),
-                    method: self.opt_text(&mut b, "method"),
-                    inputs: self.opt_tpl_pairs(&mut b, "inputs"),
-                    query_separator: self.opt_text(&mut b, "queryseparator"),
-                });
-                self.finish(b);
-            }
+            && let Some(mut b) = self.reader(node, "download.before")
+        {
+            download.before = Some(Before {
+                path: self.opt_tpl(&mut b, "path"),
+                path_selector: b
+                    .take("pathselector")
+                    .and_then(|n| self.download_selector(n, "download.before.pathselector")),
+                method: self.opt_text(&mut b, "method"),
+                inputs: self.opt_tpl_pairs(&mut b, "inputs"),
+                query_separator: self.opt_text(&mut b, "queryseparator"),
+            });
+            self.finish(b);
+        }
         for (item, path) in self.items(&mut r, "selectors") {
             if let Some(selector) = self.download_selector(item, &path) {
                 download.selectors.push(selector);
             }
         }
         if let Some(node) = r.take("infohash")
-            && let Some(mut h) = self.reader(node, "download.infohash") {
-                download.infohash = Some(InfoHash {
-                    hash: h.take("hash").and_then(|n| self.download_selector(n, "download.infohash.hash")),
-                    title: h.take("title").and_then(|n| self.download_selector(n, "download.infohash.title")),
-                    use_before_response: self.boolean(&mut h, "usebeforeresponse", false),
-                });
-                self.finish(h);
-            }
+            && let Some(mut h) = self.reader(node, "download.infohash")
+        {
+            download.infohash = Some(InfoHash {
+                hash: h.take("hash").and_then(|n| self.download_selector(n, "download.infohash.hash")),
+                title: h.take("title").and_then(|n| self.download_selector(n, "download.infohash.title")),
+                use_before_response: self.boolean(&mut h, "usebeforeresponse", false),
+            });
+            self.finish(h);
+        }
         self.finish(r);
         Some(download)
     }

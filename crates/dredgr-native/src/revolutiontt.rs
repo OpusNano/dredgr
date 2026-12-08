@@ -34,8 +34,22 @@ use crate::xspeeds::{GrabRun, session_get};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -51,7 +65,17 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["revolutiontt-revopeers", "native-login-first", "native-force-save", "rows-left-out", "revolutiontt-not-a-results-page", "revolutiontt-rows", "revolutiontt-links", "revolutiontt-no-download-link", "revolutiontt-counts"],
+    declared: &[
+        "revolutiontt-revopeers",
+        "native-login-first",
+        "native-force-save",
+        "rows-left-out",
+        "revolutiontt-not-a-results-page",
+        "revolutiontt-rows",
+        "revolutiontt-links",
+        "revolutiontt-no-download-link",
+        "revolutiontt-counts",
+    ],
     pages: false,
     lengths: &[],
     query_limit: None,
@@ -125,7 +149,16 @@ impl RevolutionTt {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> RevolutionTt {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard)| Mapping { tracker: tracker.into(), standard, custom: None, desc: None, default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard)| Mapping {
+                tracker: tracker.into(),
+                standard,
+                custom: None,
+                desc: None,
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
@@ -163,7 +196,9 @@ impl RevolutionTt {
             None => {
                 let words = term::sanitized(q.q.as_deref().unwrap_or(""));
                 let term = match q.kind {
-                    SearchType::Tv => format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)).trim().to_string(),
+                    SearchType::Tv => {
+                        format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)).trim().to_string()
+                    }
                     _ => words.trim().to_string(),
                 };
                 push_pair(&mut query, "titleonly", "1");
@@ -200,7 +235,18 @@ impl RevolutionTt {
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun { t: self, session, url, state, at: String::new(), hops: 0, logged_in: false, result: None, categories: query.categories.clone(), clock }
+        SearchRun {
+            t: self,
+            session,
+            url,
+            state,
+            at: String::new(),
+            hops: 0,
+            logged_in: false,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        }
     }
 
     pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
@@ -214,7 +260,10 @@ fn has(body: &[u8], needle: &[u8]) -> bool {
 
 /// The redirect's target, resolved against `from`.
 fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| dredgr_engine::release::resolve_url(from, l))
+    resp.header("location")
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -261,16 +310,23 @@ impl SearchRun<'_> {
             }
             State::Login => {
                 self.state = State::LoginWait;
-                Step::Request(if follow { session_get(&self.t.base, &self.at, self.session) } else { self.t.login_request(self.session) })
+                Step::Request(if follow {
+                    session_get(&self.t.base, &self.at, self.session)
+                } else {
+                    self.t.login_request(self.session)
+                })
             }
             State::Search => {
                 self.state = State::SearchWait;
-                let mut req = session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
+                let mut req =
+                    session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
                 req.headers.push(("Accept".into(), "text/html".into()));
                 Step::Request(req)
             }
             State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LandingWait | State::LoginWait | State::SearchWait => panic!("RevolutionTT: stepped while an answer is owed"),
+            State::LandingWait | State::LoginWait | State::SearchWait => {
+                panic!("RevolutionTT: stepped while an answer is owed")
+            }
         }
     }
 
@@ -281,7 +337,9 @@ impl SearchRun<'_> {
             return Err(SearchError::Login(LoginError::Status(resp.status)));
         };
         if self.hops >= MAX_REDIRECTS {
-            return Err(SearchError::Login(LoginError::Redirects(format!("RevolutionTT redirected more than {MAX_REDIRECTS} times"))));
+            return Err(SearchError::Login(LoginError::Redirects(format!(
+                "RevolutionTT redirected more than {MAX_REDIRECTS} times"
+            ))));
         }
         self.hops += 1;
         self.at = to;
@@ -302,7 +360,8 @@ impl SearchRun<'_> {
     fn read_landing(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
         if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() { format!("{}login.php", self.t.base) } else { std::mem::take(&mut self.at) };
+            let from =
+                if self.at.is_empty() { format!("{}login.php", self.t.base) } else { std::mem::take(&mut self.at) };
             match self.redirect(from, &resp) {
                 Ok(()) => self.state = State::LandingFollow,
                 Err(e) => self.fail_login(e),
@@ -321,7 +380,8 @@ impl SearchRun<'_> {
     fn read_login(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
         if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
+            let from =
+                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
             match self.redirect(from, &resp) {
                 Ok(()) => self.state = State::Login,
                 Err(e) => self.fail_login(e),
@@ -355,7 +415,9 @@ impl SearchRun<'_> {
             // (EXPLAINED `revolutiontt-not-a-results-page`; Prowlarr: no releases); the body is
             // read whatever the status, a redirect's too (observed `e400`, `redirect-none`), the
             // results without the logout link too (`rows-no-logout`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => Err(SearchError::Response(NOT_RESULTS.into())),
+            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => {
+                Err(SearchError::Response(NOT_RESULTS.into()))
+            }
             _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
         };
         self.finish(read);
@@ -377,7 +439,10 @@ impl SearchRun<'_> {
     }
 
     pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait)
+        matches!(
+            self.state,
+            State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait
+        )
     }
 
     pub fn adopt_session(&mut self, session: Session) {
@@ -479,7 +544,8 @@ fn first_number(text: &str) -> u64 {
     while i < b.len() {
         match b[i] {
             d @ b'0'..=b'9' => v = v.saturating_mul(10).saturating_add(u64::from(d - b'0')),
-            b',' if b.get(i + 1..i + 4).is_some_and(|g| g.iter().all(u8::is_ascii_digit)) && b.get(i + 4).is_none_or(|c| !c.is_ascii_digit()) => {}
+            b',' if b.get(i + 1..i + 4).is_some_and(|g| g.iter().all(u8::is_ascii_digit))
+                && b.get(i + 4).is_none_or(|c| !c.is_ascii_digit()) => {}
             _ => break,
         }
         i += 1;
@@ -495,7 +561,13 @@ fn leading_text(doc: &Document, cell: NodeId) -> String {
     }
 }
 
-fn torrent(t: &RevolutionTt, doc: &Document, row: NodeId, clock: &Clock<'_>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &RevolutionTt,
+    doc: &Document,
+    row: NodeId,
+    clock: &Clock<'_>,
+    requested: &[u32],
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let sel = selectors();
     let missing = |what: &str| SearchError::Row(format!("a row without its {what}"));
     let first = |s: &Selector| s.select_first(doc, row);
@@ -522,9 +594,12 @@ fn torrent(t: &RevolutionTt, doc: &Document, row: NodeId, clock: &Clock<'_>, req
     let href = doc.attr(link, "href").unwrap_or("");
     let date = first(&sel.date).map(|c| doc.text(c)).ok_or_else(|| missing("date"))?;
     let date = net_trim(&date);
-    let published = date_format().parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published = date_format()
+        .parse(date, clock)
+        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size_cell = first(&sel.size).ok_or_else(|| missing("size"))?;
-    let size = dredgr_engine::release::parse_size(net_trim(&leading_text(doc, size_cell))).map_err(|e| SearchError::Row(e.to_string()))?;
+    let size = dredgr_engine::release::parse_size(net_trim(&leading_text(doc, size_cell)))
+        .map_err(|e| SearchError::Row(e.to_string()))?;
     let files = first_number(&first(&sel.files).map(|c| doc.text(c)).ok_or_else(|| missing("files"))?);
     let grabs = first_number(&first(&sel.grabs).map(|c| doc.text(c)).ok_or_else(|| missing("snatches"))?);
     let seeders = count(&first(&sel.seeders).map(|c| doc.text(c)).ok_or_else(|| missing("seeders"))?)?;
@@ -539,7 +614,9 @@ fn torrent(t: &RevolutionTt, doc: &Document, row: NodeId, clock: &Clock<'_>, req
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    let imdb = first(&sel.imdb).and_then(|a| doc.attr(a, "href")).and_then(|h| crate::nebulance::imdb_id(h.rsplit('/').next().unwrap_or("")).flatten());
+    let imdb = first(&sel.imdb)
+        .and_then(|a| doc.attr(a, "href"))
+        .and_then(|h| crate::nebulance::imdb_id(h.rsplit('/').next().unwrap_or("")).flatten());
     // Links read against the site's address, as a browser on the page reads them (EXPLAINED
     // `revolutiontt-links`; Prowlarr puts the address before whatever the link is).
     let details = dredgr_engine::release::resolve_url(&t.base, href);
@@ -612,7 +689,15 @@ mod tests {
 
     fn q(kind: SearchType, text: &str, season: &str, ep: &str, imdb: &str, categories: Vec<u32>) -> Query {
         let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind, q: some(text), season: some(season), ep: some(ep), imdbid: some(imdb), categories, ..Query::default() }
+        Query {
+            kind,
+            q: some(text),
+            season: some(season),
+            ep: some(ep),
+            imdbid: some(imdb),
+            categories,
+            ..Query::default()
+        }
     }
 
     /// The requests as Prowlarr's (golden `native/revolutiontt.json`, `modes-*`, `cats-*`): the
@@ -625,16 +710,37 @@ mod tests {
         let at = |rest: &str| Some(format!("{BASE}browse.php?incldead=1&{rest}"));
         let s = |kind, text: &str| t.search_url(&q(kind, text, "", "", "", vec![]));
         assert_eq!(s(SearchType::Search, ""), at("titleonly=1&search="));
-        assert_eq!(s(SearchType::Search, "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"), at("titleonly=1&search=Some+Film+(2020)+%5Bx%5D+a_b+c-d+ef+gh+1+2+%27q%27+r+s%2B+t%2Fu+v+w"));
-        assert_eq!(s(SearchType::Search, "Café & co +1 a’b–c 100% 日本"), at("titleonly=1&search=Caf%C3%A9++co+%2B1+a%27b-c+100%25+%E6%97%A5%E6%9C%AC"));
+        assert_eq!(
+            s(SearchType::Search, "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"),
+            at("titleonly=1&search=Some+Film+(2020)+%5Bx%5D+a_b+c-d+ef+gh+1+2+%27q%27+r+s%2B+t%2Fu+v+w")
+        );
+        assert_eq!(
+            s(SearchType::Search, "Café & co +1 a’b–c 100% 日本"),
+            at("titleonly=1&search=Caf%C3%A9++co+%2B1+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")
+        );
         assert_eq!(s(SearchType::Search, "  lead  and   trail  "), at("titleonly=1&search=lead++and+++trail"));
         assert_eq!(s(SearchType::Book, "Some Book"), at("titleonly=1&search=Some+Book"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "", vec![])), at("titleonly=1&search=Some+Show+S01E02"));
-        assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "2026", "11/28", "", vec![])), at("titleonly=1&search=Some+Show+2026.11.28"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "", vec![])),
+            at("titleonly=1&search=Some+Show+S01E02")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Tv, "Some Show", "2026", "11/28", "", vec![])),
+            at("titleonly=1&search=Some+Show+2026.11.28")
+        );
         assert_eq!(t.search_url(&q(SearchType::Tv, "Some Show", "1", "2", "tt0111161", vec![])), None);
-        assert_eq!(t.search_url(&q(SearchType::Movie, "Some Film", "", "", "1234", vec![])), at("titleonly=0&search=tt0001234"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![5000, 2000])), at("titleonly=1&search=&c23=1&c10=1&c20=1&c12=1&c44=1&c11=1&c19=1&c43=1&c42=1&c45=1&c41=1&c7=1"));
-        assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![7000, 7020])), at("titleonly=1&search=&c36=1"));
+        assert_eq!(
+            t.search_url(&q(SearchType::Movie, "Some Film", "", "", "1234", vec![])),
+            at("titleonly=0&search=tt0001234")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", "", "", vec![5000, 2000])),
+            at("titleonly=1&search=&c23=1&c10=1&c20=1&c12=1&c44=1&c11=1&c19=1&c43=1&c42=1&c45=1&c41=1&c7=1")
+        );
+        assert_eq!(
+            t.search_url(&q(SearchType::Search, "", "", "", "", vec![7000, 7020])),
+            at("titleonly=1&search=&c36=1")
+        );
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![100_012])), None);
         assert_eq!(t.search_url(&q(SearchType::Search, "", "", "", "", vec![8000])), None);
     }
@@ -642,18 +748,36 @@ mod tests {
     const DETAILS: &str = "<a href=\"details.php?id=1\"><b>A</b></a>";
     const DATE: &str = "<nobr>2026-11-21<br>18:45:12</nobr>";
 
-    fn row(cat: &str, name: &str, download: &str, date: &str, size: &str, [grabs, seeders, leechers]: [&str; 3]) -> String {
-        format!("<tr><td class=\"br_type\">{cat}</td><td class=\"br_right\">{name}</td><td>b</td><td>{download}</td><td>0</td><td>{date}</td><td>{size}</td><td>{grabs}</td><td>{seeders}</td><td>{leechers}</td><td>up</td></tr>")
+    fn row(
+        cat: &str,
+        name: &str,
+        download: &str,
+        date: &str,
+        size: &str,
+        [grabs, seeders, leechers]: [&str; 3],
+    ) -> String {
+        format!(
+            "<tr><td class=\"br_type\">{cat}</td><td class=\"br_right\">{name}</td><td>b</td><td>{download}</td><td>0</td><td>{date}</td><td>{size}</td><td>{grabs}</td><td>{seeders}</td><td>{leechers}</td><td>up</td></tr>"
+        )
     }
 
     fn plain(cat: &str, name: &str) -> String {
-        row(&format!("<a href=\"browse.php?cat={cat}\">c</a>"), name, "<a href=\"download.php/1/a.torrent\">DL</a>", DATE, "8.74 GB<br><a href=\"filelist.php?id=1\">12</a>", ["40", "12", "3"])
+        row(
+            &format!("<a href=\"browse.php?cat={cat}\">c</a>"),
+            name,
+            "<a href=\"download.php/1/a.torrent\">DL</a>",
+            DATE,
+            "8.74 GB<br><a href=\"filelist.php?id=1\">12</a>",
+            ["40", "12", "3"],
+        )
     }
 
     const HEADER: &str = "<tr><td class=\"colhead\">Type</td><td class=\"colhead\">Name</td><td>B</td><td>DL</td></tr>";
 
     fn page(rows: &str) -> String {
-        format!("<html><body><a href=\"/logout.php\">Logout</a><table id=\"torrents-table\"><tbody>{HEADER}{rows}</tbody></table></body></html>")
+        format!(
+            "<html><body><a href=\"/logout.php\">Logout</a><table id=\"torrents-table\"><tbody>{HEADER}{rows}</tbody></table></body></html>"
+        )
     }
 
     /// The rows as Prowlarr reads them (golden `rows`, the row variants): the title the details
@@ -667,26 +791,113 @@ mod tests {
         let clock = Clock { now: NOW, zone: &LOCAL };
         let t = rtt("u", "p");
         let imdb = "<a href=\"details.php?id=1\"><b>[REQ] [REQ]  Some Film </b></a> <a href=\"https://www.imdb.com/title/tt0111161\">i</a>";
-        let out = read(&t, &page(&format!("{}{}", plain("36", imdb), plain("12", "<a href=\"/details.php?id=2\"><b>B</b></a>"))), &clock, &[]).expect("read");
+        let out = read(
+            &t,
+            &page(&format!("{}{}", plain("36", imdb), plain("12", "<a href=\"/details.php?id=2\"><b>B</b></a>"))),
+            &clock,
+            &[],
+        )
+        .expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!((r[0].title.as_str(), r[0].imdb, r[0].categories.as_slice(), r[0].size, r[0].files, r[0].grabs, r[0].seeders, r[0].leechers), ("[REQ]  Some Film ", Some(111_161), &[7000, 7020][..], Some(9_384_503_541), Some(12), Some(40), Some(12), Some(3)));
-        assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time, r[0].download_volume_factor, r[0].published.0), (Some(1.0), Some(172_800), Some(1.0), 1_795_283_112));
-        assert_eq!((r[0].download.as_deref(), r[1].details.as_deref()), (Some("https://revopeers.me/download.php/1/a.torrent"), Some("https://revopeers.me/details.php?id=2")));
-        let rows = format!("{}{}", plain("12", DETAILS), row("<a href=\"/browse.php?incldead=1&amp;cat=42\">c</a>", "<a href=\"details.php?id=3\"><b>C</b></a>", "<a href=\"download.php/3/c.torrent\">DL</a>", DATE, "1 GB<br><a>1,234</a>", ["12,345 times", "-", "n/a"]));
-        let out = read(&t, &format!("<html><body><table id=\"torrents-table\"><tbody>{rows}</tbody></table></body></html>"), &clock, &[]).expect("read");
+        assert_eq!(
+            (
+                r[0].title.as_str(),
+                r[0].imdb,
+                r[0].categories.as_slice(),
+                r[0].size,
+                r[0].files,
+                r[0].grabs,
+                r[0].seeders,
+                r[0].leechers
+            ),
+            (
+                "[REQ]  Some Film ",
+                Some(111_161),
+                &[7000, 7020][..],
+                Some(9_384_503_541),
+                Some(12),
+                Some(40),
+                Some(12),
+                Some(3)
+            )
+        );
+        assert_eq!(
+            (r[0].minimum_ratio, r[0].minimum_seed_time, r[0].download_volume_factor, r[0].published.0),
+            (Some(1.0), Some(172_800), Some(1.0), 1_795_283_112)
+        );
+        assert_eq!(
+            (r[0].download.as_deref(), r[1].details.as_deref()),
+            (Some("https://revopeers.me/download.php/1/a.torrent"), Some("https://revopeers.me/details.php?id=2"))
+        );
+        let rows = format!(
+            "{}{}",
+            plain("12", DETAILS),
+            row(
+                "<a href=\"/browse.php?incldead=1&amp;cat=42\">c</a>",
+                "<a href=\"details.php?id=3\"><b>C</b></a>",
+                "<a href=\"download.php/3/c.torrent\">DL</a>",
+                DATE,
+                "1 GB<br><a>1,234</a>",
+                ["12,345 times", "-", "n/a"]
+            )
+        );
+        let out = read(
+            &t,
+            &format!("<html><body><table id=\"torrents-table\"><tbody>{rows}</tbody></table></body></html>"),
+            &clock,
+            &[],
+        )
+        .expect("read");
         let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
-        assert_eq!((r.len(), r[1].categories.as_slice(), r[1].files, r[1].grabs, r[1].seeders, r[1].leechers), (2, &[5040][..], Some(1234), Some(12_345), Some(0), Some(0)));
+        assert_eq!(
+            (r.len(), r[1].categories.as_slice(), r[1].files, r[1].grabs, r[1].seeders, r[1].leechers),
+            (2, &[5040][..], Some(1234), Some(12_345), Some(0), Some(0))
+        );
         let banner = "<tr><td class=\"br_right\" colspan=\"11\"><a href=\"donate.php\"><b>Donate</b></a></td></tr><tr><td colspan=\"11\">Donate</td></tr>";
-        let bad_date = row("<a href=\"browse.php?cat=12\">c</a>", DETAILS, "<a href=\"download.php/1/a.torrent\">DL</a>", "<nobr>2026-11-21 18:45:12</nobr>", "1 GB<br><a>1</a>", ["1", "1", "1"]);
-        let no_href = row("<a href=\"browse.php?cat=12\">c</a>", DETAILS, "<a name=\"x\">DL</a>", DATE, "1 GB<br><a>1</a>", ["1", "1", "1"]);
-        let out = read(&t, &page(&format!("{banner}{bad_date}{no_href}{}{}", plain("999", DETAILS), plain("12", "<a href=\"details.php?id=4\"><b>   </b></a>"))), &clock, &[]);
+        let bad_date = row(
+            "<a href=\"browse.php?cat=12\">c</a>",
+            DETAILS,
+            "<a href=\"download.php/1/a.torrent\">DL</a>",
+            "<nobr>2026-11-21 18:45:12</nobr>",
+            "1 GB<br><a>1</a>",
+            ["1", "1", "1"],
+        );
+        let no_href = row(
+            "<a href=\"browse.php?cat=12\">c</a>",
+            DETAILS,
+            "<a name=\"x\">DL</a>",
+            DATE,
+            "1 GB<br><a>1</a>",
+            ["1", "1", "1"],
+        );
+        let out = read(
+            &t,
+            &page(&format!(
+                "{banner}{bad_date}{no_href}{}{}",
+                plain("999", DETAILS),
+                plain("12", "<a href=\"details.php?id=4\"><b>   </b></a>")
+            )),
+            &clock,
+            &[],
+        );
         let out = out.expect("read: the unmapped and blank rows count as read");
         assert_eq!((out.releases.len(), out.unread.map(|u| u.rows)), (0, Some(2)));
-        let out = read(&t, &page(&format!("{banner}{bad_date}{no_href}{}", plain("42", DETAILS))), &clock, &[]).expect("read");
+        let out = read(&t, &page(&format!("{banner}{bad_date}{no_href}{}", plain("42", DETAILS))), &clock, &[])
+            .expect("read");
         assert_eq!((out.releases.len(), out.unread.map(|u| u.rows)), (1, Some(2)));
         // Prowlarr's size: the text before the first tag, 0 when none.
-        let span = row("<a href=\"browse.php?cat=12\">c</a>", DETAILS, "<a href=\"download.php/1/a.torrent\">DL</a>", DATE, "<span>8 GB</span><br><a>1</a>", ["1", "1", "1"]);
-        assert_eq!(read(&t, &page(&span), &clock, &[]).expect("read").releases.iter().next().map(|x| x.to_owned().size), Some(Some(0)));
+        let span = row(
+            "<a href=\"browse.php?cat=12\">c</a>",
+            DETAILS,
+            "<a href=\"download.php/1/a.torrent\">DL</a>",
+            DATE,
+            "<span>8 GB</span><br><a>1</a>",
+            ["1", "1", "1"],
+        );
+        assert_eq!(
+            read(&t, &page(&span), &clock, &[]).expect("read").releases.iter().next().map(|x| x.to_owned().size),
+            Some(Some(0))
+        );
         assert_eq!(read(&t, &page(&plain("12", DETAILS)), &clock, &[2050]).expect("read").releases.len(), 0);
     }
 
@@ -703,21 +914,37 @@ mod tests {
     }
 
     fn landing() -> Response {
-        Response { status: 200, headers: vec![("Set-Cookie".into(), "PHPSESSID=l-1; path=/".into())], body: b"<form>login</form>".to_vec() }
+        Response {
+            status: 200,
+            headers: vec![("Set-Cookie".into(), "PHPSESSID=l-1; path=/".into())],
+            body: b"<form>login</form>".to_vec(),
+        }
     }
 
     /// A request as sent: its method, path, cookie and body.
     type Sent = (Method, String, String, String);
 
-    fn search_as(t: &RevolutionTt, session: &mut Session, answers: Vec<Response>) -> (Vec<Sent>, Result<usize, SearchError>) {
+    fn search_as(
+        t: &RevolutionTt,
+        session: &mut Session,
+        answers: Vec<Response>,
+    ) -> (Vec<Sent>, Result<usize, SearchError>) {
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
         let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(NativeRun(Inner::RevolutionTt(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))), |req| {
-            let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-            sent.push((req.method, path, req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(), req.body.clone().unwrap_or_default()));
-            left.next().expect("an answer for every request")
-        });
+        let out = run_blocking(
+            NativeRun(Inner::RevolutionTt(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
+            |req| {
+                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
+                sent.push((
+                    req.method,
+                    path,
+                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
+                    req.body.clone().unwrap_or_default(),
+                ));
+                left.next().expect("an answer for every request")
+            },
+        );
         (sent, out.map(|o| o.releases.len()))
     }
 
@@ -733,21 +960,49 @@ mod tests {
     fn logins_post_the_form() {
         let rows = page(&plain("12", DETAILS));
         let mut s = Session::new();
-        let (sent, out) = search(&mut s, vec![landing(), moved("/index.php", "rtt=s-1"), html(200, "<a href=\"/logout.php\">x</a>"), html(200, &rows)]);
+        let (sent, out) = search(
+            &mut s,
+            vec![
+                landing(),
+                moved("/index.php", "rtt=s-1"),
+                html(200, "<a href=\"/logout.php\">x</a>"),
+                html(200, &rows),
+            ],
+        );
         assert_eq!(sent[0], (Method::Get, "login.php".into(), String::new(), String::new()));
-        assert_eq!(sent[1], (Method::Post, "takelogin.php".into(), "PHPSESSID=l-1".into(), "username=u&password=p-fake".into()));
-        assert_eq!((sent[2].1.as_str(), sent[3].1.as_str(), sent[3].2.as_str(), out), ("index.php", "browse.php", "PHPSESSID=l-1; rtt=s-1", Ok(1)));
-        let (sent, out) = search(&mut s, vec![moved("/login.php", ""), landing(), html(200, "/logout.php"), html(200, &rows)]);
+        assert_eq!(
+            sent[1],
+            (Method::Post, "takelogin.php".into(), "PHPSESSID=l-1".into(), "username=u&password=p-fake".into())
+        );
+        assert_eq!(
+            (sent[2].1.as_str(), sent[3].1.as_str(), sent[3].2.as_str(), out),
+            ("index.php", "browse.php", "PHPSESSID=l-1; rtt=s-1", Ok(1))
+        );
+        let (sent, out) =
+            search(&mut s, vec![moved("/login.php", ""), landing(), html(200, "/logout.php"), html(200, &rows)]);
         assert_eq!((sent.len(), sent[0].1.as_str(), sent[1].2.as_str(), out), (4, "browse.php", "", Ok(1)));
-        let escaped = |u: &str, p: &str| search_as(&rtt(u, p), &mut Session::new(), vec![landing(), html(200, "/logout.php"), html(200, &rows)]).0[1].3.clone();
-        assert_eq!(escaped(" a&b=c d+e ", "p%w&x=y ü 日本"), "username=+a%26b%3Dc+d%2Be+&password=p%25w%26x%3Dy+%C3%BC+%E6%97%A5%E6%9C%AC");
+        let escaped = |u: &str, p: &str| {
+            search_as(&rtt(u, p), &mut Session::new(), vec![landing(), html(200, "/logout.php"), html(200, &rows)]).0[1]
+                .3
+                .clone()
+        };
+        assert_eq!(
+            escaped(" a&b=c d+e ", "p%w&x=y ü 日本"),
+            "username=+a%26b%3Dc+d%2Be+&password=p%25w%26x%3Dy+%C3%BC+%E6%97%A5%E6%9C%AC"
+        );
         let refused = |answers: Vec<Response>| search(&mut Session::new(), answers).1;
         let failed = Err(SearchError::Login(LoginError::Rejected(FAILED.into())));
         assert_eq!(refused(vec![landing(), html(200, "<a href=\"logout.php\">x</a>")]), failed);
         assert_eq!(refused(vec![landing(), html(200, "")]), failed);
-        assert_eq!(refused(vec![landing(), html(500, "/logout.php")]), Err(SearchError::Login(LoginError::Status(500))));
+        assert_eq!(
+            refused(vec![landing(), html(500, "/logout.php")]),
+            Err(SearchError::Login(LoginError::Status(500)))
+        );
         assert_eq!(refused(vec![html(404, "Not found")]), Err(SearchError::Login(LoginError::Status(404))));
-        let (sent, out) = search(&mut Session::new(), vec![moved("/welcome.php", ""), landing(), html(200, "/logout.php"), html(200, &rows)]);
+        let (sent, out) = search(
+            &mut Session::new(),
+            vec![moved("/welcome.php", ""), landing(), html(200, "/logout.php"), html(200, &rows)],
+        );
         assert_eq!((sent[1].1.as_str(), sent[2].0, out), ("welcome.php", Method::Post, Ok(1)));
     }
 
@@ -763,9 +1018,19 @@ mod tests {
         assert_eq!(search(&mut held(), login(moved("/login.php", ""))).1, not);
         let bare = page(&plain("12", DETAILS)).replace("/logout.php", "");
         assert_eq!(search(&mut held(), login(html(200, &bare))).1, Ok(1));
-        assert_eq!(search(&mut held(), login(Response { status: 302, headers: Vec::new(), body: page(&plain("12", DETAILS)).into_bytes() })).1, Ok(1));
+        assert_eq!(
+            search(
+                &mut held(),
+                login(Response { status: 302, headers: Vec::new(), body: page(&plain("12", DETAILS)).into_bytes() })
+            )
+            .1,
+            Ok(1)
+        );
         assert_eq!(search(&mut held(), vec![html(400, &page(&plain("12", DETAILS)))]).1, Ok(1));
         assert_eq!(search(&mut held(), vec![html(200, "<a href=\"/logout.php\">x</a> Nothing found")]).1, Ok(0));
-        assert_eq!(search(&mut held(), vec![html(503, "Down")]), (vec![(Method::Get, "browse.php".into(), "rtt=s-1".into(), String::new())], Err(SearchError::Status(503))));
+        assert_eq!(
+            search(&mut held(), vec![html(503, "Down")]),
+            (vec![(Method::Get, "browse.php".into(), "rtt=s-1".into(), String::new())], Err(SearchError::Status(503)))
+        );
     }
 }

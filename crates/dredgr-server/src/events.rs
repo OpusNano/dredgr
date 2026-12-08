@@ -39,7 +39,18 @@ crate::openapi::api_enum! {
 }
 
 impl List {
-    pub const ALL: [List; 10] = [List::Indexers, List::Apps, List::SyncProfiles, List::Proxies, List::Tags, List::Webhooks, List::Settings, List::Health, List::History, List::Backups];
+    pub const ALL: [List; 10] = [
+        List::Indexers,
+        List::Apps,
+        List::SyncProfiles,
+        List::Proxies,
+        List::Tags,
+        List::Webhooks,
+        List::Settings,
+        List::Health,
+        List::History,
+        List::Backups,
+    ];
 
     fn bit(self) -> u32 {
         1 << self as u32
@@ -107,7 +118,9 @@ impl Hub {
     /// since: a client that read a list longer ago than that reads it again.
     pub fn ages(&self) -> [(List, u64); List::ALL.len()] {
         let now = now_ms();
-        std::array::from_fn(|i| (List::ALL[i], now.saturating_sub(self.0.changed_at[i].load(Ordering::Relaxed)).max(0) as u64))
+        std::array::from_fn(|i| {
+            (List::ALL[i], now.saturating_sub(self.0.changed_at[i].load(Ordering::Relaxed)).max(0) as u64)
+        })
     }
 
     pub fn watched(&self) -> bool {
@@ -172,7 +185,9 @@ impl Watch {
         match self.events.recv().await {
             Ok(b) => Ok(b),
             Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => Err(n),
-            Err(tokio::sync::broadcast::error::RecvError::Closed) => unreachable!("the hub this watch holds keeps the sender"),
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                unreachable!("the hub this watch holds keeps the sender")
+            }
         }
     }
 }

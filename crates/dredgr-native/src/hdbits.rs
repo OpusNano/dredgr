@@ -32,17 +32,67 @@ use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
 use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
-const MEDIUMS: &[(&str, &str)] = &[("1", "Blu-ray/HD DVD"), ("3", "Encode"), ("4", "Capture"), ("5", "Remux"), ("6", "WEB-DL")];
+const MEDIUMS: &[(&str, &str)] =
+    &[("1", "Blu-ray/HD DVD"), ("3", "Encode"), ("4", "Capture"), ("5", "Remux"), ("6", "WEB-DL")];
 const ORIGINS: &[(&str, &str)] = &[("0", "Undefined"), ("1", "Internal")];
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "The user name of your HDBits account", required: true, default: "" },
-    Setting { name: "apiKey", label: "Passkey", kind: SettingKind::Password, help: "The passkey of your HDBits account (its profile page)", required: true, default: "" },
-    Setting { name: "codecs", label: "Codecs", kind: SettingKind::MultiSelect(CODECS), help: "Only releases of these codecs; none chosen: all", required: false, default: "" },
-    Setting { name: "mediums", label: "Mediums", kind: SettingKind::MultiSelect(MEDIUMS), help: "Only releases of these mediums; none chosen: all", required: false, default: "" },
-    Setting { name: "origins", label: "Origins", kind: SettingKind::MultiSelect(ORIGINS), help: "Only releases of these origins; none chosen: all", required: false, default: "" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
-    Setting { name: "useFilenames", label: "Use Filenames", kind: SettingKind::Checkbox, help: "Name releases by their torrent's file name (not for XXX and full discs)", required: false, default: "true" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "The user name of your HDBits account",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "apiKey",
+        label: "Passkey",
+        kind: SettingKind::Password,
+        help: "The passkey of your HDBits account (its profile page)",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "codecs",
+        label: "Codecs",
+        kind: SettingKind::MultiSelect(CODECS),
+        help: "Only releases of these codecs; none chosen: all",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "mediums",
+        label: "Mediums",
+        kind: SettingKind::MultiSelect(MEDIUMS),
+        help: "Only releases of these mediums; none chosen: all",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "origins",
+        label: "Origins",
+        kind: SettingKind::MultiSelect(ORIGINS),
+        help: "Only releases of these origins; none chosen: all",
+        required: false,
+        default: "",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "useFilenames",
+        label: "Use Filenames",
+        kind: SettingKind::Checkbox,
+        help: "Name releases by their torrent's file name (not for XXX and full discs)",
+        required: false,
+        default: "true",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -69,7 +119,16 @@ pub const SPACING: Duration = Duration::from_secs(2);
 const PAGE: u32 = 100;
 
 /// The site's categories (`type_category`), each with its standard category and name.
-const CATEGORIES: &[(&str, u32, &str)] = &[("1", 2000, "Movie"), ("2", 5000, "TV"), ("3", 5080, "Documentary"), ("4", 3000, "Music"), ("5", 5060, "Sport"), ("6", 3000, "Audio Track"), ("7", 6000, "XXX"), ("8", 8000, "Misc/Demo")];
+const CATEGORIES: &[(&str, u32, &str)] = &[
+    ("1", 2000, "Movie"),
+    ("2", 5000, "TV"),
+    ("3", 5080, "Documentary"),
+    ("4", 3000, "Music"),
+    ("5", 5060, "Sport"),
+    ("6", 3000, "Audio Track"),
+    ("7", 6000, "XXX"),
+    ("8", 8000, "Misc/Demo"),
+];
 
 /// Times a search is asked when the site answers 5xx (observed `e500`, `e503`, `c-503`).
 const ASKS_5XX: u32 = 3;
@@ -92,14 +151,26 @@ pub struct HdBits {
 
 impl HdBits {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> HdBits {
-        let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.to_string(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.to_string()), default: false }).collect();
+        let mappings = CATEGORIES
+            .iter()
+            .map(|&(tracker, standard, desc)| Mapping {
+                tracker: tracker.to_string(),
+                standard,
+                custom: Some(custom_id(tracker)),
+                desc: Some(desc.to_string()),
+                default: false,
+            })
+            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "tvdbid"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             map: CategoryMap { mappings },
-            tags: vec![("internal", "Uploader is an internal release group"), ("exclusive", "An exclusive release that must not be uploaded anywhere else")],
+            tags: vec![
+                ("internal", "Uploader is an internal release group"),
+                ("exclusive", "An exclusive release that must not be uploaded anywhere else"),
+            ],
             ..Caps::default()
         };
         // Values checked by `Native::new` (options of the setting).
@@ -148,7 +219,10 @@ impl HdBits {
                 let id = q.tvdbid.as_deref().map(str::trim).and_then(|v| v.parse::<i32>().ok()).filter(|&n| n > 0);
                 match id {
                     // The term and its episode (`tv-season-ep`, `tv-daily`, `tv-season0`).
-                    None if !blank => search = Some(format!("{} {}", words(), crate::avistaz::episode_term(q, false)).trim().to_string()),
+                    None if !blank => {
+                        search =
+                            Some(format!("{} {}", words(), crate::avistaz::episode_term(q, false)).trim().to_string())
+                    }
                     None => {}
                     Some(id) => {
                         let season = q.season.as_deref().and_then(|s| s.trim().parse::<i32>().ok());
@@ -176,12 +250,14 @@ impl HdBits {
             }
             SearchType::Music | SearchType::Book => return None,
         }
-        let mut fields: Vec<(&str, Value)> = vec![("username", Value::Str(self.username.clone())), ("passkey", Value::Str(self.passkey.clone()))];
+        let mut fields: Vec<(&str, Value)> =
+            vec![("username", Value::Str(self.username.clone())), ("passkey", Value::Str(self.passkey.clone()))];
         if let Some(s) = search {
             fields.push(("search", Value::Str(s)));
         }
         if !q.categories.is_empty() {
-            let mapped = self.caps.map.tracker_categories(&q.categories).iter().filter_map(|c| c.parse().ok()).collect();
+            let mapped =
+                self.caps.map.tracker_categories(&q.categories).iter().filter_map(|c| c.parse().ok()).collect();
             fields.push(("category", Value::Ints(mapped)));
         }
         for (name, list) in [("codec", &self.codecs), ("medium", &self.mediums), ("origin", &self.origins)] {
@@ -207,7 +283,16 @@ impl HdBits {
 
     pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let body = self.body(query);
-        SearchRun { t: self, clock, state: if body.is_some() { State::Ask } else { State::Done }, body, result: None, categories: query.categories.clone(), asked: 0, asked_401: false }
+        SearchRun {
+            t: self,
+            clock,
+            state: if body.is_some() { State::Ask } else { State::Done },
+            body,
+            result: None,
+            categories: query.categories.clone(),
+            asked: 0,
+            asked_401: false,
+        }
     }
 
     /// A torrent's file: the passkey in its link.
@@ -288,8 +373,16 @@ impl SearchRun<'_> {
             State::Ask => {
                 self.state = State::Wait;
                 self.asked += 1;
-                let headers = vec![("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/json".into())];
-                Step::Request(Request { method: Method::Post, url: format!("{}api/torrents", self.t.base), headers, body: self.body.clone() })
+                let headers = vec![
+                    ("Accept".into(), "application/json".into()),
+                    ("Content-Type".into(), "application/json".into()),
+                ];
+                Step::Request(Request {
+                    method: Method::Post,
+                    url: format!("{}api/torrents", self.t.base),
+                    headers,
+                    body: self.body.clone(),
+                })
             }
             State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
             State::Wait => panic!("HDBits: stepped while an answer is owed"),
@@ -328,16 +421,22 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
     if resp.header("content-type").unwrap_or("").to_ascii_lowercase().contains("text/html") {
         return Err(SearchError::Response("the site answered with HTML: it is likely blocked or down".into()));
     }
-    let answer: Answer = serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
+    let answer: Answer =
+        serde_json::from_slice(&resp.body).map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?;
     match answer.status {
         Some(0) => {}
         Some(code) => {
             let name = STATUS_NAMES.get(code as usize).map_or_else(|| code.to_string(), |n| (*n).to_string());
-            return Err(SearchError::Response(format!("HDBits API request returned status code {name}: {}", answer.message.unwrap_or_default())));
+            return Err(SearchError::Response(format!(
+                "HDBits API request returned status code {name}: {}",
+                answer.message.unwrap_or_default()
+            )));
         }
         None => return Err(SearchError::Response("the API's answer has no status".into())),
     }
-    let Some(torrents) = answer.data else { return Err(SearchError::Response("the API's answer has no list of torrents".into())) };
+    let Some(torrents) = answer.data else {
+        return Err(SearchError::Response("the API's answer has no list of torrents".into()));
+    };
     let mut out = Releases::default();
     let mut categories = Vec::new();
     let mut rows = Rows::default();
@@ -350,7 +449,13 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
 }
 
 /// A torrent's release and peers; none when a filter drops it.
-fn torrent(t: &HdBits, r: Result<Torrent, String>, clock: &Clock<'_>, requested: &[u32], categories: &mut Vec<u32>) -> Result<Option<(Release, Option<u64>)>, SearchError> {
+fn torrent(
+    t: &HdBits,
+    r: Result<Torrent, String>,
+    clock: &Clock<'_>,
+    requested: &[u32],
+    categories: &mut Vec<u32>,
+) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     // A torrent with a value of the wrong kind is left out, counted before the freeleech filter.
     let r = &r.map_err(SearchError::Row)?;
     if t.freeleech_only && r.freeleech.as_deref() != Some("yes") {
@@ -359,7 +464,9 @@ fn torrent(t: &HdBits, r: Result<Torrent, String>, clock: &Clock<'_>, requested:
     let id = r.id.as_deref().ok_or_else(|| SearchError::Row("a torrent without its id".into()))?;
     let published = match r.added.as_deref() {
         None => Timestamp(NO_DATE),
-        Some(a) => term::date(a, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {a:?} is not a date")))?,
+        Some(a) => {
+            term::date(a, clock).ok_or_else(|| SearchError::Row(format!("a torrent's date {a:?} is not a date")))?
+        }
     };
     let title = title(r, t.use_filenames);
     categories.clear();
@@ -425,7 +532,9 @@ fn encoded(text: &str) -> String {
 /// (observed `rows`, `filenames-off`, `filename-blank`, `medium-text`).
 fn title(r: &Torrent, use_filenames: bool) -> Option<String> {
     match r.filename.as_deref() {
-        Some(f) if r.category != 7 && r.medium != 1 && use_filenames && !f.trim().is_empty() => Some(without_torrent(f)),
+        Some(f) if r.category != 7 && r.medium != 1 && use_filenames && !f.trim().is_empty() => {
+            Some(without_torrent(f))
+        }
         _ => r.name.clone(),
     }
 }
@@ -450,7 +559,18 @@ fn without_torrent(name: &str) -> String {
 }
 
 /// Prowlarr's names of the API's status codes, by number.
-const STATUS_NAMES: &[&str] = &["Success", "Failure", "SslRequired", "JsonMalformed", "AuthDataMissing", "AuthFailed", "MissingRequiredParameters", "InvalidParameter", "ImdbImportFail", "ImdbTvNotAllowed"];
+const STATUS_NAMES: &[&str] = &[
+    "Success",
+    "Failure",
+    "SslRequired",
+    "JsonMalformed",
+    "AuthDataMissing",
+    "AuthFailed",
+    "MissingRequiredParameters",
+    "InvalidParameter",
+    "ImdbImportFail",
+    "ImdbTvNotAllowed",
+];
 
 /// The answer: its status (a number, a text of one or a name: observed `status-text`,
 /// `status-name`; none for null or missing), message and torrents (none unless a list).
@@ -496,7 +616,11 @@ struct Tvdb {
 /// The status as Prowlarr's enum reads it: a whole number, or a name of it in any case.
 fn status_of<E: de::Error>(v: Lenient) -> Result<Option<i64>, E> {
     match v {
-        Lenient::Text(t) if parse_int32(&t).is_none() => STATUS_NAMES.iter().position(|n| n.eq_ignore_ascii_case(t.trim())).map(|n| Some(n as i64)).ok_or_else(|| E::custom(format!("status {t:?} is not one the API has"))),
+        Lenient::Text(t) if parse_int32(&t).is_none() => STATUS_NAMES
+            .iter()
+            .position(|n| n.eq_ignore_ascii_case(t.trim()))
+            .map(|n| Some(n as i64))
+            .ok_or_else(|| E::custom(format!("status {t:?} is not one the API has"))),
         v => v.int32("status").map(|n| n.map(i64::from)),
     }
 }
@@ -597,7 +721,14 @@ impl Row for Torrent {
                     Err(e) => Err(e),
                 });
             }
-            "id" => t.id = w.take(a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.text(k)).map(|v| Some(v.unwrap_or_default()))),
+            "id" => {
+                t.id = w.take(
+                    a.next_value::<Lenient>()?
+                        .present::<Kind>(k)
+                        .and_then(|v| v.text(k))
+                        .map(|v| Some(v.unwrap_or_default())),
+                )
+            }
             "hash" => t.hash = w.take(a.next_value::<Lenient>()?.text(k)),
             "name" => t.name = w.take(a.next_value::<Lenient>()?.text(k)),
             "filename" => t.filename = w.take(a.next_value::<Lenient>()?.text(k)),
@@ -627,7 +758,11 @@ impl Row for Imdb {
     fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
         match k {
             // Not nullable (`imdb-id-null`), a number (`imdb-id-text`).
-            "id" => self.id = w.take(a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.int32(k)).map(|n| n.unwrap_or(0))),
+            "id" => {
+                self.id = w.take(
+                    a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.int32(k)).map(|n| n.unwrap_or(0)),
+                )
+            }
             "year" => self.year = w.take(a.next_value::<Lenient>()?.int32(k)),
             "englishtitle" | "originaltitle" => w.take(a.next_value::<Lenient>()?.text(k).map(drop)),
             // A list of texts or null (`imdb-genres-text`).
@@ -744,20 +879,56 @@ mod tests {
         let s = |v: &str| Some(v.to_string());
         let cases: &[(Query, Option<&str>)] = &[
             (q(SearchType::Search, "  lead  and   trail  "), Some(r#"{"limit":100,"search":"lead  and   trail"}"#)),
-            (q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"), Some(r#"{"limit":100,"search":"Café  co +1 quoted a'b-c 100%"}"#)),
-            (q(SearchType::Movie, "Café & co +1 \"quoted\" a’b–c 100% x_y"), Some(r#"{"limit":100,"search":"Café co 1 quoted a b c 100 x_y"}"#)),
-            (Query { imdbid: s("tt0111161"), ..q(SearchType::Movie, "Some Film") }, Some(r#"{"imdb":{"id":111161},"limit":100}"#)),
-            (Query { season: s("1"), ep: s("2"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"limit":100,"search":"Some Show S01E02"}"#)),
+            (
+                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"),
+                Some(r#"{"limit":100,"search":"Café  co +1 quoted a'b-c 100%"}"#),
+            ),
+            (
+                q(SearchType::Movie, "Café & co +1 \"quoted\" a’b–c 100% x_y"),
+                Some(r#"{"limit":100,"search":"Café co 1 quoted a b c 100 x_y"}"#),
+            ),
+            (
+                Query { imdbid: s("tt0111161"), ..q(SearchType::Movie, "Some Film") },
+                Some(r#"{"imdb":{"id":111161},"limit":100}"#),
+            ),
+            (
+                Query { season: s("1"), ep: s("2"), ..q(SearchType::Tv, "Some Show") },
+                Some(r#"{"limit":100,"search":"Some Show S01E02"}"#),
+            ),
             (Query { season: s("0"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"limit":100,"search":"Some Show"}"#)),
-            (Query { tvdbid: s("71998"), season: s("1"), ..q(SearchType::Tv, "x") }, Some(r#"{"limit":100,"tvdb":{"id":71998,"season":1}}"#)),
-            (Query { tvdbid: s("71998"), season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "") }, Some(r#"{"limit":100,"search":"2024-11-05","tvdb":{"id":71998}}"#)),
-            (Query { tvdbid: s("71998"), season: s("2024"), ep: s("13/45"), ..q(SearchType::Tv, "") }, Some(r#"{"limit":100,"tvdb":{"episode":"13/45","id":71998,"season":2024}}"#)),
-            (Query { tvdbid: s("0"), season: s("1"), ..q(SearchType::Tv, "Some Show") }, Some(r#"{"limit":100,"search":"Some Show S01"}"#)),
-            (Query { categories: vec![5000], ..q(SearchType::Search, "") }, Some(r#"{"category":[2,3,5],"limit":100}"#)),
-            (Query { categories: vec![2000, 5040, 8000], ..q(SearchType::Search, "") }, Some(r#"{"category":[1,8],"limit":100}"#)),
-            (Query { limit: Some(20), offset: Some(40), ..q(SearchType::Search, "x") }, Some(r#"{"limit":100,"page":2,"search":"x"}"#)),
+            (
+                Query { tvdbid: s("71998"), season: s("1"), ..q(SearchType::Tv, "x") },
+                Some(r#"{"limit":100,"tvdb":{"id":71998,"season":1}}"#),
+            ),
+            (
+                Query { tvdbid: s("71998"), season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "") },
+                Some(r#"{"limit":100,"search":"2024-11-05","tvdb":{"id":71998}}"#),
+            ),
+            (
+                Query { tvdbid: s("71998"), season: s("2024"), ep: s("13/45"), ..q(SearchType::Tv, "") },
+                Some(r#"{"limit":100,"tvdb":{"episode":"13/45","id":71998,"season":2024}}"#),
+            ),
+            (
+                Query { tvdbid: s("0"), season: s("1"), ..q(SearchType::Tv, "Some Show") },
+                Some(r#"{"limit":100,"search":"Some Show S01"}"#),
+            ),
+            (
+                Query { categories: vec![5000], ..q(SearchType::Search, "") },
+                Some(r#"{"category":[2,3,5],"limit":100}"#),
+            ),
+            (
+                Query { categories: vec![2000, 5040, 8000], ..q(SearchType::Search, "") },
+                Some(r#"{"category":[1,8],"limit":100}"#),
+            ),
+            (
+                Query { limit: Some(20), offset: Some(40), ..q(SearchType::Search, "x") },
+                Some(r#"{"limit":100,"page":2,"search":"x"}"#),
+            ),
             (Query { offset: Some(50), ..q(SearchType::Search, "x") }, Some(r#"{"limit":100,"search":"x"}"#)),
-            (Query { limit: Some(5000), offset: Some(100), ..q(SearchType::Search, "x") }, Some(r#"{"limit":100,"page":0,"search":"x"}"#)),
+            (
+                Query { limit: Some(5000), offset: Some(100), ..q(SearchType::Search, "x") },
+                Some(r#"{"limit":100,"page":0,"search":"x"}"#),
+            ),
             (q(SearchType::Music, "x"), None),
             (q(SearchType::Book, "x"), None),
             (Query { imdbid: s("tt0320037"), ..q(SearchType::Tv, "x") }, None),
@@ -774,8 +945,18 @@ mod tests {
         let t = hdbits(&[("codecs", "1,5"), ("mediums", "3"), ("origins", "0,1"), ("username", "  dredgr\"user  ")]);
         let t = HdBits { username: "  dredgr\"user  ".into(), ..t };
         let body = t.body(&Query { categories: vec![2000], ..q(SearchType::Search, "x") }).expect("asked");
-        assert_eq!(body, "{\n  \"username\": \"  dredgr\\\"user  \",\n  \"passkey\": \"pk\",\n  \"search\": \"x\",\n  \"category\": [\n    1\n  ],\n  \"codec\": [\n    1,\n    5\n  ],\n  \"medium\": [\n    3\n  ],\n  \"origin\": [\n    0,\n    1\n  ],\n  \"limit\": 100\n}");
-        let tv = hdbits(&[]).body(&Query { tvdbid: Some("71998".into()), season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "") }).expect("asked");
+        assert_eq!(
+            body,
+            "{\n  \"username\": \"  dredgr\\\"user  \",\n  \"passkey\": \"pk\",\n  \"search\": \"x\",\n  \"category\": [\n    1\n  ],\n  \"codec\": [\n    1,\n    5\n  ],\n  \"medium\": [\n    3\n  ],\n  \"origin\": [\n    0,\n    1\n  ],\n  \"limit\": 100\n}"
+        );
+        let tv = hdbits(&[])
+            .body(&Query {
+                tvdbid: Some("71998".into()),
+                season: Some("1".into()),
+                ep: Some("2".into()),
+                ..q(SearchType::Tv, "")
+            })
+            .expect("asked");
         assert!(tv.contains("  \"tvdb\": {\n    \"id\": 71998,\n    \"season\": 1,\n    \"episode\": \"2\"\n  },\n  \"limit\": 100\n}"), "{tv}");
     }
 
@@ -784,13 +965,16 @@ mod tests {
     }
 
     fn torrent(id: u32, extra: &str) -> String {
-        format!(r#"{{"id":{id},"hash":"ab","leechers":4,"seeders":25,"name":"N{id}","times_completed":140,"size":10,"utadded":1,"added":"2026-11-20T19:34:56+0000","comments":3,"numfiles":2,"filename":"F{id}.torrent","freeleech":"no","type_category":1,"type_codec":1,"type_medium":3,"type_origin":0,"type_exclusive":0,"imdb":{{"id":111161,"year":2019,"genres":["Drama"],"rating":9.3}},"tvdb":null{extra}}}"#)
+        format!(
+            r#"{{"id":{id},"hash":"ab","leechers":4,"seeders":25,"name":"N{id}","times_completed":140,"size":10,"utadded":1,"added":"2026-11-20T19:34:56+0000","comments":3,"numfiles":2,"filename":"F{id}.torrent","freeleech":"no","type_category":1,"type_codec":1,"type_medium":3,"type_origin":0,"type_exclusive":0,"imdb":{{"id":111161,"year":2019,"genres":["Drama"],"rating":9.3}},"tvdb":null{extra}}}"#
+        )
     }
 
     fn read_page(t: &HdBits, body: &str, requested: &[u32]) -> Result<Vec<(String, u16)>, SearchError> {
         let zone = dredgr_engine::date::FixedZone(3600);
         let clock = Clock { now: Timestamp(0), zone: &zone };
-        read(t, &json("application/json", body), &clock, requested).map(|r| r.releases.iter().map(|r| (r.title().to_string(), r.tags)).collect())
+        read(t, &json("application/json", body), &clock, requested)
+            .map(|r| r.releases.iter().map(|r| (r.title().to_string(), r.tags)).collect())
     }
 
     fn page(torrents: &[String]) -> String {
@@ -803,28 +987,102 @@ mod tests {
         let t = hdbits(&[]);
         let zone = dredgr_engine::date::FixedZone(3600);
         let clock = Clock { now: Timestamp(0), zone: &zone };
-        let titles = |body: &str| read_page(&t, body, &[]).expect("read").into_iter().map(|(n, _)| n).collect::<Vec<_>>();
-        assert_eq!(titles(&page(&[torrent(3, ""), torrent(1, r#","type_category":7"#), torrent(2, r#","type_medium":1"#)])), ["F3", "N1", "N2"]);
-        assert_eq!(titles(&page(&[torrent(3, r#","filename":"a.TORRENT.b.torrent""#), torrent(4, r#","filename":"  ""#), torrent(5, r#","type_category":9"#), torrent(6, r#","name":null,"filename":null"#)])), ["a.b", "N4"]);
-        assert_eq!(read_page(&t, &page(&[torrent(1, r#","type_origin":1,"type_exclusive":1"#)]), &[]).expect("read")[0].1, tags::INTERNAL | tags::EXCLUSIVE);
+        let titles =
+            |body: &str| read_page(&t, body, &[]).expect("read").into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+        assert_eq!(
+            titles(&page(&[torrent(3, ""), torrent(1, r#","type_category":7"#), torrent(2, r#","type_medium":1"#)])),
+            ["F3", "N1", "N2"]
+        );
+        assert_eq!(
+            titles(&page(&[
+                torrent(3, r#","filename":"a.TORRENT.b.torrent""#),
+                torrent(4, r#","filename":"  ""#),
+                torrent(5, r#","type_category":9"#),
+                torrent(6, r#","name":null,"filename":null"#)
+            ])),
+            ["a.b", "N4"]
+        );
+        assert_eq!(
+            read_page(&t, &page(&[torrent(1, r#","type_origin":1,"type_exclusive":1"#)]), &[]).expect("read")[0].1,
+            tags::INTERNAL | tags::EXCLUSIVE
+        );
         assert_eq!(titles(&page(&[torrent(1, ""), torrent(2, r#","type_category":2"#)])), ["F1", "F2"]);
-        assert_eq!(read_page(&t, &page(&[torrent(1, ""), torrent(2, r#","type_category":2"#)]), &[5000]).expect("read").len(), 1);
+        assert_eq!(
+            read_page(&t, &page(&[torrent(1, ""), torrent(2, r#","type_category":2"#)]), &[5000]).expect("read").len(),
+            1
+        );
         let off = hdbits(&[("useFilenames", "false")]);
         assert_eq!(read_page(&off, &page(&[torrent(1, "")]), &[]).expect("read")[0].0, "N1");
         let free = hdbits(&[("freeleechOnly", "true")]);
-        assert_eq!(read_page(&free, &page(&[torrent(1, ""), torrent(2, r#","freeleech":"yes""#), torrent(3, r#","freeleech":"Yes""#)]), &[]).expect("read").len(), 1);
-        for ok in [r#","id":"2203""#, r#","hash":12"#, r#","seeders":"30""#, r#","seeders":-3"#, r#","seeders":2.5"#, r#","times_completed":"40""#, r#","size":"1234""#, r#","size":5.5"#, r#","added":"2026-11-10 12:34:56""#, r#","numfiles":"3""#, r#","filename":42"#, r#","freeleech":true"#, r#","type_category":"2""#, r#","imdb":null"#, r#","imdb":{"id":1,"year":"2019"}"#, r#","tvdb":{"id":71998,"season":"1","episode":2}"#, r#","extra":{"a":[1]}"#] {
+        assert_eq!(
+            read_page(
+                &free,
+                &page(&[torrent(1, ""), torrent(2, r#","freeleech":"yes""#), torrent(3, r#","freeleech":"Yes""#)]),
+                &[]
+            )
+            .expect("read")
+            .len(),
+            1
+        );
+        for ok in [
+            r#","id":"2203""#,
+            r#","hash":12"#,
+            r#","seeders":"30""#,
+            r#","seeders":-3"#,
+            r#","seeders":2.5"#,
+            r#","times_completed":"40""#,
+            r#","size":"1234""#,
+            r#","size":5.5"#,
+            r#","added":"2026-11-10 12:34:56""#,
+            r#","numfiles":"3""#,
+            r#","filename":42"#,
+            r#","freeleech":true"#,
+            r#","type_category":"2""#,
+            r#","imdb":null"#,
+            r#","imdb":{"id":1,"year":"2019"}"#,
+            r#","tvdb":{"id":71998,"season":"1","episode":2}"#,
+            r#","extra":{"a":[1]}"#,
+        ] {
             assert!(read_page(&t, &page(&[torrent(1, ok)]), &[]).is_ok(), "{ok}");
         }
-        for bad in [r#","id":null"#, r#","seeders":"many""#, r#","seeders":null"#, r#","leechers":3000000000"#, r#","times_completed":-1"#, r#","size":"500 MB""#, r#","size":null"#, r#","added":null"#, r#","added":"yesterday""#, r#","added":1762770000"#, r#","utadded":"soon""#, r#","comments":-1"#, r#","type_category":null"#, r#","imdb":{"id":"tt0111161"}"#, r#","imdb":{"id":null}"#, r#","imdb":{"id":1,"genres":"Drama"}"#, r#","imdb":"tt0111161""#, r#","tvdb":{"id":"x"}"#] {
+        for bad in [
+            r#","id":null"#,
+            r#","seeders":"many""#,
+            r#","seeders":null"#,
+            r#","leechers":3000000000"#,
+            r#","times_completed":-1"#,
+            r#","size":"500 MB""#,
+            r#","size":null"#,
+            r#","added":null"#,
+            r#","added":"yesterday""#,
+            r#","added":1762770000"#,
+            r#","utadded":"soon""#,
+            r#","comments":-1"#,
+            r#","type_category":null"#,
+            r#","imdb":{"id":"tt0111161"}"#,
+            r#","imdb":{"id":null}"#,
+            r#","imdb":{"id":1,"genres":"Drama"}"#,
+            r#","imdb":"tt0111161""#,
+            r#","tvdb":{"id":"x"}"#,
+        ] {
             assert!(read_page(&t, &page(&[torrent(1, bad)]), &[]).is_err(), "{bad}");
             // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
-            let kept = read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &clock, &[]).expect(bad);
+            let kept =
+                read(&t, &json("application/json", &page(&[torrent(1, bad), torrent(2, "")])), &clock, &[]).expect(bad);
             assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
         }
         // A torrent not an object is left out alone; broken JSON still fails the answer.
-        let kinds = read(&t, &json("application/json", &page(&["null".into(), torrent(2, ""), "7".into(), "[]".into()])), &clock, &[]).expect("read");
-        assert_eq!((kinds.releases.len(), kinds.unread), (1, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() })));
+        let kinds = read(
+            &t,
+            &json("application/json", &page(&["null".into(), torrent(2, ""), "7".into(), "[]".into()])),
+            &clock,
+            &[],
+        )
+        .expect("read");
+        assert_eq!(
+            (kinds.releases.len(), kinds.unread),
+            (1, Some(Unread { rows: 3, first: "row 0: a torrent is not an object, null".into() }))
+        );
         assert!(read_page(&t, &page(&[torrent(1, r#","imdb":{"id":1"#), torrent(2, "")]), &[]).is_err());
         let no_id = page(&[torrent(1, "")]).replace(r#""id":1,"#, "");
         assert!(read_page(&t, &no_id, &[]).is_err());
@@ -836,13 +1094,35 @@ mod tests {
         let t = hdbits(&[]);
         let few = page(&[torrent(1, "")]);
         let data = &few[few.find("\"data\"").expect("data")..few.len() - 1];
-        for ok in [few.clone(), format!(r#"{{"status":"0",{data}}}"#), format!(r#"{{"status":"Success",{data}}}"#), format!(r#"{{"Status":0,"DATA":{}}}"#, &data[7..]), format!(r#"{{"status":0,"message":"x",{data}}}"#), r#"{"status":0,"data":[]}"#.into()] {
+        for ok in [
+            few.clone(),
+            format!(r#"{{"status":"0",{data}}}"#),
+            format!(r#"{{"status":"Success",{data}}}"#),
+            format!(r#"{{"Status":0,"DATA":{}}}"#, &data[7..]),
+            format!(r#"{{"status":0,"message":"x",{data}}}"#),
+            r#"{"status":0,"data":[]}"#.into(),
+        ] {
             assert!(read_page(&t, &ok, &[]).is_ok(), "{ok}");
         }
-        for bad in [r#"{"status":1,"message":"Failure"}"#.to_string(), format!(r#"{{"status":99,{data}}}"#), format!(r#"{{"status":null,{data}}}"#), format!("{{{data}}}"), r#"{"status":0,"data":null}"#.into(), r#"{"status":0}"#.into(), r#"{"status":0,"data":{"id":1}}"#.into(), r#"{"status":0,"data":[1,2]}"#.into(), r#"{"status": 0, "data": ["#.into(), "[]".into()] {
+        for bad in [
+            r#"{"status":1,"message":"Failure"}"#.to_string(),
+            format!(r#"{{"status":99,{data}}}"#),
+            format!(r#"{{"status":null,{data}}}"#),
+            format!("{{{data}}}"),
+            r#"{"status":0,"data":null}"#.into(),
+            r#"{"status":0}"#.into(),
+            r#"{"status":0,"data":{"id":1}}"#.into(),
+            r#"{"status":0,"data":[1,2]}"#.into(),
+            r#"{"status": 0, "data": ["#.into(),
+            "[]".into(),
+        ] {
             assert!(read_page(&t, &bad, &[]).is_err(), "{bad}");
         }
-        let Err(SearchError::Response(m)) = read_page(&t, r#"{"status":5,"message":"Invalid authentication credentials"}"#, &[]) else { panic!("refused") };
+        let Err(SearchError::Response(m)) =
+            read_page(&t, r#"{"status":5,"message":"Invalid authentication credentials"}"#, &[])
+        else {
+            panic!("refused")
+        };
         assert_eq!(m, "HDBits API request returned status code AuthFailed: Invalid authentication credentials");
         let zone = dredgr_engine::date::FixedZone(0);
         let clock = Clock { now: Timestamp(0), zone: &zone };
@@ -856,7 +1136,14 @@ mod tests {
         let t = hdbits(&[]);
         let zone = dredgr_engine::date::FixedZone(3600);
         let clock = Clock { now: Timestamp(0), zone: &zone };
-        let at = |added: &str| read(&t, &json("application/json", &page(&[torrent(1, &format!(r#","added":"{added}""#))])), &clock, &[]).expect("read").releases.iter().next().map(|r| r.published.0);
+        let at = |added: &str| {
+            read(&t, &json("application/json", &page(&[torrent(1, &format!(r#","added":"{added}""#))])), &clock, &[])
+                .expect("read")
+                .releases
+                .iter()
+                .next()
+                .map(|r| r.published.0)
+        };
         assert_eq!(at("2026-11-10T12:34:56+0000"), Some(1_794_314_096));
         assert_eq!(at("2026-11-10T12:34:56Z"), Some(1_794_314_096));
         assert_eq!(at("2026-11-10T12:34:56"), Some(1_794_314_096 - 3600));
@@ -870,11 +1157,17 @@ mod tests {
         let clock = Clock { now: Timestamp(0), zone: &zone };
         let asks = |status: u16| {
             let mut n = 0;
-            let r = crate::run_blocking(super::super::NativeRun(super::super::Inner::HdBits(t.search(&q(SearchType::Search, "x"), clock), &mut dredgr_engine::login::Session::default())), |req| {
-                assert_eq!((req.method, req.url.as_str()), (Method::Post, "https://hd.test/api/torrents"));
-                n += 1;
-                Response { status, headers: Vec::new(), body: Vec::new() }
-            });
+            let r = crate::run_blocking(
+                super::super::NativeRun(super::super::Inner::HdBits(
+                    t.search(&q(SearchType::Search, "x"), clock),
+                    &mut dredgr_engine::login::Session::default(),
+                )),
+                |req| {
+                    assert_eq!((req.method, req.url.as_str()), (Method::Post, "https://hd.test/api/torrents"));
+                    n += 1;
+                    Response { status, headers: Vec::new(), body: Vec::new() }
+                },
+            );
             (n, r.err())
         };
         assert_eq!(asks(401), (2, Some(SearchError::Status(401))));

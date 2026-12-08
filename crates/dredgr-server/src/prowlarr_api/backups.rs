@@ -40,11 +40,21 @@ fn id_of(name: &str) -> i32 {
 }
 
 fn resource(b: ScheduledBackup) -> BackupResource {
-    BackupResource { id: id_of(&b.name), path: format!("{FILES}{}", b.name), name: b.name, kind: "scheduled", size: b.size, time: b.made }
+    BackupResource {
+        id: id_of(&b.name),
+        path: format!("{FILES}{}", b.name),
+        name: b.name,
+        kind: "scheduled",
+        size: b.size,
+        time: b.made,
+    }
 }
 
 fn problem(p: crate::native::Problem) -> Answer {
-    super::reply(StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &json!({ "message": p.detail }))
+    super::reply(
+        StatusCode::from_u16(p.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        &json!({ "message": p.detail }),
+    )
 }
 
 fn empty(status: StatusCode) -> Answer {
@@ -65,7 +75,10 @@ pub(super) async fn list(state: &State) -> Answer {
 async fn named(state: &State, id: &str) -> Result<String, Box<Answer>> {
     let Ok(id) = id.parse::<i32>() else { return Err(Box::new(empty(StatusCode::NOT_FOUND))) };
     let all = listed(state).await.map_err(|p| Box::new(problem(p)))?;
-    all.into_iter().find(|b| id_of(&b.name) == id).map(|b| b.name).ok_or_else(|| Box::new(super::reply(StatusCode::NOT_FOUND, &json!({ "message": "NotFound" }))))
+    all.into_iter()
+        .find(|b| id_of(&b.name) == id)
+        .map(|b| b.name)
+        .ok_or_else(|| Box::new(super::reply(StatusCode::NOT_FOUND, &json!({ "message": "NotFound" }))))
 }
 
 pub(super) async fn delete(state: &State, id: &str) -> Answer {
@@ -84,11 +97,17 @@ pub(super) async fn delete(state: &State, id: &str) -> Answer {
 /// again with it once that is sent (Prowlarr waits for its user to restart it).
 pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
     if id.eq_ignore_ascii_case("upload") {
-        let message = format!("dredgr does not take a backup as a form here: send the archive itself to POST {}/dredgr/v1/restore.", state.url_base);
+        let message = format!(
+            "dredgr does not take a backup as a form here: send the archive itself to POST {}/dredgr/v1/restore.",
+            state.url_base
+        );
         return super::reply(StatusCode::NOT_FOUND, &json!({ "message": message }));
     }
     if !state.system.store.as_ref().is_some_and(|s| s.running()) {
-        return super::reply(StatusCode::SERVICE_UNAVAILABLE, &json!({ "message": "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr." }));
+        return super::reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &json!({ "message": "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr." }),
+        );
     }
     let name = match named(&state, id).await {
         Ok(n) => n,

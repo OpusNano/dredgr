@@ -122,7 +122,11 @@ impl DownloadUri {
             }
         }
         DownloadUri {
-            path_and_query: if query_text.is_empty() && !tail.contains('?') { path.to_string() } else { format!("{path}?{query_text}") },
+            path_and_query: if query_text.is_empty() && !tail.contains('?') {
+                path.to_string()
+            } else {
+                format!("{path}?{query_text}")
+            },
             path: path.to_string(),
             scheme: scheme.to_ascii_lowercase(),
             host: host.to_ascii_lowercase(),
@@ -317,7 +321,8 @@ impl SearchRun<'_> {
         if let Some(what) = unsupported(&self.compiled.definition) {
             return Err(SearchError::Unsupported(what));
         }
-        self.dl = Some(Box::new(DownloadRun { phase: Phase::Before, before: None, page: None, next: 0, page_away: false }));
+        self.dl =
+            Some(Box::new(DownloadRun { phase: Phase::Before, before: None, page: None, next: 0, page_away: false }));
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         let Some(before) = &block.before else { return self.download_after_before() };
         let mut path = String::new();
@@ -392,7 +397,10 @@ impl SearchRun<'_> {
                 // Not `Status`: the release's link was not asked, so a 404 here says nothing
                 // of the release (Prowlarr: 500, `dl-beforeget-abs`).
                 if resp.status >= 400 {
-                    return Err(SearchError::Response(format!("the download block's `before` request: the site answered HTTP {}", resp.status)));
+                    return Err(SearchError::Response(format!(
+                        "the download block's `before` request: the site answered HTTP {}",
+                        resp.status
+                    )));
                 }
                 let text = self.text_of(&resp);
                 self.dl.as_mut().expect("a download run").before = Some(text);
@@ -420,7 +428,10 @@ impl SearchRun<'_> {
                     if is_web_page(&resp) {
                         // Prowlarr took it, then failed the grab ("Download failed",
                         // `dl-sel-testhtmltorrent`).
-                        return Err(SearchError::Response(format!("a web page where the file belongs (HTTP {})", resp.status)));
+                        return Err(SearchError::Response(format!(
+                            "a web page where the file belongs (HTTP {})",
+                            resp.status
+                        )));
                     }
                     self.outcome.grabbed = Some(Grabbed::File(resp));
                     return Ok(State::Next(self.requests.len()));
@@ -507,7 +518,10 @@ impl SearchRun<'_> {
         let env = Env { ctx: &self.ctx(&[]), clock: self.clock, encoding: self.compiled.encoding };
         let mut value = value;
         for f in &sel.filters {
-            let compiled = f.compiled.as_ref().ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
+            let compiled = f
+                .compiled
+                .as_ref()
+                .ok_or_else(|| SearchError::Definition(format!("filter {} did not compile", f.name)))?;
             value = compiled.apply(value, &env).map_err(|e| SearchError::Template(e.to_string()))?;
         }
         Ok((!value.trim().is_empty()).then_some(value))
@@ -577,8 +591,12 @@ mod tests {
         use crate::date::{Clock, Timestamp, UTC};
         use crate::login::Session;
         use crate::search::{CompiledDefinition, Config, Step};
-        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrdlbefore.yml")).expect("probe");
-        for (extra, what) in [("    pathselector:\n      selector: a\n", "pathselector"), ("    queryseparator: \"&\"\n", "queryseparator")] {
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrdlbefore.yml"))
+            .expect("probe");
+        for (extra, what) in [
+            ("    pathselector:\n      selector: a\n", "pathselector"),
+            ("    queryseparator: \"&\"\n", "queryseparator"),
+        ] {
             let def = text.replacen("  before:\n", &format!("  before:\n{extra}"), 1);
             let compiled = CompiledDefinition::compile(&def).expect("loads");
             let config = Config::new(&compiled.definition, "http://site.invalid/");
@@ -594,11 +612,27 @@ mod tests {
 
     #[test]
     fn torrents_are_dictionaries_with_info() {
-        for good in [&b"d4:infod6:lengthi1eee"[..], b"d8:announce3:url4:infod4:name1:aee", b"d4:infodee\n", b"d1:ai1e4:infod1:bi2eee"] {
+        for good in [
+            &b"d4:infod6:lengthi1eee"[..],
+            b"d8:announce3:url4:infod4:name1:aee",
+            b"d4:infodee\n",
+            b"d1:ai1e4:infod1:bi2eee",
+        ] {
             assert!(is_torrent(good), "{}", String::from_utf8_lossy(good));
         }
         // The probe's three refused bodies; `info` not a dictionary, or only inside one; broken.
-        for bad in [&b"hello"[..], b"", b"d3:fooi1ee", b"d4:infoi1ee", b"d1:ad4:infodeee", b"d4:infod", b"d4:info", b"l4:infodee", b"<html>", b"di1e4:infodee"] {
+        for bad in [
+            &b"hello"[..],
+            b"",
+            b"d3:fooi1ee",
+            b"d4:infoi1ee",
+            b"d1:ad4:infodeee",
+            b"d4:infod",
+            b"d4:info",
+            b"l4:infodee",
+            b"<html>",
+            b"di1e4:infodee",
+        ] {
             assert!(!is_torrent(bad), "{}", String::from_utf8_lossy(bad));
         }
     }
@@ -608,7 +642,18 @@ mod tests {
         for good in [&b"d3:fooi1ee"[..], b"de", b"d4:infod6:lengthi1eee", b"d1:ali-3e0:ee"] {
             assert!(is_bencode_dict(good), "{}", String::from_utf8_lossy(good));
         }
-        for bad in [&b"hello"[..], b"", b"d", b"d3:fooi1e", b"d3:fooi1eex", b"li1ee", b"d3:fooiee", b"d9:fooe", b"<html>", b"di1ei2ee"] {
+        for bad in [
+            &b"hello"[..],
+            b"",
+            b"d",
+            b"d3:fooi1e",
+            b"d3:fooi1eex",
+            b"li1ee",
+            b"d3:fooiee",
+            b"d9:fooe",
+            b"<html>",
+            b"di1ei2ee",
+        ] {
             assert!(!is_bencode_dict(bad), "{}", String::from_utf8_lossy(bad));
         }
     }

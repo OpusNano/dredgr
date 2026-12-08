@@ -31,7 +31,12 @@ pub fn of(sha1: &[u8; 20]) -> Verification {
             Verification {
                 level,
                 compared_with: Some(record::PROWLARR),
-                declared: record::DECLARED.iter().enumerate().filter(|(b, _)| mask & (1 << b) != 0).map(|(_, w)| *w).collect(),
+                declared: record::DECLARED
+                    .iter()
+                    .enumerate()
+                    .filter(|(b, _)| mask & (1 << b) != 0)
+                    .map(|(_, w)| *w)
+                    .collect(),
                 stopped_by: (stop > 0).then(|| record::STOPPED[stop as usize - 1]),
             }
         }
@@ -69,17 +74,35 @@ mod tests {
             found += 1;
             assert_eq!(format!("L{}", v.level), d["level"].as_str().expect("level"), "{id}");
             assert_eq!(v.compared_with, json["prowlarr"].as_str(), "{id}");
-            let declared: Vec<&str> = d["declared"].as_array().expect("declared").iter().map(|w| w.as_str().expect("text")).collect();
+            let declared: Vec<&str> =
+                d["declared"].as_array().expect("declared").iter().map(|w| w.as_str().expect("text")).collect();
             assert_eq!(v.declared, declared, "{id}");
             assert_eq!(v.stopped_by, d["stopped_by"].as_str(), "{id}");
         }
         assert_eq!(found, record::RECORD.len());
         assert!(found > 500, "the record holds the upstream definitions");
-        let by_id = |id: &str| json["definitions"].as_array().unwrap().iter().find(|d| d["id"] == id).map(|d| of(&sha1_of(d["sha1"].as_str().unwrap()))).expect(id);
-        assert_eq!(by_id("1337x"), Verification { level: 3, compared_with: Some(record::PROWLARR), declared: vec![], stopped_by: None });
+        let by_id = |id: &str| {
+            json["definitions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| d["id"] == id)
+                .map(|d| of(&sha1_of(d["sha1"].as_str().unwrap())))
+                .expect(id)
+        };
+        assert_eq!(
+            by_id("1337x"),
+            Verification { level: 3, compared_with: Some(record::PROWLARR), declared: vec![], stopped_by: None }
+        );
         assert_eq!((by_id("aftershock").level, by_id("aftershock").declared), (3, vec!["custom category order"]));
-        assert_eq!(by_id("coastalcrew").stopped_by, Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it"));
+        assert_eq!(
+            by_id("coastalcrew").stopped_by,
+            Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it")
+        );
         assert_eq!(by_id("tapochek").level, 1);
-        assert_eq!(of(&dredgr_engine::sha1::sha1(b"id: custom\n")), Verification { level: 0, compared_with: None, declared: vec![], stopped_by: None });
+        assert_eq!(
+            of(&dredgr_engine::sha1::sha1(b"id: custom\n")),
+            Verification { level: 0, compared_with: None, declared: vec![], stopped_by: None }
+        );
     }
 }

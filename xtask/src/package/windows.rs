@@ -31,7 +31,17 @@ pub const SYSTEM: &str = "x86_64-windows";
 
 /// The DLLs the program may import: Windows' own, present on every Windows 10 and later (as
 /// the build imports them; compared without case).
-const DLLS: [&str; 9] = ["advapi32.dll", "api-ms-win-core-synch-l1-2-0.dll", "bcrypt.dll", "bcryptprimitives.dll", "crypt32.dll", "kernel32.dll", "msvcrt.dll", "ntdll.dll", "ws2_32.dll"];
+const DLLS: [&str; 9] = [
+    "advapi32.dll",
+    "api-ms-win-core-synch-l1-2-0.dll",
+    "bcrypt.dll",
+    "bcryptprimitives.dll",
+    "crypt32.dll",
+    "kernel32.dll",
+    "msvcrt.dll",
+    "ntdll.dll",
+    "ws2_32.dll",
+];
 
 /// A Windows program: the DOS header's `MZ`.
 pub fn is_windows(bin: &Path) -> bool {
@@ -49,7 +59,11 @@ fn tool(name: &str) -> Command {
 fn wine(root: &Path, exe: &Path) -> Command {
     let _ = std::fs::create_dir_all(root.join(".rig"));
     let mut cmd = Command::new("wine64");
-    cmd.arg(exe).env("WINEPREFIX", root.join(".rig/wine")).env("WINEDEBUG", "-all").env("WINEDLLOVERRIDES", "mscoree,mshtml=").env("WINEARCH", "win64");
+    cmd.arg(exe)
+        .env("WINEPREFIX", root.join(".rig/wine"))
+        .env("WINEDEBUG", "-all")
+        .env("WINEDLLOVERRIDES", "mscoree,mshtml=")
+        .env("WINEARCH", "win64");
     cmd
 }
 
@@ -79,22 +93,33 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     run_tool(pe("objcopy").arg("--only-keep-debug").arg(bin).arg(&debug))?;
     run_tool(pe("strip").args(["--strip-all", "-o"]).arg(&shipped).arg(bin))?;
     run_tool(pe("objcopy").arg("--add-gnu-debuglink=dredgr.debug").arg(&shipped).current_dir(&debug_dir))?;
-    std::fs::copy(root.join("packaging/windows/service.ps1"), dir.join("service.ps1")).map_err(|e| format!("service.ps1: {e}"))?;
+    std::fs::copy(root.join("packaging/windows/service.ps1"), dir.join("service.ps1"))
+        .map_err(|e| format!("service.ps1: {e}"))?;
     std::fs::copy(root.join("LICENSE"), dir.join("LICENSE")).map_err(|e| format!("LICENSE: {e}"))?;
     std::fs::copy(root.join("NOTICE"), dir.join("NOTICE")).map_err(|e| format!("NOTICE: {e}"))?;
     mkdir(&dir.join("docs"))?;
     for doc in USER_DOCS {
-        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc)).map_err(|e| format!("docs/user/{doc}: {e}"))?;
+        std::fs::copy(root.join("docs/user").join(doc), dir.join("docs").join(doc))
+            .map_err(|e| format!("docs/user/{doc}: {e}"))?;
     }
 
     let mut lines = check(root, &shipped, &debug, &version_line)?;
     if !root.join("target/release/dredgr-mock").is_file() {
-        run_tool(Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into())).args(["build", "--release", "-q", "-p", "dredgr-mock"]).current_dir(root))?;
+        run_tool(
+            Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+                .args(["build", "--release", "-q", "-p", "dredgr-mock"])
+                .current_dir(root),
+        )?;
     }
     if !Command::new(root.join("rig/ns.sh")).arg("up").status().is_ok_and(|s| s.success()) {
         return Err("could not bring the rig namespace up".into());
     }
-    if !Command::new(root.join("rig/in.sh")).arg(root.join("rig/wine.sh")).arg(&shipped).status().is_ok_and(|s| s.success()) {
+    if !Command::new(root.join("rig/in.sh"))
+        .arg(root.join("rig/wine.sh"))
+        .arg(&shipped)
+        .status()
+        .is_ok_and(|s| s.success())
+    {
         return Err("the packaged program's run under Wine failed (above)".into());
     }
     lines.push("started in the rig under Wine (rig/wine.sh): console on C:\\ and Z:, a search, a restore, Ctrl-C; the service through sc.exe".into());
@@ -125,7 +150,9 @@ fn check(root: &Path, shipped: &Path, debug: &Path, version_line: &str) -> Resul
         return Err("not a 64-bit x86 Windows program".into());
     }
     if subsystem(&headers) != Some(3) {
-        return Err("not a console program (Subsystem 3, Windows CUI): the service and the console both need one".into());
+        return Err(
+            "not a console program (Subsystem 3, Windows CUI): the service and the console both need one".into()
+        );
     }
     let dlls = dlls(&headers);
     if let Some(bad) = dlls.iter().find(|d| !DLLS.contains(&d.to_ascii_lowercase().as_str())) {
@@ -161,7 +188,10 @@ fn check(root: &Path, shipped: &Path, debug: &Path, version_line: &str) -> Resul
     if !place.contains("dredgr-server/src/main.rs:") {
         return Err(format!("dredgr::main at 0x{main} reads back as {place:?}, not main.rs"));
     }
-    lines.push(format!("stripped; debug file linked; dredgr::main at 0x{main} is {}", place.rsplit('/').next().unwrap_or(&place)));
+    lines.push(format!(
+        "stripped; debug file linked; dredgr::main at 0x{main} is {}",
+        place.rsplit('/').next().unwrap_or(&place)
+    ));
 
     let said = output(wine(root, shipped).arg("--version"))?;
     if said.trim_end() != version_line {
@@ -221,7 +251,9 @@ fn zip(dir: &Path, name: &str, mtime: &str, to: &Path) -> Result<(), String> {
     }
     files.sort();
     run_tool(Command::new("touch").env("TZ", "UTC").arg("-d").arg(format!("@{mtime}")).args(&files).current_dir(dir))?;
-    run_tool(Command::new("zip").env("TZ", "UTC").args(["-q", "-X", "-9", "-D"]).arg(to).args(&files).current_dir(dir))?;
+    run_tool(
+        Command::new("zip").env("TZ", "UTC").args(["-q", "-X", "-9", "-D"]).arg(to).args(&files).current_dir(dir),
+    )?;
     if !to.is_file() {
         return Err(format!("zip did not write {}", to.display()));
     }

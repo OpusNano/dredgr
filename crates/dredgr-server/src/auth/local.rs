@@ -37,7 +37,14 @@ pub fn host_ok(headers: &HeaderMap, allowed: &[String]) -> bool {
     let name = match host.strip_prefix('[') {
         // `[v6]` or `[v6]:port`.
         Some(rest) => match rest.split_once(']') {
-            Some((v6, port)) if port.is_empty() || port.strip_prefix(':').is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) => return v6.parse::<Ipv6Addr>().is_ok(),
+            Some((v6, port))
+                if port.is_empty()
+                    || port
+                        .strip_prefix(':')
+                        .is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())) =>
+            {
+                return v6.parse::<Ipv6Addr>().is_ok();
+            }
             _ => return false,
         },
         None => match host.rsplit_once(':') {
@@ -53,7 +60,9 @@ pub fn host_ok(headers: &HeaderMap, allowed: &[String]) -> bool {
 /// Whether a request from `peer` with `headers` counts as local: a local address, no proxy
 /// header, and a `Host` of [`host_ok`]. An unknown peer never does.
 pub fn counts_as_local(peer: Option<IpAddr>, headers: &HeaderMap, allowed: &[String], cgnat: bool) -> bool {
-    peer.is_some_and(|ip| is_local(ip, cgnat)) && PROXY_HEADERS.iter().all(|h| !headers.contains_key(*h)) && host_ok(headers, allowed)
+    peer.is_some_and(|ip| is_local(ip, cgnat))
+        && PROXY_HEADERS.iter().all(|h| !headers.contains_key(*h))
+        && host_ok(headers, allowed)
 }
 
 /// The client failed logins are counted against: the peer (an IPv6 address by its /64, which
@@ -63,10 +72,22 @@ pub fn counts_as_local(peer: Option<IpAddr>, headers: &HeaderMap, allowed: &[Str
 pub fn client(peer: Option<IpAddr>, headers: &HeaderMap) -> Option<IpAddr> {
     let peer = peer?.to_canonical();
     let named = || {
-        let last = |name: &str| headers.get_all(name).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(',')).next_back().map(str::trim);
+        let last = |name: &str| {
+            headers
+                .get_all(name)
+                .iter()
+                .filter_map(|v| v.to_str().ok())
+                .flat_map(|v| v.split(','))
+                .next_back()
+                .map(str::trim)
+        };
         let forwarded = || {
             let last = last("forwarded")?;
-            let v = last.split(';').filter_map(|p| p.trim().split_once('=')).find(|(k, _)| k.trim().eq_ignore_ascii_case("for"))?.1;
+            let v = last
+                .split(';')
+                .filter_map(|p| p.trim().split_once('='))
+                .find(|(k, _)| k.trim().eq_ignore_ascii_case("for"))?
+                .1;
             Some(v.trim().trim_matches('"'))
         };
         let text = last("x-forwarded-for").or_else(forwarded)?;
@@ -121,8 +142,51 @@ mod tests {
     /// Each range at its edges, both ways, and IPv4-mapped addresses read as IPv4.
     #[test]
     fn the_local_ranges_at_their_edges() {
-        let local = ["127.0.0.0", "127.255.255.255", "10.0.0.0", "10.255.255.255", "172.16.0.0", "172.31.255.255", "192.168.0.0", "192.168.255.255", "169.254.0.0", "169.254.255.255", "::1", "fe80::", "febf:ffff::1", "fc00::", "fdff:ffff::1", "fec0::", "feff:ffff::1", "::ffff:127.0.0.1", "::ffff:192.168.1.2"];
-        let not = ["126.255.255.255", "128.0.0.0", "9.255.255.255", "11.0.0.0", "172.15.255.255", "172.32.0.0", "192.167.255.255", "192.169.0.0", "169.253.255.255", "169.255.0.0", "0.0.0.0", "8.8.8.8", "::", "::2", "fe7f:ffff::1", "fbff:ffff::1", "ff02::1", "2001:db8::1", "::ffff:8.8.8.8", "::ffff:100.64.0.1", "100.64.0.0", "100.127.255.255"];
+        let local = [
+            "127.0.0.0",
+            "127.255.255.255",
+            "10.0.0.0",
+            "10.255.255.255",
+            "172.16.0.0",
+            "172.31.255.255",
+            "192.168.0.0",
+            "192.168.255.255",
+            "169.254.0.0",
+            "169.254.255.255",
+            "::1",
+            "fe80::",
+            "febf:ffff::1",
+            "fc00::",
+            "fdff:ffff::1",
+            "fec0::",
+            "feff:ffff::1",
+            "::ffff:127.0.0.1",
+            "::ffff:192.168.1.2",
+        ];
+        let not = [
+            "126.255.255.255",
+            "128.0.0.0",
+            "9.255.255.255",
+            "11.0.0.0",
+            "172.15.255.255",
+            "172.32.0.0",
+            "192.167.255.255",
+            "192.169.0.0",
+            "169.253.255.255",
+            "169.255.0.0",
+            "0.0.0.0",
+            "8.8.8.8",
+            "::",
+            "::2",
+            "fe7f:ffff::1",
+            "fbff:ffff::1",
+            "ff02::1",
+            "2001:db8::1",
+            "::ffff:8.8.8.8",
+            "::ffff:100.64.0.1",
+            "100.64.0.0",
+            "100.127.255.255",
+        ];
         for a in local {
             assert!(is_local(ip(a), false), "{a} is local");
         }
@@ -140,10 +204,33 @@ mod tests {
     #[test]
     fn host_is_an_address_localhost_or_allowed() {
         let allowed = vec!["dredgr.lan".to_string()];
-        for host in ["127.0.0.1", "192.168.1.5:9696", "[::1]", "[fe80::1]:9696", "localhost", "LocalHost:9696", "dredgr.lan", "DREDGR.lan:80"] {
+        for host in [
+            "127.0.0.1",
+            "192.168.1.5:9696",
+            "[::1]",
+            "[fe80::1]:9696",
+            "localhost",
+            "LocalHost:9696",
+            "dredgr.lan",
+            "DREDGR.lan:80",
+        ] {
             assert!(host_ok(&headers(&[("host", host)]), &allowed), "{host}");
         }
-        for host in ["evil.example", "evil.example:9696", "dredgr.lan.evil.example", "localhost.", "localhost:", "localhost:x", "[::1", "[::1]x", "[::1]:", "[evil]", "::1", "", "127.0.0.1.evil.example"] {
+        for host in [
+            "evil.example",
+            "evil.example:9696",
+            "dredgr.lan.evil.example",
+            "localhost.",
+            "localhost:",
+            "localhost:x",
+            "[::1",
+            "[::1]x",
+            "[::1]:",
+            "[evil]",
+            "::1",
+            "",
+            "127.0.0.1.evil.example",
+        ] {
             assert!(!host_ok(&headers(&[("host", host)]), &allowed), "{host}");
         }
         assert!(!host_ok(&headers(&[]), &allowed), "no Host");
@@ -160,14 +247,22 @@ mod tests {
         };
         assert!(counts_as_local(Some(ip("127.0.0.1")), &h(&[]), &[], false));
         assert!(counts_as_local(Some(ip("::ffff:10.1.2.3")), &h(&[]), &[], false));
-        for proxy in [("x-forwarded-for", "127.0.0.1"), ("forwarded", "for=127.0.0.1"), ("x-real-ip", "127.0.0.1"), ("X-Forwarded-For", "")] {
+        for proxy in [
+            ("x-forwarded-for", "127.0.0.1"),
+            ("forwarded", "for=127.0.0.1"),
+            ("x-real-ip", "127.0.0.1"),
+            ("X-Forwarded-For", ""),
+        ] {
             assert!(!counts_as_local(Some(ip("127.0.0.1")), &h(&[proxy]), &[], false), "{proxy:?}");
         }
         assert!(!counts_as_local(None, &h(&[]), &[], false), "an unknown peer");
         assert!(!counts_as_local(Some(ip("8.8.8.8")), &h(&[]), &[], false));
         assert!(!counts_as_local(Some(ip("100.64.0.1")), &h(&[]), &[], false));
         assert!(counts_as_local(Some(ip("100.64.0.1")), &h(&[]), &[], true));
-        assert!(!counts_as_local(Some(ip("127.0.0.1")), &headers(&[("host", "rebound.example")]), &[], false), "DNS rebinding");
+        assert!(
+            !counts_as_local(Some(ip("127.0.0.1")), &headers(&[("host", "rebound.example")]), &[], false),
+            "DNS rebinding"
+        );
     }
 
     #[test]
@@ -177,13 +272,36 @@ mod tests {
         assert_eq!(client(Some(ip("203.0.113.9")), &none), Some(ip("203.0.113.9")));
         assert_eq!(client(Some(ip("::ffff:203.0.113.9")), &none), Some(ip("203.0.113.9")));
         assert_eq!(client(Some(ip("2001:db8:1:2:3:4:5:6")), &none), Some(ip("2001:db8:1:2::")), "IPv6 by its /64");
-        assert_eq!(client(Some(ip("192.168.1.1")), &headers(&[("x-forwarded-for", "203.0.113.9")])), Some(ip("192.168.1.1")), "a proxy not on this machine is the client");
-        for (name, value) in [("x-forwarded-for", "198.51.100.1, 203.0.113.9"), ("x-forwarded-for", "203.0.113.9:4711"), ("forwarded", "for=198.51.100.1, for=203.0.113.9;proto=https"), ("forwarded", "proto=https;for=\"203.0.113.9:80\"")] {
-            assert_eq!(client(Some(ip("127.0.0.1")), &headers(&[(name, value)])), Some(ip("203.0.113.9")), "a loopback proxy's last address named: {value}");
+        assert_eq!(
+            client(Some(ip("192.168.1.1")), &headers(&[("x-forwarded-for", "203.0.113.9")])),
+            Some(ip("192.168.1.1")),
+            "a proxy not on this machine is the client"
+        );
+        for (name, value) in [
+            ("x-forwarded-for", "198.51.100.1, 203.0.113.9"),
+            ("x-forwarded-for", "203.0.113.9:4711"),
+            ("forwarded", "for=198.51.100.1, for=203.0.113.9;proto=https"),
+            ("forwarded", "proto=https;for=\"203.0.113.9:80\""),
+        ] {
+            assert_eq!(
+                client(Some(ip("127.0.0.1")), &headers(&[(name, value)])),
+                Some(ip("203.0.113.9")),
+                "a loopback proxy's last address named: {value}"
+            );
         }
-        assert_eq!(client(Some(ip("::1")), &headers(&[("x-forwarded-for", "[2001:db8::7]:80")])), Some(ip("2001:db8::")));
-        assert_eq!(client(Some(ip("::1")), &headers(&[("forwarded", "for=\"[2001:db8:0:1::7]\"")])), Some(ip("2001:db8:0:1::")));
-        assert_eq!(client(Some(ip("127.0.0.1")), &headers(&[("x-forwarded-for", "unknown")])), Some(ip("127.0.0.1")), "unreadable: the proxy itself");
+        assert_eq!(
+            client(Some(ip("::1")), &headers(&[("x-forwarded-for", "[2001:db8::7]:80")])),
+            Some(ip("2001:db8::"))
+        );
+        assert_eq!(
+            client(Some(ip("::1")), &headers(&[("forwarded", "for=\"[2001:db8:0:1::7]\"")])),
+            Some(ip("2001:db8:0:1::"))
+        );
+        assert_eq!(
+            client(Some(ip("127.0.0.1")), &headers(&[("x-forwarded-for", "unknown")])),
+            Some(ip("127.0.0.1")),
+            "unreadable: the proxy itself"
+        );
         assert_eq!(shown(Some(ip("2001:db8:1:2::"))), "2001:db8:1:2::/64");
     }
 }

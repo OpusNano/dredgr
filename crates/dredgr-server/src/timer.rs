@@ -46,8 +46,8 @@ use windows as os;
 mod linux {
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
     use std::time::Duration;
-    use tokio::io::unix::AsyncFd;
     use tokio::io::Interest;
+    use tokio::io::unix::AsyncFd;
 
     /// A one-shot `timerfd` on `CLOCK_MONOTONIC`, readable once it has fired.
     pub struct Timer(AsyncFd<OwnedFd>);
@@ -101,8 +101,8 @@ mod windows {
     use tokio::sync::Notify;
     use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Threading::{
-        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateWaitableTimerExW, INFINITE, RegisterWaitForSingleObject, SetWaitableTimer, TIMER_ALL_ACCESS, UnregisterWaitEx, WT_EXECUTEINWAITTHREAD,
-        WT_EXECUTEONLYONCE,
+        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateWaitableTimerExW, INFINITE, RegisterWaitForSingleObject,
+        SetWaitableTimer, TIMER_ALL_ACCESS, UnregisterWaitEx, WT_EXECUTEINWAITTHREAD, WT_EXECUTEONLYONCE,
     };
 
     /// A one-shot high-resolution waitable timer and the thread-pool wait that signals `fired`
@@ -144,7 +144,9 @@ mod windows {
         /// timer alone.
         pub fn after(after: Duration) -> Option<Self> {
             // SAFETY: plain system call with constant flags and no name or attributes; the result is checked.
-            let raw = unsafe { CreateWaitableTimerExW(null(), null(), CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS) };
+            let raw = unsafe {
+                CreateWaitableTimerExW(null(), null(), CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS)
+            };
             if raw.is_null() {
                 return None;
             }
@@ -153,7 +155,16 @@ mod windows {
             let fired = Arc::new(Notify::new());
             let mut wait: HANDLE = std::ptr::null_mut();
             // SAFETY: the timer handle is valid; `expired` only reads the `Notify`, which lives as long as the registration (see `Timer`).
-            let registered = unsafe { RegisterWaitForSingleObject(&mut wait, raw, Some(expired), Arc::as_ptr(&fired).cast(), INFINITE, WT_EXECUTEONLYONCE | WT_EXECUTEINWAITTHREAD) };
+            let registered = unsafe {
+                RegisterWaitForSingleObject(
+                    &mut wait,
+                    raw,
+                    Some(expired),
+                    Arc::as_ptr(&fired).cast(),
+                    INFINITE,
+                    WT_EXECUTEONLYONCE | WT_EXECUTEINWAITTHREAD,
+                )
+            };
             if registered == 0 {
                 return None;
             }
@@ -193,7 +204,12 @@ mod tests {
         }
         late.sort();
         let ms = |d: Duration| d.as_secs_f64() * 1e3;
-        println!("lateness of {} waits: median {:.3} ms, worst {:.3} ms", late.len(), ms(late[late.len() / 2]), ms(late[late.len() - 1]));
+        println!(
+            "lateness of {} waits: median {:.3} ms, worst {:.3} ms",
+            late.len(),
+            ms(late[late.len() / 2]),
+            ms(late[late.len() - 1])
+        );
         #[cfg(target_os = "linux")]
         assert!(late[10] < Duration::from_micros(300), "median {:?} late, as if on tokio's tick", late[10]);
         // On the system's 15.6 ms tick the median is past 12 ms; the bound leaves a busy runner room.

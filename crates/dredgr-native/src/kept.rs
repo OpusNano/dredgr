@@ -93,14 +93,23 @@ mod tests {
     fn bounded_dropping_the_stale_then_the_oldest() {
         let kept = Kept::default();
         for i in 0..MAX {
-            kept.put(format!("p{i}"), String::new(), Timestamp(i as i64), if i == 5 { 1 } else { 1_000_000 }, Arc::new(i));
+            kept.put(
+                format!("p{i}"),
+                String::new(),
+                Timestamp(i as i64),
+                if i == 5 { 1 } else { 1_000_000 },
+                Arc::new(i),
+            );
         }
         kept.put("new".into(), String::new(), Timestamp(MAX as i64), 1_000_000, Arc::new(0));
         assert_eq!(kept.get("p5", "", Timestamp(MAX as i64)), None, "the stale one went");
         assert!(kept.get("p0", "", Timestamp(MAX as i64)).is_some(), "the oldest stays while a stale one could go");
         kept.put("newer".into(), String::new(), Timestamp(MAX as i64), 1_000_000, Arc::new(0));
         assert_eq!(kept.get("p0", "", Timestamp(MAX as i64)), None, "then the oldest goes");
-        assert!(kept.get("new", "", Timestamp(MAX as i64)).is_some() && kept.get("newer", "", Timestamp(MAX as i64)).is_some());
+        assert!(
+            kept.get("new", "", Timestamp(MAX as i64)).is_some()
+                && kept.get("newer", "", Timestamp(MAX as i64)).is_some()
+        );
         assert_eq!(kept.pages.lock().unwrap().len(), MAX);
     }
 }

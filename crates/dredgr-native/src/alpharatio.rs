@@ -23,11 +23,46 @@ use crate::greatposterwall::TOKENS;
 use crate::{Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting { name: "username", label: "Username", kind: SettingKind::Text, help: "Site Username", required: true, default: "" },
-    Setting { name: "password", label: "Password", kind: SettingKind::Password, help: "Site Password", required: true, default: "" },
-    Setting { name: "useFreeleechToken", label: "Use Freeleech Tokens", kind: SettingKind::Select(TOKENS), help: "When to use freeleech tokens", required: false, default: "0" },
-    Setting { name: "freeleechOnly", label: "Freeleech Only", kind: SettingKind::Checkbox, help: "Search freeleech releases only", required: false, default: "false" },
-    Setting { name: "excludeScene", label: "Exclude SCENE", kind: SettingKind::Checkbox, help: "Exclude SCENE releases from results", required: false, default: "false" },
+    Setting {
+        name: "username",
+        label: "Username",
+        kind: SettingKind::Text,
+        help: "Site Username",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "password",
+        label: "Password",
+        kind: SettingKind::Password,
+        help: "Site Password",
+        required: true,
+        default: "",
+    },
+    Setting {
+        name: "useFreeleechToken",
+        label: "Use Freeleech Tokens",
+        kind: SettingKind::Select(TOKENS),
+        help: "When to use freeleech tokens",
+        required: false,
+        default: "0",
+    },
+    Setting {
+        name: "freeleechOnly",
+        label: "Freeleech Only",
+        kind: SettingKind::Checkbox,
+        help: "Search freeleech releases only",
+        required: false,
+        default: "false",
+    },
+    Setting {
+        name: "excludeScene",
+        label: "Exclude SCENE",
+        kind: SettingKind::Checkbox,
+        help: "Exclude SCENE releases from results",
+        required: false,
+        default: "false",
+    },
 ];
 
 pub const SPEC: Spec = Spec {
@@ -41,7 +76,17 @@ pub const SPEC: Spec = Spec {
     privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
-    declared: &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out", "dicmusic-out-of-range", "dicmusic-group-time", "dicmusic-cover", "dicmusic-token-retry"],
+    declared: &[
+        "native-login-first",
+        "native-5xx-asked-again",
+        "native-force-save",
+        "native-add-empty",
+        "rows-left-out",
+        "dicmusic-out-of-range",
+        "dicmusic-group-time",
+        "dicmusic-cover",
+        "dicmusic-token-retry",
+    ],
     pages: true,
     lengths: &[],
     query_limit: None,
@@ -88,7 +133,16 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 ];
 
 pub(crate) fn caps() -> Caps {
-    let mappings = CATEGORIES.iter().map(|&(tracker, standard, desc)| Mapping { tracker: tracker.into(), standard, custom: Some(custom_id(tracker)), desc: Some(desc.into()), default: false }).collect();
+    let mappings = CATEGORIES
+        .iter()
+        .map(|&(tracker, standard, desc)| Mapping {
+            tracker: tracker.into(),
+            standard,
+            custom: Some(custom_id(tracker)),
+            desc: Some(desc.into()),
+            default: false,
+        })
+        .collect();
     Caps {
         limits: Some((PAGE, PAGE)),
         search: Mode { params: vec!["q"] },
@@ -109,8 +163,12 @@ mod tests {
     const BASE: &str = "https://alpharatio.cc/";
 
     fn ar(extra: &[(&'static str, &'static str)]) -> GreatPosterWall {
-        let settings: Vec<(&str, &str)> = [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
-        GreatPosterWall::new(Kind::AlphaRatio, BASE.into(), |n| settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)).expect("valid")
+        let settings: Vec<(&str, &str)> =
+            [("username", "u"), ("password", "p-fake")].into_iter().chain(extra.iter().copied()).collect();
+        GreatPosterWall::new(Kind::AlphaRatio, BASE.into(), |n| {
+            settings.iter().rev().find(|(k, _)| *k == n).map_or("", |(_, v)| v)
+        })
+        .expect("valid")
     }
 
     fn at(rest: &str) -> Option<String> {
@@ -131,12 +189,31 @@ mod tests {
         ] {
             assert_eq!(t.search_url(&cats(c.clone())), want, "{c:?}");
         }
-        let tv = Query { kind: SearchType::Tv, q: Some("Some Show".into()), season: Some("1".into()), ep: Some("2".into()), ..Query::default() };
+        let tv = Query {
+            kind: SearchType::Tv,
+            q: Some("Some Show".into()),
+            season: Some("1".into()),
+            ep: Some("2".into()),
+            ..Query::default()
+        };
         assert_eq!(t.search_url(&tv), at("&searchstr=Some+Show+S01E02"));
-        let paged = |limit, offset| Query { kind: SearchType::Search, q: Some("x".into()), limit, offset, categories: vec![5040], ..Query::default() };
+        let paged = |limit, offset| Query {
+            kind: SearchType::Search,
+            q: Some("x".into()),
+            limit,
+            offset,
+            categories: vec![5040],
+            ..Query::default()
+        };
         let both = ar(&[("freeleechOnly", "true"), ("excludeScene", "true")]);
-        assert_eq!(both.search_url(&paged(Some(50), Some(50))), at("&searchstr=x&filter_cat[2]=1&filter_cat[6]=1&freetorrent=1&scene=0&page=2"));
-        assert_eq!(ar(&[("excludeScene", "true")]).search_url(&paged(Some(30), Some(45))), at("&searchstr=x&filter_cat[2]=1&filter_cat[6]=1&scene=0&page=2"));
+        assert_eq!(
+            both.search_url(&paged(Some(50), Some(50))),
+            at("&searchstr=x&filter_cat[2]=1&filter_cat[6]=1&freetorrent=1&scene=0&page=2")
+        );
+        assert_eq!(
+            ar(&[("excludeScene", "true")]).search_url(&paged(Some(30), Some(45))),
+            at("&searchstr=x&filter_cat[2]=1&filter_cat[6]=1&scene=0&page=2")
+        );
         assert_eq!(t.search_url(&paged(Some(50), None)), at("&searchstr=x&filter_cat[2]=1&filter_cat[6]=1"));
     }
 
@@ -144,7 +221,9 @@ mod tests {
     /// requests.
     #[test]
     fn settings_are_gazelles() {
-        let made = |s: &[(&str, &str)]| Native::new("alpharatio", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>());
+        let made = |s: &[(&str, &str)]| {
+            Native::new("alpharatio", BASE, &s.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>())
+        };
         assert!(made(&[("username", "u")]).is_err());
         assert!(made(&[("cookie", "session=c-9")]).is_err());
         let n = made(&[("username", "u"), ("password", "p-fake")]).expect("valid");

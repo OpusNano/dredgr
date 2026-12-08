@@ -80,7 +80,8 @@ impl Run {
             got.insert((*r).to_string(), Value::Array(entries));
         }
         self.since = mock_seq();
-        let summary: Vec<String> = got.iter().map(|(k, v)| format!("{k} {}", v.as_array().map_or(0, Vec::len))).collect();
+        let summary: Vec<String> =
+            got.iter().map(|(k, v)| format!("{k} {}", v.as_array().map_or(0, Vec::len))).collect();
         println!("--- {label}: {}", summary.join(", "));
         for (k, v) in &got {
             for e in v.as_array().into_iter().flatten() {
@@ -163,7 +164,11 @@ pub fn run() -> bool {
     let mut run = Run { key: key.clone(), day0, since: mock_seq(), steps: Vec::new() };
 
     let schema = api(&key, "GET", "/api/v1/notification/schema", None).json();
-    let webhook = schema.as_array().and_then(|s| s.iter().find(|i| i["implementation"] == "Webhook")).cloned().expect("Webhook in the schema");
+    let webhook = schema
+        .as_array()
+        .and_then(|s| s.iter().find(|i| i["implementation"] == "Webhook"))
+        .cloned()
+        .expect("Webhook in the schema");
     let mut kept_schema = webhook.clone();
     kept_schema["infoLink"] = Value::Null;
 
@@ -173,7 +178,14 @@ pub fn run() -> bool {
         item["name"] = json!(*r);
         set_field(&mut item, "url", json!(format!("{}/", url(r))));
         let all = *r != "hookerr";
-        for flag in ["onGrab", "onHealthIssue", "onHealthRestored", "onApplicationUpdate", "includeManualGrabs", "includeHealthWarnings"] {
+        for flag in [
+            "onGrab",
+            "onHealthIssue",
+            "onHealthRestored",
+            "onApplicationUpdate",
+            "includeManualGrabs",
+            "includeHealthWarnings",
+        ] {
             item[flag] = json!(match flag {
                 "onHealthIssue" | "onHealthRestored" => true,
                 _ => all,
@@ -185,7 +197,8 @@ pub fn run() -> bool {
             set_field(&mut item, "password", json!("hookpass"));
         }
         let first = api(&key, "POST", "/api/v1/notification", Some(&item.to_string()));
-        let mut extra = json!({"status": first.status, "body": if first.status == 201 { Value::Null } else { first.json() }});
+        let mut extra =
+            json!({"status": first.status, "body": if first.status == 201 { Value::Null } else { first.json() }});
         let saved = if first.status == 201 {
             first.json()
         } else {
@@ -204,7 +217,8 @@ pub fn run() -> bool {
         run.step(&format!("test {r}"), SETTLE, json!({"status": t.status, "body": t.json()}));
     }
 
-    let ix_schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
+    let ix_schema =
+        api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("indexer schema");
     let add_indexer = |run: &mut Run, name: &str, site: &str, vip: &str| -> Value {
         let mut item = crate::compare_newznab::generic_item(&ix_schema, "Torznab", name, &url(site), None, None);
         set_field(&mut item, "vipExpiration", json!(expand(vip, day0)));
@@ -244,7 +258,8 @@ pub fn run() -> bool {
     let plain = add_indexer(&mut run, "plain", FAIL_SITE, "");
     let s = fixed_mock("tzcaps-all.xml", None, &answer(500, "text/html", "<html>down</html>"));
     mock("PUT", &format!("/__mock/sites/{FAIL_SITE}"), Some(&s.to_string()));
-    let feed = |path: &str| http::get(&rig::prowlarr_url(&format!("{path}&apikey={key}")), 60).map(|r| r.status).unwrap_or(0);
+    let feed =
+        |path: &str| http::get(&rig::prowlarr_url(&format!("{path}&apikey={key}")), 60).map(|r| r.status).unwrap_or(0);
     let st = feed(&format!("/{}/api?t=search&q=fails", plain["id"]));
     run.step_h("plain fails a search", json!({"feed": st}));
     let st = feed(&format!("/{}/api?t=search&q=again", soon["id"]));

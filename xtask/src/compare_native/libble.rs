@@ -24,7 +24,15 @@ use serde_json::{Value, json};
 use super::avistaz::{BAD_TORRENT, TORRENT, search};
 use super::{Group, Step, Tracker};
 
-pub const TRACKER: Tracker = Tracker { name: "libble", implementation: "Libble", groups, clocked, request_headers: &[], preset: None, api_host: false };
+pub const TRACKER: Tracker = Tracker {
+    name: "libble",
+    implementation: "Libble",
+    groups,
+    clocked,
+    request_headers: &[],
+    preset: None,
+    api_host: false,
+};
 
 pub(super) const USER: &str = "dredgr-user";
 pub(super) const PASS: &str = "dredgr-pass-fake-0000-0005";
@@ -61,7 +69,19 @@ struct T {
 }
 
 fn t(id: u32, tags: &'static str, title: &'static str) -> T {
-    T { id, tags, flag: None, files: "12", title: Some(title), ago: "1 week ago", size: "123.45 MB", grabs: "7", seeders: "10", leechers: "2", download: true }
+    T {
+        id,
+        tags,
+        flag: None,
+        files: "12",
+        title: Some(title),
+        ago: "1 week ago",
+        size: "123.45 MB",
+        grabs: "7",
+        seeders: "10",
+        leechers: "2",
+        download: true,
+    }
 }
 
 /// A group row and its torrents.
@@ -81,7 +101,16 @@ struct G {
 }
 
 fn g(id: u32, artist: &'static str, album: &'static str, year: &'static str, torrents: Vec<T>) -> G {
-    G { id, artists: vec![(id + 500, artist)], album, after: Some(year), cat: Some("cat_icon cats_music"), tags: "rock, indie.pop, ", poster: Some("https://ptpimg.me/cover-{ID}.jpg"), torrents }
+    G {
+        id,
+        artists: vec![(id + 500, artist)],
+        album,
+        after: Some(year),
+        cat: Some("cat_icon cats_music"),
+        tags: "rock, indie.pop, ",
+        poster: Some("https://ptpimg.me/cover-{ID}.jpg"),
+        torrents,
+    }
 }
 
 /// The groups most cases are served: three albums, five torrents.
@@ -92,13 +121,25 @@ fn groups_full() -> Vec<G> {
     neutral.flag = Some("Neutral Leech!");
     neutral.size = "1.5 GB";
     neutral.files = "1,024";
-    let mut mix = g(30, "", "Summer Mix Vol. 2", " [2024]", vec![t(301, "MP3 / V0 (VBR) / WEB / ", "Nov 01 2026, 00:00")]);
+    let mut mix =
+        g(30, "", "Summer Mix Vol. 2", " [2024]", vec![t(301, "MP3 / V0 (VBR) / WEB / ", "Nov 01 2026, 00:00")]);
     mix.artists = vec![];
     mix.cat = Some("cat_icon cats_libblemixtapes");
     mix.poster = None;
     vec![
         g(10, "Some Artist", "Some Album", " [2020]", vec![t(100, "MP3 / 320 / CD / ", "Nov 21 2026, 18:45"), free]),
-        G { artists: vec![(601, "First Artist"), (602, "Second & Co")], cat: Some("cat_icon cats_musicvideos"), tags: "electronic", ..g(20, "", "Live At Home", " [2019]", vec![neutral, t(200, "MKV / 1080p / Blu-ray / ", "Nov 19 2026, 23:59")]) },
+        G {
+            artists: vec![(601, "First Artist"), (602, "Second & Co")],
+            cat: Some("cat_icon cats_musicvideos"),
+            tags: "electronic",
+            ..g(
+                20,
+                "",
+                "Live At Home",
+                " [2019]",
+                vec![neutral, t(200, "MKV / 1080p / Blu-ray / ", "Nov 19 2026, 23:59")],
+            )
+        },
         mix,
     ]
 }
@@ -114,7 +155,9 @@ fn few() -> Vec<G> {
 fn many(n: u32) -> Vec<G> {
     (0..n)
         .map(|i| {
-            let date: &'static str = Box::leak(format!("Nov {:02} 2026, {:02}:{:02}", 20 - i / 60, 23 - (i % 60) / 3, 59 - i % 60).into_boxed_str());
+            let date: &'static str = Box::leak(
+                format!("Nov {:02} 2026, {:02}:{:02}", 20 - i / 60, 23 - (i % 60) / 3, 59 - i % 60).into_boxed_str(),
+            );
             let album: &'static str = Box::leak(format!("Album {i}").into_boxed_str());
             g(1000 + i, "Many Artist", album, " [2021]", vec![t(10_000 + i, "MP3 / 320 / WEB / ", date)])
         })
@@ -122,14 +165,33 @@ fn many(n: u32) -> Vec<G> {
 }
 
 fn group_row(g: &G) -> String {
-    let artists = g.artists.iter().map(|(id, name)| format!("<a href=\"artist.php?id={id}\" dir=\"ltr\">{}</a> - ", esc(name))).collect::<String>();
+    let artists = g
+        .artists
+        .iter()
+        .map(|(id, name)| format!("<a href=\"artist.php?id={id}\" dir=\"ltr\">{}</a> - ", esc(name)))
+        .collect::<String>();
     let strong = match g.after {
-        Some(after) => format!("<strong>{artists}<a href=\"torrents.php?id={}\" title=\"View torrent group\" dir=\"ltr\">{}</a>{after}</strong>", g.id, esc(g.album)),
-        None => format!("<span class=\"title\">{artists}<a href=\"torrents.php?id={}\">{}</a></span>", g.id, esc(g.album)),
+        Some(after) => format!(
+            "<strong>{artists}<a href=\"torrents.php?id={}\" title=\"View torrent group\" dir=\"ltr\">{}</a>{after}</strong>",
+            g.id,
+            esc(g.album)
+        ),
+        None => {
+            format!("<span class=\"title\">{artists}<a href=\"torrents.php?id={}\">{}</a></span>", g.id, esc(g.album))
+        }
     };
     let cat = g.cat.map_or(String::new(), |c| format!("<div title=\"Music\" class=\"tooltip {c}\"></div>"));
-    let poster = g.poster.map_or(String::new(), |p| format!("<div class=\"thumbnail\" title=\"{}\"></div>", p.replace("{ID}", &g.id.to_string())));
-    let tags = g.tags.split(',').map(str::trim).filter(|x| !x.is_empty()).map(|x| format!("<a href=\"torrents.php?taglist={x}\">{x}</a>")).collect::<Vec<_>>().join(", ");
+    let poster = g.poster.map_or(String::new(), |p| {
+        format!("<div class=\"thumbnail\" title=\"{}\"></div>", p.replace("{ID}", &g.id.to_string()))
+    });
+    let tags = g
+        .tags
+        .split(',')
+        .map(str::trim)
+        .filter(|x| !x.is_empty())
+        .map(|x| format!("<a href=\"torrents.php?taglist={x}\">{x}</a>"))
+        .collect::<Vec<_>>()
+        .join(", ");
     format!(
         "<tr class=\"group\"><td class=\"center\"><div id=\"showimg_{id}\" class=\"show_torrents\"><a href=\"#\" class=\"tooltip show_torrents_link\"></a></div></td>\
          <td class=\"center cats_col\">{cat}</td><td class=\"td_cover\">{poster}</td>\
@@ -140,7 +202,14 @@ fn group_row(g: &G) -> String {
 }
 
 fn torrent_row(gid: u32, t: &T) -> String {
-    let dl = if t.download { format!("<span>[ <a href=\"torrents.php?action=download&amp;id={}\" class=\"tooltip\" title=\"Download\">DL</a> ]</span> ", t.id) } else { String::new() };
+    let dl = if t.download {
+        format!(
+            "<span>[ <a href=\"torrents.php?action=download&amp;id={}\" class=\"tooltip\" title=\"Download\">DL</a> ]</span> ",
+            t.id
+        )
+    } else {
+        String::new()
+    };
     let flag = t.flag.map_or(String::new(), |f| format!("<strong class=\"torrent_label tl_free\">{f}</strong>"));
     let date = match t.title {
         Some(title) => format!("<span class=\"time tooltip\" title=\"{title}\">{}</span>", t.ago),
@@ -162,7 +231,9 @@ fn torrent_row(gid: u32, t: &T) -> String {
 
 /// An edition row: no torrent link, not a torrent.
 fn edition_row(gid: u32) -> String {
-    format!("<tr class=\"group_torrent groupid_{gid} edition\"><td colspan=\"9\" class=\"edition_info\"><strong><a href=\"#\" class=\"tooltip\">&minus;</a> 2020 - Original Release</strong></td></tr>")
+    format!(
+        "<tr class=\"group_torrent groupid_{gid} edition\"><td colspan=\"9\" class=\"edition_info\"><strong><a href=\"#\" class=\"tooltip\">&minus;</a> 2020 - Original Release</strong></td></tr>"
+    )
 }
 
 fn esc(s: &str) -> String {
@@ -171,12 +242,24 @@ fn esc(s: &str) -> String {
 
 /// The rows of `groups`, each group followed by an edition row and its torrents.
 fn rows(groups: &[G]) -> String {
-    groups.iter().map(|g| format!("{}{}{}", group_row(g), edition_row(g.id), g.torrents.iter().map(|t| torrent_row(g.id, t)).collect::<String>())).collect()
+    groups
+        .iter()
+        .map(|g| {
+            format!(
+                "{}{}{}",
+                group_row(g),
+                edition_row(g.id),
+                g.torrents.iter().map(|t| torrent_row(g.id, t)).collect::<String>()
+            )
+        })
+        .collect()
 }
 
 /// A logged-in page with `content` (the logout link in its menu).
 fn logged_in(content: &str) -> String {
-    format!("<!DOCTYPE html><html><head><title>Torrents :: Libble</title></head><body><div id=\"header\"><ul id=\"userinfo_username\"><li><a href=\"user.php?id=7\">{USER}</a></li><li><a href=\"logout.php?auth=0000\">Logout</a></li></ul></div><div id=\"content\">{content}</div></body></html>")
+    format!(
+        "<!DOCTYPE html><html><head><title>Torrents :: Libble</title></head><body><div id=\"header\"><ul id=\"userinfo_username\"><li><a href=\"user.php?id=7\">{USER}</a></li><li><a href=\"logout.php?auth=0000\">Logout</a></li></ul></div><div id=\"content\">{content}</div></body></html>"
+    )
 }
 
 /// The search page with these rows.
@@ -195,7 +278,9 @@ const HTML: &str = "text/html; charset=utf-8";
 /// The login page: the form, `warning` in it when set.
 fn login_page(warning: Option<&str>) -> String {
     let w = warning.map_or(String::new(), |w| format!("<span class=\"warning\">{w}<br /><br /></span>"));
-    format!("<!DOCTYPE html><html><head><title>Login :: Libble</title></head><body><form class=\"auth_form\" name=\"login\" id=\"loginform\" method=\"post\" action=\"login.php\">{w}<table><tr><td>Username</td><td><input type=\"text\" name=\"username\" id=\"username\" /></td></tr><tr><td>Password</td><td><input type=\"password\" name=\"password\" id=\"password\" /></td></tr><tr><td>2FA</td><td><input type=\"text\" name=\"code\" /></td></tr></table><input type=\"checkbox\" name=\"keeplogged\" value=\"1\" /><input type=\"submit\" name=\"login\" value=\"Login\" /></form></body></html>")
+    format!(
+        "<!DOCTYPE html><html><head><title>Login :: Libble</title></head><body><form class=\"auth_form\" name=\"login\" id=\"loginform\" method=\"post\" action=\"login.php\">{w}<table><tr><td>Username</td><td><input type=\"text\" name=\"username\" id=\"username\" /></td></tr><tr><td>Password</td><td><input type=\"password\" name=\"password\" id=\"password\" /></td></tr><tr><td>2FA</td><td><input type=\"text\" name=\"code\" /></td></tr></table><input type=\"checkbox\" name=\"keeplogged\" value=\"1\" /><input type=\"submit\" name=\"login\" value=\"Login\" /></form></body></html>"
+    )
 }
 
 /// The route of every search answered `status` with `body`, needing the session.
@@ -221,7 +306,9 @@ fn site_full(login: Value, cookie: &str, search: Value, groups: &[G], file: Opti
     let mut routes = vec![login];
     for g in groups.iter().chain(&groups_full()) {
         for t in &g.torrents {
-            let mut r = file.clone().unwrap_or_else(|| json!({"status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
+            let mut r = file
+                .clone()
+                .unwrap_or_else(|| json!({"status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
             r["method"] = json!("GET");
             r["path"] = json!(FILES);
             r["query"] = json!(format!("action=download&id={}", t.id));
@@ -292,7 +379,18 @@ fn groups() -> Vec<Group> {
                 search("music-label", &[("t", "music"), ("label", "Some Label")]),
                 search("music-year", &[("t", "music"), ("year", "2020")]),
                 search("music-genre", &[("t", "music"), ("genre", "rock")]),
-                search("music-all", &[("t", "music"), ("q", "Some Album"), ("artist", "Some Artist"), ("album", "Some Album 2020"), ("label", "Some Label"), ("year", "2020"), ("genre", "rock")]),
+                search(
+                    "music-all",
+                    &[
+                        ("t", "music"),
+                        ("q", "Some Album"),
+                        ("artist", "Some Artist"),
+                        ("album", "Some Album 2020"),
+                        ("label", "Some Label"),
+                        ("year", "2020"),
+                        ("genre", "rock"),
+                    ],
+                ),
             ],
         },
         Group {
@@ -381,10 +479,26 @@ fn groups() -> Vec<Group> {
             name: "login-200",
             settings: creds(&[]),
             steps: vec![
-                Step::Site { site: site_full(json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": logged_in("<p>Welcome</p>"), "login": true}), SESSION, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Site {
+                    site: site_full(
+                        json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": logged_in("<p>Welcome</p>"), "login": true}),
+                        SESSION,
+                        search_route(200, HTML, &page(&few())),
+                        &[],
+                        None,
+                    ),
+                },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
-                Step::Site { site: site_full(json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": logged_in("<p>Welcome</p>"), "login": true}), SESSION2, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Site {
+                    site: site_full(
+                        json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": logged_in("<p>Welcome</p>"), "login": true}),
+                        SESSION2,
+                        search_route(200, HTML, &page(&few())),
+                        &[],
+                        None,
+                    ),
+                },
                 Step::Grab { item: 0 },
                 search("after", &[("t", "search"), ("q", "Some Album")]),
             ],
@@ -393,31 +507,65 @@ fn groups() -> Vec<Group> {
             name: "login-2fa",
             settings: creds(&[("twoFactorAuthCode", json!("123456"))]),
             steps: vec![
-                Step::Site { site: site_full(json!({"method": "POST", "path": LOGIN, "body_has": "code=123456", "status": 302, "content_type": HTML, "headers": [["Location", "index.php"]], "body": "", "login": true}), SESSION, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Site {
+                    site: site_full(
+                        json!({"method": "POST", "path": LOGIN, "body_has": "code=123456", "status": 302, "content_type": HTML, "headers": [["Location", "index.php"]], "body": "", "login": true}),
+                        SESSION,
+                        search_route(200, HTML, &page(&few())),
+                        &[],
+                        None,
+                    ),
+                },
                 Step::Add { force: false },
                 search("rss", &[("t", "search")]),
             ],
         },
         Group {
             name: "creds-escape",
-            settings: vec![("username", json!(" a&b=c d+e ")), ("password", json!("p%w&x=y ü")), ("twoFactorAuthCode", json!(" 12 34 "))],
-            steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")])],
+            settings: vec![
+                ("username", json!(" a&b=c d+e ")),
+                ("password", json!("p%w&x=y ü")),
+                ("twoFactorAuthCode", json!(" 12 34 ")),
+            ],
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+            ],
         },
         Group {
             name: "login-wrong",
             settings: creds(&[]),
             steps: vec![
-                Step::Site { site: site_full(login_wrong(), SESSION, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Site {
+                    site: site_full(login_wrong(), SESSION, search_route(200, HTML, &page(&few())), &[], None),
+                },
                 Step::Add { force: false },
                 Step::Site { site: site(&few()) },
                 Step::Retry,
-                Step::Site { site: site_full(login_wrong(), SESSION2, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Site {
+                    site: site_full(login_wrong(), SESSION2, search_route(200, HTML, &page(&few())), &[], None),
+                },
                 search("after", &[("t", "search"), ("q", "Some Album")]),
                 Step::Test,
             ],
         },
-        Group { name: "login-wrong-force", settings: creds(&[]), steps: vec![Step::Site { site: site_full(login_wrong(), SESSION, search_route(200, HTML, &page(&few())), &[], None) }, Step::Add { force: true }, search("rss", &[("t", "search")])] },
-        Group { name: "add-empty", settings: creds(&[]), steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }] },
+        Group {
+            name: "login-wrong-force",
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site {
+                    site: site_full(login_wrong(), SESSION, search_route(200, HTML, &page(&few())), &[], None),
+                },
+                Step::Add { force: true },
+                search("rss", &[("t", "search")]),
+            ],
+        },
+        Group {
+            name: "add-empty",
+            settings: creds(&[]),
+            steps: vec![Step::Site { site: site(&[]) }, Step::Add { force: false }],
+        },
     ];
     for (name, settings, force) in [
         ("add-none", Vec::new(), false),
@@ -441,7 +589,16 @@ fn groups() -> Vec<Group> {
         ("login-cookie-no-logout", json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": HTML, "body": "<html><body>Welcome</body></html>", "login": true})),
     ];
     for (name, login) in logins {
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site_full(login, SESSION, search_route(200, HTML, &page(&few())), &[], None) }, Step::Add { force: false }, Step::ForceIfRefused, search("rss", &[("t", "search")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site_full(login, SESSION, search_route(200, HTML, &page(&few())), &[], None) },
+                Step::Add { force: false },
+                Step::ForceIfRefused,
+                search("rss", &[("t", "search")]),
+            ],
+        });
     }
     let files: [(&'static str, Value); 8] = [
         ("grab-403", json!({"status": 403, "content_type": "text/html", "body": "<html>Forbidden</html>"})),
@@ -449,16 +606,37 @@ fn groups() -> Vec<Group> {
         ("grab-500", json!({"status": 500, "content_type": "text/html", "body": "<html>Error</html>"})),
         ("grab-html", json!({"status": 200, "content_type": HTML, "body": "<html>login</html>"})),
         ("grab-bad", json!({"status": 200, "content_type": "application/x-bittorrent", "body": BAD_TORRENT})),
-        ("grab-magnet", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""})),
-        ("grab-redirect", json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""})),
-        ("grab-login", json!({"status": 302, "content_type": HTML, "headers": [["Location", "login.php"]], "body": ""})),
+        (
+            "grab-magnet",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "magnet:?xt=urn:btih:0000000000000000000000000000000000000077&dn=x"]], "body": ""}),
+        ),
+        (
+            "grab-redirect",
+            json!({"status": 302, "content_type": "text/plain", "headers": [["Location", "{BASE}files/moved.torrent"]], "body": ""}),
+        ),
+        (
+            "grab-login",
+            json!({"status": 302, "content_type": HTML, "headers": [["Location", "login.php"]], "body": ""}),
+        ),
     ];
     for (name, route) in files {
         let mut s = site_full(login_ok(), SESSION, search_route(200, HTML, &page(&few())), &few(), Some(route));
         if name == "grab-redirect" {
             s["routes"].as_array_mut().expect("routes").insert(0, json!({"path": "files/moved.torrent", "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
         }
-        g.push(Group { name, settings: creds(&[]), steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, search("rss", &[("t", "search")]), Step::Site { site: s }, Step::Grab { item: 0 }, Step::Site { site: site(&few()) }, search("after", &[("t", "search"), ("q", "Some Album")])] });
+        g.push(Group {
+            name,
+            settings: creds(&[]),
+            steps: vec![
+                Step::Site { site: site(&few()) },
+                Step::Add { force: false },
+                search("rss", &[("t", "search")]),
+                Step::Site { site: s },
+                Step::Grab { item: 0 },
+                Step::Site { site: site(&few()) },
+                search("after", &[("t", "search"), ("q", "Some Album")]),
+            ],
+        });
     }
     let redirect = |to: &str| json!({"method": "GET", "path": FILES, "status": 302, "content_type": HTML, "headers": [["Location", to]], "body": "", "needs_session": true});
     let table = |rows: &str| format!("<table id=\"torrent_table\"><tbody>{rows}</tbody></table>");
@@ -476,7 +654,10 @@ fn groups() -> Vec<Group> {
         ("no-table", search_route(200, HTML, &logged_in("<p>Your search did not match anything.</p>"))),
         ("empty-tbody", search_route(200, HTML, &logged_in(&table("")))),
         ("rows-no-logout", search_route(200, HTML, &format!("<html><body>{}</body></html>", table(&rows(&few()))))),
-        ("logout-text", search_route(200, HTML, &format!("<html><body>logout.php {}</body></html>", table(&rows(&few()))))),
+        (
+            "logout-text",
+            search_route(200, HTML, &format!("<html><body>logout.php {}</body></html>", table(&rows(&few())))),
+        ),
         ("empty-body", search_route(200, HTML, "")),
         ("json", search_route(200, "application/json", r#"{"status":"failure","error":"bad credentials"}"#)),
         ("no-type", search_route(200, "", &page(&few()))),
@@ -591,15 +772,41 @@ fn groups() -> Vec<Group> {
     }
     let full = groups_full();
     let shapes: [(&'static str, String); 6] = [
-        ("torrents-first", format!("{}{}{}", full[1].torrents.iter().map(|t| torrent_row(full[1].id, t)).collect::<String>(), rows(&full[..1]), group_row(&full[1]))),
-        ("orphan", format!("{}{}", rows(&full[..1]), torrent_row(99, &t(990, "MP3 / 320 / WEB / ", "Nov 21 2026, 18:45")))),
+        (
+            "torrents-first",
+            format!(
+                "{}{}{}",
+                full[1].torrents.iter().map(|t| torrent_row(full[1].id, t)).collect::<String>(),
+                rows(&full[..1]),
+                group_row(&full[1])
+            ),
+        ),
+        (
+            "orphan",
+            format!("{}{}", rows(&full[..1]), torrent_row(99, &t(990, "MP3 / 320 / WEB / ", "Nov 21 2026, 18:45"))),
+        ),
         ("group-twice", format!("{}{}", rows(&full), group_row(&full[0]))),
-        ("group-no-album", format!("{}{}", rows(&full[1..2]), group_row(&G { artists: vec![], ..full[0].clone() }).replace("torrents.php?id=10\"", "collages.php?id=10\"") + &full[0].torrents.iter().map(|t| torrent_row(10, t)).collect::<String>())),
+        (
+            "group-no-album",
+            format!(
+                "{}{}",
+                rows(&full[1..2]),
+                group_row(&G { artists: vec![], ..full[0].clone() })
+                    .replace("torrents.php?id=10\"", "collages.php?id=10\"")
+                    + &full[0].torrents.iter().map(|t| torrent_row(10, t)).collect::<String>()
+            ),
+        ),
         ("torrents-only", full[0].torrents.iter().map(|t| torrent_row(10, t)).collect()),
-        ("two-tables", format!("{}</tbody></table><table id=\"torrent_table\"><tbody>{}", rows(&full[..1]), rows(&full[2..]))),
+        (
+            "two-tables",
+            format!("{}</tbody></table><table id=\"torrent_table\"><tbody>{}", rows(&full[..1]), rows(&full[2..])),
+        ),
     ];
     for (name, body) in shapes {
-        g.push(variant_group(name, site_full(login_ok(), SESSION, search_route(200, HTML, &page_of(&body)), &full, None)));
+        g.push(variant_group(
+            name,
+            site_full(login_ok(), SESSION, search_route(200, HTML, &page_of(&body)), &full, None),
+        ));
     }
     g
 }
@@ -612,7 +819,12 @@ fn variant_group(case: &'static str, site_then: Value) -> Group {
     Group {
         name: case,
         settings: creds(&[]),
-        steps: vec![Step::Site { site: site(&few()) }, Step::Add { force: false }, Step::Site { site: site_then }, search(case, &[("t", "search")])],
+        steps: vec![
+            Step::Site { site: site(&few()) },
+            Step::Add { force: false },
+            Step::Site { site: site_then },
+            search(case, &[("t", "search")]),
+        ],
     }
 }
 
@@ -648,12 +860,15 @@ fn clocked() -> Vec<Group> {
         group("c-429-after", failing(429, "<html>Slow down</html>", Some("120"))),
         group("c-503", failing(503, "<html>Down</html>", None)),
         group("c-login-wrong", site_full(login_wrong(), SESSION2, search_route(200, HTML, &page(&few())), &[], None)),
-        group("c-date-ago", site(&{
-            let mut gs = groups_full();
-            gs[0].torrents[0].title = None;
-            gs[0].torrents[0].ago = "2 hours, 5 minutes ago";
-            gs
-        })),
+        group(
+            "c-date-ago",
+            site(&{
+                let mut gs = groups_full();
+                gs[0].torrents[0].title = None;
+                gs[0].torrents[0].ago = "2 hours, 5 minutes ago";
+                gs
+            }),
+        ),
     ]
 }
 
@@ -666,19 +881,44 @@ mod tests {
     use crate::rig;
 
     fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), phase.stem(&super::TRACKER)));
+        let path = rig::root().join(format!(
+            "verify/golden/prowlarr-{}/native/{}.json",
+            rig::pin("PROWLARR_VERSION"),
+            phase.stem(&super::TRACKER)
+        ));
         let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(&super::TRACKER, phase).as_str(), "the model changed: `cargo xt compare native libble`");
+        assert_eq!(
+            doc["digest"],
+            digest(&super::TRACKER, phase).as_str(),
+            "the model changed: `cargo xt compare native libble`"
+        );
         doc
     }
 
     fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"].as_array().expect("groups").iter().find(|x| x["name"] == g).unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c)).unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
+        let group = doc["groups"]
+            .as_array()
+            .expect("groups")
+            .iter()
+            .find(|x| x["name"] == g)
+            .unwrap_or_else(|| panic!("no group {g}"));
+        group["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
+            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     fn asked(s: &Value) -> Vec<String> {
-        s["upstream"].as_array().into_iter().flatten().map(|u| format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])).collect()
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| {
+                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
+            })
+            .collect()
     }
 
     /// Prowlarr's session (what dredgr's Libble is built on): a search without one is redirected,
@@ -689,13 +929,26 @@ mod tests {
     fn libble_logs_in_as_observed() {
         let doc = golden(Phase::Cases);
         let s = |q: &str| format!("GET /torrents.php?action=advanced&order_by=time&order_way=desc{q}");
-        assert_eq!(asked(step(&doc, "login", "search", Some("first"))), [format!("{} 302", s("")), "GET /login.php 200".into(), "POST /login.php 302".into(), "GET /index.php 200".into(), format!("{} 200", s(""))]);
-        let login = step(&doc, "login", "search", Some("first"))["upstream"][2]["body"].as_str().expect("the form").to_string();
+        assert_eq!(
+            asked(step(&doc, "login", "search", Some("first"))),
+            [
+                format!("{} 302", s("")),
+                "GET /login.php 200".into(),
+                "POST /login.php 302".into(),
+                "GET /index.php 200".into(),
+                format!("{} 200", s(""))
+            ]
+        );
+        let login =
+            step(&doc, "login", "search", Some("first"))["upstream"][2]["body"].as_str().expect("the form").to_string();
         assert_eq!(login, format!("username={USER}&password={PASS}&code=&keeplogged=1&login=Login"));
         assert_eq!(asked(step(&doc, "paging", "search", Some("limit-100"))), [format!("{} 200", s("&page=2"))]);
         let clock = golden(Phase::Clocked);
         let limited = asked(step(&clock, "c-429", "search", Some("limited")));
-        assert_eq!(limited.iter().map(|a| a.rsplit(' ').next().unwrap_or("")).collect::<Vec<_>>(), ["429", "302", "200", "429"]);
+        assert_eq!(
+            limited.iter().map(|a| a.rsplit(' ').next().unwrap_or("")).collect::<Vec<_>>(),
+            ["429", "302", "200", "429"]
+        );
     }
 
     /// What Prowlarr fails and what it answers empty (the declared differences' evidence).
@@ -703,7 +956,15 @@ mod tests {
     fn libble_failures_as_observed() {
         let doc = golden(Phase::Cases);
         let status = |g: &str, case: &str| step(&doc, g, "search", Some(case))["status"].as_u64();
-        for (g, case, want) in [("cat-missing", "cat-missing", 429), ("download-none", "download-none", 429), ("leech-big", "leech-big", 429), ("maintenance", "keyword", 200), ("e403", "keyword", 200), ("e404", "keyword", 200), ("e500", "keyword", 429)] {
+        for (g, case, want) in [
+            ("cat-missing", "cat-missing", 429),
+            ("download-none", "download-none", 429),
+            ("leech-big", "leech-big", 429),
+            ("maintenance", "keyword", 200),
+            ("e403", "keyword", 200),
+            ("e404", "keyword", 200),
+            ("e500", "keyword", 429),
+        ] {
             assert_eq!(status(g, case), Some(want), "{g}");
         }
         assert!(step(&doc, "maintenance", "search", Some("keyword"))["items"].as_array().is_none_or(Vec::is_empty));

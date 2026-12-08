@@ -55,7 +55,15 @@ impl Encoding {
     /// The `Content-Encoding` value sent.
     pub fn header(self) -> &'static str {
         match self {
-            Self::Gzip | Self::GzipChunked | Self::GzipNamed | Self::GzipPlain | Self::GzipCorrupt | Self::GzipTruncated | Self::GzipBadCrc | Self::GzipTrailing | Self::GzipMulti => "gzip",
+            Self::Gzip
+            | Self::GzipChunked
+            | Self::GzipNamed
+            | Self::GzipPlain
+            | Self::GzipCorrupt
+            | Self::GzipTruncated
+            | Self::GzipBadCrc
+            | Self::GzipTrailing
+            | Self::GzipMulti => "gzip",
             Self::XGzip => "x-gzip",
             Self::GzipUpper => "GZIP",
             Self::Br | Self::BrTruncated => "br",
@@ -76,7 +84,11 @@ impl Encoding {
         match self {
             Self::Gzip | Self::GzipChunked | Self::XGzip | Self::GzipUpper => gzip(plain),
             Self::GzipNamed => {
-                let mut e = flate2::GzBuilder::new().filename("page.html").comment("made by the mock").extra(&b"MK\x02\x00ok"[..]).write(Vec::new(), flate2::Compression::default());
+                let mut e = flate2::GzBuilder::new()
+                    .filename("page.html")
+                    .comment("made by the mock")
+                    .extra(&b"MK\x02\x00ok"[..])
+                    .write(Vec::new(), flate2::Compression::default());
                 e.write_all(plain).expect("in memory");
                 e.finish().expect("in memory")
             }
