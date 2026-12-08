@@ -5,8 +5,7 @@
 <h1 align="center">dredgr</h1>
 
 <p align="center">
-  A fast, lean indexer manager, written from scratch in Rust.<br>
-  One program with a web UI built in.
+  A fast, lean indexer manager, written from scratch in Rust.
 </p>
 
 <p align="center">
