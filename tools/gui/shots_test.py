@@ -166,7 +166,7 @@ EXPECT = {
 def gui_headers(gui_rs=ROOT / "crates/dredgr-server/src/gui.rs"):
     """The headers dredgr sends with every GUI file: `HEADERS` of gui.rs."""
     m = re.search(r"^pub const HEADERS: \[\(&str, &str\); (\d+)\] = \[\n(.*?)\n\];$", gui_rs.read_text(), re.M | re.S)
-    pairs = m and re.findall(r'^\s*\("([a-z-]+)", "([^"]*)"\),$', m.group(2), re.M)
+    pairs = m and re.findall(r'\(\s*"([a-z-]+)",\s*"([^"]*)",?\s*\),', m.group(2))
     if not pairs or len(pairs) != int(m.group(1)):
         raise SystemExit("shots_test.py: gui.rs's HEADERS no longer reads as gui_headers expects")
     return tuple(pairs)
