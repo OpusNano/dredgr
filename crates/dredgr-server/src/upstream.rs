@@ -207,8 +207,15 @@ pub fn claim(folder: &Path) -> std::io::Result<()> {
     if ours(folder) { Ok(()) } else { write_meta(folder, &Meta::default()) }
 }
 
+/// The record of `folder`: `<its whole name>.json` beside it (a source's folder name holds dots).
 fn meta_path(folder: &Path) -> PathBuf {
-    folder.with_extension("json")
+    beside(folder, ".json")
+}
+
+fn beside(folder: &Path, suffix: &str) -> PathBuf {
+    let mut name = folder.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
 }
 
 /// What the last complete refresh of a source left: written after its folder.
@@ -258,7 +265,7 @@ pub fn read_meta_at(folder: &Path) -> Option<Meta> {
 
 fn write_meta(folder: &Path, meta: &Meta) -> std::io::Result<()> {
     let path = meta_path(folder);
-    let tmp = folder.with_extension("json.new");
+    let tmp = beside(folder, ".json.new");
     let v = serde_json::json!({ "url": meta.url, "etag": meta.etag, "last_modified": meta.last_modified, "checked": meta.checked, "files": meta.files, "note": meta.note, "blocklisted": meta.blocklisted });
     write_synced(&tmp, v.to_string().as_bytes())?;
     std::fs::rename(&tmp, &path)

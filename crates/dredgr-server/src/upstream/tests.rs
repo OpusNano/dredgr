@@ -85,6 +85,11 @@ fn each_source_has_a_folder_of_its_own() {
     assert!(long.len() <= 69 && !long.starts_with('.'), "{long}");
     assert_eq!(sources(DEFAULT_URL).collect::<Vec<_>>(), [PROWLARR, JACKETT]);
     let data = scratch("folders");
+    assert_eq!(
+        [PROWLARR, JACKETT].map(|u| meta_path(&dir(&data, u))),
+        [PROWLARR, JACKETT].map(|u| root(&data).join(format!("{}.json", folder_name(u)))),
+        "each source's record of its own"
+    );
     assert_eq!(dirs(&data, ""), Vec::<PathBuf>::new());
     let (p, mine) = (dir(&data, PROWLARR), root(&data).join("mine"));
     for d in [&p, &mine, &crate::config::custom_dir(&data)] {
@@ -597,6 +602,40 @@ fn reads_the_repositories_of_prowlarr_and_jackett() {
         );
     }
     assert!(!root.join("none").exists());
+}
+
+/// Two sources whose paths have no dot, like the default ones, so the last dot of each folder's
+/// name is in the host: each keeps a record of its own, and a second start within the day asks
+/// neither again.
+#[tokio::test]
+async fn a_second_start_within_the_day_asks_no_source() {
+    let html = rig_def("dredgrbenchhtml");
+    let body = archive(&[("x.yml", &html)]);
+    let (one, two) = (body.clone(), body);
+    let first = source(move |_, _| ok(DAY1, &one)).await;
+    let second = source(move |_, _| ok(DAY1, &two)).await;
+    let (a, b) =
+        (first.url.replace("package.zip", "zip/refs/heads/master"), second.url.replace("package.zip", "master"));
+    for u in [&a, &b] {
+        let name = folder_name(u);
+        assert!(name.rfind('.') < name.find('-'), "the last dot of {name} is in the host");
+    }
+    let text = format!("{a} {b}");
+    let data = scratch("restart");
+    let st = state(&data, &text);
+    let task = tokio::spawn(run(Arc::clone(&st)));
+    for u in [&a, &b] {
+        until(&st, u, |s| s.last_done.is_some()).await;
+    }
+    task.abort();
+    assert_eq!([&a, &b].map(|u| read_meta(&data, u).map(|m| m.files)), [Some(1), Some(1)]);
+
+    let again = state(&data, &text);
+    let task = tokio::spawn(run(Arc::clone(&again)));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    task.abort();
+    let asked = |s: &Source| s.heads.lock().expect("heads").len();
+    assert_eq!((asked(&first), asked(&second)), (1, 1), "asked once each, within the day");
 }
 
 fn ok_tagged(etag: &str, body: &[u8]) -> Vec<u8> {
