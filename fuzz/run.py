@@ -22,7 +22,9 @@ stopped and the tool versions; a summary goes to stdout and `<dir>/run.log`.
 Run it again to go on: a target that stopped for its stall or budget stays done (`--again` starts
 it over, CPU time counted from zero), an interrupted one resumes from its corpus with the CPU time
 it used counted. SIGHUP is ignored, so the run outlives its terminal; SIGINT or SIGTERM stops
-every worker cleanly and saves the results. Only the standard library; Linux only.
+every worker cleanly and saves the results. A process that has not exited 30 seconds after it was
+told to stop (a stall, the budget, findings, an interrupt) is killed, and the run says so. Only the
+standard library; Linux only.
 """
 
 import argparse
@@ -70,6 +72,9 @@ REBALANCE_S = 600
 # A target gets at most one worker for each this many CPU seconds of budget it has left.
 WORKER_MIN_S = 600
 FAILED_START_S = 10
+# A worker told to stop gets this long to write its last statistics and exit, then it is killed:
+# libFuzzer has hung in a futex after its stop, which held the whole run for 1.5 hours.
+STOP_GRACE_S = 30
 
 STAT_LINE = re.compile(rb"^#(\d+)\s+(\w+)\s+cov: (\d+) ft: (\d+)(?: corp: (\d+)/)?")
 FINAL_EXECS = re.compile(rb"^stat::number_of_executed_units: (\d+)")
@@ -204,6 +209,8 @@ class Process:
         self.final_execs = None
         self.cpu_s = 0.0
         self.stopping = False
+        self.stopped_at = 0.0
+        self.killed = False
         self.artifacts: list[bytes] = []
         fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
         try:
@@ -256,12 +263,14 @@ class Process:
     def stop(self) -> None:
         if not self.stopping:
             self.stopping = True
+            self.stopped_at = now()
             try:
                 os.kill(self.pid, signal.SIGINT)
             except ProcessLookupError:
                 pass
 
     def kill(self) -> None:
+        self.killed = True
         try:
             os.kill(self.pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -663,6 +672,13 @@ class Runner:
             if t.state in ("running", "preparing"):
                 self.log(f"{t.name}: {len(t.workers())} workers, {self.line(t)}")
 
+    def kill_stuck(self) -> None:
+        """Kills each process that has not exited STOP_GRACE_S after it was told to stop."""
+        for p in list(self.procs):
+            if p.stopping and not p.killed and now() - p.stopped_at >= STOP_GRACE_S:
+                self.log(f"{p.target.name}: {p.role} {p.pid} did not exit {STOP_GRACE_S} s after its stop: SIGKILL")
+                p.kill()
+
     def interrupt(self, signum, _frame) -> None:
         if not self.interrupted:
             self.interrupted = True
@@ -684,20 +700,15 @@ class Runner:
         self.build()
         self.save()
         last_save = last_status = now()
-        deadline = None
         while True:
             self.guarded("reaping", self.reap)
             for p in list(self.procs):
                 self.guarded(f"reading {shown(p.log)}", p.poll)
             self.guarded("checking the stop rules", self.check)
             self.guarded("starting processes", self.fill)
+            self.guarded("killing processes that did not stop", self.kill_stuck)
             if not self.procs and (self.interrupted or all(t.state == "done" for t in self.targets)):
                 break
-            if self.interrupted:
-                deadline = deadline or now() + 60
-                if now() > deadline:
-                    for p in self.procs:
-                        p.kill()
             if now() - last_save >= SAVE_S:
                 self.guarded("saving the results", self.save)
                 last_save = now()
