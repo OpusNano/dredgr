@@ -135,12 +135,29 @@ impl Proxy {
         }
     }
 
-    /// The `Proxy-Authorization` value for an HTTP proxy with credentials.
+    /// The `Proxy-Authorization` value for an HTTP proxy with credentials; hidden from the
+    /// log ([`Proxy::hide_credentials`]), as a proxy may quote it back in a refusal.
     pub fn basic(&self) -> Option<String> {
+        self.hide_credentials();
+        self.token().map(|t| format!("Basic {t}"))
+    }
+
+    fn token(&self) -> Option<String> {
         if self.kind != Kind::Http || self.username.is_empty() {
             return None;
         }
-        Some(format!("Basic {}", base64(format!("{}:{}", self.username, self.password).as_bytes())))
+        Some(base64(format!("{}:{}", self.username, self.password).as_bytes()))
+    }
+
+    /// Hide its user, password and Basic token from the log, in place of those of the proxy at
+    /// the same address before.
+    pub fn hide_credentials(&self) {
+        let name = format!("proxy {} {}", self.kind.word(), self.address());
+        let token = self.token();
+        crate::log::hide::keep(
+            &name,
+            [self.username.as_str(), self.password.as_str()].into_iter().chain(token.as_deref()),
+        );
     }
 
     fn refused(&self, why: impl std::fmt::Display) -> TransportError {
@@ -230,7 +247,9 @@ impl Configured {
 pub struct Proxies(Vec<Configured>);
 
 impl Proxies {
+    /// Their users and passwords are hidden from the log from now on ([`Proxy::hide_credentials`]).
     pub fn new(all: Vec<Configured>) -> Proxies {
+        all.iter().filter_map(|c| c.via.proxy()).for_each(Proxy::hide_credentials);
         Proxies(all)
     }
 
@@ -314,7 +333,13 @@ fn yes() -> bool {
 impl Global {
     /// From the text the store keeps (JSON: `kind`, `host`, `port`, `username`, `password`,
     /// `bypass`, `bypass_local`, true when left out, as Prowlarr's default), checked.
+    /// Its user and password are hidden from the log from now on, before it is read: the
+    /// reader's errors quote the values they refuse.
     pub fn from_text(text: &str) -> Result<Global, String> {
+        if let Ok(serde_json::Value::Object(o)) = serde_json::from_str(text) {
+            let credentials = ["username", "password"].into_iter().filter_map(|k| o.get(k)?.as_str());
+            crate::log::hide::keep("global proxy", credentials);
+        }
         let t: GlobalText = serde_json::from_str(text).map_err(|e| format!("not a proxy ({e})"))?;
         let g = Global {
             proxy: Arc::new(Proxy {
@@ -328,6 +353,7 @@ impl Global {
             bypass_local: t.bypass_local,
         };
         g.check()?;
+        g.proxy.hide_credentials();
         Ok(g)
     }
 

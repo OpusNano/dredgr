@@ -292,6 +292,7 @@ async fn serve(
     let settings = Settings::resolve(&config.settings(), &settings)?;
     crate::log::set_level(settings.values.log_level);
     let api_key = crate::settings::api_key(config.api_key.as_deref(), stored_key)?;
+    crate::log::hide::keep("api key", [&api_key]);
     let api_key_given = config.api_key_given().map(|(_, source)| source);
     let user = user.and_then(|(name, hash)| {
         crate::auth::User::from_rows(name, &hash)

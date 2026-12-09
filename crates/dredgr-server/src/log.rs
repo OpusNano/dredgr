@@ -14,7 +14,7 @@
 //!   up to `dredgr.4.txt`; the oldest dropped): at most [`FILES`] files, 5 MiB. Prowlarr keeps
 //!   `prowlarr.txt` and numbered older files of 1 MB each the same way.
 //! - The folder and the files are the owner's alone, as the store (lines name indexers and
-//!   sites; secrets are redacted where they are written, `Indexer::redact`).
+//!   sites; every line is scrubbed of the secrets registered with [`hide`] and of links' keys).
 //! - A file that cannot be written is let go after one line on stdout saying why; stdout goes on.
 //! - While someone follows the log ([`tail`]: `GET /events?log=`), each line is also
 //!   handed to them; with nobody following, that costs one relaxed load.
@@ -25,6 +25,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
+pub mod hide;
 pub mod read;
 
 crate::openapi::api_enum! {
@@ -180,10 +181,16 @@ pub fn to_file(dir: &Path) -> std::io::Result<()> {
 /// line costs its call site only the arguments.
 pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
-    let line = line(now.as_millis() as i64, level, message);
+    let text = std::fmt::format(message);
+    let text = hide::scrub(&text).unwrap_or(text);
+    let line = line(now.as_millis() as i64, level, format_args!("{text}"));
     // Under the lock, so stdout and the file hold the lines in the same order.
     let mut file = FILE.lock().unwrap_or_else(|e| e.into_inner());
     stdout(&line);
+    #[cfg(test)]
+    for sink in CAPTURES.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        sink.lock().unwrap_or_else(|e| e.into_inner()).push(line.clone());
+    }
     if let Some(sink) = file.as_mut()
         && let Err(e) = sink.write(line.as_bytes())
     {
@@ -198,11 +205,42 @@ pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
     if FOLLOWING.load(Ordering::Relaxed) > 0
         && let Some(tx) = TAIL.get()
     {
-        let mut text = std::fmt::format(message);
+        let mut text = text;
         while text.ends_with('\n') {
             text.pop();
         }
         let _ = tx.send(Line { at_ms: now.as_millis() as i64, level, message: text.into() });
+    }
+}
+
+#[cfg(test)]
+type CaptureSink = Arc<Mutex<Vec<String>>>;
+
+#[cfg(test)]
+static CAPTURES: Mutex<Vec<CaptureSink>> = Mutex::new(Vec::new());
+
+/// Every line written while it lives, as written (other tests' lines included: tests run at
+/// once in one process).
+#[cfg(test)]
+pub struct Capture(CaptureSink);
+
+#[cfg(test)]
+impl Capture {
+    pub fn start() -> Capture {
+        let sink = Arc::default();
+        CAPTURES.lock().unwrap_or_else(|e| e.into_inner()).push(Arc::clone(&sink));
+        Capture(sink)
+    }
+
+    pub fn lines(&self) -> Vec<String> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+}
+
+#[cfg(test)]
+impl Drop for Capture {
+    fn drop(&mut self) {
+        CAPTURES.lock().unwrap_or_else(|e| e.into_inner()).retain(|s| !Arc::ptr_eq(s, &self.0));
     }
 }
 

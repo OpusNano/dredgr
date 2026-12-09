@@ -9192,4 +9192,365 @@ mod tests {
             }
         }
     }
+
+    /// Known secrets and the forms a line could carry them in: as written, and URL-encoded (a
+    /// space as `+` or `%20`, hex in either case).
+    fn leak_forms(value: &str) -> Vec<String> {
+        let mut plus = String::new();
+        for b in value.bytes() {
+            match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => plus.push(char::from(b)),
+                b' ' => plus.push('+'),
+                _ => plus.push_str(&format!("%{b:02X}")),
+            }
+        }
+        let space = plus.replace('+', "%20");
+        let mut out = Vec::new();
+        for v in [value.to_string(), plus.clone(), space.clone(), plus.to_lowercase(), space.to_lowercase()] {
+            if !out.contains(&v) {
+                out.push(v);
+            }
+        }
+        out
+    }
+
+    /// Whether `line` holds `value` as the log must not: anywhere for a value of
+    /// [`crate::log::hide::WHOLE_MIN`] bytes or more, standing alone (no letter, digit or
+    /// non-ASCII byte right before or after) for a shorter one.
+    fn leaks(line: &str, value: &str) -> bool {
+        if value.len() >= crate::log::hide::WHOLE_MIN {
+            return line.contains(value);
+        }
+        let word = |c: u8| c.is_ascii_alphanumeric() || c >= 0x80;
+        let b = line.as_bytes();
+        line.match_indices(value)
+            .any(|(i, _)| (i == 0 || !word(b[i - 1])) && !b.get(i + value.len()).is_some_and(|&c| word(c)))
+    }
+
+    /// With the log at `debug`, an indexer on a login site (a short user name, a password that
+    /// URL encoding changes, a session cookie, download links carrying a passkey nobody
+    /// configured) is added, tested, searched and grabbed from while its login is refused and
+    /// then works, an app refuses dredgr's sync (an address carrying a user and password is
+    /// refused when saved, its values logged nowhere), a
+    /// proxy with credentials fails a test and a search, and a webhook with a token in its path
+    /// and credentials fails: every site, app, proxy and webhook echoes the secrets it was sent
+    /// in its errors, and no line written shows any of them in any form.
+    #[tokio::test]
+    async fn no_secret_reaches_the_log() {
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        const USER: &str = "u7";
+        const PASSWORD: &str = "Pw3 Xq+Rz/vK8n";
+        const SITE_PASSKEY: &str = "sk9f3QwLeakPasskey7Z";
+        const SESSION: &str = "ss5Kq2LeakSession8Wd";
+        const REFUSED_COOKIE: &str = "rf7Hq4LeakRefusedCk";
+        const APP_KEY: &str = "ak4Rt9LeakAppKey2Mx";
+        const APP_USER: &str = "a8";
+        const APP_PASS: &str = "ap6 Lk+Vz/LeakUrlPw";
+        const DREDGR_KEY: &str = "k/y+1";
+        const PROXY_USER: &str = "q9";
+        const PROXY_PASS: &str = "pp2 Hy+Ux/LeakProxy";
+        const HOOK_USER: &str = "h5";
+        const HOOK_PASS: &str = "hp8 Jw+Tc/LeakHook";
+        const HOOK_TOKEN: &str = "Tk3LeakHookToken9Qw2Ze7R";
+        const UNREACHED_TOKEN: &str = "Uh6LeakUnreachedTokenP4x";
+        let proxy_basic = crate::proxy::base64(format!("{PROXY_USER}:{PROXY_PASS}").as_bytes());
+        let hook_basic = crate::proxy::base64(format!("{HOOK_USER}:{HOOK_PASS}").as_bytes());
+
+        let fx = Stored::empty_with("no-secret-in-log", |s| {
+            s.limits = crate::transport::Limits {
+                spacing: Duration::from_millis(5),
+                tracker_spacing: false,
+                ..Default::default()
+            }
+        })
+        .await;
+        let s = &fx.state;
+        crate::log::hide::keep("api key", [DREDGR_KEY]);
+        crate::log::set_level(crate::log::Level::Debug);
+        let capture = crate::log::Capture::start();
+
+        let refuse = Arc::new(AtomicBool::new(true));
+        let r = Arc::clone(&refuse);
+        let site = crate::transport::tests::server(move |head, body| {
+            let target = head.split(' ').nth(1).unwrap_or("").trim_start_matches('/').to_string();
+            let cookie = head.lines().find(|l| l.to_ascii_lowercase().starts_with("cookie:")).unwrap_or("").to_string();
+            let session = cookie.contains(&format!("sid={SESSION}"));
+            let html = |status: u16, b: String| {
+                (status, vec![("Content-Type".to_string(), "text/html".to_string())], b.into_bytes(), Duration::ZERO)
+            };
+            let logout = "<a href=\"logout.php\">Logout</a>";
+            match target.split('?').next().unwrap_or("") {
+                "takelogin.php" if r.load(SeqCst) => {
+                    let form = String::from_utf8_lossy(body);
+                    let mut a = html(
+                        200,
+                        format!("<html><body><div class=\"error\">Wrong password {PASSWORD} for {USER}; you sent {form}</div></body></html>"),
+                    );
+                    a.1.push(("Set-Cookie".into(), format!("sid={REFUSED_COOKIE}; path=/")));
+                    a
+                }
+                "takelogin.php" => (
+                    302,
+                    vec![
+                        ("Location".into(), "index.php".into()),
+                        ("Set-Cookie".into(), format!("sid={SESSION}; path=/")),
+                    ],
+                    Vec::new(),
+                    Duration::ZERO,
+                ),
+                "index.php" if session => html(200, format!("<html><body>{logout}</body></html>")),
+                "browse.php" if session => html(
+                    200,
+                    format!(
+                        "<html><body>{logout}<table id=\"torrents\"><tbody>\
+<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
+<td><a href=\"download.php?id=7&amp;passkey={SITE_PASSKEY}\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
+<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr></tbody></table></body></html>"
+                    ),
+                ),
+                "download.php" if session && target.contains("id=7&") => (
+                    200,
+                    vec![("Content-Type".into(), "application/x-bittorrent".into())],
+                    b"d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee".to_vec(),
+                    Duration::ZERO,
+                ),
+                "download.php" if session && target.contains("id=8&") => {
+                    html(500, format!("no torrent for passkey {SITE_PASSKEY}, user {USER} ({PASSWORD}), {cookie}"))
+                }
+                "download.php" if session => (
+                    302,
+                    vec![("Location".into(), format!("gone.php?returnto=download.php%3Fid%3D9%26passkey%3D{SITE_PASSKEY}"))],
+                    Vec::new(),
+                    Duration::ZERO,
+                ),
+                "gone.php" => html(404, format!("<html><body>{logout} gone: {target} for {USER}</body></html>")),
+                "login.php" => html(200, "<html><body><form action=\"takelogin.php\" method=\"post\"></form></body></html>".into()),
+                _ => (302, vec![("Location".into(), "login.php".into())], Vec::new(), Duration::ZERO),
+            }
+        })
+        .await;
+        let indexer = |name: &str, base: &str, tags: Value| json!({ "name": name, "kind": "definition", "definition": "dredgrbenchlogin", "baseUrl": base, "tags": tags, "settings": [{ "name": "username", "value": USER }, { "name": "password", "value": PASSWORD }] });
+        let feed = |id: u64, q: &str| {
+            let req = Request::builder()
+                .uri(format!("/{id}/api?t=search&q={q}&apikey=k/y%2B1"))
+                .header("host", "localhost:9696")
+                .body(Full::new(Bytes::new()))
+                .expect("request");
+            serve(Arc::clone(s), req)
+        };
+        let grab = |id: u64, link: String| {
+            let token = s.links.seal(u32::try_from(id).expect("u32"), "", &link);
+            let req = Request::builder()
+                .uri(format!("/{id}/download?link={token}&file=Row+One"))
+                .header("user-agent", "Sonarr/4.0.9.2244")
+                .body(Full::new(Bytes::new()))
+                .expect("request");
+            serve(Arc::clone(s), req)
+        };
+
+        let hook_got = Arc::new(std::sync::Mutex::new(0usize));
+        let g = Arc::clone(&hook_got);
+        let hook_site = crate::transport::tests::server(move |head, _| {
+            *g.lock().expect("hook") += 1;
+            let auth = head.lines().find(|l| l.to_ascii_lowercase().starts_with("authorization:")).unwrap_or("");
+            let target = head.split(' ').nth(1).unwrap_or("");
+            let body = format!("refused {target} with {auth} ({HOOK_USER}:{HOOK_PASS})");
+            (500, Vec::new(), body.into_bytes(), Duration::ZERO)
+        })
+        .await;
+        let hook = json!({ "name": "leakhook", "url": format!("{hook_site}hooks/{HOOK_TOKEN}/post"), "username": HOOK_USER, "password": HOOK_PASS, "onGrab": true });
+        let refused = send_json(s, "POST", "/dredgr/v1/webhooks", hook.clone()).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{}", refused.body);
+        let saved = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", hook).await;
+        assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+        let unreached = json!({ "name": "leakunreached", "url": format!("http://127.0.0.1:{}/hooks/{UNREACHED_TOKEN}/post", crate::REFUSING_PORT), "username": HOOK_USER, "password": HOOK_PASS, "onGrab": true });
+        let saved = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", unreached).await;
+        assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+
+        let refused = send_json(s, "POST", "/dredgr/v1/indexers", indexer("leakcheck", &site, json!([]))).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "the login refused: {}", refused.body);
+        let made =
+            send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", indexer("leakcheck", &site, json!([]))).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+        let id = made.body["id"].as_u64().expect("id");
+        assert_ne!(feed(id, "Row").await.status(), StatusCode::OK, "the login refused");
+        let tested = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some(DREDGR_KEY)).await;
+        assert_eq!((tested.status, &tested.body["ok"]), (StatusCode::OK, &json!(false)), "{}", tested.body);
+
+        refuse.store(false, SeqCst);
+        let tested = ask(s, "POST", &format!("/dredgr/v1/indexers/{id}/test"), Some(DREDGR_KEY)).await;
+        assert_eq!((tested.status, &tested.body["ok"]), (StatusCode::OK, &json!(true)), "{}", tested.body);
+        let found = feed(id, "Row").await;
+        assert_eq!(found.status(), StatusCode::OK);
+        let found =
+            String::from_utf8(found.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8");
+        assert!(found.contains("Row One 2024 1080p"), "{found}");
+        let grabbed = grab(id, format!("{site}download.php?id=7&passkey={SITE_PASSKEY}")).await;
+        assert_eq!(grabbed.status(), StatusCode::OK);
+        for n in [8, 9] {
+            let failed = grab(id, format!("{site}download.php?id={n}&passkey={SITE_PASSKEY}")).await;
+            assert_ne!(failed.status(), StatusCode::OK, "grab {n}");
+        }
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
+        let proxy_port = listener.local_addr().expect("addr").port();
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match sock.read(&mut chunk).await {
+                            Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
+                            _ => return,
+                        }
+                    }
+                    let head = String::from_utf8_lossy(&buf).to_string();
+                    let auth = head
+                        .lines()
+                        .find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case("proxy-authorization")))
+                        .map_or("", |(_, v)| v.trim());
+                    let why = format!("Refused {PROXY_USER}:{PROXY_PASS} {auth}");
+                    let answer = format!(
+                        "HTTP/1.1 502 {why}\r\ncontent-type: text/plain\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{why}",
+                        why.len()
+                    );
+                    let _ = sock.write_all(answer.as_bytes()).await;
+                });
+            }
+        });
+        let tag = send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "leakvpn" })).await.body["id"].clone();
+        let proxy = json!({ "name": "leakproxy", "kind": "http", "host": "127.0.0.3", "port": proxy_port, "username": PROXY_USER, "password": PROXY_PASS, "tags": [tag] });
+        let saved = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", proxy).await;
+        assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+        let proxy_id = saved.body["id"].as_u64().expect("id");
+        let behind = send_json(
+            s,
+            "POST",
+            "/dredgr/v1/indexers?forceSave=true",
+            indexer("leakproxied", &site.replace("http://", "https://"), json!([tag])),
+        )
+        .await;
+        assert_eq!(behind.status, StatusCode::CREATED, "{}", behind.body);
+        let behind = behind.body["id"].as_u64().expect("id");
+        let tested = ask(s, "POST", &format!("/dredgr/v1/proxies/{proxy_id}/test"), Some(DREDGR_KEY)).await;
+        assert_eq!((tested.status, &tested.body["ok"]), (StatusCode::OK, &json!(false)), "{}", tested.body);
+        assert_ne!(feed(behind, "Row").await.status(), StatusCode::OK, "the proxy fails");
+
+        let app_site = crate::transport::tests::server(move |head, body| {
+            let target = head.split(' ').nth(1).unwrap_or("").to_string();
+            let key = head
+                .lines()
+                .find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case("x-api-key")))
+                .map_or("", |(_, v)| v.trim())
+                .to_string();
+            let entry: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+            let entry_key = entry["fields"]
+                .as_array()
+                .and_then(|f| f.iter().find(|f| f["name"] == "apiKey"))
+                .and_then(|f| f["value"].as_str())
+                .unwrap_or_default()
+                .to_string();
+            let headers = vec![
+                ("Content-Type".to_string(), "application/json".to_string()),
+                ("X-Application-Version".to_string(), "4.0.9.2244".to_string()),
+            ];
+            let field = |name: &str, value: Value| json!({ "name": name, "value": value, "label": name });
+            let schema = |protocol: &str, implementation: &str| {
+                json!({ "configContract": format!("{implementation}Settings"), "enableAutomaticSearch": true, "enableInteractiveSearch": true, "enableRss": true, "id": 0, "implementation": implementation, "implementationName": implementation, "name": "", "priority": 25, "protocol": protocol, "supportsRss": true, "supportsSearch": true, "tags": [],
+                    "fields": [field("baseUrl", json!("")), field("apiPath", json!("/api")), field("apiKey", Value::Null), field("categories", json!([5030, 5040])), field("animeCategories", json!([])), field("animeStandardFormatSearch", json!(false)), field("additionalParameters", Value::Null), field("minimumSeeders", json!(1)), field("seedCriteria.seedRatio", Value::Null), field("seedCriteria.seedTime", Value::Null), field("seedCriteria.seasonPackSeedTime", Value::Null)] })
+            };
+            let refusal = json!([{ "propertyName": "", "errorMessage": format!("Unable to connect with key {key}: the indexer refused key {entry_key}"), "isWarning": false }]);
+            let method = head.split(' ').next().unwrap_or("");
+            let (status, answer) = match (method, target.split('?').next().unwrap_or("")) {
+                ("GET", "/api/v3/indexer/schema") => {
+                    (200, json!([schema("usenet", "Newznab"), schema("torrent", "Torznab")]))
+                }
+                ("GET", "/api/v3/indexer") => (200, json!([])),
+                ("POST" | "PUT", p) if p.starts_with("/api/v3/indexer") => (400, refusal),
+                _ => (404, json!({ "message": format!("NotFound with key {key}") })),
+            };
+            (status, headers, answer.to_string().into_bytes(), Duration::ZERO)
+        })
+        .await;
+        let with_user = app_site
+            .trim_end_matches('/')
+            .replace("http://", &format!("http://{APP_USER}:{}@", leak_forms(APP_PASS)[2]));
+        let app = |url: &str| json!({ "name": "leakapp", "kind": "sonarr", "baseUrl": url, "apiKey": APP_KEY, "dredgrUrl": "http://127.0.0.1:9696" });
+        let refused = send_json(s, "POST", "/dredgr/v1/apps?forceSave=true", app(&with_user)).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "a user and password in the address: {}", refused.body);
+        let app = app(app_site.trim_end_matches('/'));
+        let refused = send_json(s, "POST", "/dredgr/v1/apps", app.clone()).await;
+        assert_eq!(refused.status, StatusCode::BAD_REQUEST, "the app's test fails: {}", refused.body);
+        let saved = send_json(s, "POST", "/dredgr/v1/apps?forceSave=true", app).await;
+        assert_eq!(saved.status, StatusCode::CREATED, "{}", saved.body);
+        let app_id = saved.body["id"].as_u64().expect("id");
+        let synced = send_json(s, "POST", &format!("/dredgr/v1/apps/{app_id}/sync"), json!(null)).await;
+        assert!(!synced.status.is_server_error(), "{}", synced.body);
+        let tested = send_json(s, "POST", &format!("/dredgr/v1/apps/{app_id}/test"), json!(null)).await;
+        assert_eq!(tested.status, StatusCode::OK, "{}", tested.body);
+
+        for _ in 0..500 {
+            if capture.lines().iter().any(|l| l.contains("leakunreached") && l.contains("not sent")) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let lines = capture.lines();
+        drop(capture);
+        let mine = |l: &&String| ["leak", "app 1"].iter().any(|n| l.contains(n));
+        let seen = |what: &str, all: &[&str]| {
+            assert!(
+                lines.iter().any(|l| all.iter().all(|w| l.contains(w))),
+                "no line of {what} ({all:?}) among:\n{}",
+                lines.iter().filter(mine).cloned().collect::<String>()
+            );
+        };
+        seen("the add's failed test", &["leakcheck", "not added", "test failed"]);
+        seen("the failed test", &["leakcheck", "tested through the API: does not work"]);
+        seen("the failed search", &["leakcheck", "search failed"]);
+        seen("the search's debug line", &["leakcheck", "q=Row", "release(s)"]);
+        seen("the failed login", &["leakcheck", "search failed: login failed"]);
+        seen("the failed grab", &["leakcheck", "grab failed"]);
+        seen("the proxy's failed test", &["leakproxy", "tested through the API"]);
+        seen("the search through the proxy", &["leakproxied", "search failed"]);
+        seen("the app's failed test", &["leakapp", "test failed"]);
+        seen("the app's failed sync", &[&format!("app {app_id}: indexer {id}: Not added")]);
+        seen("the webhook's failed test", &["leakhook", "test failed"]);
+        seen("the webhook's failed grab event", &["leakhook", "not sent"]);
+        seen("the unreached webhook's grab event", &["leakunreached", "not sent"]);
+        assert!(*hook_got.lock().expect("hook") >= 2, "the webhook was sent its test and the grab");
+
+        let mut secrets: Vec<(&str, String)> = Vec::new();
+        for (what, value) in [
+            ("user name", USER),
+            ("password", PASSWORD),
+            ("site passkey", SITE_PASSKEY),
+            ("session cookie", SESSION),
+            ("refused login's cookie", REFUSED_COOKIE),
+            ("app key", APP_KEY),
+            ("app URL user", APP_USER),
+            ("app URL password", APP_PASS),
+            ("dredgr's key", DREDGR_KEY),
+            ("proxy user", PROXY_USER),
+            ("proxy password", PROXY_PASS),
+            ("webhook user", HOOK_USER),
+            ("webhook password", HOOK_PASS),
+            ("webhook token", HOOK_TOKEN),
+            ("unreached webhook's token", UNREACHED_TOKEN),
+        ] {
+            secrets.extend(leak_forms(value).into_iter().map(|v| (what, v)));
+        }
+        secrets.push(("proxy Basic", proxy_basic));
+        secrets.push(("webhook Basic", hook_basic));
+        let found: Vec<String> = lines
+            .iter()
+            .flat_map(|l| {
+                secrets.iter().filter(|(_, v)| leaks(l, v)).map(move |(what, v)| format!("{what} ({v}) in: {l}"))
+            })
+            .collect();
+        assert!(found.is_empty(), "secrets in the log:\n{}", found.join(""));
+        fx.done().await;
+    }
 }

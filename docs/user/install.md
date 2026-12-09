@@ -399,7 +399,27 @@ folder. More: [configuration.md](configuration.md#backups).
 - Docker, Unraid, TrueNAS: `docker logs dredgr` (the image has no shell, so `docker exec` does
   not work).
 - Everywhere: `logs/dredgr.txt` in the data folder.
-- More detail: set `DREDGR_LOG_LEVEL=debug`. Keys, passwords and cookies never go in the log.
+- More detail: set `DREDGR_LOG_LEVEL=debug`.
+
+**What the log hides.** Every line is written with these replaced by `<redacted>`:
+
+- dredgr's API key; each indexer's settings except checkboxes and choices (user names, passwords,
+  cookies, passkeys, API keys), also as a URL writes them; a Generic Torznab or Newznab key;
+- the cookies a site hands dredgr after a login, when 8 characters or longer;
+- the API key dredgr sends an app; a webhook's user, password and the parts of its address's
+  path of 16 characters or more (where Discord and Slack keep the token); each proxy's user and
+  password;
+- in any address: the user and password (`http://user:pass@host`) and the value of parameters
+  such as `passkey`, `apikey`, `key`, `token`, `auth`, `sid`, `pass` and `password`.
+
+A value of 4 characters or more is hidden wherever it appears. A shorter one is hidden only
+where it stands alone, not inside a longer word, so a 2-letter user name `ab` also hides the
+word "ab" but not "cab".
+
+**Before you share a log**, read it: it still names your indexers, their sites and your searches,
+and shows the data folder and the addresses of your apps. A secret dredgr does not know is not
+hidden: a passkey a site puts in a link's path (`/rss/<passkey>/`) or under a name not listed
+above.
 
 | You see | Do this |
 |---|---|

@@ -202,9 +202,11 @@ pub struct Ready {
     pub unsupported: Option<String>,
     /// Spacing between requests to the site: Prowlarr's 2 s, or the definition's larger delay.
     pub gap: Duration,
-    /// Values never written to a log or an error answer ([`Indexer::redact`]): the definition's
-    /// text and password settings as set.
+    /// Values never written to an error answer ([`Indexer::redact`]): the definition's
+    /// text and password settings as set, of [`SECRET_MIN`] bytes or more.
     pub secrets: Vec<String>,
+    /// The same values of any length, hidden from the log while this lives.
+    pub hidden: crate::log::hide::Hidden,
 }
 
 /// An indexer's back-off and what its status shows; kept in the store across restarts.
@@ -300,6 +302,8 @@ pub struct Indexer {
     /// A Generic Torznab or Newznab site's API key (as written and URL-encoded); a definition's
     /// secrets are its `Ready`'s.
     secrets: Vec<String>,
+    /// That key, of any length, hidden from the log while this lives.
+    _hidden: crate::log::hide::Hidden,
     /// Where the session and the back-off go when they change; none in tests
     /// that do not save.
     saver: Option<Arc<crate::store::Saver>>,
@@ -404,9 +408,11 @@ impl Indexer {
     /// An indexer whose transport cuts attempts at these limits (tests use short ones).
     pub fn with_limits(cfg: IndexerConfig, limits: Limits) -> Indexer {
         let mut secrets = Vec::new();
-        if let Some(key) = cfg.generic().and_then(|(g, _)| g.api_key.as_deref()).filter(|k| k.len() >= SECRET_MIN) {
+        let key = cfg.generic().and_then(|(g, _)| g.api_key.as_deref());
+        if let Some(key) = key.filter(|k| k.len() >= SECRET_MIN) {
             add_secret(&mut secrets, key);
         }
+        let hidden = crate::log::hide::hide(key);
         Indexer {
             id: cfg.id,
             name: cfg.name.clone(),
@@ -420,6 +426,7 @@ impl Indexer {
             flights: Mutex::new(HashMap::new()),
             transport: Transport::new(limits),
             secrets,
+            _hidden: hidden,
             saver: None,
             session_digest: None,
             uses: Arc::default(),
@@ -446,7 +453,9 @@ impl Indexer {
         self.saver = Some(Arc::clone(saver));
         self.session_digest = crate::store::sessions::credentials(&self.cfg);
         if let Some(cookies) = cookies.filter(|_| self.session_digest.is_some()) {
-            self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
+            let session = Session::from_cookies(cookies);
+            self.hide_session(&session);
+            self.session.get_mut().expect("session lock").session = session;
         }
         if let Some(b) = backoff {
             *self.backoff.get_mut().expect("backoff lock") = b;
@@ -470,7 +479,9 @@ impl Indexer {
         let same = crate::store::sessions::credentials(&self.cfg);
         if same.is_some() && same == crate::store::sessions::credentials(&old.cfg) {
             let cookies = old.session.lock().expect("session lock").session.cookies().to_vec();
-            self.session.get_mut().expect("session lock").session = Session::from_cookies(cookies);
+            let session = Session::from_cookies(cookies);
+            self.hide_session(&session);
+            self.session.get_mut().expect("session lock").session = session;
         }
         self
     }
@@ -706,6 +717,7 @@ impl Indexer {
                     unsupported: None,
                     gap,
                     secrets: Vec::new(),
+                    hidden: crate::log::hide::hide([""; 0]),
                 })))
             })
             .await?;
@@ -1267,10 +1279,18 @@ impl Indexer {
                 let changed = shared.session.cookies() != session.cookies();
                 shared.session = session;
                 if changed {
+                    self.hide_session(&shared.session);
                     self.save_session(&shared.session);
                 }
             }
         }
+    }
+
+    /// Hide the session's cookie values of [`SESSION_MIN`] bytes or more from the log, in place of
+    /// the ones of the session before.
+    fn hide_session(&self, session: &Session) {
+        let values = session.cookies().iter().map(|(_, v)| v.as_str()).filter(|v| v.len() >= SESSION_MIN);
+        crate::log::hide::keep(&format!("indexer {} {} session", self.id, self.cfg.base_url), values);
     }
 
     /// Hand the session to the store (called under the session lock, so the saves keep the order
@@ -1354,6 +1374,7 @@ impl Indexer {
                                     shared.logins += 1;
                                     *seen = shared.logins;
                                     if changed {
+                                        self.hide_session(&shared.session);
                                         self.save_session(&shared.session);
                                     }
                                 }
@@ -1698,9 +1719,19 @@ fn native_ready(
     for s in native.secrets().into_iter().filter(|s| s.len() >= SECRET_MIN) {
         add_secret(&mut secrets, s);
     }
+    let hidden = crate::log::hide::hide(native.secrets());
     let (sitelink, privacy, gap) =
         (native.base_url().to_string(), Some(native.spec().privacy), transport.tracker_spacing(native.spacing()));
-    Ok(Arc::new(Ready { engine: Engine::Native(native), caps, sitelink, privacy, unsupported: None, gap, secrets }))
+    Ok(Arc::new(Ready {
+        engine: Engine::Native(native),
+        caps,
+        sitelink,
+        privacy,
+        unsupported: None,
+        gap,
+        secrets,
+        hidden,
+    }))
 }
 
 fn compile(
@@ -1748,7 +1779,11 @@ fn compile(
     let gap = delay.map_or(spacing, |d| d.max(spacing));
     let unsupported = def.unsupported().map(str::to_string);
     let (sitelink, privacy) = (config.sitelink.clone(), def.definition.privacy);
-    let secrets = secrets_of(&crate::catalogue::settings_of(&def.definition), settings);
+    let declared = crate::catalogue::settings_of(&def.definition);
+    let secrets = secrets_of(&declared, settings);
+    let hidden = crate::log::hide::hide(
+        settings.iter().filter(|(k, _)| crate::catalogue::is_secret(&declared, k)).map(|(_, v)| v),
+    );
     Ok(Arc::new(Ready {
         engine: Engine::Definition { def, config },
         caps,
@@ -1757,12 +1792,18 @@ fn compile(
         unsupported,
         gap,
         secrets,
+        hidden,
     }))
 }
 
 /// Values shorter than this are not redacted: they would hide every such run of characters in a
 /// message ("1", "en") and keep nothing secret.
 const SECRET_MIN: usize = 4;
+
+/// The shortest cookie value hidden from the log: sessions and tokens are longer, while shorter
+/// values are a site's preferences (`lang=en`, `theme=dark`), which would hide those words from
+/// every line.
+const SESSION_MIN: usize = 8;
 
 /// The values of every setting but a checkbox's or a select's: credentials, keys,
 /// cookies, passkeys, user names (all of upstream's text settings are such values or harmless to

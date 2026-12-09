@@ -1098,6 +1098,7 @@ impl Transport {
         json: Option<&[u8]>,
         limit: Duration,
     ) -> Result<Response, TransportError> {
+        hide_credentials(url, headers);
         self.call_via(self.route(&Site::of(url)?), method, url, headers, json, limit).await
     }
 
@@ -1330,6 +1331,24 @@ fn same_proxy(a: Option<&Arc<Proxy>>, b: Option<&Arc<Proxy>>) -> bool {
 /// query, and messages reach the apps and the log.
 pub(crate) fn without_query(url: &str) -> &str {
     url.split(['?', '#']).next().unwrap_or("")
+}
+
+/// The values of `headers` that carry credentials (an API key, an `Authorization`, cookies)
+/// hidden from the log for `url`'s host, in place of those the last request to it sent: the
+/// error a request returns may be logged after the caller let go of them.
+fn hide_credentials(url: &str, headers: &[(&str, &str)]) {
+    let mut values = Vec::new();
+    for (name, value) in headers {
+        if name.eq_ignore_ascii_case("x-api-key") {
+            values.push(*value);
+        } else if name.eq_ignore_ascii_case("authorization") {
+            values.push(*value);
+            values.extend(value.split_once(' ').map(|(_, token)| token.trim()));
+        } else if name.eq_ignore_ascii_case("cookie") {
+            values.extend(value.split(';').filter_map(|c| c.split_once('=')).map(|(_, v)| v.trim()));
+        }
+    }
+    crate::log::hide::keep(&format!("call {}", host_of(url).unwrap_or(url)), values);
 }
 
 /// The host (and port) of an absolute URL.

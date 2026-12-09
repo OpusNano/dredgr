@@ -212,10 +212,25 @@ pub fn source(check: HealthCheck) -> &'static str {
     }
 }
 
+/// What a webhook's address and login hold that must stay out of the log: the user and
+/// password, and the path segments of [`TOKEN_MIN`] bytes or more, where services such as
+/// Discord and Slack put the token that lets anyone post (query values and a URL's own
+/// user and password are hidden by name, `log::hide`).
+fn webhook_secrets(w: &Webhook) -> Vec<&str> {
+    let path = w.url.split_once("://").map_or("", |(_, rest)| rest.split(['?', '#']).next().unwrap_or(""));
+    let segments = path.split('/').skip(1).filter(|s| s.len() >= TOKEN_MIN);
+    [w.username.trim(), w.password.trim()].into_iter().filter(|v| !v.is_empty()).chain(segments).collect()
+}
+
+/// The shortest path segment of a webhook's address taken for a token: Discord's are 68 bytes,
+/// Slack's 24, while words of a path (`webhooks`, `services`, `api`) are shorter.
+const TOKEN_MIN: usize = 16;
+
 /// Send `body` to `w`: its method, JSON, Basic credentials when a user name or password is set
 /// (Prowlarr's rule), through the apps' transport (the global proxy, certificate validation).
 /// An answer of 2xx is success; the error says what went wrong.
 pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String> {
+    crate::log::hide::keep(&format!("webhook {} {}", w.id, w.url), webhook_secrets(w));
     let auth = (!w.username.trim().is_empty() || !w.password.trim().is_empty())
         .then(|| format!("Basic {}", crate::proxy::base64(format!("{}:{}", w.username, w.password).as_bytes())));
     let mut headers = vec![("Accept", "application/json")];
