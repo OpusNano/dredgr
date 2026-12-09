@@ -1484,9 +1484,9 @@ class Flows(unittest.TestCase):
         status = lambda i: p.text_content(f"tr[data-id='{i}'] .c-status")  # noqa: E731
         self.assertEqual(status(1), "OK")
         self.assertIn("Failing", status(2))
-        self.assertEqual(status(3), "Sync off")
-        self.assertNotIn("Not yet", p.text_content("tr[data-id='1'] .c-sync"))
-        self.assertEqual(p.text_content("tr[data-id='2'] .c-sync"), "Not yet")
+        self.assertEqual(status(3), "Not checked")
+        self.assertNotIn("Not yet", p.text_content("tr[data-id='1'] .c-failure"))
+        self.assertIn("connection failed", p.text_content("tr[data-id='2'] .c-failure"))
 
         p.click("tr[data-id='1'] td.c-status")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")
@@ -1865,6 +1865,58 @@ class Flows(unittest.TestCase):
         self.assertNotIn("Debug adds", fact("Level").text_content())
         self.assertEqual(self.errors, [])
 
+    def test_apps_columns(self):
+        """On `apps`: no row is dimmed; Status is health alone, an app whose sync is off reading
+        OK once a test passed; Sync is the level, Off muted; Last sync / failed gives a failing app's
+        reason (under the name in the narrow layout) and "—" for one whose sync is off; the palette
+        gives the level of an app whose sync is off, and "Sync off" is nowhere a status."""
+        fixture("up", "apps")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page(viewport={"width": 1440, "height": 900})
+        p.goto(self.base + "#/apps")
+        p.wait_for_selector(READY + " .apps-table")
+        color = lambda sel: p.eval_on_selector(sel, "e => getComputedStyle(e).color")  # noqa: E731
+        cell = lambda i, c: p.text_content(f"tr[data-id='{i}'] .{c}")  # noqa: E731
+        self.assertEqual(p.locator(".apps-table tr.is-off").count(), 0)
+        self.assertEqual(color("tr[data-id='3'] .row-link"), color("tr[data-id='1'] .row-link"))
+        self.assertNotEqual(color("tr[data-id='3'] .row-link"), color("tr[data-id='3'] .c-level .muted"))
+        self.assertEqual([cell(3, c) for c in ("c-status", "c-level", "c-failure")], ["Not checked", "Off", "—"])
+        self.assertEqual(color("tr[data-id='1'] td.c-level"), color("tr[data-id='1'] .row-link"))
+        self.assertEqual(cell(1, "c-level"), "Full sync")
+        self.assertIn("Failing", cell(2, "c-status"))
+        self.assertIn("connection failed", p.get_attribute("tr[data-id='2'] td.c-status", "title"))
+        self.assertEqual(color("tr[data-id='2'] .c-failure bdi"), color("tr[data-id='1'] .row-link"))
+        self.assertNotIn("Sync off", p.text_content(".apps-table"))
+
+        self.palette(p)
+        p.keyboard.type("lidarr")
+        self.assertIn("Sync: Off", self.active_option(p))
+        self.assertNotIn("Sync off", self.active_option(p))
+        p.keyboard.press("Escape")
+
+        p.set_viewport_size({"width": 700, "height": 900})
+        p.wait_for_selector("tr[data-id='2'] .row-why", state="visible")
+        self.assertIn("connection failed", p.text_content("tr[data-id='2'] .row-why"))
+        self.assertFalse(p.is_visible("tr[data-id='2'] td.c-failure"))
+
+        def passed(route):
+            apps = route.fetch().json()
+            for a in apps:
+                if a["id"] == 3:
+                    a["status"].update(lastCheck="2026-01-02T03:04:05Z", lastCheckOk=True, failingSince=None,
+                                       disabledUntil=None, lastFailureReason=None)
+            route.fulfill(json=apps)
+        p.route("**/dredgr/v1/apps", passed)
+        p.reload()
+        p.wait_for_selector(READY + " .apps-table")
+        self.assertEqual(cell(3, "c-status"), "OK")
+        self.assertTrue(p.get_attribute("tr[data-id='3'] td.c-status", "title").startswith("Checked "))
+        p.click("tr[data-id='3'] .row-link")
+        p.wait_for_selector("#app-detail-title:text-is('Lidarr')")
+        self.assertIn("Sync is off: dredgr changes nothing in Lidarr. Test still checks it.", p.text_content(".detail-status"))
+        self.assertEqual(p.text_content(".detail-status .status"), "OK")
+        self.assertEqual(self.errors, [])
+
     def test_health(self):
         """One health read on load, shared with the header's indicator; the counts as the
         lists word them, each a link to its filtered list (none: no link); the list follows a change
@@ -1886,7 +1938,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(row("indexers", "OK").evaluate("e => e.tagName"), "SPAN")
         self.assertEqual(row("indexers", "Failing").evaluate("e => e.tagName"), "SPAN")
         self.assertEqual(row("indexers", "Disabled").get_attribute("href"), "#/indexers?status=disabled")
-        self.assertEqual(row("apps", "Sync off").get_attribute("href"), "#/apps/3")
+        self.assertEqual(row("apps", "Sync off").count(), 0)
         self.assertEqual(row("apps", "Not checked").get_attribute("href"), "#/apps")
         self.assertIn("· 11", p.text_content("#glance-indexers"))
 

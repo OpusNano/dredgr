@@ -7,16 +7,10 @@ import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {categoryName} from "../categories.js";
 import {KIND, LEVEL, LEVEL_MEANS, SEARCHES, styled} from "./apps.js";
+import {APP_STATUS, appStatus} from "../health.js";
 
-const STATUS = {
-  backoff: {label: "Back-off", icon: "error", cls: "danger"},
-  failing: {label: "Failing", icon: "warning", cls: "warn"},
-  ok: {label: "OK", icon: "ok", cls: "ok"},
-  off: {label: "Sync off", icon: "off", cls: "off"},
-  unchecked: {label: "Not checked", icon: "notice", cls: "off"},
-};
 const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
-const COLUMNS = [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync", "c-sync"], ["Tags", "c-tags"]];
+const COLUMNS = [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync / failed", "c-failure"], ["Tags", "c-tags"]];
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const busy = new Map();
@@ -27,14 +21,6 @@ let all = false;
 let data = null;
 let ui = null;
 let want = null;
-
-function statusOf(a, now = Date.now()) {
-  const st = a.status;
-  if (st.disabledUntil && Date.parse(st.disabledUntil) > now) return "backoff";
-  if (st.failingSince) return "failing"; // a test fails an app whose sync is off too
-  if (a.syncLevel === "disabled") return "off";
-  return st.lastCheck || st.lastSync ? "ok" : "unchecked";
-}
 
 function prepare(apps, tags, profiles) {
   const labels = new Map(tags.map(t => [t.id, t.label]));
@@ -234,10 +220,10 @@ const abs = iso => absFmt.format(new Date(iso));
 function statusCell(a) {
   const doing = busy.get(a.id);
   if (doing) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
-  const k = statusOf(a);
-  const s = STATUS[k];
+  const k = appStatus(a);
+  const s = APP_STATUS[k];
   const st = a.status;
-  const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso, title: abs(iso)}, ` · ${text}`);
+  const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso}, ` · ${text}`);
   return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label),
     k === "backoff" ? more(st.disabledUntil, `${span(Date.parse(st.disabledUntil) - Date.now())} left`)
       : k === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
@@ -248,17 +234,34 @@ const kindAfter = a => {
   return a.name.trim().toLowerCase() === k.toLowerCase() ? null : h("span", {class: "muted"}, ` · ${k}`);
 };
 
+const failed = k => k === "backoff" || k === "failing";
+
+function lastCell(a, k) {
+  const st = a.status;
+  if (failed(k)) {
+    const reason = st.lastFailureReason || "No reason given.";
+    const at = st.lastFailure || st.failingSince;
+    return h("td", {class: "c-failure", title: reason}, h("bdi", null, reason), h("span", {class: "muted"}, " · ", when(at)));
+  }
+  if (st.lastSync) return h("td", {class: "c-failure"}, when(st.lastSync));
+  if (a.syncLevel === "disabled") return h("td", {class: "c-failure"}, none("—"));
+  return h("td", {class: "c-failure", title: st.nextSync ? `Next sync ${abs(st.nextSync)}` : null}, none("Not yet"));
+}
+
 function row(a) {
   const st = a.status;
-  const tried = st.lastSync && st.failingSince && Date.parse(st.lastSync) >= Date.parse(st.failingSince) - 1000;
-  const last = st.lastSync ? h("span", {class: tried ? "muted" : null}, tried ? "Tried " : null, when(st.lastSync)) : h("span", {class: "muted"}, "Not yet");
-  return h("tr", {"data-id": String(a.id), class: [a.id === want.id ? "selected" : "", a.syncLevel === "disabled" ? "is-off" : ""].join(" ").trim() || null},
+  const k = appStatus(a);
+  const reason = st.lastFailureReason || "No reason given.";
+  return h("tr", {"data-id": String(a.id), class: a.id === want.id ? "selected" : null},
     h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", href: href(a.id), title: a.name,
-      "aria-current": a.id === want.id ? "true" : null}, a.name), kindAfter(a)),
+      "aria-current": a.id === want.id ? "true" : null}, a.name), kindAfter(a),
+      failed(k) ? h("span", {class: "row-why muted", dir: "auto", title: reason}, reason) : null),
     h("td", {class: "c-addr mono", title: a.baseUrl}, a.baseUrl),
-    h("td", {class: "c-status", "data-status": statusOf(a)}, statusCell(a)),
-    h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null}, LEVEL[a.syncLevel] || a.syncLevel),
-    h("td", {class: "c-sync", title: [tried ? "It failed" : "", st.nextSync ? `Next: ${abs(st.nextSync)}` : ""].filter(Boolean).join(". ") || null}, last),
+    h("td", {class: "c-status", "data-status": k,
+      title: failed(k) ? reason : st.lastCheck ? `Checked ${abs(st.lastCheck)}` : null}, statusCell(a)),
+    h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null},
+      a.syncLevel === "disabled" ? none(LEVEL.disabled) : LEVEL[a.syncLevel] || a.syncLevel),
+    lastCell(a, k),
     h("td", {class: "c-tags"}, a.tags.length ? tagsOf(a).map(t => h("span", {class: "tag"}, t)) : h("span", {class: "muted"}, "All indexers")));
 }
 
@@ -350,20 +353,22 @@ const fact = (label, value) => value === null ? null : h("div", {class: "fact"},
 
 function statusBox(a, result) {
   const st = a.status;
-  const k = statusOf(a);
-  const s = STATUS[k];
+  const k = appStatus(a);
+  const s = APP_STATUS[k];
   const reason = st.lastFailureReason || "No reason given.";
   const head = k === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
     : k === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
-  const why = k === "backoff" || k === "failing" ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
-    : k === "unchecked" ? h("p", {class: "reason quiet"}, "dredgr has not synced or tested it since it started. Test checks it now.")
-    : k === "off" && !st.lastFailure ? h("p", {class: "reason quiet"}, `Sync is off: dredgr changes nothing in ${KIND[a.kind] || "the app"}. Test still checks it.`)
+  const off = a.syncLevel === "disabled";
+  const why = failed(k) ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
+    : k === "unchecked" ? h("p", {class: "reason quiet"}, off ? "dredgr has not tested it since it started."
+      : "dredgr has not synced or tested it since it started. Test checks it now.")
     : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
     : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
+  const note = off ? h("p", {class: "reason quiet"}, `Sync is off: dredgr changes nothing in ${KIND[a.kind] || "the app"}. Test still checks it.`) : null;
   const next = st.nextSync ? [" · next sync ", clock(st.nextSync)] : null;
   const times = k === "backoff" ? ["Automatic syncs wait until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
     : k === "failing" ? ["First failed ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null, next]
-    : k === "off" && !st.lastSync ? (st.lastCheck ? ["Checked ", when(st.lastCheck)] : null)
+    : off && !st.lastSync ? (st.lastCheck ? ["Checked ", when(st.lastCheck)] : null)
     : [st.lastCheck ? ["Checked ", when(st.lastCheck), st.lastSync ? " · last synced " : " · not synced since dredgr started"]
       : st.lastSync ? "Last synced " : "Not synced since dredgr started", st.lastSync ? when(st.lastSync) : null, next];
   const line = h("p", {class: "status-times muted"}, times);
@@ -371,7 +376,7 @@ function statusBox(a, result) {
     h("div", {class: "status-head"},
       h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
       result),
-    why, line);
+    why, note, line);
 }
 
 function syncLine(a) {
@@ -610,8 +615,8 @@ export function commands() {
 export async function findable(signal) {
   const apps = data && ui ? data.apps : await api("apps", {signal});
   return apps.toSorted((x, y) => collate(x.name, y.name)).map(a => {
-    const s = STATUS[statusOf(a)];
-    return {label: "", target: a.name, keywords: `app ${KIND[a.kind] || a.kind}`, icon: s.icon, tone: s.cls, hint: s.label,
-      hintTone: s.cls === "ok" || s.cls === "off" ? "" : s.cls, run: () => { location.hash = href(a.id); }};
+    const s = APP_STATUS[appStatus(a)];
+    return {label: "", target: a.name, keywords: `app ${KIND[a.kind] || a.kind}`, icon: s.icon, tone: s.cls,
+      hint: a.syncLevel === "disabled" ? `${s.label} · Sync: ${LEVEL.disabled}` : s.label, hintTone: s.cls === "ok" || s.cls === "off" ? "" : s.cls, run: () => { location.hash = href(a.id); }};
   });
 }

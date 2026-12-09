@@ -18,6 +18,22 @@ function show(issue) {
   return to ? [" ", h("a", {href: to, class: "issue-link"}, `Show ${ids.length === 1 ? one : many}`)] : null;
 }
 
+/** An app's health, whatever its sync level: a test checks an app whose sync is off too. */
+export const APP_STATUS = {
+  backoff: {label: "Back-off", icon: "error", cls: "danger"},
+  failing: {label: "Failing", icon: "warning", cls: "warn"},
+  ok: {label: "OK", icon: "ok", cls: "ok"},
+  unchecked: {label: "Not checked", icon: "notice", cls: "off"},
+};
+/** The key into `APP_STATUS` of app `a` (`GET /apps`) at `now`, in ms since the epoch. */
+export function appStatus(a, now = Date.now()) {
+  const st = a.status;
+  if (st.disabledUntil && Date.parse(st.disabledUntil) > now) return "backoff";
+  if (st.failingSince) return "failing";
+  return st.lastCheck || st.lastSync ? "ok" : "unchecked";
+}
+
+
 export function issueList(issues) {
   return issues.length ? h("ul", {class: "issues"}, issues.map(i => h("li", {class: "issue " + i.level},
     icon(i.level), h("span", {class: "level"}, LEVELS[i.level] || i.level), h("span", {class: "message"}, i.message, show(i)))))

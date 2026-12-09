@@ -1,7 +1,7 @@
 import {api, watch} from "../api.js";
 import {h, icon, fill, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
-import {read, issueList} from "../health.js";
+import {read, issueList, APP_STATUS, appStatus} from "../health.js";
 
 export const title = "Health";
 
@@ -11,16 +11,13 @@ const styled = () => sheet ||= new Promise(done => document.head.append(h("link"
 
 const IX = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["unused", "Not used yet", "notice", "off"],
   ["disabled", "Disabled", "off", "off"]];
-const APPS = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["off", "Sync off", "off", "off"],
-  ["unchecked", "Not checked", "notice", "off"]];
+const APPS = ["ok", "failing", "unchecked"].map(k => [k, APP_STATUS[k].label, APP_STATUS[k].icon, APP_STATUS[k].cls]);
 const backoff = (st, now) => st.disabledUntil && Date.parse(st.disabledUntil) > now;
 const ixStatus = (ix, now) => !ix.enable ? "disabled" : ix.status.failingSince || backoff(ix.status, now) ? "failing"
   : ix.status.lastSuccess || ix.status.lastFailure ? "ok" : "unused";
-function appStatus(a, now) {
-  const st = a.status;
-  if (st.failingSince || backoff(st, now)) return "failing";
-  if (a.syncLevel === "disabled") return "off";
-  return st.lastCheck || st.lastSync ? "ok" : "unchecked";
+function appTally(a, now) {
+  const k = appStatus(a, now);
+  return k === "backoff" ? "failing" : k;
 }
 
 function load(signal) {
@@ -52,8 +49,9 @@ function draw(el, [s, issues, indexers, apps]) {
         return [...worst(rest, k, issues, "indexers"), these.length, `#/indexers?status=${k}`, off ? `${count(off)} in back-off` : null];
       }), has("POST /indexers") && ["#/add", "Add indexer", "btn primary"]),
       apps && glance("apps", "Apps", apps, APPS.map(([k, ...rest]) => {
-        const these = apps.filter(a => appStatus(a, now) === k);
-        return [...worst(rest, k, issues, "apps"), these.length, these.length === 1 ? `#/apps/${these[0].id}` : "#/apps", null];
+        const these = apps.filter(a => appTally(a, now) === k);
+        const off = k === "failing" ? these.filter(a => appStatus(a, now) === "backoff").length : 0;
+        return [...worst(rest, k, issues, "apps"), these.length, these.length === 1 ? `#/apps/${these[0].id}` : "#/apps", off ? `${count(off)} in back-off` : null];
       }), has("POST /apps") && ["#/apps/add", "Add app", "btn"])),
     facts(s)));
   if (focused) [...el.querySelectorAll("a")].find(a => a.getAttribute("href") === focused)?.focus();
