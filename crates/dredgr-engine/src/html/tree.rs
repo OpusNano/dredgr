@@ -799,7 +799,23 @@ impl Builder {
     /// deep ([`Builder::capped`]). An element fostered before a table is not capped. Text and
     /// comments still go inside. With the place, how deep the new element is there: 0 (unknown)
     /// before a table.
+    #[inline]
     fn element_place(&mut self) -> ((NodeId, Option<NodeId>), usize) {
+        let current = self.current();
+        if !self.foster
+            && !self.is(current, T::Template)
+            && let Some(depth) = self.known_depth(current)
+            && depth < MAXIMUM_DEPTH
+        {
+            self.deepest = self.deepest.max(depth + 1);
+            return ((current, None), depth + 1);
+        }
+        self.capped_place()
+    }
+
+    /// [`Builder::element_place`] in every case.
+    #[inline(never)]
+    fn capped_place(&mut self) -> ((NodeId, Option<NodeId>), usize) {
         let (parent, before) = self.place(None);
         if before.is_some() {
             return ((parent, before), 0);
@@ -840,6 +856,13 @@ impl Builder {
         (node, depth)
     }
 
+    /// How deep `id` is if that is known since the last move.
+    #[inline]
+    fn known_depth(&self, id: NodeId) -> Option<usize> {
+        let info = self.info[id];
+        (info.depth != 0 && info.moves == self.moves).then_some(info.depth as usize)
+    }
+
     /// How deep an element is: `html` 1 deep, a template's contents its children, an element out
     /// of the tree 1 deep. Known from the element or its nearest ancestor whose depth is known
     /// since the last move, and then kept on the element.
@@ -847,9 +870,8 @@ impl Builder {
         let mut above = 0;
         let mut node = id;
         let depth = loop {
-            let info = self.info[node];
-            if info.depth != 0 && info.moves == self.moves {
-                break info.depth as usize + above;
+            if let Some(depth) = self.known_depth(node) {
+                break depth + above;
             }
             match self.element_parent(node) {
                 Some(parent) => {
