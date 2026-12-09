@@ -84,6 +84,11 @@ files: [setup](docs/user/configuration.md#definitions).
 | [API](docs/user/api.md) | Every API route |
 | [Features](docs/FEATURES.md) | What dredgr does and does not do |
 
+## Contributing
+
+Fixes, reports and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to
+[Discussions](https://github.com/OpusNano/dredgr/discussions/categories/q-a).
+
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
