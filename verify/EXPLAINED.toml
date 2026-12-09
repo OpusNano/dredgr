@@ -1735,9 +1735,9 @@ reason = "A dashboard shows what runs; naming dredgr as Prowlarr would mislead t
 compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`status`, `status, key in the query`, `status, at the end`: Prowlarr's fields exactly, these by type, the rest by value)"
 
 [[difference]]
-what = "prowlarr-api-tier-3: the routes of Prowlarr's `/api/v1` beyond the read-mostly tier 2 (tags, indexers' add and edit, commands, apps, download clients, settings)"
+what = "prowlarr-api-tier-3: the routes of Prowlarr's `/api/v1` beyond the read-mostly tier 2 (tags, indexers' add and edit, app profiles' add, commands, apps, download clients, settings)"
 prowlarr = "serves them (verify/golden/.../api/api.json: `add a tag`, `add apiok`, `run the health check`)"
-dredgr = "answers 404 with a JSON `message` naming the routes of Prowlarr's it serves and its own API (`/dredgr/v1`, documented in openapi.json), after the API key as every `/api` route (401 with an empty body without it, as Prowlarr's); a served path asked with another method (`POST /api/v1/indexer`, the add) 405 with `Allow` and a message naming dredgr's own API"
+dredgr = "answers 404 with a JSON `message` naming the routes of Prowlarr's it serves and its own API (`/dredgr/v1`, documented in openapi.json), after the API key as every `/api` route (401 with an empty body without it, as Prowlarr's); a served path asked with another method (`POST /api/v1/indexer`, the add; `POST /api/v1/appprofile`) 405 with `Allow` and a message naming dredgr's own API"
 reason = "Scope: tier 2 is what dashboards and mobile apps read; editing goes through dredgr's own API, where it is checked and documented; imitating Prowlarr's editing doubles that surface for no client known to need it."
 compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (every step of a route not served: 404 with the key, 401 without); dredgr-server api::tests::prowlarrs_api_routes_under_the_url_base"
 
@@ -1750,10 +1750,10 @@ compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`index
 
 [[difference]]
 what = "prowlarr-api-health: `GET /api/v1/health`, Prowlarr's HealthResource"
-prowlarr = "the issues of its last health check (run every few minutes, by `CheckHealth` or on changes), its own sentences, a `wikiUrl` into its wiki (verify/golden/.../api/api.json: `health, after`: \"Indexers unavailable due to failures: apifail\", IndexerStatusCheck, warning); a check run while indexers are being added can stay wrong: `health, before searching` says \"No indexers enabled\" with two of the three enabled (3.1.0.5799)"
+prowlarr = "the issues of its last health check (run every few minutes, by `CheckHealth` or on changes), its own sentences, a `wikiUrl` into its wiki (verify/golden/.../api/api.json: `health, after`: \"Indexers unavailable due to failures: apifail\", IndexerStatusCheck, warning); a check run while indexers are being added can stay wrong until the next one (seen once in 3.1.0.5799: \"No indexers enabled\" with two of the three enabled)"
 dredgr = "the issues as they stand when asked, most severe first: `source` the name of Prowlarr's check that finds the same (dredgr's own name for checks Prowlarr has not, as the webhooks' `type`), `type` the level, `message` dredgr's sentence naming the same indexers; no `wikiUrl`"
 reason = "Prowlarr's wiki describes Prowlarr, not dredgr; an issue known now is shown now (no check schedule to wait for); the source names let a client that tells checks apart keep working."
-compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`health, *`: source, type, the indexers named; HEALTH_STALE: Prowlarr's stale issue must be there)"
+compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`health, *`: source, type, the indexers named)"
 
 [[difference]]
 what = "prowlarr-api-indexerstats: `GET /api/v1/indexerstats`, Prowlarr's IndexerStatsResource"

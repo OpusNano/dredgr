@@ -17,6 +17,7 @@
     "apifail": 2,
     "apioff": 3,
     "apiok": 1,
+    "appProfile": 2,
     "tag": 1
   },
   "prowlarr": "3.1.0.5799",
@@ -140,7 +141,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-07T10:25:54Z",
+          "startTime": "2026-12-09T21:14:21Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"
@@ -182,7 +183,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-07T10:25:54Z",
+          "startTime": "2026-12-09T21:14:21Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"
@@ -267,8 +268,177 @@
     },
     {
       "answer": {
+        "body": [
+          {
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "id": 1,
+            "minimumSeeders": 1,
+            "name": "Standard"
+          }
+        ],
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "header",
+      "method": "GET",
+      "path": "/api/v1/appprofile",
+      "request": null,
+      "step": "app profiles, the default"
+    },
+    {
+      "answer": {
         "body": {
-          "added": "2026-12-07T10:25:57Z",
+          "enableAutomaticSearch": false,
+          "enableInteractiveSearch": true,
+          "enableRss": false,
+          "id": 2,
+          "minimumSeeders": 7,
+          "name": "Interactive"
+        },
+        "contentType": "application/json; charset=utf-8",
+        "status": 201
+      },
+      "auth": "header",
+      "method": "POST",
+      "path": "/api/v1/appprofile",
+      "request": {
+        "enableAutomaticSearch": false,
+        "enableInteractiveSearch": true,
+        "enableRss": false,
+        "minimumSeeders": 7,
+        "name": "Interactive"
+      },
+      "step": "add an app profile"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "id": 1,
+            "minimumSeeders": 1,
+            "name": "Standard"
+          },
+          {
+            "enableAutomaticSearch": false,
+            "enableInteractiveSearch": true,
+            "enableRss": false,
+            "id": 2,
+            "minimumSeeders": 7,
+            "name": "Interactive"
+          }
+        ],
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "header",
+      "method": "GET",
+      "path": "/api/v1/appprofile",
+      "request": null,
+      "step": "app profiles"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "id": 1,
+            "minimumSeeders": 1,
+            "name": "Standard"
+          },
+          {
+            "enableAutomaticSearch": false,
+            "enableInteractiveSearch": true,
+            "enableRss": false,
+            "id": 2,
+            "minimumSeeders": 7,
+            "name": "Interactive"
+          }
+        ],
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "query",
+      "method": "GET",
+      "path": "/api/v1/appprofile",
+      "request": null,
+      "step": "app profiles, key in the query"
+    },
+    {
+      "answer": {
+        "body": {
+          "enableAutomaticSearch": false,
+          "enableInteractiveSearch": true,
+          "enableRss": false,
+          "id": 2,
+          "minimumSeeders": 7,
+          "name": "Interactive"
+        },
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "header",
+      "method": "GET",
+      "path": "/api/v1/appprofile/2",
+      "request": null,
+      "step": "app profile"
+    },
+    {
+      "answer": {
+        "body": {
+          "enableAutomaticSearch": true,
+          "enableInteractiveSearch": true,
+          "enableRss": true,
+          "id": 1,
+          "minimumSeeders": 1,
+          "name": "Standard"
+        },
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "query",
+      "method": "GET",
+      "path": "/api/v1/appprofile/1",
+      "request": null,
+      "step": "app profile, the default"
+    },
+    {
+      "answer": {
+        "body": {
+          "description": "NzbDrone.Core.Datastore.ModelNotFoundException: AppSyncProfile with ID 999 does not exist\n   at NzbDrone.Core.Datastore.BasicRepository`1.Get(Int32 id) in ./NzbDrone.Core/Datastore/BasicRepository.cs:line 128\n   at NzbDrone.Core.Profiles.AppSyncProfileService.Get(Int32 id) in ./NzbDrone.Core/Profiles/AppSyncProfileService.cs:line 64\n   at Prowlarr.Api.V1.Profiles.App.AppProfileController.GetResourceById(Int32 id) in ./Prowlarr.Api.V1/Profiles/App/AppProfileController.cs:line 59\n   at lambda_method40(Closure, Object, Object[])\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.SyncObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeActionMethodAsync()\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeNextActionFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "message": "AppSyncProfile with ID 999 does not exist"
+        },
+        "contentType": "application/json",
+        "status": 404
+      },
+      "auth": "header",
+      "method": "GET",
+      "path": "/api/v1/appprofile/999",
+      "request": null,
+      "step": "app profile, an unknown id"
+    },
+    {
+      "answer": {
+        "body": "",
+        "contentType": null,
+        "status": 401
+      },
+      "auth": "none",
+      "method": "GET",
+      "path": "/api/v1/appprofile",
+      "request": null,
+      "step": "app profiles, no key"
+    },
+    {
+      "answer": {
+        "body": {
+          "added": "2026-12-09T21:14:28Z",
           "appProfileId": 1,
           "capabilities": {
             "bookSearchParams": [
@@ -815,7 +985,7 @@
     {
       "answer": {
         "body": {
-          "added": "2026-12-07T10:25:57Z",
+          "added": "2026-12-09T21:14:28Z",
           "appProfileId": 1,
           "capabilities": {
             "bookSearchParams": [
@@ -1362,8 +1532,8 @@
     {
       "answer": {
         "body": {
-          "added": "2026-12-07T10:25:58Z",
-          "appProfileId": 1,
+          "added": "2026-12-09T21:14:28Z",
+          "appProfileId": 2,
           "capabilities": {
             "bookSearchParams": [],
             "categories": [],
@@ -1579,7 +1749,7 @@
       "path": "/api/v1/indexer?forceSave=true",
       "request": {
         "added": "0001-01-01T00:00:00Z",
-        "appProfileId": 1,
+        "appProfileId": 2,
         "capabilities": {
           "bookSearchParams": [],
           "categories": [],
@@ -1793,7 +1963,36 @@
       "answer": {
         "body": [
           {
-            "added": "2026-12-07T10:25:57Z",
+            "enableAutomaticSearch": true,
+            "enableInteractiveSearch": true,
+            "enableRss": true,
+            "id": 1,
+            "minimumSeeders": 1,
+            "name": "Standard"
+          },
+          {
+            "enableAutomaticSearch": false,
+            "enableInteractiveSearch": true,
+            "enableRss": false,
+            "id": 2,
+            "minimumSeeders": 7,
+            "name": "Interactive"
+          }
+        ],
+        "contentType": "application/json; charset=utf-8",
+        "status": 200
+      },
+      "auth": "header",
+      "method": "GET",
+      "path": "/api/v1/appprofile",
+      "request": null,
+      "step": "app profiles, with indexers"
+    },
+    {
+      "answer": {
+        "body": [
+          {
+            "added": "2026-12-09T21:14:28Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -2122,8 +2321,8 @@
             "tags": []
           },
           {
-            "added": "2026-12-07T10:25:58Z",
-            "appProfileId": 1,
+            "added": "2026-12-09T21:14:28Z",
+            "appProfileId": 2,
             "capabilities": {
               "bookSearchParams": [],
               "categories": [],
@@ -2332,7 +2531,7 @@
             ]
           },
           {
-            "added": "2026-12-07T10:25:57Z",
+            "added": "2026-12-09T21:14:28Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -2684,14 +2883,7 @@
     },
     {
       "answer": {
-        "body": [
-          {
-            "message": "No indexers enabled, Prowlarr will not return search results",
-            "source": "IndexerCheck",
-            "type": "error",
-            "wikiUrl": "https://wiki.servarr.com/prowlarr/system#no-indexers-enabled-prowlarr-will-not-return-search-results"
-          }
-        ],
+        "body": [],
         "contentType": "application/json; charset=utf-8",
         "status": 200
       },
@@ -2705,9 +2897,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4344459730834,
-            "ageMinutes": 38906.06675888833,
+            "age": 29,
+            "ageHours": 707.2432190317222,
+            "ageMinutes": 42434.59314232167,
             "categories": [
               {
                 "id": 5000,
@@ -2770,7 +2962,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=dnYvWEVzMG1JNERwSW05dTJEZmxOMHRQVEtLTUhWa1Y3UUlLaUtEUUh2Y0NOWCt1WmY5YVgwUUUzemVYWks1L05sK3M5N3dXNGhoS2NGRW4wRTVHVGc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=Y1ptb2xXOS9EYXMybVhrMXFxTkdWbzVWVS9ZWTlPZmpNck5wTUhJbERVMHZobU0vbElFL3JUWVZ2NzRlNStzbFJqSnZ6elRrWGgwNW9pQy8zNlFGUXc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -2791,9 +2983,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.43444856075,
-            "ageMinutes": 38966.06691365,
+            "age": 29,
+            "ageHours": 708.2432219729444,
+            "ageMinutes": 42494.593318378335,
             "categories": [
               {
                 "id": 5000,
@@ -2856,7 +3048,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=U2hrQlFWWm81OVZicldTMWJvaTdyVHRwNmpJY0J1VWJWbW9IeEFnU1BVUnA3WG00RS9NL0FiWnNyODIyZHhNL2MrWHUvYmdNR0w4Um5rL1NheHVXeUE9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=N2FPMU1UOGcxSXlyWnY2a3ZqWnZDcTJ3a212QUl2RkZJZXVmM2cyeS9leWJibEV3MGR4dzRQUC9QWUhVaXhWaFJPNXJDUmZYcG9KdzUvWSt2RUlwdGc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -2902,9 +3094,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4350137609722,
-            "ageMinutes": 38906.10082566167,
+            "age": 29,
+            "ageHours": 707.2437871886111,
+            "ageMinutes": 42434.627231325,
             "categories": [
               {
                 "id": 5000,
@@ -2967,7 +3159,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=NmF2TURpQUFKOHRzTU56QWxKU1BJWmJSQVpoNkVHOWh6WTdGcTVSajg5Q3luTSsxdE5FRFV4WWVmMHBLQ2ZWSUUwOG5jUUpEVFZyTmZiL1lvTUhXTHc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=d1hoQkNTR0xjczVlcGlOZzc3MDdvU2NuZDJWWWtpNHVHUEwvR29vaXozOGtUN1FIZ2VoU016YkJ6cmE5aTkzVXpXQU8xajBrN2dyZE9FNmJEd004b2c9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -2988,9 +3180,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4350138215833,
-            "ageMinutes": 38966.100829296665,
+            "age": 29,
+            "ageHours": 708.2437872485277,
+            "ageMinutes": 42494.627234913336,
             "categories": [
               {
                 "id": 5000,
@@ -3053,7 +3245,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=SzZGWDhNSjVRWU1UaEl3Q1VvZ08wZjFUcVRXY2lzenRGOEJKd1lRaW1vcXlKMlZnNkdpMUtXZWQ1Ulo3TUVuaFZ1MkVOLzF3ZXNBaGlXbzcxQWVLbXc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ekpXcG00VDBuajFwZkhST1lRKzhBYW50MUR4bjNGVTFUQWJkY2VNWWE0SHY5YVp5RXhaUW5ESWxjRnFrT2M2MmxlL2l0N2s0K21SQ0VqN1I1OURZZVE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3087,9 +3279,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4355694642778,
-            "ageMinutes": 38906.134167861666,
+            "age": 29,
+            "ageHours": 707.2443423458334,
+            "ageMinutes": 42434.660540755,
             "categories": [
               {
                 "id": 5000,
@@ -3152,7 +3344,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ZDdrUi9lMnpWWk0rT05HVGtvNFJ1SUFOY3g5WkdMcjdIdjlBdTJXeFdhNjIwRy9OekxWeTlGUWF6WTdKUkxzS2MxdkFOSEVhaFEvQUhQcUNyejVqTUE9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=elBXeWpjeUZnRXNRVUdwcmF4ZHBnSXRIeWhLZTB5NzQrNjdoeFYwWHpQbDNzYkpCeldZZnBqbElSQmNSTU5jZ3NFeTFaOU5jVDVBOFlaUDZYQlg1Zmc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3173,9 +3365,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4355695241667,
-            "ageMinutes": 38966.13417145,
+            "age": 29,
+            "ageHours": 708.2443424004445,
+            "ageMinutes": 42494.660544026665,
             "categories": [
               {
                 "id": 5000,
@@ -3238,7 +3430,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=QTJXRFhjbEtNTXprUU5GaGFPRjBzSWVHbVJRVkRoYVZlbHcwSzJ1Rzd5SzZNRmFrVXdCdnUxQjNYamhGcHNJbDJGaTd6QWdOempqdkk5QnkyV1FIMmc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OExObHM5b1VXMmxJeVloVFdGUlZsWlNlRERFa3dIdTFzU1paRW02TTJWeitxQVlXY2gwUURIWTM4dnBxK3hVYVpNLzBJU1ExOUpDa01IWVQ2S05KUWc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3272,9 +3464,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4361248669167,
-            "ageMinutes": 38906.16749202,
+            "age": 29,
+            "ageHours": 707.2448993395278,
+            "ageMinutes": 42434.693960376666,
             "categories": [
               {
                 "id": 5000,
@@ -3337,7 +3529,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=QzBzVUpORXJnOU96S1dpb2N6aFFnMTZBVllrL2JDWjJpSDNVRjcyRTRqdXFEUFZkS2Q2NzBaZHFoNW52SStoL1RtZ3lablp2Q3JlMThKbkVWdkpBNGc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=dUNuajNBS3FTZUJUbVJZVVdhZjB4U3h1UG5hdGR2QjhJNkFzd3craC9Ba0xrR2VtOWRuang3L1hhWnI4TmdDb3p1Q0RKSUVwbG9saHBpczIxVGVraXc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3358,9 +3550,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4361249281388,
-            "ageMinutes": 38966.16749569167,
+            "age": 29,
+            "ageHours": 708.2448994015556,
+            "ageMinutes": 42494.69396409667,
             "categories": [
               {
                 "id": 5000,
@@ -3423,7 +3615,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=b2o5Y29aR3lhSjE2Y0xpRVVQSVoyTjhPTUtaN3A5MUtNRDhYZHR6eGJYZkN1bytQRHlLNDNIOWMra0Qrb2RYVGNlc3NyaWZlTU95cDlhbkRrZnBGeWc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ZFZLYi9xeGRCUlRIcHRuMUVKU2FWMEdyNVBVVDg3dmZlRDJ5U3E2WjlNVXpSaS9JL0VPZldnMi9pQlVzdUg5MDQvSzNpajk3Rk1rNnZCa1YrRXlwa3c9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3457,9 +3649,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4366806487222,
-            "ageMinutes": 38906.20083892834,
+            "age": 29,
+            "ageHours": 707.2454531057223,
+            "ageMinutes": 42434.72718634833,
             "categories": [
               {
                 "id": 5000,
@@ -3522,7 +3714,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MlYwQTRXSHo1ZkpVZXV6SkNaOFZTTFZpdzVLWWNNdW8wRXdNMWNKYjlBYUJxTjZxZmZRaXVONnF4VVhoTTdMMVRyV1Y4NjRnb2R6dHZCV1JyOFFMY1E9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=T29ac3lTTWo3SVJ4WlROSEx2ZkpQUW5GNHl6NkFTSHpkY1NoeDhHVXF0eHVCY3FGbmEvcWpQNm56OWhJS1BRRCsvckZVNmN1WGY1NXZsTTAvQnpKUnc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3543,9 +3735,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4366807131389,
-            "ageMinutes": 38966.20084280334,
+            "age": 29,
+            "ageHours": 708.2454531613889,
+            "ageMinutes": 42494.72718973,
             "categories": [
               {
                 "id": 5000,
@@ -3608,7 +3800,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=dVdDRTArSjE0NU15c2VxaDRidTJpYzQyTGJTT0VwNVBVaEdGSnp1V1RJL0dMVnl5bFhIZk5vMnByMS9tczB4R0cxSTJJVWM4M0E1a3d2ckJZNWxvSnc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=VXMzVnowOUorVURpVDJiRThHS09qK1N2WHRtdERDeWxBNUIwWXQ3VTRvMy9naEFzSE5JY3k1aU42ZTRDUGVHTUNFUzNIaXY5NVZ5VGpWMHpyRm9pemc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3642,9 +3834,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4372366647777,
-            "ageMinutes": 38906.23419989333,
+            "age": 29,
+            "ageHours": 707.2460088596389,
+            "ageMinutes": 42434.760531583335,
             "categories": [
               {
                 "id": 5000,
@@ -3707,7 +3899,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=RVNpUHdDTVo2bmw4dUxQL1lpK2o1aVUxcExoeGIrSE9QRG0vbHgycFQ2bzhSaGNOcFI0VFArSkJyVDVxbFQ4NnVibHcyd0pkVnE4NDJvaVJLWmx6N3c9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=c1VDL09ieDdTN1dZQ2NoVnMzODlxbE0vb2t5RUw2K0pTTVh2WS9IVVZMNkI5WDVIL0l2SXA4ekNrK1RqTTlFSWdOMjNHLzV1Q2c1WnEzZkR5cVNFMXc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3728,9 +3920,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.43723671475,
-            "ageMinutes": 38966.234202885,
+            "age": 29,
+            "ageHours": 708.2460089051111,
+            "ageMinutes": 42494.760534308334,
             "categories": [
               {
                 "id": 5000,
@@ -3793,7 +3985,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=TUNuc1JXaUh1T2JSRlRtdWxKYk14VXRMbXFzUzltTUJuNHYvUk1SdlBCK21xeVB0M3kxc0l5TEV5K21JeFBNYnhPblYvUWY3TU4rOFNSemJWcVk3NlE9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=UWtJNU5VUm45U1YvR2RDWXFDY3lqY0twQ2w1ZGtCdUJ4QVVNNGRLaWZaOWsyd3l0N2N4VVRUQzhVUnMxaitrdlprYzlOdy9lRlZiR2hrcVBUSU1Xd2c9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3827,9 +4019,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4377918111667,
-            "ageMinutes": 38906.26750867667,
+            "age": 29,
+            "ageHours": 707.2465645062222,
+            "ageMinutes": 42434.79387038,
             "categories": [
               {
                 "id": 5000,
@@ -3892,7 +4084,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=L2NlcGMrdVdMajRyTGplZkVxdk1KQjZLZWtzY09xT1BkNkdSa0ZMejhVQzBOYTliVEF4UlFhZTZxQ0ovd1NWU2YvNTQ2bHkwY2lLdTE5dENBbU13T0E9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=REhBRU5iNmdxUWg1UzQ2V0pVcE5NUWFqSDl3aDVQVDlua1FzNm53aEdHM1FLeGgrY1pNVkVFWFB1N1B0SFVhMTUyZW03aUQ4THR6eThkUVplS2pTcnc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3913,9 +4105,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4377918657777,
-            "ageMinutes": 38966.26751195,
+            "age": 29,
+            "ageHours": 708.2465645566945,
+            "ageMinutes": 42494.793873401664,
             "categories": [
               {
                 "id": 5000,
@@ -3978,7 +4170,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=Vk5RWDUzN3JDMkQ5dFAvQ0VzaXpkYzVuWWJ5Wnl2SDdtOGJIbUpiVlY0OEZmcDJLTUt3V05QcHB0T0ZZbUEyYmtWK2paVm42a1dHU3lCeENjanh5MHc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=WjZibzcwS25WWkJEdDg0ZVk2cE5UazJMamlFbUlEWXJPQU9TSUptZjM0WUk5ckI3Q0QzVDVkdUhUR1ZDRXkxRnNGRVhNU2dPT3BKODBWaXlka0RxUkE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -4011,7 +4203,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method153(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method159(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Search failed due to all selected indexers being unavailable"
         },
         "contentType": "application/json",
@@ -4026,7 +4218,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method153(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method159(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Search failed due to all selected indexers being unavailable"
         },
         "contentType": "application/json",
@@ -4041,7 +4233,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method153(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method159(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Search failed due to all selected indexers being unavailable"
         },
         "contentType": "application/json",
@@ -4056,7 +4248,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method153(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Search failed due to all selected indexers being unavailable\n   at Prowlarr.Api.V1.Search.SearchController.GetSearchReleases(SearchResource payload) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 185\n   at lambda_method159(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Search failed due to all selected indexers being unavailable"
         },
         "contentType": "application/json",
@@ -4072,9 +4264,9 @@
       "answer": {
         "body": [
           {
-            "age": 27,
-            "ageHours": 648.4383483500555,
-            "ageMinutes": 38906.30090100833,
+            "age": 29,
+            "ageHours": 707.2471199355833,
+            "ageMinutes": 42434.827196143335,
             "categories": [
               {
                 "id": 5000,
@@ -4137,7 +4329,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OGRQcFQrSy9iMStSRUNuY2h6amdhY2lqVlMyMy9CRUJYbWJQS0lsRWV3UW5GYzAwRXJTWHFVT2FWbkpXcisra2YvcFd6ZEZkbkQ4TE1HeXpNcThSR1E9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MmNUOVpwV0VqTjV4N04wRFcyMzJLQXhUL2RLd1B4STc4MzlsREhwV1RvOHQ1VmViSVlEcnpBQldBa1AzTUFCeFc0enkyTGJmYUhIa0VjeHRIU3l4elE9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -4158,9 +4350,9 @@
             "tvdbId": 0
           },
           {
-            "age": 27,
-            "ageHours": 649.4383484033611,
-            "ageMinutes": 38966.30090420333,
+            "age": 29,
+            "ageHours": 708.2471199866667,
+            "ageMinutes": 42494.82719920333,
             "categories": [
               {
                 "id": 5000,
@@ -4223,7 +4415,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=N0xEU1RaYTk4UlNrMVQ3czYzL1dKNHRUbWNsWG1LMWxKWjFicVdyd2VBcm4zYnRWTEp1M2M0M2dydmJ0Y3FnUm1tQjQxdU4vY1VPSzU3WlVPOWNlK2c9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OVNuSFV2YlY4R3BicnhROEUzM0V5RDhXVGlYaGZ4QkI0MVZQRDQrY3d0eThDbU4ya0RlRVlvcm9MeXN6UDlJaHpEZWpzQlhrSnVTdmtOaWR0aHdxTHc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -4268,7 +4460,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Download.Clients.DownloadClientUnavailableException: Torrent Download client isn't configured yet\n   at NzbDrone.Core.Download.DownloadService.SendReportToClient(ReleaseInfo release, String source, String host, Boolean redirect, IDownloadClient downloadClient) in ./NzbDrone.Core/Download/DownloadService.cs:line 61\n   at NzbDrone.Core.Download.DownloadService.SendReportToClient(ReleaseInfo release, String source, String host, Boolean redirect, Nullable`1 downloadClientId) in ./NzbDrone.Core/Download/DownloadService.cs:line 52\n   at Prowlarr.Api.V1.Search.SearchController.GrabRelease(ReleaseResource release) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 77\n   at lambda_method177(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeNextResourceFilter>g__Awaited|25_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Rethrow(ResourceExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.InvokeFilterPipelineAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Download.Clients.DownloadClientUnavailableException: Torrent Download client isn't configured yet\n   at NzbDrone.Core.Download.DownloadService.SendReportToClient(ReleaseInfo release, String source, String host, Boolean redirect, IDownloadClient downloadClient) in ./NzbDrone.Core/Download/DownloadService.cs:line 61\n   at NzbDrone.Core.Download.DownloadService.SendReportToClient(ReleaseInfo release, String source, String host, Boolean redirect, Nullable`1 downloadClientId) in ./NzbDrone.Core/Download/DownloadService.cs:line 52\n   at Prowlarr.Api.V1.Search.SearchController.GrabRelease(ReleaseResource release) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 77\n   at lambda_method183(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeNextResourceFilter>g__Awaited|25_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Rethrow(ResourceExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.InvokeFilterPipelineAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Torrent Download client isn't configured yet"
         },
         "contentType": "application/json",
@@ -4286,7 +4478,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Couldn't find requested release in cache, try searching again\n   at Prowlarr.Api.V1.Search.SearchController.GrabRelease(ReleaseResource release) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 68\n   at lambda_method177(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeNextResourceFilter>g__Awaited|25_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Rethrow(ResourceExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.InvokeFilterPipelineAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Exceptions.NzbDroneClientException: Couldn't find requested release in cache, try searching again\n   at Prowlarr.Api.V1.Search.SearchController.GrabRelease(ReleaseResource release) in ./Prowlarr.Api.V1/Search/SearchController.cs:line 68\n   at lambda_method183(Closure, Object)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.AwaitableObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeActionMethodAsync>g__Awaited|12_0(ControllerActionInvoker invoker, ValueTask`1 actionResultValueTask)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.<InvokeNextActionFilterAsync>g__Awaited|10_0(ControllerActionInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeNextResourceFilter>g__Awaited|25_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Rethrow(ResourceExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.InvokeFilterPipelineAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "Couldn't find requested release in cache, try searching again"
         },
         "contentType": "application/json",
@@ -4305,10 +4497,10 @@
       "answer": {
         "body": [
           {
-            "disabledTill": "2026-12-07T10:27:03Z",
+            "disabledTill": "2026-12-09T21:15:35Z",
             "indexerId": 2,
-            "initialFailure": "2026-12-07T10:26:03Z",
-            "mostRecentFailure": "2026-12-07T10:26:03Z"
+            "initialFailure": "2026-12-09T21:14:35Z",
+            "mostRecentFailure": "2026-12-09T21:14:35Z"
           }
         ],
         "contentType": "application/json; charset=utf-8",
@@ -4332,7 +4524,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4394,7 +4586,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4456,7 +4648,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4504,7 +4696,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4582,7 +4774,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4692,7 +4884,7 @@
           ],
           "indexers": [
             {
-              "averageGrabResponseTime": 1,
+              "averageGrabResponseTime": 0,
               "averageResponseTime": 1,
               "indexerId": 1,
               "indexerName": "apiok",
@@ -4752,7 +4944,7 @@
           },
           "status": 400,
           "title": "One or more validation errors occurred.",
-          "traceId": "00-56cf75d3cdc75741caf8c9f668b6d098-0b969111229f3816-00",
+          "traceId": "00-8b73353af3bf24cdf6f94ced25ba2b29-fde66677b9916687-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
         },
         "contentType": "application/json; charset=utf-8",
@@ -4795,10 +4987,10 @@
           "id": 1,
           "name": "CheckHealth",
           "priority": "normal",
-          "queued": "2026-12-07T10:26:22Z",
+          "queued": "2026-12-09T21:14:53Z",
           "sendUpdatesToClient": true,
-          "started": "2026-12-07T10:26:22Z",
-          "stateChangeTime": "2026-12-07T10:26:22Z",
+          "started": "2026-12-09T21:14:53Z",
+          "stateChangeTime": "2026-12-09T21:14:53Z",
           "status": "started",
           "trigger": "manual",
           "updateScheduledTask": true
@@ -4891,7 +5083,7 @@
       "answer": {
         "body": [
           {
-            "added": "2026-12-07T10:25:57Z",
+            "added": "2026-12-09T21:14:28Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -5220,8 +5412,8 @@
             "tags": []
           },
           {
-            "added": "2026-12-07T10:25:58Z",
-            "appProfileId": 1,
+            "added": "2026-12-09T21:14:28Z",
+            "appProfileId": 2,
             "capabilities": {
               "bookSearchParams": [],
               "categories": [],
@@ -5430,7 +5622,7 @@
             ]
           },
           {
-            "added": "2026-12-07T10:25:57Z",
+            "added": "2026-12-09T21:14:28Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -5796,7 +5988,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-07T10:25:54Z",
+          "startTime": "2026-12-09T21:14:21Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"

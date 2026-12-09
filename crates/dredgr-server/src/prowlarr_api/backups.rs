@@ -57,12 +57,6 @@ fn problem(p: crate::native::Problem) -> Answer {
     )
 }
 
-fn empty(status: StatusCode) -> Answer {
-    let mut r = Response::new(Reply::whole(""));
-    *r.status_mut() = status;
-    r
-}
-
 pub(super) async fn list(state: &State) -> Answer {
     match listed(state).await {
         Ok(all) => super::reply(StatusCode::OK, &all.into_iter().map(resource).collect::<Vec<_>>()),
@@ -73,7 +67,7 @@ pub(super) async fn list(state: &State) -> Answer {
 /// The listed backup of the id in the path: Err the answer when there is none (as recorded: an
 /// id that is not a number 404 with no body, an unknown one 404 `NotFound`).
 async fn named(state: &State, id: &str) -> Result<String, Box<Answer>> {
-    let Ok(id) = id.parse::<i32>() else { return Err(Box::new(empty(StatusCode::NOT_FOUND))) };
+    let Ok(id) = id.parse::<i32>() else { return Err(Box::new(super::empty(StatusCode::NOT_FOUND))) };
     let all = listed(state).await.map_err(|p| Box::new(problem(p)))?;
     all.into_iter()
         .find(|b| id_of(&b.name) == id)
@@ -134,7 +128,7 @@ pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
 pub(crate) async fn file<B>(state: Arc<State>, req: hyper::Request<B>, name: &str) -> Answer {
     let p = crate::api::params(req.uri().query());
     if !crate::api::key_given(&state, &p, req.headers()) {
-        return empty(StatusCode::UNAUTHORIZED);
+        return super::empty(StatusCode::UNAUTHORIZED);
     }
     match crate::native::backup::send_listed(&state, name).await {
         Ok(f) => f.into_answer(200),

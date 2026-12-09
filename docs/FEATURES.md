@@ -50,7 +50,8 @@ apps.
 **API, search and monitoring**
 - dredgr's own HTTP API with an OpenAPI description; live updates over server-sent events.
 - A subset of Prowlarr's `/api/v1` (status, health, indexer list and status, stats, search,
-  backups), for dashboards and monitoring tools made for Prowlarr.
+  backups, app profiles read only), for dashboards, monitoring tools and clients that read
+  Prowlarr's indexers.
 - Search across all indexers, with results streamed as each indexer answers.
 - History of searches and grabs, per-indexer and per-app stats, health checks, logs.
 - A Prometheus metrics endpoint, per-request timings, webhooks for health issues and grabs.

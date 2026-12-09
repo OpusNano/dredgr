@@ -1,7 +1,8 @@
 //! `cargo xt compare api`: the pinned Prowlarr's REST API, recorded as
 //! golden data for dredgr's Prowlarr-shaped routes: `/ping`, `/api`, `/api/v1/system/status`,
 //! `/api/v1/health`, `/api/v1/indexer`, `/api/v1/indexerstatus`, `/api/v1/indexerstats`,
-//! `/api/v1/search` (GET, and POST's refusal without a download client), `/api/v1/indexer/testall`;
+//! `/api/v1/search` (GET, and POST's refusal without a download client), `/api/v1/indexer/testall`,
+//! `/api/v1/appprofile` (the default, one added that the disabled site is put on, one by id);
 //! with the key in the header, in the query and missing. The clients this serves: Homepage
 //! (`indexerstats` with `?apikey=`), Homarr (`indexer`, `indexerstatus`, `system/status`, `/api`,
 //! `testall`, `X-Api-Key`), mobile apps (search). Three Generic Torznab sites of the mock: one
@@ -29,6 +30,11 @@ pub(crate) const SITES: [(&str, &str); 3] =
     [("apiok", "works"), ("apifail", "searches fail"), ("apioff", "disabled, tagged")];
 
 pub(crate) const CAPS: &str = "tzcaps-all.xml";
+
+/// The app profile added (`apioff` is put on it): every switch differs from the default's.
+static PROFILE: std::sync::LazyLock<Value> = std::sync::LazyLock::new(
+    || json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7}),
+);
 
 /// The user agent the recorder's own searches send (counted in `indexerstats`' `userAgents`).
 pub(crate) const AGENT: &str = "dredgr-rig/1.0";
@@ -119,6 +125,15 @@ pub fn run() -> bool {
 
     let tag = call("add a tag", "POST", "/api/v1/tag", "header", Some(json!({"label": "dash"})));
     let tag = tag["body"]["id"].as_u64().expect("tag id");
+    call("app profiles, the default", "GET", "/api/v1/appprofile", "header", None);
+    let profile = call("add an app profile", "POST", "/api/v1/appprofile", "header", Some(PROFILE.clone()));
+    let profile = profile["body"]["id"].as_u64().expect("app profile id");
+    call("app profiles", "GET", "/api/v1/appprofile", "header", None);
+    call("app profiles, key in the query", "GET", "/api/v1/appprofile", "query", None);
+    call("app profile", "GET", &format!("/api/v1/appprofile/{profile}"), "header", None);
+    call("app profile, the default", "GET", "/api/v1/appprofile/1", "query", None);
+    call("app profile, an unknown id", "GET", "/api/v1/appprofile/999", "header", None);
+    call("app profiles, no key", "GET", "/api/v1/appprofile", "none", None);
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let mut ids = Vec::new();
     for (n, (name, _)) in SITES.iter().enumerate() {
@@ -126,11 +141,13 @@ pub fn run() -> bool {
         if *name == "apioff" {
             item["enable"] = json!(false);
             item["tags"] = json!([tag]);
+            item["appProfileId"] = json!(profile);
         }
         let added = call(&format!("add {name}"), "POST", "/api/v1/indexer?forceSave=true", "header", Some(item));
         ids.push(added["body"]["id"].as_u64().unwrap_or_else(|| panic!("{name} added: {added}")));
     }
     let (ok, fail, off) = (ids[0], ids[1], ids[2]);
+    call("app profiles, with indexers", "GET", "/api/v1/appprofile", "header", None);
     call("indexers", "GET", "/api/v1/indexer", "header", None);
     call("indexer status, before searching", "GET", "/api/v1/indexerstatus", "header", None);
     call("health, before searching", "GET", "/api/v1/health", "header", None);
@@ -271,7 +288,7 @@ pub fn run() -> bool {
     call("indexers, at the end", "GET", "/api/v1/indexer", "query", None);
     call("status, at the end", "GET", "/api/v1/system/status", "header", None);
 
-    let doc = json!({"prowlarr": version, "sites": SITES.iter().map(|s| json!({"name": s.0, "is": s.1})).collect::<Vec<_>>(), "ids": {"apiok": ok, "apifail": fail, "apioff": off, "tag": tag}, "grabs": grabs, "steps": steps});
+    let doc = json!({"prowlarr": version, "sites": SITES.iter().map(|s| json!({"name": s.0, "is": s.1})).collect::<Vec<_>>(), "ids": {"apiok": ok, "apifail": fail, "apioff": off, "tag": tag, "appProfile": profile}, "grabs": grabs, "steps": steps});
     let text = serde_json::to_string_pretty(&doc)
         .expect("json")
         .replace(&key, "{APIKEY}")
@@ -295,12 +312,6 @@ mod replay {
     use serde_json::Value;
 
     use crate::rig;
-
-    /// Issues Prowlarr's last health check still showed though they no longer stood: (step, its
-    /// message). Prowlarr 3.1 checks while the indexers are being added and says none is
-    /// enabled with two enabled (`prowlarr-api-health`). Prowlarr's answer must hold it.
-    const HEALTH_STALE: &[(&str, &str)] =
-        &[("health, before searching", "No indexers enabled, Prowlarr will not return search results")];
 
     /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
@@ -529,10 +540,13 @@ mod replay {
                     201,
                     "{name}"
                 );
+            } else if name == "add an app profile" {
+                let (s, b) = native(&state, "POST", "/dredgr/v1/syncprofiles", &super::PROFILE).await;
+                assert_eq!((s, &b["id"]), (201, &golden["ids"]["appProfile"]), "{name}: {b}");
             } else if let Some(site) = name.strip_prefix("add ") {
                 let n = super::SITES.iter().position(|s| s.0 == site).expect("a site");
                 let off = site == "apioff";
-                let input = serde_json::json!({"name": site, "kind": "torznab", "baseUrl": local(n), "enable": !off, "tags": if off { vec![1] } else { vec![] }});
+                let input = serde_json::json!({"name": site, "kind": "torznab", "baseUrl": local(n), "enable": !off, "tags": if off { vec![1] } else { vec![] }, "syncProfileId": if off { golden["ids"]["appProfile"].clone() } else { serde_json::json!(1) }});
                 let (s, b) = native(&state, "POST", "/dredgr/v1/indexers", &input).await;
                 assert_eq!((s, b["id"].as_u64()), (201, step["answer"]["body"]["id"].as_u64()), "{name}: {b}");
             } else if name == "search, every indexer" {
@@ -571,14 +585,15 @@ mod replay {
                         | "/api/v1/health"
                         | "/api/v1/indexerstats"
                         | "/api/v1/search"
-                ) | ("GET", "/api/v1/indexer")
-            );
+                ) | ("GET", "/api/v1/indexer" | "/api/v1/appprofile")
+            ) || (method == "GET" && route.starts_with("/api/v1/appprofile/"));
             if !served {
-                // Not served: tags, indexers' editing, commands (`prowlarr-api-tier-3`).
+                // Not served: tags, indexers' and app profiles' editing, commands
+                // (`prowlarr-api-tier-3`).
                 not_served += 1;
                 if auth == "none" {
                     assert_eq!((status, ct, body), (401, None, Value::String(String::new())), "{name}");
-                } else if route == "/api/v1/indexer" {
+                } else if route == "/api/v1/indexer" || route == "/api/v1/appprofile" {
                     // A route served for another method: 405, pointing to dredgr's own API.
                     assert_eq!((status, ct.as_deref()), (405, Some("application/json")), "{name}: {body}");
                     assert!(body["message"].as_str().is_some_and(|m| m.contains("/dredgr/v1")), "{name}: {body}");
@@ -610,6 +625,12 @@ mod replay {
                         .is_some_and(|d| d.starts_with("No selected indexer can be asked now: ")),
                     "{name}: {body}"
                 );
+                continue;
+            }
+            if route.starts_with("/api/v1/appprofile/") && status == 404 {
+                // Prowlarr's message; its description a stack trace, dredgr's where to look.
+                assert_eq!(body["message"], want["body"]["message"], "{name}: {body}");
+                assert!(body["description"].is_string(), "{name}: {body}");
                 continue;
             }
             if method == "HEAD" || status != 200 {
@@ -658,15 +679,6 @@ mod replay {
                 // dredgr's sentences, Prowlarr's check names and levels; no `wikiUrl`
                 // (`prowlarr-api-health`).
                 let (got, want) = (body.as_array().expect("a list"), want.as_array().expect("a list"));
-                let stale: Vec<&str> = HEALTH_STALE.iter().filter(|(step, _)| *step == name).map(|(_, m)| *m).collect();
-                for m in &stale {
-                    assert!(
-                        want.iter().any(|w| w["message"] == *m),
-                        "{name}: in HEALTH_STALE, but Prowlarr no longer shows {m:?}"
-                    );
-                }
-                let want: Vec<&Value> =
-                    want.iter().filter(|w| !w["message"].as_str().is_some_and(|m| stale.contains(&m))).collect();
                 assert_eq!(got.len(), want.len(), "{name}: {body}");
                 for (g, w) in got.iter().zip(want) {
                     assert_eq!(
@@ -741,7 +753,7 @@ mod replay {
                 "{name}: dredgr's version (Homarr shows it)"
             );
         }
-        assert_eq!((compared, compared + not_served), (50, golden["steps"].as_array().map_or(0, Vec::len)));
+        assert_eq!((compared, compared + not_served), (58, golden["steps"].as_array().map_or(0, Vec::len)));
         store.close().await;
         let _ = std::fs::remove_dir_all(&dir);
     }

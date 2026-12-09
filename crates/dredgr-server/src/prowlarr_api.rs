@@ -1,5 +1,5 @@
 //! Prowlarr's own REST API, its main read routes (FEATURES: status, health, indexers, stats,
-//! search), so that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile
+//! search, app profiles), so that tools reading Prowlarr's API (dashboards such as Homarr and Homepage, mobile
 //! apps) work with dredgr: `/api` and the routes under `/api/v1` in Prowlarr's shapes, from the
 //! same data as dredgr's own API (`crate::native`). The feed (`/api/v1/indexer/{id}/newznab`)
 //! is not here: it is on the search path (`crate::api`).
@@ -21,6 +21,7 @@ use crate::api::{Answer, Reply, State};
 
 pub(crate) mod backups;
 mod indexers;
+mod profiles;
 mod search;
 mod stats;
 
@@ -31,6 +32,8 @@ const ROUTES: &[(&str, &str)] = &[
     ("GET", "/v1/indexer"),
     ("GET", "/v1/indexerstatus"),
     ("POST", "/v1/indexer/testall"),
+    ("GET", "/v1/appprofile"),
+    ("GET", "/v1/appprofile/{id}"),
     ("GET", "/v1/health"),
     ("GET", "/v1/indexerstats"),
     ("GET", "/v1/search"),
@@ -124,6 +127,8 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
                 reply(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), &body)
             }
         },
+        "/v1/appprofile" => profiles::list(&state).await,
+        "/v1/appprofile/{id}" => profiles::one(&state, id).await,
         "/v1/system/backup" => backups::list(&state).await,
         "/v1/system/backup/{id}" => backups::delete(&state, id).await,
         "/v1/system/backup/restore/{id}" => return backups::restore(state, id).await,
@@ -138,6 +143,12 @@ fn reply(status: StatusCode, value: &impl Serialize) -> Answer {
 }
 
 /// JSON already written.
+fn empty(status: StatusCode) -> Answer {
+    let mut r = Response::new(Reply::whole(""));
+    *r.status_mut() = status;
+    r
+}
+
 fn written(status: StatusCode, json: Vec<u8>) -> Answer {
     let mut r = Response::new(Reply::whole(json));
     *r.status_mut() = status;

@@ -7017,7 +7017,8 @@ mod tests {
     }
 
     /// Sync profiles: the default is there and never deleted, an indexer names
-    /// one (left out: the default), a held profile is kept, an unknown one refuses the indexer.
+    /// one (left out: the default), a held profile is kept, an unknown one refuses the indexer;
+    /// Prowlarr's `/api/v1/appprofile` reads them with the ids `appProfileId` names.
     #[tokio::test]
     async fn sync_profiles_are_kept_and_held_by_indexers() {
         let fx = Stored::new("", "profiles").await;
@@ -7093,6 +7094,30 @@ mod tests {
             [(1, 1), (2, 1), (7, 3), (9, 1)]
         );
         assert_eq!(ask(s, "GET", &profiles("/3"), Some("k/y+1")).await.body["indexerIds"], json!([7]));
+        let prowlarrs = |path: &str| format!("/api/v1/appprofile{path}");
+        assert_eq!(
+            ask(s, "GET", &prowlarrs(""), Some("k/y+1")).await.body,
+            json!([
+                { "id": 1, "name": "Standard", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 1 },
+                { "id": 2, "name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7 },
+                { "id": 3, "name": "Seeded", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 20 },
+            ])
+        );
+        let listed = ask(s, "GET", "/api/v1/indexer", Some("k/y+1")).await.body;
+        let seven = listed.as_array().and_then(|l| l.iter().find(|ix| ix["id"] == 7)).expect("indexer 7");
+        assert_eq!(seven["appProfileId"], 3, "the id /api/v1/appprofile gives");
+        assert_eq!(ask(s, "GET", &prowlarrs("/3"), Some("k/y+1")).await.body["name"], "Seeded");
+        for (id, message) in [
+            ("9", Some("AppSyncProfile with ID 9 does not exist")),
+            ("-1", Some("AppSyncProfile with ID -1 does not exist")),
+            ("x", None),
+        ] {
+            let got = ask(s, "GET", &prowlarrs(&format!("/{id}")), Some("k/y+1")).await;
+            assert_eq!((got.status, got.body["message"].as_str()), (StatusCode::NOT_FOUND, message), "{id}");
+            assert_eq!(got.bytes.is_empty(), message.is_none(), "{id}: no body when the id is not a number");
+        }
+        assert_eq!(ask(s, "GET", &prowlarrs(""), None).await.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(ask(s, "PUT", &prowlarrs("/3"), Some("k/y+1")).await.status, StatusCode::METHOD_NOT_ALLOWED);
 
         let held = ask(s, "DELETE", &profiles("/3"), Some("k/y+1")).await;
         assert_problem(&doc, &held, StatusCode::CONFLICT, "held");
