@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Runs fuzz targets on a fixed number of workers until each stops finding new code.
 
-    fuzz/run.py [--workers N] [--memory MB] [--stall MIN] [--time S] [--again] [target ...]
+    fuzz/run.py [--workers N] [--memory MB] [--stall MIN] [--time S] [--again] [--dir D] [--corpus D]
+    [--target-dir D] [target ...]
 
 Builds the targets (`cargo fuzz build`, AddressSanitizer only for the targets in ASAN, debug
 assertions and overflow checks on), merges each target's committed seeds, regressions and the
-inputs `fuzz/seeds.py` built into its corpus (`fuzz/corpus/<target>/`), then runs libFuzzer
+inputs `fuzz/seeds.py` built into its corpus (`fuzz/corpus/<target>/`, or under `--corpus`), then runs libFuzzer
 processes on the corpus, as many at a time as there are workers. Every worker stays busy until
 every target has stopped: the running targets share the workers by the CPU budget each has left,
 never more than one worker per 10 CPU-minutes of it, and the workers are shared out again when a
@@ -299,7 +300,7 @@ class Target:
         self.failed_starts = 0
         self.run_findings = 0
         self.fingerprint = None
-        self.corpus = FUZZ / "corpus" / name
+        self.corpus = run.corpus / name
         self.regressions = FUZZ / "regressions" / name
         self.artifacts = run.dir / "artifacts" / name
         self.logs = run.dir / "logs" / name
@@ -401,6 +402,8 @@ class Runner:
         self.args = args
         self.dir = args.dir.resolve()
         self.seeds = args.seeds.resolve()
+        self.corpus = args.corpus.resolve()
+        self.cargo_target = args.target_dir.resolve()
         self.tmp = self.dir / "tmp"
         for d in (self.dir, self.tmp, self.dir / "bin", self.dir / "dicts"):
             d.mkdir(parents=True, exist_ok=True)
@@ -426,12 +429,12 @@ class Runner:
             if t.state == "done":
                 continue
             group = "asan" if t.sanitizer == "address" else "plain"
-            cmd = ["cargo", "fuzz", "build", "-O", "-a", "-s", t.sanitizer, "--target-dir", f"target/{group}", t.name]
+            cmd = ["cargo", "fuzz", "build", "-O", "-a", "-s", t.sanitizer, "--target-dir", str(self.cargo_target / group), t.name]
             self.log(f"build {t.name}: {' '.join(cmd)}")
             r = subprocess.run(cmd, cwd=FUZZ, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
             if r.returncode != 0:
                 raise SystemExit(f"run: building {t.name} failed:\n{r.stderr[-3000:]}")
-            shutil.copy2(FUZZ / "target" / group / TRIPLE / "release" / t.name, t.binary)
+            shutil.copy2(self.cargo_target / group / TRIPLE / "release" / t.name, t.binary)
             if t.name in DICTS:
                 t.dict = self.dir / "dicts" / f"{t.name}.dict"
                 t.dict.write_text("".join((FUZZ / "dicts" / f"{d}.dict").read_text() for d in DICTS[t.name]))
@@ -744,6 +747,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=30, help="libFuzzer's -timeout, seconds an input may take (30)")
     ap.add_argument("--again", action="store_true", help="start the targets over: forget their earlier runs")
     ap.add_argument("--dir", type=Path, default=REPO / ".scratch" / "fuzz", help="results, logs, binaries")
+    ap.add_argument("--corpus", type=Path, default=FUZZ / "corpus", help="the corpora, one directory a target (fuzz/corpus)")
+    ap.add_argument("--target-dir", type=Path, default=FUZZ / "target", help="cargo's build directory (fuzz/target)")
     ap.add_argument("--seeds", type=Path, default=REPO / ".scratch" / "fuzz" / "seeds", help="fuzz/seeds.py's output")
     args = ap.parse_args()
     args.targets = args.targets or list(BUDGET_H)
