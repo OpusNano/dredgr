@@ -823,34 +823,34 @@ Searches every indexer named (every one switched on when none is) at once, each 
 Parameters:
 
 - `query` (query, string): The search term. Left out: the indexers' latest releases (as an app's RSS sync asks).
-- `type` (query, string): `search` (the term and the categories only: what a search page does; the default), `tvsearch`, `movie`, `music` or `book` (which also take the ids and fields below, as the feeds do).
+- `type` (query, [SearchMode](#searchmode)): What the search looks for. Left out: `search`. A parameter below that the type does not take is refused.
 - `indexerIds` (query, string): Indexer ids, separated by commas or one per parameter; `-1` names every usenet indexer switched on, `-2` every torrent one. Left out: every indexer switched on. An indexer switched off is searched only when named, and listed as `disabled`.
 - `categories` (query, string): Category ids, separated by commas or one per parameter, sent to each indexer as an app's `cat` is.
 - `limit` (query, integer): Releases each indexer is asked for, where the site takes it.
 - `offset` (query, string): Releases each indexer skips, where the site pages: one number for every indexer, or an indexer's id, a colon and the number, separated by commas (`3:100,7:50`, each part's `nextOffset`), the two mixed (the number for every indexer not named). An indexer that does not page answers a page past the first empty, without asking its site.
-- `imdbId` (query, string): IMDb id (`tt0133093`).
-- `tmdbId` (query, string): TMDb id.
-- `tvdbId` (query, string): TheTVDB id.
-- `tvMazeId` (query, string): TVmaze id.
-- `traktId` (query, string): Trakt id.
-- `doubanId` (query, string): Douban id.
-- `rId` (query, string): TVRage id.
-- `season` (query, string): Season.
-- `episode` (query, string): Episode.
-- `year` (query, string): Year.
-- `genre` (query, string): Genre.
-- `artist` (query, string): Artist.
-- `album` (query, string): Album.
-- `label` (query, string): Record label.
-- `track` (query, string): Track.
-- `author` (query, string): Author.
-- `title` (query, string): Book title.
-- `publisher` (query, string): Publisher.
+- `imdbId` (query, string): IMDb id (`tt0133093`). Only with type=tvsearch or movie.
+- `tmdbId` (query, string): TMDb id. Only with type=tvsearch or movie.
+- `tvdbId` (query, string): TheTVDB id. Only with type=tvsearch.
+- `tvMazeId` (query, string): TVmaze id. Only with type=tvsearch.
+- `traktId` (query, string): Trakt id. Only with type=tvsearch or movie.
+- `doubanId` (query, string): Douban id. Only with type=tvsearch or movie.
+- `rId` (query, string): TVRage id. Only with type=tvsearch.
+- `season` (query, string): Season. Only with type=tvsearch.
+- `episode` (query, string): Episode. Only with type=tvsearch.
+- `year` (query, string): Year. Only with type=tvsearch, movie, music or book.
+- `genre` (query, string): Genre. Only with type=tvsearch, movie, music or book.
+- `artist` (query, string): Artist. Only with type=music.
+- `album` (query, string): Album. Only with type=music.
+- `label` (query, string): Record label. Only with type=music.
+- `track` (query, string): Track. Only with type=music.
+- `author` (query, string): Author. Only with type=book.
+- `title` (query, string): Book title. Only with type=book.
+- `publisher` (query, string): Publisher. Only with type=book.
 
 Answers:
 
 - `200`: Success ([SearchAnswer](#searchanswer) as `application/json`, string as `text/event-stream`)
-- `400`: A parameter is not one the search takes, or a value is not one it takes (an unknown type, an id or category that is not a number, an id no indexer has); the detail names it ([Problem](#problem) as `application/problem+json`)
+- `400`: A parameter is not one the search takes, or a value is not one it takes (an unknown type, a parameter the type does not take, an id or category that is not a number, an id no indexer has); the detail names it ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
@@ -2392,6 +2392,18 @@ One indexer's part of an aggregate search.
 - `releases` (array of [SearchRelease](#searchrelease), always present): The releases, in the indexer's order.
 - `retryAfterSeconds` (integer or null, always present): When the indexer is in back-off (after this search failed, or before it) or at its query limit: whole seconds until it is asked again.
 - `status` ([SearchStatus](#searchstatus), always present)
+
+### SearchMode
+
+What a search looks for, as a feed's `t`. Each type takes only the parameters that its feed mode can list in the capabilities' `supportedParams`; the others are refused.
+
+- `search`: The term and the categories only: what a search page does.
+- `tvsearch`: TV, by ids, season and episode.
+- `movie`: Movies, by ids.
+- `music`: Music, by artist, album, label and track.
+- `book`: Books, by title, author and publisher.
+
+Type: string, one of `search`, `tvsearch`, `movie`, `music`, `book`
 
 ### SearchProtocol
 

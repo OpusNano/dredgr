@@ -588,11 +588,11 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
 /// The search parameters of each mode in the order Prowlarr writes them, whatever order the
 /// definition uses (observed with every parameter the corpus uses). Parameters outside these
 /// lists follow in the definition's order (not observed: the corpus has none).
-const TV_ORDER: &[&str] =
+pub(crate) const TV_ORDER: &[&str] =
     &["q", "season", "ep", "imdbid", "tvdbid", "rid", "tvmazeid", "traktid", "tmdbid", "doubanid", "genre", "year"];
-const MOVIE_ORDER: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
-const MUSIC_ORDER: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
-const BOOK_ORDER: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
+pub(crate) const MOVIE_ORDER: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "doubanid", "year"];
+pub(crate) const MUSIC_ORDER: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
+pub(crate) const BOOK_ORDER: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
 
 fn mode_params(params: &[String], order: &[&str]) -> String {
     let mut out: Vec<&str> = order.iter().copied().filter(|p| params.iter().any(|x| x == p)).collect();

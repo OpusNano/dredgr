@@ -2188,7 +2188,8 @@ class Flows(unittest.TestCase):
         """On `failing`: another type keeps only the fields it has, as the box shows them, and the
         search sends, summarises and puts in the URL exactly those, for every ordered pair of types;
         Any shows no type field and says what it searches by; what a switch drops is announced and
-        does not come back with the old type; a URL with another type's fields is trimmed."""
+        does not come back with the old type; a URL with another type's fields is trimmed. The fields
+        of each type are those the API document says the type takes, and no search is refused."""
         fixture("up", "failing")
         self.addCleanup(fixture, "up", "imported")
         p = self.page()
@@ -2201,6 +2202,17 @@ class Flows(unittest.TestCase):
                 "movie": ["imdbId", "tmdbId", "traktId", "doubanId"]}
         value = {"season": "1", "episode": "2", "year": "2001", "genre": "drama", "artist": "a", "album": "b",
                  "label": "c", "track": "d", "author": "e", "title": "f", "publisher": "g"}
+        spec = json.loads((ROOT / "crates/dredgr-server/src/openapi.json").read_text())
+        takes = {}
+        for param in spec["paths"]["/search"]["get"]["parameters"]:
+            m = re.search(r" Only with type=(.+)\.$", param["description"])
+            for t in re.split(", | or ", m.group(1)) if m else []:
+                takes.setdefault(t, set()).add(param["name"])
+        self.assertEqual(sorted(takes), ["book", "movie", "music", "tvsearch"])
+        for t in api:
+            self.assertEqual(set(fields[t] + refs.get(t, [])), takes.get(api[t], set()), t)
+        refused = []
+        p.on("response", lambda r: refused.append(r.url) if "/dredgr/v1/search" in r.url and r.status == 400 else None)
         on_screen = lambda: p.eval_on_selector_all(".so-fields [data-k]", "es => Object.fromEntries(es.map(e => [e.dataset.k, e.value]))")  # noqa: E731
         p.goto(self.base + "#/search?q=x&type=movie&season=2&year=1999")
         p.wait_for_selector(READY + " .search[data-end=done]", timeout=20_000)
@@ -2255,6 +2267,7 @@ class Flows(unittest.TestCase):
                 want = {"query": q, **({"type": api[b]} if api[b] else {}), **kept}
                 self.assertEqual(dict(self.asked(p, lambda: p.press("#search-q", "Enter"))), want, (a, b))
                 self.assertEqual(dict(hash_query(p.url)), {"q": q, **({"type": b} if b else {}), **kept}, (a, b))
+        self.assertEqual(refused, [])
         self.assertEqual(self.errors, [])
 
     def test_search_narrow(self):

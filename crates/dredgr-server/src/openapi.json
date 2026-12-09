@@ -3208,6 +3208,17 @@
         ],
         "type": "object"
       },
+      "SearchMode": {
+        "description": "What a search looks for, as a feed's `t`. Each type takes only the parameters that its feed mode can list in the capabilities' `supportedParams`; the others are refused.\n\n- `search`: The term and the categories only: what a search page does.\n- `tvsearch`: TV, by ids, season and episode.\n- `movie`: Movies, by ids.\n- `music`: Music, by artist, album, label and track.\n- `book`: Books, by title, author and publisher.",
+        "enum": [
+          "search",
+          "tvsearch",
+          "movie",
+          "music",
+          "book"
+        ],
+        "type": "string"
+      },
       "SearchProtocol": {
         "description": "What an indexer's releases are.\n\n- `torrent`: Torrents.\n- `usenet`: Usenet (nzb files).",
         "enum": [
@@ -9198,12 +9209,12 @@
             }
           },
           {
-            "description": "`search` (the term and the categories only: what a search page does; the default), `tvsearch`, `movie`, `music` or `book` (which also take the ids and fields below, as the feeds do).",
+            "description": "What the search looks for. Left out: `search`. A parameter below that the type does not take is refused.",
             "in": "query",
             "name": "type",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/SearchMode"
             }
           },
           {
@@ -9245,7 +9256,7 @@
             }
           },
           {
-            "description": "IMDb id (`tt0133093`).",
+            "description": "IMDb id (`tt0133093`). Only with type=tvsearch or movie.",
             "in": "query",
             "name": "imdbId",
             "required": false,
@@ -9254,7 +9265,7 @@
             }
           },
           {
-            "description": "TMDb id.",
+            "description": "TMDb id. Only with type=tvsearch or movie.",
             "in": "query",
             "name": "tmdbId",
             "required": false,
@@ -9263,7 +9274,7 @@
             }
           },
           {
-            "description": "TheTVDB id.",
+            "description": "TheTVDB id. Only with type=tvsearch.",
             "in": "query",
             "name": "tvdbId",
             "required": false,
@@ -9272,7 +9283,7 @@
             }
           },
           {
-            "description": "TVmaze id.",
+            "description": "TVmaze id. Only with type=tvsearch.",
             "in": "query",
             "name": "tvMazeId",
             "required": false,
@@ -9281,7 +9292,7 @@
             }
           },
           {
-            "description": "Trakt id.",
+            "description": "Trakt id. Only with type=tvsearch or movie.",
             "in": "query",
             "name": "traktId",
             "required": false,
@@ -9290,7 +9301,7 @@
             }
           },
           {
-            "description": "Douban id.",
+            "description": "Douban id. Only with type=tvsearch or movie.",
             "in": "query",
             "name": "doubanId",
             "required": false,
@@ -9299,7 +9310,7 @@
             }
           },
           {
-            "description": "TVRage id.",
+            "description": "TVRage id. Only with type=tvsearch.",
             "in": "query",
             "name": "rId",
             "required": false,
@@ -9308,7 +9319,7 @@
             }
           },
           {
-            "description": "Season.",
+            "description": "Season. Only with type=tvsearch.",
             "in": "query",
             "name": "season",
             "required": false,
@@ -9317,7 +9328,7 @@
             }
           },
           {
-            "description": "Episode.",
+            "description": "Episode. Only with type=tvsearch.",
             "in": "query",
             "name": "episode",
             "required": false,
@@ -9326,7 +9337,7 @@
             }
           },
           {
-            "description": "Year.",
+            "description": "Year. Only with type=tvsearch, movie, music or book.",
             "in": "query",
             "name": "year",
             "required": false,
@@ -9335,7 +9346,7 @@
             }
           },
           {
-            "description": "Genre.",
+            "description": "Genre. Only with type=tvsearch, movie, music or book.",
             "in": "query",
             "name": "genre",
             "required": false,
@@ -9344,7 +9355,7 @@
             }
           },
           {
-            "description": "Artist.",
+            "description": "Artist. Only with type=music.",
             "in": "query",
             "name": "artist",
             "required": false,
@@ -9353,7 +9364,7 @@
             }
           },
           {
-            "description": "Album.",
+            "description": "Album. Only with type=music.",
             "in": "query",
             "name": "album",
             "required": false,
@@ -9362,7 +9373,7 @@
             }
           },
           {
-            "description": "Record label.",
+            "description": "Record label. Only with type=music.",
             "in": "query",
             "name": "label",
             "required": false,
@@ -9371,7 +9382,7 @@
             }
           },
           {
-            "description": "Track.",
+            "description": "Track. Only with type=music.",
             "in": "query",
             "name": "track",
             "required": false,
@@ -9380,7 +9391,7 @@
             }
           },
           {
-            "description": "Author.",
+            "description": "Author. Only with type=book.",
             "in": "query",
             "name": "author",
             "required": false,
@@ -9389,7 +9400,7 @@
             }
           },
           {
-            "description": "Book title.",
+            "description": "Book title. Only with type=book.",
             "in": "query",
             "name": "title",
             "required": false,
@@ -9398,7 +9409,7 @@
             }
           },
           {
-            "description": "Publisher.",
+            "description": "Publisher. Only with type=book.",
             "in": "query",
             "name": "publisher",
             "required": false,
@@ -9432,7 +9443,7 @@
                 }
               }
             },
-            "description": "A parameter is not one the search takes, or a value is not one it takes (an unknown type, an id or category that is not a number, an id no indexer has); the detail names it."
+            "description": "A parameter is not one the search takes, or a value is not one it takes (an unknown type, a parameter the type does not take, an id or category that is not a number, an id no indexer has); the detail names it."
           },
           "401": {
             "content": {

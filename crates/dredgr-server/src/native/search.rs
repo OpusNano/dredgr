@@ -26,23 +26,23 @@ use crate::indexer::{Failure, Indexer};
 use crate::limits::Use;
 use crate::openapi::{DateTime, Schema, api_enum, api_object};
 
-/// The query parameters the route takes (names in lower case, as `Call::query` holds them), and
-/// the feed's name for each that goes to the indexers as it is.
+/// The query parameters the route takes (names as documented; `Call::query` holds them in lower
+/// case), and the feed's name for each that goes to the indexers as it is.
 const PARAMETERS: &[(&str, Option<&str>)] = &[
     ("apikey", None),
     ("query", Some("q")),
     ("type", None),
-    ("indexerids", None),
+    ("indexerIds", None),
     ("categories", None),
     ("limit", Some("limit")),
     ("offset", None),
-    ("imdbid", Some("imdbid")),
-    ("tmdbid", Some("tmdbid")),
-    ("tvdbid", Some("tvdbid")),
-    ("tvmazeid", Some("tvmazeid")),
-    ("traktid", Some("traktid")),
-    ("doubanid", Some("doubanid")),
-    ("rid", Some("rid")),
+    ("imdbId", Some("imdbid")),
+    ("tmdbId", Some("tmdbid")),
+    ("tvdbId", Some("tvdbid")),
+    ("tvMazeId", Some("tvmazeid")),
+    ("traktId", Some("traktid")),
+    ("doubanId", Some("doubanid")),
+    ("rId", Some("rid")),
     ("season", Some("season")),
     ("episode", Some("ep")),
     ("year", Some("year")),
@@ -55,6 +55,69 @@ const PARAMETERS: &[(&str, Option<&str>)] = &[
     ("title", Some("title")),
     ("publisher", Some("publisher")),
 ];
+
+api_enum! {
+    /// What a search looks for, as a feed's `t`. Each type takes only the parameters that its
+    /// feed mode can list in the capabilities' `supportedParams`; the others are refused.
+    pub enum SearchMode {
+        /// The term and the categories only: what a search page does.
+        Search = "search",
+        /// TV, by ids, season and episode.
+        Tv = "tvsearch",
+        /// Movies, by ids.
+        Movie = "movie",
+        /// Music, by artist, album, label and track.
+        Music = "music",
+        /// Books, by title, author and publisher.
+        Book = "book",
+    }
+}
+
+impl SearchMode {
+    const ALL: [Self; 5] = [Self::Search, Self::Tv, Self::Movie, Self::Music, Self::Book];
+
+    /// The feed's names of the parameters this type takes besides the categories and `limit`:
+    /// the mode's `supportedParams` as the capabilities write them, `q` always among them.
+    fn takes(self) -> &'static [&'static str] {
+        match self {
+            Self::Search => &["q"],
+            Self::Tv => crate::torznab::TV_ORDER,
+            Self::Movie => crate::torznab::MOVIE_ORDER,
+            Self::Music => crate::torznab::MUSIC_ORDER,
+            Self::Book => crate::torznab::BOOK_ORDER,
+        }
+    }
+
+    fn engine(self) -> SearchType {
+        match self {
+            Self::Search => SearchType::Search,
+            Self::Tv => SearchType::Tv,
+            Self::Movie => SearchType::Movie,
+            Self::Music => SearchType::Music,
+            Self::Book => SearchType::Book,
+        }
+    }
+}
+
+/// Whether the feed parameter `feed` is taken by some search types and not by the others.
+fn specific(feed: &str) -> bool {
+    let n = SearchMode::ALL.iter().filter(|m| m.takes().contains(&feed)).count();
+    n > 0 && n < SearchMode::ALL.len()
+}
+
+/// The types that take the feed parameter `feed`, as `tvsearch, movie or book`; empty when every
+/// type takes it or none does (it is not type-specific).
+fn types_taking(feed: &str) -> String {
+    let words: Vec<&str> = SearchMode::ALL.iter().filter(|m| m.takes().contains(&feed)).map(|m| m.word()).collect();
+    if words.len() == SearchMode::ALL.len() {
+        return String::new();
+    }
+    match words.split_last() {
+        None => String::new(),
+        Some((last, [])) => (*last).to_string(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+    }
+}
 
 /// How many finished parts wait for a slow client before the indexers' tasks wait for it.
 const PIECES_WAITING: usize = 8;
@@ -273,17 +336,27 @@ impl Offsets {
 
 pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     let bad = |detail: String| Problem::new(StatusCode::BAD_REQUEST, detail);
-    if let Some(name) = call.query.keys().find(|k| !PARAMETERS.iter().any(|(p, _)| p == k)) {
+    if let Some(name) = call.query.keys().find(|k| !PARAMETERS.iter().any(|(p, _)| p.eq_ignore_ascii_case(k))) {
         return Err(bad(format!("{name}: not a parameter of the search; they are listed in the OpenAPI document.")));
     }
-    let kind = match call.query.get("type").map(String::as_str) {
-        None | Some("search") => SearchType::Search,
-        Some("tvsearch") => SearchType::Tv,
-        Some("movie") => SearchType::Movie,
-        Some("music") => SearchType::Music,
-        Some("book") => SearchType::Book,
-        Some(other) => return Err(bad(format!("type: {other:?} is not search, tvsearch, movie, music or book."))),
+    let mode = match call.query.get("type").map(String::as_str) {
+        None => SearchMode::Search,
+        Some(word) => match SearchMode::ALL.into_iter().find(|m| m.word() == word) {
+            Some(mode) => mode,
+            None => return Err(bad(format!("type: {word:?} is not search, tvsearch, movie, music or book."))),
+        },
     };
+    let given: Vec<(&str, &str, &String)> = PARAMETERS
+        .iter()
+        .filter_map(|&(name, feed)| Some((name, feed?, call.query.get(&name.to_ascii_lowercase())?)))
+        .collect();
+    if let Some((name, feed, _)) = given.iter().find(|(_, feed, _)| !mode.takes().contains(feed) && specific(feed)) {
+        return Err(bad(format!(
+            "{name}: only with type={}; this search's type is {}.",
+            types_taking(feed),
+            mode.word()
+        )));
+    }
     if let Some(v) = call.query.get("limit")
         && v.parse::<u32>().is_err()
     {
@@ -292,11 +365,9 @@ pub(super) async fn search(call: Call) -> Result<Search, Problem> {
     let offsets = Offsets::read(&call.query_text).map_err(bad)?;
     let categories = numbers::<u32>(&call.query_text, "categories").map_err(bad)?;
     let ids = numbers::<i64>(&call.query_text, "indexerIds").map_err(bad)?;
-    let mut query = Query { kind, categories, ..Query::default() };
-    for (name, feed) in PARAMETERS {
-        if let (Some(feed), Some(value)) = (feed, call.query.get(*name)) {
-            crate::api::set_param(&mut query, feed, value);
-        }
+    let mut query = Query { kind: mode.engine(), categories, ..Query::default() };
+    for (_, feed, value) in given {
+        crate::api::set_param(&mut query, feed, value);
     }
     let indexers = chosen(&call.state, &ids).map_err(bad)?;
     if let Some(&(id, _)) = offsets.each.iter().find(|(id, _)| !indexers.iter().any(|ix| ix.id == *id)) {
@@ -1554,5 +1625,62 @@ mod tests {
             assert!(detail.contains(names), "{query}: {detail}");
         }
         assert_eq!(good.hits.load(SeqCst), 0);
+    }
+
+    /// Each type-specific parameter is taken with the types whose feed mode lists it and refused
+    /// with every other type (none given included), naming it and the types that take it, before
+    /// any site is asked.
+    #[tokio::test]
+    async fn type_specific_parameters_go_with_their_types() {
+        let good = site(Some(Duration::ZERO), 200, "Good").await;
+        let s = state(vec![indexer(1, &good.base, true)], Duration::from_secs(5));
+        let mut checked = 0;
+        for &(name, feed) in PARAMETERS {
+            let Some(feed) = feed.filter(|f| specific(f)) else { continue };
+            for mode in SearchMode::ALL.map(Some).into_iter().chain([None]) {
+                let typed = mode.map(|m| format!("type={}&", m.word())).unwrap_or_default();
+                let query = format!("query=x&{typed}{name}=1");
+                let before = good.hits.load(SeqCst);
+                let (status, _, pieces) = ask(&s, &query, false).await;
+                if mode.is_some_and(|m| m.takes().contains(&feed)) {
+                    assert_eq!(status, StatusCode::OK, "{query}");
+                    continue;
+                }
+                assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
+                let detail = whole(&pieces)["detail"].as_str().expect("detail").to_string();
+                let word = mode.unwrap_or(SearchMode::Search).word();
+                assert_eq!(
+                    detail,
+                    format!("{name}: only with type={}; this search's type is {word}.", types_taking(feed))
+                );
+                assert_eq!(good.hits.load(SeqCst), before, "{query}");
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 80);
+    }
+
+    /// The document gives `type` as the search types and says, for each parameter, the types
+    /// that take it, as the route checks them.
+    #[test]
+    fn the_document_says_which_types_take_each_parameter() {
+        let doc = super::super::document("");
+        let params = doc["paths"]["/search"]["get"]["parameters"].as_array().expect("parameters");
+        let names: Vec<&str> = params.iter().filter_map(|p| p["name"].as_str()).collect();
+        let route: Vec<&str> = PARAMETERS.iter().map(|(n, _)| *n).filter(|n| *n != "apikey").collect();
+        assert_eq!(names, route);
+        let mode = params.iter().find(|p| p["name"] == "type").expect("type");
+        assert_eq!(mode["schema"]["$ref"], "#/components/schemas/SearchMode");
+        let words: Vec<&str> = SearchMode::ALL.iter().map(|m| m.word()).collect();
+        assert_eq!(doc["components"]["schemas"]["SearchMode"]["enum"], serde_json::json!(words));
+        for &(name, feed) in PARAMETERS.iter().filter(|(n, _)| *n != "apikey") {
+            let said = params.iter().find(|p| p["name"] == name).expect(name)["description"].as_str().expect("text");
+            match feed.filter(|f| specific(f)) {
+                Some(feed) => {
+                    assert!(said.ends_with(&format!(" Only with type={}.", types_taking(feed))), "{name}: {said}")
+                }
+                None => assert!(!said.contains("Only with type"), "{name}: {said}"),
+            }
+        }
     }
 }
