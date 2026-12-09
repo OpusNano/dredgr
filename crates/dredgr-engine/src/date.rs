@@ -979,11 +979,11 @@ pub(crate) fn time_of_day(text: &str) -> Option<i64> {
         Some(s) => s.parse().ok()?,
         None => 0,
     };
-    if parts.next().is_some() || m > 59 || s > 59 {
+    if parts.next().is_some() || !(0..=59).contains(&m) || !(0..=59).contains(&s) {
         return None;
     }
     let h = match pm {
-        None if h <= 23 => h,
+        None if (0..=23).contains(&h) => h,
         Some(pm) if (1..=12).contains(&h) => h % 12 + if pm { 12 } else { 0 },
         _ => return None,
     };
@@ -1381,6 +1381,37 @@ mod tests {
         assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 19, 19, 17, 24)));
         assert!(fuzzytime("3 days", &c).is_err(), "no `ago`: no time-ago text");
         assert!(fuzzytime("not a date", &c).is_err());
+    }
+
+    #[test]
+    fn a_time_of_day_outside_the_day_is_refused() {
+        // The page fuzz target's crashing inputs: a negative hour that fits an i64 but not
+        // `hour * 3600`.
+        let c = clock(&UTC);
+        for text in [
+            "Today -0000004007528410413793282:00",
+            "Today -000000400752841041379330:00",
+            "Today -00000200376420520689664:00",
+        ] {
+            assert!(fuzzytime(text, &c).is_err(), "{text}");
+        }
+        for text in [
+            "-0000004007528410413793282:00",
+            "0:-999999999999999999",
+            "0:0:-9223372036854775808",
+            "-1:00",
+            "10:-30",
+            "10:30:-1",
+            "-1:00 am",
+            "24:00",
+            "10:60",
+        ] {
+            assert_eq!(time_of_day(text), None, "{text}");
+        }
+        assert_eq!(time_of_day("0:00"), Some(0));
+        assert_eq!(time_of_day("23:59:59"), Some(86_399));
+        assert_eq!(time_of_day("12:00 am"), Some(0));
+        assert_eq!(time_of_day("11:59:59 pm"), Some(86_399));
     }
 
     /// A day word before a full date and time (the corpus goldens of bitturk,
