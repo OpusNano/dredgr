@@ -9,7 +9,8 @@ col.c-level { width: 9rem; }
 .apps-table col.c-failure { width: 15rem; }
 .apps-table td.c-failure { color: var(--fg); }
 @container ixlist (max-width: 60rem) { .apps-table .c-addr { display: none; } }
-@container ixlist (max-width: 46rem) { .apps-table .c-level { display: none; } }
+@container ixlist (max-width: 52rem) { .apps-table .c-level { display: none; } }
+@container ixlist (max-width: 32rem) { .apps-table .c-held { display: none; } }
 
 .sync-box { display: grid; gap: var(--s1); padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); }
 .sync-box > :last-child { min-height: calc(2em * var(--leading)); }

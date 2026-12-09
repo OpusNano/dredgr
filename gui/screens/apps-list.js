@@ -10,7 +10,8 @@ import {KIND, LEVEL, LEVEL_MEANS, SEARCHES, styled} from "./apps.js";
 import {APP_STATUS, appStatus} from "../health.js";
 
 const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
-const COLUMNS = [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync / failed", "c-failure"], ["Tags", "c-tags"]];
+const columns = () => [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync / failed", "c-failure"],
+  has("GET /sync/targets") ? ["Indexers", "c-held num"] : null].filter(Boolean);
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const busy = new Map();
@@ -22,10 +23,19 @@ let data = null;
 let ui = null;
 let want = null;
 
-function prepare(apps, tags, profiles) {
+function prepare([apps, tags, profiles, targets]) {
   const labels = new Map(tags.map(t => [t.id, t.label]));
   const sorted = apps.toSorted((a, b) => collate(a.name, b.name) || a.id - b.id);
-  return {apps: sorted, byId: new Map(sorted.map(a => [a.id, a])), labels, profiles: profiles?.toSorted((a, b) => a.id - b.id), at: Date.now()};
+  return {apps: sorted, byId: new Map(sorted.map(a => [a.id, a])), labels, profiles: profiles?.toSorted((a, b) => a.id - b.id),
+    held: heldBy(targets), at: Date.now()};
+}
+
+/** By app id, how many indexers `GET /sync/targets` (by indexer id, the app ids) gives it; null without it. */
+function heldBy(targets) {
+  if (!targets) return null;
+  const n = new Map();
+  for (const ids of Object.values(targets)) for (const id of ids) n.set(id, (n.get(id) || 0) + 1);
+  return n;
 }
 
 function put(a) {
@@ -41,7 +51,7 @@ function drop(id) {
 }
 
 const load = signal => Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
-  has("GET /syncprofiles") ? api("syncprofiles", {signal}) : null]);
+  has("GET /syncprofiles") ? api("syncprofiles", {signal}) : null, has("GET /sync/targets") ? api("sync/targets", {signal}) : null]);
 const tagsOf = a => a.tags.map(t => data.labels.get(t) ?? `#${t}`);
 const href = id => `#/apps${id === null ? "" : `/${id}`}`;
 
@@ -57,8 +67,8 @@ export async function render({el, params, signal}) {
   mount();
   want = parse(params);
   const asked = Date.now();
-  const [[apps, tags, profiles]] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
-  data = prepare(apps, tags, profiles);
+  const [got] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
+  data = prepare(got);
   build(el, signal);
   poll(signal, asked);
   draw();
@@ -76,27 +86,37 @@ function poll(signal, from) {
   watch(signal, ["apps", "tags", "syncProfiles"], async () => {
     while (all && !signal.aborted) await new Promise(r => setTimeout(r, 500));
     try {
-      const [apps, tags, profiles] = await load(signal);
+      const [apps, ...rest] = await load(signal);
       if (signal.aborted || !ui) return;
-      data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
+      data = prepare([apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), ...rest]);
       draw();
     } catch (e) {
       if (e.name !== "AbortError") throw e;
     }
   }, {from});
+  if (has("GET /sync/targets")) watch(signal, ["indexers"], async () => {
+    try {
+      const targets = await api("sync/targets", {signal});
+      if (signal.aborted || !ui) return;
+      data.held = heldBy(targets);
+      draw();
+    } catch (e) {
+      if (e.name !== "AbortError") throw e;
+    }
+  }, {least: 1000, from});
 }
 
 function table(body) {
   return h("table", {class: "table apps-table"},
-    h("colgroup", null, COLUMNS.map(c => h("col", {class: c[1]}))),
-    h("thead", null, h("tr", null, COLUMNS.map(([label, cls]) => h("th", {scope: "col", class: cls}, label)))),
+    h("colgroup", null, columns().map(c => h("col", {class: c[1]}))),
+    h("thead", null, h("tr", null, columns().map(([label, cls]) => h("th", {scope: "col", class: cls}, label)))),
     h("tbody", null, body));
 }
 
 function skeleton() {
   return h("div", {class: "ix apps", "aria-busy": "true"}, h("div", {class: "ix-list apps-list"},
     h("div", {class: "toolbar"}, h("p", {class: "muted apps-lead"}, h("span", {class: "skeleton-bar"}))),
-    table(Array.from({length: 3}, () => h("tr", null, COLUMNS.map(c => h("td", {class: c[1]}, h("span", {class: "skeleton-bar"}))))))));
+    table(Array.from({length: 3}, () => h("tr", null, columns().map(c => h("td", {class: c[1]}, h("span", {class: "skeleton-bar"}))))))));
 }
 
 function build(el, signal) {
@@ -262,7 +282,16 @@ function row(a) {
     h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null},
       a.syncLevel === "disabled" ? none(LEVEL.disabled) : LEVEL[a.syncLevel] || a.syncLevel),
     lastCell(a, k),
-    h("td", {class: "c-tags"}, a.tags.length ? tagsOf(a).map(t => h("span", {class: "tag"}, t)) : h("span", {class: "muted"}, "All indexers")));
+    heldCell(a));
+}
+
+function heldCell(a) {
+  if (!data.held) return null;
+  if (a.syncLevel === "disabled") return h("td", {class: "c-held num", title: "Sync is off: nothing is sent"}, none("—"));
+  const n = data.held.get(a.id) || 0;
+  const who = a.tags.length ? `Tagged ${tagsOf(a).join(" or ")}` : "Every indexer with a category the app takes";
+  return h("td", {class: "c-held num", title: `${who}. An indexer whose categories are not known yet is not counted.`},
+    n ? count(n) : none("0"));
 }
 
 function drawDetail(closed) {
@@ -524,8 +553,8 @@ async function runAll() {
   }
   for (const id of ids) busy.delete(id);
   try {
-    const [apps, tags, profiles] = await load();
-    data = prepare(apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), tags, profiles);
+    const [apps, ...rest] = await load();
+    data = prepare([apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), ...rest]);
   } catch (e) {}
   all = false;
   redraw();

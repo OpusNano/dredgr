@@ -1917,6 +1917,47 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.text_content(".detail-status .status"), "OK")
         self.assertEqual(self.errors, [])
 
+    def test_apps_indexers_column(self):
+        """On `apps`: the Indexers column counts what GET /sync/targets gives each app (one with
+        tags, one without, one with sync off: "—"), aligned right under a right-aligned header, and
+        follows an indexer's tag change without a reload."""
+        fixture("up", "apps")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page(viewport={"width": 1440, "height": 900})
+        p.goto(self.base + "#/apps")
+        p.wait_for_selector(READY + " .apps-table")
+
+        def held():
+            _, targets = dredgr("GET", "sync/targets")
+            n = {}
+            for ids in targets.values():
+                for a in ids:
+                    n[a] = n.get(a, 0) + 1
+            return n
+        cell = lambda i: p.text_content(f"tr[data-id='{i}'] td.c-held")  # noqa: E731
+        n = held()
+        self.assertGreater(n.get(1, 0), 0)
+        self.assertEqual(cell(1), str(n[1]))
+        self.assertEqual(cell(2), str(n.get(2, 0)))
+        self.assertEqual(cell(3), "—")
+        self.assertEqual(p.get_attribute("tr[data-id='3'] td.c-held", "title"), "Sync is off: nothing is sent")
+        self.assertTrue(p.get_attribute("tr[data-id='1'] td.c-held", "title").startswith("Tagged "))
+        align = lambda sel: p.eval_on_selector(sel, "e => getComputedStyle(e).textAlign")  # noqa: E731
+        self.assertEqual((align(".apps-table th.c-held"), align("tr[data-id='1'] td.c-held")), ("right", "right"))
+        self.assertEqual(p.locator(".apps-table th.c-tags").count(), 0)
+
+        _, targets = dredgr("GET", "sync/targets")
+        moved = next(int(i) for i, ids in targets.items() if 1 in ids)
+        _, ix = dredgr("GET", f"indexers/{moved}")
+        self.assertTrue(ix["tags"])
+        ix["tags"] = []
+        sent = p.evaluate("async ix => (await import(new URL('input.js', document.querySelector('script[type=module]').src))).inputOf(ix)", ix)
+        self.assertEqual(dredgr("PUT", f"indexers/{moved}", sent)[0], 200)
+        after = held()
+        self.assertEqual(after.get(1, 0), n[1] - 1)
+        p.wait_for_selector(f"tr[data-id='1'] td.c-held:text-is('{after.get(1, 0)}')")
+        self.assertEqual(self.errors, [])
+
     def test_health(self):
         """One health read on load, shared with the header's indicator; the counts as the
         lists word them, each a link to its filtered list (none: no link); the list follows a change
