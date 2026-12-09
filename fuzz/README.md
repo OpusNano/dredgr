@@ -101,3 +101,6 @@ time so far counted; one that stopped on its own stays done unless `--again` is 
   find min -size +512k
   rm -r seeds/inflate && mv min seeds/inflate
   ```
+
+The minimized corpora of the long runs are not kept in this repository, to keep clones small.
+`fuzz/seeds.py` builds a starting corpus.
