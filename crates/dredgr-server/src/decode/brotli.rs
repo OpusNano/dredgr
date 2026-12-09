@@ -1241,6 +1241,7 @@ mod tests {
     const LIMIT: usize = 64 << 20;
 
     fn ours(data: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
+        crate::decode::fuzz_seed("brotli", 0, data);
         let mut out = Vec::new();
         unbrotli(data, &mut out, limit).map(|()| out)
     }

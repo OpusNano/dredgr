@@ -730,6 +730,18 @@ mod checksum;
 use brotli::unbrotli;
 pub use checksum::{adler32, crc32, crc32_update};
 
+/// With `DREDGR_FUZZ_SEEDS` set to a directory, writes `head` and then `stream` to a file under
+/// `<directory>/<target>/`: the input that makes fuzz target `target` decode `stream`
+/// (`fuzz/seeds.py` collects the tests' streams this way). Otherwise does nothing.
+#[cfg(test)]
+pub(crate) fn fuzz_seed(target: &str, head: u8, stream: &[u8]) {
+    let Some(dir) = std::env::var_os("DREDGR_FUZZ_SEEDS") else { return };
+    let dir = std::path::Path::new(&dir).join(target);
+    std::fs::create_dir_all(&dir).expect("the seed directory");
+    let seed = [&[head], stream].concat();
+    std::fs::write(dir.join(format!("{:08x}-{}", crc32(&seed), seed.len())), &seed).expect("a seed written");
+}
+
 /// The mock's own encoder, for the tests: the bytes its compressing sites serve.
 #[cfg(test)]
 #[path = "../../dredgr-mock/src/encode.rs"]
@@ -759,6 +771,14 @@ mod tests {
     type Headers = Vec<(String, String)>;
 
     fn decoded(coding: &str, body: &[u8], limit: usize) -> (Result<Vec<u8>, Broken>, Headers) {
+        // The fuzz targets' first byte: inflate's wrapper (0 raw, 1 deflate, 2 gzip) and both
+        // targets' largest limit.
+        match coding.to_ascii_lowercase().trim() {
+            "deflate" => fuzz_seed("inflate", 1, body),
+            "gzip" | "x-gzip" => fuzz_seed("inflate", 2, body),
+            "br" => fuzz_seed("brotli", 0, body),
+            _ => {}
+        }
         let mut h = headers(coding);
         let r = decode(&mut h, body.to_vec(), limit);
         (r, h)
@@ -1066,6 +1086,7 @@ mod tests {
                         want.push(b);
                     }
                     let stream = w.finish();
+                    fuzz_seed("inflate", 0, &stream);
                     let mut out = Vec::new();
                     let used = inflate(&stream, &mut out, LIMIT)
                         .unwrap_or_else(|e| panic!("distance {distance}, length {len}, tail {tail}: {e:?}"));

@@ -50,6 +50,7 @@ fn mixed(n: usize) -> Vec<u8> {
 /// Inflated by dredgr's decoder and by miniz_oxide's, both give `data` back.
 fn round_trip(data: &[u8]) -> Vec<u8> {
     let z = deflate(data);
+    crate::decode::fuzz_seed("inflate", 0, &z);
     assert_eq!(crate::decode::inflate_raw(&z, data.len()).expect("dredgr inflates it"), data);
     assert_eq!(miniz_oxide::inflate::decompress_to_vec(&z).expect("miniz_oxide inflates it"), data);
     z

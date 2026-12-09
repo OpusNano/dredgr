@@ -28,29 +28,75 @@ Each target's body is a plain function in `src/` (`fuzz_targets/` only hands it 
 `crates/dredgr-server/tests/fuzz_regressions.rs` runs every file of `seeds/<target>/` and
 `regressions/<target>/` through those bodies on stable, in the workspace's normal test run.
 
+## Sanitizer
+
+AddressSanitizer runs only on the targets that reach the server's allowed `unsafe`
+(`crates/dredgr-server/tests/unsafe_allowed.rs`); the others reach no `unsafe` code and run
+without a sanitizer (`-s none`), sparing its checks. Debug assertions and overflow checks stay
+on for all (`-O -a`).
+
+| Target | The `unsafe` it reaches |
+|---|---|
+| `checksum` | `decode/checksum.rs`: CRC-32 and Adler-32 by SIMD instructions |
+| `import` | `decode/checksum.rs`: the archive's CRC-32 |
+| `inflate` | `decode/checksum.rs`: gzip's CRC-32 and zlib's Adler-32 |
+| `mem` | `mem.rs`: `memcpy` and `memmove` |
+| `zip` | `decode/checksum.rs`: each file's CRC-32 |
+
+A target that comes to reach other `unsafe` moves to this list and to `ASAN` in `run.py`.
+
 ## Running a target
 
 Once: `cargo install cargo-fuzz` (the toolchain installs itself from `rust-toolchain.toml`).
-From this directory:
+From this directory, with `-s address` for the targets above:
 
 ```sh
-cargo fuzz run inflate corpus/inflate seeds/inflate -- -max_total_time=600 -fork=4
+cargo fuzz run -O -a -s none html corpus/html seeds/html -- -dict=dicts/html.dict -max_total_time=600
 ```
 
 libFuzzer writes what it finds new to the first directory (`corpus/`, ignored by git) and reads
 the committed seeds from the second. A failing input lands in `artifacts/<target>/`; replay it
-with `cargo fuzz run <target> artifacts/<target>/<file>`.
+with `cargo fuzz run -O -a -s none <target> artifacts/<target>/<file>`.
+
+`dicts/` holds a dictionary per text format (HTML, XML, JSON, HTTP/1, definitions, CSS and JSON
+selectors); `DICTS` in `run.py` says which a target gets.
+
+## Long runs
+
+`seeds.py` builds more starting inputs from the recorded pages and answers in `verify/golden`,
+the rig's pages and definitions, html5lib-tests, the indexer definitions, the streams the
+decoders' unit tests decode and zlib streams of the recorded pages, into
+`.scratch/fuzz/seeds/<target>/` (never committed). `run.py` builds the targets, merges the
+committed seeds, the regressions and those inputs into `corpus/<target>/`, then fuzzes on a fixed
+number of workers until every target stops: no new edge for 15 minutes of wall time, or its
+CPU-hour budget used (issue #109). A stopped target's workers go to the targets still running.
+Both use only Python's standard library (3.10 or later); `--help` lists the options.
+
+```sh
+fuzz/seeds.py
+tmux new -s fuzz 'fuzz/run.py --workers 14 inflate brotli html; exec bash'
+```
+
+`--workers` defaults to the CPUs, `--memory` (MB for all workers, shared out as libFuzzer's
+`-rss_limit_mb`) to 80% of the available memory. Per target, `.scratch/fuzz/results.txt` and
+`results.json` hold the executions, edges, features, corpus size, CPU time, why it stopped and the
+tool versions; `run.log` the run's events, `logs/<target>/` libFuzzer's output. The first input of
+each kind of failure goes to `regressions/<target>/` as libFuzzer named it (`crash-`, `timeout-`,
+`oom-`, `leak-` and its SHA-1); all of them to `.scratch/fuzz/artifacts/<target>/`. After five
+failing inputs a target stops (`--findings`). The run ignores SIGHUP; Ctrl-C stops it cleanly.
+Run the same command again to go on: an interrupted target resumes from its corpus with its CPU
+time so far counted; one that stopped on its own stays done unless `--again` is given.
 
 ## After a run
 
-- A failure: fix the cause, then copy the input to `regressions/<target>/` under a name saying
-  what it caught, so the normal test run keeps checking it.
+- A failure: fix the cause, then give the input in `regressions/<target>/` a name saying what it
+  caught, so the normal test run keeps checking it.
 - New coverage worth keeping: merge the seeds and the corpus into a new, minimal set with
   libFuzzer's merge (it writes into its first directory), check that no seed is over 512 KiB,
   then replace `seeds/<target>/` with it:
 
   ```sh
-  mkdir min && target/x86_64-unknown-linux-gnu/release/inflate -merge=1 min seeds/inflate corpus/inflate
+  mkdir min && ../.scratch/fuzz/bin/inflate -merge=1 min seeds/inflate corpus/inflate
   find min -size +512k
   rm -r seeds/inflate && mv min seeds/inflate
   ```
