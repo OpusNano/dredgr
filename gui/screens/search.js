@@ -42,6 +42,7 @@ const fieldsOf = type => [...REFS[type] || [], ...FIELDS[type] || []];
 const top = n => n - n % 1000;
 const breaks = t => t.split(/(?<=[.\-_])/).flatMap((w, i) => i ? [h("wbr"), w] : [w]);
 const nb = t => t.replace(/ /g, "\u00a0");
+const listed = l => new Intl.ListFormat("en").format(l);
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
 const kept = new Map();
@@ -136,6 +137,8 @@ function show() {
   ui.field.value = want.q ?? "";
   ui.pick.set(want.in);
   ui.opts.set(want);
+  want = {...want, fields: ui.opts.get().fields};
+  if (href(want) !== location.hash) history.replaceState(history.state, "", href(want));
   if (run && !run.end) stop(run, false);
   run = want.q === null ? null : kept.get(keyOf(want)) || begin(want);
   draw(true);
@@ -202,6 +205,7 @@ function optionsBox() {
   const type = h("select", {id: "so-type", class: "input select"}, h("option", {value: ""}, "Any"),
     Object.entries(TYPES).map(([k, [w]]) => h("option", {value: k}, w)));
   const fields = h("div", {class: "so-fields"});
+  const hint = h("p", {class: "field-hint muted", id: "so-type-hint"}, "Searches by the term and categories only.");
   const limit = h("input", {type: "number", id: "so-limit", class: "input", min: "1", step: "1", inputmode: "numeric", placeholder: "The site's"});
   const boxes = [];
   const box = n => {
@@ -231,17 +235,19 @@ function optionsBox() {
   const details = h("details", {class: "opt-more search-opts"}, sum,
     h("div", {class: "so-body"},
       h("div", {class: "so-row"},
-        h("div", {class: "field"}, h("label", {class: "label", for: "so-type"}, "Type"), type), fields,
+        h("div", {class: "field"}, h("label", {class: "label", for: "so-type"}, "Type"), type, hint), fields,
         h("div", {class: "field so-limit"}, h("label", {class: "label", for: "so-limit"}, "Releases per indexer"), limit)),
       cats));
-  let vals = {};
-  const read = () => {
-    for (const el of fields.querySelectorAll("[data-k]")) vals[el.dataset.k] = el.value.trim();
-    const ref = fields.querySelector("#so-ref");
-    if (ref) for (const k of REFS[type.value]) if (k !== ref.value) delete vals[k];
+  const shown = () => {
+    const vals = {};
+    for (const el of fields.querySelectorAll("[data-k]")) if (el.value.trim()) vals[el.dataset.k] = el.value.trim();
+    return vals;
   };
-  const draw = () => {
+  const draw = vals => {
     const t = type.value;
+    hint.hidden = !!t;
+    if (t) type.removeAttribute("aria-describedby");
+    else type.setAttribute("aria-describedby", hint.id);
     const one = k => h("div", {class: "field"}, h("label", {class: "label", for: `so-${k}`}, WORDS[k]),
       h("input", {id: `so-${k}`, class: "input", "data-k": k, value: vals[k] || "", autocomplete: "off", spellcheck: "false"}));
     const refs = REFS[t] || [];
@@ -253,7 +259,6 @@ function optionsBox() {
       const v = h("input", {id: "so-ref-v", class: "input", "data-k": on, value: vals[on] || "", autocomplete: "off", spellcheck: "false",
         pattern: ID_PATTERN[on] || "[0-9]+", inputmode: on === "imdbId" ? "text" : "numeric", "aria-labelledby": "so-ref-l so-ref"});
       kind.addEventListener("change", () => {
-        delete vals[v.dataset.k];
         v.dataset.k = kind.value;
         v.pattern = ID_PATTERN[kind.value] || "[0-9]+";
         v.inputMode = kind.value === "imdbId" ? "text" : "numeric";
@@ -262,10 +267,16 @@ function optionsBox() {
     }
     fill(fields, ref, (FIELDS[t] || []).map(one));
   };
-  type.addEventListener("change", () => { read(); draw(); });
+  type.addEventListener("change", () => {
+    const was = shown();
+    const keep = new Set(fieldsOf(type.value));
+    const gone = Object.keys(was).filter(k => !keep.has(k));
+    draw(Object.fromEntries(Object.entries(was).filter(([k]) => keep.has(k))));
+    if (gone.length) say(`${listed(gone.map(k => WORDS[k]))} cleared`);
+  });
   const get = () => {
-    read();
     const t = type.value;
+    const vals = shown();
     const f = {};
     for (const k of fieldsOf(t)) if (vals[k]) f[k] = vals[k];
     return {type: t, fields: f, cats: boxes.filter(b => b.checked && !b.disabled).map(b => Number(b.value)).sort((a, b) => a - b), limit: Number(limit.value) > 0 ? Math.floor(Number(limit.value)) : null};
@@ -281,9 +292,8 @@ function optionsBox() {
   details.addEventListener("input", told);
   details.addEventListener("change", told);
   return {box: details, get, set(s) {
-    vals = {...s.fields};
     type.value = s.type;
-    draw();
+    draw(s.fields);
     for (const b of boxes) [b.disabled, b.checked] = [false, s.cats.includes(Number(b.value))];
     for (const f of fams) f.open = s.cats.some(n => n !== top(n) && top(n) === Number(f.dataset.top));
     limit.value = s.limit || "";

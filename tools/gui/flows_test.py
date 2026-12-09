@@ -43,8 +43,8 @@ Chromium against the `imported` scenario, served by its dredgr:
   a preset that needs a key refuses Save without one, nothing sent; "Choose another" goes back to
   the picker as it was; the palette offers "Add indexer…" from another screen.
 - The captcha: see test_captcha. Apps: test_apps; the app form: test_app_form; sync profiles:
-  test_sync_profiles. Health: test_health. Search: test_search; its options, narrowing, More and a
-  release's detail: test_search_options, _narrow, _more, _release. History and Stats: test_history,
+  test_sync_profiles. Health: test_health. Search: test_search; its options, a type switch, narrowing, More and
+  a release's detail: test_search_options, _type_switch, _narrow, _more, _release. History and Stats: test_history,
   test_stats. Logs: test_logs. Proxies and Tags: test_proxies, test_proxy_form, test_tags.
   Settings: test_settings_general, _global_proxy, _definitions, _backup (two real restores),
   test_webhooks.
@@ -2182,6 +2182,79 @@ class Flows(unittest.TestCase):
         self.assertEqual([p.input_value(f) for f in ("#so-type", "#so-ref", "#so-ref-v", "#so-season", "#so-episode")],
                          ["tv", "imdbId", "tt0944947", "1", "2"])
         self.assertEqual(len(sent), 4)
+        self.assertEqual(self.errors, [])
+
+    def test_search_type_switch(self):
+        """On `failing`: another type keeps only the fields it has, as the box shows them, and the
+        search sends, summarises and puts in the URL exactly those, for every ordered pair of types;
+        Any shows no type field and says what it searches by; what a switch drops is announced and
+        does not come back with the old type; a URL with another type's fields is trimmed."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = self.searching(p)
+        api = {"": None, "tv": "tvsearch", "movie": "movie", "music": "music", "book": "book"}
+        fields = {"": [], "tv": ["season", "episode", "year", "genre"], "movie": ["year", "genre"],
+                  "music": ["artist", "album", "label", "track", "year", "genre"],
+                  "book": ["author", "title", "publisher", "year", "genre"]}
+        refs = {"tv": ["tvdbId", "imdbId", "tmdbId", "tvMazeId", "traktId", "rId", "doubanId"],
+                "movie": ["imdbId", "tmdbId", "traktId", "doubanId"]}
+        value = {"season": "1", "episode": "2", "year": "2001", "genre": "drama", "artist": "a", "album": "b",
+                 "label": "c", "track": "d", "author": "e", "title": "f", "publisher": "g"}
+        on_screen = lambda: p.eval_on_selector_all(".so-fields [data-k]", "es => Object.fromEntries(es.map(e => [e.dataset.k, e.value]))")  # noqa: E731
+        p.goto(self.base + "#/search?q=x&type=movie&season=2&year=1999")
+        p.wait_for_selector(READY + " .search[data-end=done]", timeout=20_000)
+        self.assertEqual(hash_query(p.url), [("q", "x"), ("type", "movie"), ("year", "1999")])
+        self.assertEqual(dict(sent[-1]), {"query": "x", "type": "movie", "year": "1999"})
+
+        p.select_option("#so-type", "tv")
+        p.fill("#so-ref-v", "81189")
+        p.fill("#so-season", "1")
+        p.fill("#so-episode", "2")
+        self.assertTrue(p.is_hidden("#so-type-hint"))
+        p.select_option("#so-type", "movie")
+        self.assertEqual((p.input_value("#so-ref"), p.input_value("#so-ref-v")), ("imdbId", ""))
+        self.assertEqual(on_screen(), {"imdbId": "", "year": "1999", "genre": ""})
+        self.until(lambda: p.text_content("#search-said") == "TheTVDB, Season, and Episode cleared", "the drop announced")
+        self.assertEqual(dict(self.asked(p, lambda: p.click("#search-go"))), {"query": "x", "type": "movie", "year": "1999"})
+        p.select_option("#so-type", "tv")
+        self.assertEqual(on_screen(), {"tvdbId": "", "season": "", "episode": "", "year": "1999", "genre": ""})
+
+        for empty in (True, False):
+            p.select_option("#so-type", "tv")
+            for k in fields["tv"]:
+                p.fill(f"#so-{k}", "" if empty else value[k])
+            p.fill("#so-ref-v", "" if empty else "81189")
+            p.select_option("#so-type", "")
+            self.assertEqual([p.locator(s).count() for s in ("#so-ref", "#so-season", "#so-episode")], [0, 0, 0])
+            self.assertTrue(p.is_visible("#so-type-hint"))
+            self.assertEqual(p.get_attribute("#so-type", "aria-describedby"), "so-type-hint")
+            self.assertEqual(p.text_content(".so-said"), " · any type, all categories")
+            for act in (lambda: p.click("#search-go"), lambda: p.press("#search-q", "Enter")):
+                self.assertEqual(dict(self.asked(p, act)), {"query": "x"})
+                self.assertEqual(hash_query(p.url), [("q", "x")])
+
+        for a in api:
+            for b in api:
+                if a == b:
+                    continue
+                p.select_option("#so-type", a)
+                for k in fields[a]:
+                    p.fill(f"#so-{k}", value[k])
+                if p.locator("#so-ref").count():
+                    p.fill("#so-ref-v", "tt1" if p.input_value("#so-ref") == "imdbId" else "1")
+                had = on_screen()
+                p.select_option("#so-type", b)
+                kept = {k: v for k, v in had.items() if k in fields[b] or k in refs.get(b, [])}
+                shown = on_screen()
+                self.assertEqual(sorted(k for k in shown if k not in refs.get(b, [])), sorted(fields[b]), (a, b))
+                self.assertEqual(p.locator("#so-ref").count(), int(b in refs), (a, b))
+                self.assertEqual({k: v for k, v in shown.items() if v}, kept, (a, b))
+                q = f"{a or 'any'}-{b or 'any'}"
+                p.fill("#search-q", q)
+                want = {"query": q, **({"type": api[b]} if api[b] else {}), **kept}
+                self.assertEqual(dict(self.asked(p, lambda: p.press("#search-q", "Enter"))), want, (a, b))
+                self.assertEqual(dict(hash_query(p.url)), {"q": q, **({"type": b} if b else {}), **kept}, (a, b))
         self.assertEqual(self.errors, [])
 
     def test_search_narrow(self):
