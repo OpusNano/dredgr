@@ -1,6 +1,6 @@
 //! dredgr-engine's HTML tokenizer and tree builder, and its XML reader: no panic, consistent
-//! tree links, and tokens as the tree builder expects them. How deep elements may nest past
-//! 512 open elements is not checked yet (#114).
+//! tree links, no element deeper than 512 (`html` 1 deep, a template's contents its children), and
+//! tokens as the tree builder expects them.
 //!
 //! The input's first byte picks what runs (its value modulo 4): a document parse with scripting
 //! on, one with scripting off, the tokenizer alone, or both XML readers. For the tokenizer, the
@@ -127,7 +127,8 @@ impl tokenizer::Sink for Checker {
 
 /// Every node's links agree with its neighbours', the tree has no cycle, every element's position
 /// is right, and the document's walks see what the links say. For HTML, no element has an
-/// attribute twice.
+/// attribute twice, and none is deeper than 512 (`html` 1 deep, a template's contents its
+/// children), as Prowlarr 3.1 limits nesting (`rig/defs/dredgrprobenest.yml`).
 pub(crate) fn check_tree(doc: &Document, html: bool) {
     let count = doc.node_count();
     assert!(matches!(doc.kind(DOCUMENT), Kind::Document) && doc.parent(DOCUMENT).is_none());
@@ -138,10 +139,13 @@ pub(crate) fn check_tree(doc: &Document, html: bool) {
     let mut seen = vec![false; count];
     let mut elements = Vec::new();
     let mut text = String::new();
-    let mut stack = vec![(DOCUMENT, true)];
-    while let Some((id, in_tree)) = stack.pop() {
+    let mut stack = vec![(DOCUMENT, true, 0)];
+    while let Some((id, in_tree, depth)) = stack.pop() {
         assert!(!seen[id], "node {id} reached twice");
         seen[id] = true;
+        if html && doc.is_element(id) {
+            assert!(depth <= 512, "element {id} ({}) is {depth} deep", doc.name(id));
+        }
         if in_tree {
             match doc.kind(id) {
                 Kind::Element => elements.push(id),
@@ -151,10 +155,10 @@ pub(crate) fn check_tree(doc: &Document, html: bool) {
         }
         if let Some(contents) = doc.template_contents(id) {
             assert!(doc.is_element(id) && doc.name(id) == "template", "contents of a {:?}", doc.kind(id));
-            stack.push((contents, false));
+            stack.push((contents, false, depth));
         }
         let children: Vec<NodeId> = doc.children(id).collect();
-        stack.extend(children.into_iter().rev().map(|c| (c, in_tree)));
+        stack.extend(children.into_iter().rev().map(|c| (c, in_tree, depth + 1)));
     }
     assert!(doc.descendants(DOCUMENT).eq(elements.iter().copied()), "descendants differ from the links");
     assert_eq!(doc.text(DOCUMENT), text, "text differs from the links");

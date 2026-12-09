@@ -7,7 +7,7 @@
 //! `<select>` rules from before the 2025 "relaxed select" change, with `<hr>` in `<select>`.
 
 use super::tokenizer::{Attrs, Doctype, Sink, State, Tag, Tokenizer};
-use super::{DOCUMENT, Document, Name, NodeData, NodeId, Ns, Span};
+use super::{DOCUMENT, Document, Kind, Name, NodeData, NodeId, Ns, Span};
 
 macro_rules! tags {
     ($($v:ident = $s:literal,)*) => {
@@ -67,8 +67,9 @@ tags! {
     Var = "var", Wbr = "wbr", Xmp = "xmp",
 }
 
-/// The deepest an element is put (`html` 1 deep): one meant for an element this deep goes beside it
-/// instead (`Builder::capped`).
+/// The deepest an element is put (`html` 1 deep, a template's contents its children): one meant for
+/// an element this deep goes into its ancestor one less deep instead (`Builder::capped`), and
+/// anything the adoption agency moves deeper is lifted when the parse ends (`Builder::limit_depth`).
 const MAXIMUM_DEPTH: usize = 512;
 
 /// Slots of the tag name table (a power of two, about twice the names).
@@ -197,6 +198,9 @@ struct Info {
     tag: Option<T>,
     /// MathML `annotation-xml` with an HTML `encoding`: an HTML integration point.
     html_annotation: bool,
+    /// How deep the element is (`Builder::depth`) while `moves` equals the builder's; 0 unknown.
+    depth: u16,
+    moves: u16,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -223,9 +227,12 @@ pub(crate) struct Builder {
     shadow_hosts: Vec<NodeId>,
     open: Vec<NodeId>,
     active: Vec<Formatting>,
-    /// Whether the last element inserted from a start tag went beside the current node
-    /// ([`Builder::capped`]).
-    beside: bool,
+    /// At least as deep as the deepest element (`html` 1 deep, a template's contents its
+    /// children): past [`MAXIMUM_DEPTH`], [`Builder::finish`] runs [`Builder::limit_depth`].
+    deepest: usize,
+    /// How many times elements in the tree were moved, modulo 2^16 ([`Builder::moved`]): a depth
+    /// known from before is stale.
+    moves: u16,
     head: Option<NodeId>,
     form: Option<NodeId>,
     mode: Mode,
@@ -294,7 +301,8 @@ impl Builder {
             shadow_hosts: Vec::new(),
             open: Vec::with_capacity(32),
             active: Vec::new(),
-            beside: false,
+            deepest: 0,
+            moves: 0,
             head: None,
             form: None,
             mode: Mode::Initial,
@@ -313,6 +321,9 @@ impl Builder {
     }
 
     fn finish(mut self) -> Document {
+        if self.deepest > MAXIMUM_DEPTH {
+            self.limit_depth();
+        }
         let mut doc = std::mem::replace(
             &mut self.doc,
             Document {
@@ -367,7 +378,7 @@ impl Builder {
         if ns == Ns::Html {
             return self.finish_element(
                 NodeData::Element { name, ns, attrs: (first, count) },
-                Info { ns, tag: Some(t.tag), html_annotation: false },
+                Info { ns, tag: Some(t.tag), html_annotation: false, ..Info::default() },
                 at,
             );
         }
@@ -388,7 +399,7 @@ impl Builder {
         }
         self.finish_element(
             NodeData::Element { name, ns, attrs: (first, count) },
-            Info { ns, tag: Some(t.tag), html_annotation },
+            Info { ns, tag: Some(t.tag), html_annotation, ..Info::default() },
             at,
         )
     }
@@ -433,7 +444,7 @@ impl Builder {
             }
             other => other,
         };
-        let info = self.info[src];
+        let info = Info { depth: 0, ..self.info[src] };
         self.finish_element(data, info, None)
     }
 
@@ -481,6 +492,7 @@ impl Builder {
 
     fn detach(&mut self, id: NodeId) {
         self.doc.unlink(id);
+        self.moved();
     }
 
     fn append(&mut self, parent: NodeId, child: NodeId) {
@@ -782,38 +794,160 @@ impl Builder {
         if self.is(parent, T::Template) { (self.template_contents(parent), None) } else { (parent, before) }
     }
 
-    /// The place for a new element: the appropriate place, except that it goes beside a current
-    /// node [`MAXIMUM_DEPTH`] deep instead of inside it ([`Builder::capped`]). Text and comments
-    /// still go inside.
-    fn element_place(&self) -> (NodeId, Option<NodeId>) {
-        self.place(self.capped(self.current()))
+    /// The place for a new element: the appropriate place, except that inside an element
+    /// [`MAXIMUM_DEPTH`] deep or deeper it goes at the end of that element's ancestor one less
+    /// deep ([`Builder::capped`]). An element fostered before a table is not capped. Text and
+    /// comments still go inside. With the place, how deep the new element is there: 0 (unknown)
+    /// before a table.
+    fn element_place(&mut self) -> ((NodeId, Option<NodeId>), usize) {
+        let (parent, before) = self.place(None);
+        if before.is_some() {
+            return ((parent, before), 0);
+        }
+        let current = self.current();
+        let host = if parent == current || self.is(current, T::Template) {
+            current
+        } else {
+            self.template_host(parent).unwrap_or(parent)
+        };
+        let (target, depth) = self.capped(host);
+        self.deepest = self.deepest.max(depth + 1);
+        let at = if target == host { (parent, None) } else { self.contents_or(target) };
+        (at, depth + 1)
     }
 
-    /// Where an element meant for `target` goes instead when `target` is [`MAXIMUM_DEPTH`] deep
-    /// (`html` 1 deep, a template's contents a tree of their own): `target`'s parent; none when
-    /// `target` is shallower. Prowlarr 3.1 (AngleSharp 1.10.5's `MaximumDepth`) does so for every
-    /// element it inserts, the adoption agency's moves included, while still pushing a new one on
-    /// the stack of open elements (`rig/defs/dredgrprobenest.yml`); browsers limit nesting the
-    /// same way.
-    fn capped(&self, target: NodeId) -> Option<NodeId> {
-        let mut depth = 0;
+    /// Push an element just inserted on the stack of open elements, `depth` deep (0 unknown).
+    fn push_open(&mut self, id: NodeId, depth: usize) {
+        self.know_depth(id, depth);
+        self.open.push(id);
+    }
+
+    /// Where an element meant for `target` goes and how deep that is: `target` itself, or once
+    /// `target` is [`MAXIMUM_DEPTH`] deep or deeper, its ancestor one less deep (a template's
+    /// contents counting as its children). Prowlarr 3.1 (AngleSharp 1.10.5's `MaximumDepth`) does
+    /// so for every element it inserts from a token, a reconstructed formatting element included,
+    /// while still pushing it on the stack of open elements and the list of active formatting
+    /// elements (`rig/defs/dredgrprobenest.yml`); browsers limit nesting the same way.
+    fn capped(&mut self, target: NodeId) -> (NodeId, usize) {
+        let mut depth = self.depth(target);
         let mut node = target;
-        while let Some(parent) = self.doc.parent(node) {
-            depth += 1;
-            if depth >= MAXIMUM_DEPTH {
-                return self.doc.parent(target);
-            }
+        while depth >= MAXIMUM_DEPTH
+            && let Some(parent) = self.element_parent(node)
+        {
             node = parent;
+            depth -= 1;
         }
-        None
+        (node, depth)
+    }
+
+    /// How deep an element is: `html` 1 deep, a template's contents its children, an element out
+    /// of the tree 1 deep. Known from the element or its nearest ancestor whose depth is known
+    /// since the last move, and then kept on the element.
+    fn depth(&mut self, id: NodeId) -> usize {
+        let mut above = 0;
+        let mut node = id;
+        let depth = loop {
+            let info = self.info[node];
+            if info.depth != 0 && info.moves == self.moves {
+                break info.depth as usize + above;
+            }
+            match self.element_parent(node) {
+                Some(parent) => {
+                    above += 1;
+                    node = parent;
+                }
+                None => break 1 + above,
+            }
+        };
+        self.know_depth(id, depth);
+        depth
+    }
+
+    /// Keep how deep `id` is now; past `u16::MAX`, unknown.
+    fn know_depth(&mut self, id: NodeId, depth: usize) {
+        let info = &mut self.info[id];
+        info.depth = u16::try_from(depth).unwrap_or(0);
+        info.moves = self.moves;
+    }
+
+    /// Count a move of elements in the tree. Every known depth is forgotten when the count wraps,
+    /// so that none is taken for current.
+    fn moved(&mut self) {
+        self.moves = self.moves.wrapping_add(1);
+        if self.moves == 0 {
+            for info in &mut self.info {
+                info.depth = 0;
+            }
+        }
+    }
+
+    /// An element's parent element, the template for a child of a template's contents.
+    fn element_parent(&self, id: NodeId) -> Option<NodeId> {
+        let parent = self.doc.parent(id)?;
+        match self.template_host(parent) {
+            Some(template) => Some(template),
+            None => self.doc.is_element(parent).then_some(parent),
+        }
+    }
+
+    /// The template whose contents `id` is.
+    fn template_host(&self, id: NodeId) -> Option<NodeId> {
+        if !matches!(self.doc.kind(id), Kind::Fragment) {
+            return None;
+        }
+        self.templates.iter().find(|&&(_, c)| c == id).map(|&(t, _)| t)
+    }
+
+    /// Lift what the adoption agency moved deeper than [`MAXIMUM_DEPTH`]: the element children of
+    /// an element that deep (a template's own, then its contents') move, in order, to right after
+    /// it, where they are that deep in turn; text and comments stay. Prowlarr 3.1 (AngleSharp
+    /// 1.10.5's `MaximumDepth`) repairs the tree so when a parse ends, while the adoption agency
+    /// itself moves elements without a limit (`rig/defs/dredgrprobenest.yml`, mode g506).
+    fn limit_depth(&mut self) {
+        let mut todo: Vec<(NodeId, usize)> = self.doc.first_child(DOCUMENT).map(|c| (c, 1)).into_iter().collect();
+        while let Some((node, depth)) = todo.pop() {
+            let element = self.doc.is_element(node);
+            if element && depth >= MAXIMUM_DEPTH {
+                let contents = self.is(node, T::Template).then(|| self.template_contents(node));
+                let lifted: Vec<NodeId> = self
+                    .doc
+                    .children(node)
+                    .chain(contents.into_iter().flat_map(|c| self.doc.children(c)))
+                    .filter(|&c| self.doc.is_element(c))
+                    .collect();
+                let parent = self.doc.parent(node).expect("an element that deep has a parent");
+                let mut after = node;
+                for child in lifted {
+                    let before = self.doc.next_sibling(after);
+                    self.doc.link_before(parent, child, before);
+                    after = child;
+                }
+            }
+            if let Some(next) = self.doc.next_sibling(node) {
+                todo.push((next, depth));
+            }
+            if element && depth < MAXIMUM_DEPTH {
+                if let Some(first) = self.doc.first_child(node) {
+                    todo.push((first, depth + 1));
+                }
+                if self.is(node, T::Template)
+                    && let Some(first) = self.doc.first_child(self.template_contents(node))
+                {
+                    todo.push((first, depth + 1));
+                }
+            }
+        }
+    }
+
+    /// The end of `id`, or of its contents for a template.
+    fn contents_or(&self, id: NodeId) -> (NodeId, Option<NodeId>) {
+        if self.is(id, T::Template) { (self.template_contents(id), None) } else { (id, None) }
     }
 
     fn insert_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
-        let beside = self.capped(self.current());
-        self.beside = beside.is_some();
-        let at = self.place(beside);
+        let (at, depth) = self.element_place();
         let id = self.create_element_at(t, ns, Some(at));
-        self.open.push(id);
+        self.push_open(id, depth);
         id
     }
 
@@ -902,14 +1036,7 @@ impl Builder {
             && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
     }
 
-    /// Add a formatting element just inserted to the list of active formatting elements, unless
-    /// it went beside the current node: Prowlarr 3.1 leaves such a one off the list, so the
-    /// adoption agency neither clones it nor closes it (`rig/defs/dredgrprobenest.yml`, mode
-    /// f508).
     fn push_formatting(&mut self, id: NodeId) {
-        if self.beside {
-            return;
-        }
         // Noah's Ark: at most three equal entries after the last marker.
         let (mut same, mut earliest) = (0, 0);
         for (i, e) in self.active.iter().enumerate().rev() {
@@ -956,10 +1083,10 @@ impl Builder {
         }
         for k in i..self.active.len() {
             let Formatting::Element(_, src) = self.active[k] else { continue };
-            let at = self.element_place();
+            let (at, depth) = self.element_place();
             let id = self.clone_element(src);
             self.insert_at(at, id);
-            self.open.push(id);
+            self.push_open(id, depth);
             self.active[k] = Formatting::Element(id, src);
         }
     }
@@ -1051,11 +1178,15 @@ impl Builder {
                 self.append(new, last_node);
                 last_node = new;
             }
-            let at = self.place(Some(self.capped(common_ancestor).unwrap_or(common_ancestor)));
+            let was = self.depth(furthest_block);
+            let at = self.place(Some(common_ancestor));
             self.insert_at(at, last_node);
             let new = self.clone_element(fe_src);
             self.doc.move_children(furthest_block, new);
-            self.append(self.capped(furthest_block).unwrap_or(furthest_block), new);
+            self.append(furthest_block, new);
+            self.moved();
+            let now = self.depth(furthest_block);
+            self.deepest = (self.deepest + (now + 1).saturating_sub(was)).max(now + 1);
             let fe_now = self.active_index(fe).expect("formatting element still listed");
             self.active.remove(fe_now);
             if fe_now < bookmark {

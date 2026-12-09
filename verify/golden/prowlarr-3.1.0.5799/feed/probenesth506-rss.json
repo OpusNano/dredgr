@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Row 1</title>\n      <description>pb1=x1|gb1=d506|pb2=b1|gb2=x1|px1=d506|gx1=d505|px2=d506|gx2=d505|px3=x2|gx3=d506|px4=b1|gx4=x3|xb=b1|bx=x4|qx1=d504|rx1=d503|qx2=d504|rx2=d503|z512=b3|z513=NONE|z514=NONE|cx4=NONE|sx4=b3|n1=b1|n2=NONE|n3=NONE|m1=b2|m2=x4|m3=b3|m4=b3|m5=NONE|m6=NONE|ci=NONE|</description>\n      <guid>http://127.0.5.53:18100/site/probenesth506/probe/dl.php?id=1</guid>\n      <prowlarrindexer id=\"552\" type=\"public\">probenesth506</prowlarrindexer>\n      <comments>http://127.0.5.53:18100/site/probenesth506/probe/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/552/download?apikey={APIKEY}&amp;link=NDFzOGxheisvZEFlTFd4SXNvSzAxbEwyWTk4bzR1ZEhyNko5YkVHY05tVWJRTytEVVIzTnQycVZpeGtWY1dVTnI1bnpwck80cExldU1HZ0N2UUlTaFd4ZEVhL1pYZ0F4NHZsOHN6R1BqZmM9&amp;file=Row+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/552/download?apikey={APIKEY}&amp;link=NDFzOGxheisvZEFlTFd4SXNvSzAxbEwyWTk4bzR1ZEhyNko5YkVHY05tVWJRTytEVVIzTnQycVZpeGtWY1dVTnI1bnpwck80cExldU1HZ0N2UUlTaFd4ZEVhL1pYZ0F4NHZsOHN6R1BqZmM9&amp;file=Row+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobenest",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 552,
+  "prowlarr": "3.1.0.5799",
+  "query": "/552/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probenesth506",
+  "status": 200
+}

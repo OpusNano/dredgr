@@ -4,9 +4,12 @@
 # Each mode's page opens that many `div`s in `body` (`#d1` to `#dN`, `html` and `body` counted
 # as two) and then its tail; the fields give the `id` of the parent (`p`) and grandparent (`g`)
 # of `b1`, `b2` and `x1` to `x4`, the third and fourth ancestors (`q`, `r`) of `x1` and `x2`,
-# the first formatting element in an `x` (`xb`) and `x` in a
-# formatting element (`bx`), shown in the description. Mode main has no nesting. Served by
-# dredgr-mock; never points at a real site.
+# the first formatting element in an `x` (`xb`) and `x` in a formatting element (`bx`), the
+# first element 512, 513 and 514 deep under `#d506` (`z512` to `z514`), and the first child
+# (`cx4`) and next sibling (`sx4`) of `x4`, the first three children of `x3` (`n1` to `n3`), the
+# first six children of its first `b` (`m1` to `m6`) and the first child of the element after `x4`
+# (`ci`), shown in the description. Mode main has no nesting.
+# Served by dredgr-mock; never points at a real site.
 id: dredgrprobenest
 name: dredgr probe nest
 description: "Probe for the dredgr rig, served by dredgr-mock"
@@ -42,6 +45,8 @@ settings:
       f505: f505
       f508: f508
       f510: f510
+      g506: g506
+      h506: h506
 
 search:
   paths:
@@ -151,8 +156,83 @@ search:
       attribute: id
       optional: true
       default: "NONE"
+    _z512:
+      selector: "#d506 > * > * > * > *"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _z513:
+      selector: "#d506 > * > * > * > * > *"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _z514:
+      selector: "#d506 > * > * > * > * > * > *"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _cx4:
+      selector: "#x4 > *"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _sx4:
+      selector: "#x4 + *"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _n1:
+      selector: "#x3 > :nth-child(1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _n2:
+      selector: "#x3 > :nth-child(2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _n3:
+      selector: "#x3 > :nth-child(3)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m1:
+      selector: "#x3 > b > :nth-child(1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m2:
+      selector: "#x3 > b > :nth-child(2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m3:
+      selector: "#x3 > b > :nth-child(3)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m4:
+      selector: "#x3 > b > :nth-child(4)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m5:
+      selector: "#x3 > b > :nth-child(5)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _m6:
+      selector: "#x3 > b > :nth-child(6)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _ci:
+      selector: "#x4 + * > *"
+      attribute: id
+      optional: true
+      default: "NONE"
     description:
-      text: "pb1={{ .Result._pb1 }}|gb1={{ .Result._gb1 }}|pb2={{ .Result._pb2 }}|gb2={{ .Result._gb2 }}|px1={{ .Result._px1 }}|gx1={{ .Result._gx1 }}|px2={{ .Result._px2 }}|gx2={{ .Result._gx2 }}|px3={{ .Result._px3 }}|gx3={{ .Result._gx3 }}|px4={{ .Result._px4 }}|gx4={{ .Result._gx4 }}|xb={{ .Result._xb }}|bx={{ .Result._bx }}|qx1={{ .Result._qx1 }}|rx1={{ .Result._rx1 }}|qx2={{ .Result._qx2 }}|rx2={{ .Result._rx2 }}|"
+      text: "pb1={{ .Result._pb1 }}|gb1={{ .Result._gb1 }}|pb2={{ .Result._pb2 }}|gb2={{ .Result._gb2 }}|px1={{ .Result._px1 }}|gx1={{ .Result._gx1 }}|px2={{ .Result._px2 }}|gx2={{ .Result._gx2 }}|px3={{ .Result._px3 }}|gx3={{ .Result._gx3 }}|px4={{ .Result._px4 }}|gx4={{ .Result._gx4 }}|xb={{ .Result._xb }}|bx={{ .Result._bx }}|qx1={{ .Result._qx1 }}|rx1={{ .Result._rx1 }}|qx2={{ .Result._qx2 }}|rx2={{ .Result._rx2 }}|z512={{ .Result._z512 }}|z513={{ .Result._z513 }}|z514={{ .Result._z514 }}|cx4={{ .Result._cx4 }}|sx4={{ .Result._sx4 }}|n1={{ .Result._n1 }}|n2={{ .Result._n2 }}|n3={{ .Result._n3 }}|m1={{ .Result._m1 }}|m2={{ .Result._m2 }}|m3={{ .Result._m3 }}|m4={{ .Result._m4 }}|m5={{ .Result._m5 }}|m6={{ .Result._m6 }}|ci={{ .Result._ci }}|"
     size:
       text: "1 GB"
     seeders:
