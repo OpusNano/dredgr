@@ -69,8 +69,9 @@ decoders' unit tests decode and zlib streams of the recorded pages, into
 `.scratch/fuzz/seeds/<target>/` (never committed). `run.py` builds the targets, merges the
 committed seeds, the regressions and those inputs into `corpus/<target>/`, then fuzzes on a fixed
 number of workers until every target stops: no new edge for 15 minutes of wall time, or its
-CPU-hour budget used (issue #109). A stopped target's workers go to the targets still running.
-Both use only Python's standard library (3.10 or later); `--help` lists the options.
+CPU-hour budget used (issue #109). The running targets share the workers by the budget each has
+left, shared out again when one begins or stops. Both use only Python's standard library (3.10
+or later); `--help` lists the options.
 
 ```sh
 fuzz/seeds.py

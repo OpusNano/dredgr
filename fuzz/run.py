@@ -7,8 +7,9 @@ Builds the targets (`cargo fuzz build`, AddressSanitizer only for the targets in
 assertions and overflow checks on), merges each target's committed seeds, regressions and the
 inputs `fuzz/seeds.py` built into its corpus (`fuzz/corpus/<target>/`), then runs libFuzzer
 processes on the corpus, as many at a time as there are workers. Every worker stays busy until
-every target has stopped: a target's freed workers go to the targets still running, the one with
-the most CPU budget left per worker first. A target stops when no worker has found a new edge
+every target has stopped: the running targets share the workers by the CPU budget each has left,
+never more than one worker per 10 CPU-minutes of it, and the workers are shared out again when a
+target begins or stops (and every 10 minutes). A target stops when no worker has found a new edge
 for `--stall` minutes of wall time, when it has used its CPU budget (BUDGET_H, from issue #109),
 after `--findings` crashes, timeouts or out-of-memory inputs, or after `--time` seconds of
 fuzzing. The memory limit is shared out as libFuzzer's `-rss_limit_mb` per worker.
@@ -63,6 +64,11 @@ MERGE_FLAGS = {"page": {"max_len": "2048"}}
 POLL_S = 2
 SAVE_S = 30
 STATUS_S = 300
+# Workers move between targets when one begins or stops, and at most this often otherwise, so that
+# shares near a tie do not swap workers back and forth.
+REBALANCE_S = 600
+# A target gets at most one worker for each this many CPU seconds of budget it has left.
+WORKER_MIN_S = 600
 FAILED_START_S = 10
 
 STAT_LINE = re.compile(rb"^#(\d+)\s+(\w+)\s+cov: (\d+) ft: (\d+)(?: corp: (\d+)/)?")
@@ -315,6 +321,17 @@ class Target:
     def workers(self) -> list[Process]:
         return [p for p in self.run.procs if p.target is self and p.role == "worker"]
 
+    def active(self) -> list[Process]:
+        """The workers not told to stop."""
+        return [p for p in self.workers() if not p.stopping]
+
+    def remaining_s(self) -> float:
+        return max(0.0, self.budget_s - self.live_cpu_s())
+
+    def cap(self) -> int:
+        """The most workers its remaining budget can use."""
+        return max(1, int(self.remaining_s() // WORKER_MIN_S))
+
     def flags(self, base: dict) -> list[str]:
         merged = dict(base)
         merged.update(FLAGS.get(self.name, {}))
@@ -388,6 +405,8 @@ class Runner:
         self.targets = [Target(t, self, None if args.again else saved.get(t)) for t in args.targets]
         self.interrupted = False
         self.failures: dict[str, float] = {}
+        self.rebalance_at = 0.0
+        self.split: dict[str, int] = {}
         self.symbolizer = None
         self.versions = {}
         self.started = now()
@@ -414,31 +433,65 @@ class Runner:
     def busy(self) -> int:
         return len(self.procs)
 
+    def shares(self) -> tuple[dict[Target, int], int]:
+        """How many workers each running target should have, and how many waiting targets may start
+        their merge. A waiting target gets a slot for its merge and every running one a worker
+        while there are enough; the rest in proportion to the budget each has left (Sainte-Laguë's
+        method, which favours neither large nor small shares), a target never past its cap."""
+        running = [t for t in self.targets if t.state == "running"]
+        waiting = [t for t in self.targets if t.state == "waiting"]
+        slots = self.workers - sum(p.role == "merge" for p in self.procs)
+        merges = min(len(waiting), max(0, slots - len(running)))
+        slots -= merges
+        share = {t: 0 for t in running}
+        for t in running[:slots]:
+            share[t] = 1
+        slots -= sum(share.values())
+        caps = {t: t.cap() for t in running}
+        left = {t: t.remaining_s() for t in running}
+        while slots > 0:
+            open_ = [t for t in running if share[t] < caps[t]]
+            if not open_:
+                break
+            t = max(open_, key=lambda t: (left[t] / (2 * share[t] + 1), -share[t], -running.index(t)))
+            share[t] += 1
+            slots -= 1
+        return share, merges
+
     def fill(self) -> None:
         if self.interrupted:
             return
         for t in self.targets:
             if t.state == "waiting" and t.merged():
                 self.begin(t)
-        running = [t for t in self.targets if t.state == "running"]
-        for t in running:
-            if self.busy() >= self.workers:
-                return
-            if not t.workers():
-                self.procs.append(t.start_worker())
+        share, merges = self.shares()
+        if now() >= self.rebalance_at:
+            self.rebalance_at = now() + REBALANCE_S
+            for t, n in share.items():
+                for p in sorted(t.active(), key=lambda p: p.started)[n:]:
+                    p.stop()
+            split = {t.name: n for t, n in share.items()}
+            if split and split != self.split:
+                self.split = split
+                self.log("run: workers: " + ", ".join(f"{name} {n}" for name, n in split.items()))
         for t in self.targets:
-            if self.busy() >= self.workers:
-                return
+            if merges <= 0 or self.busy() >= self.workers:
+                break
             if t.state == "waiting":
                 self.procs.append(t.start_merge())
                 self.log(f"{t.name}: merging its seeds into {shown(t.corpus)}")
-        while running and self.busy() < self.workers:
-            t = max(running, key=lambda t: (t.budget_s - t.live_cpu_s()) / (len(t.workers()) + 1))
+                merges -= 1
+        while self.busy() < self.workers:
+            short = [t for t in share if len(t.active()) < share[t]]
+            if not short:
+                break
+            t = max(short, key=lambda t: share[t] - len(t.active()))
             self.procs.append(t.start_worker())
 
     def begin(self, t: Target) -> None:
         t.state = "running"
         t.runs += 1
+        self.rebalance_at = 0.0
         t.stop_reason = None
         sanitizer = "AddressSanitizer" if t.sanitizer == "address" else "no sanitizer"
         self.log(f"{t.name}: fuzzing ({sanitizer}, {BUDGET_H[t.name]} CPU-h budget, "
@@ -544,6 +597,7 @@ class Runner:
             t.running_since = None
         t.state = "stopping" if any(p.target is t for p in self.procs) else "done"
         t.stop_reason = reason
+        self.rebalance_at = 0.0
         for p in self.procs:
             if p.target is t:
                 p.stop()
