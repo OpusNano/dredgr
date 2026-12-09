@@ -84,6 +84,14 @@ files: [setup](docs/user/configuration.md#definitions).
 | [API](docs/user/api.md) | Every API route |
 | [Features](docs/FEATURES.md) | What dredgr does and does not do |
 
+## Security
+
+Report a problem privately with
+[GitHub's private vulnerability reporting](https://github.com/OpusNano/dredgr/security/advisories/new).
+[SECURITY.md](SECURITY.md) says which versions get fixes, which few files may use `unsafe` code,
+and how the parsers that read what sites send are fuzzed: 16 targets, 964,218,696 executions in
+53.35 CPU-hours, one bug found and fixed.
+
 ## Contributing
 
 Fixes, reports and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to
