@@ -2184,6 +2184,61 @@ class Flows(unittest.TestCase):
         self.assertEqual(len(sent), 4)
         self.assertEqual(self.errors, [])
 
+    def test_search_options_reset(self):
+        """Reset options, shown only once an option is set, puts the type, its fields, the ticked
+        categories (an implied subcategory too) and the releases per indexer back to their defaults
+        without searching; the term stays, focus goes to Type, the reset is announced, and the next
+        search sends none of them."""
+        fixture("up", "failing")
+        self.addCleanup(fixture, "up", "imported")
+        p = self.page()
+        sent = self.searching(p)
+        p.goto(self.base + "#/search")
+        p.wait_for_selector(READY + " .search[data-end=none]")
+        p.click(".search-opts > summary")
+        self.assertFalse(p.is_visible("#so-reset"))
+        p.fill("#so-limit", "3")
+        self.assertTrue(p.is_visible("#so-reset"))
+        p.fill("#so-limit", "")
+        self.assertFalse(p.is_visible("#so-reset"))
+
+        p.select_option("#so-type", "tv")
+        p.fill("#so-ref-v", "81189")
+        p.fill("#so-season", "1")
+        p.click(".so-subs[data-top='5000'] > summary")
+        p.check("#so-c5040")
+        p.check("#so-c5000")
+        p.check("#so-c2000")
+        p.fill("#so-limit", "7")
+        p.fill("#search-q", "show")
+        self.asked(p, lambda: p.press("#search-q", "Enter"))
+        self.assertEqual(len(sent), 1)
+        url = p.url
+
+        p.click("#so-reset")
+        self.assertEqual(p.input_value("#so-type"), "")
+        self.assertEqual(p.locator(".so-fields input").count(), 0)
+        self.assertEqual(p.input_value("#so-limit"), "")
+        self.assertEqual(p.locator(".so-cats input:checked").count(), 0)
+        self.assertEqual(p.locator(".so-cats input:disabled").count(), 0)
+        self.assertEqual(p.text_content(".so-said"), " · any type, all categories")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "so-type")
+        self.assertFalse(p.is_visible("#so-reset"))
+        self.assertEqual(p.input_value("#search-q"), "show")
+        self.assertEqual(p.text_content("#search-said"), "Search options reset")
+        self.assertEqual(p.url, url)
+        self.assertEqual(len(sent), 1)
+
+        p.check("#so-c5000")
+        self.assertTrue(p.is_checked("#so-c5040") and p.is_disabled("#so-c5040"))
+        p.uncheck("#so-c5000")
+        self.assertFalse(p.is_checked("#so-c5040"))
+
+        self.asked(p, lambda: p.click("#search-go"))
+        self.assertEqual(hash_query(p.url), [("q", "show")])
+        self.assertEqual(dict(sent[1]), {"query": "show"})
+        self.assertEqual(self.errors, [])
+
     def test_search_type_switch(self):
         """On `failing`: another type keeps only the fields it has, as the box shows them, and the
         search sends, summarises and puts in the URL exactly those, for every ordered pair of types;

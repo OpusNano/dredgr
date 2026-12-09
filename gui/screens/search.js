@@ -232,12 +232,13 @@ function optionsBox() {
     tops.map((t, i) => h("div", {class: "so-fam"}, box(t), fams[i])));
   const said = h("span", {class: "muted so-said"});
   const sum = h("summary", null, h("span", {class: "opt-more-title"}, "Options"), said);
+  const reset = h("button", {type: "button", class: "btn so-reset", id: "so-reset", hidden: true}, "Reset options");
   const details = h("details", {class: "opt-more search-opts"}, sum,
     h("div", {class: "so-body"},
       h("div", {class: "so-row"},
         h("div", {class: "field"}, h("label", {class: "label", for: "so-type"}, "Type"), type, hint), fields,
         h("div", {class: "field so-limit"}, h("label", {class: "label", for: "so-limit"}, "Releases per indexer"), limit)),
-      cats));
+      cats, reset));
   const shown = () => {
     const vals = {};
     for (const el of fields.querySelectorAll("[data-k]")) if (el.value.trim()) vals[el.dataset.k] = el.value.trim();
@@ -287,10 +288,22 @@ function optionsBox() {
       o.cats.length ? o.cats.map(categoryName).join(", ") : "", o.limit ? `${count(o.limit)} per indexer` : ""].filter(Boolean);
     said.textContent = words.length ? ` · ${words.join(" · ")}` : " · any type, all categories";
     sum.title = `Options${said.textContent}`;
+    // A limit the browser cannot read as a number has an empty value but still shows.
+    reset.hidden = !(type.value || Object.keys(shown()).length || boxes.some(b => b.checked) || limit.value || limit.validity.badInput);
   };
   const told = () => { imply(); tell(); if (ui && !run) soon(); };
   details.addEventListener("input", told);
   details.addEventListener("change", told);
+  reset.addEventListener("click", () => {
+    type.value = "";
+    draw({});
+    for (const b of boxes) [b.disabled, b.checked, b.dataset.own] = [false, false, "false"];
+    for (const f of fams) f.open = false;
+    limit.value = "";
+    told();
+    type.focus();
+    say("Search options reset");
+  });
   return {box: details, get, set(s) {
     type.value = s.type;
     draw(s.fields);

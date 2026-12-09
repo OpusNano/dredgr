@@ -96,6 +96,7 @@
 .so-fam > .check { display: flex; align-items: center; gap: var(--s2); min-height: var(--control); cursor: pointer; }
 .so-subs > summary { display: flex; align-items: center; min-height: var(--control); padding: 0; }
 .so-cats .check:has(:disabled) { color: var(--fg-muted); cursor: default; }
+.so-reset { justify-self: end; }
 
 .rel-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
 .rel-tools .select { width: 13rem; }
