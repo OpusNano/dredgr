@@ -38,7 +38,7 @@ body:
     attributes:
       label: Version and platform
       description: From Health → System (Version and Platform), or `dredgr --version`.
-      placeholder: 1.3.0, linux, x86_64
+      placeholder: 1.4.0, linux, x86_64
     validations:
       required: true
   - type: dropdown

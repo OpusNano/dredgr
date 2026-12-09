@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "dredgr-engine"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "fancy-regex",
  "memchr",
@@ -461,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "dredgr-mock"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "brotli",
  "bytes",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "dredgr-native"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "dredgr-engine",
  "serde",
@@ -489,7 +489,7 @@ dependencies = [
 
 [[package]]
 name = "dredgr-server"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "aes",
  "aes-siv",
@@ -2328,7 +2328,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.3.1"
+version = "1.4.0"
 dependencies = [
  "dredgr-engine",
  "dredgr-native",
