@@ -2,13 +2,13 @@ import {api} from "../api.js";
 import {h, icon, fill, clock, when, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {poll, rows, ask, describe, styled, sentence} from "./listing.js";
+import {poll, rows, ask, describe, styled, sentence, failingFor} from "./listing.js";
 import {tabs} from "./settings.js";
 
 const STATUS = {
   failing: {label: "Failing", icon: "warning", cls: "warn"},
   failed: {label: "Test failed", icon: "error", cls: "danger"},
-  ok: {label: "Works", icon: "ok", cls: "ok"},
+  ok: {label: "OK", icon: "ok", cls: "ok"},
   idle: {label: "Sent nothing", icon: "off", cls: "off"},
   unseen: {label: "Not checked", icon: "notice", cls: "off"},
 };
@@ -115,8 +115,9 @@ function draw(closed) {
 function statusCell(w) {
   const doing = busy.get(w.id);
   if (doing) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, doing === "test" ? "Testing…" : "Deleting…"));
-  const s = STATUS[statusOf(w)];
-  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label));
+  const k = statusOf(w);
+  const s = STATUS[k];
+  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label), k === "failing" ? failingFor(w.status.failingSince) : null);
 }
 
 function row(w) {

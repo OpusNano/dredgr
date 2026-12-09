@@ -798,6 +798,8 @@ function web(u, schemes = ["http:", "https:"]) {
 }
 const COPY = !!navigator.clipboard && window.isSecureContext;
 
+const dash = () => h("span", {class: "muted"}, "—");
+
 let shape = null;
 function row(x) {
   const {rel, part} = x;
@@ -811,18 +813,18 @@ function row(x) {
   title.firstChild.append(...breaks(rel.title));
   title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
-  const peerText = !torrent || rel.seeders == null ? "—" : count(rel.seeders);
+  const peerText = !torrent || rel.seeders == null ? dash() : count(rel.seeders);
   const leech = leechers(rel);
   if (torrent && leech != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(leech, "leecher")}`;
-  const ageCell = x.age == null ? "—" : when(rel.publishDate);
+  const ageCell = x.age == null ? dash() : when(rel.publishDate);
   title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : when(rel.publishDate),
     torrent && rel.seeders != null ? ` · ${nb(plural(rel.seeders, "seeder"))}` : "");
   ix.firstChild.textContent = part.name;
   ix.title = part.name;
   size.textContent = bytes(rel.size);
   age.append(ageCell);
-  peers.textContent = peerText;
-  grabs.textContent = rel.grabs == null ? "—" : count(rel.grabs);
+  peers.append(peerText);
+  grabs.append(rel.grabs == null ? dash() : count(rel.grabs));
   actions.append(...grab(rel, false));
   return tr;
 }

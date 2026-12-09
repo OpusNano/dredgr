@@ -2820,6 +2820,8 @@ class Flows(unittest.TestCase):
         self.assertEqual(cell(3, "c-status"), "Carries nothing")
         self.assertEqual(cell(3, "c-tags"), "No tags")
         self.assertEqual(p.get_attribute(".px-table tr[data-id='2'] .c-carries", "title"), "Usenet")
+        align = lambda sel: p.eval_on_selector(sel, "e => getComputedStyle(e).textAlign")  # noqa: E731
+        self.assertEqual(align(".px-table th.c-carries"), align(".px-table tr[data-id='2'] td.c-carries"))
         self.assertEqual(p.get_attribute(".toolbar a[href='#/settings/proxy']", "href"), "#/settings/proxy")
 
         p.click(".px-table tr[data-id='2'] .c-kind")
@@ -2845,12 +2847,12 @@ class Flows(unittest.TestCase):
         p.route("**/dredgr/v1/proxies/2/test", lambda r: r.fulfill(json={"ok": True, "reason": None, "sites": [
             {"site": "http://127.0.14.4:18100", "indexerIds": [6], "ok": True, "detail": "Reached through it."}]}))
         p.click("#px-test")
-        p.wait_for_selector("#px-detail .detail-status:has-text('Works')")
+        p.wait_for_selector("#px-detail .detail-status .status.ok strong:text-is('OK')")
         self.assertIn("Each site it carries was reached through it.", p.text_content("#px-detail .detail-status"))
         self.assertIn("Tested", p.text_content("#px-detail .status-times"))
         self.assertIn("http://127.0.14.4:18100", p.text_content("#px-detail .px-sites"))
         self.assertIn("Usenet", p.text_content("#px-detail .px-sites"))
-        self.assertEqual(cell(2, "c-status"), "Works")
+        self.assertEqual(cell(2, "c-status"), "OK")
         self.assertEqual(p.locator(".toast").count(), 0)
 
         p.click(".px-table tr[data-id='1'] .row-link")
@@ -2861,7 +2863,7 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#px-detail .detail-status .status.warn:has-text('Failing')")
         self.assertIn("Connection refused", p.text_content("#px-detail .detail-status .reason"))
         self.assertEqual(p.locator("#px-detail .px-site-detail").count(), 0)
-        self.assertEqual(cell(1, "c-status"), "Failing")
+        self.assertRegex(cell(1, "c-status"), r"^Failing · for \d+ s$")
         self.assertIn("127.0.0.1:18181", p.get_attribute(".px-table tr[data-id='1'] .c-status", "title"))
         _, checks = dredgr("GET", "health/checks")
         self.assertIn(1, next(c for c in checks if c["check"] == "proxiesFailing")["proxies"])
@@ -3259,6 +3261,8 @@ class Flows(unittest.TestCase):
         q.goto(self.base + "#/settings/proxy")
         q.wait_for_selector(READY + " .set-failing .detail-status")
         self.assertEqual(q.text_content(".set-failing .reason"), "Connection refused (os error 111).")
+        self.assertEqual(q.get_attribute(".set-failing .detail-status", "class"), "detail-status tone-warn")
+        self.assertTrue(q.text_content(".set-failing .status-times").startswith("Failing since "))
 
         p.check("#gp-kind-http")
         p.fill("#gp-host", "http://proxy.lan")
@@ -3611,8 +3615,8 @@ class Flows(unittest.TestCase):
         self.assertIn("answered 404", p.text_content("#wh-detail .detail-status .reason"))
         mock_site("webhook", {})
         p.click("#wh-test")
-        p.wait_for_selector("#wh-detail .detail-status:has-text('Works')")
-        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "Works")
+        p.wait_for_selector("#wh-detail .detail-status .status.ok strong:text-is('OK')")
+        self.assertEqual(p.text_content(".wh-table tr[data-id='1'] .c-status"), "OK")
         p.keyboard.press("Escape")
         p.wait_for_selector("#wh-detail", state="hidden")
         self.assertEqual(p.evaluate("document.activeElement.closest('tr')?.dataset.id"), "1")

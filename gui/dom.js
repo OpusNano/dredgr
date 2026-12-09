@@ -110,6 +110,11 @@ export function clock(iso) {
 
 const num = new Intl.NumberFormat("en");
 export const count = n => num.format(n);
+/** A duration of `ms` milliseconds in one rounded unit ("45 s", "3 min", "5 h", "2 d"); negative reads as 0 s. */
+export function span(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
+}
 
 export const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many || one + "s"}`;
 

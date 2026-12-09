@@ -164,7 +164,7 @@ function build(el, signal) {
 }
 
 function ms(n) {
-  if (n == null) return h("span", {class: "muted", title: "None worked"}, "–");
+  if (n == null) return h("span", {class: "muted", title: "None worked"}, "—");
   return n < 1000 ? `${count(n)} ms` : n < 10_000 ? `${(n / 1000).toFixed(1)} s` : n < 120_000 ? `${Math.round(n / 1000)} s` : `${Math.round(n / 60_000)} min`;
 }
 

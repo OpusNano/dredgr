@@ -1,5 +1,5 @@
 import {api} from "../api.js";
-import {h, fill, icon, when, theme, setTheme} from "../dom.js";
+import {h, fill, icon, clock, theme, setTheme} from "../dom.js";
 import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
@@ -160,9 +160,10 @@ function proxyPage(el, s, outer, done) {
   });
   watch({dirty: () => !saving && changes() > 0, name: "the global proxy"}, signal);
 
-  if (g?.status?.failingSince) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
-    h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing"), h("span", {class: "muted status-more"}, " · since ", when(g.status.failingSince))),
-    h("p", {class: "reason", dir: "auto"}, sentence(g.status.lastFailureReason))));
+  if (g?.status?.failingSince) fill(failing, h("section", {class: "detail-status tone-warn", "aria-label": "Status"},
+    h("p", {class: "status warn"}, icon("warning"), h("strong", null, "Failing")),
+    h("p", {class: "reason", dir: "auto"}, sentence(g.status.lastFailureReason)),
+    h("p", {class: "status-times muted"}, "Failing since ", clock(g.status.failingSince))));
 
   f.addEventListener("submit", async e => {
     e.preventDefault();

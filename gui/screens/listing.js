@@ -1,4 +1,4 @@
-import {h} from "../dom.js";
+import {h, span} from "../dom.js";
 import {watch} from "../api.js";
 
 let sheet = null;
@@ -50,4 +50,6 @@ export function ask(id, title, what, yes = "Delete") {
   }));
 }
 
+/** The muted " · for 3 min" after a Failing status, `iso` its failingSince. */
+export const failingFor = iso => h("time", {class: "muted status-more", datetime: iso}, ` · for ${span(Date.now() - Date.parse(iso))}`);
 export const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";

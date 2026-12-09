@@ -7,10 +7,10 @@ import {settingsForm} from "./settings-form.js";
 
 const ROWS = 100;
 const STATE = {
-  refused: ["Refused", "error", "dredgr's loader refuses it: its id is not offered."],
-  dropped: ["Dropped", "warning", "Its source holds it no more: kept while an indexer uses it."],
-  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead."],
-  offered: ["Offered", "ok", ""],
+  refused: ["Refused", "error", "dredgr's loader refuses it: its id is not offered.", "danger"],
+  dropped: ["Dropped", "warning", "Its source holds it no more: kept while an indexer uses it.", "warn"],
+  hidden: ["Hidden", "off", "A file of the same id in an earlier folder is used instead.", "off"],
+  offered: ["Offered", "ok", "", "ok"],
 };
 const SHOW = {problems: "Not offered", offered: "Offered", all: "All"};
 
@@ -207,11 +207,11 @@ function drawFiles() {
   const hit = found.filter(f => want.show === "all" || (want.show === "offered") === (f.state === "offered"))
     .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.id.localeCompare(b.id));
   fill(tbody, hit.slice(0, ROWS).map(f => {
-    const [word, dot] = STATE[f.state] || [f.state, "off"];
+    const [word, dot, , tone] = STATE[f.state] || [f.state, "off", "", "off"];
     return h("tr", null,
       h("td", {class: "c-def"}, h("span", {class: "mono"}, f.id), h("span", {class: "def-file muted", title: f.file}, path(short(f.file))),
         h("div", {class: "def-why def-why-under", dir: "auto"}, why(f))),
-      h("td", {class: "c-state"}, h("span", {class: "status"}, icon(dot), h("span", null, word))),
+      h("td", {class: "c-state"}, h("span", {class: `status ${tone}`}, icon(dot), h("span", null, word))),
       h("td", {class: "c-why"}, h("div", {class: "def-why", dir: "auto"}, why(f))));
   }));
   fill(more, !hit.length ? (needle ? "No file's id holds that." : want.show === "problems" ? "Every file is offered." : "No files.")

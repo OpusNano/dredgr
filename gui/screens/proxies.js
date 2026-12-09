@@ -2,7 +2,7 @@ import {api} from "../api.js";
 import {h, icon, fill, clock, when, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
-import {poll, rows, ask, describe, styled, sentence} from "./listing.js";
+import {poll, rows, ask, describe, styled, sentence, failingFor} from "./listing.js";
 
 export const title = "Indexer proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
@@ -17,12 +17,12 @@ export const KIND_MEANS = {
 const STATUS = {
   failing: {label: "Failing", icon: "warning", cls: "warn"},
   failed: {label: "Test failed", icon: "error", cls: "danger"},
-  ok: {label: "Works", icon: "ok", cls: "ok"},
+  ok: {label: "OK", icon: "ok", cls: "ok"},
   idle: {label: "Carries nothing", icon: "off", cls: "off"},
   unseen: {label: "Not checked", icon: "notice", cls: "off"},
 };
 const BUSY = {test: "Testing…", delete: "Deleting…"};
-const COLUMNS = [["Name", "c-name"], ["Kind", "c-kind"], ["Address", "c-addr"], ["Status", "c-status"], ["Indexers", "c-carries"], ["Tags", "c-tags"]];
+const COLUMNS = [["Name", "c-name"], ["Kind", "c-kind"], ["Address", "c-addr"], ["Status", "c-status"], ["Indexers", "c-carries num"], ["Tags", "c-tags"]];
 
 const busy = new Map();
 const tests = new Map();
@@ -160,8 +160,9 @@ const tagChips = (p, link) => p.tags.map(t => {
 function statusCell(p) {
   const doing = busy.get(p.id);
   if (doing) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
-  const s = STATUS[statusOf(p)];
-  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label));
+  const k = statusOf(p);
+  const s = STATUS[k];
+  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label), k === "failing" ? failingFor(p.status.failingSince) : null);
 }
 
 function row(p) {

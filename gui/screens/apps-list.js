@@ -2,7 +2,7 @@
 // app's tests.
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
+import {h, icon, fill, when, clock, count, span, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {categoryName} from "../categories.js";
@@ -209,7 +209,7 @@ function profileRow(p) {
       p.id === 1 ? h("span", {class: "tag used"}, "Default") : null),
     h("td", {class: "c-searches"}, on.length > 2 ? "All" : on.length ? on.join(", ") : none("None")),
     h("td", {class: "c-seeders"}, count(p.minimumSeeders)),
-    h("td", {class: "c-held"}, count(p.indexerIds.length)));
+    h("td", {class: "c-held"}, p.indexerIds.length ? count(p.indexerIds.length) : none("0")));
 }
 
 let dialogOpen = false;
@@ -230,10 +230,6 @@ async function openProfile() {
   }});
 }
 
-function span(ms) {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
-}
 const absFmt = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
 const abs = iso => absFmt.format(new Date(iso));
 
