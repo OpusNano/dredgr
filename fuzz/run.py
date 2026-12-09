@@ -36,6 +36,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -91,8 +92,11 @@ class Log:
 
     def __call__(self, msg: str) -> None:
         line = f"{stamp()} {msg}"
-        self.file.write(line + "\n")
-        self.file.flush()
+        try:
+            self.file.write(line + "\n")
+            self.file.flush()
+        except OSError:
+            pass
         try:
             print(line, flush=True)
         except OSError:
@@ -109,30 +113,49 @@ def mem_available_mb() -> int:
 def proc_cpu_s(pid: int) -> float:
     """CPU seconds of a running process and its children it waited for, 0 once it is gone."""
     try:
-        stat = Path(f"/proc/{pid}/stat").read_text()
-    except OSError:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return sum(int(f) for f in fields[11:15]) / CLK_TCK
+    except (OSError, IndexError, ValueError):
         return 0.0
-    fields = stat.rsplit(")", 1)[1].split()
-    return sum(int(f) for f in fields[11:15]) / CLK_TCK
+
+
+def files_in(d: Path) -> list[tuple[str, int]]:
+    """Name and size of each file in `d`, sorted by name; none if `d` is missing. libFuzzer deletes
+    corpus files while it runs (an input replaced by a shorter one): a file gone between the
+    listing and its stat is left out."""
+    found = []
+    try:
+        entries = list(os.scandir(d))
+    except (FileNotFoundError, NotADirectoryError):
+        return found
+    for e in entries:
+        try:
+            if e.is_file():
+                found.append((e.name, e.stat().st_size))
+        except FileNotFoundError:
+            continue
+    return sorted(found)
 
 
 def dir_size(d: Path) -> tuple[int, int]:
-    files = size = 0
-    if d.is_dir():
-        for e in os.scandir(d):
-            if e.is_file():
-                files += 1
-                size += e.stat().st_size
-    return files, size
+    files = files_in(d)
+    return len(files), sum(size for _, size in files)
 
 
 def fingerprint(dirs: list[Path]) -> str:
     h = hashlib.sha1()
     for d in dirs:
-        if d.is_dir():
-            for e in sorted(os.scandir(d), key=lambda e: e.name):
-                h.update(f"{d.name}/{e.name}:{e.stat().st_size}\n".encode())
+        for name, size in files_in(d):
+            h.update(f"{d.name}/{name}:{size}\n".encode())
     return h.hexdigest()
+
+
+def shown(path: Path) -> str:
+    """`path` relative to the repo when it is inside it."""
+    try:
+        return str(path.relative_to(REPO))
+    except ValueError:
+        return str(path)
 
 
 def tool_versions() -> dict:
@@ -177,7 +200,11 @@ class Process:
         self.stopping = False
         self.artifacts: list[bytes] = []
         fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
-        pid = os.fork()
+        try:
+            pid = os.fork()
+        except OSError:
+            os.close(fd)
+            raise
         if pid == 0:
             try:
                 # Its own process group, so a Ctrl-C reaches only the runner, which stops the
@@ -216,6 +243,10 @@ class Process:
             if m:
                 self.artifacts.append(m.group(1))
 
+    def poll(self) -> None:
+        self.read()
+        self.cpu_s = proc_cpu_s(self.pid) or self.cpu_s
+
     def stop(self) -> None:
         if not self.stopping:
             self.stopping = True
@@ -223,6 +254,12 @@ class Process:
                 os.kill(self.pid, signal.SIGINT)
             except ProcessLookupError:
                 pass
+
+    def kill(self) -> None:
+        try:
+            os.kill(self.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
 
 
 class Target:
@@ -267,7 +304,7 @@ class Target:
         """Whether the corpus has every input of the seed directories as they are now."""
         if self.fingerprint is None:
             self.fingerprint = fingerprint(self.seed_dirs())
-        return self.seeds_fingerprint == self.fingerprint and self.corpus.is_dir() and any(self.corpus.iterdir())
+        return self.seeds_fingerprint == self.fingerprint and bool(files_in(self.corpus))
 
     def live_cpu_s(self) -> float:
         return self.cpu_s + sum(p.cpu_s for p in self.workers())
@@ -293,18 +330,20 @@ class Target:
         return env
 
     def start_merge(self) -> Process:
-        dirs = [str(d) for d in self.seed_dirs() if d.is_dir() and any(d.iterdir())]
+        dirs = [str(d) for d in self.seed_dirs() if files_in(d)]
         self.corpus.mkdir(parents=True, exist_ok=True)
         base = {"merge": "1", "rss_limit_mb": self.run.rss_mb, "malloc_limit_mb": self.run.rss_mb,
                 "timeout": self.run.args.timeout, "artifact_prefix": f"{self.artifacts}/"}
         base.update(MERGE_FLAGS.get(self.name, {}))
         argv = [str(self.binary), *self.flags(base), str(self.corpus), *dirs]
+        merge = Process(self, "merge", argv, self.env(), self.logs / "merge.log")
         self.state = "preparing"
-        return Process(self, "merge", argv, self.env(), self.logs / "merge.log")
+        return merge
 
     def start_worker(self) -> Process:
         if self.running_since is None:
             self.running_since = self.last_new = now()
+        self.logs.mkdir(parents=True, exist_ok=True)
         n = len(list(self.logs.glob("w*.log")))
         cap = max(60, int(self.budget_s - self.live_cpu_s()) + 60)
         if self.run.args.time:
@@ -348,6 +387,7 @@ class Runner:
         self.procs: list[Process] = []
         self.targets = [Target(t, self, None if args.again else saved.get(t)) for t in args.targets]
         self.interrupted = False
+        self.failures: dict[str, float] = {}
         self.symbolizer = None
         self.versions = {}
         self.started = now()
@@ -391,7 +431,7 @@ class Runner:
                 return
             if t.state == "waiting":
                 self.procs.append(t.start_merge())
-                self.log(f"{t.name}: merging its seeds into {t.corpus.relative_to(REPO)}")
+                self.log(f"{t.name}: merging its seeds into {shown(t.corpus)}")
         while running and self.busy() < self.workers:
             t = max(running, key=lambda t: (t.budget_s - t.live_cpu_s()) / (len(t.workers()) + 1))
             self.procs.append(t.start_worker())
@@ -403,6 +443,17 @@ class Runner:
         sanitizer = "AddressSanitizer" if t.sanitizer == "address" else "no sanitizer"
         self.log(f"{t.name}: fuzzing ({sanitizer}, {BUDGET_H[t.name]} CPU-h budget, "
                  f"{t.cpu_s / 3600:.2f} used)")
+
+    def guarded(self, step: str, fn, *args) -> None:
+        """Runs one step of the poll; a failure is logged (its traceback once a minute) and the
+        run goes on, the step tried again at the next poll."""
+        try:
+            fn(*args)
+        except Exception as e:
+            self.log(f"run: {step} failed, going on: {e!r}")
+            if now() - self.failures.get(step, 0) >= 60:
+                self.failures[step] = now()
+                self.log("".join(traceback.format_exception(e)).rstrip())
 
     def reap(self) -> None:
         while True:
@@ -416,23 +467,26 @@ class Runner:
             if p is None:
                 continue
             self.procs.remove(p)
-            p.read()
-            cpu = usage.ru_utime + usage.ru_stime
-            t = p.target
-            if p.role == "merge":
-                t.prep_cpu_s += cpu
-                code = os.waitstatus_to_exitcode(status)
-                if p.stopping:
-                    t.state = "waiting"
-                elif code != 0:
-                    self.finish(t, "error", f"the merge failed (exit {code}), see {p.log}")
-                else:
-                    t.seeds_fingerprint = t.fingerprint
-                    self.begin(t)
-                continue
-            t.cpu_s += cpu
-            t.execs += p.final_execs if p.final_execs is not None else p.execs
-            self.worker_ended(p, status)
+            self.guarded(f"the end of {p.target.name}'s {p.role} {p.pid}", self.ended, p, status, usage)
+
+    def ended(self, p: Process, status: int, usage) -> None:
+        p.read()
+        cpu = usage.ru_utime + usage.ru_stime
+        t = p.target
+        if p.role == "merge":
+            t.prep_cpu_s += cpu
+            code = os.waitstatus_to_exitcode(status)
+            if p.stopping:
+                t.state = "waiting"
+            elif code != 0:
+                self.finish(t, "error", f"the merge failed (exit {code}), see {p.log}")
+            else:
+                t.seeds_fingerprint = t.fingerprint
+                self.begin(t)
+            return
+        t.cpu_s += cpu
+        t.execs += p.final_execs if p.final_execs is not None else p.execs
+        self.worker_ended(p, status)
 
     def worker_ended(self, p: Process, status: int) -> None:
         t = p.target
@@ -451,7 +505,10 @@ class Runner:
             self.finish(t, "findings", f"{t.run_findings} failing inputs")
 
     def finding(self, t: Target, artifact: Path, log: Path) -> None:
-        text = log.read_bytes()[-200_000:]
+        try:
+            text = log.read_bytes()[-200_000:]
+        except OSError:
+            text = b""
         kind = artifact.name.split("-", 1)[0]
         if m := PANIC_AT.search(text):
             where = m.group(1) + b":" + m.group(2)
@@ -469,12 +526,15 @@ class Runner:
         known = any(f["signature"] == signature for f in t.findings)
         entry = {"time": stamp(), "kind": kind, "signature": signature, "artifact": str(artifact), "log": str(log)}
         if not known and artifact.is_file():
-            t.regressions.mkdir(parents=True, exist_ok=True)
             dest = t.regressions / artifact.name
-            shutil.copy2(artifact, dest)
-            entry["reproducer"] = str(dest.relative_to(REPO))
+            try:
+                t.regressions.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(artifact, dest)
+                entry["reproducer"] = shown(dest)
+            except OSError as e:
+                self.log(f"{t.name}: copying {artifact} to {shown(dest)}: {e}")
         t.findings.append(entry)
-        self.log(f"{t.name}: FOUND {signature}: {entry.get('reproducer', artifact)} (log {log.relative_to(REPO)})")
+        self.log(f"{t.name}: FOUND {signature}: {entry.get('reproducer', artifact)} (log {shown(log)})")
 
     def finish(self, t: Target, reason: str, why: str) -> None:
         if t.state in ("done", "stopping"):
@@ -544,6 +604,11 @@ class Runner:
                 lines.append(f"{name}: {f['signature']}: {f.get('reproducer', f['artifact'])}")
         return "\n".join(lines) + "\n"
 
+    def status(self) -> None:
+        for t in self.targets:
+            if t.state in ("running", "preparing"):
+                self.log(f"{t.name}: {len(t.workers())} workers, {self.line(t)}")
+
     def interrupt(self, signum, _frame) -> None:
         if not self.interrupted:
             self.interrupted = True
@@ -567,26 +632,23 @@ class Runner:
         last_save = last_status = now()
         deadline = None
         while True:
-            self.reap()
-            for p in self.procs:
-                p.read()
-                p.cpu_s = proc_cpu_s(p.pid) or p.cpu_s
-            self.check()
-            self.fill()
+            self.guarded("reaping", self.reap)
+            for p in list(self.procs):
+                self.guarded(f"reading {shown(p.log)}", p.poll)
+            self.guarded("checking the stop rules", self.check)
+            self.guarded("starting processes", self.fill)
             if not self.procs and (self.interrupted or all(t.state == "done" for t in self.targets)):
                 break
             if self.interrupted:
                 deadline = deadline or now() + 60
                 if now() > deadline:
                     for p in self.procs:
-                        os.kill(p.pid, signal.SIGKILL)
+                        p.kill()
             if now() - last_save >= SAVE_S:
-                self.save()
+                self.guarded("saving the results", self.save)
                 last_save = now()
             if now() - last_status >= STATUS_S:
-                for t in self.targets:
-                    if t.state in ("running", "preparing"):
-                        self.log(f"{t.name}: {len(t.workers())} workers, {self.line(t)}")
+                self.guarded("the status", self.status)
                 last_status = now()
             time.sleep(POLL_S)
         for t in self.targets:
@@ -596,7 +658,7 @@ class Runner:
                     t.running_since = None
                 t.stop_reason = "interrupted"
             t.state = {"running": "waiting", "preparing": "waiting", "stopping": "done"}.get(t.state, t.state)
-        self.save()
+        self.guarded("saving the results", self.save)
         try:
             print("\n" + (self.dir / "results.txt").read_text(), end="", flush=True)
         except OSError:
