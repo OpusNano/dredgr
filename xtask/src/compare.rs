@@ -852,6 +852,24 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ("dredgrprobepre", &[("main", "main"), ("nomatch", "nomatch"), ("empty", "empty")]),
     ("dredgrprobepretpl", &[("main", "main"), ("nrraw", "nrraw"), ("nrpre", "nrpre")]),
     ("dredgrprobedom", &[("main", "main"), ("deep", "deep"), ("shadow", "shadow"), ("xmp", "xmp")]),
+    (
+        "dredgrprobenest",
+        &[
+            ("main", "main"),
+            ("a510", "a510"),
+            ("a509", "a509"),
+            ("a511", "a511"),
+            ("a600", "a600"),
+            ("b510", "b510"),
+            ("b505", "b505"),
+            ("c510", "c510"),
+            ("e510", "e510"),
+            ("e505", "e505"),
+            ("f505", "f505"),
+            ("f508", "f508"),
+            ("f510", "f510"),
+        ],
+    ),
 ];
 
 /// A row of `dredgrprobecats`: the members it sets, with their values.
@@ -1420,6 +1438,7 @@ fn install(data: &Path, targets: &[Target]) {
             "dredgrprobepre",
             "dredgrprobepretpl",
             "dredgrprobedom",
+            "dredgrprobenest",
             "dredgrprobediacritics",
         ]
         .into_iter()

@@ -1,0 +1,61 @@
+{
+  "case": "rss",
+  "content_types": [
+    "text/html; charset=utf-8"
+  ],
+  "definition": "dredgrprobenest",
+  "items": [
+    {
+      "attr:genre": "",
+      "attr:peers": "1",
+      "attr:seeders": "1",
+      "category": "2000",
+      "comments": "http://127.0.5.48:18100/site/probeneste505/probe/details.php?id=1",
+      "description": "pb1=NONE|gb1=NONE|pb2=NONE|gb2=NONE|px1=d505|gx1=d504|px2=d505|gx2=d504|px3=x2|gx3=d505|px4=d505|gx4=d504|xb=NONE|bx=NONE|qx1=d503|rx1=d502|qx2=d503|rx2=d502|",
+      "enclosure": "length=1073741824 type=application/x-bittorrent",
+      "guid": "http://127.0.5.48:18100/site/probeneste505/probe/dl.php?id=1",
+      "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:genre attr:seeders attr:peers",
+      "prowlarrindexer": "type=public probeneste505",
+      "pubDate": "Thu, 07 Nov 2024 10:00:00 +0100",
+      "size": "1073741824",
+      "title": "Row 1"
+    }
+  ],
+  "now": 1796777355,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.1.0.5799",
+  "responses": [
+    "<!DOCTYPE html>\n<html><head><title>Nest</title></head><body id=\"body\">\n<a class=\"t\" href=\"details.php?id=1\">Row 1</a><a class=\"dl\" href=\"dl.php?id=1\">get</a>\n<div id=\"d1\"><div id=\"d2\"><div id=\"d3\"><div id=\"d4\"><div id=\"d5\"><div id=\"d6\"><div id=\"d7\"><div id=\"d8\"><div id=\"d9\"><div id=\"d10\"><div id=\"d11\"><div id=\"d12\"><div id=\"d13\"><div id=\"d14\"><div id=\"d15\"><div id=\"d16\"><div id=\"d17\"><div id=\"d18\"><div id=\"d19\"><div id=\"d20\"><div id=\"d21\"><div id=\"d22\"><div id=\"d23\"><div id=\"d24\"><div id=\"d25\"><div id=\"d26\"><div id=\"d27\"><div id=\"d28\"><div id=\"d29\"><div id=\"d30\"><div id=\"d31\"><div id=\"d32\"><div id=\"d33\"><div id=\"d34\"><div id=\"d35\"><div id=\"d36\"><div id=\"d37\"><div id=\"d38\"><div id=\"d39\"><div id=\"d40\"><div id=\"d41\"><div id=\"d42\"><div id=\"d43\"><div id=\"d44\"><div id=\"d45\"><div id=\"d46\"><div id=\"d47\"><div id=\"d48\"><div id=\"d49\"><div id=\"d50\"><div id=\"d51\"><div id=\"d52\"><div id=\"d53\"><div id=\"d54\"><div id=\"d55\"><div id=\"d56\"><div id=\"d57\"><div id=\"d58\"><div id=\"d59\"><div id=\"d60\"><div id=\"d61\"><div id=\"d62\"><div id=\"d63\"><div id=\"d64\"><div id=\"d65\"><div id=\"d66\"><div id=\"d67\"><div id=\"d68\"><div id=\"d69\"><div id=\"d70\"><div id=\"d71\"><div id=\"d72\"><div id=\"d73\"><div id=\"d74\"><div id=\"d75\"><div id=\"d76\"><div id=\"d77\"><div id=\"d78\"><div id=\"d79\"><div id=\"d80\"><div id=\"d81\"><div id=\"d82\"><div id=\"d83\"><div id=\"d84\"><div id=\"d85\"><div id=\"d86\"><div id=\"d87\"><div id=\"d88\"><div id=\"d89\"><div id=\"d90\"><div id=\"d91\"><div id=\"d92\"><div id=\"d93\"><div id=\"d94\"><div id=\"d95\"><div id=\"d96\"><div id=\"d97\"><div id=\"d98\"><div id=\"d99\"><div id=\"d100\"><div id=\"d101\"><div id=\"d102\"><div id=\"d103\"><div id=\"d104\"><div id=\"d105\"><div id=\"d106\"><div id=\"d107\"><div id=\"d108\"><div id=\"d109\"><div id=\"d110\"><div id=\"d111\"><div id=\"d112\"><div id=\"d113\"><div id=\"d114\"><div id=\"d115\"><div id=\"d116\"><div id=\"d117\"><div id=\"d118\"><div id=\"d119\"><div id=\"d120\"><div id=\"d121\"><div id=\"d122\"><div id=\"d123\"><div id=\"d124\"><div id=\"d125\"><div id=\"d126\"><div id=\"d127\"><div id=\"d128\"><div id=\"d129\"><div id=\"d130\"><div id=\"d131\"><div id=\"d132\"><div id=\"d133\"><div id=\"d134\"><div id=\"d135\"><div id=\"d136\"><div id=\"d137\"><div id=\"d138\"><div id=\"d139\"><div id=\"d140\"><div id=\"d141\"><div id=\"d142\"><div id=\"d143\"><div id=\"d144\"><div id=\"d145\"><div id=\"d146\"><div id=\"d147\"><div id=\"d148\"><div id=\"d149\"><div id=\"d150\"><div id=\"d151\"><div id=\"d152\"><div id=\"d153\"><div id=\"d154\"><div id=\"d155\"><div id=\"d156\"><div id=\"d157\"><div id=\"d158\"><div id=\"d159\"><div id=\"d160\"><div id=\"d161\"><div id=\"d162\"><div id=\"d163\"><div id=\"d164\"><div id=\"d165\"><div id=\"d166\"><div id=\"d167\"><div id=\"d168\"><div id=\"d169\"><div id=\"d170\"><div id=\"d171\"><div id=\"d172\"><div id=\"d173\"><div id=\"d174\"><div id=\"d175\"><div id=\"d176\"><div id=\"d177\"><div id=\"d178\"><div id=\"d179\"><div id=\"d180\"><div id=\"d181\"><div id=\"d182\"><div id=\"d183\"><div id=\"d184\"><div id=\"d185\"><div id=\"d186\"><div id=\"d187\"><div id=\"d188\"><div id=\"d189\"><div id=\"d190\"><div id=\"d191\"><div id=\"d192\"><div id=\"d193\"><div id=\"d194\"><div id=\"d195\"><div id=\"d196\"><div id=\"d197\"><div id=\"d198\"><div id=\"d199\"><div id=\"d200\"><div id=\"d201\"><div id=\"d202\"><div id=\"d203\"><div id=\"d204\"><div id=\"d205\"><div id=\"d206\"><div id=\"d207\"><div id=\"d208\"><div id=\"d209\"><div id=\"d210\"><div id=\"d211\"><div id=\"d212\"><div id=\"d213\"><div id=\"d214\"><div id=\"d215\"><div id=\"d216\"><div id=\"d217\"><div id=\"d218\"><div id=\"d219\"><div id=\"d220\"><div id=\"d221\"><div id=\"d222\"><div id=\"d223\"><div id=\"d224\"><div id=\"d225\"><div id=\"d226\"><div id=\"d227\"><div id=\"d228\"><div id=\"d229\"><div id=\"d230\"><div id=\"d231\"><div id=\"d232\"><div id=\"d233\"><div id=\"d234\"><div id=\"d235\"><div id=\"d236\"><div id=\"d237\"><div id=\"d238\"><div id=\"d239\"><div id=\"d240\"><div id=\"d241\"><div id=\"d242\"><div id=\"d243\"><div id=\"d244\"><div id=\"d245\"><div id=\"d246\"><div id=\"d247\"><div id=\"d248\"><div id=\"d249\"><div id=\"d250\"><div id=\"d251\"><div id=\"d252\"><div id=\"d253\"><div id=\"d254\"><div id=\"d255\"><div id=\"d256\"><div id=\"d257\"><div id=\"d258\"><div id=\"d259\"><div id=\"d260\"><div id=\"d261\"><div id=\"d262\"><div id=\"d263\"><div id=\"d264\"><div id=\"d265\"><div id=\"d266\"><div id=\"d267\"><div id=\"d268\"><div id=\"d269\"><div id=\"d270\"><div id=\"d271\"><div id=\"d272\"><div id=\"d273\"><div id=\"d274\"><div id=\"d275\"><div id=\"d276\"><div id=\"d277\"><div id=\"d278\"><div id=\"d279\"><div id=\"d280\"><div id=\"d281\"><div id=\"d282\"><div id=\"d283\"><div id=\"d284\"><div id=\"d285\"><div id=\"d286\"><div id=\"d287\"><div id=\"d288\"><div id=\"d289\"><div id=\"d290\"><div id=\"d291\"><div id=\"d292\"><div id=\"d293\"><div id=\"d294\"><div id=\"d295\"><div id=\"d296\"><div id=\"d297\"><div id=\"d298\"><div id=\"d299\"><div id=\"d300\"><div id=\"d301\"><div id=\"d302\"><div id=\"d303\"><div id=\"d304\"><div id=\"d305\"><div id=\"d306\"><div id=\"d307\"><div id=\"d308\"><div id=\"d309\"><div id=\"d310\"><div id=\"d311\"><div id=\"d312\"><div id=\"d313\"><div id=\"d314\"><div id=\"d315\"><div id=\"d316\"><div id=\"d317\"><div id=\"d318\"><div id=\"d319\"><div id=\"d320\"><div id=\"d321\"><div id=\"d322\"><div id=\"d323\"><div id=\"d324\"><div id=\"d325\"><div id=\"d326\"><div id=\"d327\"><div id=\"d328\"><div id=\"d329\"><div id=\"d330\"><div id=\"d331\"><div id=\"d332\"><div id=\"d333\"><div id=\"d334\"><div id=\"d335\"><div id=\"d336\"><div id=\"d337\"><div id=\"d338\"><div id=\"d339\"><div id=\"d340\"><div id=\"d341\"><div id=\"d342\"><div id=\"d343\"><div id=\"d344\"><div id=\"d345\"><div id=\"d346\"><div id=\"d347\"><div id=\"d348\"><div id=\"d349\"><div id=\"d350\"><div id=\"d351\"><div id=\"d352\"><div id=\"d353\"><div id=\"d354\"><div id=\"d355\"><div id=\"d356\"><div id=\"d357\"><div id=\"d358\"><div id=\"d359\"><div id=\"d360\"><div id=\"d361\"><div id=\"d362\"><div id=\"d363\"><div id=\"d364\"><div id=\"d365\"><div id=\"d366\"><div id=\"d367\"><div id=\"d368\"><div id=\"d369\"><div id=\"d370\"><div id=\"d371\"><div id=\"d372\"><div id=\"d373\"><div id=\"d374\"><div id=\"d375\"><div id=\"d376\"><div id=\"d377\"><div id=\"d378\"><div id=\"d379\"><div id=\"d380\"><div id=\"d381\"><div id=\"d382\"><div id=\"d383\"><div id=\"d384\"><div id=\"d385\"><div id=\"d386\"><div id=\"d387\"><div id=\"d388\"><div id=\"d389\"><div id=\"d390\"><div id=\"d391\"><div id=\"d392\"><div id=\"d393\"><div id=\"d394\"><div id=\"d395\"><div id=\"d396\"><div id=\"d397\"><div id=\"d398\"><div id=\"d399\"><div id=\"d400\"><div id=\"d401\"><div id=\"d402\"><div id=\"d403\"><div id=\"d404\"><div id=\"d405\"><div id=\"d406\"><div id=\"d407\"><div id=\"d408\"><div id=\"d409\"><div id=\"d410\"><div id=\"d411\"><div id=\"d412\"><div id=\"d413\"><div id=\"d414\"><div id=\"d415\"><div id=\"d416\"><div id=\"d417\"><div id=\"d418\"><div id=\"d419\"><div id=\"d420\"><div id=\"d421\"><div id=\"d422\"><div id=\"d423\"><div id=\"d424\"><div id=\"d425\"><div id=\"d426\"><div id=\"d427\"><div id=\"d428\"><div id=\"d429\"><div id=\"d430\"><div id=\"d431\"><div id=\"d432\"><div id=\"d433\"><div id=\"d434\"><div id=\"d435\"><div id=\"d436\"><div id=\"d437\"><div id=\"d438\"><div id=\"d439\"><div id=\"d440\"><div id=\"d441\"><div id=\"d442\"><div id=\"d443\"><div id=\"d444\"><div id=\"d445\"><div id=\"d446\"><div id=\"d447\"><div id=\"d448\"><div id=\"d449\"><div id=\"d450\"><div id=\"d451\"><div id=\"d452\"><div id=\"d453\"><div id=\"d454\"><div id=\"d455\"><div id=\"d456\"><div id=\"d457\"><div id=\"d458\"><div id=\"d459\"><div id=\"d460\"><div id=\"d461\"><div id=\"d462\"><div id=\"d463\"><div id=\"d464\"><div id=\"d465\"><div id=\"d466\"><div id=\"d467\"><div id=\"d468\"><div id=\"d469\"><div id=\"d470\"><div id=\"d471\"><div id=\"d472\"><div id=\"d473\"><div id=\"d474\"><div id=\"d475\"><div id=\"d476\"><div id=\"d477\"><div id=\"d478\"><div id=\"d479\"><div id=\"d480\"><div id=\"d481\"><div id=\"d482\"><div id=\"d483\"><div id=\"d484\"><div id=\"d485\"><div id=\"d486\"><div id=\"d487\"><div id=\"d488\"><div id=\"d489\"><div id=\"d490\"><div id=\"d491\"><div id=\"d492\"><div id=\"d493\"><div id=\"d494\"><div id=\"d495\"><div id=\"d496\"><div id=\"d497\"><div id=\"d498\"><div id=\"d499\"><div id=\"d500\"><div id=\"d501\"><div id=\"d502\"><div id=\"d503\"><div id=\"d504\"><div id=\"d505\"><div id=\"x1\"></div><div id=\"x2\"><div id=\"x3\"></div></div><div id=\"x4\">end\n</body></html>\n"
+  ],
+  "settings": [
+    [
+      "mode",
+      "e505"
+    ]
+  ],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probeneste505/probe/e505.php"
+    }
+  ],
+  "url": "http://127.0.5.48:18100/site/probeneste505/",
+  "zone": "the rig's local zone, Central European time"
+}

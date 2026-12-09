@@ -1,0 +1,161 @@
+---
+# Probe for the dredgr rig: where Prowlarr's HTML parser puts elements once 512 are open and
+# misnested formatting elements then run the adoption agency (`b` around `div`s, `i` around `p`s).
+# Each mode's page opens that many `div`s in `body` (`#d1` to `#dN`, `html` and `body` counted
+# as two) and then its tail; the fields give the `id` of the parent (`p`) and grandparent (`g`)
+# of `b1`, `b2` and `x1` to `x4`, the third and fourth ancestors (`q`, `r`) of `x1` and `x2`,
+# the first formatting element in an `x` (`xb`) and `x` in a
+# formatting element (`bx`), shown in the description. Mode main has no nesting. Served by
+# dredgr-mock; never points at a real site.
+id: dredgrprobenest
+name: dredgr probe nest
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probenest/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings:
+  - name: mode
+    type: select
+    label: Which page
+    default: main
+    options:
+      main: main
+      a510: a510
+      a509: a509
+      a511: a511
+      a600: a600
+      b510: b510
+      b505: b505
+      c510: c510
+      e510: e510
+      e505: e505
+      f505: f505
+      f508: f508
+      f510: f510
+
+search:
+  paths:
+    - path: "probe/{{ .Config.mode }}.php"
+
+  rows:
+    selector: "body"
+
+  fields:
+    title:
+      selector: a.t
+    category:
+      text: 1
+    details:
+      selector: a.t
+      attribute: href
+    download:
+      selector: a.dl
+      attribute: href
+    _pb1:
+      selector: ":has(> #b1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gb1:
+      selector: ":has(> * > #b1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _pb2:
+      selector: ":has(> #b2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gb2:
+      selector: ":has(> * > #b2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _px1:
+      selector: ":has(> #x1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gx1:
+      selector: ":has(> * > #x1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _px2:
+      selector: ":has(> #x2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gx2:
+      selector: ":has(> * > #x2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _px3:
+      selector: ":has(> #x3)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gx3:
+      selector: ":has(> * > #x3)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _px4:
+      selector: ":has(> #x4)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _gx4:
+      selector: ":has(> * > #x4)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _qx1:
+      selector: ":has(> * > * > #x1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _rx1:
+      selector: ":has(> * > * > * > #x1)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _qx2:
+      selector: ":has(> * > * > #x2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _rx2:
+      selector: ":has(> * > * > * > #x2)"
+      attribute: id
+      optional: true
+      default: "NONE"
+    _xb:
+      selector: '[id^="x"] > b, [id^="x"] > i'
+      attribute: id
+      optional: true
+      default: "NONE"
+    _bx:
+      selector: 'b > [id^="x"], i > [id^="x"]'
+      attribute: id
+      optional: true
+      default: "NONE"
+    description:
+      text: "pb1={{ .Result._pb1 }}|gb1={{ .Result._gb1 }}|pb2={{ .Result._pb2 }}|gb2={{ .Result._gb2 }}|px1={{ .Result._px1 }}|gx1={{ .Result._gx1 }}|px2={{ .Result._px2 }}|gx2={{ .Result._gx2 }}|px3={{ .Result._px3 }}|gx3={{ .Result._gx3 }}|px4={{ .Result._px4 }}|gx4={{ .Result._gx4 }}|xb={{ .Result._xb }}|bx={{ .Result._bx }}|qx1={{ .Result._qx1 }}|rx1={{ .Result._rx1 }}|qx2={{ .Result._qx2 }}|rx2={{ .Result._rx2 }}|"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 1
+    date:
+      text: "2024-11-07 10:00:00"

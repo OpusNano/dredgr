@@ -1,0 +1,28 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Row 1</title>\n      <description>pb1=NONE|gb1=NONE|pb2=NONE|gb2=NONE|px1=d509|gx1=d508|px2=d509|gx2=d508|px3=d509|gx3=d508|px4=d509|gx4=d508|xb=NONE|bx=NONE|qx1=d507|rx1=d506|qx2=d507|rx2=d506|</description>\n      <guid>http://127.0.5.47:18100/site/probeneste510/probe/dl.php?id=1</guid>\n      <prowlarrindexer id=\"546\" type=\"public\">probeneste510</prowlarrindexer>\n      <comments>http://127.0.5.47:18100/site/probeneste510/probe/details.php?id=1</comments>\n      <pubDate>Thu, 07 Nov 2024 10:00:00 +0100</pubDate>\n      <size>1073741824</size>\n      <link>http://127.0.0.1:9696/546/download?apikey={APIKEY}&amp;link=b0dqSVBmeWhCVjRYMTZlTkxEbFBKbllZZktabFZKcEtIUlV0ZmV4aU5tSnJnUnJ2d1dZSGgwQlpVS3B0TE5rWkEyb3h2ZDJTZmU1ck13TS9salk4czd1dk91ajMvaEhVc0tiQ2k1YzMra1U9&amp;file=Row+1</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/546/download?apikey={APIKEY}&amp;link=b0dqSVBmeWhCVjRYMTZlTkxEbFBKbllZZktabFZKcEtIUlV0ZmV4aU5tSnJnUnJ2d1dZSGgwQlpVS3B0TE5rWkEyb3h2ZDJTZmU1ck13TS9salk4czd1dk91ajMvaEhVc0tiQ2k1YzMra1U9&amp;file=Row+1\" length=\"1073741824\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"1\" />\n      <torznab:attr name=\"peers\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+  "case": "rss",
+  "definition": "dredgrprobenest",
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Mon, 23 Nov 2026 16:35:07 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "indexer_id": 546,
+  "prowlarr": "3.1.0.5799",
+  "query": "/546/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "probeneste510",
+  "status": 200
+}

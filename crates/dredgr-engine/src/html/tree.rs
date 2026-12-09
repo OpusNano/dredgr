@@ -67,6 +67,10 @@ tags! {
     Var = "var", Wbr = "wbr", Xmp = "xmp",
 }
 
+/// The deepest an element is put (`html` 1 deep): one meant for an element this deep goes beside it
+/// instead (`Builder::capped`).
+const MAXIMUM_DEPTH: usize = 512;
+
 /// Slots of the tag name table (a power of two, about twice the names).
 const TAG_SLOTS: usize = 256;
 /// The longest known tag name ("annotation-xml", "foreignobject").
@@ -219,6 +223,9 @@ pub(crate) struct Builder {
     shadow_hosts: Vec<NodeId>,
     open: Vec<NodeId>,
     active: Vec<Formatting>,
+    /// Whether the last element inserted from a start tag went beside the current node
+    /// ([`Builder::capped`]).
+    beside: bool,
     head: Option<NodeId>,
     form: Option<NodeId>,
     mode: Mode,
@@ -287,6 +294,7 @@ impl Builder {
             shadow_hosts: Vec::new(),
             open: Vec::with_capacity(32),
             active: Vec::new(),
+            beside: false,
             head: None,
             form: None,
             mode: Mode::Initial,
@@ -774,20 +782,36 @@ impl Builder {
         if self.is(parent, T::Template) { (self.template_contents(parent), None) } else { (parent, before) }
     }
 
-    /// The place for a new element: the appropriate place, except that once 512 elements are open
-    /// it goes beside the current node instead of inside it, so nothing is deeper than 512
-    /// (Prowlarr 3.1, AngleSharp 1.8.6's `MaximumDepth`; browsers limit nesting the same way).
-    /// Text and comments still go inside.
+    /// The place for a new element: the appropriate place, except that it goes beside a current
+    /// node [`MAXIMUM_DEPTH`] deep instead of inside it ([`Builder::capped`]). Text and comments
+    /// still go inside.
     fn element_place(&self) -> (NodeId, Option<NodeId>) {
-        const MAXIMUM_DEPTH: usize = 512;
-        match self.doc.parent(self.current()) {
-            Some(parent) if self.open.len() >= MAXIMUM_DEPTH => self.place(Some(parent)),
-            _ => self.place(None),
+        self.place(self.capped(self.current()))
+    }
+
+    /// Where an element meant for `target` goes instead when `target` is [`MAXIMUM_DEPTH`] deep
+    /// (`html` 1 deep, a template's contents a tree of their own): `target`'s parent; none when
+    /// `target` is shallower. Prowlarr 3.1 (AngleSharp 1.10.5's `MaximumDepth`) does so for every
+    /// element it inserts, the adoption agency's moves included, while still pushing a new one on
+    /// the stack of open elements (`rig/defs/dredgrprobenest.yml`); browsers limit nesting the
+    /// same way.
+    fn capped(&self, target: NodeId) -> Option<NodeId> {
+        let mut depth = 0;
+        let mut node = target;
+        while let Some(parent) = self.doc.parent(node) {
+            depth += 1;
+            if depth >= MAXIMUM_DEPTH {
+                return self.doc.parent(target);
+            }
+            node = parent;
         }
+        None
     }
 
     fn insert_element(&mut self, t: &StartTag<'_>, ns: Ns) -> NodeId {
-        let at = self.element_place();
+        let beside = self.capped(self.current());
+        self.beside = beside.is_some();
+        let at = self.place(beside);
         let id = self.create_element_at(t, ns, Some(at));
         self.open.push(id);
         id
@@ -878,7 +902,14 @@ impl Builder {
             && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
     }
 
+    /// Add a formatting element just inserted to the list of active formatting elements, unless
+    /// it went beside the current node: Prowlarr 3.1 leaves such a one off the list, so the
+    /// adoption agency neither clones it nor closes it (`rig/defs/dredgrprobenest.yml`, mode
+    /// f508).
     fn push_formatting(&mut self, id: NodeId) {
+        if self.beside {
+            return;
+        }
         // Noah's Ark: at most three equal entries after the last marker.
         let (mut same, mut earliest) = (0, 0);
         for (i, e) in self.active.iter().enumerate().rev() {
@@ -1020,11 +1051,11 @@ impl Builder {
                 self.append(new, last_node);
                 last_node = new;
             }
-            let at = self.place(Some(common_ancestor));
+            let at = self.place(Some(self.capped(common_ancestor).unwrap_or(common_ancestor)));
             self.insert_at(at, last_node);
             let new = self.clone_element(fe_src);
             self.doc.move_children(furthest_block, new);
-            self.append(furthest_block, new);
+            self.append(self.capped(furthest_block).unwrap_or(furthest_block), new);
             let fe_now = self.active_index(fe).expect("formatting element still listed");
             self.active.remove(fe_now);
             if fe_now < bookmark {
