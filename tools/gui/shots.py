@@ -125,7 +125,7 @@ def dredgr_routes(src=ROOT / "crates/dredgr-server/src"):
     body = m and m.group(1)
     prefix = re.search(r'^pub const PREFIX: &str = "(/[^"]+)";$', (src / "native.rs").read_text(), re.M)
     segments = body and re.search(r"let segments: Vec<&str> = path\.trim_matches\('/'\)\.split\('/'\)\.collect\(\);"
-                                  r"(.*?)\n\s*_ => return crate::gui::serve\(", body, re.S)
+                                  r"(.*?)\n\s*_ => \{?\s*return crate::gui::serve\(", body, re.S)
     if not (body and prefix and "path.strip_prefix(crate::native::PREFIX)" in body and segments):
         raise SystemExit("shots.py: api.rs's handle_from no longer routes as dredgr_routes reads it")
     alts = [re.escape(prefix.group(1)) + "(/.*)?", *(re.escape(w) for w in re.findall(r'if path == "(/[^"]*)"', body))]
