@@ -63,7 +63,7 @@ The import's report names each one your Prowlarr had.
 | HTTPS | A reverse proxy. See [install.md](install.md#https-and-reverse-proxies). |
 | Basic sign-in | The sign-in page, with the same username and password. |
 | Trusted networks | **Not for local addresses** in the sign-in settings. |
-| An old unsalted password | Set a new one in **Settings → General → Sign-in**. |
+| An old unsalted password | Set a new one in **Settings → Sign-in**. |
 | Custom filters, instance name, update branch | Nothing. |
 | Indexer failures, history older than a day | Nothing. dredgr starts fresh. |
 | Logins to AvistaZ and its family | They log in again once. |

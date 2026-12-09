@@ -2,8 +2,8 @@ import {api} from "../api.js";
 import * as auth from "../auth.js";
 import {h, fill, icon} from "../dom.js";
 import {field, say, input, secretInput, checkAsLeft, focusBad} from "../form.js";
-import {problemBox, said} from "./settings.js";
-import {SOURCE, describe, idle} from "./settings-form.js";
+import {tabs, watch, problemBox, loading, said} from "./settings.js";
+import {SOURCE, describe, saveBar} from "./settings-form.js";
 
 const METHODS = {forms: ["Username and password", "dredgr asks for them in this browser."],
   external: ["A reverse proxy", "The proxy in front of dredgr signs you in; this browser asks for the API key."]};
@@ -15,11 +15,13 @@ function hostsProblem(v) {
   return bad === undefined ? null : `“${bad}” is not a host name: letters, digits, “-” and “.”, no port.`;
 }
 
-export function authSection(s, a) {
-  const el = h("section", {class: "set-section", "aria-labelledby": "au-head"});
+export async function render({el, signal, route}) {
+  const [s, a] = await loading(el, Promise.all([api("settings", {signal}), api("auth", {signal})]), route);
+  const section = h("section", {class: "set-section", "aria-labelledby": "au-head"});
+  fill(el, h("div", {class: "set-page"}, tabs(route), h("div", {class: "set"}, section)));
   let form = null;
   build(s, a);
-  return {el, dirty: () => !!form?.dirty()};
+  watch({dirty: () => !!form?.dirty(), name: null}, signal);
 
   function build(s, a, done) {
     const fixed = n => SOURCE[s.sources?.[n]];
@@ -61,14 +63,20 @@ export function authSection(s, a) {
       username: row(user, "Kept in lower case."), password: row(fresh, a.passwordSet ? "Leave it empty to keep the password." : "A first login needs one.")};
     const local = h("div", {class: "set-rows"}, marks.allowedHosts, lockNote("allowedHosts"), marks.trustCgnatIpAddresses, lockNote("trustCgnatIpAddresses"));
     const forms = h("div", {class: "set-rows"}, marks.required, local, marks.username, marks.password, row(again, null));
-    const submit = h("button", {type: "submit", class: "btn primary", id: "au-save"}, "Save");
-    const status = h("p", {class: "add-status muted set-said", role: "status", id: "au-said"});
+    const bar = saveBar("au", () => {
+      if (saving) return;
+      build(s, a);
+      document.getElementById("au-save")?.focus();
+    });
+    const {submit, status} = bar;
     const problem = h("div", {class: "import-problem", role: "alert", id: "au-problem"});
     const f = h("form", {class: "set-fields", novalidate: true, "aria-label": "Sign-in"},
       h("div", {class: "set-rows"}, marks.method),
       forms, current ? h("div", {class: "set-rows"}, row(current, "Needed to save any change here.")) : null,
-      h("div", {class: "form-actions"}, submit, status), problem);
-    fill(el, h("div", {class: "set-section-head"}, h("h2", {id: "au-head"}, "Sign-in"), h("p", {class: "muted"}, "Who may use this interface. The apps use the API key.")), f);
+      bar.el, problem);
+    fill(section, h("div", {class: "set-section-head"}, h("h2", {id: "au-head"}, "Sign-in"),
+      h("p", {class: "muted"}, "Who may use this interface. The apps use the API key."),
+      h("p", {class: "muted", id: "au-ends"}, "A change of method, user or password ends every login session.")), f);
     if (done) said(status, true, done);
 
     const m = () => picked(method, a.method), r = () => picked(required, a.required);
@@ -103,7 +111,7 @@ export function authSection(s, a) {
     const mark = () => {
       const b = body();
       for (const [k, r] of Object.entries(marks)) r.classList.toggle("changed", k in b);
-      idle(submit, !Object.keys(b).length);
+      bar.mark(Object.keys(b).length);
     };
     mark();
     f.addEventListener("input", () => {
@@ -131,8 +139,7 @@ export function authSection(s, a) {
       }
       if (current) todo.currentPassword = current.control.value;
       saving = true;
-      submit.setAttribute("aria-disabled", "true");
-      fill(submit, "Saving…");
+      bar.busy();
       try {
         const next = await api("auth", {method: "PUT", body: todo});
         auth.told(next);

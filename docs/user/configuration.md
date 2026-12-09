@@ -88,7 +88,7 @@ dredgr sends a health message once per problem, not in the first 15 minutes afte
 
 By default the web page asks for the API key. For a username and password:
 
-1. Go to **Settings → General → Sign-in**.
+1. Go to **Settings → Sign-in**.
 2. **How to sign in**: **Username and password**.
 3. Fill in **Username** and **New password**. Click **Save**.
 

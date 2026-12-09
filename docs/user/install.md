@@ -371,7 +371,7 @@ First type `job=gui/$(id -u)/io.github.opusnano.dredgr`, then:
 From Prowlarr, skip steps 3 and 4: it is all there. In each app, click **Settings → Indexers →
 Test All** to check.
 
-Want a username and password for the web page? Set them in **Settings → General → Sign-in**.
+Want a username and password for the web page? Set them in **Settings → Sign-in**.
 More settings: [configuration.md](configuration.md).
 
 ## Upgrade
@@ -478,7 +478,7 @@ Sign-in behind a proxy:
 
 - dredgr's own sign-in: the proxy must send `X-Forwarded-Proto: https` and the browser's host
   (`Host` or `X-Forwarded-Host`).
-- The proxy does the sign-in (Authelia, SSO)? In **Settings → General → Sign-in**, pick
+- The proxy does the sign-in (Authelia, SSO)? In **Settings → Sign-in**, pick
   **A reverse proxy**.
 - Through a proxy, nobody counts as local: everyone signs in.
 

@@ -43,7 +43,17 @@
 .set-source > .icon { flex: none; }
 .set-failing:empty { display: none; }
 .set .detail-status { padding: var(--s3) var(--s4); }
-.set-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
+.form-actions.save-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "save line drop"; }
+.save-bar > [id$="-save"] { grid-area: save; }
+.save-bar > [id$="-discard"] { grid-area: drop; }
+.save-bar-line { grid-area: line; display: grid; align-items: center; min-width: 0; min-height: calc(2em * var(--leading)); }
+@media (max-width: 767.98px) {
+  .form-actions.save-bar { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "save drop" "line line"; }
+  .save-bar > [id$="-discard"] { justify-self: end; }
+  .save-bar-line { min-height: calc(1em * var(--leading)); }
+}
+.save-bar-line > .add-status { grid-area: 1 / 1; min-height: 0; }
+.save-bar-line:has(> .set-said:not(:empty)) > .set-count { visibility: hidden; }
 .set-said:has(.icon) { display: flex; align-items: center; gap: var(--s2); color: var(--fg); }
 .said-bad { color: var(--danger); }
 .set.add-form { gap: var(--s4); }

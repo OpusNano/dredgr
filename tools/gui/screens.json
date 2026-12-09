@@ -2047,6 +2047,30 @@
    "parallel": true
   },
   {
+   "name": "settings-sign-in",
+   "path": "#/settings/sign-in",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #au-save"
+  },
+  {
+   "name": "settings-sign-in-changed",
+   "path": "#/settings/sign-in",
+   "scenario": "imported",
+   "ready": "#content[data-state=ready] #au-save",
+   "steps": [
+    {
+     "click": "#au-method-forms"
+    },
+    {
+     "fill": [
+      "#au-user",
+      "owner"
+     ]
+    }
+   ],
+   "parallel": true
+  },
+  {
    "name": "settings-proxy",
    "path": "#/settings/proxy",
    "scenario": "imported",

@@ -3062,6 +3062,86 @@ class Flows(unittest.TestCase):
         self.assertIsNone(dredgr("GET", "settings")[1]["globalProxy"])
         self.assertEqual(self.errors, [])
 
+    def test_settings_sign_in(self):
+        """Settings, Sign-in: its own tab, the second, with the page's only Save; Discard changes
+        puts back the saved values; signed in with the login, a wrong current password is said on
+        that field and changes nothing; a change of method saves with the right one, then the page
+        loads again and asks for the API key."""
+        self.fresh()
+        self.assertEqual(dredgr("PUT", "auth", {"method": "forms", "username": "owner", "password": "pw-one"})[0], 200)
+        p = self.page(key="")
+        p.goto(self.base + "#/settings/sign-in")
+        p.wait_for_selector("#login-user")
+        p.fill("#login-user", "owner")
+        p.fill("#login-password", "pw-one")
+        p.press("#login-password", "Enter")
+        p.wait_for_selector(READY + " #au-save")
+        self.assertEqual(p.locator(".set-tabs a").nth(1).text_content(), "Sign-in")
+        self.assertEqual(p.text_content(".set-tabs [aria-current=page]"), "Sign-in")
+        self.assertEqual(p.locator("#content button[type=submit]").count(), 1)
+        self.assertIn("ends every login session", p.text_content("#au-ends"))
+        self.assertEqual(p.get_attribute("#au-save", "aria-disabled"), "true")
+        self.assertTrue(p.is_hidden("#au-discard"))
+        self.assertEqual(p.text_content("#au-count"), "")
+
+        p.fill("#au-user", "boss")
+        self.assertEqual((p.text_content("#au-count"), p.get_attribute("#au-save", "aria-disabled")), ("1 unsaved change", "false"))
+        p.click("#au-discard")
+        self.assertEqual((p.input_value("#au-user"), p.text_content("#au-count")), ("owner", ""))
+        self.assertTrue(p.is_hidden("#au-discard"))
+        self.assertEqual(p.evaluate("document.activeElement.id"), "au-save")
+
+        p.fill("#au-user", "boss")
+        p.fill("#au-current", "wrong")
+        p.click("#au-save")
+        p.wait_for_selector("#au-current-error:has-text('The password is wrong')")
+        self.assertEqual(p.evaluate("document.activeElement.id"), "au-current")
+        self.assertEqual(dredgr("GET", "auth")[1]["username"], "owner")
+
+        p.fill("#au-user", "owner")
+        p.check("#au-method-external")
+        p.fill("#au-current", "pw-one")
+        p.evaluate("window.flowMark = 1")
+        with p.expect_navigation():
+            p.click("#au-save")
+        p.wait_for_selector("#gate-key")
+        self.assertIsNone(p.evaluate("window.flowMark"))
+        self.assertEqual(dredgr("GET", "auth")[1]["method"], "external")
+        self.assertEqual(self.errors, [])
+
+    def test_settings_focus_above_bar(self):
+        """Settings on a phone, a change made on each tab with fields: tabbing through the page never
+        leaves the focused control under the save bar pinned to the bottom of the window. Not
+        Definitions: the fixture's config file sets its one field, so it has no bar."""
+        self.fresh()
+        p = self.page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        under = """() => {
+          const a = document.activeElement, bar = document.querySelector('.save-bar:not([hidden])');
+          if (!bar || bar.contains(a) || !a.closest('#content')) return null;
+          const r = a.getBoundingClientRect(), b = bar.getBoundingClientRect();
+          return r.bottom > b.top + 0.5 && r.top < b.bottom - 0.5 ? a.id || a.outerHTML.slice(0, 80) : null;
+        }"""
+        for route, change in [("", lambda: p.fill("#set-historyDays", "61")), ("sign-in", lambda: p.check("#au-method-forms")),
+                              ("proxy", lambda: p.click("#gp-on")),
+                              ("backup", lambda: p.fill("#bk-backupIntervalDays", "17"))]:
+            p.goto(self.base + "#/settings" + (f"/{route}" if route else ""))
+            p.wait_for_selector(READY + " .save-bar", state="attached")
+            self.assertTrue(p.is_visible(".save-bar"), route)
+            change()
+            self.assertTrue(p.is_visible(".save-bar [id$=-discard]"), route)
+            p.evaluate("window.scrollTo(0, 0)")
+            p.evaluate("document.activeElement.blur()")
+            seen = set()
+            for _ in range(300):
+                p.keyboard.press("Tab")
+                at = p.evaluate("(() => { const a = document.activeElement; return a.id || a.outerHTML.slice(0, 80); })()")
+                if at in seen:
+                    break
+                seen.add(at)
+                self.assertIsNone(p.evaluate(under), f"#/settings/{route}: {at} under the bar")
+            p.click(".save-bar [id$=-discard]")
+        self.assertEqual(self.errors, [])
+
     def test_settings_definitions(self):
         """Settings, Definitions: no source (the config file's, its row disabled, no Refresh);
         the files not offered first, the counts per view; a filter by id and the view in the URL

@@ -4,21 +4,16 @@ import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLe
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
-import {settingsForm, SOURCE, describe, idle} from "./settings-form.js";
-import {authSection} from "./settings-auth.js";
+import {settingsForm, saveBar, SOURCE, describe} from "./settings-form.js";
 
 const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";
 
 export async function render({el, signal, route}) {
-  const login = route !== "proxy" && has("PUT /auth");
-  const [s, a] = await loading(el, Promise.all([api("settings", {signal}), login ? api("auth", {signal}) : null]), route);
+  const s = await loading(el, api("settings", {signal}), route);
   if (route === "proxy") return proxyPage(el, s, signal);
-  const page = h("div", {class: "set"});
-  fill(el, h("div", {class: "set-page"}, tabs(""), page));
   const form = settingsForm(s, GENERAL, "set");
-  const signIn = a ? authSection(s, a) : null;
-  page.append(form.el, signIn ? signIn.el : "", appearance());
-  watch({dirty: () => form.dirty() || !!signIn?.dirty(), name: null}, signal);
+  fill(el, h("div", {class: "set-page"}, tabs(""), h("div", {class: "set"}, form.el, appearance())));
+  watch(form, signal);
 }
 
 function appearance() {
@@ -113,15 +108,21 @@ function proxyPage(el, s, outer, done) {
     h("input", {type: "checkbox", class: "pick", id: "gp-local", checked: g ? g.bypassLocal : true, "aria-describedby": "gp-local-hint"}),
     h("span", null, "Reach local addresses straight")), h("p", {class: "field-hint muted", id: "gp-local-hint"}, "This machine and names without a dot (localhost, tracker)."));
   const parts = h("fieldset", {class: "add-all", disabled: locked}, kinds, h("div", {class: "set-where"}, host.box, port.box), user.box, pass.box, bypass.box, local);
-  const submit = h("button", {type: "submit", class: "btn primary", id: "gp-save", hidden: locked}, "Save");
-  const status = h("p", {class: "add-status muted set-said", role: "status", id: "gp-said"});
+  const bar = saveBar("gp", () => {
+    if (saving) return;
+    life.abort();
+    proxyPage(el, s, outer);
+    document.getElementById("gp-save")?.focus();
+  });
+  bar.el.hidden = locked;
+  const {submit, status} = bar;
   const problem = h("div", {class: "import-problem", role: "alert", id: "gp-problem"});
   if (done) said(status, true, done);
   const failing = h("div", {class: "set-failing", "aria-live": "polite"});
   const f = h("form", {class: "add-fields", novalidate: true, "aria-label": "Global proxy"},
     h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-on"}, on, h("span", null, "Use a global proxy")),
       h("p", {class: "field-hint muted", id: "gp-on-hint"}, "Off: those requests go straight to the sites.")),
-    parts, h("div", {class: "form-actions"}, submit, status), problem);
+    parts, bar.el, problem);
   fill(el, h("div", {class: "set-page"}, tabs("proxy"), h("div", {class: "set add-form"},
     h("p", {class: "muted"}, "Used by every indexer without a proxy of its own (", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Indexer proxies") : "Indexer proxies",
       "), by the calls to the apps and by the definitions' download. It is not tested before saving: the health check says when it fails."),
@@ -145,16 +146,19 @@ function proxyPage(el, s, outer, done) {
       return w && !u ? "Enter the user name this password goes with." : !w ? "SOCKS5 needs the password with the user name." : null;
     }]];
   checkAsLeft(f, checks);
-  const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
-  const start = snap();
+  const fields = [...f.elements].filter(c => c.matches("input:not([type=radio])"));
+  const value = c => c.type === "checkbox" ? c.checked : c.value;
+  const start = fields.map(value);
+  const firstKind = kind();
+  const changes = () => fields.filter((c, i) => value(c) !== start[i]).length + (kind() !== firstKind ? 1 : 0);
   let saving = false;
-  const mark = () => idle(submit, snap() === start);
+  const mark = () => bar.mark(changes());
   mark();
   f.addEventListener("input", () => {
     fill(status);
     mark();
   });
-  watch({dirty: () => !saving && snap() !== start, name: "the global proxy"}, signal);
+  watch({dirty: () => !saving && changes() > 0, name: "the global proxy"}, signal);
 
   if (g?.status?.failingSince) fill(failing, h("section", {class: "detail-status tone-danger", "aria-label": "Status"},
     h("p", {class: "status danger"}, icon("error"), h("strong", null, "Failing"), h("span", {class: "muted status-more"}, " · since ", when(g.status.failingSince))),
@@ -178,7 +182,7 @@ function proxyPage(el, s, outer, done) {
         return focusBad(bad.control);
       }
     }
-    if (snap() === start) return fill(status, "Nothing changed.");
+    if (!changes()) return fill(status, "Nothing changed.");
     const k = kind();
     const v = {kind: k, host: host.control.value.trim().replace(/^\[(.*)\]$/, "$1"), port: whole(port.control.value),
       username: user.control.value.trim(), bypass: bypass.control.value.split(",").map(x => x.trim()).filter(Boolean),
@@ -186,8 +190,7 @@ function proxyPage(el, s, outer, done) {
     if (k !== "socks4" && sec.control.value) v.password = sec.control.value;
     if (k === "socks4" && g?.passwordSet) v.password = "";
     saving = true;
-    submit.setAttribute("aria-disabled", "true");
-    fill(submit, "Saving…");
+    bar.busy();
     try {
       const off = !on.checked;
       if (off && g) await api("settings/globalProxy", {method: "DELETE"});

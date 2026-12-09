@@ -479,7 +479,8 @@ col.c-pick { width: 2.5rem; }
 @media (max-width: 767.98px) { .add-pick .toolbar .select { flex: 1 1 0; max-width: none; } }
 .check-field .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--control); font-weight: var(--weight-strong); cursor: pointer; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
-.add-fields > .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
+.add-fields > .form-actions, .save-bar { position: sticky; bottom: 0; z-index: 1; padding: var(--s3) 0; border-top: 1px solid var(--border); background: var(--bg); }
+html:has(.save-bar:not([hidden])) { scroll-padding-bottom: calc(var(--save-bar, 5rem) + var(--s2)); }
 #add-save, #add-test { min-width: 7rem; }
 .add-status { flex: 1 1 14rem; min-height: calc(1em * var(--leading)); }
 @media (min-width: 768px) { .add-status { display: flex; align-items: center; min-height: calc(2em * var(--leading)); } }

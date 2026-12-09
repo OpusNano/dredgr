@@ -25,9 +25,9 @@ try {
   if (mod === "proxies" || mod === "tags") files.push("proxies.css", "toast.js", "screens/listing.js", mod === "tags" ? "form.js" : []);
   if (mod === "proxies" && /^#\/?proxies\/(add|edit)/.test(location.hash)) files.push("screens/proxy-form.js", "form.js", "input.js");
   if (mod === "settings") {
-    const t = (/^#\/?settings\/(\w+)\/?(\w*)/.exec(location.hash) || [])[1];
+    const t = (/^#\/?settings\/([\w-]+)/.exec(location.hash) || [])[1];
     files.push("settings.css", t === "webhooks" ? /\/(add|edit)/.test(location.hash) ? [] : "screens/webhooks.js" : ["screens/settings-form.js", "form.js",
-      t === "definitions" || t === "backup" ? `screens/${t}.js` : "screens/settings-general.js"]);
+      t === "definitions" || t === "backup" ? `screens/${t}.js` : t === "sign-in" ? "screens/settings-auth.js" : "screens/settings-general.js"]);
   }
   if (mod === "apps") files.push(/^#\/?apps\/(add|edit)/.test(location.hash) ? ["screens/app-form.js", "form.js", "input.js"] : "screens/apps-list.js");
   for (const f of files.flat(2)) {

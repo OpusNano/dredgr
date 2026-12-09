@@ -19,6 +19,35 @@ export function idle(b, yes, words = "Save") {
   b.classList.toggle("idle", yes);
 }
 
+/**
+ * The bar every Settings form ends in, pinned to the bottom of the window: Save (`words`; `primary` unless the page's
+ * primary is another button), "Discard changes" while something changed (`discard()` puts the saved values back), the
+ * count of changes as plain text and the form's one `role=status` line. `mark(n)` after every change, n the changes not saved.
+ * Its height is kept in `--save-bar` on the root, which scroll-padding-bottom keeps a focused field above.
+ */
+export function saveBar(id, discard, words = "Save", primary = true) {
+  const submit = h("button", {type: "submit", class: primary ? "btn primary" : "btn", id: `${id}-save`}, words);
+  const drop = h("button", {type: "button", class: "btn", id: `${id}-discard`, hidden: true}, "Discard changes");
+  const status = h("p", {class: "add-status muted set-said", role: "status", id: `${id}-said`});
+  const count = h("p", {class: "add-status muted set-count", id: `${id}-count`});
+  const el = h("div", {class: "form-actions save-bar"}, submit, drop, h("div", {class: "save-bar-line"}, status, count));
+  drop.addEventListener("click", () => discard());
+  new ResizeObserver(([e]) => {
+    if (el.isConnected && e.borderBoxSize[0].blockSize) document.documentElement.style.setProperty("--save-bar", `${Math.ceil(e.borderBoxSize[0].blockSize)}px`);
+  }).observe(el);
+  const mark = n => {
+    idle(submit, !n, words);
+    drop.hidden = !n;
+    fill(count, n ? `${n} unsaved change${n === 1 ? "" : "s"}` : "");
+  };
+  const busy = () => {
+    submit.setAttribute("aria-disabled", "true");
+    drop.hidden = true;
+    fill(submit, "Saving…");
+  };
+  return {el, submit, status, mark, busy};
+}
+
 function control(r, id, value, locked) {
   const attrs = {disabled: locked};
   if (r.kind === "choice") {
@@ -57,25 +86,30 @@ export function settingsForm(start, sections, id, onSaved, save_) {
 
   function build(typed) {
     rows = [];
-    const submit = h("button", {type: "submit", class: save_ ? "btn" : "btn primary", id: `${id}-save`}, save_ || "Save");
-    const status = h("p", {class: "add-status muted set-said", role: "status", id: `${id}-said`});
+    const bar = saveBar(id, () => {
+      if (saving) return;
+      build();
+      el.querySelector(`#${id}-save`)?.focus();
+    }, save_ || "Save", !save_);
+    const {status} = bar;
     const problem = h("div", {class: "import-problem", role: "alert", id: `${id}-problem`});
     const f = h("form", {class: "set-fields", novalidate: true, "aria-label": "Settings"},
       sections.map(sec => h("section", {class: "set-section", "aria-labelledby": sec.title ? `${id}-${sec.title.replace(/\W+/g, "-")}` : null},
         sec.title ? h("div", {class: "set-section-head"}, h("h2", {id: `${id}-${sec.title.replace(/\W+/g, "-")}`}, sec.title),
           sec.note ? h("p", {class: "muted"}, sec.note) : null) : null,
         h("div", {class: "set-rows"}, sec.rows.map(r => row(r, typed))))),
-      h("div", {class: "form-actions", hidden: rows.every(x => x.locked)}, submit, status), problem);
+      bar.el, problem);
+    bar.el.hidden = rows.every(x => x.locked);
     fill(el, f);
     checkAsLeft(f, rows.filter(x => x.c.check).map(x => [x.f, x.c.check]));
     f.addEventListener("submit", e => {
       e.preventDefault();
-      save(submit, status, problem);
+      save(bar, problem);
     });
     mark = () => {
       const c = changed();
       for (const x of rows) x.f.box.classList.toggle("changed", c.includes(x));
-      idle(submit, !c.length, save_);
+      bar.mark(c.length);
     };
     mark();
     f.addEventListener("input", () => {
@@ -124,7 +158,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
     return box;
   }
 
-  async function save(submit, status, problem) {
+  async function save({submit, status, busy}, problem) {
     if (saving) return;
     let bad = null, n = 0;
     for (const x of rows) {
@@ -142,8 +176,7 @@ export function settingsForm(start, sections, id, onSaved, save_) {
     const todo = changed();
     if (!todo.length) return fill(status, "Nothing changed.");
     saving = true;
-    submit.setAttribute("aria-disabled", "true");
-    fill(submit, "Saving…");
+    busy();
     try {
       s = await api("settings", {method: "PATCH", body: Object.fromEntries(todo.map(x => [x.r.name, x.c.get()]))});
       const later = todo.filter(x => LATER.has(x.r.name));

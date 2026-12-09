@@ -7,6 +7,7 @@ export const title = "Settings";
 const forms = () => import("./settings-general.js");
 const TABS = [
   {route: "", label: "General", op: "GET /settings", load: forms},
+  {route: "sign-in", label: "Sign-in", op: "PUT /auth", keywords: "login password username authentication", load: () => import("./settings-auth.js")},
   {route: "proxy", label: "Global proxy", op: "GET /settings", keywords: "socks http bypass", load: forms},
   {route: "definitions", label: "Definitions", op: "GET /definition-refresh", also: "GET /definition-files", keywords: "refresh files refused cardigann",
     load: () => import("./definitions.js")},
