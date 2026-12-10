@@ -922,19 +922,41 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
         out.push_str("NaN");
         return;
     }
+    if v.is_sign_negative() {
+        out.push('-');
+    }
+    let a = v.abs();
+    // Thousandths below 10^9 (volume factors, ratios, most sizes in GB): within that range two
+    // doubles are less than 10^-7 apart, so a decimal with at most three places that reads
+    // back as `a` is its only one, and no shorter decimal reads back as `a`: these are the
+    // shortest round-trip digits.
+    if a < 1e9 {
+        let k = (a * 1000.0).round();
+        if k / 1000.0 == a {
+            let k = k as u64;
+            push_u64(out, k / 1000);
+            let frac = k % 1000;
+            if frac != 0 {
+                out.push('.');
+                out.push(char::from(b'0' + (frac / 100) as u8));
+                if !frac.is_multiple_of(100) {
+                    out.push_str(pair(frac % 100).trim_end_matches('0'));
+                }
+            }
+            return;
+        }
+    }
     // Below 10^15 .NET writes a whole number as its digits, as `i64` does.
-    if v.fract() == 0.0 && v.abs() < 1e15 {
-        let _ = write!(out, "{}", v as i64);
+    if a.fract() == 0.0 && a < 1e15 {
+        push_u64(out, a as u64);
         return;
     }
     // `{:e}` gives the shortest round-trip digits: `1.5e20`, `-1e-7` (at most 24 bytes).
     let mut sci = StackText { buf: [0; 32], len: 0 };
-    let _ = write!(sci, "{v:e}");
+    let _ = write!(sci, "{a:e}");
     let sci = std::str::from_utf8(&sci.buf[..sci.len]).expect("ASCII");
     let (mantissa, exp) = sci.split_once('e').expect("exponent");
     let exp: i32 = exp.parse().expect("exponent digits");
-    let negative = mantissa.starts_with('-');
-    let mantissa = mantissa.trim_start_matches('-');
     let (first, rest) = mantissa.split_at(1);
     let rest = rest.strip_prefix('.').unwrap_or(rest);
     // Digits `from..to` of `first` followed by `rest` (`to` is at least 1).
@@ -945,9 +967,6 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
         out.push_str(&rest[from.max(1) - 1..to - 1]);
     };
     let n = 1 + rest.len();
-    if negative {
-        out.push('-');
-    }
     // Scientific below 1E-04 and from 1E+17 up (observed in Prowlarr 2.7.0: `1E-05`,
     // `0.0001`, `10000000000000000`, `1E+17`, `12345678901234568`). .NET switches when the
     // decimal exponent plus one passes the larger of the digit count and 17, and shortest
@@ -973,6 +992,37 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
             out.push('.');
             digits(out, int_len, n);
         }
+    }
+}
+
+/// The numbers 00 to 99, two digits each ([`pair`]).
+const PAIRS: &str = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
+
+/// `n` (below 100) as two decimal digits.
+#[inline]
+pub fn pair(n: u64) -> &'static str {
+    let k = n as usize * 2;
+    &PAIRS[k..k + 2]
+}
+
+/// An unsigned integer in decimal appended to `out`, without a temporary string: two digits at
+/// a time, from a table of text, so nothing needs checking as UTF-8.
+pub fn push_u64(out: &mut String, mut n: u64) {
+    let mut low = [0u8; 10];
+    let mut g = 0;
+    while n >= 100 {
+        low[g] = (n % 100) as u8;
+        n /= 100;
+        g += 1;
+    }
+    out.reserve(2 * g + 2);
+    if n >= 10 {
+        out.push_str(pair(n));
+    } else {
+        out.push(char::from(b'0' + n as u8));
+    }
+    for &k in low[..g].iter().rev() {
+        out.push_str(pair(u64::from(k)));
     }
 }
 
@@ -1582,6 +1632,35 @@ mod tests {
         let arr = doc(r#"{"g": ["Action", "Drama"], "o": {"k": [1, {}]}}"#);
         assert_eq!(pick(&arr, "g").unwrap(), "[\n  \"Action\",\n  \"Drama\"\n]");
         assert_eq!(pick(&arr, "o").unwrap(), "{\n  \"k\": [\n    1,\n    {}\n  ]\n}");
+    }
+
+    /// From 10^-3 to 10^9 .NET writes the shortest round-trip digits as a plain decimal, as
+    /// Rust's `Display` does: thousandths, their neighbouring doubles and spread bit patterns.
+    #[test]
+    fn short_decimals_are_shortest_round_trip() {
+        let check = |v: f64| {
+            let mut out = String::new();
+            push_dotnet_double(v, &mut out);
+            assert_eq!(out, format!("{v}"), "{:e} ({:#x})", v, v.to_bits());
+        };
+        let mut k = 1u64;
+        while k < 1_000_000_000_000 {
+            let v = k as f64 / 1000.0;
+            for v in [v, -v, f64::from_bits(v.to_bits() + 1), f64::from_bits(v.to_bits() - 1)] {
+                check(v);
+            }
+            k = if k < 200_000 { k + 1 } else { k + k / 997 + 1 };
+        }
+        let mut x = 0x9E37_79B9_7F4A_7C15_u64;
+        for _ in 0..200_000 {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            let v = (x >> 11) as f64 * 2f64.powi(-13 - (x % 48) as i32);
+            if (1e-3..1e9).contains(&v.abs()) {
+                check(v);
+            }
+        }
     }
 
     #[test]

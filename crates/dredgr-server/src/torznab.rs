@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 use dredgr_engine::categories::{self, CategoryMap};
 use dredgr_engine::date::{self, Timestamp, Zone};
 use dredgr_engine::definition::{Definition, Modes, Privacy};
-use dredgr_engine::json::push_dotnet_double;
+use dredgr_engine::json::{pair, push_dotnet_double, push_u64};
 use dredgr_engine::newznab::Protocol;
 use dredgr_engine::release::{ReleaseRef, Releases, tags};
 
@@ -205,59 +205,28 @@ fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     let (y, m, d) = date::civil_from_days(days);
     let s = local.rem_euclid(86_400);
     let o = offset.unsigned_abs();
+    out.reserve(31);
     out.push_str(DAYS[days.rem_euclid(7) as usize]);
     out.push_str(", ");
-    push_2(out, u64::from(d));
+    out.push_str(pair(u64::from(d)));
     out.push(' ');
     out.push_str(MONTHS[m as usize - 1]);
     out.push(' ');
     if (0..10_000).contains(&y) {
-        let y = y as u64;
-        push_2(out, y / 100);
-        push_2(out, y % 100);
+        out.push_str(pair(y as u64 / 100));
+        out.push_str(pair(y as u64 % 100));
     } else {
         let _ = write!(out, "{y:04}");
     }
     out.push(' ');
-    push_2(out, (s / 3600) as u64);
+    out.push_str(pair((s / 3600) as u64));
     out.push(':');
-    push_2(out, (s % 3600 / 60) as u64);
+    out.push_str(pair((s % 3600 / 60) as u64));
     out.push(':');
-    push_2(out, (s % 60) as u64);
-    out.push(' ');
-    out.push(if offset < 0 { '-' } else { '+' });
-    push_2(out, u64::from(o / 3600));
-    push_2(out, u64::from(o % 3600 / 60));
-}
-
-/// Two decimal digits (`n` < 100).
-fn push_2(out: &mut String, n: u64) {
-    out.push((b'0' + (n / 10) as u8) as char);
-    out.push((b'0' + (n % 10) as u8) as char);
-}
-
-/// An unsigned integer in decimal, without a temporary string: made in a stack buffer, two
-/// digits at a time, and copied once.
-fn push_u64(out: &mut String, mut n: u64) {
-    const PAIRS: &[u8; 200] = b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
-    let mut buf = [0u8; 20];
-    let mut i = buf.len();
-    while n >= 100 {
-        let k = (n % 100) as usize * 2;
-        n /= 100;
-        i -= 2;
-        buf[i..i + 2].copy_from_slice(&PAIRS[k..k + 2]);
-    }
-    if n >= 10 {
-        let k = n as usize * 2;
-        i -= 2;
-        buf[i..i + 2].copy_from_slice(&PAIRS[k..k + 2]);
-    } else {
-        i -= 1;
-        buf[i] = b'0' + n as u8;
-    }
-    out.reserve(buf.len() - i);
-    buf[i..].iter().for_each(|&d| out.push(d as char));
+    out.push_str(pair((s % 60) as u64));
+    out.push_str(if offset < 0 { " -" } else { " +" });
+    out.push_str(pair(u64::from(o / 3600)));
+    out.push_str(pair(u64::from(o % 3600 / 60)));
 }
 
 /// An IMDb id's number as `{n:07}` writes it: seven digits at least, zeros in front.
