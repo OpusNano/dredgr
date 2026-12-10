@@ -351,22 +351,23 @@ pub struct Tokenizer<'a> {
     doctype: Doctype,
 }
 
-/// The first position at or after `from` holding `a`, `b` or `c` (or the length), eight bytes
+/// The first position at or after `from` holding `a`, `b` or `c` (or the length), sixteen bytes
 /// at a time.
 #[inline]
 fn find3(bytes: &[u8], from: usize, a: u8, b: u8, c: u8) -> usize {
-    const LO: u64 = 0x0101_0101_0101_0101;
-    const HI: u64 = 0x8080_8080_8080_8080;
-    let zero_byte_high_bits = |v: u64| v.wrapping_sub(LO) & !v & HI;
-    let (ma, mb, mc) = (LO * a as u64, LO * b as u64, LO * c as u64);
     let mut i = from;
-    while i + 8 <= bytes.len() {
-        let v = u64::from_le_bytes(bytes[i..i + 8].try_into().expect("eight bytes"));
-        let hit = zero_byte_high_bits(v ^ ma) | zero_byte_high_bits(v ^ mb) | zero_byte_high_bits(v ^ mc);
-        if hit != 0 {
-            return i + (hit.trailing_zeros() / 8) as usize;
+    while let Some(chunk) = bytes.get(i..i + 16) {
+        let chunk: &[u8; 16] = chunk.try_into().expect("sixteen bytes");
+        let mut hit = 0u16;
+        // `|`, not `||`, over a fixed-size array: LLVM then compares all sixteen bytes at once
+        // (SSE2 on x86-64, NEON on arm64) instead of one at a time.
+        for (k, &x) in chunk.iter().enumerate() {
+            hit |= u16::from((x == a) | (x == b) | (x == c)) << k;
         }
-        i += 8;
+        if hit != 0 {
+            return i + hit.trailing_zeros() as usize;
+        }
+        i += 16;
     }
     scan(bytes, i, |x| x == a || x == b || x == c)
 }
