@@ -763,6 +763,34 @@ fn main() {
             });
         }
         measure("search", iters, || drop(black_box(search())));
+        if name.starts_with("dredgrtrain") {
+            // What filters cost the search: the same search without one field's filters, then
+            // without any. `search` minus such a row is their cost, roughly: a value left
+            // unfiltered can take another path through the fields and templates after it.
+            for (i, f) in def.definition.search.fields.iter().enumerate() {
+                if f.selector.filters.is_empty() {
+                    continue;
+                }
+                let mut bare = def.clone();
+                bare.definition.search.fields[i].selector.filters.clear();
+                measure(&format!("search without {} filters", f.name), iters, || {
+                    let mut session = Session::new();
+                    drop(black_box(
+                        run_blocking(bare.search(&config, &mut session, &query, clock), respond).expect("search"),
+                    ));
+                });
+            }
+            let mut bare = def.clone();
+            for f in &mut bare.definition.search.fields {
+                f.selector.filters.clear();
+            }
+            measure("search without filters", iters, || {
+                let mut session = Session::new();
+                drop(black_box(
+                    run_blocking(bare.search(&config, &mut session, &query, clock), respond).expect("search"),
+                ));
+            });
+        }
         // The same cold: caches and TLBs emptied before every run, as a lone search meets
         // its core after the tracker's 100 ms or more. A standing row, so `floor-ab` judges a
         // change cold as well as warm.

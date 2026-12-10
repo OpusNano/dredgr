@@ -4,8 +4,8 @@
 //! stage to the bench log (area `L`, microseconds). Nothing is sent
 //! anywhere, so this runs outside the rig. Run nothing else CPU-heavy meanwhile. It also times
 //! the profile-guided build's UNIT3D-style training pages (rows `L-trainhtml-*`,
-//! `L-trainjson-*`), and `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead
-//! of building.
+//! `L-trainjson-*`), there also the search without each field's filters and without any, and
+//! `FLOOR_BIN=<path>` times a saved build (a profile-guided one) instead of building.
 
 use serde_json::{Value, json};
 
