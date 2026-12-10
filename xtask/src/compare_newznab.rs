@@ -1350,14 +1350,15 @@ pub(crate) mod replay {
             .iter()
             .flat_map(|(site, cases, what)| cases.iter().map(move |c| format!("{site}-{c}: {what}")))
             .collect();
-        let unexpected: Vec<&String> = found.difference(&expected).collect();
+        let mut unexpected: Vec<&String> = found.difference(&expected).collect();
         let missing: Vec<&String> = expected.difference(&found).collect();
+        let feeds = answers.check(unexpected.is_empty() && missing.is_empty());
+        unexpected.extend(&feeds);
         assert!(
             unexpected.is_empty() && missing.is_empty(),
             "{cases} cases.\nDifferences not declared:\n{}\nDeclared but not found:\n{}",
             unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"),
             missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n")
         );
-        answers.finish();
     }
 }

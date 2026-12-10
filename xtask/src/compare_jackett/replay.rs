@@ -1381,8 +1381,8 @@ async fn every_group_answers_as_jackett() {
     }
     let _ = std::fs::remove_dir_all(&*template);
     assert!(groups > 0);
+    diffs.extend(answers.check(diffs.is_empty()));
     assert!(diffs.is_empty(), "{} differences from Jackett:\n{}", diffs.len(), diffs.join("\n"));
-    answers.finish();
 }
 
 /// The harness's check: for a tracker recorded against both, Jackett's recording and

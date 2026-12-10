@@ -2979,13 +2979,13 @@ mod replay {
             }
         }
         assert!(cases > 0, "no golden answers in {}", dir.display());
+        failures.extend(answers.check(failures.is_empty()));
         assert!(
             failures.is_empty(),
             "{} difference(s) in {cases} recorded cases:\n{}",
             failures.len(),
             failures.join("\n")
         );
-        answers.finish();
     }
 
     /// dredgr's caps documents equal Prowlarr's, character for character, apart from the

@@ -3,8 +3,8 @@
 //! recorded case (status, content type and body) as a digest in a committed list,
 //! `verify/feeds/<list>.tsv`, so any change in what dredgr sends shows up as a changed line.
 //!
-//! A replay test collects its cases in an [`Answers`] and calls [`Answers::finish`]: the list
-//! must match. `cargo xt feeds` runs those tests with [`WRITE_VAR`] set, which rewrites the lists
+//! A replay test collects its cases in an [`Answers`] and adds what [`Answers::check`] finds to
+//! its own differences: the list must match. `cargo xt feeds` runs those tests with [`WRITE_VAR`] set, which rewrites the lists
 //! instead; nothing else writes them.
 //!
 //! The native replays ask the server itself; their sealed links and two run-dependent values
@@ -122,15 +122,20 @@ impl Answers {
         self.add(case, 200, torznab::CONTENT_TYPE, body.as_bytes());
     }
 
-    /// Checks the answers against the committed list, or writes the list under [`WRITE_VAR`].
-    /// Panics naming each case whose answer differs, is new or is gone.
-    pub(crate) fn finish(self) {
+    /// The differences from the committed list, one line per case whose answer changed, is
+    /// new or is gone (at most 40, then a count), and a last line saying how to accept them;
+    /// none when the list matches. Under [`WRITE_VAR`] it writes the list instead, only when
+    /// the rest of the replay passed (`replay_passed`), and gives none.
+    pub(crate) fn check(self, replay_passed: bool) -> Vec<String> {
         let path = rig::root().join(DIR).join(format!("{}.tsv", self.list));
-        let text: String = self.lines.iter().map(|(case, line)| format!("{case}\t{line}\n")).collect();
+        let shown = format!("{DIR}/{}.tsv", self.list);
         if std::env::var_os(WRITE_VAR).is_some() {
-            std::fs::create_dir_all(path.parent().expect("dir")).expect("feeds dir");
-            std::fs::write(&path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-            return;
+            if replay_passed {
+                let text: String = self.lines.iter().map(|(case, line)| format!("{case}\t{line}\n")).collect();
+                std::fs::create_dir_all(path.parent().expect("dir")).expect("feeds dir");
+                std::fs::write(&path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            }
+            return Vec::new();
         }
         let committed = std::fs::read_to_string(&path).unwrap_or_default();
         let theirs: std::collections::BTreeMap<&str, &str> =
@@ -139,26 +144,29 @@ impl Answers {
         for (case, line) in &self.lines {
             match theirs.get(case.as_str()) {
                 Some(old) if old == line => {}
-                Some(old) => out.push(format!("{case}: answer changed ({old} -> {line})")),
-                None => out.push(format!("{case}: not in the list")),
+                Some(old) => out.push(format!("{shown}: {case}: answer changed ({old} -> {line})")),
+                None => out.push(format!("{shown}: {case}: not in the list")),
             }
         }
         out.extend(
-            theirs.keys().filter(|c| !self.lines.contains_key(**c)).map(|c| format!("{c}: in the list, not replayed")),
+            theirs
+                .keys()
+                .filter(|c| !self.lines.contains_key(**c))
+                .map(|c| format!("{shown}: {c}: in the list, not replayed")),
         );
-        assert!(
-            out.is_empty(),
-            "{} of {} answer(s) differ from {} (if the change is intended, run `cargo xt feeds` and commit the list):\n{}",
-            out.len(),
-            self.lines.len(),
-            path.display(),
-            out.iter()
-                .take(40)
-                .cloned()
-                .chain((out.len() > 40).then(|| format!("and {} more", out.len() - 40)))
-                .collect::<Vec<_>>()
-                .join("\n")
-        );
+        if out.is_empty() {
+            return out;
+        }
+        let n = out.len();
+        out.truncate(40);
+        if n > 40 {
+            out.push(format!("{shown}: and {} more", n - 40));
+        }
+        out.push(format!(
+            "{shown}: {n} of {} answer(s) differ; if the change is intended, run `cargo xt feeds` and commit the list",
+            self.lines.len()
+        ));
+        out
     }
 }
 
@@ -174,5 +182,17 @@ mod tests {
         assert_ne!(a, digest(200, "application/xml", b"<rss/>"));
         assert_ne!(a, digest(200, "application/rss+xml", b"<rss />"));
         assert_eq!(a, digest(200, "application/rss+xml", b"<rss/>"));
+    }
+
+    /// A replay adds these lines to its own differences: they must name the case, also when the
+    /// rest of the replay failed.
+    #[test]
+    fn differences_name_the_case() {
+        let mut a = Answers::new("no-such-list");
+        a.add("site/case", 200, "application/rss+xml", b"<rss/>");
+        let lines = a.check(false);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(lines[0], "verify/feeds/no-such-list.tsv: site/case: not in the list");
+        assert!(lines[1].contains("1 of 1 answer(s) differ"), "{lines:?}");
     }
 }

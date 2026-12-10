@@ -5707,9 +5707,9 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>) {
     (groups, diffs, answers)
 }
 
-/// The phase's answers checked against their list ([`crate::feeds`]), unless only one tracker
-/// was replayed (`REPLAY_ONLY`).
-fn check_answers(list: &'static str, answers: Vec<Answer>) {
+/// The phase's answers checked against their list ([`crate::feeds`]), what differs added to
+/// `diffs`; nothing when only one tracker was replayed (`REPLAY_ONLY`).
+fn check_answers(list: &'static str, answers: Vec<Answer>, diffs: &mut Vec<String>) {
     if std::env::var_os("REPLAY_ONLY").is_some() {
         return;
     }
@@ -5717,17 +5717,16 @@ fn check_answers(list: &'static str, answers: Vec<Answer>) {
     for a in answers {
         out.add(&a.case, a.status, &a.content_type, &a.body);
     }
-    out.finish();
+    let replay_passed = diffs.is_empty();
+    diffs.extend(out.check(replay_passed));
 }
 
-/// Every group of every tracker with a golden through dredgr's server: no difference beyond
-/// the declared ones.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_group_answers_as_prowlarr() {
-    let (groups, diffs, answers) = replay_phase(Phase::Cases).await;
+    let (groups, mut diffs, answers) = replay_phase(Phase::Cases).await;
     assert!(groups >= 80 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
+    check_answers("native", answers, &mut diffs);
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
-    check_answers("native", answers);
 }
 
 /// The clocked groups on dredgr's request-path clock, moved past each back-off as
@@ -5735,8 +5734,8 @@ async fn every_group_answers_as_prowlarr() {
 /// [`CLOCK_SLACK`]), the same requests to the site.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn clocked_groups_answer_as_prowlarr() {
-    let (groups, diffs, answers) = replay_phase(Phase::Clocked).await;
+    let (groups, mut diffs, answers) = replay_phase(Phase::Clocked).await;
     assert!(groups >= 8 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
+    check_answers("native-clocked", answers, &mut diffs);
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
-    check_answers("native-clocked", answers);
 }

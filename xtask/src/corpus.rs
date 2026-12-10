@@ -2066,12 +2066,12 @@ mod replay {
             n += 1;
         }
         assert!(n > 150, "only {n} corpus request records in {}", dir.display());
+        failures.extend(answers.check(failures.is_empty()));
         assert!(
             failures.is_empty(),
             "{} difference(s) in {n} corpus request records:\n{}",
             failures.len(),
             failures.join("\n")
         );
-        answers.finish();
     }
 }
