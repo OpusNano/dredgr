@@ -349,6 +349,7 @@ impl Builder {
     }
 
     /// [`Builder::create`] and, with a location, insert there.
+    #[inline(always)]
     fn create_at(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
         match at {
             Some((parent, None)) => {
@@ -421,6 +422,7 @@ impl Builder {
         self.tag_attrs(t).any(|(n, v)| n == name && v.eq_ignore_ascii_case(value))
     }
 
+    #[inline(always)]
     fn finish_element(&mut self, data: NodeData, info: Info, at: Option<(NodeId, Option<NodeId>)>) -> NodeId {
         let id = self.create_at(data, info, at);
         if info.ns == Ns::Html && info.tag == Some(T::Template) {
