@@ -29,6 +29,8 @@
 //! Matching options are those of a .NET `Regex` built with no options: case-sensitive, `.` does
 //! not match `\n`, Unicode classes. **Probe**: whether Prowlarr passes options of its own.
 
+mod simple;
+
 use std::borrow::Cow;
 use std::fmt;
 
@@ -70,6 +72,8 @@ impl std::error::Error for MatchError {}
 pub struct Regex {
     source: String,
     inner: fancy_regex::Regex,
+    /// The same pattern when it is a plain run of characters, for finds.
+    simple: Option<simple::Simple>,
     /// Index = .NET group number, value = group index in `inner` (`None`: a group that always
     /// reads as unmatched, [`Translated::hidden`]).
     net_to_inner: Vec<Option<usize>>,
@@ -111,7 +115,8 @@ impl Regex {
                 net_to_inner.push((translated.hidden != Some(i)).then_some(i + 1));
             }
         }
-        Ok(Regex { source: pattern.to_string(), inner, net_to_inner, names })
+        let simple = simple::Simple::new(&translated.pattern);
+        Ok(Regex { source: pattern.to_string(), inner, simple, net_to_inner, names })
     }
 
     /// The pattern as the definition wrote it.
@@ -133,6 +138,9 @@ impl Regex {
     }
 
     pub fn is_match(&self, input: &str) -> Result<bool, MatchError> {
+        if let Some(simple) = &self.simple {
+            return Ok(simple.find_at(input, 0).is_some());
+        }
         self.inner.is_match(input).map_err(|_| self.limit())
     }
 
@@ -165,7 +173,19 @@ impl Regex {
         // groups for every capture search (one per match and one for the last, failing try),
         // and a filter such as `\s+` to ` ` matches many times per row. Both iterations step
         // over empty matches the same way (fancy-regex's one `next_with`).
-        if !replacement.uses_groups() {
+        if !replacement.uses_groups()
+            && let Some(simple) = &self.simple
+        {
+            while let Some(m) = simple.find_at(input, last) {
+                if !matched {
+                    out.reserve(input.len());
+                    matched = true;
+                }
+                out.push_str(&input[last..m.start]);
+                replacement.expand_whole(m.clone(), input, out);
+                last = m.end;
+            }
+        } else if !replacement.uses_groups() {
             for m in self.inner.find_iter(input) {
                 let m = m.map_err(|_| self.limit())?;
                 if !matched {
@@ -810,6 +830,26 @@ mod tests {
             for input in ["", "abc", "a b  c\n", "aab", "x1 22 x\n\nab"] {
                 let plain = replace(&format!("(?:{p})"), input, "<$&>");
                 assert_eq!(plain, replace(&format!("({p})"), input, "<$1>"), "{p} on {input:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn plain_runs_replace_as_the_engine_does() {
+        // Without a group in the replacement these take the plain-run matcher, with `$1` the
+        // engine's captures.
+        for p in [r"\s+", r"\.", r" & ", r"(?i)Science Fiction", r"(?i)tv movie", r"[\[\]]", r"\S+\s", r"(?i)k+"] {
+            assert!(Regex::new(p).unwrap().simple.is_some(), "{p}");
+            for input in [
+                "",
+                "Action, Science Fiction, TV Movie",
+                "SCIENCE ſCIENCE  fiction\u{a0}\u{3000}x",
+                "a.b..c",
+                "\u{212A}k K",
+            ] {
+                let plain = replace(&format!("(?:{p})"), input, "<$&>");
+                assert_eq!(plain, replace(&format!("({p})"), input, "<$1>"), "{p} on {input:?}");
+                assert_eq!(Regex::new(p).unwrap().is_match(input).unwrap(), plain != input, "{p} on {input:?}");
             }
         }
     }
