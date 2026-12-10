@@ -683,38 +683,43 @@ enum Attr {
 }
 
 impl Attr {
-    const ALL: [(&'static str, Attr); 26] = [
-        ("usenetdate", Attr::UsenetDate),
-        ("seeders", Attr::Seeders),
-        ("peers", Attr::Peers),
-        ("leechers", Attr::Leechers),
-        ("files", Attr::Files),
-        ("grabs", Attr::Grabs),
-        ("imdb", Attr::Imdb),
-        ("imdbid", Attr::ImdbId),
-        ("tmdbid", Attr::TmdbId),
-        ("tmdb", Attr::Tmdb),
-        ("tvdbid", Attr::TvdbId),
-        ("tvdb", Attr::Tvdb),
-        ("tvmazeid", Attr::TvmazeId),
-        ("tvmaze", Attr::Tvmaze),
-        ("traktid", Attr::TraktId),
-        ("trakt", Attr::Trakt),
-        ("rageid", Attr::RageId),
-        ("downloadvolumefactor", Attr::DownloadVolumeFactor),
-        ("uploadvolumefactor", Attr::UploadVolumeFactor),
-        ("tag", Attr::Tag),
-        ("size", Attr::Size),
-        ("magneturl", Attr::MagnetUrl),
-        ("infohash", Attr::InfoHash),
-        ("coverurl", Attr::CoverUrl),
-        ("language", Attr::Language),
-        ("category", Attr::Category),
-    ];
+    const COUNT: usize = Attr::Category as usize + 1;
 
     /// The attribute named `name`, compared ignoring case (observed: `SEEDERS`, `Category`).
     fn of(name: &str) -> Option<Attr> {
-        Attr::ALL.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|&(_, a)| a)
+        let mut lower = [0u8; 20];
+        let lower = lower.get_mut(..name.len())?;
+        lower.copy_from_slice(name.as_bytes());
+        lower.make_ascii_lowercase();
+        Some(match &*lower {
+            b"usenetdate" => Attr::UsenetDate,
+            b"seeders" => Attr::Seeders,
+            b"peers" => Attr::Peers,
+            b"leechers" => Attr::Leechers,
+            b"files" => Attr::Files,
+            b"grabs" => Attr::Grabs,
+            b"imdb" => Attr::Imdb,
+            b"imdbid" => Attr::ImdbId,
+            b"tmdbid" => Attr::TmdbId,
+            b"tmdb" => Attr::Tmdb,
+            b"tvdbid" => Attr::TvdbId,
+            b"tvdb" => Attr::Tvdb,
+            b"tvmazeid" => Attr::TvmazeId,
+            b"tvmaze" => Attr::Tvmaze,
+            b"traktid" => Attr::TraktId,
+            b"trakt" => Attr::Trakt,
+            b"rageid" => Attr::RageId,
+            b"downloadvolumefactor" => Attr::DownloadVolumeFactor,
+            b"uploadvolumefactor" => Attr::UploadVolumeFactor,
+            b"tag" => Attr::Tag,
+            b"size" => Attr::Size,
+            b"magneturl" => Attr::MagnetUrl,
+            b"infohash" => Attr::InfoHash,
+            b"coverurl" => Attr::CoverUrl,
+            b"language" => Attr::Language,
+            b"category" => Attr::Category,
+            _ => return None,
+        })
     }
 }
 
@@ -755,6 +760,8 @@ struct Item<'a> {
     /// The `attr` elements in the Torznab or Newznab namespace that have a value and a name
     /// [`ItemReader`] reads, in order.
     attrs: Vec<(Attr, Cow<'a, str>)>,
+    /// By [`Attr`]: the index in `attrs` of its first value, plus one; 0 for none.
+    first: [u32; Attr::COUNT],
 }
 
 #[derive(Default)]
@@ -764,7 +771,7 @@ struct Enclosure<'a> {
     length: Option<Cow<'a, str>>,
 }
 
-impl Item<'_> {
+impl<'a> Item<'a> {
     fn clear(&mut self) {
         self.text.clear();
         (self.title, self.guid, self.description, self.comments, self.pub_date) = (None, None, None, None, None);
@@ -772,6 +779,21 @@ impl Item<'_> {
         self.categories.clear();
         self.enclosures.clear();
         self.attrs.clear();
+        self.first = [0; Attr::COUNT];
+    }
+
+    fn push_attr(&mut self, a: Attr, value: Cow<'a, str>) {
+        self.attrs.push((a, value));
+        let first = &mut self.first[a as usize];
+        if *first == 0 {
+            *first = u32::try_from(self.attrs.len()).unwrap_or(u32::MAX);
+        }
+    }
+
+    /// The first value of `a`, `None` when it is blank.
+    fn attr(&self, a: Attr) -> Option<&str> {
+        let i = self.first[a as usize].checked_sub(1)?;
+        self.attrs.get(i as usize).map(|(_, v)| v.as_ref()).filter(|v| !v.trim().is_empty())
     }
 
     fn get(&self, r: &Option<Range<usize>>) -> Option<&str> {
@@ -914,7 +936,7 @@ impl<'a> Feed<'a, '_> {
                 && let Some(a) = attr(attrs, "name").and_then(|n| Attr::of(n))
                 && let Some((_, v)) = attrs.iter_mut().find(|(k, _)| *k == "value")
             {
-                self.item.attrs.push((a, std::mem::take(v)));
+                self.item.push_attr(a, std::mem::take(v));
             }
         } else if let Some(field) = self.item.field_of(name) {
             let at = self.item.text.len();
@@ -1039,9 +1061,7 @@ impl ItemReader<'_> {
         link: &mut String,
         clock: &Clock<'_>,
     ) -> Result<Option<ReleaseValues>, FeedError> {
-        let attr = |a: Attr| {
-            item.attrs.iter().find(|(k, _)| *k == a).map(|(_, v)| v.as_ref()).filter(|v| !v.trim().is_empty())
-        };
+        let attr = |a: Attr| item.attr(a);
         let all = |a: Attr| item.attrs.iter().filter(move |(k, _)| *k == a).map(|(_, v)| v.as_ref());
 
         // A Newznab item is dated by its `usenetdate` when it has one (observed, `nzitems`: it
@@ -1417,5 +1437,22 @@ mod tests {
             Ok(1)
         );
         assert_eq!(nz_read(&item(""), url), Err(FeedError::MissingDate));
+    }
+
+    #[test]
+    fn attr_names_are_read_ignoring_case_and_the_first_value_counts() {
+        assert!(Attr::of("DownloadVolumeFactor") == Some(Attr::DownloadVolumeFactor));
+        assert!(Attr::of("SEEDERS") == Some(Attr::Seeders));
+        assert!(Attr::of("downloadvolumefactorx").is_none());
+        assert!(Attr::of("seeder").is_none());
+        assert!(Attr::of("").is_none());
+        let mut item = Item::default();
+        item.push_attr(Attr::Seeders, " ".into());
+        item.push_attr(Attr::Seeders, "5".into());
+        item.push_attr(Attr::Peers, "7".into());
+        assert_eq!((item.attr(Attr::Seeders), item.attr(Attr::Peers), item.attr(Attr::Grabs)), (None, Some("7"), None));
+        item.clear();
+        item.push_attr(Attr::Peers, "8".into());
+        assert_eq!((item.attr(Attr::Seeders), item.attr(Attr::Peers)), (None, Some("8")));
     }
 }
