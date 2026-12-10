@@ -1,0 +1,178 @@
+//! dredgr's own feed answers in the replays, byte for byte. The replays compare dredgr's
+//! releases with Prowlarr's field by field; this pins every byte of what dredgr answers for each
+//! recorded case (status, content type and body) as a digest in a committed list,
+//! `verify/feeds/<list>.tsv`, so any change in what dredgr sends shows up as a changed line.
+//!
+//! A replay test collects its cases in an [`Answers`] and calls [`Answers::finish`]: the list
+//! must match. `cargo xt feeds` runs those tests with [`WRITE_VAR`] set, which rewrites the lists
+//! instead; nothing else writes them.
+//!
+//! The native replays ask the server itself; their sealed links and two run-dependent values
+//! are made stable first (`compare_native::replay::stable_body`). The definition and Generic
+//! Torznab/Newznab replays run the engines without the server: [`Answers::feed`] writes their
+//! answer as the feed route does.
+
+use std::process::Command;
+
+use crate::rig;
+
+/// Set (to anything) by `cargo xt feeds`: the replay tests write their lists instead of
+/// checking them.
+pub(crate) const WRITE_VAR: &str = "DREDGR_WRITE_FEEDS";
+
+/// The directory of the lists, from the checkout's root.
+pub(crate) const DIR: &str = "verify/feeds";
+
+/// The replay tests that keep a list.
+const TESTS: &[&str] = &[
+    "compare::replay::golden_answers_replay_without_differences",
+    "corpus::replay::corpus_requests_equal_prowlarrs",
+    "compare_newznab::replay::generic_goldens_replay",
+    "compare_native::replay::every_group_answers_as_prowlarr",
+    "compare_native::replay::clocked_groups_answer_as_prowlarr",
+    "compare_jackett::replay::every_group_answers_as_jackett",
+];
+
+/// `cargo xt feeds`: rewrites every list from the replays; their diff is the change in dredgr's
+/// answers. False when a replay failed (its list is then not written).
+pub fn run() -> bool {
+    let root = rig::root();
+    let status = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+        .current_dir(&root)
+        .env(WRITE_VAR, "1")
+        .args(["test", "-p", "xtask", "--quiet", "--", "--exact"])
+        .args(TESTS)
+        .status();
+    match status {
+        Ok(s) if s.success() => {
+            eprintln!("feeds: lists written in {}", root.join(DIR).display());
+            true
+        }
+        Ok(s) => {
+            eprintln!("feeds: a replay failed ({s}): its list was not written");
+            false
+        }
+        Err(e) => {
+            eprintln!("feeds: cargo: {e}");
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+/// The 12 first hex digits of the SHA-1 of the status, the content type and the body.
+pub(crate) fn digest(status: u16, content_type: &str, body: &[u8]) -> String {
+    let mut all = Vec::with_capacity(body.len() + content_type.len() + 8);
+    all.extend_from_slice(format!("{status}\n{content_type}\n").as_bytes());
+    all.extend_from_slice(body);
+    dredgr_engine::sha1::sha1(&all)[..6].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The key download links are sealed with: fixed, so the links' bytes are stable.
+#[cfg(test)]
+const LINK_KEY: [u8; dredgr_server::links::KEY_LEN] = [7; dredgr_server::links::KEY_LEN];
+
+/// One replay's answers, by case.
+#[cfg(test)]
+pub(crate) struct Answers {
+    list: &'static str,
+    lines: std::collections::BTreeMap<String, String>,
+}
+
+#[cfg(test)]
+impl Answers {
+    pub(crate) fn new(list: &'static str) -> Answers {
+        Answers { list, lines: Default::default() }
+    }
+
+    /// Records one case's answer. Panics when the case is already recorded: each case has
+    /// one answer.
+    pub(crate) fn add(&mut self, case: &str, status: u16, content_type: &str, body: &[u8]) {
+        assert!(!case.contains(['\t', '\n']), "{case:?}: no tabs or line ends in a case name");
+        let line = digest(status, content_type, body);
+        if let Some(old) = self.lines.insert(case.to_string(), line) {
+            panic!("{}: case {case} recorded twice (first {old})", self.list);
+        }
+    }
+
+    /// Records the answer dredgr's feed route gives for a search's outcome: the feed, its
+    /// download links sealed as the server seals them (`dredgr_server::links::FeedLinks`), or
+    /// the error document of the failure.
+    #[allow(clippy::too_many_arguments, reason = "the parts of a feed answer, as the server has them")]
+    pub(crate) fn feed(
+        &mut self,
+        case: &str,
+        indexer: &dredgr_server::torznab::FeedIndexer<'_>,
+        site_base: &str,
+        prefer_magnet: bool,
+        outcome: Result<&dredgr_engine::release::Releases, &str>,
+        zone: &dyn dredgr_engine::date::Zone,
+    ) {
+        use dredgr_server::torznab;
+        let mut body = String::new();
+        match outcome {
+            Ok(releases) => {
+                let key = dredgr_server::links::LinkKey::from_bytes(LINK_KEY);
+                let base = format!("http://localhost:9696/{}/download", indexer.id);
+                let mut links = dredgr_server::links::FeedLinks::new(&key, &base, indexer.id, site_base, prefer_magnet);
+                torznab::write_feed(&mut body, indexer, releases, &mut |r, l| links.write(r, l), zone);
+            }
+            Err(message) => torznab::write_error(&mut body, 900, message),
+        }
+        self.add(case, 200, torznab::CONTENT_TYPE, body.as_bytes());
+    }
+
+    /// Checks the answers against the committed list, or writes the list under [`WRITE_VAR`].
+    /// Panics naming each case whose answer differs, is new or is gone.
+    pub(crate) fn finish(self) {
+        let path = rig::root().join(DIR).join(format!("{}.tsv", self.list));
+        let text: String = self.lines.iter().map(|(case, line)| format!("{case}\t{line}\n")).collect();
+        if std::env::var_os(WRITE_VAR).is_some() {
+            std::fs::create_dir_all(path.parent().expect("dir")).expect("feeds dir");
+            std::fs::write(&path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            return;
+        }
+        let committed = std::fs::read_to_string(&path).unwrap_or_default();
+        let theirs: std::collections::BTreeMap<&str, &str> =
+            committed.lines().filter_map(|l| l.split_once('\t')).collect();
+        let mut out = Vec::new();
+        for (case, line) in &self.lines {
+            match theirs.get(case.as_str()) {
+                Some(old) if old == line => {}
+                Some(old) => out.push(format!("{case}: answer changed ({old} -> {line})")),
+                None => out.push(format!("{case}: not in the list")),
+            }
+        }
+        out.extend(
+            theirs.keys().filter(|c| !self.lines.contains_key(**c)).map(|c| format!("{c}: in the list, not replayed")),
+        );
+        assert!(
+            out.is_empty(),
+            "{} of {} answer(s) differ from {} (if the change is intended, run `cargo xt feeds` and commit the list):\n{}",
+            out.len(),
+            self.lines.len(),
+            path.display(),
+            out.iter()
+                .take(40)
+                .cloned()
+                .chain((out.len() > 40).then(|| format!("and {} more", out.len() - 40)))
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digest_covers_status_type_and_every_byte() {
+        let a = digest(200, "application/rss+xml", b"<rss/>");
+        assert_eq!(a.len(), 12);
+        assert_ne!(a, digest(201, "application/rss+xml", b"<rss/>"));
+        assert_ne!(a, digest(200, "application/xml", b"<rss/>"));
+        assert_ne!(a, digest(200, "application/rss+xml", b"<rss />"));
+        assert_eq!(a, digest(200, "application/rss+xml", b"<rss/>"));
+    }
+}

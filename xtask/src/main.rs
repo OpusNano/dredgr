@@ -46,6 +46,7 @@ mod corpus_pages;
 mod corpus_search;
 mod defs;
 mod entities;
+mod feeds;
 mod floor;
 mod golden_summary;
 mod http;
@@ -214,6 +215,13 @@ fn main() -> std::process::ExitCode {
                 std::process::ExitCode::from(2)
             }
         }
+        "feeds" => {
+            if feeds::run() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
+        }
         "entities" => {
             if entities::run() {
                 std::process::ExitCode::SUCCESS
@@ -249,6 +257,7 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 feeds      rewrite verify/feeds/: the digests of dredgr's feed answer per replayed golden case\n  \
                  golden-summary <tracker> [--json]\n             \
                  a tracker's golden recordings in short: steps, items, fields with examples, deliberate differences\n  \
                  floor      time each stage of one search without server or network; appends L rows to the bench log\n  \

@@ -24,7 +24,7 @@ use serde_json::Value;
 
 use super::{REFERENCES, Reference, golden_dir, tracker};
 use crate::compare::{Item, diff_items, encode, feed_items};
-use crate::compare_native::replay::{Ours, SPACING, Site, serve_group, settings, template_store};
+use crate::compare_native::replay::{Answer, Ours, SPACING, Site, serve_group, settings, stable_body, template_store};
 use crate::compare_native::{self as native, Group, Phase, Step, Tracker};
 use crate::rig;
 
@@ -1203,7 +1203,7 @@ async fn replay_group(
     table: &Group,
     rec: &Value,
     template: &std::path::Path,
-) -> Vec<(String, Outcome, Outcome)> {
+) -> (Vec<(String, Outcome, Outcome)>, Vec<Answer>) {
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
@@ -1214,9 +1214,10 @@ async fn replay_group(
     let mut last_feed = String::new();
     let mut last_query: Option<String> = None;
     let mut out = Vec::new();
+    let mut answers = Vec::new();
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
-    for (step, s) in table.steps.iter().zip(steps) {
+    for (step_no, (step, s)) in table.steps.iter().zip(steps).enumerate() {
         if let Step::Site { site: model } = step {
             *site.model.lock().unwrap() =
                 serde_json::from_str(&native::with_base(&model.to_string(), &base)).expect("site JSON");
@@ -1260,8 +1261,14 @@ async fn replay_group(
                     tokio::time::sleep(SPACING + std::time::Duration::from_millis(100)).await;
                 }
                 last_query = Some(query.clone());
-                let (status, _, body) = ours.send("GET", query, None).await;
+                let (status, _, _, content_type, body) = ours.send_all("GET", query, None).await;
                 let body = String::from_utf8(body).expect("UTF-8").replace(&base, &theirs_base);
+                answers.push(Answer {
+                    case: format!("{}/{}/{step_no}", t.name, table.name),
+                    status,
+                    content_type: content_type.unwrap_or_default(),
+                    body: stable_body(&body, &ours.state.links, n as u32, &base, &theirs_base).into_bytes(),
+                });
                 if status == 200 {
                     last_feed.clone_from(&body);
                 }
@@ -1297,7 +1304,7 @@ async fn replay_group(
     }
     ours.close().await;
     drop(served);
-    out
+    (out, answers)
 }
 
 /// Jackett's config items that answer a captcha (LostFilm's): its answer, then the cookie its
@@ -1336,6 +1343,7 @@ async fn answered_add(ours: &Ours, body: Value, refusal: &[u8], text: &str, id: 
 async fn every_group_answers_as_jackett() {
     let template = Arc::new(template_store().await);
     let mut diffs = Vec::new();
+    let mut answers = crate::feeds::Answers::new("native-jackett");
     let mut groups = 0;
     for r in REFERENCES {
         let t = tracker(r);
@@ -1355,15 +1363,18 @@ async fn every_group_answers_as_jackett() {
                 let (gate, template) = (Arc::clone(&gate), Arc::clone(&template));
                 tokio::spawn(async move {
                     let _turn = gate.acquire_owned().await.expect("gate");
-                    let steps = replay_group(t, &g, &rec, &template).await;
-                    (g.name, steps)
+                    let (steps, answers) = replay_group(t, &g, &rec, &template).await;
+                    (g.name, steps, answers)
                 })
             })
             .collect();
         let mut met = Vec::new();
         for run in runs {
-            let (group, steps) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
+            let (group, steps, group_answers) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
             groups += 1;
+            for a in group_answers {
+                answers.add(&a.case, a.status, &a.content_type, &a.body);
+            }
             diffs.extend(compare(t.name, group, &steps, &mut met, "dredgr"));
         }
         diffs.extend(unmet(t.name, &met, "dredgr"));
@@ -1371,6 +1382,7 @@ async fn every_group_answers_as_jackett() {
     let _ = std::fs::remove_dir_all(&*template);
     assert!(groups > 0);
     assert!(diffs.is_empty(), "{} differences from Jackett:\n{}", diffs.len(), diffs.join("\n"));
+    answers.finish();
 }
 
 /// The harness's check: for a tracker recorded against both, Jackett's recording and

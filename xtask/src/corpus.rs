@@ -2022,6 +2022,7 @@ mod replay {
         let dir = golden_dir();
         let sources: BTreeMap<String, Source> = corpus_sources().into_iter().map(|s| (s.id.clone(), s)).collect();
         let mut failures = Vec::new();
+        let mut answers = crate::feeds::Answers::new("corpus");
         let mut n = 0;
         for entry in
             std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e} (run `cargo xtask corpus`)", dir.display()))
@@ -2037,7 +2038,29 @@ mod replay {
             };
             let compiled = CompiledDefinition::compile(&rewrite_hosts(&src.text, g["url"].as_str().expect("url")))
                 .unwrap_or_else(|d| panic!("{id} does not load: {:?}", d.first()));
-            if let Err(d) = corpus_search::replay(&g, &compiled, &crate::compare::CentralEurope) {
+            let indexer = dredgr_server::torznab::FeedIndexer {
+                // Absent where Prowlarr refused the add.
+                id: g["indexer"]["id"].as_u64().unwrap_or(0) as u32,
+                name: g["indexer"]["name"].as_str().unwrap_or(id),
+                privacy: compiled.definition.privacy,
+                protocol: dredgr_engine::newznab::Protocol::Torrent,
+            };
+            let site_base = g["url"].as_str().expect("url");
+            let mut seen = |case: &str, outcome: &Result<_, dredgr_engine::search::SearchError>| {
+                let error = outcome.as_ref().err().map(ToString::to_string);
+                answers.feed(
+                    &format!("{id}/{case}"),
+                    &indexer,
+                    site_base,
+                    false,
+                    outcome
+                        .as_ref()
+                        .map(|o: &dredgr_engine::search::Outcome| &o.releases)
+                        .map_err(|_| error.as_deref().unwrap_or_default()),
+                    &crate::compare::CentralEurope,
+                );
+            };
+            if let Err(d) = corpus_search::replay_seen(&g, &compiled, &crate::compare::CentralEurope, &mut seen) {
                 failures.extend(d.into_iter().map(|line| format!("{id}: {line}")));
             }
             n += 1;
@@ -2049,5 +2072,6 @@ mod replay {
             failures.len(),
             failures.join("\n")
         );
+        answers.finish();
     }
 }

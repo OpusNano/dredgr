@@ -739,6 +739,16 @@ const PROWLARR_CANNOT_SEARCH: &[&str] = &[];
 /// Replays a golden document against dredgr's engine; the differences, as `case: what` lines.
 /// `Ok` holds whether every planned case ran (none were cut short by a failure in Prowlarr).
 pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) -> Result<bool, Vec<String>> {
+    replay_seen(g, compiled, zone, &mut |_, _| {})
+}
+
+/// [`replay`], showing `seen` each search case's name and dredgr's outcome, in order.
+pub(crate) fn replay_seen(
+    g: &Value,
+    compiled: &CompiledDefinition,
+    zone: &dyn Zone,
+    seen: &mut dyn FnMut(&str, &Result<Outcome, SearchError>),
+) -> Result<bool, Vec<String>> {
     if PROWLARR_CANNOT_SEARCH.contains(&g["definition"].as_str().unwrap_or("")) {
         let cases = g["cases"].as_array().expect("cases");
         let as_declared = !cases.is_empty()
@@ -800,6 +810,7 @@ pub(crate) fn replay(g: &Value, compiled: &CompiledDefinition, zone: &dyn Zone) 
             &mut session,
             upstream,
         );
+        seen(case, &outcome);
         last_search = outcome.as_ref().ok().cloned();
         for d in diff_requests(upstream, &sent) {
             failures.push(format!("{case}: {d}"));

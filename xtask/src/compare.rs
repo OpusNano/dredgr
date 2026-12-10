@@ -2824,6 +2824,7 @@ mod replay {
         let mut defs: HashMap<String, CompiledDefinition> = HashMap::new();
         let mut failures: Vec<String> = Vec::new();
         let mut cases = 0;
+        let mut answers = crate::feeds::Answers::new("search");
         for entry in entries {
             let path = entry.expect("entry").path();
             let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("golden json");
@@ -2870,6 +2871,21 @@ mod replay {
                 o
             });
             cases += 1;
+            let indexer = torznab::FeedIndexer {
+                id: 1,
+                name: &def_name,
+                privacy: compiled.definition.privacy,
+                protocol: dredgr_engine::newznab::Protocol::Torrent,
+            };
+            let error = outcome.as_ref().err().map(ToString::to_string);
+            answers.feed(
+                label.trim_end_matches(".json"),
+                &indexer,
+                g["url"].as_str().expect("url"),
+                false,
+                outcome.as_ref().map(|o| &o.releases).map_err(|_| error.as_deref().unwrap_or_default()),
+                &CentralEurope,
+            );
             let upstream = g["upstream"].as_array().expect("upstream");
             if upstream.len() != sent.len() {
                 failures.push(format!("{label}: Prowlarr sent {} request(s), dredgr {}", upstream.len(), sent.len()));
@@ -2969,6 +2985,7 @@ mod replay {
             failures.len(),
             failures.join("\n")
         );
+        answers.finish();
     }
 
     /// dredgr's caps documents equal Prowlarr's, character for character, apart from the

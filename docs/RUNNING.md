@@ -58,6 +58,7 @@ cargo xt login [names]                       # login scenarios through Prowlarr,
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
 cargo xt golden-summary <tracker> [--json]   # a tracker's recordings in short: steps, items, fields, differences
+cargo xt feeds                               # rewrite verify/feeds/ after an intended change in dredgr's feed bytes
 cargo xt arr [bench|grabfail [dredgr]]      # real *arr apps (need sqlite3)
 ```
 

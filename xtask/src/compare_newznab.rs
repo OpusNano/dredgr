@@ -1216,6 +1216,7 @@ pub(crate) mod replay {
 
         let recorded = recorded();
         let mut found: BTreeSet<String> = BTreeSet::new();
+        let mut answers = crate::feeds::Answers::new("passthrough");
         let mut cases = 0;
         for (label, g) in docs.iter().filter(|(n, _)| !n.starts_with("add-")) {
             let (ix, indexer_id) = &indexers[g["site"].as_str().expect("site")];
@@ -1234,7 +1235,17 @@ pub(crate) mod replay {
                 continue;
             }
             cases += 1;
+            let feed_indexer = dredgr_server::torznab::FeedIndexer {
+                id: *indexer_id as u32,
+                name: g["site"].as_str().expect("site"),
+                privacy: Some(Privacy::Private),
+                protocol: ix.settings.protocol,
+            };
             let ours = ix.request(&query);
+            if ours.is_none() {
+                let none = dredgr_engine::release::Releases::default();
+                answers.feed(label, &feed_indexer, &ix.settings.base_url, false, Ok(&none), &CentralEurope);
+            }
             let theirs = upstream.first().and_then(|u| u["uri"].as_str());
             let our_path = ours.as_ref().map(|r| path_of(&r.url));
             if theirs != our_path.as_deref() {
@@ -1267,6 +1278,15 @@ pub(crate) mod replay {
                 dredgr_server::indexer::after_search(&mut r, &query, clock.now);
                 r
             });
+            let error = outcome.as_ref().err().map(ToString::to_string);
+            answers.feed(
+                label,
+                &feed_indexer,
+                &ix.settings.base_url,
+                false,
+                outcome.as_ref().map_err(|_| error.as_deref().unwrap_or_default()),
+                &CentralEurope,
+            );
             match (status, outcome) {
                 (200, Ok(releases)) => {
                     let theirs: Vec<Item> = g["items"]
@@ -1338,5 +1358,6 @@ pub(crate) mod replay {
             unexpected.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n"),
             missing.iter().map(|s| format!("  {s}")).collect::<Vec<_>>().join("\n")
         );
+        answers.finish();
     }
 }
