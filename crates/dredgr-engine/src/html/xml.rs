@@ -82,7 +82,13 @@ pub trait Sink<'a> {
 
 /// Read a whole XML document into `sink`, returned when the document is well-formed: the same
 /// reader, rules and limits as [`Document::parse_xml`], without building a tree.
-pub fn read<'a, S: Sink<'a>>(text: &'a str, sink: S) -> Result<S, XmlError> {
+pub fn read<'a, S: Sink<'a>>(text: &'a str, mut sink: S) -> Result<S, XmlError> {
+    read_into(text, &mut sink)?;
+    Ok(sink)
+}
+
+/// [`read`] without generics, so the binary holds one copy of the reader whatever the sink.
+fn read_into<'a>(text: &'a str, sink: &mut dyn Sink<'a>) -> Result<(), XmlError> {
     let mut r = Reader {
         s: text.as_bytes(),
         text,
@@ -96,8 +102,7 @@ pub fn read<'a, S: Sink<'a>>(text: &'a str, sink: S) -> Result<S, XmlError> {
         attr_set: HashSet::new(),
         root_seen: false,
     };
-    r.run()?;
-    Ok(r.sink)
+    r.run()
 }
 
 struct TreeBuilder {
@@ -158,11 +163,11 @@ impl<'a> Sink<'a> for TreeBuilder {
     }
 }
 
-struct Reader<'a, S> {
+struct Reader<'a, 's> {
     s: &'a [u8],
     text: &'a str,
     i: usize,
-    sink: S,
+    sink: &'s mut dyn Sink<'a>,
     /// The names of the open elements as written (for the end tag's check).
     open: Vec<&'a str>,
     /// General entities of the internal subset by name: replacement text and its length in
@@ -238,7 +243,7 @@ fn is_ws(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\r')
 }
 
-impl<'a, S: Sink<'a>> Reader<'a, S> {
+impl<'a> Reader<'a, '_> {
     fn err<T>(&self, what: &'static str) -> Result<T, XmlError> {
         Err(XmlError { at: self.i, what })
     }
