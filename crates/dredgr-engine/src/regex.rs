@@ -72,7 +72,7 @@ impl std::error::Error for MatchError {}
 pub struct Regex {
     source: String,
     inner: fancy_regex::Regex,
-    /// The same pattern when it is a plain run of characters, for finds.
+    /// The same pattern when it is a plain run of characters, for finds and captures.
     simple: Option<simple::Simple>,
     /// Index = .NET group number, value = group index in `inner` (`None`: a group that always
     /// reads as unmatched, [`Translated::hidden`]).
@@ -146,8 +146,15 @@ impl Regex {
 
     /// The first match, with its groups by .NET number.
     pub fn captures<'t>(&self, input: &'t str) -> Result<Option<Captures<'t, '_>>, MatchError> {
+        if let Some(simple) = &self.simple {
+            return Ok(simple.find_at(input, 0).map(|whole| Captures {
+                input,
+                found: Found::Plain(whole),
+                regex: self,
+            }));
+        }
         match self.inner.captures(input) {
-            Ok(Some(caps)) => Ok(Some(Captures { caps, regex: self })),
+            Ok(Some(caps)) => Ok(Some(Captures { input, found: Found::Engine(caps), regex: self })),
             Ok(None) => Ok(None),
             Err(_) => Err(self.limit()),
         }
@@ -173,17 +180,19 @@ impl Regex {
         // groups for every capture search (one per match and one for the last, failing try),
         // and a filter such as `\s+` to ` ` matches many times per row. Both iterations step
         // over empty matches the same way (fancy-regex's one `next_with`).
-        if !replacement.uses_groups()
-            && let Some(simple) = &self.simple
-        {
+        if let Some(simple) = &self.simple {
             while let Some(m) = simple.find_at(input, last) {
                 if !matched {
                     out.reserve(input.len());
                     matched = true;
                 }
                 out.push_str(&input[last..m.start]);
-                replacement.expand_whole(m.clone(), input, out);
                 last = m.end;
+                if replacement.uses_groups() {
+                    replacement.expand(&Captures { input, found: Found::Plain(m), regex: self }, input, out);
+                } else {
+                    replacement.expand_whole(m, input, out);
+                }
             }
         } else if !replacement.uses_groups() {
             for m in self.inner.find_iter(input) {
@@ -205,7 +214,7 @@ impl Regex {
                 }
                 let whole = caps.get(0).expect("group 0 always participates");
                 out.push_str(&input[last..whole.start()]);
-                replacement.expand(&Captures { caps, regex: self }, input, out);
+                replacement.expand(&Captures { input, found: Found::Engine(caps), regex: self }, input, out);
                 last = whole.end();
             }
         }
@@ -218,21 +227,33 @@ impl Regex {
 
 /// One match and its groups, addressed by .NET group number.
 pub struct Captures<'t, 'r> {
-    caps: fancy_regex::Captures<'t, str>,
+    input: &'t str,
+    found: Found<'t>,
     regex: &'r Regex,
+}
+
+enum Found<'t> {
+    Engine(fancy_regex::Captures<'t, str>),
+    /// The whole match of [`Regex::simple`], whose groups always take part.
+    Plain(std::ops::Range<usize>),
 }
 
 impl<'t> Captures<'t, '_> {
     /// Group `n` by .NET number; `None` if it did not participate or does not exist.
     pub fn get(&self, n: usize) -> Option<&'t str> {
-        let inner = (*self.regex.net_to_inner.get(n)?)?;
-        self.caps.get(inner).map(|m| m.as_str())
+        self.range(n).map(|r| &self.input[r])
     }
 
     /// Group `n`'s byte range in the input, as [`Captures::get`].
     pub fn range(&self, n: usize) -> Option<std::ops::Range<usize>> {
         let inner = (*self.regex.net_to_inner.get(n)?)?;
-        self.caps.get(inner).map(|m| m.range())
+        match &self.found {
+            Found::Engine(caps) => caps.get(inner).map(|m| m.range()),
+            Found::Plain(whole) if inner == 0 => Some(whole.clone()),
+            Found::Plain(whole) => {
+                Some(self.regex.simple.as_ref().expect("plain captures").group(self.input, whole.clone(), inner))
+            }
+        }
     }
 }
 
@@ -836,8 +857,6 @@ mod tests {
 
     #[test]
     fn plain_runs_replace_as_the_engine_does() {
-        // Without a group in the replacement these take the plain-run matcher, with `$1` the
-        // engine's captures.
         for p in [r"\s+", r"\.", r" & ", r"(?i)Science Fiction", r"(?i)tv movie", r"[\[\]]", r"\S+\s", r"(?i)k+"] {
             assert!(Regex::new(p).unwrap().simple.is_some(), "{p}");
             for input in [
@@ -848,7 +867,9 @@ mod tests {
                 "\u{212A}k K",
             ] {
                 let plain = replace(&format!("(?:{p})"), input, "<$&>");
-                assert_eq!(plain, replace(&format!("({p})"), input, "<$1>"), "{p} on {input:?}");
+                let engine = fancy_regex::Regex::new(&format!("({p})")).unwrap();
+                assert_eq!(plain, engine.replace_all(input, "<$1>"), "{p} on {input:?}");
+                assert_eq!(replace(&format!("({p})"), input, "<$1>"), plain, "{p} on {input:?}");
                 assert_eq!(Regex::new(p).unwrap().is_match(input).unwrap(), plain != input, "{p} on {input:?}");
             }
         }

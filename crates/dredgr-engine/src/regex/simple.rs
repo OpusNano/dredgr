@@ -4,7 +4,8 @@
 //! The engine finds a match with a forward pass for its end and a reverse pass for its start,
 //! which costs far more than the match itself on the short field values filters see. A step here
 //! is one character class taken from the engine's own parse of the pattern (so case folding and
-//! `\s` are exactly the engine's), once or repeated greedily with `+`.
+//! `\s` are exactly the engine's), once or repeated greedily with `+`. A capture group spans
+//! whole steps, so where it starts and ends follows from walking the match again.
 
 use regex_syntax::hir::{Class, Hir, HirKind};
 
@@ -14,6 +15,8 @@ use regex_syntax::hir::{Class, Hir, HirKind};
 #[derive(Clone, Debug)]
 pub(super) struct Simple {
     steps: Vec<Step>,
+    /// Index `i`: the steps that capture group `i + 1` spans, as a range of step indexes.
+    groups: Vec<std::ops::Range<usize>>,
 }
 
 #[derive(Clone, Debug)]
@@ -61,8 +64,14 @@ impl Simple {
     pub(super) fn new(pattern: &str) -> Option<Simple> {
         let hir = regex_syntax::ParserBuilder::new().build().parse(pattern).ok()?;
         let mut steps = Vec::new();
-        push_steps(&hir, &mut steps)?;
+        let mut found = Vec::new();
+        push_steps(&hir, &mut steps, &mut found)?;
         if steps.is_empty() {
+            return None;
+        }
+        found.sort_by_key(|&(index, _)| index);
+        let groups: Vec<_> = found.into_iter().map(|(_, span)| span).collect();
+        if groups.len() != hir.properties().explicit_captures_len() {
             return None;
         }
         // A greedy `+` gives nothing back only when the step after it cannot take what it took:
@@ -73,7 +82,29 @@ impl Simple {
                 return None;
             }
         }
-        Some(Simple { steps })
+        Some(Simple { steps, groups })
+    }
+
+    /// Where capture group `group` (1 or more; at most the pattern's number of groups) took its
+    /// text in `whole`, a match [`Simple::find_at`] returned in `input`. Every group takes part
+    /// in every match.
+    pub(super) fn group(&self, input: &str, whole: std::ops::Range<usize>, group: usize) -> std::ops::Range<usize> {
+        let span = &self.groups[group - 1];
+        let s = &input.as_bytes()[whole.start..whole.end];
+        let mut at = 0;
+        let mut start = 0;
+        for (k, step) in self.steps[..span.end].iter().enumerate() {
+            if k == span.start {
+                start = at;
+            }
+            at += step.take(&s[at..]).expect("the match takes every step");
+            if step.repeat {
+                while let Some(n) = step.take(&s[at..]) {
+                    at += n;
+                }
+            }
+        }
+        whole.start + start..whole.start + at
     }
 
     /// The leftmost-first match at or after byte `from` of `input` (a char boundary).
@@ -127,7 +158,9 @@ fn first_char(s: &[u8]) -> char {
     std::str::from_utf8(&s[..n]).ok().and_then(|t| t.chars().next()).expect("input is a str cut at a char boundary")
 }
 
-fn push_steps(hir: &Hir, steps: &mut Vec<Step>) -> Option<()> {
+/// Appends `hir`'s steps to `steps` and, for each capture group in it, its index with the steps
+/// it spans to `groups`.
+fn push_steps(hir: &Hir, steps: &mut Vec<Step>, groups: &mut Vec<(u32, std::ops::Range<usize>)>) -> Option<()> {
     match hir.kind() {
         HirKind::Literal(lit) => {
             for c in std::str::from_utf8(&lit.0).ok()?.chars() {
@@ -140,15 +173,23 @@ fn push_steps(hir: &Hir, steps: &mut Vec<Step>) -> Option<()> {
             }
             steps.push(Step::new(class.ranges().iter().map(|r| (r.start(), r.end())).collect()));
         }
-        HirKind::Capture(cap) => push_steps(&cap.sub, steps)?,
+        HirKind::Capture(cap) => {
+            let start = steps.len();
+            push_steps(&cap.sub, steps, groups)?;
+            groups.push((cap.index, start..steps.len()));
+        }
         HirKind::Concat(subs) => {
             for sub in subs {
-                push_steps(sub, steps)?;
+                push_steps(sub, steps, groups)?;
             }
         }
         HirKind::Repetition(rep) if rep.min == 1 && rep.max.is_none() && rep.greedy => {
             let mut one = Vec::new();
-            push_steps(&rep.sub, &mut one)?;
+            let mut inner = Vec::new();
+            push_steps(&rep.sub, &mut one, &mut inner)?;
+            if !inner.is_empty() {
+                return None;
+            }
             let [step] = <[Step; 1]>::try_from(one).ok()?;
             if step.repeat {
                 return None;
@@ -226,6 +267,43 @@ mod tests {
     }
 
     #[test]
+    fn groups_are_the_engines() {
+        let patterns = [
+            r"/categories/(\d+)",
+            r"(\d+)",
+            r"(?i)(s)(k+)",
+            r"((?i)s\s)(.)",
+            r"(?<n>[ſS]\s)(x+)",
+            r"((S)(s)) (?<last>K+)",
+            r"(_)&(\S+)",
+        ];
+        let inputs: Vec<String> =
+            inputs().into_iter().chain(["/categories/12 x/categories/3".to_string(), "/categories/".into()]).collect();
+        let mut checked = 0;
+        for p in patterns {
+            let simple = Simple::new(p).unwrap_or_else(|| panic!("{p:?} is a plain run"));
+            let re = regex_automata::meta::Regex::new(p).expect("compiles");
+            for input in &inputs {
+                let engine: Vec<Vec<_>> = re
+                    .captures_iter(input)
+                    .map(|c| (0..re.captures_len()).map(|i| c.get_group(i).map(|m| m.range())).collect())
+                    .collect();
+                let plain: Vec<Vec<_>> = simple_matches(&simple, input)
+                    .into_iter()
+                    .map(|m| {
+                        std::iter::once(Some(m.clone()))
+                            .chain((1..re.captures_len()).map(|i| Some(simple.group(input, m.clone(), i))))
+                            .collect()
+                    })
+                    .collect();
+                assert_eq!(plain, engine, "{p:?} on {input:?}");
+                checked += engine.len();
+            }
+        }
+        assert!(checked > 1000, "{checked} matches compared");
+    }
+
+    #[test]
     fn whitespace_is_the_engines_on_every_character() {
         let simple = Simple::new(r"\s").expect("plain");
         let re = regex_automata::meta::Regex::new(r"\s").expect("compiles");
@@ -249,7 +327,7 @@ mod tests {
     fn patterns_that_may_backtrack_or_look_around_use_the_engine() {
         for p in [
             r"a+a", r"\s+ ", r"(?i)s+S", r"\bWEB\b", r"ab|a", r"a*", r"a?", r"a{2}", r"^a", r"a$", r"", r"(a+)+",
-            r"a+?",
+            r"a+?", r"(a)+", r"(\s)+",
         ] {
             assert!(Simple::new(p).is_none(), "{p:?}");
         }
