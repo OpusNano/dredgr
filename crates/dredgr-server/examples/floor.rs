@@ -576,7 +576,7 @@ fn main() {
             println!("{name}: stack lines written: search {s} over {s_kib} KiB, feed {f} over {f_kib} KiB");
             continue;
         }
-        // `FLOOR_PROFILE=html-search` (or html-parse, json-search, html-feed, json-feed): sample
+        // `FLOOR_PROFILE=html-search` (or html-tokenize, html-parse, json-search, html-feed, json-feed): sample
         // that stage for about five seconds instead of timing everything.
         if let Ok(stage) = std::env::var("FLOOR_PROFILE") {
             let kind = if html { "html" } else { "json" };
@@ -594,6 +594,11 @@ fn main() {
                 // by allocation site: flush everything, search, then time one load of
                 // every line (`touch`).
                 Some("touch") => touch_report(&evictor, &mut || drop(black_box(search()))),
+                Some("tokenize") => sampler::profile(&stage, || {
+                    run_for(&mut || {
+                        black_box(tokenize_dredgr(black_box(&page)));
+                    })
+                }),
                 Some("parse") => {
                     sampler::profile(&stage, || run_for(&mut || drop(black_box(Document::parse(black_box(&page))))))
                 }
