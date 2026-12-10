@@ -103,18 +103,17 @@ impl Attrs<'_> {
         self.last()[0].len += s.len() as u32;
     }
 
-    /// The name and the first run of the value of the attribute being built (no value yet),
-    /// with what separates them in the input (`="` and any whitespace), in one copy: `s` holds
-    /// the name in its first `name_len` bytes and the value from `value_at` on. The bytes
-    /// between belong to no span.
+    /// A new attribute from its name and the first run of its value, with what separates them
+    /// in the input (`="` and any whitespace), in one copy: `s` holds the name in its first
+    /// `name_len` bytes and the value from `value_at` on. The bytes between belong to no span.
     #[inline]
-    fn push_name_and_value(&mut self, s: &str, name_len: usize, value_at: usize) {
+    fn push_attr(&mut self, s: &str, name_len: usize, value_at: usize) {
         let at = self.text.len() as u32;
         self.text.push_str(s);
-        *self.last() = [
+        self.spans.push([
             Span { start: at, len: name_len as u32 },
             Span { start: at + value_at as u32, len: (s.len() - value_at) as u32 },
-        ];
+        ]);
     }
 
     #[inline]
@@ -134,8 +133,7 @@ impl Attrs<'_> {
     #[inline]
     fn last_name_bit(&self) -> u64 {
         let [name, _] = *self.spans.last().expect("an attribute is being built");
-        let first = self.text.as_bytes().get(name.start as usize).copied().unwrap_or(0);
-        1 << (u32::from(first).wrapping_add(name.len.wrapping_mul(7)) & 63)
+        name_bit(self.text.as_bytes().get(name.start as usize).copied().unwrap_or(0), name.len as usize)
     }
 
     /// Whether the last attribute's name repeats an earlier one of the tag whose attributes
@@ -237,6 +235,13 @@ fn scan_name(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> (usize, b
         i += 1;
     }
     (i, upper)
+}
+
+/// [`Attrs::last_name_bit`] of a name of `len` bytes that starts with `first` (as stored, in
+/// lower case).
+#[inline]
+fn name_bit(first: u8, len: usize) -> u64 {
+    1 << (u32::from(first).wrapping_add((len as u32).wrapping_mul(7)) & 63)
 }
 
 #[inline]
@@ -456,9 +461,14 @@ impl<'a> Tokenizer<'a> {
     /// Called when an attribute's name is complete: a later attribute with the same name is
     /// dropped.
     fn finish_attr_name<K: Sink>(&mut self, sink: &mut K) {
-        let attrs = sink.attrs();
-        let bit = attrs.last_name_bit();
-        self.attr_dup = self.attr_bits & bit != 0 && attrs.last_is_duplicate(self.tag.first);
+        let bit = sink.attrs().last_name_bit();
+        self.finish_attr_name_bit(sink, bit);
+    }
+
+    /// [`Tokenizer::finish_attr_name`] given the name's [`name_bit`].
+    #[inline]
+    fn finish_attr_name_bit<K: Sink>(&mut self, sink: &mut K, bit: u64) {
+        self.attr_dup = self.attr_bits & bit != 0 && sink.attrs().last_is_duplicate(self.tag.first);
         self.attr_bits |= bit;
     }
 
@@ -605,10 +615,10 @@ impl<'a> Tokenizer<'a> {
             if name_end == len || bytes[name_end] == 0 {
                 return self.fast_tag_bail(sink, start);
             }
-            self.new_attr(sink);
             let name_start = p;
             p = scan(bytes, name_end, |b| !is_ws(b));
             if bytes.get(p) != Some(&b'=') {
+                self.new_attr(sink);
                 sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                 self.finish_attr_name(sink);
                 if p < len {
@@ -622,6 +632,7 @@ impl<'a> Tokenizer<'a> {
                 None => return self.fast_tag_bail(sink, start),
                 Some(b'>') => {
                     // A missing value: the tag ends here.
+                    self.new_attr(sink);
                     sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                     self.finish_attr_name(sink);
                     self.finish_attr(sink);
@@ -632,12 +643,15 @@ impl<'a> Tokenizer<'a> {
                     p += 1;
                     let mut i = find3(bytes, p, q, b'&', 0);
                     if upper {
+                        self.new_attr(sink);
                         sink.attrs().push_name_lower(&input[name_start..name_end], true);
                         sink.attrs().push_value(&input[p..i]);
                     } else {
-                        sink.attrs().push_name_and_value(&input[name_start..i], name_end - name_start, p - name_start);
+                        self.attr_dup = false;
+                        sink.attrs().push_attr(&input[name_start..i], name_end - name_start, p - name_start);
                     }
-                    self.finish_attr_name(sink);
+                    let bit = name_bit(bytes[name_start].to_ascii_lowercase(), name_end - name_start);
+                    self.finish_attr_name_bit(sink, bit);
                     loop {
                         match bytes.get(i) {
                             None | Some(0) => return self.fast_tag_bail(sink, start),
@@ -665,6 +679,7 @@ impl<'a> Tokenizer<'a> {
                     }
                 }
                 Some(_) => {
+                    self.new_attr(sink);
                     sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                     self.finish_attr_name(sink);
                     loop {
