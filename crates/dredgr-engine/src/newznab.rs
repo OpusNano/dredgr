@@ -18,7 +18,9 @@
 //! an RSS feed (a login page) is a failure, not an empty answer. For Newznab the same, with the
 //! namespaces the other way round.
 
+use std::borrow::Cow;
 use std::fmt;
+use std::ops::Range;
 
 use crate::categories::{CategoryMap, Mapping, STANDARD, wanted};
 use crate::date::{self, Clock, Timestamp};
@@ -177,27 +179,36 @@ impl fmt::Display for FeedError {
 
 impl std::error::Error for FeedError {}
 
-/// The answer as a document: a non-200 status fails (Prowlarr retries a 500 three times, which
-/// is the transport's part), a byte order mark is read past (Prowlarr fails), and HTML
-/// entity names are read as HTML's (Prowlarr replaces them before parsing: `&nbsp;` in a title).
+/// The answer as a document ([`body_text`] read as XML).
 fn document(resp: &Response) -> Result<Document, FeedError> {
+    let body = body_text(resp)?;
+    Document::parse_xml_qualified(&replace_html_entities(&body)).map_err(|e| FeedError::Xml(e.to_string()))
+}
+
+/// The answer's text: a non-200 status fails (Prowlarr retries a 500 three times, which is the
+/// transport's part), and a byte order mark is read past (Prowlarr fails). HTML entity names
+/// are then read as HTML's ([`replace_html_entities`]; Prowlarr replaces them before parsing:
+/// `&nbsp;` in a title).
+fn body_text(resp: &Response) -> Result<Cow<'_, str>, FeedError> {
     if resp.status != 200 {
         return Err(FeedError::Status(resp.status));
     }
-    let text = String::from_utf8_lossy(&resp.body);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    let text = replace_html_entities(text);
-    Document::parse_xml_qualified(&text).map_err(|e| FeedError::Xml(e.to_string()))
+    Ok(match std::str::from_utf8(&resp.body) {
+        Ok(text) => Cow::Borrowed(text.strip_prefix('\u{feff}').unwrap_or(text)),
+        Err(_) => {
+            let text = String::from_utf8_lossy(&resp.body);
+            Cow::Owned(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
+        }
+    })
 }
 
 /// `&name;` with a name of letters that is not one of XML's five, replaced by HTML's text for it
 /// (kept as an XML reference when that text is `<`, `>`, `&`, `"` or `'`); unknown names stay.
-fn replace_html_entities(text: &str) -> std::borrow::Cow<'_, str> {
-    if !text.contains('&') {
-        return text.into();
-    }
+fn replace_html_entities(text: &str) -> Cow<'_, str> {
+    let Some(first) = first_html_entity(text) else { return text.into() };
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
+    out.push_str(&text[..first]);
+    let mut rest = &text[first..];
     while let Some(i) = rest.find('&') {
         out.push_str(&rest[..i]);
         rest = &rest[i..];
@@ -231,15 +242,30 @@ fn replace_html_entities(text: &str) -> std::borrow::Cow<'_, str> {
     out.into()
 }
 
-/// The first `<error>` element anywhere in the document, as the failure it means. Without a key
-/// in the URL, `Missing parameter` says the site wants one; for Newznab also any description
-/// that names `apikey` (learned from Prowlarr's Newznab code; the recorded `nzerrapikey` says
+/// Where the first `&name;` that [`replace_html_entities`] changes starts.
+fn first_html_entity(text: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(k) = text[from..].find('&') {
+        let at = from + k;
+        let rest = &text.as_bytes()[at + 1..];
+        let name_len = rest.iter().take_while(|b| b.is_ascii_alphabetic()).count();
+        if name_len > 0
+            && rest.get(name_len) == Some(&b';')
+            && !matches!(&rest[..name_len], b"amp" | b"lt" | b"gt" | b"quot" | b"apos")
+        {
+            return Some(at);
+        }
+        from = at + 1;
+    }
+    None
+}
+
+/// The failure an `<error>` element means, by its `code` and `description`. Without a key in
+/// the URL, `Missing parameter` says the site wants one; for Newznab also any description that
+/// names `apikey` (learned from Prowlarr's Newznab code; the recorded `nzerrapikey` says
 /// `Missing parameter (apikey)`).
-fn error_of(doc: &Document, url: &str, protocol: Protocol) -> Option<FeedError> {
-    let e = doc.descendants(crate::html::DOCUMENT).find(|&n| doc.is_element(n) && doc.name(n) == "error")?;
-    let code = doc.attr(e, "code").unwrap_or("").trim().to_string();
-    let description = doc.attr(e, "description").unwrap_or("").to_string();
-    Some(match code.parse::<i64>() {
+fn error_of(code: &str, description: &str, url: &str, protocol: Protocol) -> FeedError {
+    match code.parse::<i64>() {
         Ok(100..=199) => FeedError::Auth("Invalid API key".into()),
         _ if !url.contains("apikey=")
             && (description == "Missing parameter"
@@ -248,8 +274,8 @@ fn error_of(doc: &Document, url: &str, protocol: Protocol) -> Option<FeedError> 
             FeedError::Auth("Indexer requires an API key".into())
         }
         _ if description == "Request limit reached" => FeedError::RequestLimit,
-        _ => FeedError::Api { code, description },
-    })
+        _ => FeedError::Api { code: code.to_string(), description: description.to_string() },
+    }
 }
 
 fn child(doc: &Document, parent: NodeId, name: &str) -> Option<NodeId> {
@@ -265,8 +291,10 @@ impl Caps {
     /// caps are read alike (`audio-search` is Newznab's name for music search).
     pub fn parse(resp: &Response, url: &str, protocol: Protocol) -> Result<Caps, FeedError> {
         let doc = document(resp)?;
-        if let Some(e) = error_of(&doc, url, protocol) {
-            return Err(e);
+        // The first `<error>` element anywhere in the document.
+        if let Some(e) = doc.descendants(crate::html::DOCUMENT).find(|&n| doc.is_element(n) && doc.name(n) == "error") {
+            let code = doc.attr(e, "code").unwrap_or("").trim();
+            return Err(error_of(code, doc.attr(e, "description").unwrap_or(""), url, protocol));
         }
         let root = doc
             .root_element()
@@ -582,35 +610,40 @@ impl Indexer {
     /// a weekday that does not fit the date, no enclosure); one without `pubDate` fails the
     /// feed.
     pub fn read(&self, q: &Query, resp: &Response, url: &str, clock: &Clock<'_>) -> Result<Releases, FeedError> {
-        let doc = document(resp)?;
-        if let Some(e) = error_of(&doc, url, self.settings.protocol) {
-            return Err(e);
+        let body = body_text(resp)?;
+        let text = replace_html_entities(&body);
+        let base = release::UrlBase::new(url);
+        let feed = Feed {
+            reader: ItemReader { base: &base, caps: &self.caps, usenet: self.settings.protocol == Protocol::Usenet },
+            query: q,
+            clock,
+            out: Releases::default(),
+            failed: None,
+            depth: 0,
+            root: None,
+            channel: Channel::NotYet,
+            in_item: false,
+            item: Item::default(),
+            capture: None,
+            namespaces: Vec::new(),
+            known_prefix: None,
+            link: String::new(),
+            error: None,
+        };
+        let feed = crate::html::xml::read(&text, feed).map_err(|e| FeedError::Xml(e.to_string()))?;
+        if let Some((code, description)) = feed.error {
+            return Err(error_of(code.trim(), &description, url, self.settings.protocol));
         }
         // A well-formed page that is not RSS (a login page) is no answer at all (Prowlarr reads
         // it as no results).
-        let root = doc.root_element().ok_or_else(|| FeedError::NotTorznab("empty document".into()))?;
-        if doc.name(root) != "rss" {
-            return Err(FeedError::NotTorznab(format!("<{}> instead of <rss>", doc.name(root))));
+        let root = feed.root.ok_or_else(|| FeedError::NotTorznab("empty document".into()))?;
+        if root != "rss" {
+            return Err(FeedError::NotTorznab(format!("<{root}> instead of <rss>")));
         }
-        let mut out = Releases::default();
-        let Some(channel) = child(&doc, root, "channel") else { return Ok(out) };
-        let base = release::UrlBase::new(url);
-        for item in children(&doc, channel, "item") {
-            let reader = ItemReader {
-                doc: &doc,
-                item,
-                base: &base,
-                caps: &self.caps,
-                usenet: self.settings.protocol == Protocol::Usenet,
-            };
-            let mark = out.mark();
-            match reader.read(&mut out, clock) {
-                Ok(Some(v)) if wanted(out.categories_at(v.categories), &q.categories) => out.push_values(v),
-                Ok(_) => out.rollback(mark),
-                Err(e) => return Err(e),
-            }
+        match feed.failed {
+            Some(e) => Err(e),
+            None => Ok(feed.out),
         }
-        Ok(out)
     }
 }
 
@@ -618,75 +651,411 @@ const TORRENT: &str = "application/x-bittorrent";
 const MAGNET: &str = "application/x-bittorrent;x-scheme-handler/magnet";
 const NZB: &str = "application/x-nzb";
 
+/// The `attr` names an item is read by.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Attr {
+    UsenetDate,
+    Seeders,
+    Peers,
+    Leechers,
+    Files,
+    Grabs,
+    Imdb,
+    ImdbId,
+    TmdbId,
+    Tmdb,
+    TvdbId,
+    Tvdb,
+    TvmazeId,
+    Tvmaze,
+    TraktId,
+    Trakt,
+    RageId,
+    DownloadVolumeFactor,
+    UploadVolumeFactor,
+    Tag,
+    Size,
+    MagnetUrl,
+    InfoHash,
+    CoverUrl,
+    Language,
+    Category,
+}
+
+impl Attr {
+    const ALL: [(&'static str, Attr); 26] = [
+        ("usenetdate", Attr::UsenetDate),
+        ("seeders", Attr::Seeders),
+        ("peers", Attr::Peers),
+        ("leechers", Attr::Leechers),
+        ("files", Attr::Files),
+        ("grabs", Attr::Grabs),
+        ("imdb", Attr::Imdb),
+        ("imdbid", Attr::ImdbId),
+        ("tmdbid", Attr::TmdbId),
+        ("tmdb", Attr::Tmdb),
+        ("tvdbid", Attr::TvdbId),
+        ("tvdb", Attr::Tvdb),
+        ("tvmazeid", Attr::TvmazeId),
+        ("tvmaze", Attr::Tvmaze),
+        ("traktid", Attr::TraktId),
+        ("trakt", Attr::Trakt),
+        ("rageid", Attr::RageId),
+        ("downloadvolumefactor", Attr::DownloadVolumeFactor),
+        ("uploadvolumefactor", Attr::UploadVolumeFactor),
+        ("tag", Attr::Tag),
+        ("size", Attr::Size),
+        ("magneturl", Attr::MagnetUrl),
+        ("infohash", Attr::InfoHash),
+        ("coverurl", Attr::CoverUrl),
+        ("language", Attr::Language),
+        ("category", Attr::Category),
+    ];
+
+    /// The attribute named `name`, compared ignoring case (observed: `SEEDERS`, `Category`).
+    fn of(name: &str) -> Option<Attr> {
+        Attr::ALL.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|&(_, a)| a)
+    }
+}
+
+/// Where the reader is with respect to the feed's channel: the root element's first child
+/// named `channel`, whose `item` children are the releases.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Channel {
+    NotYet,
+    In,
+    Done,
+}
+
+/// A text field of an item: the text of the item's first child of that name, or of each.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Title,
+    Guid,
+    Description,
+    Comments,
+    PubDate,
+    Language,
+    Category,
+}
+
+/// What [`ItemReader`] reads of an item's children, gathered as the feed is read. Texts are
+/// byte ranges of `text`.
+#[derive(Default)]
+struct Item<'a> {
+    text: String,
+    title: Option<Range<usize>>,
+    guid: Option<Range<usize>>,
+    description: Option<Range<usize>>,
+    comments: Option<Range<usize>>,
+    pub_date: Option<Range<usize>>,
+    languages: Vec<Range<usize>>,
+    categories: Vec<Range<usize>>,
+    enclosures: Vec<Enclosure<'a>>,
+    /// The `attr` elements in the Torznab or Newznab namespace that have a value and a name
+    /// [`ItemReader`] reads, in order.
+    attrs: Vec<(Attr, Cow<'a, str>)>,
+}
+
+#[derive(Default)]
+struct Enclosure<'a> {
+    kind: Option<Cow<'a, str>>,
+    url: Option<Cow<'a, str>>,
+    length: Option<Cow<'a, str>>,
+}
+
+impl Item<'_> {
+    fn clear(&mut self) {
+        self.text.clear();
+        (self.title, self.guid, self.description, self.comments, self.pub_date) = (None, None, None, None, None);
+        self.languages.clear();
+        self.categories.clear();
+        self.enclosures.clear();
+        self.attrs.clear();
+    }
+
+    fn get(&self, r: &Option<Range<usize>>) -> Option<&str> {
+        r.clone().map(|r| &self.text[r])
+    }
+
+    /// Where a child named `name` (compared ignoring case) puts its text, if anywhere.
+    fn field_of(&self, name: &str) -> Option<Field> {
+        const NAMES: [(&str, Field); 7] = [
+            ("title", Field::Title),
+            ("guid", Field::Guid),
+            ("description", Field::Description),
+            ("comments", Field::Comments),
+            ("pubdate", Field::PubDate),
+            ("language", Field::Language),
+            ("category", Field::Category),
+        ];
+        let field = NAMES.iter().find(|(n, _)| n.eq_ignore_ascii_case(name))?.1;
+        let first = match field {
+            Field::Title => &self.title,
+            Field::Guid => &self.guid,
+            Field::Description => &self.description,
+            Field::Comments => &self.comments,
+            Field::PubDate => &self.pub_date,
+            Field::Language | Field::Category => return Some(field),
+        };
+        first.is_none().then_some(field)
+    }
+
+    fn set(&mut self, field: Field, r: Range<usize>) {
+        match field {
+            Field::Title => self.title = Some(r),
+            Field::Guid => self.guid = Some(r),
+            Field::Description => self.description = Some(r),
+            Field::Comments => self.comments = Some(r),
+            Field::PubDate => self.pub_date = Some(r),
+            Field::Language => self.languages.push(r),
+            Field::Category => self.categories.push(r),
+        }
+    }
+}
+
+/// The feed read in one pass: each item of the channel is read as a release as soon as it ends,
+/// and nothing else of the document is kept but the root's name and its first `<error>`.
+struct Feed<'a, 'r> {
+    reader: ItemReader<'r>,
+    query: &'r Query,
+    clock: &'r Clock<'r>,
+    out: Releases,
+    /// The failure of the first item that fails the feed; no item after it is read.
+    failed: Option<FeedError>,
+    /// Elements open.
+    depth: usize,
+    /// The root element's name, lower case.
+    root: Option<String>,
+    channel: Channel,
+    in_item: bool,
+    item: Item<'a>,
+    /// The item's child whose text is being gathered, and where it starts in `item.text`.
+    capture: Option<(Field, usize)>,
+    /// Attributes that may bind a namespace (named `xmlns…`) of the open elements: the depth of
+    /// their element, name and value, in document order.
+    namespaces: Vec<(usize, &'a str, Cow<'a, str>)>,
+    /// A prefix of `attr` elements (empty for none) and whether `namespaces` bind it to the
+    /// Torznab or Newznab namespace.
+    known_prefix: Option<(&'a str, bool)>,
+    /// The `code` and `description` of the first `<error>` element.
+    error: Option<(String, String)>,
+    /// [`ItemReader::read`]'s buffer.
+    link: String,
+}
+
+/// Whether an attribute named `k` may bind a namespace.
+fn is_xmlns(k: &str) -> bool {
+    k.as_bytes().get(..5).is_some_and(|p| p.eq_ignore_ascii_case(b"xmlns"))
+}
+
+fn attr<'v, 'a>(attrs: &'v [(&'a str, Cow<'a, str>)], name: &str) -> Option<&'v Cow<'a, str>> {
+    attrs.iter().find(|(n, _)| *n == name).map(|(_, v)| v)
+}
+
+impl<'a> Feed<'a, '_> {
+    /// The namespace bound to the prefix of the element `name` (`xmlns:prefix`, or `xmlns`
+    /// without one, compared ignoring case) on the element itself or its nearest ancestor that
+    /// binds it.
+    fn namespace<'s>(&'s self, name: &str, own: &'s [(&'a str, Cow<'a, str>)]) -> Option<&'s str> {
+        let binds = |k: &str| match name.split_once(':') {
+            Some((prefix, _)) => k
+                .as_bytes()
+                .split_at_checked(6)
+                .is_some_and(|(x, p)| x.eq_ignore_ascii_case(b"xmlns:") && p.eq_ignore_ascii_case(prefix.as_bytes())),
+            None => k.eq_ignore_ascii_case("xmlns"),
+        };
+        if let Some((_, v)) = own.iter().find(|(k, _)| binds(k)) {
+            return Some(v);
+        }
+        let mut found = None;
+        for (depth, k, v) in self.namespaces.iter().rev() {
+            if found.is_some_and(|(d, _)| d != *depth) {
+                break;
+            }
+            if binds(k) {
+                found = Some((*depth, v.as_ref()));
+            }
+        }
+        found.map(|(_, v)| v)
+    }
+
+    /// Whether an `attr` element named `name` with attributes `attrs` is in the Torznab or the
+    /// Newznab namespace.
+    fn known_namespace(&mut self, name: &'a str, attrs: &[(&'a str, Cow<'a, str>)]) -> bool {
+        let prefix = name.split_once(':').map_or("", |(p, _)| p);
+        let own = attrs.iter().any(|(k, _)| is_xmlns(k));
+        if !own
+            && let Some((p, known)) = self.known_prefix
+            && p == prefix
+        {
+            return known;
+        }
+        let known = self.namespace(name, attrs).is_some_and(|ns| ns == TORZNAB_NS || ns == NEWZNAB_NS);
+        if !own {
+            self.known_prefix = Some((prefix, known));
+        }
+        known
+    }
+
+    fn item_child(&mut self, name: &'a str, attrs: &mut [(&'a str, Cow<'a, str>)], empty: bool) {
+        let is_attr = match name.as_bytes() {
+            [rest @ .., a, b, c, d] if [a, b, c, d].map(u8::to_ascii_lowercase) == *b"attr" => {
+                rest.is_empty() || rest.ends_with(b":")
+            }
+            _ => false,
+        };
+        if name.eq_ignore_ascii_case("enclosure") {
+            let mut take = |n: &str| attrs.iter_mut().find(|(k, _)| *k == n).map(|(_, v)| std::mem::take(v));
+            let (kind, url, length) = (take("type"), take("url"), take("length"));
+            self.item.enclosures.push(Enclosure { kind, url, length });
+        } else if is_attr {
+            if self.known_namespace(name, attrs)
+                && let Some(a) = attr(attrs, "name").and_then(|n| Attr::of(n))
+                && let Some((_, v)) = attrs.iter_mut().find(|(k, _)| *k == "value")
+            {
+                self.item.attrs.push((a, std::mem::take(v)));
+            }
+        } else if let Some(field) = self.item.field_of(name) {
+            let at = self.item.text.len();
+            if empty {
+                self.item.set(field, at..at);
+            } else {
+                self.capture = Some((field, at));
+            }
+        }
+    }
+
+    fn end_item(&mut self) {
+        if self.failed.is_some() {
+            self.item.clear();
+            return;
+        }
+        let mark = self.out.mark();
+        match self.reader.read(&self.item, &mut self.out, &mut self.link, self.clock) {
+            Ok(Some(v)) if wanted(self.out.categories_at(v.categories), &self.query.categories) => {
+                self.out.push_values(v)
+            }
+            Ok(_) => self.out.rollback(mark),
+            Err(e) => self.failed = Some(e),
+        }
+        self.item.clear();
+    }
+}
+
+impl<'a> crate::html::xml::Sink<'a> for Feed<'a, '_> {
+    fn start(&mut self, name: &'a str, attrs: &mut [(&'a str, Cow<'a, str>)], empty: bool) {
+        let depth = self.depth + 1;
+        if self.error.is_none() && name.eq_ignore_ascii_case("error") {
+            let text = |n: &str| attr(attrs, n).map_or_else(String::new, |v| v.to_string());
+            self.error = Some((text("code"), text("description")));
+        }
+        match depth {
+            1 => self.root = Some(name.to_ascii_lowercase()),
+            2 if self.channel == Channel::NotYet && name.eq_ignore_ascii_case("channel") => {
+                self.channel = if empty { Channel::Done } else { Channel::In }
+            }
+            3 if self.channel == Channel::In && name.eq_ignore_ascii_case("item") => {
+                self.in_item = !empty;
+                if empty {
+                    self.end_item();
+                }
+            }
+            4 if self.in_item => self.item_child(name, attrs, empty),
+            _ => {}
+        }
+        if !empty {
+            self.depth = depth;
+            for (k, v) in attrs.iter() {
+                if is_xmlns(k) {
+                    self.namespaces.push((depth, k, v.clone()));
+                    self.known_prefix = None;
+                }
+            }
+        }
+    }
+
+    fn end(&mut self) {
+        let depth = self.depth;
+        while self.namespaces.last().is_some_and(|&(d, _, _)| d == depth) {
+            self.namespaces.pop();
+            self.known_prefix = None;
+        }
+        match depth {
+            2 if self.channel == Channel::In => self.channel = Channel::Done,
+            3 if self.in_item => {
+                self.in_item = false;
+                self.end_item();
+            }
+            4 => {
+                if let Some((field, at)) = self.capture.take() {
+                    let end = self.item.text.len();
+                    self.item.set(field, at..end);
+                }
+            }
+            _ => {}
+        }
+        self.depth -= 1;
+    }
+
+    fn text(&mut self, text: &str) {
+        if self.capture.is_some() {
+            self.item.text.push_str(text);
+        }
+    }
+
+    fn comment(&mut self, _: &str) {}
+}
+
 struct ItemReader<'a> {
-    doc: &'a Document,
-    item: NodeId,
     base: &'a release::UrlBase<'a>,
     caps: &'a Caps,
     /// A Newznab feed: the item is an nzb file, dated by `usenetdate`, without torrent fields.
     usenet: bool,
 }
 
-/// Whether an element named `name` (qualified) is in `ns`, by the prefix bindings in force.
-fn in_namespace(doc: &Document, el: NodeId, name: &str, ns: &[&str]) -> bool {
-    let attr = match name.split_once(':') {
-        Some((prefix, _)) => format!("xmlns:{prefix}"),
-        None => "xmlns".to_string(),
-    };
-    let mut n = Some(el);
-    while let Some(e) = n {
-        if let Some(uri) = doc.attrs(e).find(|(k, _)| k.eq_ignore_ascii_case(&attr)).map(|(_, v)| v) {
-            return ns.contains(&uri);
-        }
-        n = doc.parent_element(e);
-    }
-    false
-}
-
 impl ItemReader<'_> {
-    fn text(&self, name: &str) -> Option<String> {
-        child(self.doc, self.item, name).map(|e| self.doc.text(e))
-    }
-
-    /// The `attr` elements of the item in the Torznab namespace or the Newznab one: (name, value)
-    /// in order. Prowlarr reads only the indexer's own namespace; a site that writes the other
-    /// one means the same.
-    fn attrs(&self) -> Vec<(&str, &str)> {
-        self.doc
-            .element_children(self.item)
-            .filter(|&e| {
-                let n = self.doc.name(e);
-                (n == "attr" || n.ends_with(":attr")) && in_namespace(self.doc, e, n, &[TORZNAB_NS, NEWZNAB_NS])
-            })
-            .filter_map(|e| Some((self.doc.attr(e, "name")?, self.doc.attr(e, "value")?)))
-            .collect()
-    }
-
-    fn resolve(&self, link: &str) -> Option<String> {
+    /// `link` resolved against the page's address into `out`; nothing for a blank link.
+    fn resolve_into(&self, link: &str, out: &mut String) -> bool {
         let link = link.trim();
-        (!link.is_empty()).then(|| self.base.resolve(link))
+        if !link.is_empty() {
+            self.base.resolve_into(link, out);
+        }
+        !link.is_empty()
+    }
+
+    /// [`ItemReader::resolve_into`] the release's text.
+    fn push_resolved(&self, link: &str, out: &mut Releases) -> Option<release::Span> {
+        let start = out.text_mut().len();
+        self.resolve_into(link, out.text_mut()).then(|| out.span_from(start))
     }
 
     /// The release, `None` when the item is left out; `Err` fails the whole feed.
-    fn read(&self, out: &mut Releases, clock: &Clock<'_>) -> Result<Option<ReleaseValues>, FeedError> {
-        let attrs = self.attrs();
-        // Attribute names compare ignoring case (observed: `SEEDERS`, `Category`).
-        let attr = |name: &str| {
-            attrs.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v).filter(|v| !v.trim().is_empty())
+    /// `link` is a buffer for the release's link.
+    fn read(
+        &self,
+        item: &Item<'_>,
+        out: &mut Releases,
+        link: &mut String,
+        clock: &Clock<'_>,
+    ) -> Result<Option<ReleaseValues>, FeedError> {
+        let attr = |a: Attr| {
+            item.attrs.iter().find(|(k, _)| *k == a).map(|(_, v)| v.as_ref()).filter(|v| !v.trim().is_empty())
         };
-        let all = |name: &'static str| attrs.iter().filter(move |(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| *v);
+        let all = |a: Attr| item.attrs.iter().filter(move |(k, _)| *k == a).map(|(_, v)| v.as_ref());
 
         // A Newznab item is dated by its `usenetdate` when it has one (observed, `nzitems`: it
         // wins over `pubDate`, and a feed date without a zone is UTC). One that does not read
         // falls back to `pubDate` (assumed: not recorded). Without either the feed fails.
-        let usenet_date = if self.usenet { attr("usenetdate").and_then(|d| parse_pub_date(d, clock)) } else { None };
+        let usenet_date =
+            if self.usenet { attr(Attr::UsenetDate).and_then(|d| parse_pub_date(d, clock)) } else { None };
         let published = match usenet_date {
             Some(t) => t,
             None => {
-                let Some(date_text) = self.text("pubdate").filter(|d| !d.trim().is_empty()) else {
+                let Some(date_text) = item.get(&item.pub_date).filter(|d| !d.trim().is_empty()) else {
                     return Err(FeedError::MissingDate);
                 };
-                let Some(published) = parse_pub_date(&date_text, clock) else { return Ok(None) };
+                let Some(published) = parse_pub_date(date_text, clock) else { return Ok(None) };
                 published
             }
         };
@@ -696,9 +1065,8 @@ impl ItemReader<'_> {
         // too). The nzb: the enclosure of the nzb type, else one without a type (observed: a
         // torrent enclosure before it is passed over). An item whose enclosures are all of
         // another kind, or that has none, is left out.
-        let enclosures: Vec<NodeId> = children(self.doc, self.item, "enclosure").collect();
-        let typed = |t: &str| enclosures.iter().copied().find(|&e| self.doc.attr(e, "type") == Some(t));
-        let untyped = || enclosures.iter().copied().find(|&e| self.doc.attr(e, "type").is_none());
+        let typed = |t: &str| item.enclosures.iter().find(|e| e.kind.as_deref() == Some(t));
+        let untyped = || item.enclosures.iter().find(|e| e.kind.is_none());
         let chosen = if self.usenet {
             typed(NZB).or_else(untyped)
         } else {
@@ -707,21 +1075,25 @@ impl ItemReader<'_> {
         let Some(enclosure) = chosen else {
             return Ok(None);
         };
-        let Some(link) = self.doc.attr(enclosure, "url").and_then(|u| self.resolve(u)) else { return Ok(None) };
+        link.clear();
+        if !enclosure.url.as_deref().is_some_and(|u| self.resolve_into(u, link)) {
+            return Ok(None);
+        }
+        let link = link.as_str();
 
         // Numbers that do not read fail the item (observed for `seeders`); missing ones stay
         // missing. An nzb has no peers: a Newznab site's `seeders` is not read (observed).
-        let int = |name: &str| -> Result<Option<i64>, ()> {
+        let int = |a: Attr| -> Result<Option<i64>, ()> {
             if self.usenet {
                 return Ok(None);
             }
-            attr(name).map(|v| v.trim().parse::<i32>().map(i64::from).map_err(|_| ())).transpose()
+            attr(a).map(|v| v.trim().parse::<i32>().map(i64::from).map_err(|_| ())).transpose()
         };
-        let Ok(seeders) = int("seeders") else { return Ok(None) };
-        let peers = match int("peers") {
+        let Ok(seeders) = int(Attr::Seeders) else { return Ok(None) };
+        let peers = match int(Attr::Peers) {
             Err(()) => return Ok(None),
             Ok(Some(p)) => Some(p),
-            Ok(None) => match (seeders, attr("leechers")) {
+            Ok(None) => match (seeders, attr(Attr::Leechers)) {
                 (Some(s), Some(l)) => match l.trim().parse::<i32>() {
                     Ok(l) => Some(s + i64::from(l)),
                     Err(_) => return Ok(None),
@@ -730,17 +1102,17 @@ impl ItemReader<'_> {
             },
         };
         let count = |v: Option<i64>| v.map(|n| n.max(0) as u64);
-        let id = |names: &[&str]| {
+        let id = |names: &[Attr]| {
             names
                 .iter()
-                .find_map(|n| attr(n).and_then(|v| v.trim().parse::<i32>().ok()))
+                .find_map(|&n| attr(n).and_then(|v| v.trim().parse::<i32>().ok()))
                 .filter(|&n| n > 0)
                 .map(|n| n as u64)
         };
         // An IMDb id may carry its `tt` (Prowlarr then reads none).
-        let imdb = ["imdb", "imdbid"]
+        let imdb = [Attr::Imdb, Attr::ImdbId]
             .iter()
-            .find_map(|n| {
+            .find_map(|&n| {
                 attr(n).and_then(|v| {
                     let v = v.trim();
                     v.strip_prefix("tt").unwrap_or(v).parse::<i32>().ok()
@@ -749,8 +1121,8 @@ impl ItemReader<'_> {
             .filter(|&n| n > 0)
             .map(|n| n as u64);
         let factor =
-            |name: &str| attr(name).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
-        let (down, up) = (factor("downloadvolumefactor"), factor("uploadvolumefactor"));
+            |a: Attr| attr(a).and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite()).unwrap_or(1.0);
+        let (down, up) = (factor(Attr::DownloadVolumeFactor), factor(Attr::UploadVolumeFactor));
         // An nzb has no ratio, so no flags (stated as none).
         let mut flags = tags::STATED;
         if !self.usenet {
@@ -763,57 +1135,52 @@ impl ItemReader<'_> {
             if down == 0.0 {
                 flags |= tags::FREELEECH;
             }
-            if all("tag").any(|t| t.eq_ignore_ascii_case("internal")) {
+            if all(Attr::Tag).any(|t| t.eq_ignore_ascii_case("internal")) {
                 flags |= tags::INTERNAL;
             }
-            if all("tag").any(|t| t.eq_ignore_ascii_case("scene")) {
+            if all(Attr::Tag).any(|t| t.eq_ignore_ascii_case("scene")) {
                 flags |= tags::SCENE;
             }
         }
-        let size = attr("size")
+        let size = attr(Attr::Size)
             .and_then(|v| v.trim().parse::<i64>().ok())
-            .or_else(|| self.doc.attr(enclosure, "length").and_then(|v| v.trim().parse::<i64>().ok()))
+            .or_else(|| enclosure.length.as_deref().and_then(|v| v.trim().parse::<i64>().ok()))
             .unwrap_or(0);
 
-        let title = self.text("title").unwrap_or_else(|| "Unknown".to_string());
-        let mut v = ReleaseValues::new(out.push_text(&title));
-        v.guid = self.text("guid").map(|g| out.push_text(&g));
-        v.description = self.text("description").filter(|d| !d.is_empty()).map(|d| out.push_text(&d));
-        v.details = self
-            .text("comments")
-            .and_then(|c| self.resolve(c.trim_end_matches("#comments")))
-            .map(|d| out.push_text(&d));
+        let title = item.get(&item.title).unwrap_or("Unknown");
+        let mut v = ReleaseValues::new(out.push_text(title));
+        v.guid = item.get(&item.guid).map(|g| out.push_text(g));
+        v.description = item.get(&item.description).filter(|d| !d.is_empty()).map(|d| out.push_text(d));
+        v.details = item.get(&item.comments).and_then(|mut c| {
+            while let Some(rest) = c.strip_suffix("#comments") {
+                c = rest;
+            }
+            self.push_resolved(c, out)
+        });
         if self.usenet {
-            v.download = Some(out.push_text(&link));
+            v.download = Some(out.push_text(link));
         } else {
-            let magnet_attr = attr("magneturl").filter(|m| m.trim().starts_with("magnet:")).map(str::trim);
+            let magnet_attr = attr(Attr::MagnetUrl).filter(|m| m.trim().starts_with("magnet:")).map(str::trim);
             if link.starts_with("magnet:") {
-                v.magnet = Some(out.push_text(&link));
+                v.magnet = Some(out.push_text(link));
             } else {
-                v.download = Some(out.push_text(&link));
+                v.download = Some(out.push_text(link));
                 v.magnet = magnet_attr.map(|m| out.push_text(m));
             }
             // The info hash: the attribute, else the magnet's (Prowlarr reads only the attribute);
             // written empty when there is neither (observed).
-            let hash = attr("infohash")
-                .map(|h| h.trim().to_string())
+            let hash = attr(Attr::InfoHash)
+                .map(|h| Cow::Borrowed(h.trim()))
                 .or_else(|| {
-                    magnet_attr
-                        .or(link.starts_with("magnet:").then_some(link.as_str()))
-                        .and_then(release::magnet_infohash)
+                    magnet_attr.or(link.starts_with("magnet:").then_some(link)).and_then(release::magnet_infohash_str)
                 })
                 .unwrap_or_default();
             v.infohash = Some(out.push_text(&hash));
         }
-        v.poster = attr("coverurl").and_then(|c| self.resolve(c)).map(|p| out.push_text(&p));
-        let mut languages: Vec<&str> = all("language").filter(|l| !l.trim().is_empty()).collect();
-        let elements: Vec<String>;
+        v.poster = attr(Attr::CoverUrl).and_then(|c| self.push_resolved(c, out));
+        let mut languages: Vec<&str> = all(Attr::Language).filter(|l| !l.trim().is_empty()).collect();
         if languages.is_empty() {
-            elements = children(self.doc, self.item, "language")
-                .map(|e| self.doc.text(e))
-                .filter(|l| !l.trim().is_empty())
-                .collect();
-            languages = elements.iter().map(String::as_str).collect();
+            languages = item.languages.iter().map(|r| &item.text[r.clone()]).filter(|l| !l.trim().is_empty()).collect();
         }
         // Newznab sites list languages in one value: `English, French` is two (observed).
         if self.usenet {
@@ -825,13 +1192,11 @@ impl ItemReader<'_> {
 
         // Categories: the `category` attributes, else `<category>` elements, through the caps;
         // a standard id the caps do not list is kept as itself (Prowlarr drops it).
-        let mut cats: Vec<String> = all("category").map(|c| c.trim().to_string()).collect();
-        if cats.is_empty() {
-            cats = children(self.doc, self.item, "category").map(|e| self.doc.text(e).trim().to_string()).collect();
-        }
+        let from_attrs = all(Attr::Category).next().is_some();
+        let elements = item.categories.iter().map(|r| &item.text[r.clone()]).filter(|_| !from_attrs);
         let mark = out.mark();
         let from = out.categories_mut().len();
-        for c in &cats {
+        for c in all(Attr::Category).chain(elements).map(str::trim) {
             let before = out.categories_mut().len();
             self.caps.map.add_release_categories(c, out.categories_mut(), from);
             if out.categories_mut().len() == before
@@ -847,8 +1212,8 @@ impl ItemReader<'_> {
 
         v.size = Some(size);
         // Written as 0 when the site gives none (observed).
-        v.files = Some(id(&["files"]).unwrap_or(0));
-        v.grabs = Some(id(&["grabs"]).unwrap_or(0));
+        v.files = Some(id(&[Attr::Files]).unwrap_or(0));
+        v.grabs = Some(id(&[Attr::Grabs]).unwrap_or(0));
         v.seeders = count(seeders);
         v.peers = count(peers);
         v.published = published;
@@ -857,11 +1222,11 @@ impl ItemReader<'_> {
             v.upload_volume_factor = Some(up);
         }
         v.imdb = imdb;
-        v.tmdb = id(&["tmdbid", "tmdb"]);
-        v.tvdb = id(&["tvdbid", "tvdb"]);
-        v.tvmaze = id(&["tvmazeid", "tvmaze"]);
-        v.trakt = id(&["traktid", "trakt"]);
-        v.tvrage = id(&["rageid"]);
+        v.tmdb = id(&[Attr::TmdbId, Attr::Tmdb]);
+        v.tvdb = id(&[Attr::TvdbId, Attr::Tvdb]);
+        v.tvmaze = id(&[Attr::TvmazeId, Attr::Tvmaze]);
+        v.trakt = id(&[Attr::TraktId, Attr::Trakt]);
+        v.tvrage = id(&[Attr::RageId]);
         v.tags = flags;
         Ok(Some(v))
     }
@@ -889,13 +1254,15 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
         Some((w, rest)) => (Some(w.trim()), rest),
         None => (None, t),
     };
-    let parts: Vec<&str> = rest.split_ascii_whitespace().collect();
-    let [day, month, year, time, zone @ ..] = parts.as_slice() else { return None };
-    if zone.len() > 1 {
+    let mut parts = rest.split_ascii_whitespace();
+    let (day, month, year, time) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+    let zone = parts.next();
+    if parts.next().is_some() {
         return None;
     }
+    let first3 = |w: &str| w.as_bytes().get(..3).map(<[u8]>::to_ascii_lowercase);
     let day: u32 = day.parse().ok().filter(|d| (1..=31).contains(d))?;
-    let month = MONTHS.iter().position(|m| month.len() >= 3 && month[..3].eq_ignore_ascii_case(m))? as u32 + 1;
+    let month = first3(month).and_then(|m| MONTHS.iter().position(|n| n.as_bytes() == m))? as u32 + 1;
     let year: i64 = match (year.len(), year.parse::<i64>().ok()?) {
         (4, y) => y,
         (2, y) => {
@@ -917,7 +1284,7 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
     if hms.next().is_some() {
         return None;
     }
-    let offset: i64 = match zone.first() {
+    let offset: i64 = match zone {
         None => 0,
         Some(z)
             if (z.starts_with('+') || z.starts_with('-'))
@@ -944,8 +1311,8 @@ fn rfc822(t: &str) -> Option<Option<Timestamp>> {
         return Some(None);
     }
     if let Some(w) = weekday {
-        let ok = w.len() >= 3
-            && DAYS.iter().position(|d| w[..3].eq_ignore_ascii_case(d)) == Some(((days + 4).rem_euclid(7)) as usize);
+        let ok = first3(w).and_then(|w| DAYS.iter().position(|d| d.as_bytes() == w))
+            == Some(((days + 4).rem_euclid(7)) as usize);
         if !ok {
             return Some(None);
         }
@@ -972,6 +1339,8 @@ mod tests {
         assert_eq!(rfc822("Mon, 10 Nov 2026 10:00:00 +0000"), Some(None), "wrong weekday");
         assert_eq!(rfc822("Mon, 31 Nov 2026 10:00:00 +0000"), Some(None), "no such day");
         assert_eq!(rfc822("2026-11-10T10:00:00Z"), None);
+        assert_eq!(rfc822("Tué, 10 abé 2026 10:00:00 +0000"), None, "a month cut inside a character");
+        assert_eq!(rfc822("Tué, 10 Nov 2026 10:00:00 +0000"), Some(None), "a weekday cut inside a character");
     }
 
     #[test]

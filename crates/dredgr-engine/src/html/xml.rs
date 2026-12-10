@@ -1,6 +1,8 @@
 //! XML documents (definitions' `response: type: xml`), read into the same arena [`Document`] as
 //! HTML pages so that the CSS selectors, the row walk and the field rules work on both
 //! unchanged.
+//! [`read`] reports a document to a [`Sink`] instead, without building a tree (Torznab and
+//! Newznab feeds).
 //!
 //! A strict, non-validating reader of XML 1.0: elements, attributes, text, CDATA sections,
 //! comments, the five predefined entities, character references, and the general entities a
@@ -26,6 +28,7 @@
 //! subset Prowlarr 3.1 reads, but it leaves a character reference in a declared entity's value as
 //! text, which dredgr expands (`xml-entity-char-ref`).
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use super::tree::T;
@@ -52,45 +55,128 @@ pub(super) fn parse(text: &str) -> Result<Document, XmlError> {
 }
 
 /// [`parse`]; with `qualified`, elements keep their whole name, prefix included, lower-cased
-/// (`torznab:attr`, `media:title`): for readers that must tell namespaces apart (Torznab feeds,
-/// [`crate::newznab`]) rather than match selectors.
+/// (`torznab:attr`, `media:title`): for readers that must tell namespaces apart rather than
+/// match selectors.
 pub(super) fn parse_named(text: &str, qualified: bool) -> Result<Document, XmlError> {
+    let builder = TreeBuilder { doc: Document::with_capacity(text.len()), open: Vec::new(), qualified };
+    let mut doc = read(text, builder)?.doc;
+    doc.index();
+    Ok(doc)
+}
+
+/// What the reader reports of a document, in document order. The reader checks well-formedness
+/// as it goes, so a sink may see the start of a document that fails later: only a sink returned
+/// by [`read`] has seen a well-formed one.
+pub trait Sink<'a> {
+    /// A start tag: its name and its attributes' names as written, the values decoded, in
+    /// source order, the sink's to take. An empty element (`<a/>`) has no [`Sink::end`].
+    fn start(&mut self, name: &'a str, attrs: &mut [(&'a str, Cow<'a, str>)], empty: bool);
+    /// The end of the innermost open element.
+    fn end(&mut self);
+    /// Text of the innermost open element (a CDATA section's too), never empty; one run of text
+    /// may come in several pieces.
+    fn text(&mut self, text: &str);
+    /// A comment, inside or outside the root element.
+    fn comment(&mut self, text: &str);
+}
+
+/// Read a whole XML document into `sink`, returned when the document is well-formed: the same
+/// reader, rules and limits as [`Document::parse_xml`], without building a tree.
+pub fn read<'a, S: Sink<'a>>(text: &'a str, sink: S) -> Result<S, XmlError> {
     let mut r = Reader {
         s: text.as_bytes(),
         text,
         i: 0,
-        doc: Document::with_capacity(text.len()),
+        sink,
         open: Vec::new(),
         entities: HashMap::new(),
         from_entities: 0,
+        attrs: Vec::new(),
         attr_names: Vec::new(),
         attr_set: HashSet::new(),
         root_seen: false,
-        qualified,
     };
     r.run()?;
-    Ok(r.doc)
+    Ok(r.sink)
 }
 
-struct Reader<'a> {
+struct TreeBuilder {
+    doc: Document,
+    /// The open elements.
+    open: Vec<NodeId>,
+    /// Names keep their prefix ([`parse_named`]).
+    qualified: bool,
+}
+
+impl TreeBuilder {
+    fn parent(&self) -> NodeId {
+        self.open.last().copied().unwrap_or(DOCUMENT)
+    }
+}
+
+impl<'a> Sink<'a> for TreeBuilder {
+    fn start(&mut self, raw: &'a str, attrs: &mut [(&'a str, Cow<'a, str>)], empty: bool) {
+        let first = self.doc.attrs.len() as u32;
+        for (name, value) in attrs.iter() {
+            let n = self.doc.push_str(name);
+            let v = self.doc.push_str(value);
+            self.doc.attrs.push([n, v]);
+        }
+        let name = element_name(&mut self.doc, raw, self.qualified);
+        let parent = self.parent();
+        let id =
+            self.doc.push_child(parent, NodeData::Element { name, ns: Ns::Xml, attrs: (first, attrs.len() as u32) });
+        if !empty {
+            self.open.push(id);
+        }
+    }
+
+    fn end(&mut self) {
+        self.open.pop();
+    }
+
+    /// Joined with text just before it (a CDATA section and the text around it are one run, as
+    /// `textContent` reads them).
+    fn text(&mut self, text: &str) {
+        let parent = self.parent();
+        if let Some(last) = self.doc.last_child(parent)
+            && let NodeData::Text(span) = self.doc.nodes[last].data
+            && span.end() == self.doc.strings.len()
+        {
+            self.doc.strings.push_str(text);
+            self.doc.nodes[last].data = NodeData::Text(Span { start: span.start, len: span.len + text.len() as u32 });
+            return;
+        }
+        let span = self.doc.push_str(text);
+        self.doc.push_child(parent, NodeData::Text(span));
+    }
+
+    fn comment(&mut self, text: &str) {
+        let span = self.doc.push_str(text);
+        let parent = self.parent();
+        self.doc.push_child(parent, NodeData::Comment(span));
+    }
+}
+
+struct Reader<'a, S> {
     s: &'a [u8],
     text: &'a str,
     i: usize,
-    doc: Document,
-    /// Open elements: node and the name as written (for the end tag's check).
-    open: Vec<(NodeId, &'a str)>,
+    sink: S,
+    /// The names of the open elements as written (for the end tag's check).
+    open: Vec<&'a str>,
     /// General entities of the internal subset by name: replacement text and its length in
     /// UTF-16 code units.
     entities: HashMap<&'a str, (String, usize)>,
     /// UTF-16 code units the references to `entities` have added so far.
     from_entities: usize,
+    /// The attributes of the start tag being read.
+    attrs: Vec<(&'a str, Cow<'a, str>)>,
     /// The names of the start tag's first [`LINEAR_ATTRS`] attributes, as written.
     attr_names: Vec<&'a str>,
     /// The names of all the start tag's attributes once it has more than [`LINEAR_ATTRS`].
     attr_set: HashSet<&'a str>,
     root_seen: bool,
-    /// Names keep their prefix ([`parse_named`]).
-    qualified: bool,
 }
 
 /// The deepest element nesting read, the root element being at depth 1; a deeper element fails
@@ -107,13 +193,44 @@ pub const MAX_FROM_ENTITIES: usize = 10_000_000;
 const LINEAR_ATTRS: usize = 16;
 
 #[inline]
-fn is_name_start(c: u8) -> bool {
+const fn is_name_start(c: u8) -> bool {
     c.is_ascii_alphabetic() || c == b'_' || c == b':' || c >= 0x80
 }
 
-#[inline]
-fn is_name_char(c: u8) -> bool {
+const fn is_name_char(c: u8) -> bool {
     is_name_start(c) || c.is_ascii_digit() || c == b'-' || c == b'.'
+}
+
+/// [`is_name_char`] by byte.
+const NAME_CHAR: [bool; 256] = {
+    let mut t = [false; 256];
+    let mut c = 0;
+    while c < 256 {
+        t[c] = is_name_char(c as u8);
+        c += 1;
+    }
+    t
+};
+
+/// The offset of the first byte of `s` that is one of `bytes`, looked for eight bytes at a time.
+fn find_any<const N: usize>(s: &[u8], bytes: [u8; N]) -> Option<usize> {
+    const ONES: u64 = 0x0101_0101_0101_0101;
+    const HIGH: u64 = 0x8080_8080_8080_8080;
+    // A high bit set in each byte of `w` equal to `x`; a borrow may also set it in a byte above
+    // the first equal one, never below it.
+    let equal = |w: u64, x: u8| {
+        let v = w ^ (ONES * u64::from(x));
+        v.wrapping_sub(ONES) & !v & HIGH
+    };
+    let (chunks, rest) = s.as_chunks::<8>();
+    for (i, chunk) in chunks.iter().enumerate() {
+        let w = u64::from_le_bytes(*chunk);
+        let m = bytes.iter().fold(0, |m, &x| m | equal(w, x));
+        if m != 0 {
+            return Some(i * 8 + (m.trailing_zeros() / 8) as usize);
+        }
+    }
+    rest.iter().position(|x| bytes.contains(x)).map(|k| chunks.len() * 8 + k)
 }
 
 #[inline]
@@ -121,7 +238,7 @@ fn is_ws(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\r')
 }
 
-impl<'a> Reader<'a> {
+impl<'a, S: Sink<'a>> Reader<'a, S> {
     fn err<T>(&self, what: &'static str) -> Result<T, XmlError> {
         Err(XmlError { at: self.i, what })
     }
@@ -148,15 +265,8 @@ impl<'a> Reader<'a> {
         if !self.s.get(self.i).copied().is_some_and(is_name_start) {
             return self.err("expected a name");
         }
-        self.i += 1;
-        while self.s.get(self.i).copied().is_some_and(is_name_char) {
-            self.i += 1;
-        }
+        self.i += 1 + self.s[self.i + 1..].iter().take_while(|&&c| NAME_CHAR[usize::from(c)]).count();
         Ok(&self.text[from..self.i])
-    }
-
-    fn parent(&self) -> NodeId {
-        self.open.last().map_or(DOCUMENT, |&(id, _)| id)
     }
 
     fn run(&mut self) -> Result<(), XmlError> {
@@ -183,7 +293,6 @@ impl<'a> Reader<'a> {
         if !self.root_seen {
             return self.err("no root element");
         }
-        self.doc.index();
         Ok(())
     }
 
@@ -212,10 +321,7 @@ impl<'a> Reader<'a> {
             self.i = end;
             return self.err("`--` inside a comment");
         }
-        let text = normalise_newlines(&self.text[self.i..end]);
-        let span = self.doc.push_str(&text);
-        let parent = self.parent();
-        self.doc.push_child(parent, NodeData::Comment(span));
+        self.sink.comment(&normalise_newlines(&self.text[self.i..end]));
         self.i = end + 3;
         Ok(())
     }
@@ -227,7 +333,9 @@ impl<'a> Reader<'a> {
         self.i += 9;
         let Some(end) = self.find(b"]]>") else { return self.err("unclosed CDATA section") };
         let raw = &self.text[self.i..end];
-        self.push_text(&normalise_newlines(raw));
+        if !raw.is_empty() {
+            self.sink.text(&normalise_newlines(raw));
+        }
         self.i = end + 3;
         Ok(())
     }
@@ -236,7 +344,16 @@ impl<'a> Reader<'a> {
     /// only white space may stand.
     fn text_run(&mut self) -> Result<(), XmlError> {
         let from = self.i;
-        let end = self.s[from..].iter().position(|&c| c == b'<').map_or(self.s.len(), |k| from + k);
+        let plain = find_any(&self.s[from..], *b"<&\r]").map_or(self.s.len(), |k| from + k);
+        if !self.open.is_empty() && self.s.get(plain).is_none_or(|&c| c == b'<') {
+            let text = &self.text[from..plain];
+            self.i = plain;
+            if !text.is_empty() {
+                self.sink.text(text);
+            }
+            return Ok(());
+        }
+        let end = self.text[from..].find('<').map_or(self.s.len(), |k| from + k);
         if self.open.is_empty() {
             if self.s[from..end].iter().all(|&c| is_ws(c)) {
                 self.i = end;
@@ -244,24 +361,37 @@ impl<'a> Reader<'a> {
             }
             return self.err("text outside the root element");
         }
-        let mut out = String::with_capacity(end - from);
-        self.decode(end, &mut out, false)?;
-        self.push_text(&out);
+        let text = self.decode(end, false)?;
+        if !text.is_empty() {
+            self.sink.text(&text);
+        }
         Ok(())
     }
 
-    /// Decode from the cursor up to `end` into `out`: references and line ends.
-    fn decode(&mut self, end: usize, out: &mut String, attr: bool) -> Result<(), XmlError> {
-        let mut plain = self.i;
+    /// Decode from the cursor up to `end`: references and line ends; the input itself when it
+    /// has neither.
+    fn decode(&mut self, end: usize, attr: bool) -> Result<Cow<'a, str>, XmlError> {
+        let from = self.i;
+        let mut out: Option<String> = None;
+        let mut plain = from;
+        let third = if attr { b'<' } else { b']' };
         while self.i < end {
-            let c = self.s[self.i];
-            match c {
+            match find_any(&self.s[self.i..end], [b'&', b'\r', third]) {
+                Some(k) => self.i += k,
+                None => {
+                    self.i = end;
+                    break;
+                }
+            }
+            match self.s[self.i] {
                 b'&' => {
+                    let out = out.get_or_insert_with(|| String::with_capacity(end - from));
                     out.push_str(&self.text[plain..self.i]);
                     self.reference(out)?;
                     plain = self.i;
                 }
                 b'\r' => {
+                    let out = out.get_or_insert_with(|| String::with_capacity(end - from));
                     out.push_str(&self.text[plain..self.i]);
                     out.push('\n');
                     self.i += if self.s.get(self.i + 1) == Some(&b'\n') { 2 } else { 1 };
@@ -272,8 +402,13 @@ impl<'a> Reader<'a> {
                 _ => self.i += 1,
             }
         }
-        out.push_str(&self.text[plain..end]);
-        Ok(())
+        Ok(match out {
+            None => Cow::Borrowed(&self.text[from..end]),
+            Some(mut out) => {
+                out.push_str(&self.text[plain..end]);
+                Cow::Owned(out)
+            }
+        })
     }
 
     fn reference(&mut self, out: &mut String) -> Result<(), XmlError> {
@@ -343,25 +478,6 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// Append text to the open element, joined with text just before it (a CDATA section and the
-    /// text around it are one run, as `textContent` reads them).
-    fn push_text(&mut self, text: &str) {
-        if text.is_empty() {
-            return;
-        }
-        let parent = self.parent();
-        if let Some(last) = self.doc.last_child(parent)
-            && let NodeData::Text(span) = self.doc.nodes[last].data
-            && span.end() == self.doc.strings.len()
-        {
-            self.doc.strings.push_str(text);
-            self.doc.nodes[last].data = NodeData::Text(Span { start: span.start, len: span.len + text.len() as u32 });
-            return;
-        }
-        let span = self.doc.push_str(text);
-        self.doc.push_child(parent, NodeData::Text(span));
-    }
-
     fn start_tag(&mut self) -> Result<(), XmlError> {
         if self.open.is_empty() && self.root_seen {
             return self.err("a second root element");
@@ -371,7 +487,7 @@ impl<'a> Reader<'a> {
         }
         self.i += 1;
         let raw = self.name()?;
-        let first = self.doc.attrs.len() as u32;
+        self.attrs.clear();
         self.attr_names.clear();
         self.attr_set.clear();
         loop {
@@ -394,18 +510,21 @@ impl<'a> Reader<'a> {
                 _ => return self.err("attribute value without quotes"),
             };
             self.i += 1;
-            let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else {
-                return self.err("unclosed attribute value");
+            let from = self.i;
+            let (value, end) = match find_any(&self.s[from..], [q, b'&', b'\r', b'<']) {
+                Some(k) if self.s[from + k] == q => (Cow::Borrowed(&self.text[from..from + k]), from + k),
+                _ => {
+                    let Some(end) = self.text[from..].find(char::from(q)).map(|k| from + k) else {
+                        return self.err("unclosed attribute value");
+                    };
+                    (self.decode(end, true)?, end)
+                }
             };
-            let mut value = String::with_capacity(end - self.i);
-            self.decode(end, &mut value, true)?;
             self.i = end + 1;
             if self.duplicate_attr(name) {
                 return self.err("duplicate attribute");
             }
-            let n = self.doc.push_str(name);
-            let v = self.doc.push_str(&value);
-            self.doc.attrs.push([n, v]);
+            self.attrs.push((name, value));
         }
         let empty = self.s[self.i] == b'/';
         if empty {
@@ -416,13 +535,10 @@ impl<'a> Reader<'a> {
         } else {
             self.i += 1;
         }
-        let count = self.doc.attrs.len() as u32 - first;
-        let name = element_name(&mut self.doc, raw, self.qualified);
-        let parent = self.parent();
-        let id = self.doc.push_child(parent, NodeData::Element { name, ns: Ns::Xml, attrs: (first, count) });
+        self.sink.start(raw, &mut self.attrs, empty);
         self.root_seen = true;
         if !empty {
-            self.open.push((id, raw));
+            self.open.push(raw);
         }
         Ok(())
     }
@@ -449,12 +565,12 @@ impl<'a> Reader<'a> {
         if self.s.get(self.i) != Some(&b'>') {
             return self.err("expected `>` to end an end tag");
         }
-        match self.open.last() {
-            Some(&(_, open)) if open == name => {}
-            _ => return self.err("end tag does not match the open element"),
+        if self.open.last() != Some(&name) {
+            return self.err("end tag does not match the open element");
         }
         self.i += 1;
         self.open.pop();
+        self.sink.end();
         Ok(())
     }
 
@@ -520,7 +636,7 @@ impl<'a> Reader<'a> {
                 let value = match self.s.get(self.i) {
                     Some(&q @ (b'"' | b'\'')) => {
                         self.i += 1;
-                        let Some(end) = self.s[self.i..].iter().position(|&c| c == q).map(|k| self.i + k) else {
+                        let Some(end) = self.text[self.i..].find(char::from(q)).map(|k| self.i + k) else {
                             return self.err("unclosed entity value");
                         };
                         let mut v = String::new();
