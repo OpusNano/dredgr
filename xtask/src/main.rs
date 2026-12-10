@@ -75,6 +75,9 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::from(2);
     }
+    if timed(&task, &sub) {
+        http::reuse_freed_memory();
+    }
     let ab_builds_before_entering_rig = task == "bench" && sub == "--ab" && !rig::contained();
     let _soak_quiet = (!ab_builds_before_entering_rig
         && (matches!(task.as_str(), "baseline" | "bench" | "ab" | "arr" | "floor" | "floor-ab" | "pgo" | "decode")

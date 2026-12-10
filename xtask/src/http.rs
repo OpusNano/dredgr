@@ -165,6 +165,19 @@ pub fn get_pieces(url: &str, accept: &str, timeout_s: u64) -> Result<(Reply, Vec
     Ok((reply, arrivals))
 }
 
+/// Lets the client read each answer into memory it has used before: by default glibc maps a
+/// block over 128 kB on its own and gives freed space at the heap's top back to the kernel, so
+/// every answer's read page-faults (19 to 35 faults a search for a 141 kB answer, measured) and
+/// the bench counts that as the system's time. Call before other threads start.
+pub fn reuse_freed_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: `mallopt` only changes allocator parameters; called before other threads start.
+    unsafe {
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 4 << 20);
+        libc::mallopt(libc::M_TRIM_THRESHOLD, 32 << 20);
+    }
+}
+
 /// A small HTTP/1.1 client for the measured requests: kept-alive
 /// plain sockets, one large read per available chunk, the body read straight into its final
 /// buffer, so that the bench measures the systems under test, not itself.

@@ -954,8 +954,8 @@ fn overhead_rows(
     let spacing = cs[0].spacing;
     let offset = spacing / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
-    // Per system and row: (token, reply, first of its round, probe).
-    type Sample = (String, Reply, bool, Option<[u64; 3]>);
+    // Per system and row: (token, reply without its body, first of its round, probe, body length).
+    type Sample = (String, Reply, bool, Option<[u64; 3]>, usize);
     let mut taken: Vec<Vec<Vec<Sample>>> =
         cs.iter().map(|_| rows.iter().map(|_| Vec::with_capacity(samples)).collect()).collect();
     let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
@@ -987,7 +987,11 @@ fn overhead_rows(
                 let label = rows[row].1;
                 assert_eq!(reply.status, 200, "{label}: status {} body {:.200}", reply.status, reply.body);
                 assert_eq!(items(&reply.body), items_of(kind), "{label}: expected {} items", items_of(kind));
-                out[row].push((token, reply, first, probed));
+                // Freed before the next search: kept, every answer is read into memory the client
+                // has not touched yet, and its page faults (35 a search for B1's 141 kB answer,
+                // measured) count as the system's time, which B0's floor does not pay.
+                let bytes = reply.body.len();
+                out[row].push((token, Reply { body: String::new(), ..reply }, first, probed, bytes));
                 first = false;
             }
         }
@@ -996,7 +1000,7 @@ fn overhead_rows(
     for ((c, taken), before) in cs.iter_mut().zip(&taken).zip(cpu_before) {
         let cpu_ms = (rig::cpu_us(c.sut.proc.pid()) - before) as f64 / 1000.0;
         for (&(id, label), samples) in rows.iter().zip(taken) {
-            let splits: Vec<Split> = samples.iter().map(|(t, r, _, _)| split(r, entry_for(&log, t))).collect();
+            let splits: Vec<Split> = samples.iter().map(|(t, r, _, _, _)| split(r, entry_for(&log, t))).collect();
             let firsts: Vec<bool> = samples.iter().map(|s| s.2).collect();
             let overheads: Vec<f64> = splits.iter().map(|s| s.total - s.upstream).collect();
             let med = |f: fn(&Split) -> f64| {
@@ -1011,13 +1015,13 @@ fn overhead_rows(
                 "before_upstream_p50": med(|s| s.before),
                 "upstream_p50": med(|s| s.upstream),
                 "after_upstream_p50": med(|s| s.after),
-                "response_bytes": samples[0].1.body.len(),
+                "response_bytes": samples[0].4,
                 "cpu_ms_per_search": (cpu_ms_per_search * 100.0).round() / 100.0,
             });
             if k > 1 {
                 extra["interleaved_with"] = json!(rows.iter().map(|r| r.0).filter(|r| *r != id).collect::<Vec<_>>());
             }
-            let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _, _)| r.header("server-timing")).collect();
+            let timings: Vec<Option<&str>> = samples.iter().map(|(_, r, _, _, _)| r.header("server-timing")).collect();
             stage_times(&mut extra, &timings, &splits, false);
             let split_rounds = rounds_split_by(&overheads, &firsts);
             extra["first_of_round"] = split_rounds["first_of_round"].clone();
@@ -1052,7 +1056,7 @@ fn overhead_rows(
             // The slowest 1%: which search of the row, the first of its round or not, and
             // when, in seconds from the row's first search (the idle sweep runs every 15 s).
             let t0 = samples.iter().map(|s| s.1.sent_us).min().unwrap_or(0);
-            let at = samples.iter().enumerate().map(|(i, (_, r, first, _))| json!({"search": i, "first_of_round": first, "at_s": ((r.sent_us - t0) as f64 / 1e5).round() / 10.0}));
+            let at = samples.iter().enumerate().map(|(i, (_, r, first, _, _))| json!({"search": i, "first_of_round": first, "at_s": ((r.sent_us - t0) as f64 / 1e5).round() / 10.0}));
             extra["tail"] = slowest(
                 splits.iter().copied().zip(timings.iter().copied()).zip(at).map(|((s, t), a)| (s, t, a)).collect(),
             );
@@ -6272,6 +6276,8 @@ fn after_quiet(cs: &mut [Ctx], rounds: usize) {
                 let after = read_probe(pid);
                 assert_eq!(reply.status, 200, "quiet {kind}: status {} body {:.200}", reply.status, reply.body);
                 assert_eq!(items(&reply.body), 100, "quiet {kind}: expected 100 items");
+                // Freed at once, as in `overhead_rows`.
+                let reply = Reply { body: String::new(), ..reply };
                 taken[n][row].push((token, reply, [after[0] - before[0], after[1] - before[1], after[2] - before[2]]));
             }
         }
