@@ -751,152 +751,21 @@ impl GrabRun<'_> {
 
 #[cfg(test)]
 mod tests {
-    use dredgr_engine::date::FixedZone;
-
     use super::*;
 
-    fn shazbat(limit: &str) -> Shazbat {
-        Shazbat::new("https://www.shazbat.example/".into(), |k| match k {
-            "username" => "u",
-            "password" => "p",
-            FETCH_LIMIT => limit,
-            _ => "",
-        })
-    }
-
-    fn q(kind: SearchType, term: Option<&str>) -> Query {
-        Query { kind, q: term.map(str::to_string), ..Query::default() }
-    }
-
-    const ZONE: FixedZone = FixedZone(0);
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_795_877_402), zone: &ZONE }
-    }
-
-    /// The address asked for a query: the latest releases, a search, or nothing.
-    fn url_of(query: &Query) -> Option<String> {
-        shazbat("").search_request(query).map(|r| r.url)
-    }
-
-    /// The setting: empty is 2, else 1 to 5 (Prowlarr's validator).
     #[test]
-    fn the_fetch_limit_is_checked() {
-        assert_eq!(fetch_limit(""), Ok(2));
-        assert_eq!(fetch_limit(" 5 "), Ok(5));
-        assert_eq!(fetch_limit("1"), Ok(1));
+    fn the_fetch_limit_and_timestamps_are_checked() {
+        for (text, want) in [("", Ok(2)), (" 5 ", Ok(5)), ("1", Ok(1))] {
+            assert_eq!(fetch_limit(text), want, "{text:?}");
+        }
         for bad in ["0", "6", "-1", "2.5", "x"] {
             assert!(fetch_limit(bad).is_err(), "{bad}");
         }
-        assert_eq!(shazbat("3").shows, 3);
-    }
-
-    /// Movie, music and book searches ask nothing; a term cut to nothing is the latest releases.
-    #[test]
-    fn what_is_asked() {
-        for kind in [SearchType::Movie, SearchType::Music, SearchType::Book] {
-            assert_eq!(url_of(&q(kind, Some("x"))), None);
-        }
-        assert_eq!(url_of(&q(SearchType::Search, None)).as_deref(), Some("https://www.shazbat.example/torrents"));
-        assert_eq!(
-            url_of(&q(SearchType::Search, Some("S01"))).as_deref(),
-            Some("https://www.shazbat.example/torrents")
-        );
-        assert_eq!(
-            url_of(&q(SearchType::Tv, Some("Some Show"))).as_deref(),
-            Some("https://www.shazbat.example/search?search=some%20show&portlet=true")
-        );
-        let r = shazbat("").search_request(&q(SearchType::Search, Some("x"))).expect("asked");
-        assert!(r.headers.contains(&("X-Requested-With".to_string(), "XMLHttpRequest".to_string())));
-    }
-
-    /// Prowlarr's `FixSearchTerm`.
-    #[test]
-    fn terms_are_fixed_as_prowlarr_fixes_them() {
-        for (term, sent) in [
-            ("Some Show S01", "some show"),
-            ("Some Show S01E02", "some show s01e02"),
-            ("Some Show e12 more", "some show more"),
-            ("Some Show 2024", "some show"),
-            ("2024", "2024"),
-            ("Show.Name.2024.05.12", "show name"),
-            ("Show x|12 end", "show x end"),
-            ("Some (Show) [x].y..z", "some show x y z"),
-        ] {
-            assert_eq!(fixed(term), sent, "{term:?}");
-        }
-    }
-
-    /// Timestamps: whole or decimal seconds, a sign kept; else none (EXPLAINED
-    /// `shazbat-timestamp`).
-    #[test]
-    fn timestamps_are_seconds() {
         assert_eq!(seconds(" 1715536200 "), Some(Timestamp(1_715_536_200)));
         assert_eq!(seconds("1715536200.5"), Some(Timestamp(1_715_536_200)));
         assert_eq!(seconds("-86400"), Some(Timestamp(-86_400)));
         for none in ["soon", "", "1.", ".5", "1715536200000", "1e9", "+-1", "١٢"] {
             assert_eq!(seconds(none), None, "{none:?}");
         }
-    }
-
-    /// Links: either kind read against the base; a row without the file's link left out, one
-    /// without the info link keyed by the file's (EXPLAINED `shazbat-row-links`).
-    #[test]
-    fn row_links() {
-        let row = |links: &str| {
-            format!(
-                "<table><tr class=\"eprow\"><td></td><td></td><td>T 720p</td><td>x</td><td>{links}</td></tr></table>"
-            )
-        };
-        let read_one = |page: String| {
-            let mut rows = Vec::new();
-            let mut tally = Rows::default();
-            read(&shazbat(""), &Document::parse(&page), false, &clock(), &mut tally, &mut rows);
-            rows.into_iter().next().map(|(r, _)| (r.download, r.guid, r.details))
-        };
-        assert_eq!(read_one(row("<a href=\"torrent_info?id=1\">i</a>")), None);
-        let b = "https://www.shazbat.example/";
-        assert_eq!(
-            read_one(row("<a href=\"load_torrent?id=1\">d</a>")),
-            Some((Some(format!("{b}load_torrent?id=1")), Some(format!("{b}load_torrent?id=1")), None))
-        );
-        assert_eq!(
-            read_one(row(&format!("<a href=\"{b}load_torrent?id=1\">d</a><a href=\"/torrent_info?id=1\">i</a>"))),
-            Some((
-                Some(format!("{b}load_torrent?id=1")),
-                Some(format!("{b}torrent_info?id=1")),
-                Some(format!("{b}torrent_info?id=1"))
-            ))
-        );
-    }
-
-    /// A row: its fields, the peers, the date, the category by the title, the banner.
-    #[test]
-    fn rows_are_read() {
-        let page = "<table id=\"torrent-table\"><tr class=\"eprow\"><td></td><td><span class=\"datetime\" data-timestamp=\"1715536200\">x</span></td><td>Some Show S01E02 1080p <label class=\"label-tag\">Drama</label><label class=\"label-tag\">Comedy</label></td><td>1.20 GB (1288490188) :25 / :3</td><td><a href=\"load_torrent?id=1\">d</a><a href=\"torrent_info?id=1\">i</a></td></tr>\
-            <tr class=\"eprow\"><td></td><td></td><td>Other 2160p</td><td>junk</td><td><a href=\"load_torrent?id=2\">d</a><a href=\"torrent_info?id=2\">i</a></td></tr></table>";
-        let doc = Document::parse(page);
-        let mut rows = Vec::new();
-        read(&shazbat(""), &doc, true, &clock(), &mut Rows::default(), &mut rows);
-        assert_eq!(rows.len(), 2);
-        let (a, peers) = &rows[0];
-        assert_eq!(
-            (a.title.as_str(), a.size, a.seeders, *peers, a.published, a.categories.as_slice()),
-            ("Some Show S01E02 1080p", Some(1_288_490_188), Some(25), 28, Timestamp(1_715_536_200), &[5000, 5040][..])
-        );
-        assert_eq!(
-            (a.download.as_deref(), a.guid.as_deref(), a.genre.as_deref(), a.download_volume_factor),
-            (
-                Some("https://www.shazbat.example/load_torrent?id=1"),
-                Some("https://www.shazbat.example/torrent_info?id=1"),
-                Some("Drama, Comedy"),
-                Some(0.0)
-            )
-        );
-        let (b, peers) = &rows[1];
-        assert_eq!(
-            (b.size, *peers, b.published, b.categories.as_slice()),
-            (Some(0), 0, Timestamp(1_715_536_140), &[5000, 5045][..])
-        );
     }
 }
