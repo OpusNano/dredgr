@@ -1,5 +1,5 @@
-//! AlphaRatio: the model of its site and the case table, a tracker on the Gazelle base read by the
-//! base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`]). The protocol
+//! AlphaRatio: the model of its site and the case table in its golden, a tracker on the Gazelle base read by the
+//! base's own `GazelleParser` (its model and table built as DICMusic's). The protocol
 //! as Prowlarr 2.7.0.5723's `AlphaRatio.cs` and `Indexers/Definitions/Gazelle/*.cs` speak it:
 //! BrokenStones' in all but these. Its address `https://alpharatio.cc/`, no legacy ones. Its
 //! settings are `GazelleSettings` (a username and a password, both required, the freeleech token
@@ -11,131 +11,17 @@
 //! (`TvSD` the first). No account and no public API page here: Gazelle's usual answers are assumed,
 //! as for DICMusic.
 
-use serde_json::json;
-
-use super::avistaz::search;
-use super::dicmusic::{Site, clock, few, groups_full, many, site, table};
-use super::greatposterwall::creds;
-use super::{Group, Step, Tracker};
+use super::Tracker;
 
 pub const TRACKER: Tracker = Tracker {
     name: "alpharatio",
     implementation: "AlphaRatio",
-    groups,
-    clocked,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
 };
-
-const SITE: Site = Site {
-    first: "TvSD",
-    other_case: "tvsd",
-    named: ["MovieHD", "GamesPC", "eBook"],
-    singles: ["Music", "AudioBook", "Misc", "0dayXXX"],
-    single_case: ("s-cat-case", "moviehd"),
-    cookie: false,
-    cats,
-};
-
-fn groups() -> Vec<Group> {
-    table(&SITE)
-}
-
-fn clocked() -> Vec<Group> {
-    clock(&SITE)
-}
-
-/// The category searches (each standard category its sites share, parents, a subcategory of
-/// none, custom ones `100000 + n`, mixes), then AlphaRatio's own groups: its two search
-/// settings, its pages, its TV and movie searches.
-fn cats(s: &Site) -> Vec<Group> {
-    let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
-        name,
-        settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
-            .into_iter()
-            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
-            .collect(),
-    };
-    let q = |case: &'static str| search(case, &[("t", "search"), ("q", "Some Album")]);
-    let tv = |case: &'static str| search(case, &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1"), ("ep", "2")]);
-    let with = |name: &'static str, extra: &[(&'static str, serde_json::Value)]| Group {
-        name,
-        settings: creds(extra),
-        steps: vec![
-            Step::Site { site: site(&groups_full(s)) },
-            Step::Add { force: false },
-            search("rss", &[("t", "search")]),
-            q("keyword"),
-            tv("tv"),
-            search("movie", &[("t", "movie"), ("q", "Some Film")]),
-            search("cat", &[("t", "search"), ("q", "Some Album"), ("cat", "5030")]),
-            search("paged", &[("t", "search"), ("q", "Some Album"), ("limit", "50"), ("offset", "50")]),
-        ],
-    };
-    vec![
-        g("cats-a", [("tv-sd", "5030"), ("tv-hd", "5040"), ("movies", "2000"), ("xxx", "6000"), ("pc", "4000")]),
-        g(
-            "cats-b",
-            [
-                ("anime", "5070"),
-                ("tv", "5000"),
-                ("console", "1000"),
-                ("sub-none", "2060"),
-                ("part-mapped", "5030,5080"),
-            ],
-        ),
-        g(
-            "cats-c",
-            [
-                ("custom", "100001"),
-                ("custom-30", "100030"),
-                ("custom-mix", "100014,2040"),
-                ("custom-unknown", "100031"),
-                ("both", "3000,7000"),
-            ],
-        ),
-        with("ar-free", &[("freeleechOnly", json!(true))]),
-        with("ar-scene", &[("excludeScene", json!(true))]),
-        with(
-            "ar-both",
-            &[("freeleechOnly", json!(true)), ("excludeScene", json!(true)), ("useFreeleechToken", json!(1))],
-        ),
-        Group {
-            name: "ar-paging",
-            settings: creds(&[]),
-            steps: vec![
-                Step::Site { site: site(&many(s, 40)) },
-                Step::Add { force: false },
-                search("page-2", &[("t", "search"), ("q", "Many Album"), ("limit", "50"), ("offset", "50")]),
-                search("page-odd", &[("t", "search"), ("q", "Many Album"), ("limit", "30"), ("offset", "45")]),
-                search("offset-small", &[("t", "search"), ("q", "Many Album"), ("limit", "100"), ("offset", "10")]),
-                search("limit-big", &[("t", "search"), ("q", "Many Album"), ("limit", "500"), ("offset", "100")]),
-                search("limit-zero", &[("t", "search"), ("q", "Many Album"), ("limit", "0"), ("offset", "100")]),
-                search("rss-paged", &[("t", "search"), ("limit", "50"), ("offset", "150")]),
-                search("tv-paged", &[("t", "tvsearch"), ("q", "Many Show"), ("limit", "50"), ("offset", "100")]),
-                search("cat-paged", &[("t", "search"), ("cat", "5030"), ("offset", "200")]),
-            ],
-        },
-        Group {
-            name: "ar-modes",
-            settings: creds(&[]),
-            steps: vec![
-                Step::Site { site: site(&few(s)) },
-                Step::Add { force: false },
-                search("tv-season", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "1")]),
-                search("tv-ep-only", &[("t", "tvsearch"), ("q", "Some Show"), ("ep", "2")]),
-                search("tv-dots", &[("t", "tvsearch"), ("q", "Some.Show: Part 2!"), ("season", "10"), ("ep", "12")]),
-                search("tv-daily", &[("t", "tvsearch"), ("q", "Some Show"), ("season", "2024"), ("ep", "11/10")]),
-                search("tv-imdb-q", &[("t", "tvsearch"), ("q", "Some Show"), ("imdbid", "tt0111161"), ("season", "1")]),
-                search("movie-imdb-q", &[("t", "movie"), ("q", "Some Film"), ("imdbid", "tt0111161")]),
-                search("movie-dots", &[("t", "movie"), ("q", "Some.Film: Part 2!"), ("year", "2024")]),
-                search("tv-cat", &[("t", "tvsearch"), ("q", "Some Show"), ("cat", "5040")]),
-            ],
-        },
-    ]
-}
 
 #[cfg(test)]
 mod tests {
