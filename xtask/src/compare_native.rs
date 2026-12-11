@@ -11,10 +11,12 @@
 //! tracker's public API documentation where there is any; the check finds where dredgr differs
 //! from Prowlarr, not where both misread the site (coverage level `prowlarr-only`).
 //!
-//! Written per tracker to `verify/golden/<prowlarr>/native/<tracker>.json` (answer bodies in
-//! `native/<tracker>/<sha1>`, emptied when the tracker is recorded again), with a digest of its model and table: a tracker whose
-//! digest is unchanged is not recorded again (`NATIVE_FRESH=1` records it anyway). Nothing
-//! leaves loopback; the run happens inside the rig namespace.
+//! Written per tracker to `verify/golden/<prowlarr>/native/<tracker>.json` (answer bodies and
+//! site models in `native/<tracker>/<sha1>`, emptied when the tracker is recorded again), with a
+//! digest of its model and table: a tracker whose digest is unchanged is not recorded again
+//! (`NATIVE_FRESH=1` records it anyway). Nothing leaves loopback; the run happens inside the rig
+//! namespace. `--fill-sites` first writes the site models into goldens of unchanged digest
+//! instead, from the tables, without a run ([`fill_sites`]).
 //!
 //! The second phase: a tracker's clocked groups ([`Tracker::clocked`]), what
 //! follows a failure over time (back-off, `Retry-After`, the next search once it ran out), in a
@@ -393,6 +395,40 @@ pub(crate) fn keep(bodies: &Path, bytes: &[u8]) -> String {
     format!("{folder}/{name}")
 }
 
+/// A site step as the golden keeps it: the model, its text before [`with_base`], kept as a
+/// body in the tracker's folder ([`keep`]) and named by the step's `site`.
+pub(crate) fn site_step(bodies: &Path, model: &Value) -> Value {
+    json!({"step": "site", "site": keep(bodies, model.to_string().as_bytes())})
+}
+
+/// Fills the site models into the golden `<dir>/<stem>.json` from the case table `groups`
+/// without recording: each site step becomes [`site_step`], nothing else in it changes.
+///
+/// # Panics
+/// When the golden's digest is not `digest` (its table changed since: it is recorded again
+/// instead), or its groups are not the table's.
+pub(crate) fn fill_sites(dir: &Path, stem: &str, digest: &str, groups: &[Group]) {
+    let path = dir.join(format!("{stem}.json"));
+    let mut doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("golden JSON");
+    assert_eq!(doc["digest"], digest, "{stem}: the golden is of another table: record it again");
+    let bodies = dir.join(stem);
+    std::fs::create_dir_all(&bodies).expect("bodies dir");
+    let recs = doc["groups"].as_array_mut().expect("groups");
+    for g in groups {
+        let rec =
+            recs.iter_mut().find(|r| r["name"] == g.name).unwrap_or_else(|| panic!("{stem}: no group {}", g.name));
+        let steps = rec["steps"].as_array_mut().expect("steps");
+        assert_eq!(steps.len(), g.steps.len(), "{stem}/{}: the golden's steps are not the table's", g.name);
+        for (step, s) in g.steps.iter().zip(steps) {
+            if let Step::Site { site: model } = step {
+                assert_eq!(s["step"], "site", "{stem}/{}: a site step recorded as {}", g.name, s["step"]);
+                *s = site_step(&bodies, model);
+            }
+        }
+    }
+    std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+}
+
 /// The bytes of a logged body (`body` or `resp_body`, one character a byte when flagged).
 fn logged_bytes(entry: &Value, key: &str) -> Vec<u8> {
     let text = entry[key].as_str().unwrap_or("");
@@ -555,7 +591,7 @@ fn record_group(
                 cfg["record"] = json!(true);
                 let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
                 assert_eq!(r.status, 200, "mock refused the site of {name}: {}", r.body);
-                steps.push(json!({"step": "site"}));
+                steps.push(site_step(bodies, model));
                 continue;
             }
             Step::ForceIfRefused if id.is_some() => {
@@ -677,12 +713,14 @@ fn record_group(
 }
 
 pub fn run() -> bool {
-    rig::ensure_contained();
-    let asked: Vec<String> = std::env::args().skip(3).collect();
+    let mut asked: Vec<String> = std::env::args().skip(3).collect();
+    let fill = asked.first().is_some_and(|a| a == "--fill-sites");
+    if fill {
+        asked.remove(0);
+    }
     let fresh = std::env::var_os("NATIVE_FRESH").is_some_and(|v| v == "1");
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/native"));
-    std::fs::create_dir_all(&dir).expect("golden dir");
     for a in &asked {
         assert!(
             recorded().any(|t| t.name == a),
@@ -690,6 +728,19 @@ pub fn run() -> bool {
             recorded().map(|t| t.name).collect::<Vec<_>>().join(", ")
         );
     }
+    if fill {
+        for t in recorded().filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name)) {
+            for phase in [Phase::Cases, Phase::Clocked] {
+                let groups = phase.groups(t);
+                if !groups.is_empty() {
+                    fill_sites(&dir, &phase.stem(t), &digest(t, phase), &groups);
+                }
+            }
+        }
+        return true;
+    }
+    rig::ensure_contained();
+    std::fs::create_dir_all(&dir).expect("golden dir");
     let due = |phase: Phase| -> Vec<&Tracker> {
         recorded()
             .filter(|t| asked.is_empty() || asked.iter().any(|a| a == t.name))

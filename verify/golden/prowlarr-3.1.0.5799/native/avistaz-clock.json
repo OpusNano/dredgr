@@ -22,6 +22,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
           "step": "site"
         },
         {
@@ -371,6 +372,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/5ef64a75ab42ec33ae9a98162998bff7f79e462b",
           "step": "site"
         },
         {
@@ -572,6 +574,7 @@
           "upstream": []
         },
         {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
           "step": "site"
         },
         {
@@ -729,6 +732,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
           "step": "site"
         },
         {
@@ -958,6 +962,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/eb9aa5f3cf9bec5606c74c57b0ad733b2c926d4f",
           "step": "site"
         },
         {
@@ -1031,6 +1036,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
           "step": "site"
         },
         {
@@ -1188,6 +1194,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
           "step": "site"
         },
         {
@@ -1417,6 +1424,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/19505a9e82d93d826e32f17ae6e5606c7e3d53b9",
           "step": "site"
         },
         {
@@ -1495,6 +1503,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
           "step": "site"
         },
         {
@@ -1652,6 +1661,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
           "step": "site"
         },
         {
@@ -1881,6 +1891,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
           "step": "site"
         },
         {
@@ -2234,6 +2245,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
           "step": "site"
         },
         {
@@ -2370,6 +2382,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
           "step": "site"
         },
         {
@@ -2502,6 +2515,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/88ceb741bce24ecc5c8565ac6e28818bd2a2240e",
           "step": "site"
         },
         {
@@ -2851,6 +2865,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/7775b5bf5a82a8d7fa45551ab40b60cf6cb8afbf",
           "step": "site"
         },
         {
@@ -2948,6 +2963,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/26047925a930afcd4f05d9fc48b7e7992e92c89d",
           "step": "site"
         },
         {
@@ -3143,6 +3159,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/12b5114c587aacd716227db1a216a6c35fb56da7",
           "step": "site"
         },
         {
@@ -3492,6 +3509,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/1f6da89239b4df2ea2143470d9d562067ca77ad5",
           "step": "site"
         },
         {
@@ -3686,6 +3704,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/346813cc9584e1471baf6cdaf2634f880ce2c7c9",
           "step": "site"
         },
         {
@@ -3881,6 +3900,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/a0bc8aab11fe98be5815c3223b953793db6813b8",
           "step": "site"
         },
         {
@@ -4110,6 +4130,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/75a10ebb34d991f06d641718a0c8186f3409fd2d",
           "step": "site"
         },
         {
@@ -4363,6 +4384,7 @@
       ],
       "steps": [
         {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
           "step": "site"
         },
         {
@@ -4712,6 +4734,7 @@
           ]
         },
         {
+          "site": "avistaz-clock/cd4a2bdf290f31f55ff5cd87277eb8080ad99885",
           "step": "site"
         },
         {
@@ -4855,6 +4878,7 @@
           "upstream": []
         },
         {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
           "step": "site"
         },
         {

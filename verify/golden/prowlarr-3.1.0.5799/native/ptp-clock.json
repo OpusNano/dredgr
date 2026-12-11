@@ -18,6 +18,7 @@
       ],
       "steps": [
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -343,6 +344,7 @@
           ]
         },
         {
+          "site": "ptp-clock/b60d9cde53bfa9bf4225b7ac33b77e91ae10b20a",
           "step": "site"
         },
         {
@@ -543,6 +545,7 @@
           "upstream": []
         },
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -741,6 +744,7 @@
       ],
       "steps": [
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -1066,6 +1070,7 @@
           ]
         },
         {
+          "site": "ptp-clock/c7dddfae4cad57725f31af2b8ebf86365d3874e6",
           "step": "site"
         },
         {
@@ -1271,6 +1276,7 @@
           "upstream": []
         },
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -1469,6 +1475,7 @@
       ],
       "steps": [
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -1794,6 +1801,7 @@
           ]
         },
         {
+          "site": "ptp-clock/77d475da59f8363ccfd9b2f01ae329f41a39d16f",
           "step": "site"
         },
         {
@@ -1994,6 +2002,7 @@
           "upstream": []
         },
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -2192,6 +2201,7 @@
       ],
       "steps": [
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -2517,6 +2527,7 @@
           ]
         },
         {
+          "site": "ptp-clock/78060f02eec8b66d6298a2fe931060460dd6a7ac",
           "step": "site"
         },
         {
@@ -2722,6 +2733,7 @@
           "upstream": []
         },
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -2920,6 +2932,7 @@
       ],
       "steps": [
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {
@@ -3245,6 +3258,7 @@
           ]
         },
         {
+          "site": "ptp-clock/6fbbaabe3b80cf2caeb6449642dde83b469be8ef",
           "step": "site"
         },
         {
@@ -3468,6 +3482,7 @@
           "upstream": []
         },
         {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
           "step": "site"
         },
         {

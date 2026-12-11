@@ -14,9 +14,10 @@
 //! Jackett reaches through the mock's proxy; at one fixed name (Knaben's) its groups run one
 //! after another.
 //!
-//! Written per tracker to `verify/golden/jackett-<version>/native/<tracker>.json` (bodies in
-//! `native/<tracker>/`), with a digest of its model, table and Jackett's settings; unchanged
-//! digests are not recorded again (`NATIVE_FRESH=1` records them anyway). Jackett's address
+//! Written per tracker to `verify/golden/jackett-<version>/native/<tracker>.json` (bodies and
+//! site models in `native/<tracker>/`), with a digest of its model, table and Jackett's
+//! settings; unchanged digests are not recorded again (`NATIVE_FRESH=1` records them anyway,
+//! `--fill-sites` only writes the site models in, as `compare native`'s does). Jackett's address
 //! in its links is written `{JACKETT}`, its key `{APIKEY}`. The replay is
 //! `compare_jackett::replay`. Nothing leaves loopback; the run happens inside the rig namespace.
 
@@ -208,7 +209,7 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
                 cfg["record"] = json!(true);
                 let reply = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
                 assert_eq!(reply.status, 200, "mock refused the site of {name}: {}", reply.body);
-                steps.push(json!({"step": "site"}));
+                steps.push(native::site_step(bodies, model));
                 continue;
             }
             // Jackett saves only a config that passes; nothing is forced.
@@ -302,11 +303,13 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
 }
 
 pub fn run() -> bool {
-    rig::ensure_contained();
-    let asked: Vec<String> = std::env::args().skip(3).collect();
+    let mut asked: Vec<String> = std::env::args().skip(3).collect();
+    let fill = asked.first().is_some_and(|a| a == "--fill-sites");
+    if fill {
+        asked.remove(0);
+    }
     let fresh = std::env::var_os("NATIVE_FRESH").is_some_and(|v| v == "1");
     let dir = golden_dir();
-    std::fs::create_dir_all(&dir).expect("golden dir");
     for a in &asked {
         assert!(
             REFERENCES.iter().any(|r| r.tracker == a),
@@ -314,6 +317,14 @@ pub fn run() -> bool {
             REFERENCES.iter().map(|r| r.tracker).collect::<Vec<_>>().join(", ")
         );
     }
+    if fill {
+        for r in REFERENCES.iter().filter(|r| asked.is_empty() || asked.iter().any(|a| a == r.tracker)) {
+            native::fill_sites(&dir, r.tracker, &digest(r), &Phase::Cases.groups(tracker(r)));
+        }
+        return true;
+    }
+    rig::ensure_contained();
+    std::fs::create_dir_all(&dir).expect("golden dir");
     let due: Vec<&Reference> = REFERENCES
         .iter()
         .filter(|r| asked.is_empty() || asked.iter().any(|a| a == r.tracker))

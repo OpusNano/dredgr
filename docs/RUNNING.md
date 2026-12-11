@@ -54,6 +54,7 @@ TorrentsCSV is recorded against both, the check that Jackett's recording agrees 
 cargo xt compare [<topic>]                   # engine and feeds, or one topic (list in xtask/src/main.rs)
 cargo xt compare native [<tracker>...]       # native trackers; unchanged digests are skipped
 cargo xt compare jackett [<tracker>...]      # native trackers against Jackett (for those Prowlarr lacks)
+cargo xt compare native --fill-sites [<tracker>...]  # write the site models into unchanged goldens, no run (also jackett)
 cargo xt login [names]                       # login scenarios through Prowlarr, then dredgr
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
