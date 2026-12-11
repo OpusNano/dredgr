@@ -5,10 +5,12 @@ measured alone, `cargo xtask floor`), up or down, not "better than Prowlarr". A 
 relaxed to fit a result: a miss means the design has to get there. Row ids are those `cargo xtask
 bench` prints and appends to its bench log.
 
-The floor as last measured (2026-11-30, `cargo xtask floor`, one core of an x86_64 VM with 8 vCPU,
-AMD Ryzen 9 9955HX): one search over a 100-row page and its Torznab feed, p50 106 µs (p99 135 µs)
-for the JSON page and p50 498 µs for the HTML page (168 kB); the search alone p50 74 µs and
-464 µs.
+The floor as last measured (2026-12-11, `cargo xtask floor` on v1.4.2's code, one core of an x86_64
+VM with 8 vCPU, AMD Ryzen 9 9955HX): one search over a 100-row page and its Torznab feed, p50
+109 µs (p99 138 µs) for the JSON page and p50 477 µs (p99 549 µs) for the HTML page (168 kB);
+the search alone p50 77 µs and 442 µs. Against v1.4.1's floor in alternating rounds (`cargo
+xtask floor-ab`, 8 rounds), search and feed took 6.6% less on the JSON page and 4.6% less on
+the HTML page.
 
 Two profile-guided builds of one commit are not the same binary: the training run differs. As
 last measured (2026-12-06, the same machine, `cargo xtask pgo --rebuild`, then `cargo xtask ab`
