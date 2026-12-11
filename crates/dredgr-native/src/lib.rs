@@ -1986,4 +1986,14 @@ mod tests {
         assert!(matches!(rows.count(Err::<u32, _>(SearchError::Response("no".into()))), Err(SearchError::Response(_))));
         assert_eq!(Rows::default().end(Releases::default()).expect("nothing to read"), Outcome::default());
     }
+
+    #[test]
+    fn cookie_sessions_are_named() {
+        assert!(
+            ["alpharatio", "immortalseed", "pretome", "uniotaku", "brokenstones", "desigaane"]
+                .into_iter()
+                .all(session_is_cookies)
+        );
+        assert!(!session_is_cookies("hdbits"));
+    }
 }

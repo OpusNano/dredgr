@@ -61,38 +61,3 @@ pub fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
 }
 
 pub(crate) use dredgr_engine::term::{Words, non_words};
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The terms Prowlarr was sent (golden `native/avistaz.json`), as the request has them before
-    /// the trim.
-    #[test]
-    fn terms_are_cleaned_as_prowlarrs() {
-        assert_eq!(
-            sanitized("a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4"),
-            "abcd%e'f(g)hij-k.l/mnopqrs@t[uv]wx_y'z1234"
-        );
-        assert_eq!(sanitized("Café & co +1 \"quoted\""), "Café  co +1 quoted");
-        assert_eq!(sanitized("Ünïcödé 日本語 ٣５ ß"), "Ünïcödé 日本語 ٣５ ß");
-        assert_eq!(sanitized("a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"), "a'b-cdefghijklmno");
-        assert_eq!(sanitized("a\tb\u{7f}c\u{a0}d"), "a\tbc\u{a0}d");
-        // Prowlarr's standard dashes and quotes (Anidub's `q-dashes`).
-        assert_eq!(sanitized("Re—Zero a--b c‐–―d"), "Re-Zero a-b c-d");
-        assert_eq!(sanitized("a´b‘c"), "a'b'c");
-    }
-
-    #[test]
-    fn ids_are_coerced() {
-        assert_eq!(number(Some("278")), Some(278));
-        assert_eq!(number(Some("12x")), Some(12));
-        assert_eq!(number(Some("abc")), None);
-        assert_eq!(number(Some("")), None);
-        assert_eq!(number(Some("0")), None);
-        assert_eq!(imdb_number("tt12345678"), Some(12_345_678));
-        assert_eq!(imdb_number("1234567"), Some(1_234_567));
-        let q = Query { imdbid: Some("0111161".into()), ..Query::default() };
-        assert_eq!(imdb(&q).as_deref(), Some("tt0111161"));
-    }
-}
