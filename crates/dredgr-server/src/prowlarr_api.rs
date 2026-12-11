@@ -26,7 +26,7 @@ mod search;
 mod stats;
 
 /// The routes served under `/api`, after it, as (method, path); `{id}` takes one segment.
-const ROUTES: &[(&str, &str)] = &[
+pub const ROUTES: &[(&str, &str)] = &[
     ("GET", ""),
     ("GET", "/v1/system/status"),
     ("GET", "/v1/indexer"),

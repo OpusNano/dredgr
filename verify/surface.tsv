@@ -1,0 +1,459 @@
+usage	usage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug> --backup-folder <dir> --backup-interval-days <days> --backup-retention-days <days>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file
+setting	deadlineSeconds	--deadline-s	DREDGR_DEADLINE_S	deadline_s
+setting	certificateValidation	--certificate-validation	DREDGR_CERTIFICATE_VALIDATION	certificate_validation
+setting	listen	--listen	DREDGR_LISTEN	listen
+setting	urlBase	--url-base	DREDGR_URL_BASE	url_base
+setting	globalProxy	--global-proxy	DREDGR_GLOBAL_PROXY	global_proxy
+setting	definitionsUrl	--definitions-url	DREDGR_DEFINITIONS_URL	definitions_url
+setting	historyDays	--history-days	DREDGR_HISTORY_DAYS	history_days
+setting	logLevel	--log-level	DREDGR_LOG_LEVEL	log_level
+setting	backupFolder	--backup-folder	DREDGR_BACKUP_FOLDER	backup_folder
+setting	backupIntervalDays	--backup-interval-days	DREDGR_BACKUP_INTERVAL_DAYS	backup_interval_days
+setting	backupRetentionDays	--backup-retention-days	DREDGR_BACKUP_RETENTION_DAYS	backup_retention_days
+setting	authenticationMethod	--authentication-method	DREDGR_AUTHENTICATION_METHOD	authentication_method
+setting	authenticationRequired	--authentication-required	DREDGR_AUTHENTICATION_REQUIRED	authentication_required
+setting	allowedHosts	--allowed-hosts	DREDGR_ALLOWED_HOSTS	allowed_hosts
+setting	trustCgnatIpAddresses	--trust-cgnat-ip-addresses	DREDGR_TRUST_CGNAT_IP_ADDRESSES	trust_cgnat_ip_addresses
+setting	offerBlocklistedDefinitions	--offer-blocklisted-definitions	DREDGR_OFFER_BLOCKLISTED_DEFINITIONS	offer_blocklisted_definitions
+route	/dredgr/v1	GET	/system/status	key	200
+route	/dredgr/v1	GET	/health	public	200
+route	/dredgr/v1	GET	/health/checks	key	200
+route	/dredgr/v1	GET	/openapi.json	public	200
+route	/dredgr/v1	GET	/settings	key	200
+route	/dredgr/v1	PATCH	/settings	key	200
+route	/dredgr/v1	DELETE	/settings/{name}	key	200
+route	/dredgr/v1	GET	/auth	public	200
+route	/dredgr/v1	POST	/auth/login	public	200
+route	/dredgr/v1	POST	/auth/logout	key	200
+route	/dredgr/v1	PUT	/auth	key	200
+route	/dredgr/v1	GET	/definitions	key	200
+route	/dredgr/v1	GET	/definition-files	key	200
+route	/dredgr/v1	GET	/definition-refresh	key	200
+route	/dredgr/v1	POST	/definition-refresh	key	200
+route	/dredgr/v1	GET	/definitions/{id}	key	200
+route	/dredgr/v1	GET	/presets	key	200
+route	/dredgr/v1	GET	/indexers	key	200
+route	/dredgr/v1	GET	/indexers/{id}	key	200
+route	/dredgr/v1	POST	/indexers	key	201
+route	/dredgr/v1	PUT	/indexers/{id}	key	200
+route	/dredgr/v1	PATCH	/indexers/{id}	key	200
+route	/dredgr/v1	DELETE	/indexers/{id}	key	204
+route	/dredgr/v1	PATCH	/indexers	key	200
+route	/dredgr/v1	DELETE	/indexers	key	200
+route	/dredgr/v1	POST	/indexers/test	key	200
+route	/dredgr/v1	POST	/indexers/{id}/test	key	200
+route	/dredgr/v1	POST	/indexer-test	key	200
+route	/dredgr/v1	GET	/indexers/{id}/captcha	key	200
+route	/dredgr/v1	POST	/indexers/{id}/captcha	key	200
+route	/dredgr/v1	POST	/indexers/{id}/captcha/answer	key	200
+route	/dredgr/v1	GET	/search	key	200
+route	/dredgr/v1	GET	/history	key	200
+route	/dredgr/v1	GET	/stats	key	200
+route	/dredgr/v1	GET	/metrics	key	200
+route	/dredgr/v1	GET	/events	key	200
+route	/dredgr/v1	GET	/logs	key	200
+route	/dredgr/v1	GET	/tags	key	200
+route	/dredgr/v1	GET	/tags/{id}	key	200
+route	/dredgr/v1	POST	/tags	key	201
+route	/dredgr/v1	PUT	/tags/{id}	key	200
+route	/dredgr/v1	DELETE	/tags/{id}	key	204
+route	/dredgr/v1	GET	/proxies	key	200
+route	/dredgr/v1	GET	/proxies/{id}	key	200
+route	/dredgr/v1	POST	/proxies	key	201
+route	/dredgr/v1	PUT	/proxies/{id}	key	200
+route	/dredgr/v1	POST	/proxies/{id}/test	key	200
+route	/dredgr/v1	DELETE	/proxies/{id}	key	204
+route	/dredgr/v1	GET	/apps	key	200
+route	/dredgr/v1	GET	/apps/{id}	key	200
+route	/dredgr/v1	POST	/apps	key	201
+route	/dredgr/v1	PUT	/apps/{id}	key	200
+route	/dredgr/v1	DELETE	/apps/{id}	key	204
+route	/dredgr/v1	POST	/apptests	key	200
+route	/dredgr/v1	POST	/apps/{id}/test	key	200
+route	/dredgr/v1	POST	/apps/{id}/sync	key	200
+route	/dredgr/v1	GET	/sync/targets	key	200
+route	/dredgr/v1	GET	/syncprofiles	key	200
+route	/dredgr/v1	GET	/syncprofiles/{id}	key	200
+route	/dredgr/v1	POST	/syncprofiles	key	201
+route	/dredgr/v1	PUT	/syncprofiles/{id}	key	200
+route	/dredgr/v1	DELETE	/syncprofiles/{id}	key	204
+route	/dredgr/v1	GET	/webhooks	key	200
+route	/dredgr/v1	POST	/webhooks	key	201
+route	/dredgr/v1	GET	/webhooks/{id}	key	200
+route	/dredgr/v1	PUT	/webhooks/{id}	key	200
+route	/dredgr/v1	POST	/webhooks/{id}/test	key	200
+route	/dredgr/v1	DELETE	/webhooks/{id}	key	204
+route	/dredgr/v1	GET	/backup	key	200
+route	/dredgr/v1	GET	/backups	key	200
+route	/dredgr/v1	GET	/backups/{name}	key	200
+route	/dredgr/v1	POST	/backups	key	201
+route	/dredgr/v1	GET	/backups/schedule	key	200
+route	/dredgr/v1	DELETE	/backups/{name}	key	204
+route	/dredgr/v1	POST	/backups/{name}/restore	key	200
+route	/dredgr/v1	POST	/restore	key	200
+route	/dredgr/v1	POST	/import	key	200
+route	/api	GET	
+route	/api	GET	/v1/system/status
+route	/api	GET	/v1/indexer
+route	/api	GET	/v1/indexerstatus
+route	/api	POST	/v1/indexer/testall
+route	/api	GET	/v1/appprofile
+route	/api	GET	/v1/appprofile/{id}
+route	/api	GET	/v1/health
+route	/api	GET	/v1/indexerstats
+route	/api	GET	/v1/search
+route	/api	POST	/v1/search
+route	/api	GET	/v1/system/backup
+route	/api	DELETE	/v1/system/backup/{id}
+route	/api	POST	/v1/system/backup/restore/{id}
+tracker	gazellegames	GazelleGames	GazelleGames	en-US	https://gazellegames.net/
+tracker-setting	gazellegames	apikey	Password	API Key	API Key from the Site (Found in Settings => Access Settings)		required
+tracker-setting	gazellegames	searchGroupNames	Checkbox	Search Group Names	Search releases by group names	false	optional
+tracker-setting	gazellegames	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	gazellegames	97b81a8b2be4
+tracker	myanonamouse	MyAnonamouse	MyAnonamouse	en-US	https://www.myanonamouse.net/
+tracker-setting	myanonamouse	mamId	Text	Mam Id	Mam Session Id (Created Under Preferences -> Security)		required
+tracker-setting	myanonamouse	searchType	Select([("0", "All torrents"), ("1", "Only active"), ("2", "Freeleech"), ("3", "Freeleech or VIP"), ("4", "VIP"), ("5", "Not VIP")])	Search Type	Specify the desired search type	0	optional
+tracker-setting	myanonamouse	searchInDescription	Checkbox	Search in description	Search text in the description	false	optional
+tracker-setting	myanonamouse	searchInSeries	Checkbox	Search in series	Search text in the series	false	optional
+tracker-setting	myanonamouse	searchInFilenames	Checkbox	Search in filenames	Search text in the filenames	false	optional
+tracker-setting	myanonamouse	searchLanguages	MultiSelect([("1", "English"), ("17", "Afrikaans"), ("32", "Arabic"), ("35", "Bengali"), ("51", "Bosnian"), ("18", "Bulgarian"), ("6", "Burmese"), ("44", "Cantonese"), ("19", "Catalan"), ("2", "Chinese"), ("49", "Croatian"), ("20", "Czech"), ("21", "Danish"), ("22", "Dutch"), ("61", "Estonian"), ("39", "Farsi"), ("23", "Finnish"), ("36", "French"), ("37", "German"), ("26", "Greek"), ("59", "Greek, Ancient"), ("3", "Gujarati"), ("27", "Hebrew"), ("8", "Hindi"), ("28", "Hungarian"), ("63", "Icelandic"), ("53", "Indonesian"), ("56", "Irish"), ("43", "Italian"), ("38", "Japanese"), ("12", "Javanese"), ("5", "Kannada"), ("41", "Korean"), ("50", "Lithuanian"), ("46", "Latin"), ("62", "Latvian"), ("33", "Malay"), ("58", "Malayalam"), ("57", "Manx"), ("9", "Marathi"), ("48", "Norwegian"), ("45", "Polish"), ("34", "Portuguese"), ("52", "Brazilian Portuguese (BP)"), ("14", "Punjabi"), ("30", "Romanian"), ("16", "Russian"), ("24", "Scottish Gaelic"), ("60", "Sanskrit"), ("31", "Serbian"), ("54", "Slovenian"), ("4", "Spanish"), ("55", "Castilian Spanish"), ("40", "Swedish"), ("29", "Tagalog"), ("11", "Tamil"), ("10", "Telugu"), ("7", "Thai"), ("42", "Turkish"), ("25", "Ukrainian"), ("15", "Urdu"), ("13", "Vietnamese"), ("47", "Other")])	Search Languages	Specify the desired languages. If unspecified, all available languages will be searched		optional
+tracker-setting	myanonamouse	useFreeleechWedge	Checkbox	Use Freeleech Wedges	Use freeleech wedges on the files of torrents not free	false	optional
+tracker-caps	myanonamouse	e3003ba6123c
+tracker	headphones	Headphones VIP	Headphones	en-US	https://indexer.codeshy.com/
+tracker-setting	headphones	username	Text	Username	Site Username		required
+tracker-setting	headphones	password	Password	Password	Site Password		required
+tracker-caps	headphones	7c25c6804dda
+tracker	nzbindex	NZBIndex	NzbIndex	en-US	https://nzbindex.com/
+tracker-setting	nzbindex	apiKey	Password	API Key	Site API Key (optional: searching works without one, but with a lower rate limit)		optional
+tracker-caps	nzbindex	4b909d5ff848
+tracker	shazbat	Shazbat	Shazbat	en-US	https://www.shazbat.tube/
+tracker-setting	shazbat	username	Text	Username	Site Username		required
+tracker-setting	shazbat	password	Password	Password	Site Password		required
+tracker-setting	shazbat	showPagesFetchLimit	Number	Show Pages Fetch Limit	The number of show pages should Prowlarr fetch when searching. Default: 2.		optional
+tracker-caps	shazbat	57f46d270e54
+tracker	torrentscsv	TorrentsCSV	TorrentsCSV	en-US	https://torrents-csv.com/
+tracker-caps	torrentscsv	8c618537fc1a
+tracker	torrentpotato	TorrentPotato	TorrentPotato	en-US	
+tracker-setting	torrentpotato	user	Text	Username	Indexer Username		required
+tracker-setting	torrentpotato	passkey	Password	Passkey	Indexer Passkey		required
+tracker-caps	torrentpotato	c13c0a183c98
+tracker	knaben	Knaben	Knaben	en-US	https://knaben.org/
+tracker-caps	knaben	1f4c24872045
+tracker	toloka	Toloka.to	Toloka	uk-UA	https://toloka.to/
+tracker-setting	toloka	username	Text	Username	Site Username		required
+tracker-setting	toloka	password	Password	Password	Site Password		required
+tracker-setting	toloka	freeleechOnly	Checkbox	Freeleech Only	Search Freeleech torrents only	false	optional
+tracker-setting	toloka	stripCyrillicLetters	Checkbox	Strip Cyrillic Letters		true	optional
+tracker-caps	toloka	ceee9b75ae9f
+tracker	rutracker	RuTracker.org	RuTracker	ru-RU	https://rutracker.org/ https://rutracker.net/
+tracker-setting	rutracker	username	Text	Username	Site Username		required
+tracker-setting	rutracker	password	Password	Password	Site Password		required
+tracker-setting	rutracker	russianLetters	Checkbox	Strip Russian letters	Removes russian letters	false	optional
+tracker-setting	rutracker	useMagnetLinks	Checkbox	Use Magnet Links	When enabled this option will disable torrent links	false	optional
+tracker-setting	rutracker	addRussianToTitle	Checkbox	Add RUS to titles	Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.	false	optional
+tracker-setting	rutracker	moveFirstTagsToEndOfReleaseTitle	Checkbox	Move first tags to end of release title		false	optional
+tracker-setting	rutracker	moveAllTagsToEndOfReleaseTitle	Checkbox	Move all tags to end of release title		false	optional
+tracker-caps	rutracker	6b6d65a1805e
+tracker	anidub	Anidub	Anidub	ru-RU	https://tr.anidub.com/
+tracker-setting	anidub	username	Text	Username	Site Username		required
+tracker-setting	anidub	password	Password	Password	Site Password		required
+tracker-caps	anidub	eba99293f9f5
+tracker	lostfilm	LostFilm.tv	LostFilm	ru-RU	https://www.lostfilm.tv/ https://www.lostfilmtv5.site/ https://www.lostfilmtv2.site/ https://www.lostfilmtv3.site/ https://www.lostfilm.today/ https://www.lostfilm.download/ https://www.lostfilm.run/ https://lostfilm.site/ https://www.lostfilm.life/ https://www.lostfilm.uno/ https://www.lostfilm.tw/
+tracker-setting	lostfilm	username	Text	E-mail	The e-mail address the account logs in with		required
+tracker-setting	lostfilm	password	Password	Password	Site Password		required
+tracker-caps	lostfilm	c87bf75686a2
+tracker	subsplease	SubsPlease	SubsPlease	en-US	https://subsplease.org/ https://subsplease.mrunblock.bond/ https://subsplease.nocensor.click/
+tracker-caps	subsplease	24ddb69ee6ae
+tracker	anidex	Anidex	Anidex	en-US	https://anidex.info/
+tracker-setting	anidex	authorisedOnly	Checkbox	Authorised Only	Search authorised torrents only	false	optional
+tracker-setting	anidex	languagesOnly	MultiSelect([("1", "English"), ("2", "Japanese"), ("3", "Polish"), ("4", "Serbo-Croatian"), ("5", "Dutch"), ("6", "Italian"), ("7", "Russian"), ("8", "German"), ("9", "Hungarian"), ("10", "French"), ("11", "Finnish"), ("12", "Vietnamese"), ("13", "Greek"), ("14", "Bulgarian"), ("15", "Spanish (Spain)"), ("16", "Portuguese (Brazil)"), ("17", "Portuguese (Portugal)"), ("18", "Swedish"), ("19", "Arabic"), ("20", "Danish"), ("21", "Chinese (Simplified)"), ("22", "Bengali"), ("23", "Romanian"), ("24", "Czech"), ("25", "Mongolian"), ("26", "Turkish"), ("27", "Indonesian"), ("28", "Korean"), ("29", "Spanish (LATAM)"), ("30", "Persian"), ("31", "Malaysian")])	Languages Only	Search selected languages only. None ticked = ALL.		optional
+tracker-caps	anidex	1e58590234ef
+tracker	bakabt	BakaBT	BakaBT	en-US	https://bakabt.me/
+tracker-setting	bakabt	username	Text	Username	Site Username		required
+tracker-setting	bakabt	password	Password	Password	Site Password		required
+tracker-setting	bakabt	freeleechOnly	Checkbox	Freeleech Only	Show freeleech torrents only	false	optional
+tracker-setting	bakabt	addRomajiTitle	Checkbox	Add Romaji Title	Add releases for Romaji Title	false	optional
+tracker-setting	bakabt	appendSeason	Checkbox	Append Season	Append Season for Sonarr Compatibility	false	optional
+tracker-setting	bakabt	adultContent	Checkbox	Adult Content	Allow Adult Content (Must be enabled in BakaBT settings)	false	optional
+tracker-caps	bakabt	53b4c5ee8001
+tracker	avistaz	AvistaZ	AvistaZ	en-US	https://avistaz.to/
+tracker-setting	avistaz	username	Text	Username	Site Username (only member rank and above can use the API on this indexer)		required
+tracker-setting	avistaz	password	Password	Password	Site Password		required
+tracker-setting	avistaz	pid	Password	PID	PID from My Account or My Profile page		required
+tracker-setting	avistaz	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	avistaz	6b44b702c307
+tracker	cinemaz	CinemaZ	CinemaZ	en-US	https://cinemaz.to/
+tracker-setting	cinemaz	username	Text	Username	Site Username (only member rank and above can use the API on this indexer)		required
+tracker-setting	cinemaz	password	Password	Password	Site Password		required
+tracker-setting	cinemaz	pid	Password	PID	PID from My Account or My Profile page		required
+tracker-setting	cinemaz	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	cinemaz	a9b9fea54469
+tracker	privatehd	PrivateHD	PrivateHD	en-US	https://privatehd.to/
+tracker-setting	privatehd	username	Text	Username	Site Username (only member rank and above can use the API on this indexer)		required
+tracker-setting	privatehd	password	Password	Password	Site Password		required
+tracker-setting	privatehd	pid	Password	PID	PID from My Account or My Profile page		required
+tracker-setting	privatehd	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	privatehd	6b44b702c307
+tracker	exoticaz	ExoticaZ	ExoticaZ	en-US	https://exoticaz.to/
+tracker-setting	exoticaz	username	Text	Username	Site Username (only member rank and above can use the API on this indexer)		required
+tracker-setting	exoticaz	password	Password	Password	Site Password		required
+tracker-setting	exoticaz	pid	Password	PID	PID from My Account or My Profile page		required
+tracker-setting	exoticaz	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	exoticaz	06d357c4aa97
+tracker	animez	AnimeZ	AnimeZ	en-US	https://animez.to/
+tracker-setting	animez	username	Text	Username	Site Username (only member rank and above can use the API on this indexer)		required
+tracker-setting	animez	password	Password	Password	Site Password		required
+tracker-setting	animez	pid	Password	PID	PID from My Account or My Profile page		required
+tracker-setting	animez	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	animez	091cd351408d
+tracker	ptp	PassThePopcorn	PassThePopcorn	en-US	https://passthepopcorn.me/
+tracker-setting	ptp	apiUser	Text	API User	The API user of your PassThePopcorn account		required
+tracker-setting	ptp	apiKey	Password	API Key	The API key of your PassThePopcorn account		required
+tracker-setting	ptp	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-setting	ptp	goldenPopcornOnly	Checkbox	Golden Popcorn only	Search Golden Popcorn releases only (the site's highest quality rules)	false	optional
+tracker-caps	ptp	1a4617a203c1
+tracker	btn	BroadcasTheNet	BroadcastheNet	en-US	https://api.broadcasthe.net/
+tracker-setting	btn	apiKey	Password	API Key	The API key of your BroadcasTheNet account		required
+tracker-caps	btn	bd1ef5879112
+tracker	hdbits	HDBits	HDBits	en-US	https://hdbits.org/
+tracker-setting	hdbits	username	Text	Username	The user name of your HDBits account		required
+tracker-setting	hdbits	apiKey	Password	Passkey	The passkey of your HDBits account (its profile page)		required
+tracker-setting	hdbits	codecs	MultiSelect([("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")])	Codecs	Only releases of these codecs; none chosen: all		optional
+tracker-setting	hdbits	mediums	MultiSelect([("1", "Blu-ray/HD DVD"), ("3", "Encode"), ("4", "Capture"), ("5", "Remux"), ("6", "WEB-DL")])	Mediums	Only releases of these mediums; none chosen: all		optional
+tracker-setting	hdbits	origins	MultiSelect([("0", "Undefined"), ("1", "Internal")])	Origins	Only releases of these origins; none chosen: all		optional
+tracker-setting	hdbits	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-setting	hdbits	useFilenames	Checkbox	Use Filenames	Name releases by their torrent's file name (not for XXX and full discs)	true	optional
+tracker-caps	hdbits	4312a397f056
+tracker	beyondhd	BeyondHD	BeyondHD	en-US	https://beyond-hd.me/
+tracker-setting	beyondhd	apiKey	Password	API Key	The API key of your BeyondHD account (My Security, API Key)		required
+tracker-setting	beyondhd	rssKey	Password	RSS Key	The RSS key of your BeyondHD account (My Security, RSS Key)		required
+tracker-setting	beyondhd	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-setting	beyondhd	limitedOnly	Checkbox	Limited Only	Search freeleech releases of limited time only	false	optional
+tracker-setting	beyondhd	refundOnly	Checkbox	Refund Only	Search refund releases only	false	optional
+tracker-setting	beyondhd	rewindOnly	Checkbox	Rewind Only	Search rewind releases only	false	optional
+tracker-setting	beyondhd	searchTypes	MultiSelect([("0", "UHD 100"), ("1", "UHD 66"), ("2", "UHD 50"), ("3", "UHD Remux"), ("4", "BD 50"), ("5", "BD 25"), ("6", "BD Remux"), ("7", "2160p"), ("8", "1080p"), ("9", "1080i"), ("10", "720p"), ("11", "576p"), ("12", "540p"), ("13", "DVD 9"), ("14", "DVD 5"), ("15", "DVD Remux"), ("16", "480p"), ("17", "Other")])	Search Types	Only releases of these types; none chosen: all		optional
+tracker-caps	beyondhd	4358d1faf21e
+tracker	filelist	FileList.io	FileList	en-US	https://filelist.io/ https://thefl.org/
+tracker-setting	filelist	username	Text	Username	The user name of your FileList account		required
+tracker-setting	filelist	passkey	Password	Passkey	The passkey of your FileList account (its profile page)		required
+tracker-setting	filelist	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	filelist	bdf52a37013c
+tracker	iptorrents	IPTorrents	IPTorrents	en-US	https://iptorrents.com/ https://iptorrents.me/ https://nemo.iptorrents.com/ https://ipt.getcrazy.me/ https://ipt.findnemo.net/ https://ipt.beelyrics.net/ https://ipt.venom.global/ https://ipt.workisboring.net/ https://ipt.lol/ https://ipt.cool/ https://ipt.world/ https://ipt.octopus.town/
+tracker-setting	iptorrents	cookie	Password	Cookie	The site's cookie, as your browser sends it (uid=..; pass=..)		required
+tracker-setting	iptorrents	userAgent	Text	Cookie User-Agent	The user agent of the browser the cookie came from		required
+tracker-setting	iptorrents	freeLeechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-setting	iptorrents	searchSortBy	Select([("0", "Default"), ("1", "Seeders"), ("2", "Leechers"), ("3", "Snatches"), ("4", "Size"), ("5", "Name")])	Sort By	The order the site sorts a search's releases in (not RSS)	0	optional
+tracker-caps	iptorrents	b13104b12d09
+tracker	torrentday	TorrentDay	TorrentDay	en-US	https://tday.love/ https://torrentday.cool/ https://secure.torrentday.com/ https://classic.torrentday.com/ https://www.torrentday.com/ https://www.torrentday.me/ https://torrentday.it/ https://td.findnemo.net/ https://td.getcrazy.me/ https://td.venom.global/ https://td.workisboring.net/ https://tday.findnemo.net/ https://tday.getcrazy.me/ https://tday.venom.global/ https://tday.workisboring.net/
+tracker-setting	torrentday	cookie	Password	Cookie	The site's cookie, as your browser sends it (uid=..; pass=..)		required
+tracker-setting	torrentday	freeLeechOnly	Checkbox	FreeLeech Only	Search freeleech torrents only	false	optional
+tracker-caps	torrentday	687e3ca91fdf
+tracker	animebytes	AnimeBytes	AnimeBytes	en-US	https://animebytes.tv/
+tracker-setting	animebytes	username	Text	Username	Site Username		required
+tracker-setting	animebytes	passkey	Password	Passkey	Site Passkey		required
+tracker-setting	animebytes	freeleechOnly	Checkbox	Freeleech Only	Search freeleech torrents only	false	optional
+tracker-setting	animebytes	excludeRaw	Checkbox	Exclude RAW	Exclude RAW torrents from results	false	optional
+tracker-setting	animebytes	excludeHentai	Checkbox	Exclude Hentai	Exclude Hentai torrents from results	false	optional
+tracker-setting	animebytes	searchByYear	Checkbox	Search By Year	Send a year at the end of the term as a parameter of its own	false	optional
+tracker-setting	animebytes	enableSonarrCompatibility	Checkbox	Enable Sonarr Compatibility	Add season information to release names, without which Sonarr matches no season (with false positives)	true	optional
+tracker-setting	animebytes	useFilenameForSingleEpisodes	Checkbox	Use Filenames for Single Episodes	Add a release named by the file of a single-file torrent	true	optional
+tracker-setting	animebytes	addJapaneseTitle	Checkbox	Add Japanese title as a synonym	Add releases under the Japanese title (kanji, hiragana, katakana)	true	optional
+tracker-setting	animebytes	addRomajiTitle	Checkbox	Add Romaji title as a synonym	Add releases under the Romaji title ("Shingeki no Kyojin" with Attack on Titan)	true	optional
+tracker-setting	animebytes	addAlternativeTitle	Checkbox	Add alternative title as a synonym	Add releases under the alternative titles ("AoT" with Attack on Titan)	true	optional
+tracker-caps	animebytes	3fa00f2e5cf2
+tracker	torrentrss	Torrent RSS Feed	TorrentRssIndexer	en-US	
+tracker-setting	torrentrss	cookie	Password	Cookie	If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.		optional
+tracker-setting	torrentrss	allowZeroSize	Checkbox	Allow Zero Size	Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.	false	optional
+tracker-setting	torrentrss	defaultReleaseSize	Number	Default Release Size	Add a default size for feeds with missing sizes.		optional
+tracker-caps	torrentrss	6bdee09a0269
+tracker	showrss-feed	showRSS	TorrentRssIndexer	en-US	https://showrss.info/other/all.rss
+tracker-setting	showrss-feed	cookie	Password	Cookie	If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.		optional
+tracker-setting	showrss-feed	allowZeroSize	Checkbox	Allow Zero Size	Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.	true	optional
+tracker-setting	showrss-feed	defaultReleaseSize	Number	Default Release Size	Add a default size for feeds with missing sizes.	512	optional
+tracker-caps	showrss-feed	6bdee09a0269
+tracker	nebulance	Nebulance	Nebulance	en-US	https://nebulance.io/
+tracker-setting	nebulance	apiKey	Password	API Key	API Key from User Settings > Api Keys. Key must have List and Download permissions		optional
+tracker-caps	nebulance	e20c9dbe80ee
+tracker	mteamtp	M-Team - TP	MTeamTp	zh-CN	https://kp.m-team.cc/ https://tp.m-team.cc/ https://pt.m-team.cc/
+tracker-setting	mteamtp	apiKey	Password	API Key	API Key from the Site (Found in User Control Panel => Laboratory)		required
+tracker-setting	mteamtp	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-caps	mteamtp	87a356a2f834
+tracker	greatposterwall	GreatPosterWall	GreatPosterWall	en-US	https://greatposterwall.com/
+tracker-setting	greatposterwall	username	Text	Username	Site Username		optional
+tracker-setting	greatposterwall	password	Password	Password	Site Password		optional
+tracker-setting	greatposterwall	cookie	Password	Cookie	Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.		optional
+tracker-setting	greatposterwall	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-setting	greatposterwall	freeleechOnly	Checkbox	Freeleech Only	Search freeleech torrents only	false	optional
+tracker-caps	greatposterwall	a077c4b4bc55
+tracker	redacted	Redacted	Redacted	en-US	https://redacted.sh/
+tracker-setting	redacted	apikey	Password	API Key	API Key from the Site (Found in Settings => Access Settings)		required
+tracker-setting	redacted	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-setting	redacted	freeloadOnly	Checkbox	Freeload Only	Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.	false	optional
+tracker-caps	redacted	dcb43f0ca3ac
+tracker	orpheus	Orpheus	Orpheus	en-US	https://orpheus.network/
+tracker-setting	orpheus	apikey	Password	API Key	API Key from the Site (Found in Settings => Access Settings)		required
+tracker-setting	orpheus	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-caps	orpheus	dcb43f0ca3ac
+tracker	simurg	Simurg	Simurg	en-US	https://simurg.world/
+tracker-setting	simurg	apikey	Password	API Key	API Key from the Site (Found in Settings => Access Settings)		required
+tracker-setting	simurg	useFreeleechToken	Checkbox	Use Freeleech Tokens when Available	Spend a freeleech token on each grab of a torrent that is not free already	false	optional
+tracker-caps	simurg	303edef3c918
+tracker	secretcinema	Secret Cinema	SecretCinema	en-US	https://secret-cinema.pw/
+tracker-setting	secretcinema	username	Text	Username	Site Username		required
+tracker-setting	secretcinema	password	Password	Password	Site Password		required
+tracker-setting	secretcinema	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-caps	secretcinema	606d7e8e6857
+tracker	dicmusic	DICMusic	DICMusic	zh-CN	https://dicmusic.com/
+tracker-setting	dicmusic	username	Text	Username	Site Username		optional
+tracker-setting	dicmusic	password	Password	Password	Site Password		optional
+tracker-setting	dicmusic	cookie	Password	Cookie	Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.		optional
+tracker-setting	dicmusic	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-caps	dicmusic	fb3a837402e6
+tracker	brokenstones	BrokenStones	BrokenStones	en-US	https://brokenstones.is/
+tracker-setting	brokenstones	username	Text	Username	Site Username		required
+tracker-setting	brokenstones	password	Password	Password	Site Password		required
+tracker-setting	brokenstones	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-caps	brokenstones	65ce82fa1388
+tracker	desigaane	DesiGaane	DesiGaane	en-US	https://desigaane.rocks/
+tracker-setting	desigaane	username	Text	Username	Site Username		required
+tracker-setting	desigaane	password	Password	Password	Site Password		required
+tracker-setting	desigaane	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-caps	desigaane	acab21b1b117
+tracker	libble	Libble	Libble	en-US	https://libble.me/
+tracker-setting	libble	username	Text	Username	Site Username		required
+tracker-setting	libble	password	Password	Password	Site Password		required
+tracker-setting	libble	twoFactorAuthCode	Text	2FA code	Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.		optional
+tracker-caps	libble	abf048d0fd04
+tracker	hdtorrents	HD-Torrents	HDTorrents	en-US	https://hdts.ru/ https://hd-torrents.org/ https://hd-torrents.net/ https://hd-torrents.me/
+tracker-setting	hdtorrents	username	Text	Username	Site Username		required
+tracker-setting	hdtorrents	password	Password	Password	Site Password		required
+tracker-caps	hdtorrents	d5003fb2cce4
+tracker	speedcd	SpeedCD	SpeedCD	en-US	https://speed.cd/ https://speed.click/ https://speeders.me/
+tracker-setting	speedcd	username	Text	Username	Site Username		required
+tracker-setting	speedcd	password	Password	Password	Site Password		required
+tracker-setting	speedcd	freeleechOnly	Checkbox	Freeleech Only	Search freeleech torrents only	false	optional
+tracker-setting	speedcd	excludeArchives	Checkbox	Exclude Archives	Exclude torrents containing RAR files from results	false	optional
+tracker-caps	speedcd	5a440f141562
+tracker	xspeeds	XSpeeds	XSpeeds	en-US	https://www.xspeeds.eu/
+tracker-setting	xspeeds	username	Text	Username	Site Username		required
+tracker-setting	xspeeds	password	Password	Password	Site Password		required
+tracker-setting	xspeeds	freeleechOnly	Checkbox	Freeleech Only	Show freeleech releases only	false	optional
+tracker-caps	xspeeds	2bc5655b431b
+tracker	torrentbytes	Torrent Bytes	TorrentBytes	en-US	https://www.torrentbytes.net/
+tracker-setting	torrentbytes	username	Text	Username	Site Username		required
+tracker-setting	torrentbytes	password	Password	Password	Site Password		required
+tracker-caps	torrentbytes	0d5b378e8fe9
+tracker	revolutiontt	RevoPeers	RevolutionTT	en-US	https://revopeers.me/
+tracker-setting	revolutiontt	username	Text	Username	Site Username		required
+tracker-setting	revolutiontt	password	Password	Password	Site Password		required
+tracker-caps	revolutiontt	be791938c948
+tracker	bithdtv	BitHDTV	BitHDTV	en-US	https://www.bit-hdtv.com/
+tracker-setting	bithdtv	cookie	Password	Cookie	The site's cookie, as your browser sends it (uid=..; pass=..)		required
+tracker-caps	bithdtv	8f9480fd621e
+tracker	pixelhd	PiXELHD	PixelHD	en-US	https://pixelhd.me/
+tracker-setting	pixelhd	cookie	Password	Cookie	The site's cookie, as your browser sends it		required
+tracker-setting	pixelhd	userAgent	Text	Cookie User-Agent	The user agent of the browser the cookie came from		required
+tracker-caps	pixelhd	1c50aeceb162
+tracker	scenehd	SceneHD	SceneHD	en-US	https://scenehd.org/
+tracker-setting	scenehd	passkey	Password	Passkey	Site Passkey		required
+tracker-caps	scenehd	e369424dcec5
+tracker	speedapp	SpeedApp.io	SpeedApp	ro-RO	https://speedapp.io/
+tracker-setting	speedapp	email	Text	Email	Site Email		required
+tracker-setting	speedapp	password	Password	Password	Site Password		required
+tracker-caps	speedapp	beb7e87297c8
+tracker	retroflix	RetroFlix	RetroFlix	en-US	https://retroflix.club/
+tracker-setting	retroflix	email	Text	Email	Site Email		required
+tracker-setting	retroflix	password	Password	Password	Site Password		required
+tracker-caps	retroflix	72a370a8a0c8
+tracker	torrentnetwork	Torrent Network	TorrentNetwork	de-DE	https://tntracker.org/
+tracker-setting	torrentnetwork	username	Text	Username	Site Username		required
+tracker-setting	torrentnetwork	password	Password	Password	Site Password		required
+tracker-setting	torrentnetwork	freeleech	Checkbox	Freeleech only	Show only torrents where nothing counts down	false	optional
+tracker-caps	torrentnetwork	7cf48c275dc4
+tracker	anilibria	Anilibria	Anilibria	ru-RU	https://aniliberty.top/
+tracker-setting	anilibria	englishTitleOnly	Checkbox	English title	Name releases by their English (mostly romaji) title instead of the Russian one, so Sonarr can match them	true	optional
+tracker-setting	anilibria	addSeasonToTitle	Checkbox	Season in title	Put the season before the episodes (S02E01-E12) for Sonarr	true	optional
+tracker-setting	anilibria	addRussianToTitle	Checkbox	RUS in title	End every title with RUS so Sonarr detects the language; English-only releases are then misidentified	false	optional
+tracker-caps	anilibria	87b69bee936a
+tracker	audiobookbay	AudioBook Bay	AudioBookBay	en-US	https://audiobookbay.lu/ http://audiobookbay.is/ http://audiobookbay.se/ http://audiobookbay.fi/ http://audiobookbay.ws/ http://theaudiobookbay.se/
+tracker-caps	audiobookbay	fc3a48f78e16
+tracker	mejortorrent	MejorTorrent	MejorTorrent	es-ES	https://www48.mejortorrent.eu/
+tracker-setting	mejortorrent	matchWords	Checkbox	Match words in title	Leave out a search's rows whose title lacks a word of the term (the site's search is loose)	true	optional
+tracker-caps	mejortorrent	5e872209b04f
+tracker	dontorrent	DonTorrent	DonTorrent	es-ES	https://dontorrent.bargains/
+tracker-setting	dontorrent	matchWords	Checkbox	Match words in title	Leave out a search's rows whose title lacks a word of the term (the site's search is loose)	true	optional
+tracker-caps	dontorrent	c8e5fbebe1f8
+tracker	tamilmv	1TamilMV	TamilMV	ta-IN	https://www.1tamilmv.fr/
+tracker-setting	tamilmv	stripPrefix	Checkbox	Strip website prefix from torrent titles	Drop the site's `www.1TamilMV.<tld> - ` from the start of each title	true	optional
+tracker-setting	tamilmv	filterSamples	Checkbox	Filter out trailers, samples, and promo releases	Leave out attachments named as trailers, teasers, samples, songs, promos, interviews and the like	true	optional
+tracker-caps	tamilmv	0a728ecc0f48
+tracker	norbits	NorBits	NorBits	nb-NO	https://norbits.net/
+tracker-setting	norbits	username	Text	Username	Site Username		required
+tracker-setting	norbits	password	Password	Password	Site Password		required
+tracker-setting	norbits	twoFactorAuthCode	Text	2FA code	Only fill in the <b>2FA code</b> box if you have enabled <b>2FA</b> on the NorBits Web Site. Otherwise just leave it empty.		optional
+tracker-setting	norbits	useFullSearch	Checkbox	Use Full Search	Use Full Search from Site	false	optional
+tracker-setting	norbits	freeLeechOnly	Checkbox	FreeLeech Only	Search FreeLeech torrents only	false	optional
+tracker-caps	norbits	4b97955df1d6
+tracker	alpharatio	AlphaRatio	AlphaRatio	en-US	https://alpharatio.cc/
+tracker-setting	alpharatio	username	Text	Username	Site Username		required
+tracker-setting	alpharatio	password	Password	Password	Site Password		required
+tracker-setting	alpharatio	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
+tracker-setting	alpharatio	freeleechOnly	Checkbox	Freeleech Only	Search freeleech releases only	false	optional
+tracker-setting	alpharatio	excludeScene	Checkbox	Exclude SCENE	Exclude SCENE releases from results	false	optional
+tracker-caps	alpharatio	2eff9ab5bc48
+tracker	immortalseed	ImmortalSeed	ImmortalSeed	en-US	https://immortalseed.me/
+tracker-setting	immortalseed	username	Text	Username	Site Username		required
+tracker-setting	immortalseed	password	Password	Password	Site Password		required
+tracker-setting	immortalseed	freeleechOnly	Checkbox	Freeleech Only	Show freeleech releases only	false	optional
+tracker-caps	immortalseed	d59a6b70441b
+tracker	pretome	PreToMe	PreToMe	en-US	https://pretome.info/
+tracker-setting	pretome	username	Text	Username	Site Username		required
+tracker-setting	pretome	password	Password	Password	Site Password		required
+tracker-setting	pretome	pin	Password	Pin	Site Pin		required
+tracker-caps	pretome	83c07ff3b736
+tracker	uniotaku	UniOtaku	Uniotaku	pt-BR	https://tracker.uniotaku.com/
+tracker-setting	uniotaku	username	Text	Username	Site Username		required
+tracker-setting	uniotaku	password	Password	Password	Site Password		required
+tracker-setting	uniotaku	freeleechOnly	Checkbox	Freeleech Only	Search Freeleech torrents only	false	optional
+tracker-caps	uniotaku	8617a6b26362
+tracker	torrentsyndikat	TorrentSyndikat	TorrentSyndikat	de-DE	https://torrent-syndikat.org/
+tracker-setting	torrentsyndikat	apiKey	Password	API Key	Site API Key		required
+tracker-setting	torrentsyndikat	productsOnly	Checkbox	Products Only	Limit search to torrents linked to a product	false	optional
+tracker-setting	torrentsyndikat	releaseTypes	MultiSelect([("1", "P2P"), ("2", "Scene"), ("3", "O Scene")])	Release Types	Only releases of these types; none chosen: all		optional
+tracker-caps	torrentsyndikat	05565573f2e3
+definition-key	args
+definition-key	before
+definition-key	caps
+definition-key	captcha
+definition-key	count
+definition-key	dateheaders
+definition-key	download
+definition-key	fields
+definition-key	hash
+definition-key	infohash
+definition-key	links
+definition-key	login
+definition-key	message
+definition-key	modes
+definition-key	pathselector
+definition-key	response
+definition-key	rows
+definition-key	search
+definition-key	settings
+definition-key	test
+definition-key	title
+gui-route	indexers	GET /indexers
+gui-route	search	GET /search
+gui-route	apps	GET /apps
+gui-route	history	GET /history
+gui-route	stats	GET /stats
+gui-route	proxies	GET /proxies
+gui-route	tags	GET /tags
+gui-route	system	GET /system/status
+gui-route	logs	GET /system/status
+gui-route	settings	GET /settings
+gui-route	import	POST /import
+gui-route	add	POST /indexers
+gui-route	edit	PATCH /indexers/{id}
+openapi	9b51dbe18593

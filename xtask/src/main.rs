@@ -59,6 +59,7 @@ mod rig;
 mod soak;
 mod stats;
 mod summary;
+mod surface;
 mod train;
 
 fn main() -> std::process::ExitCode {
@@ -225,6 +226,13 @@ fn main() -> std::process::ExitCode {
                 std::process::ExitCode::FAILURE
             }
         }
+        "surface" => {
+            if surface::run() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
+        }
         "entities" => {
             if entities::run() {
                 std::process::ExitCode::SUCCESS
@@ -260,6 +268,7 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 surface    rewrite verify/surface.tsv: flags, routes, trackers, definition keys, GUI routes, OpenAPI digest\n  \
                  feeds      rewrite verify/feeds/: the digests of dredgr's feed answer per replayed golden case\n  \
                  golden-summary <tracker> [--json]\n             \
                  a tracker's golden recordings in short: steps, items, fields with examples, deliberate differences\n  \

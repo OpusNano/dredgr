@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 dredgr-engine = { path = "../crates/dredgr-engine" }
+dredgr-native = { path = "../crates/dredgr-native" }
 dredgr-server = { path = "../crates/dredgr-server" }
 libc = "0.2"
 # The soak counts the uses dredgr stored (`indexer_use`) at each quiet end; the server links
@@ -19,7 +20,6 @@ serde_json.workspace = true
 ureq = { version = "2", default-features = false }
 
 [dev-dependencies]
-dredgr-native = { path = "../crates/dredgr-native" }
 http-body-util.workspace = true
 hyper.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "net", "io-util", "sync", "time"] }

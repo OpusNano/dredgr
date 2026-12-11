@@ -33,7 +33,7 @@ pub mod native;
 pub mod openapi;
 pub mod os;
 pub mod presets;
-mod prowlarr_api;
+pub mod prowlarr_api;
 pub mod proxy;
 #[cfg(windows)]
 pub mod service;
